@@ -26,6 +26,21 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📰 "What's new?" from the report inbox first, GitHub as fallback; an anonymous start count — ✅ 2026-11-28 (report inbox + client + Client.Core + portal privacy text in all 14 languages + one workflow; no protocol, save, data, world-generation or game-text change)
+- **Before.** Every build fetched the release notes raw from GitHub (`data/whatsnew.json` + the player's language file),
+  and only when the main menu was built — a deep-link start never asked.
+- **Now.** The report inbox serves a copy of the thirteen files (`GET /api/whatsnew`, `GET /api/whatsnew/lang/{code}`,
+  ETag/304); the game asks it first, at program start, then GitHub raw, then the bundled copy. A build that does not
+  find its own version in the inbox copy reads GitHub as well. The desktop keeps the feed with its ETag.
+  `whatsnew-push.yml` copies the files to the inbox once every language has the newest version (normally the language
+  PR of a release; `force` by hand).
+- **Start count.** The inbox counts the feed requests per day, game version and platform (`win`, `linux`, `mac`,
+  `web`, `glitch`) — no IP, no identifier. Editor, dev builds and capture runs send nothing to count. The inbox's admin
+  page **Starts** shows the numbers (key figures, daily bars by platform, platform and version shares, the share on the
+  newest version, CSV). The portal's privacy page and the parents' guide say so; the privacy page also names the
+  GitHub requests (release-notes fallback, desktop update check).
+- Open: the first real numbers arrive with the next release (browser builds at once, desktop builds after their update).
+
 ### 📖 README: when the project started — ✅ 2026-11-29 (docs only)
 - The README's "The Story" section now opens with a short "How it started" paragraph, told the way the book
   (*Blocks Beyond the Stars – The Making of*, chapters 1 and 3, appendix A) tells it: the evening in mid-May 2026

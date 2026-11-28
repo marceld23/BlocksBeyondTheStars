@@ -215,8 +215,8 @@ git tag v2026.7.19 && git push origin v2026.7.19
 
 **Before tagging: refresh the in-game "What's new?" feed (#543).** The main menu shows the devblog
 release posts (menu button + auto-once after an update), served from the committed
-[data/whatsnew.json](data/whatsnew.json) — fetched raw from `main` by the client, with the
-StreamingAssets copy as offline fallback. That file does NOT update itself: after writing the DE+EN
+[data/whatsnew.json](data/whatsnew.json) — the client asks the report inbox for its copy first, then
+fetches the file raw from `main`, with the StreamingAssets copy as offline fallback. That file does NOT update itself: after writing the DE+EN
 devblog release posts for the version, run
 
 ```bash
@@ -246,6 +246,13 @@ the blog (same session, after the tag is fine), bring it into the other language
 4. `uv run sync.py finish --apply --whatsnew-repo <worktree on a fresh branch from main>` — publishes the
    twelve blog posts with the German post's date and writes `data-online/whatsnew/<code>.json` into that
    worktree; commit them through a PR (`feat(whatsnew): …`).
+
+**The inbox copy follows by itself:** [whatsnew-push.yml](.github/workflows/whatsnew-push.yml) runs on every
+change to these files on `main` and copies all thirteen to the report inbox once the newest feed version is in
+every language file — in a normal release that is the language PR of step 4. After that merge, check that the
+run started and went green (`gh run list --workflow whatsnew-push.yml`); if GitHub created no run, start it by
+hand. Its `force` input pushes an incomplete feed (a release without translations). Until the push, a new build
+that does not find its own version in the inbox copy reads the raw file from `main`.
 
 `plan` also reports DE/EN posts edited after they were translated (`prep --stale` re-translates them).
 Without the tooling, `python tools/devblog/export_whatsnew.py --languages-only --translations <store>`

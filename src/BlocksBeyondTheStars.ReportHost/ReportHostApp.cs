@@ -41,8 +41,16 @@ public static class ReportHostApp
         string playtestDb = Path.Combine(store.DataDirectory, "playtests.db");
         builder.Services.AddSingleton(_ => new PlaytestStore(playtestDb));
 
+        // The release notes the game fetches, and the start statistics their fetch feeds — also next to the reports.
+        // The start counts are the container's too: disposing the app writes their last buffer.
+        string startsDb = Path.Combine(store.DataDirectory, "startcounts.db");
+        builder.Services.AddSingleton(_ => new StartCountStore(startsDb));
+        builder.Services.AddSingleton(_ => new WhatsNewStore(Path.Combine(store.DataDirectory, "whatsnew")));
+
         var app = builder.Build();
         var log = app.Logger;
+        var startCounts = app.Services.GetRequiredService<StartCountStore>();
+        app.Lifetime.ApplicationStopping.Register(() => startCounts.Flush());
 
         int prunedAtStart = store.Prune(config.RetentionDays, ReportHostRuntime.NowUnix());
         prunedAtStart += store.PruneSubmissions(config.SubmissionRetentionDays, ReportHostRuntime.NowUnix());
@@ -74,38 +82,20 @@ public static class ReportHostApp
         }
 
         log.LogInformation(
-            "ReportHost on {Bind}:{Port} — ingest {Ingest}, read API {Read}, admin UI {Admin}, retention {Retention}, pruned {Pruned} at start.",
+            "ReportHost on {Bind}:{Port} — ingest {Ingest}, read API {Read}, admin UI {Admin}, release-notes upload {WhatsNew}, retention {Retention}, pruned {Pruned} at start.",
             config.BindAddress, config.Port,
             config.WriteKey.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_WRITE_KEY)",
             config.ReadKey.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_READ_KEY)",
             config.AdminUser.Length > 0 && config.AdminPassword.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_ADMIN_USER/PASSWORD)",
+            config.WhatsNewKey.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_WHATSNEW_KEY)",
             config.RetentionDays > 0 ? config.RetentionDays + "d" : "forever",
             prunedAtStart);
 
         var runtime = new ReportHostRuntime(config, store, notifier, log, limiter, replyLimiter, csrf,
-            app.Services.GetRequiredService<PlaytestStore>(), new IngestRateLimiter(config.PlaytestPerMinute));
+            app.Services.GetRequiredService<PlaytestStore>(), new IngestRateLimiter(config.PlaytestPerMinute),
+            app.Services.GetRequiredService<WhatsNewStore>(), startCounts);
 
-        // CORS, player-facing routes only: the WebGL client posts feedback and polls its reply threads
-        // cross-origin (from play.* / glitch.fun pages), which needs the OPTIONS preflight answered and the
-        // responses readable. Any origin is fine — every one of these routes already requires the write key
-        // and rate-limits, so this widens nothing else.
-        app.Use(async (ctx, next) =>
-        {
-            if (ctx.Request.Path == "/api/bugreport" || ctx.Request.Path.StartsWithSegments("/api/replies"))
-            {
-                ctx.Response.Headers.AccessControlAllowOrigin = "*";
-                if (HttpMethods.IsOptions(ctx.Request.Method))
-                {
-                    ctx.Response.Headers.AccessControlAllowMethods = "GET, POST, OPTIONS";
-                    ctx.Response.Headers.AccessControlAllowHeaders = "content-type, x-bugreport-key";
-                    ctx.Response.Headers.AccessControlMaxAge = "86400";
-                    ctx.Response.StatusCode = StatusCodes.Status204NoContent;
-                    return;
-                }
-            }
-
-            await next();
-        });
+        UseCors(app);
 
         app.MapGet("/healthz", () => Results.Text("ok\n"));
         app.MapGet("/", () => Results.Redirect("/admin"));
@@ -115,7 +105,53 @@ public static class ReportHostApp
         ReportHostAdminEndpoints.Map(app, runtime);
         ReportHostPlaytestEndpoints.Map(app, runtime);
         ReportHostPlaytestAdminEndpoints.Map(app, runtime);
+        ReportHostWhatsNewEndpoints.Map(app, runtime);
+        ReportHostStartsEndpoints.Map(app, runtime);
 
         return app;
+    }
+
+    /// <summary>
+    /// CORS, player-facing routes only. The WebGL client posts feedback and polls its reply threads cross-origin (from
+    /// play.* / glitch.fun pages), which needs the OPTIONS preflight answered and the responses readable. Any origin is
+    /// fine — every one of these routes already requires the write key and rate-limits, so this widens nothing else. The
+    /// two release-notes GETs are public content: the browser game reads them as simple GETs; the preflight answer only
+    /// covers a client that sends its own <c>If-None-Match</c>.
+    /// </summary>
+    private static void UseCors(WebApplication app)
+    {
+        app.Use(async (ctx, next) =>
+        {
+            var path = ctx.Request.Path;
+            if (path == "/api/bugreport" || path.StartsWithSegments("/api/replies"))
+            {
+                ctx.Response.Headers.AccessControlAllowOrigin = "*";
+                if (HttpMethods.IsOptions(ctx.Request.Method))
+                {
+                    AnswerPreflight(ctx, "GET, POST, OPTIONS", "content-type, x-bugreport-key");
+                    return;
+                }
+            }
+            else if (path == "/api/whatsnew" || path.StartsWithSegments("/api/whatsnew/lang"))
+            {
+                ctx.Response.Headers.AccessControlAllowOrigin = "*";
+                ctx.Response.Headers.AccessControlExposeHeaders = "ETag";
+                if (HttpMethods.IsOptions(ctx.Request.Method))
+                {
+                    AnswerPreflight(ctx, "GET, OPTIONS", "if-none-match");
+                    return;
+                }
+            }
+
+            await next();
+        });
+    }
+
+    private static void AnswerPreflight(HttpContext ctx, string methods, string headers)
+    {
+        ctx.Response.Headers.AccessControlAllowMethods = methods;
+        ctx.Response.Headers.AccessControlAllowHeaders = headers;
+        ctx.Response.Headers.AccessControlMaxAge = "86400";
+        ctx.Response.StatusCode = StatusCodes.Status204NoContent;
     }
 }

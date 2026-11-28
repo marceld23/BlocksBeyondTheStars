@@ -87,6 +87,10 @@ and says so in plain words, so a child is told to fetch a grown-up instead of cl
   worlds; bug reports (F1/F2) contain the text the player types plus technical logs and are read by the
   maintainers.
 - There is **no analytics/tracking SDK, no ad network** in the game.
+- **A start count without an identifier.** When it starts, the game loads its "What's new?" page from our server
+  and names the game version and platform. From that we only count how often the game was started per day,
+  version and platform — no IP address, no identifier, not linked to any other data. If our server cannot be
+  reached, the release notes come from GitHub. The portal's privacy policy has the details.
 - **Sending in a texture.** Children can send 64×64-pixel textures they painted in the game to the
   developers. No real name, no e-mail and no location is asked for — the dialog asks for a *nickname* and says
   not to use the real name; the child confirms that they painted the picture themselves, that the developers

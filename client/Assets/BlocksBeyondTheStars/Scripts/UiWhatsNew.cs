@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Text.RegularExpressions;
 using BlocksBeyondTheStars.Shared.Localization;
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEngine.UI;
 
 namespace BlocksBeyondTheStars.Client
@@ -72,11 +69,12 @@ namespace BlocksBeyondTheStars.Client
     }
 
     /// <summary>
-    /// Loads the "What's new?" feed once per session: the committed <c>data/whatsnew.json</c> fetched
-    /// raw from the repository's main branch (so the feed can be NEWER than the installed build —
-    /// the interesting case next to the update notice #543), falling back to the copy bundled into
-    /// StreamingAssets by the data/ sync when offline. Presentation-only data, same trust model as
-    /// the rest of the bundled content.
+    /// Loads the "What's new?" feed once per session, at program start: the committed <c>data/whatsnew.json</c>
+    /// from the report inbox, else raw from the repository's main branch (so the feed can be NEWER than the
+    /// installed build — the interesting case next to the update notice #543), falling back to the copy
+    /// bundled into StreamingAssets by the data/ sync when offline. The sources and their rules live in
+    /// <see cref="WhatsNewSource"/> (Client.Core); the fetch itself is in UiWhatsNew.Fetch.cs.
+    /// Presentation-only data, same trust model as the rest of the bundled content.
     /// <para>
     /// The feed carries German and English. The other twelve languages live in one file each under
     /// <c>data-online/whatsnew/</c>, which is deliberately NOT bundled (twelve more copies of the notes
@@ -85,14 +83,8 @@ namespace BlocksBeyondTheStars.Client
     /// entry the file does not have yet, or no connection all read English — as they always did.
     /// </para>
     /// </summary>
-    public static class WhatsNew
+    public static partial class WhatsNew
     {
-        private const string OnlineUrl =
-            "https://raw.githubusercontent.com/marceld23/BlocksBeyondTheStars/main/data/whatsnew.json";
-
-        private const string LanguageUrlFormat =
-            "https://raw.githubusercontent.com/marceld23/BlocksBeyondTheStars/main/data-online/whatsnew/{0}.json";
-
         // Language code -> (version -> text). A code is present once its file was asked for, with an
         // empty map when the file is missing or failed, so no language is fetched twice per session.
         private static readonly Dictionary<string, Dictionary<string, WhatsNewLanguageEntry>> LanguageTexts =
@@ -104,14 +96,15 @@ namespace BlocksBeyondTheStars.Client
         /// means both the online fetch and the bundled fallback came up dry.</summary>
         public static List<WhatsNewEntry> Entries { get; private set; }
 
-        /// <summary>True when the online fetch failed and <see cref="Entries"/> is the bundled copy —
+        /// <summary>True when every online source failed and <see cref="Entries"/> is the bundled copy —
         /// the dialog shows a small "offline" hint, because bundled notes end at the installed version.</summary>
         public static bool FromBundled { get; private set; }
 
         private static bool _started;
 
-        /// <summary>Starts the one-per-session background load (no-op on repeat calls). Called when the
-        /// main menu first builds, so the data is usually in before anyone opens the dialog.
+        /// <summary>Starts the one-per-session background load (no-op on repeat calls). Called from
+        /// <c>AppShell.Awake</c> — also for deep-link starts that never show the menu — so the data is
+        /// usually in long before anyone opens the dialog.
         /// <paramref name="languageCode"/> is the player's language at that moment; its language file is
         /// loaded along with the feed.</summary>
         public static void BeginFetch(MonoBehaviour runner, string languageCode)
@@ -144,7 +137,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            runner.StartCoroutine(FetchLanguage(code));
+            runner.StartCoroutine(FetchLanguage(code, NewestVersion()));
         }
 
         /// <summary>Title of a release post for a locale code: the language file's text when it has this
@@ -204,82 +197,6 @@ namespace BlocksBeyondTheStars.Client
             catch (Exception e)
             {
                 Debug.LogWarning($"What's-new language file parse failed: {e.Message}");
-                return null;
-            }
-        }
-
-        private static IEnumerator Fetch(string languageCode)
-        {
-            List<WhatsNewEntry> entries = null;
-            using (var req = UnityWebRequest.Get(OnlineUrl))
-            {
-                req.timeout = 8;
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success)
-                {
-                    entries = Parse(req.downloadHandler.text);
-                }
-            }
-
-            if (entries != null)
-            {
-                // The player's language first, the entries second: the first paint — and the auto-open
-                // after an update — is then already in that language instead of flipping from English.
-                if (HasLanguageFile(languageCode))
-                {
-                    yield return FetchLanguage(languageCode);
-                }
-
-                Entries = entries;
-                yield break;
-            }
-
-            // Offline / rate-limited / malformed: fall back to the copy bundled with this build. By the
-            // time the menu is up the StreamingAssets cache is ready on WebGL too, so plain File IO works.
-            FromBundled = true;
-            try
-            {
-                string path = Path.Combine(StreamingAssetsCache.DataDir, "whatsnew.json");
-                entries = File.Exists(path) ? Parse(File.ReadAllText(path)) : null;
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"What's-new bundled fallback failed: {e.Message}");
-            }
-
-            Entries = entries ?? new List<WhatsNewEntry>();
-        }
-
-        private static IEnumerator FetchLanguage(string code)
-        {
-            LanguagesLoading.Add(code);
-            Dictionary<string, WhatsNewLanguageEntry> texts = null;
-            using (var req = UnityWebRequest.Get(string.Format(LanguageUrlFormat, code)))
-            {
-                req.timeout = 8;
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success)
-                {
-                    texts = ParseLanguageFile(req.downloadHandler.text);
-                }
-            }
-
-            // No file for this language yet (HTTP 404), no connection, or unusable JSON: remember the
-            // empty result. The language then reads English and is not asked for again this session.
-            SetLanguageTexts(code, texts ?? new Dictionary<string, WhatsNewLanguageEntry>());
-            LanguagesLoading.Remove(code);
-        }
-
-        private static List<WhatsNewEntry> Parse(string json)
-        {
-            try
-            {
-                var file = JsonUtility.FromJson<WhatsNewFile>(json);
-                return file?.entries == null || file.entries.Count == 0 ? null : file.entries;
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"What's-new parse failed: {e.Message}");
                 return null;
             }
         }
