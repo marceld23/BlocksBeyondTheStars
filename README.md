@@ -14,6 +14,8 @@
 
 ## 📖 The Story: A Next-Gen Family Project
 
+**How it started:** One evening in mid-May 2026, Justus held up the handheld game he and his dad had built and asked whether they could make "a kind of 3D Minecraft" — *"Let's just try it. Please, Dad!"* One weekend later the first world of stone blocks was walkable, and on **30 May 2026** the project got its first commit, the start of everything you can trace in this repository.
+
 Blocks Beyond the Stars is not a traditional indie game—it is an exploration of what is possible with Generative AI today. It was created by a father and his 10-year-old son:
 
 *   **Justus (10)** is the "Lead Product Manager". He imagines the universe, requests features (from corrupted planets to hover speeders), and acts as the strict lead playtester.
