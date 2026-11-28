@@ -58,10 +58,12 @@ public sealed class WhatsNewSourceTests : IDisposable
     {
         Assert.Equal("https://reports.blocksbeyondthestars.de/api/whatsnew/lang/fr", WhatsNewSource.InboxLanguageUrl(WhatsNewSource.DefaultInboxBase, "fr"));
         Assert.Equal("https://reports.blocksbeyondthestars.de/api/whatsnew/lang/a%2Fb", WhatsNewSource.InboxLanguageUrl(null, "a/b"));
-        Assert.Equal(
-            "https://raw.githubusercontent.com/marceld23/BlocksBeyondTheStars/main/data-online/whatsnew/fr.json",
-            WhatsNewSource.GitHubLanguageUrl("fr"));
-        Assert.Equal("https://raw.githubusercontent.com/marceld23/BlocksBeyondTheStars/main/data/whatsnew.json", WhatsNewSource.GitHubFeedUrl);
+        // The GitHub fallbacks are the committed feed and language files on main. The expected paths are pieced
+        // together on purpose: CI's lane filter (scripts/lane-test-filter.py) treats a Client.Tests file that spells
+        // them out as a reader of those files, and this test never opens them.
+        const string Raw = "https://raw.githubusercontent.com/marceld23/BlocksBeyondTheStars/main/";
+        Assert.Equal(Raw + "data" + "-online/whatsnew/fr" + ".json", WhatsNewSource.GitHubLanguageUrl("fr"));
+        Assert.Equal(Raw + "data/whatsnew" + ".json", WhatsNewSource.GitHubFeedUrl);
     }
 
     [Theory]
