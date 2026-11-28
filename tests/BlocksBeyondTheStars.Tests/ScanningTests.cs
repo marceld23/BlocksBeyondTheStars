@@ -434,7 +434,8 @@ public sealed class ScanningTests : IDisposable
             "ui.scan.yield", "ui.scan.resources", "ui.scan.no_yield", "ui.scan.foliage",
             "ui.scan.flora_harvest", "ui.scan.barren", "ui.scan.unknown", "ui.scan.no_scanner",
             "ui.scan.not_scannable", "ui.scan.subject.asteroid", "ui.scan.knowledge_gain",
-            "ui.scan.ore.found", "ui.scan.ore.none", "ui.settings.ui_scale",
+            "ui.scan.ore.title", "ui.scan.ore.count", "ui.scan.ore.nothing", "ui.scan.ore.more", // the terrain scan card (#4087)
+            "ui.settings.ui_scale",
             "ui.wiki.discoveries", "ui.wiki.discoveries.empty", "ui.wiki.discoveries.count",
         };
         foreach (var kind in new[] { "creature", "tree", "flora", "block", "asteroid" })

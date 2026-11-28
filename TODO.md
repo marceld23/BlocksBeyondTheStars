@@ -26,6 +26,24 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🌦️ Scanner cards: the weather reading and the terrain scan in the right column — #4086, #4087 — ✅ 2026-11-28 (client only; no protocol, save, data or world-generation change; texts: 4 new keys in all 14 languages, 3 old toast keys gone)
+- **Weather reading** (#4086, report 2026-11-28: "the text does not fit into the box"). `OnWeatherForecast` joined the
+  whole reading into ONE toast line of ~170 characters (EN and DE), ~1 400–1 500 px at the toast's 16 px bold, while the
+  toast plate (#3769) is capped at 868 px — the text stuck out ~300 px on both sides of a 1 536-wide HUD. It is now a
+  **context card in zone E** (`HudUi.ScannerCards.cs`): "Now", one line per coming episode, the front, the season line.
+  The times **count down** (an episode whose time has come becomes "Now"); the card stays while the weather scanner is in
+  hand, lingers 20 s after it is put away (the hand scanner card's rule), closes once no announced episode is left and is
+  hidden in the space view; a world reset forgets the reading.
+- **Terrain scan** (#4087). The finds were a toast that the oil echo's second toast replaced three seconds later; the
+  list was cut to four kinds. Now a card with the count, one row per kind (up to six, then "+N more kinds"), each with a
+  dot in that kind's marker colour (`OreScanView.TintForKey`), and the oil echo as a line whose distance follows the
+  player. Same show/linger rule.
+- The words come from `Client.Core/ScannerCardText` (`ScannerCardTextTests`, 11 tests incl. a source guard that keeps
+  both readings off the toast). New keys `ui.scan.ore.title/count/nothing/more` (hand-translated in all 14 languages from
+  each locale's existing scanner terms); `ui.scan.ore.found/found_list/none` removed; ru/uk `weather.forecast.title` was a
+  calque ("Погодное чтение", "Погодний зчит") → "Сводка погоды", "Зведення погоди". Docs: USER_MANUAL (terrain and weather
+  scanner), UI_LAYOUT (zone E).
+
 ### 🌱 World options: the seed field on the main page — #4082 — ✅ released in v2026.11.34, PR #4083 (`4593c490`) (client only; no protocol, save, text or world-generation change)
 - At the bottom of "Hand-designed structures…" nobody found the seed box (#4078). It is now a row of the main page's right
   column (*Generated world*), under **Universe size** and above the Stories row — a new `InputRow` helper beside `Row` and
