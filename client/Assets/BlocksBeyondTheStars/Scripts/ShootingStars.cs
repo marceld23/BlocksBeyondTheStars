@@ -79,7 +79,7 @@ namespace BlocksBeyondTheStars.Client
             var env = Game.Environment;
             bool skyHere = env != null && !env.SpaceSky && !Game.SpaceViewActive && string.IsNullOrEmpty(Game.StationName)
                            && !Game.OnFootInSpace;
-            if (!skyHere)
+            if (!skyHere || Sky.UnderwaterSkyCover(1f) > 0.5f) // #4089: none while the murk hides the sky overhead
             {
                 return;
             }

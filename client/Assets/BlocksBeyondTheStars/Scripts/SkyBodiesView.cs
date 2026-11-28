@@ -184,7 +184,9 @@ namespace BlocksBeyondTheStars.Client
                 float cosEl = Mathf.Cos(elRad);
                 var dir = new Vector3(cosEl * Mathf.Sin(azRad), Mathf.Sin(elRad), cosEl * Mathf.Cos(azRad));
 
-                bool up = dir.y > -0.04f;
+                // #4089: under water a body goes once the murk holds more than half its direction — it writes depth, so the
+                // atmosphere dome's veil cannot cover it (a deep diver saw the moons through the unstreamed surface above).
+                bool up = dir.y > -0.04f && Sky.UnderwaterSkyCover(dir.y) < 0.5f;
                 if (b.Go.activeSelf != up)
                 {
                     b.Go.SetActive(up);

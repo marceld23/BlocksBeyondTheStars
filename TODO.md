@@ -26,6 +26,22 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🌊 Player report of 2026-11-28 evening: no starry sky in a deep sea trench — #4089 — ✅ 2026-11-28 (client only; no protocol, save, data, world-generation or text change)
+- **"Sinking onto a deep sea floor — but I see stars instead of darkness"** (#4089, Marcel's laptop, Halcyon Deep I). The
+  player hung 43 m deep over a trench whose floor lies at y −144 — never streamed at that height by design (near column 3
+  chunks down, far submerged band ≤ 6 chunks under the waterline; the murk is complete at ~17 m). The underwater haze is
+  per fragment, so the empty pixels showed the camera's sky colour and the starfield (a full sphere). Now the atmosphere
+  dome lays the murk over the open sky per view direction (an upward ray is hazed by the water it crosses to the surface,
+  a flat or downward one fully — `UnderwaterView.SkyCover`, the same formula in `Atmosphere.shader`, colour
+  `BbtsHazeColor` at the murk's edge); the starfield goes out under water; moons, clouds, ring band, aurora and shooting
+  stars fade with `Sky.UnderwaterSkyCover`. **Off under every space sky** (flight view, stations — digging "down" there
+  keeps the stars —, airless bodies, on foot in space); above water nothing changes. Tests `UnderwaterSkyVeilTests`
+  (24); docs ADVANCED_GRAPHICS ("The sky under water"). Open: visual acceptance (dive into the trench on `meinseed2`,
+  Halcyon Deep I, around x −2219 z 441; a shallow dive at night: the sky still shows overhead).
+- Not in this fix (separate decisions, asked 2026-11-28): the murk getting darker with depth; the same hole in dry caves
+  (a shaft deeper than the near column, a tunnel past the near radius below the far band — background and stars show there
+  too, not yet seen in a report).
+
 ### 🌦️ Scanner cards: the weather reading and the terrain scan in the right column — #4086, #4087 — ✅ 2026-11-28 (client only; no protocol, save, data or world-generation change; texts: 4 new keys in all 14 languages, 3 old toast keys gone)
 - **Weather reading** (#4086, report 2026-11-28: "the text does not fit into the box"). `OnWeatherForecast` joined the
   whole reading into ONE toast line of ~170 characters (EN and DE), ~1 400–1 500 px at the toast's 16 px bold, while the

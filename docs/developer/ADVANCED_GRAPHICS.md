@@ -65,6 +65,23 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   only). With the head in it, `WeatherFx` draws a milky lilac-white veil with one layer of drifting churn noise instead
   of the blue wash, and `Sky.Mist` closes the underwater fog in to 7 m in a milky murk that ignores the world's water
   colour and the night (it glows). Which liquid looks like what is `LiquidLook` (Client.Core, `RessawLookTests`).
+- **The sky under water** (2026-11, #4089): the underwater murk is a per-fragment haze, so it only ever covered
+  geometry. Wherever no chunk is streamed — the floor of a deep trench (a near column reaches 3 chunks below the
+  player, a far submerged column at most 6 chunks below the waterline, by design), or the water surface right above a
+  diver deeper than the near column — the empty pixels showed the sky colour and the starfield (a full sphere, below
+  the horizon too). Now the camera-centred **atmosphere dome** (`Atmosphere.shader`, URP pass; already drawn on every
+  empty pixel of a planet sky, on every tier) lays the murk over the open sky **per view direction**: a ray that heads
+  up crosses `depth / dir.y` metres of water before it leaves through the surface and is hazed like a surface at that
+  distance (the same linear `_Sc_Fog` range); a flat or downward ray never reaches the surface and is fully hidden. The
+  colour is `BbtsHazeColor` at the murk's far edge — what fully hazed terrain fades into — so walls and empty water meet
+  without a seam. The dome draws after the sun disc and the sun rays, so it covers them too. What it cannot cover fades
+  with `Sky.UnderwaterSkyCover(dirY)` from C#: the starfield (out with the dive), the moons (they write depth; gone once
+  more than half the murk lies over their direction), the cloud deck and the ring band (half-way up the sky), the aurora
+  (its ribbon's direction) and the shooting stars (none while the sky overhead is more than half murk). Sky.Mist
+  publishes `_Sc_UnderwaterSky` (x = strength, y = the camera's depth below the surface); the rule is
+  `UnderwaterView.SkyCover`/`SkyVeilAmount` (Client.Core, `UnderwaterSkyVeilTests`). It is **off under every space sky**
+  — the flight view, a station (digging "down" there keeps the stars), an airless body, on foot in space — and above
+  water the dome draws exactly as before. Cost: one global and a few ALU in a pass that already ran.
 - **Mist, wisps and the cloud band** (2026-11, #3270–#3272; the haze code moved to `Sky.Mist.cs`, the rules to
   `MistLook` in Client.Core, tested headless in `MistLookTests`):
   - *Mist amount:* the height fog's strength is the world's `WorldEnvironment.MistAmount` (the server's per-world mist

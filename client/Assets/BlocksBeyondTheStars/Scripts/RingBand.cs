@@ -129,6 +129,9 @@ namespace BlocksBeyondTheStars.Client
             float day = 1f - _fade;
             var col = Color.Lerp(_tint, skyCol * 1.05f, day * 0.45f);
             col.a = Mathf.Lerp(0.28f, 0.55f, _fade);
+            // #4089: under water the band fades with the murk half-way up the sky (it spans the sky; it draws after the
+            // atmosphere dome's veil, which cannot cover it). 0 under a space sky.
+            col.a *= 1f - Sky.UnderwaterSkyCover(0.5f);
             _mat.color = ShaderColor.Srgb(col);
             // Set every frame like the colour: a material switch set only once right after `new Material` did not reach
             // its shader on WebGPU (#2843).

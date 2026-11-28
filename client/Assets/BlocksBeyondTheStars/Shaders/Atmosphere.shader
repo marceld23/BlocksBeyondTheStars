@@ -8,6 +8,8 @@
 // covered pixels are rejected at ANY distance, not only inside the dome's radius. Reads the
 // same sky globals Sky.cs sets: _Sc_SunDir (dir TO the sun), _Sc_Sky (sky colour), _Sc_Light (sun colour ×
 // brightness; dark at night → the glow self-fades). Dual-pipeline (URP + Built-in RP).
+// #4089: under water (URP pass) the same dome also lays the water's murk over the open sky, per view direction — the
+// haze covers only geometry, so the empty sky behind a diver (an unstreamed trench floor) showed the sky and the stars.
 Shader "BlocksBeyondTheStars/Atmosphere"
 {
     Properties
@@ -31,6 +33,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "AtmosphereCommon.hlsl" // #4089: the haze range (_Sc_Fog) and colour (BbtsHazeColor) of the sky veil
 
             // SRP Batcher (#573): per-MATERIAL properties in UnityPerMaterial; the _Sc_* globals below stay out.
             CBUFFER_START(UnityPerMaterial)
@@ -41,6 +44,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
             float4 _Sc_Sky;    // current sky colour
             float4 _Sc_Light;  // sun colour × day brightness (a>0.5 = set)
             float4 _Sc_SkyZenith; // Rgb = the sky's colour overhead (linear), a = the gradient's strength (0 = none)
+            float4 _Sc_UnderwaterSky; // #4089: x = the sky veil's strength 0..1 (0 above water and under a space sky), y = the camera's depth below the water surface (m)
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 dir : TEXCOORD0; };
@@ -83,6 +87,27 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 return glow + horizonCol;
             }
 
+            // #4089: how much the underwater murk hides of the open sky in direction d — the same formula as
+            // UnderwaterView.SkyCover (Client.Core, unit-tested). An upward ray crosses depth / d.y metres of water before
+            // it leaves through the surface and is hazed like a surface at that distance; a flat or downward ray never
+            // reaches the surface and is fully hidden.
+            float UnderwaterSkyCover(float3 d)
+            {
+                if (_Sc_UnderwaterSky.x <= 0.0)
+                {
+                    return 0.0;
+                }
+
+                float haze = 1.0;
+                if (d.y > 1.0e-4)
+                {
+                    float toSurface = max(0.0, _Sc_UnderwaterSky.y) / d.y;
+                    haze = saturate((toSurface - _Sc_Fog.x) / max(1.0, _Sc_Fog.y - _Sc_Fog.x));
+                }
+
+                return saturate(_Sc_UnderwaterSky.x) * saturate(_Sc_Fog.z) * haze;
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 d = normalize(i.dir);
@@ -91,7 +116,22 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 // clear around the sun: its disc is drawn before this dome and must not be veiled.
                 float zenith = _Sc_SkyZenith.a * _Brightness * smoothstep(0.03, 0.85, saturate(d.y));
                 zenith *= 1.0 - pow(saturate(dot(d, normalize(_Sc_SunDir.xyz))), 12.0);
-                return half4(Scatter(d) * _Brightness + _Sc_SkyZenith.rgb * zenith, zenith);
+                half4 col = half4(Scatter(d) * _Brightness + _Sc_SkyZenith.rgb * zenith, zenith);
+
+                // #4089: under water the haze covers only geometry; where no chunk was streamed (a deep trench's floor, the
+                // surface above a deep diver) this dome is the only thing drawn, so it lays the murk over the sky — and over
+                // the sun disc and its rays, drawn before it. The colour is the one fully hazed terrain fades into at the
+                // murk's far edge, so the hazed walls and the empty water meet without a seam. Blend One OneMinusSrcAlpha:
+                // rgb·(1 − v) + murk·v with alpha a + v − a·v gives (1 − v)·(today's sky) + v·murk.
+                float veil = UnderwaterSkyCover(d);
+                if (veil > 0.0)
+                {
+                    float3 murk = BbtsHazeColor(_WorldSpaceCameraPos + d * _Sc_Fog.y);
+                    col.rgb = col.rgb * (1.0 - veil) + murk * veil;
+                    col.a = col.a + veil - col.a * veil;
+                }
+
+                return col;
             }
             ENDHLSL
         }
