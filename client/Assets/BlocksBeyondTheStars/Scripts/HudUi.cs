@@ -220,6 +220,7 @@ namespace BlocksBeyondTheStars.Client
 
             BuildSpeeder(root);
             BuildScan(root);
+            BuildScannerCards(root); // #4086/#4087: the weather reading and the terrain scan (HudUi.ScannerCards.cs)
             BuildWreck(root);
             BuildShipRepair(root);
             BuildPinnedRecipe(root); // the recipe pinned in the crafting menu (HudUi.PinnedRecipe.cs)
@@ -349,6 +350,7 @@ namespace BlocksBeyondTheStars.Client
             // The right column's context cards stack top to bottom (#3668): each one that shows takes the next free place.
             _contextY = HudZones.ContextTop;
             RefreshScan(loc);
+            RefreshScannerCards(loc);
             RefreshWreck(loc);
             RefreshShipRepair(loc);
             RefreshPinnedRecipe(loc);

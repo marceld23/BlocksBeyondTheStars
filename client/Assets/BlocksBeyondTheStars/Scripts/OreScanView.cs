@@ -41,12 +41,6 @@ namespace BlocksBeyondTheStars.Client
         private float _until;
         private bool _subscribed;
 
-        /// <summary>#2372: the oil echo's line, shown as a second toast once the ore line has been read (the toast is one
-        /// line — both at once would not fit).</summary>
-        private string _pendingEcho;
-        private float _echoAt;
-        private const float EchoToastDelay = 3f;
-
         /// <summary>#2372: the oil marker is bigger than an ore cube — it may stand hundreds of blocks away.</summary>
         private const float OilMarkerScale = 1.6f;
 
@@ -86,12 +80,6 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network.OreScanReceived += OnScan;
                 Game.Network.WorldResetReceived += _ => Clear();
                 _subscribed = true;
-            }
-
-            if (_pendingEcho != null && Time.time >= _echoAt)
-            {
-                Game?.ShowMessage(_pendingEcho);
-                _pendingEcho = null;
             }
 
             if (_markers.Count == 0)
@@ -150,16 +138,11 @@ namespace BlocksBeyondTheStars.Client
             Clear();
             int hits = scan.X?.Length ?? 0;
 
-            // Text feedback on the HUD toast. The pulse used to produce glow markers and NOTHING else, so a
-            // zero-hit scan — the common case on ore-poor worlds — spent 10 suit energy and showed an empty
-            // screen, indistinguishable from a broken item (#482).
-            var loc = Game?.Localizer;
-            if (loc != null)
-            {
-                Game.ShowMessage(hits == 0
-                    ? loc.Get("ui.scan.ore.none")
-                    : string.Format(loc.Get("ui.scan.ore.found_list"), scan.Capped ? hits + "+" : hits.ToString(), FindsByKind(scan, loc)));
-            }
+            // Text feedback: the terrain scan card in the HUD's right column (#4087, HudUi.ScannerCards.cs) — the finds by
+            // kind and the oil echo. The pulse used to produce glow markers and NOTHING else, so a zero-hit scan — the
+            // common case on ore-poor worlds — spent 10 suit energy and showed an empty screen, indistinguishable from a
+            // broken item (#482); then it was a toast of the finds and a second one of the oil echo that pushed it away.
+            Game?.ShowOreScan(scan);
 
             // The wave normally starts on the server's confirmation (ActionFx); start it here when it did not (yet).
             var origin = Player != null ? Player.transform.position + Vector3.up : Vector3.zero;
@@ -168,10 +151,8 @@ namespace BlocksBeyondTheStars.Client
                 FxGadgets.TerrainScan(FxLook.ForItem(Game.Content, "terrain_scanner"), origin);
             }
 
-            // #2372: the oil echo — its own toast a moment later, and a marker on the pocket that is there at once (the
-            // wave never reaches a pocket hundreds of blocks off). The server also pinged it on the compass and the map.
-            _pendingEcho = loc != null ? OilEchoLine(scan, loc) : null;
-            _echoAt = Time.time + EchoToastDelay;
+            // #2372: the oil echo — a line on the card, and a marker on the pocket that is there at once (the wave never
+            // reaches a pocket hundreds of blocks off). The server also pinged it on the compass and the map.
             if (scan.OilFound)
             {
                 _until = Time.time + Mathf.Max(2f, scan.Seconds);
@@ -193,67 +174,18 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>What the pulse found, most common first (#2139) — "Eisenerz ×8 · Kupfererz ×3 · Kristall ×1". The toast used
-        /// to give a bare count, so the player had to walk to each glow to learn whether it was worth digging for.</summary>
-        private string FindsByKind(OreScanResult scan, BlocksBeyondTheStars.Shared.Localization.Localizer loc)
-        {
-            var counts = new Dictionary<ushort, int>();
-            foreach (var b in scan.Block ?? System.Array.Empty<ushort>())
-            {
-                counts[b] = counts.TryGetValue(b, out int n) ? n + 1 : 1;
-            }
-
-            const int shown = 4; // a toast line, not a table
-            var parts = new List<string>();
-            foreach (var kv in counts.OrderByDescending(kv => kv.Value).Take(shown))
-            {
-                string key = Game.Content?.BlockById(new BlocksBeyondTheStars.Shared.Primitives.BlockId(kv.Key))?.Key ?? string.Empty;
-                string name = loc.Has($"block.{key}.name") ? loc.Get($"block.{key}.name") : key;
-                parts.Add($"{name} ×{kv.Value}");
-            }
-
-            string list = string.Join(" · ", parts);
-            return counts.Count > shown ? list + " · …" : list;
-        }
-
-        /// <summary>#2372: the oil echo's toast line — how far off the pocket lies and how deep below (or above) the player,
-        /// rounded, as the echo is a hint and not a survey; "nothing within N m" when no pocket answered; null on a world
-        /// without oil (the scan then says nothing about oil at all).</summary>
-        private string OilEchoLine(OreScanResult scan, BlocksBeyondTheStars.Shared.Localization.Localizer loc)
-        {
-            if (!scan.OilEcho)
-            {
-                return null;
-            }
-
-            if (!scan.OilFound || Player == null)
-            {
-                return string.Format(loc.Get("ui.scan.oil_echo.none"), scan.OilEchoRange);
-            }
-
-            var oil = Game.ScenePos(scan.OilX + 0.5f, scan.OilY + 0.5f, scan.OilZ + 0.5f);
-            var feet = Player.transform.position;
-            float flat = new Vector2(oil.x - feet.x, oil.z - feet.z).magnitude;
-            int metres = flat < 50f ? Mathf.RoundToInt(flat) : Mathf.RoundToInt(flat / 10f) * 10;
-            int below = Mathf.RoundToInt(feet.y - oil.y);
-            if (below >= 3)
-            {
-                return string.Format(loc.Get("ui.scan.oil_echo"), metres, below);
-            }
-
-            return below <= -3
-                ? string.Format(loc.Get("ui.scan.oil_echo.above"), metres, -below)
-                : string.Format(loc.Get("ui.scan.oil_echo.level"), metres);
-        }
-
         /// <summary>#2372: oil's marker — a violet oil sheen (black would vanish against the rock it glows through).</summary>
-        private static readonly Color OilTint = new Color(0.78f, 0.45f, 1f);
+        public static readonly Color OilTint = new Color(0.78f, 0.45f, 1f);
+
+        private Color TintFor(ushort blockId)
+            => TintForKey(Game?.Content?.BlockById(new BlocksBeyondTheStars.Shared.Primitives.BlockId(blockId))?.Key);
 
         /// <summary>Marker tint by block kind: gold warm yellow, copper orange, iron rust, crystal cyan,
-        /// data cache green, titanium pale silver, oil violet — everything else a generic amber.</summary>
-        private Color TintFor(ushort blockId)
+        /// data cache green, titanium pale silver, oil violet — everything else a generic amber. #4087: the terrain scan
+        /// card's dot of each kind has the same colour, so a row reads as "these glows".</summary>
+        public static Color TintForKey(string key)
         {
-            string key = Game?.Content?.BlockById(new BlocksBeyondTheStars.Shared.Primitives.BlockId(blockId))?.Key ?? string.Empty;
+            key ??= string.Empty;
             if (key == "oil") return OilTint;
             if (key.Contains("gold")) return new Color(1f, 0.84f, 0.2f);
             if (key.Contains("copper")) return new Color(1f, 0.55f, 0.25f);

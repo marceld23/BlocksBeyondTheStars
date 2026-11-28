@@ -415,48 +415,28 @@ namespace BlocksBeyondTheStars.Client
                 _windDirection * Mathf.Rad2Deg, env.WindDirection * Mathf.Rad2Deg, Time.deltaTime * 20f) * Mathf.Deg2Rad;
         }
 
+        /// <summary>The last weather-scanner reading (#900) and when it arrived (<c>Time.time</c>) — shown by the HUD's weather
+        /// card (#4086, <c>HudUi.ScannerCards.cs</c>); null before the first scan and after a world change.</summary>
+        public WeatherForecast LastForecast { get; private set; }
+        public float LastForecastAt { get; private set; }
+
         /// <summary>
-        /// Renders a weather-scanner reading (#900) as a short, localized block: what the sky is doing here
-        /// now, the next episodes with their ETA, and the nearest front. This is what turns weather from
-        /// something that happens TO the player into something they can plan around.
+        /// A weather-scanner reading (#900): what the sky is doing here now, the next episodes with their ETA, the nearest
+        /// front and the season — what turns weather from something that happens TO the player into something they can plan
+        /// around. #4086: it opens the weather card in the right column (<see cref="ScannerCardText.WeatherLines"/>); it used
+        /// to be ONE toast line of ~170 characters that ran out of the toast plate on both sides.
         /// </summary>
         private void OnWeatherForecast(WeatherForecast m)
         {
-            string Name(string state) => Localizer?.Get("weather." + state) ?? state;
-            string Eta(float seconds) => seconds >= 90f
-                ? string.Format(Localizer?.Get("weather.forecast.minutes") ?? "{0} min", Mathf.RoundToInt(seconds / 60f))
-                : string.Format(Localizer?.Get("weather.forecast.seconds") ?? "{0} s", Mathf.RoundToInt(seconds));
+            LastForecast = m;
+            LastForecastAt = Time.time;
+        }
 
-            var sb = new System.Text.StringBuilder();
-            sb.Append(Localizer?.Get("weather.forecast.title") ?? "Weather reading").Append(": ");
-            sb.Append(string.Format(Localizer?.Get("weather.forecast.now") ?? "Now: {0}", Name(m.Current)));
-            foreach (var entry in m.Upcoming)
-            {
-                sb.Append("  •  ").Append(string.Format(
-                    Localizer?.Get("weather.forecast.then") ?? "in {0}: {1}", Eta(entry.StartsInSeconds), Name(entry.State)));
-            }
-
-            sb.Append("  •  ").Append(m.FrontDistance >= 0f
-                ? string.Format(Localizer?.Get("weather.forecast.front") ?? "Front {0} blocks away", Mathf.RoundToInt(m.FrontDistance))
-                : Localizer?.Get("weather.forecast.no_front") ?? "No front nearby");
-            // #3995: the wet/dry season is part of the year — named once, as the season where it is the season.
-            string shown = SeasonLook.DisplaySeason(Environment);
-            if (shown != PlanetSeasons.Wet && shown != PlanetSeasons.Dry)
-            {
-                sb.Append("  •  ").Append(Localizer?.Get(
-                    m.SeasonWetness >= 0.5f ? "weather.forecast.season_wet" : "weather.forecast.season_dry") ?? string.Empty);
-            }
-
-            if (shown.Length > 0)
-            {
-                string season = Localizer?.Get("ui.season." + shown) ?? shown; // #3042
-                string place = SeasonLook.PlaceKey(Environment); // #3996: the hemisphere or the tropics
-                sb.Append("  •  ").Append(place.Length == 0 || Localizer == null
-                    ? season
-                    : string.Format(Localizer.Get("ui.season.at_place"), season, Localizer.Get(place)));
-            }
-
-            LastMessage = sb.ToString();
+        /// <summary>#4086/#4087: a scanner reading belongs to the world it was taken on.</summary>
+        private void ForgetScannerReadings()
+        {
+            LastForecast = null;
+            LastOreScan = null;
         }
 
         /// <summary>True when the player has open sky overhead (no roof/cave ceiling). Drives weather
@@ -585,6 +565,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             };
             Network.WeatherForecastReceived += OnWeatherForecast;
+            Network.WorldResetReceived += _ => ForgetScannerReadings();
         }
 
         /// <summary>Update's sky scan: five times a second, whether the player stands under open sky and whether

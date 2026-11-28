@@ -4429,13 +4429,15 @@ controls line at the bottom leaves out the quick-bar keys.
   also picks critters up as small named contacts.
 - **Terrain scanner** (`terrain_scanner`, workshop recipe + blueprint): a **right-click** gadget that
   pulses once (10 suit energy, 10 s cooldown) and reveals ores, crystal, data caches — and **oil** — within
-  20 blocks as through-wall glow markers for 8 s, tinted by ore type; the toast names the finds, most common first
-  ("12 deposits — iron ore ×8 · copper ore ×3 · …"). An `ai_core_mk2` extends the radius. Digging a lot without
-  one, VEGA points you to its blueprint once. **Oil echo (2026-10):** on a living world every pulse also listens
-  for oil — the nearest oil pocket within **800 m** gets a **ping** on your compass and map, a violet marker, and
-  a second toast tells you how far away and how many blocks down it lies ("Oil echo: a pocket about 420 m away,
-  about 70 blocks down"). A pocket pumped dry at its heart no longer answers; without a pocket in range the
-  toast says so.
+  20 blocks as through-wall glow markers for 8 s, tinted by ore type. The **terrain scan card** on the right (under
+  the objectives) lists the finds, one row per kind, most common first ("12 deposits in range", "● Iron ore ×8",
+  "● Copper ore ×3" …, up to six rows) — each dot has the colour of that kind's glow. The card stays while the
+  scanner is in your hand and for 20 s after you put it away. An `ai_core_mk2` extends the radius. Digging a lot
+  without one, VEGA points you to its blueprint once. **Oil echo (2026-10):** on a living world every pulse also
+  listens for oil — the nearest oil pocket within **800 m** gets a **ping** on your compass and map, a violet marker,
+  and a line on the card tells you how far away and how many blocks down it lies ("Oil echo: a pocket about 420 m
+  away, about 70 blocks down"); the distance follows you while the card is up. A pocket pumped dry at its heart no
+  longer answers; without a pocket in range the card says so.
 - **Fluid pump** (`fluid_pump`, workshop recipe + the `fluid_pump` blueprint after the titanium drill): a
   **right-click** gadget that pulls **one cell of liquid** into your pack (2 suit energy, 0.4 s): **oil**,
   **water** or **lava**. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
@@ -4677,7 +4679,10 @@ controls line at the bottom leaves out the quick-bar keys.
   upward faces — see *Atmosphere effects* under §4.
 - **…and opportunities** — an **ion storm charges an exposed suit**, a **spore bloom** fattens what you
   harvest. Sometimes the right move is to walk into the bad weather. Craft the **weather scanner** to
-  read what is coming before you set out.
+  read what is coming before you set out: **right-click** it and the **weather card** on the right (under the
+  objectives) shows the weather now, the next three changes with a countdown ("in 4 min: Rain"), the nearest front
+  and the season. It stays while the scanner is in your hand and for 20 s after; when the last announced change has
+  come, scan again for a fresh reading.
 - **Weather from space** — the planets of the flight view are the worlds you land on: their real ground
   (each region's own soil, snow and ice on cold peaks and seas, the world's own water and plant colours) and
   their **live weather**. A storm reads as a dark cloud mass over the region where it rages (lightning flickers in

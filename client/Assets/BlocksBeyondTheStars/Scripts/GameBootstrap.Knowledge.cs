@@ -212,6 +212,19 @@ namespace BlocksBeyondTheStars.Client
         /// right-hand card, so the hand scanner's HUD panel must not replay it after landing.</summary>
         public bool LastScanFromShip { get; private set; }
 
+        /// <summary>#4087: the last terrain-scanner pulse (its finds and the oil echo) and when it arrived (<c>Time.time</c>) —
+        /// shown by the HUD's terrain scan card; set by <see cref="OreScanView"/>, which draws the glowing markers. Null before
+        /// the first pulse and after a world change.</summary>
+        public OreScanResult LastOreScan { get; private set; }
+        public float LastOreScanAt { get; private set; }
+
+        /// <summary>#4087: opens the terrain scan card for a pulse — it replaced the two toasts (finds, then the oil echo).</summary>
+        public void ShowOreScan(OreScanResult scan)
+        {
+            LastOreScan = scan;
+            LastOreScanAt = Time.time;
+        }
+
         /// <summary>The player's first-scan ledger: <c>kind:key</c> → the display name captured at scan time
         /// (empty for entries scanned before the game recorded names). Mirrors the server's
         /// <c>PlayerState.Scanned</c>/<c>ScannedNames</c> and backs the Codex "Discoveries" chapter (#484) —

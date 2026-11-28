@@ -105,9 +105,11 @@ the plan:
 - **C** — on foot the compass (captions below the dial) and the clock with the playtime right under it; in space the
   radar (`SpaceRadar`, moved here from top centre; rim labels that would overlap stay off).
 - **D** — VEGA's objective chip and its "all objectives" rows (`VegaPanel.PlaceObjectives`), 330 wide.
-- **E** — the hand scanner's readout, the wreck / ship repair cards, the planet card in space. They stack: each card
-  that shows takes the next free place (`HudUi.StackContextCard`), and the planet card starts under the HUD's own cards
-  (`HudZones.FreeContextTop`) and never runs past the screen's bottom edge.
+- **E** — the hand scanner's readout, the weather reading and the terrain scan (`HudUi.ScannerCards.cs`, #4086/#4087 —
+  they were toasts too long for lane B; the text comes from `Client.Core/ScannerCardText`), the wreck / ship repair
+  cards, the planet card in space. They stack: each card that shows takes the next free place (`HudUi.StackContextCard`),
+  and the planet card starts under the HUD's own cards (`HudZones.FreeContextTop`) and never runs past the screen's
+  bottom edge. A reading that needs more than one line belongs here, not in a toast: lane B is one line, 840 wide.
 - **F** — VEGA's speech panel at the bottom (`VegaPanel.SpeechX/Y/W/H`: 16, 546, 440 × 190 — the column ends left of the
   melody bar), her folded tab on its
   last row (`VegaPanel.ChipY`), the chat lane and the opened chat window above it (`ChatWindowLayout`, #3669 — only
