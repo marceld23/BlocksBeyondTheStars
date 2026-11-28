@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 📰 "What's new?" from the report inbox first, GitHub as fallback; an anonymous start count — ✅ 2026-11-28 (report inbox + client + Client.Core + portal privacy text in all 14 languages + one workflow; no protocol, save, data, world-generation or game-text change)
+### 📰 "What's new?" from the report inbox first, GitHub as fallback; an anonymous start count — ✅ released in v2026.11.35, PR #4091 (`3e32c16d`) (report inbox + client + Client.Core + portal privacy text in all 14 languages + one workflow; no protocol, save, data, world-generation or game-text change)
 - **Before.** Every build fetched the release notes raw from GitHub (`data/whatsnew.json` + the player's language file),
   and only when the main menu was built — a deep-link start never asked.
 - **Now.** The report inbox serves a copy of the thirteen files (`GET /api/whatsnew`, `GET /api/whatsnew/lang/{code}`,
@@ -48,7 +48,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   first commit on 30 May 2026. Only the commit date is given exactly; the two earlier dates are family memory in
   the book too. No running counts (months, commits), so the paragraph does not go stale.
 
-### 🌊 Player report of 2026-11-28 evening: no starry sky in a deep sea trench — #4089 — ✅ 2026-11-28 (client only; no protocol, save, data, world-generation or text change)
+### 🌊 Player report of 2026-11-28 evening: no starry sky in a deep sea trench — #4089 — ✅ released in v2026.11.35, PR #4090 (`3893aaa1`) (client only; no protocol, save, data, world-generation or text change)
 - **"Sinking onto a deep sea floor — but I see stars instead of darkness"** (#4089, Marcel's laptop, Halcyon Deep I). The
   player hung 43 m deep over a trench whose floor lies at y −144 — never streamed at that height by design (near column 3
   chunks down, far submerged band ≤ 6 chunks under the waterline; the murk is complete at ~17 m). The underwater haze is
@@ -64,7 +64,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   (a shaft deeper than the near column, a tunnel past the near radius below the far band — background and stars show there
   too, not yet seen in a report).
 
-### 🌦️ Scanner cards: the weather reading and the terrain scan in the right column — #4086, #4087 — ✅ 2026-11-28 (client only; no protocol, save, data or world-generation change; texts: 4 new keys in all 14 languages, 3 old toast keys gone)
+### 🌦️ Scanner cards: the weather reading and the terrain scan in the right column — #4086, #4087 — ✅ released in v2026.11.35, PR #4088 (`52d30389`) (client only; no protocol, save, data or world-generation change; texts: 4 new keys in all 14 languages, 3 old toast keys gone)
 - **Weather reading** (#4086, report 2026-11-28: "the text does not fit into the box"). `OnWeatherForecast` joined the
   whole reading into ONE toast line of ~170 characters (EN and DE), ~1 400–1 500 px at the toast's 16 px bold, while the
   toast plate (#3769) is capped at 868 px — the text stuck out ~300 px on both sides of a 1 536-wide HUD. It is now a
