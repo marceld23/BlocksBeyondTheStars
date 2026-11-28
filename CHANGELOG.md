@@ -11,6 +11,82 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.11.34] — 2026-11-28
+
+**Your world gets its own seed.** A new world no longer takes its landscape from its name: in the **World options**
+you can now type a **seed** — a number or any word — and get exactly that world. Leave the box empty and the world is a
+surprise. **My worlds** shows every world's seed with a **Copy** button, so you can give a world to a friend or make it
+again. Under water, a **dense kelp patch no longer shows flat squares of a second water surface**, and the **trader's
+screen shows a picture of every item**.
+
+ℹ️ **Compatibility:** your worlds stay exactly as they are — no world is converted, and an old world keeps the seed it
+was made with. The **save version stays at 22**, the **terrain generation at 49** and the **network protocol at
+version 12**, and the list of blocks is the same, so a game on 2026.11.33 can still join a server on 2026.11.34.
+Everything in this release comes to **every world, old and new**.
+
+### 🌱 A seed of your own (#4078, #4079, #4082)
+
+- **The name is only the world's label now.** Every new world is random, so two worlds with the same name are two
+  different worlds. Before, the name decided the landscape: the same name always gave the same world.
+- **The Seed box.** In **World options…**, on the main page, the right column (*Generated World*) has a new **Seed** row
+  under **Universe size**. It is optional:
+  - empty → a random world (the default);
+  - a **number** (`4711`, `-4711`) → exactly the world of that seed;
+  - any **word** (`Lyxette`, `Mars base`) → the world that word makes. A word is case-sensitive (`Erde` and `erde` are
+    two worlds).
+- **Your old worlds can be made again.** Worlds created before this update got their seed from their name. Type an old
+  world's name into the Seed box and you get that same world again.
+- The same seed gives the same world as long as the world options are the same and the game builds the same landforms
+  (the page *Hand-designed structures…* shows the terrain generation). The difficulty presets never clear a seed you
+  typed.
+- The dice button **Random** beside the name box is gone, and the name box has the whole row. An empty box is random
+  now anyway.
+- **The seed in My worlds.** A world's details show its **Seed** beside the mode and the play time, with a **Copy**
+  button. A world you have not played since this update shows "—" until you have played it once.
+
+### 📨 Reports name the world (#4080)
+
+- A bug report (**F1**, F2 in the browser) and an automatic crash report from inside a world now carry the world's
+  **name and seed**, so we can make the same world and look at the problem there. A server's crash report names the
+  seed too. The F1 form's privacy note says so.
+- The reports of the test-pilot tasks stay anonymous and carry neither.
+
+### 🌊 Kelp patches (#4075)
+
+- **No second water surface inside a kelp patch.** Deep inside a dense patch, some kelp stalks counted as dry, and the
+  water around them drew flat, see-through squares that floated in the sea. Now the water runs down every stalk, and
+  the squares are gone.
+- Those dry stalks were also a hidden air pocket: with your head in one, you could breathe. Now your suit air drains
+  there too, as everywhere else in a kelp forest.
+
+### 🖼️ Pictures on the trade screen (#4076)
+
+- On a **trader's** screen, every item is a line of its own with its **picture** in front. An item you have too little
+  of reads red on its own line, with the amount you hold.
+- The *You get* side no longer runs under the **Trade** button.
+- The **Tab** menu shows the same pictures: in a recipe's details (also on the **Market** page) and in a blueprint's
+  costs.
+
+### 🔧 Under the hood
+
+- New worlds always pass `--seed` now (`Client.Core/WorldSeedInput` turns the box into a seed: a number as it is, a word
+  through `WorldGenerator.StableHash`, `0` and too-long numbers as text). `RandomWorldName` is gone (#4078).
+- The server's fallback stays: seed `0` still means "derive it from the world name", so dedicated servers
+  (`server.json`, `--seed`, `BBS_SEED`), the playtest worlds and the tools work as before (#4078).
+- `--seed` is written and parsed in the invariant culture. Before, a negative seed would have been refused under a
+  culture whose minus sign is U+2212, such as Swedish (#4078).
+- The `world.meta.json` sidecar carries `Seed` (`WorldSaveSummary`), written by the SQLite and PostgreSQL repositories
+  (#4079).
+- `JoinAccepted.WorldName` is a new appended field: an older server sends no name, and an older client ignores it. The
+  client's crash report reads `WorldReportInfo.Current`, the server's crash report writes `seed` beside `world`, and
+  the report inbox shows a **World** row (#4080).
+- `WetCell` has a stalk rule: a non-full cell is wet when the non-full cell straight above it is wet, at most 16 cells up
+  (`MaxStalkCells`). `IsWet` uses it, so the server's oxygen and the client's water probe agree with the mesher, which
+  keeps the answer per cell for one build (`ChunkMesher.WetProp`) (#4075).
+- `VendorTradeUI` and the Tab menu's `IngredientRow` draw the item picture through `IconResolver` (#4076).
+
+Thank you to everyone who sends us ideas and reports!
+
 ## [2026.11.33] — 2026-11-27
 
 A release made of your reports. **The sky sits behind the landscape again**: a planet's ring, the moons and the
@@ -12243,7 +12319,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.33...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.34...HEAD
+[2026.11.34]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.33...v2026.11.34
 [2026.11.33]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.32...v2026.11.33
 [2026.11.32]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.31...v2026.11.32
 [2026.11.31]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.30...v2026.11.31
