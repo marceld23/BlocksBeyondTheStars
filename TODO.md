@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🌱 World options: the seed field on the main page — #4082, branch feat/seed-main-page — ✅ done 2026-11-28 (client only; no protocol, save, text or world-generation change)
+### 🌱 World options: the seed field on the main page — #4082 — ✅ released in v2026.11.34, PR #4083 (`4593c490`) (client only; no protocol, save, text or world-generation change)
 - At the bottom of "Hand-designed structures…" nobody found the seed box (#4078). It is now a row of the main page's right
   column (*Generated world*), under **Universe size** and above the Stories row — a new `InputRow` helper beside `Row` and
   `LinkRow` (label left, the box over the slider's place, the same `RowH`); the column ends at y 722, 56 px above the
@@ -34,7 +34,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   `InputRow` calls in the column replay; `Seed_HasARowOnTheMainPage_AndReachesTheLaunch` replaces the structures-page
   test. Texts unchanged (the same two keys).
 
-### 🌱 World seed: an optional seed field, the name only a label, the seed in My worlds and in the reports — #4078, #4079, #4080, branch feat/world-seed — ✅ done 2026-11-28 (client + server + report inbox; protocol: one appended contractless `JoinAccepted` field; no save, data or world-generation change)
+### 🌱 World seed: an optional seed field, the name only a label, the seed in My worlds and in the reports — #4078, #4079, #4080 — ✅ released in v2026.11.34, PR #4081 (`a0ce7570`) (client + server + report inbox; protocol: one appended contractless `JoinAccepted` field; no save, data or world-generation change)
 - **Seed field, name decoupled** (#4078). A new world's seed used to be the hash of its name (the server's
   `StableHash(WorldName)` when no `--seed` came), so the name *was* the world. The new-world form now always passes a
   seed: **World options → Seed** (first at the bottom of "Hand-designed structures…", moved to the main page by #4082),
@@ -60,7 +60,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   `CrashReportWriterTests` (+1), `NetworkingTests`, `ReportHostWorldLineTests`. ⚠ The inbox row shows once the
   report-host image is deployed.
 
-### 🌊 Player report of 2026-11-28: no second water surface in kelp patches; pictures on the vendor's trade screen — #4075, #4076, branch fix/reports-2026-11-28 — ✅ done 2026-11-28 (shared + client; no protocol, save, data, world-generation or text change)
+### 🌊 Player report of 2026-11-28: no second water surface in kelp patches; pictures on the vendor's trade screen — #4075, #4076 — ✅ released in v2026.11.34, PR #4077 (`64c1c93a`) (shared + client; no protocol, save, data, world-generation or text change)
 
 - **"Another water surface under water"** (#4075, Marcel's laptop, Zoozre). Inside a dense kelp patch a stalk cell has the
   next kelp cell above it and mostly kelp around it, so `WetCell.WaterSurrounds` (water above, or on two sides) called it
