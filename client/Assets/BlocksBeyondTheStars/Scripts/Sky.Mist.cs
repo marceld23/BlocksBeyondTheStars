@@ -125,6 +125,7 @@ namespace BlocksBeyondTheStars.Client
                 SetFog(FogOff); // distance haze off
                 SetCloudShadow(Vector4.zero);
                 ClearMist();
+                PublishSkyVeil(true, 0f, 1f, 0f); // #4089: a space sky never gets the water's veil — the stars stay
                 return;
             }
 
@@ -148,6 +149,7 @@ namespace BlocksBeyondTheStars.Client
             float maxHaze = (FogEnabled ? 1f : 0f) * (1f - _indoor); // 0 indoors or when the player disabled fog
             ApplyUnderwater(sky, seenDay, airDensity, ref fogStart, ref far, ref maxHaze);
             SetFog(new Vector4(fogStart, far, maxHaze, (FogEnabled || _submerged > 0.001f) ? 1f : 0f));
+            PublishSkyVeil(spaceSky, fogStart, far, maxHaze);
             ApplyDistanceSoft(env, renderDist, airDensity);
 
             float exposure = Probe != null ? Probe.CameraExposure : 1f;
@@ -264,9 +266,11 @@ namespace BlocksBeyondTheStars.Client
                          && Game.IsWaterAt(Camera.transform.position);
             _submerged = Mathf.MoveTowards(_submerged, under ? 1f : 0f, Time.deltaTime * 3.5f);
             UnderwaterFog = _submerged;
+            float surfaceY = under ? WaterSurfaceAbove(Camera.transform.position) : 0f;
             if (under)
             {
                 _murkLook = LiquidLookAt(Camera.transform.position); // kept while the murk fades out after surfacing
+                _waterDepth = surfaceY - Camera.transform.position.y; // #4089: the sky veil's depth, latched the same way
             }
 
             if (_submerged > 0.001f)
@@ -285,11 +289,45 @@ namespace BlocksBeyondTheStars.Client
                 Shader.SetGlobalVector(FogSunId, new Vector4(0f, 0f, 0f, 0f)); // no golden haze under water
             }
 
-            Shader.SetGlobalVector(UnderwaterId, new Vector4(under ? 1f : 0f, under ? WaterSurfaceAbove(Camera.transform.position) : 0f, Time.time, 0f));
+            Shader.SetGlobalVector(UnderwaterId, new Vector4(under ? 1f : 0f, surfaceY, Time.time, 0f));
             // #2414: the sea surface (from the far-terrain world info the server sends on join) keeps wet ground and snow
             // caps off the seabed; a world without a sea (or before the info arrived) publishes a very low value.
             Shader.SetGlobalFloat(SeaLevelId, Game?.FarView != null ? Game.FarView.SeaSurfaceY : -1e9f);
         }
+
+        /// <summary>#4089: the sky veil — the murk the atmosphere dome lays over the open sky while the camera is under water.
+        /// The haze covers only geometry, so wherever no chunk was streamed (the floor of a deep trench, the surface above a
+        /// diver deeper than the near column) the sky colour and the stars showed instead of deep water. Publishes
+        /// <c>_Sc_UnderwaterSky</c> (x = strength 0..1, y = the camera's depth below the surface in metres; Atmosphere.shader
+        /// reads it with the haze range in <c>_Sc_Fog</c>) and keeps the same numbers for <see cref="UnderwaterSkyCover"/>.
+        /// Off wherever the sky is space — the flight view, a station, an airless body, on foot in space
+        /// (<see cref="UnderwaterView.SkyVeilAmount"/>): a station where you dig "down" keeps its stars.</summary>
+        private void PublishSkyVeil(bool spaceSky, float hazeStart, float hazeEnd, float maxHaze)
+        {
+            bool spaceView = Game != null && Game.SpaceViewActive;
+            bool station = Game != null && !string.IsNullOrEmpty(Game.StationName);
+            bool onFootInSpace = Game != null && Game.OnFootInSpace;
+            UnderwaterSky = UnderwaterView.SkyVeilAmount(_submerged, spaceView, station, spaceSky, onFootInSpace);
+            _veilDepth = _waterDepth;
+            _veilStart = hazeStart;
+            _veilEnd = hazeEnd;
+            _veilMax = maxHaze;
+            Shader.SetGlobalVector(UnderwaterSkyId, new Vector4(UnderwaterSky, _waterDepth, 0f, 0f));
+        }
+
+        /// <summary>#4089: how much the underwater murk hides of the open sky in a view direction whose world-space up share
+        /// is <paramref name="dirY"/> (0..1, <see cref="UnderwaterView.SkyCover"/>) — for the sky objects the atmosphere dome
+        /// cannot cover (the moons write depth; the clouds, the aurora and the ring band draw after it). 0 above water.</summary>
+        public static float UnderwaterSkyCover(float dirY)
+            => UnderwaterView.SkyCover(UnderwaterSky, _veilDepth, _veilStart, _veilEnd, _veilMax, dirY);
+
+        /// <summary>#4089: the sky veil's strength (0..1): the eased underwater share on a planet with a sky, 0 everywhere
+        /// else. The starfield fades out by it.</summary>
+        public static float UnderwaterSky { get; private set; }
+
+        private static readonly int UnderwaterSkyId = Shader.PropertyToID("_Sc_UnderwaterSky");
+        private static float _veilDepth, _veilStart, _veilEnd = 1f, _veilMax;
+        private float _waterDepth; // #4089: the camera's depth below the water surface (m), latched while the murk fades out
 
         /// <summary>#3335: the murk in Ressaw — a milky, faintly lilac white (the liquid glows: no day/night dimming).</summary>
         private static readonly Color RessawMurk = new Color(0.80f, 0.81f, 0.88f);

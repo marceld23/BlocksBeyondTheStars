@@ -248,6 +248,10 @@ namespace BlocksBeyondTheStars.Client
                 BillowColours(tint);
             }
 
+            // #4089: under water the deck fades with the murk half-way up the sky — the clouds draw after the atmosphere
+            // dome's veil, and a deep diver saw them through the unstreamed surface above. 0 above water.
+            opacity *= 1f - Sky.UnderwaterSkyCover(0.5f);
+
             // World-space direction toward the sun (shared with Sky/SkyBodies). Lets each puff have a lit
             // and a shadowed side; falls back to straight up before the first lighting update.
             Vector4 sunDir = Shader.GetGlobalVector(ScSunDirId);

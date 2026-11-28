@@ -91,6 +91,7 @@ namespace BlocksBeyondTheStars.Client
                 float hue = Mathf.Repeat(0.34f + 0.12f * Mathf.Sin(t * 0.5f + i * 1.7f), 1f);
                 var c = Color.HSVToRGB(hue, 0.8f, 1f);
                 c.a = _fade * (0.5f + 0.28f * Mathf.Sin(t * 0.8f + i * 2.1f)); // additive brightness, gently pulsing
+                c.a *= 1f - Sky.UnderwaterSkyCover((_ribbons[i].position - p).normalized.y); // #4089: drawn after the dome's veil
                 _mats[i].color = c;
             }
         }

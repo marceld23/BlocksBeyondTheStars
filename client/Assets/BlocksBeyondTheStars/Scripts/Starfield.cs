@@ -145,7 +145,11 @@ namespace BlocksBeyondTheStars.Client
             // #3414: night sight lights the sky like day, but the stars stay out by the sun's height — a boost keeps their
             // contrast against the brighter sky (never in the flight view, which night sight leaves alone).
             float boost = Game.SpaceViewActive ? 1f : NightSightRules.StarBoost(BioSenses.NightSight);
-            ApplyBrightness(_brightness * MaxBrightness * fade * boost);
+            // #4089: under water on a planet the stars go out — the dome covers the whole sphere, below the horizon too, and
+            // showed through every unstreamed chunk (a deep trench's floor). Sky.UnderwaterSky is 0 under every space sky
+            // (flight view, station, airless body), so the stars there stay exactly as they are.
+            float underwater = 1f - Sky.UnderwaterSky;
+            ApplyBrightness(_brightness * MaxBrightness * fade * boost * underwater);
         }
 
         /// <summary>How visible the stars should be: full in space / on airless worlds / inside a station,

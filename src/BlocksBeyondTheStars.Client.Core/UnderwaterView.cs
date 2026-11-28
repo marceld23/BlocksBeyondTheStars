@@ -15,6 +15,7 @@ namespace BlocksBeyondTheStars.Client
     /// <item>Everywhere else the world's air stands in for the water's clarity: about 12 m in the soupiest air … 23 m in the
     /// clearest.</item>
     /// </list>
+    /// And how much of the open sky that murk hides (#4089, <see cref="SkyCover"/>).
     /// </summary>
     public static class UnderwaterView
     {
@@ -43,5 +44,44 @@ namespace BlocksBeyondTheStars.Client
             float clarity = 1f - (Math.Max(0f, Math.Min(1f, airDensity)) * 0.6f);
             return 5f + (18f * clarity);
         }
+
+        /// <summary>#4089: the smallest upward share of a view direction (its world-space y) that still heads for the water
+        /// surface; flatter or downward rays never reach it.</summary>
+        public const float MinUpward = 1e-4f;
+
+        /// <summary>#4089: how much of the murk lies over the open sky (0..1) — the sky veil's strength. Only a planet with a
+        /// sky gets it: in the flight view, inside a station, on an airless body and on foot in space the camera is never
+        /// "under water" in this sense, and the stars there stay exactly as they are (a station where you dig "down" keeps
+        /// its starry sky). <paramref name="submerged"/> is the eased 0..1 share of the underwater haze.</summary>
+        public static float SkyVeilAmount(float submerged, bool spaceView, bool inStation, bool spaceSky, bool onFootInSpace)
+            => spaceView || inStation || spaceSky || onFootInSpace ? 0f : Clamp01(submerged);
+
+        /// <summary>#4089: how much the underwater murk hides of the open sky in a view direction (0..1). The empty sky
+        /// behind a diver — where no chunk was ever streamed, e.g. the floor of a deep trench, or the water surface right
+        /// above a diver deeper than the near column — would otherwise show the sky colour and the stars, because the haze
+        /// only covers geometry. A ray that heads up (<paramref name="dirY"/> above <see cref="MinUpward"/>) crosses
+        /// <paramref name="depthBelowSurface"/> / dirY metres of water before it leaves through the surface, so it is hidden
+        /// by the same linear distance haze a surface at that distance gets (from <paramref name="hazeStart"/> to
+        /// <paramref name="hazeEnd"/>, at most <paramref name="maxHaze"/>): from shallow water the sky still shows through
+        /// the surface overhead. A flat or downward ray never reaches the surface and is fully hidden. The atmosphere dome's
+        /// shader evaluates the same formula per pixel (<c>Atmosphere.shader</c>).</summary>
+        public static float SkyCover(float amount, float depthBelowSurface, float hazeStart, float hazeEnd, float maxHaze, float dirY)
+        {
+            if (amount <= 0f)
+            {
+                return 0f;
+            }
+
+            float haze = 1f;
+            if (dirY > MinUpward)
+            {
+                float toSurface = Math.Max(0f, depthBelowSurface) / dirY;
+                haze = Clamp01((toSurface - hazeStart) / Math.Max(1f, hazeEnd - hazeStart));
+            }
+
+            return Clamp01(amount) * Clamp01(maxHaze) * haze;
+        }
+
+        private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
     }
 }
