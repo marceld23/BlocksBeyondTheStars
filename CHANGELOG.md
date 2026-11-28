@@ -11,6 +11,52 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.11.35] — 2026-11-29
+
+**Clear readings and a dark deep sea.** The **Weather Scanner** and the **Terrain Scanner** no longer squeeze their
+results into one line that ran off the screen: each shows a **card in the right column** that stays while the scanner
+is in your hand — the weather reading with times that **count down**, the terrain scan with **every kind of deposit in
+its marker colour**. And when you sink into a **deep sea trench**, the water now covers the sky: **no more stars below
+you**, only the dark murk of the deep.
+
+ℹ️ **Compatibility:** your worlds stay exactly as they are — nothing is converted. The **save version stays at 22**, the
+**terrain generation at 49** and the **network protocol at version 12**, and the list of blocks is the same, so a game
+on 2026.11.34 can still join a server on 2026.11.35. Everything in this release comes to **every world, old and new**.
+
+### 🌦️ The weather reading as a card (#4086)
+
+- Using the **Weather Scanner** used to put the whole reading into one long message line — so long that it stuck out of
+  its box on both sides. Now the reading is a **card in the right column**: what the weather is doing **now**, one line
+  for each coming change, the nearest front and the season.
+- **The times count down.** When a change is due, its line becomes "Now".
+- The card stays while the Weather Scanner is in your hand and for 20 seconds after you put it away. It closes by
+  itself once no announced change is left, and it is hidden in the space view.
+
+### 📡 The terrain scan as a card (#4087)
+
+- The **Terrain Scanner**'s finds used to be a message that the oil echo replaced three seconds later, and it named at
+  most four kinds. Now a **Terrain scan** card shows how many deposits are in range and **one row per kind** (up to six,
+  then "+N more kinds"), each with a **dot in the colour of its marker** in the world.
+- The **oil echo** is a line of its own on the card, and its distance follows you as you walk.
+- Same rule as the weather card: it stays while the scanner is in your hand and 20 seconds after.
+
+### 🌊 A dark deep sea (#4089)
+
+- **No starry sky in a deep sea trench.** Hanging over a deep trench, you could look down into the sky and the stars: the
+  trench floor is far below what the game draws, and the empty space there showed the sky. Now the water covers the open
+  sky — looking down or ahead you see the murk of the deep, looking up the sky shows only as far as the water lets it.
+  The stars go out under water; moons, clouds, the ring band, auroras and shooting stars fade with them.
+- **Stations and space keep their stars.** In the flight view, on a station (also where you dig "down" there), on
+  airless bodies and on foot in space nothing changes. Above water nothing changes either.
+
+### 🔧 Under the hood
+
+- The words of both cards come from `Client.Core/ScannerCardText`; the cards stack in zone E like the hand scanner's
+  card (`HudUi.ScannerCards.cs`). Four new texts in all 14 languages, three old message texts removed; the Russian and
+  Ukrainian title of the weather reading was reworded (#4086, #4087).
+- The underwater sky cover is one formula on both sides (`UnderwaterView.SkyCover` and `Atmosphere.shader`), coloured
+  like the murk's edge (#4089).
+
 ## [2026.11.34] — 2026-11-28
 
 **Your world gets its own seed.** A new world no longer takes its landscape from its name: in the **World options**
@@ -12319,7 +12365,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.34...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.35...HEAD
+[2026.11.35]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.34...v2026.11.35
 [2026.11.34]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.33...v2026.11.34
 [2026.11.33]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.32...v2026.11.33
 [2026.11.32]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.31...v2026.11.32
