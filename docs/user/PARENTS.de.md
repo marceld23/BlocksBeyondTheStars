@@ -82,6 +82,10 @@ einen Systemdialog zu klicken.
   Welten; Fehlerberichte (F1/F2) enthalten den getippten Text plus technische Logs und werden von den
   Entwicklern gelesen.
 - Es gibt **kein Analyse-/Tracking-SDK und kein Werbenetzwerk** im Spiel.
+- **Startzählung ohne Kennung.** Beim Start lädt das Spiel seine Seite „Was ist neu?“ von unserem Server und
+  nennt dabei Spielversion und Plattform. Wir zählen daraus nur, wie oft das Spiel pro Tag, Version und Plattform
+  gestartet wurde – ohne IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ist unser Server nicht
+  erreichbar, kommen die Neuigkeiten von GitHub. Einzelheiten stehen in der Datenschutzerklärung des Portals.
 - **Texturen einreichen.** Kinder können im Spiel selbst gemalte 64×64-Texturen an die Entwickler schicken.
   Dabei wird kein echter Name, keine E-Mail und kein Standort abgefragt – der Dialog fragt nach einem
   *Spitznamen* und bittet ausdrücklich, nicht den echten Namen zu nehmen; das Kind bestätigt, dass es das Bild

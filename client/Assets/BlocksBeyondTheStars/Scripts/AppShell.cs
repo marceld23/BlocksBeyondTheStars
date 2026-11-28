@@ -288,6 +288,10 @@ namespace BlocksBeyondTheStars.Client
             menuFeedback.Settings = Settings;
 
             PlaytestHub.Create(this); // the Test Pilot page's state and its catalogue fetch (desktop builds only)
+
+            // One-per-process background load of the release notes (#543), with the player's language — at program
+            // start, so deep-link starts that skip the menu load (and count) it too. See WhatsNewSource.
+            WhatsNew.BeginFetch(this, GameLocaleExtensions.Parse(Settings.Language).Code());
         }
 
         private void ConfigureOptionalWebAutoJoin()
@@ -1735,8 +1739,6 @@ namespace BlocksBeyondTheStars.Client
                 _uiMenu = UiMainMenu.Build(this);
                 UiKit.BootScreen(_uiMenu); // the HUD's boot-up feel for the shell screens too (#1796)
                 PrefetchWorldList(); // #3259: by the time "Singleplayer" is clicked, the world list is in memory
-                // One-per-session background load of the release notes (#543), with the player's language.
-                WhatsNew.BeginFetch(this, GameLocaleExtensions.Parse(Settings.Language).Code());
 
                 // Land the bombastic intro sting on the first menu reveal (logo + full UI), rather
                 // than during the mandatory black Unity engine splash that precedes it.

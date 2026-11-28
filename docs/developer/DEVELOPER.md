@@ -241,6 +241,10 @@ as errors); `Format` adds pure style on top.
   (amd64+arm64) to **GHCR** (`:<version>` + `:latest`). It can also be run standalone from the Actions tab
   (`workflow_dispatch`) — build-validate by default, opt-in `push` to GHCR. Not triggered by `pull_request`.
   See [SELF_HOSTING.md §10](SELF_HOSTING.md#10-running-in-docker).
+- **[`whatsnew-push.yml`](../../.github/workflows/whatsnew-push.yml)** — copies the "What's new?" feed
+  (`data/whatsnew.json` + the twelve `data-online/whatsnew/<code>.json`) to the report inbox when it changes on
+  `main` and every language file has the newest version; otherwise the run ends quietly. Manual runs take
+  `force`. Not a status check. See [REPORT_HOST.md](REPORT_HOST.md) for the inbox side.
 
 Run the equivalents locally before pushing (mirrors [AGENTS.md](../../AGENTS.md) §Local verification):
 

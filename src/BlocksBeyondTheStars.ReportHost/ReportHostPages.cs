@@ -32,7 +32,8 @@ public static class ReportHostPages
                   "/bump snapshots and the players' submissions from the editors (texture, ship, structure, avatar, HUD frame). " +
                   "Player reports and the portal website's feedback form live in the fleet " +
                   "admin — <code>play.&lt;your domain&gt;/admin</code>. " +
-                  "The tasks of the game's Test Pilot page are edited under <a href='/admin/playtests'>playtest tasks</a>.</p>");
+                  "The tasks of the game's Test Pilot page are edited under <a href='/admin/playtests'>playtest tasks</a>; " +
+                  "the game starts by platform and version are under <a href='/admin/starts'>Starts</a>.</p>");
 
         sb.Append("<form method='get' action='/admin' class='filters'>");
         sb.Append("<select name='status'><option value=''>all statuses</option>");

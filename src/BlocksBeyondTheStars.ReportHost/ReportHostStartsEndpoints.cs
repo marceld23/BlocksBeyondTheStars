@@ -1,0 +1,43 @@
+// Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Text;
+
+namespace BlocksBeyondTheStars.ReportHost;
+
+/// <summary>
+/// The admin routes of the game-start statistics (Basic Auth like every <c>/admin</c> page): the page and its CSV export,
+/// both for the range of the <c>days</c> query (7, 30, 90 or <c>all</c>; 30 by default). Read only, so no CSRF form.
+/// </summary>
+public static class ReportHostStartsEndpoints
+{
+    /// <summary>Maps this group's routes onto <paramref name="app"/>.</summary>
+    public static void Map(WebApplication app, ReportHostRuntime runtime)
+    {
+        app.MapGet("/admin/starts", (HttpContext ctx) =>
+        {
+            if (runtime.GuardAdmin(ctx) is { } denied)
+            {
+                return denied;
+            }
+
+            var report = Build(ctx, runtime);
+            return Results.Content(ReportHostStartsPages.Page(report), "text/html; charset=utf-8");
+        });
+
+        app.MapGet("/admin/starts.csv", (HttpContext ctx) =>
+        {
+            if (runtime.GuardAdmin(ctx) is { } denied)
+            {
+                return denied;
+            }
+
+            var report = Build(ctx, runtime);
+            byte[] csv = Encoding.UTF8.GetBytes(ReportHostStartsPages.Csv(report));
+            return Results.File(csv, "text/csv; charset=utf-8", $"starts-{report.FromDay}-to-{report.ToDay}.csv");
+        });
+    }
+
+    private static StartsReport Build(HttpContext ctx, ReportHostRuntime runtime)
+        => StartsReport.Build(runtime.StartCounts, runtime.WhatsNew, StartsReport.ParseDays(ctx.Request.Query["days"].ToString()));
+}

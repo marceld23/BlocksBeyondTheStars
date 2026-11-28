@@ -820,6 +820,7 @@ loadNotices();
  <p>{summary.T("privacy.summary.reports")}</p>
  <p>{summary.T("privacy.summary.submissions")}</p>
  <p>{summary.T("privacy.summary.playtests")}</p>
+ <p>{summary.T("privacy.summary.startcount")}</p>
 </div>";
 
         string germanBody = $@"
@@ -872,6 +873,11 @@ loadNotices();
    du freiwillig das Werk mitschicken, an dem du gerade arbeitest; es dient nur der Fehlersuche und wird nie ins Spiel
    übernommen. Die Aufträge selbst lädt das Spiel von diesem Postfach, wenn du die Testpilot-Seite öffnest — und, sobald
    du sie einmal geöffnet hast, auch beim Start des Spiels; diese Abfrage enthält keine Angaben über dich.</li>
+  <li><b>Neuigkeiten und Startzählung (alle Spielversionen):</b> Beim Start lädt das Spiel seine Seite „Was ist neu?“
+   von diesem Meldungs-Postfach und übermittelt dabei die Spielversion und die Plattform (Windows, Linux, Mac, Browser
+   oder glitch.fun). Daraus zählen wir nur, wie oft das Spiel pro Tag, Version und Plattform gestartet wurde — ohne
+   IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ist das Postfach nicht erreichbar, lädt das Spiel die
+   Neuigkeiten von GitHub (siehe Abschnitt 4).</li>
   <li><b>Sitzung:</b> ein zufälliges Sitzungs-Token im localStorage deines Browsers (kein Cookie,
    kein seitenübergreifendes Tracking). Wählst du eine Sprache, merkt sich ein einzelnes Cookie
    (<code>bbs_lang</code>) nur diese Einstellung.</li>
@@ -885,12 +891,18 @@ loadNotices();
  <h2>3. Zwecke und Rechtsgrundlagen</h2>
  <p>Verarbeitung zur Bereitstellung des Dienstes — Konto, Welten, Spielbetrieb (Art. 6 Abs. 1 lit. b DSGVO) —
  sowie zur Missbrauchsabwehr und Sicherheit — Rate-Limits, Protokolle, Meldungen/Sperren
- (Art. 6 Abs. 1 lit. f DSGVO).</p>
+ (Art. 6 Abs. 1 lit. f DSGVO). Die anonyme Startzählung dient dazu, zu sehen, welche Spielversionen und Plattformen
+ tatsächlich gespielt werden (Art. 6 Abs. 1 lit. f DSGVO).</p>
 </div>
 <div class='card'>
  <h2>4. Hosting und Empfänger</h2>
  <p>Der Dienst läuft auf einem in Deutschland angemieteten Server. Es findet keine Übermittlung in
  Drittländer und kein Verkauf oder Teilen von Daten statt.</p>
+ <p><b>GitHub:</b> Das Spiel selbst ruft außerdem Dateien aus seinem öffentlichen Quellcode-Verzeichnis bei
+ <b>GitHub</b> (GitHub Inc., USA) ab: die Neuigkeiten („Was ist neu?“), wenn unser Postfach nicht erreichbar oder noch
+ nicht auf dem neuesten Stand ist, und — bei der installierten Desktop-Version — die Liste der Spielversionen für die
+ Update-Prüfung sowie beim Aktualisieren das Update selbst. Dabei sieht GitHub wie bei jedem Seitenabruf deine IP-Adresse; weitere Angaben über dich werden nicht
+ übermittelt.</p>
  <p><b>KI-generierte Spieltexte:</b> Für kurze Texte von Spielfiguren (NSC-Begrüßungen, Missions-Texte)
  nutzen wir ein Sprachmodell bei <b>OVHcloud</b> (Europäische Union, „AI Endpoints“). Dorthin wird nur der
  spielbezogene Kontext des jeweiligen Moments übermittelt — z.&nbsp;B. dein <b>Spielername in der Welt</b>,

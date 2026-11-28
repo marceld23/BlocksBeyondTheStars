@@ -104,6 +104,16 @@ public sealed class ReportHostConfig
     /// (default) = off, matching the fail-closed credential defaults above.</summary>
     public string NotifyUrl { get; set; } = string.Empty;
 
+    /// <summary>Key for the release-notes upload (<c>BBS_REPORTS_WHATSNEW_KEY</c>): <c>PUT /api/whatsnew/files/{name}</c>
+    /// needs it in the <c>x-whatsnew-key</c> header. Empty (the default) switches the upload off; the two GET routes that
+    /// serve the files are public either way.</summary>
+    public string WhatsNewKey { get; set; } = string.Empty;
+
+    /// <summary>How many game starts one client IP may add to the start counts per minute (fixed window; <c>0</c> = no
+    /// limit). A request above it is still answered, it is only not counted, so a script cannot inflate the statistics.
+    /// Twenty covers a school class behind one NAT starting the game at the same moment.</summary>
+    public int StartCountPerMinute { get; set; } = 20;
+
     /// <summary>Loads config from BBS_REPORTS_* environment variables over the defaults.</summary>
     public static ReportHostConfig FromEnvironment()
     {
@@ -134,6 +144,8 @@ public sealed class ReportHostConfig
         if (Env("BBS_REPORTS_MAX_CREATION_ATTACHMENT_BYTES") is { } cbStr && int.TryParse(cbStr, out var cb)) { c.MaxCreationAttachmentBytes = cb; }
         if (Env("BBS_REPORTS_TRUST_PROXY") is { } tpStr && bool.TryParse(tpStr, out var tp)) { c.TrustProxy = tp; }
         if (Env("BBS_REPORTS_NOTIFY_URL") is { } notifyUrl) { c.NotifyUrl = notifyUrl; }
+        if (Env("BBS_REPORTS_WHATSNEW_KEY") is { } whatsNewKey) { c.WhatsNewKey = whatsNewKey; }
+        if (Env("BBS_REPORTS_START_COUNT_PER_MINUTE") is { } scStr && int.TryParse(scStr, out var sc)) { c.StartCountPerMinute = sc; }
 
         return c;
     }

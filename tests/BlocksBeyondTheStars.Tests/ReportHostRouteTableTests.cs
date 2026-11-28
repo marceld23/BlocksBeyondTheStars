@@ -36,6 +36,8 @@ public sealed class ReportHostRouteTableTests
         "GET /admin/report/{id}/attachment/{index:int}",
         "GET /admin/report/{id}/attachment/{index:int}/view",
         "GET /admin/report/{id}/screenshot",
+        "GET /admin/starts",
+        "GET /admin/starts.csv",
         "GET /api/playtests",
         "GET /api/playtests/export",
         "GET /api/playtests/mine",
@@ -44,6 +46,8 @@ public sealed class ReportHostRouteTableTests
         "GET /api/reports/{id}",
         "GET /api/reports/{id}/attachment/{index:int}",
         "GET /api/reports/{id}/screenshot",
+        "GET /api/whatsnew",
+        "GET /api/whatsnew/lang/{code}",
         "GET /healthz",
         "PATCH /api/reports/{id}",
         "POST /admin/playtests/save",
@@ -61,6 +65,7 @@ public sealed class ReportHostRouteTableTests
         "POST /api/reports/{id}/confirm",
         "POST /api/reports/{id}/replies",
         "PUT /api/playtests/{id}",
+        "PUT /api/whatsnew/files/{name}",
     };
 
     [Fact]
@@ -81,7 +86,7 @@ public sealed class ReportHostRouteTableTests
                 .OrderBy(x => x, StringComparer.Ordinal)
                 .ToArray();
 
-            Assert.Equal(37, Expected.Length);
+            Assert.Equal(42, Expected.Length);
             Assert.Equal(Expected.OrderBy(x => x, StringComparer.Ordinal), routes);
         }
         finally

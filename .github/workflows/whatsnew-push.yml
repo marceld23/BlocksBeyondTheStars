@@ -1,0 +1,105 @@
+# Copies the in-game "What's new?" feed to the report inbox once it is complete.
+#
+# The game asks the inbox for its release notes first and falls back to the raw files on main. The feed is complete
+# when the newest version of data/whatsnew.json (German + English) is also in every one of the twelve language files
+# under data-online/whatsnew/ — in a normal release that is the language PR, so this pushes once per release. Until
+# then a run ends quietly. `force` (manual run) pushes whatever main holds right now, e.g. for a release without
+# translations or to repair the inbox copy.
+#
+# Secrets model: one environment secret, WHATSNEW_PUSH_KEY in the `whatsnew` environment (protected branches only).
+# The key can replace these thirteen files and nothing else.
+
+name: What's new → inbox
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - data/whatsnew.json
+      - data-online/whatsnew/**
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Push even when not every language has the newest version yet."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatsnew-push
+  cancel-in-progress: false
+
+env:
+  INBOX: https://reports.blocksbeyondthestars.de
+  LANGUAGES: es fr it ja ko nl pl pt ru tr uk zh
+
+jobs:
+  check:
+    name: Is the feed complete?
+    runs-on: ubuntu-latest
+    outputs:
+      complete: ${{ steps.check.outputs.complete }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Newest version in every language file
+        id: check
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          with open("data/whatsnew.json", encoding="utf-8") as f:
+              newest = json.load(f)["entries"][0]["version"]
+          missing = []
+          for code in os.environ["LANGUAGES"].split():
+              try:
+                  with open(f"data-online/whatsnew/{code}.json", encoding="utf-8") as f:
+                      versions = {e.get("version") for e in json.load(f).get("entries", [])}
+              except (OSError, ValueError):
+                  versions = set()
+              if newest not in versions:
+                  missing.append(code)
+          complete = not missing
+          print(f"newest feed version: {newest}")
+          print("complete" if complete else "not complete yet, missing: " + " ".join(missing))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"complete={'true' if complete else 'false'}\n")
+          PY
+
+  push:
+    name: Push to the inbox
+    needs: check
+    if: needs.check.outputs.complete == 'true' || inputs.force
+    runs-on: ubuntu-latest
+    environment: whatsnew
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Upload the thirteen files
+        env:
+          WHATSNEW_PUSH_KEY: ${{ secrets.WHATSNEW_PUSH_KEY }}
+        run: |
+          set -euo pipefail
+          upload() {
+            curl --fail-with-body -sS -X PUT \
+              -H "Content-Type: application/json" \
+              -H "x-whatsnew-key: ${WHATSNEW_PUSH_KEY}" \
+              --data-binary "@$2" "${INBOX}/api/whatsnew/files/$1"
+            echo
+          }
+          upload whatsnew.json data/whatsnew.json
+          for code in ${LANGUAGES}; do
+            upload "${code}.json" "data-online/whatsnew/${code}.json"
+          done
+
+      - name: The inbox serves the new feed
+        run: |
+          set -euo pipefail
+          expected=$(sha256sum data/whatsnew.json | cut -d' ' -f1)
+          served=$(curl -sS -o /dev/null -D - "${INBOX}/api/whatsnew" | tr -d '\r' \
+            | awk 'tolower($1) == "etag:" { print $2 }' | tr -d '"' | tr '[:upper:]' '[:lower:]')
+          echo "expected ${expected}"
+          echo "served   ${served}"
+          [ "${served}" = "${expected}" ]

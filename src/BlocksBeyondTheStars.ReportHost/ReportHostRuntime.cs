@@ -17,8 +17,11 @@ public sealed class ReportHostRuntime
 {
     public ReportHostRuntime(ReportHostConfig config, ReportStore store, AdminNotifier notifier, ILogger log,
         IngestRateLimiter ingestLimiter, IngestRateLimiter replyLimiter, AdminCsrf csrf,
-        PlaytestStore playtests, IngestRateLimiter playtestLimiter)
+        PlaytestStore playtests, IngestRateLimiter playtestLimiter, WhatsNewStore whatsNew, StartCountStore startCounts)
     {
+        WhatsNew = whatsNew;
+        StartCounts = startCounts;
+        StartCountLimiter = new IngestRateLimiter(config.StartCountPerMinute);
         Config = config;
         Store = store;
         Notifier = notifier;
@@ -36,6 +39,16 @@ public sealed class ReportHostRuntime
     /// <summary>Per-IP fixed-window limiter for the catalogue fetch only — every client asks for the catalogue, so it
     /// must never spend the budget of report submission (the same reasoning as the reply limiter, #1352).</summary>
     public IngestRateLimiter PlaytestLimiter { get; }
+
+    /// <summary>The release-notes files the game fetches (feed + language files).</summary>
+    public WhatsNewStore WhatsNew { get; }
+
+    /// <summary>The game-start statistics — owned by the app's service container, which disposes (and so flushes) it.</summary>
+    public StartCountStore StartCounts { get; }
+
+    /// <summary>Per-IP fixed-window limiter of the start counting only: above it a feed fetch is still answered, just
+    /// not counted.</summary>
+    public IngestRateLimiter StartCountLimiter { get; }
 
     public ReportHostConfig Config { get; }
 

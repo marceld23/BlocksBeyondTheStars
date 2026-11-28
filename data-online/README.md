@@ -6,8 +6,9 @@ all of it before the first frame. That is right for the game's own content and w
 only a part of the players ever reads.
 
 Files in **this** folder are tracked in the repository and **never bundled**. The client fetches them
-raw from the `main` branch when it needs them, so they can also be newer than the installed build.
-Whatever lives here must have a fallback inside the game, because a player can be offline.
+when it needs them — the release notes from the report inbox's copy first, then raw from the `main`
+branch — so they can also be newer than the installed build. Whatever lives here must have a fallback
+inside the game, because a player can be offline.
 
 ## `whatsnew/<code>.json` — the release notes in the other languages
 

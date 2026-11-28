@@ -36,6 +36,9 @@ game server (crash flush) ──┘    (x-bugreport-key)    + files    └──
 | `GET /admin/report/{id}/attachment/{index}`, `…/{index}/view` | admin Basic Auth | The same file for the operator (PNG, raw tile, JSON or gzip); `/view` serves a PNG inline for the detail page's preview |
 | `GET /admin/export?status=&category=` | admin Basic Auth | One-click JSON file download of everything matching the filters (the UI's "Download JSON" button): every stored column except the reporter's reply key, which is also stripped from the exported copy of the payload (`ReportJson`; the database keeps it), so the file carries no reply key (#2921). Caveat: `PlayerId` is still exported, and for client-direct reports (desktop, play.\*) that is the install's player token, from which the reply key can be re-derived (`FeedbackReplyKey.Derive`) |
 | `GET /healthz` | none | Liveness |
+| `GET /api/whatsnew?v=&p=`, `GET /api/whatsnew/lang/{code}` | none (public content, CORS on) | The game's "What's new?" feed and one community-language file; the feed fetch counts the game start (see *Release notes and game starts*) |
+| `PUT /api/whatsnew/files/{name}` | header `x-whatsnew-key` | Replaces one release-notes file |
+| `GET /admin/starts?days=`, `/admin/starts.csv?days=` | admin Basic Auth | The game-start statistics page and its CSV export |
 | `GET /api/playtests`, `/api/playtests/mine`, `/admin/playtests…`, `POST /api/reports/{id}/confirm` … | see there | The playtest catalogue of the game's Test Pilot page and the confirm of a playtest report — [PLAYTEST_TASKS.md](PLAYTEST_TASKS.md) |
 
 List items are camelCase (`id`, `title`, `description`, `email`, `gameVersion`, …, `status`,
@@ -72,6 +75,8 @@ $page.items | ForEach-Object { "{0}  {1}  {2}" -f $_.createdAt, $_.category, $_.
 | `BBS_REPORTS_MAX_ATTACHMENT_BYTES` | `400000` | Size cap per attachment of a texture or avatar submission (at most 4 files) |
 | `BBS_REPORTS_MAX_CREATION_ATTACHMENT_BYTES` | `2000000` | Size cap per attachment of a ship or structure submission (the client sends ≤ 1.5 MB, gzipped above 300 KB); the body cap above still applies |
 | `BBS_REPORTS_TRUST_PROXY` | `false` | Rate-limit on the first `X-Forwarded-For` entry — only behind a trusted proxy |
+| `BBS_REPORTS_WHATSNEW_KEY` | *(empty = upload off)* | The `x-whatsnew-key` the release-notes upload `PUT /api/whatsnew/files/{name}` must present |
+| `BBS_REPORTS_START_COUNT_PER_MINUTE` | `20` | Per-IP fixed-window cap on how many feed fetches are counted as game starts (`0` = no cap); a fetch above it is still answered, only not counted |
 
 Everything fails closed: with no keys configured the service stores nothing, serves nothing and admin
 is off. Ingest guards: description required (max 5000 chars), oversized/broken screenshots are dropped
@@ -83,6 +88,44 @@ set (as `CrashReportWriter` does), the submission category when `reportJson.repo
 `<category>-submission` for one of `texture`, `ship`, `structure`, `avatar` (`ReportIngest.SubmissionCategoryOf`; one
 `IsSubmission` rule decides attachments and retention), otherwise `feedback`; `source`/`kind` are lifted out of
 `reportJson` for filtering.
+
+## Release notes and game starts
+
+The inbox serves the files of the game's **What's new?** dialog and counts game starts from the fetches.
+
+**Files.** Thirteen names are accepted and nothing else: the feed `whatsnew.json` (German and English) and one file per
+community language, `<code>.json` for `es fr it ja ko nl pl pt ru tr uk zh`. They live under
+`<BBS_REPORTS_DATA_DIR>/whatsnew/`, are loaded at start and held in memory with their ETag (the quoted SHA-256 hex of the
+bytes). Code: `WhatsNewStore.cs`, `ReportHostWhatsNewEndpoints.cs`.
+
+| Route | Behaviour |
+|---|---|
+| `GET /api/whatsnew?v=<version>&p=<platform>` | The feed as `application/json; charset=utf-8` with `ETag` and `Cache-Control: no-cache`; `304` when `If-None-Match` names the ETag (a weak `W/` form counts too); `404` while no feed is stored |
+| `GET /api/whatsnew/lang/{code}` | One language file, the same ETag / `304` / `404` rules; never counts |
+| `PUT /api/whatsnew/files/{name}` | Replaces one file. `403` without the right `x-whatsnew-key` (and always while `BBS_REPORTS_WHATSNEW_KEY` is empty), `404` for a name not on the list, `400 {"error":"invalid_file"}` unless the body is JSON of the expected shape — the feed an object with an `entries` array whose items each have a non-empty string `version`, a language file an object with a string `language` and an `entries` array. Answers `{"ok":true,"name":…,"etag":…}` and logs one line |
+
+Both GETs need no key and send `Access-Control-Allow-Origin: *` (and `Access-Control-Expose-Headers: ETag`), so the
+browser build can fetch them as simple GETs; an `OPTIONS` preflight is answered too. A write goes to a temporary file in
+the same folder and then replaces the old file, so a reader never gets half a file. Files only change through an
+authorised upload with the key.
+
+**Counting.** Every feed fetch that carries both `v` and `p` and is answered with `200` or `304` counts as one game start.
+`p` is one of `win`, `linux`, `mac`, `web`, `glitch`; anything else is counted as `other`. `v` must be a release version
+`YYYY.M.N` (`^\d{4}\.\d{1,2}\.\d{1,3}$`); anything else, a development build for instance, is counted as `other`. A fetch
+without both parameters is answered and not counted. Each client IP adds at most `BBS_REPORTS_START_COUNT_PER_MINUTE`
+starts a minute (in memory only); above that the fetch is still answered. Stored is a table
+`start_count(day, version, platform, count)` in its own file `startcounts.db` — the UTC date, the version, the platform
+and the count, **no IP address, no id and no time of day**. A start goes into an in-memory buffer that is written once a
+minute and when the service stops. Code: `StartCountStore.cs`.
+
+**Statistics page.** `/admin/starts` (Basic Auth, linked from the report list as *Starts*) shows, for the range picked
+with `?days=7|30|90|all` (default 30): the starts of today, yesterday, the last 7 and the last 30 days, each against the
+period before; the starts per day stacked by platform; the starts and share per platform; version × platform, newest
+version first; a line of the share of each day's starts on the newest release counted up to that day (how fast an
+update reaches the players); the raw day × platform table; and the time of the last file upload with the newest version
+the feed announces. The charts are inline SVG drawn on the server (no script, no external files). `/admin/starts.csv`
+exports the range as `day,version,platform,count`. Code: `StartsReport.cs` (the numbers), `ReportHostStartsPages.cs` and
+`StartsCharts.cs` (the page), `ReportHostStartsEndpoints.cs` (the routes).
 
 ## Texture submissions (#1966)
 
@@ -343,6 +386,7 @@ names.
 | Admin pages (server-rendered) | `src/BlocksBeyondTheStars.ReportHost/ReportHostPages.cs` |
 | Rate limiter / Basic Auth / admin CSRF token | `IngestRateLimiter.cs` / `src/BlocksBeyondTheStars.Shared/Security/BasicAuth.cs` (one implementation shared with the WorldHost admin UI) / `AdminCsrf.cs` |
 | Submissions: pull + adopt | `tools/pull_submissions.py --kind texture\|ship\|structure\|avatar` → `tools/merge_texture.py` / `merge_ship.py` / `merge_structure.py` / `gen_pioneer_skins.py --from-skin` |
+| Release notes + game starts (files, counting, statistics page) | `WhatsNewStore.cs`, `StartCountStore.cs`, `ReportHostWhatsNewEndpoints.cs`, `ReportHostStartsEndpoints.cs`, `StartsReport.cs`, `ReportHostStartsPages.cs`, `StartsCharts.cs` — tests `StartCountStoreTests.cs`, `ReportHostWhatsNewHttpTests.cs` |
 | Submission review card (free text, fingerprint) | `src/BlocksBeyondTheStars.ReportHost/ReportHostSubmissionCard.cs` (+ `.FreeText.cs`) |
 | Tests | `tests/BlocksBeyondTheStars.Tests/ReportHostTests.cs` (store, parsing, pages) · `ReportHostTextureSubmissionTests.cs` (category, attachments, retention, download routes) · `ReportHostCreationSubmissionTests.cs` (ship/structure/avatar categories, caps, gzip, retention, review card, fingerprint) · `ReportHostHttpTests.cs` (the real app over HTTP on a loopback port: reply routes, limiter split) · `ReportHostReplyLifecycleTests.cs` (`gone` marker; admin CSRF + JSON gate on a second host with the admin UI on) · `ReportHostRouteTableTests.cs` (the complete route table, pinned) · `ReportHostReadApiHttpTests.cs` (read API, `/healthz`, `/`, admin list, export, screenshots, operator reply and DELETE over HTTP: status codes, headers and JSON shapes) |
 | Image / compose | `Dockerfile.reports` / `docker-compose.reports.yml` |
