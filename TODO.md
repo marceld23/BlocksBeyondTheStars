@@ -26,6 +26,13 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📖 README: when the project started — ✅ 2026-11-29 (docs only)
+- The README's "The Story" section now opens with a short "How it started" paragraph, told the way the book
+  (*Blocks Beyond the Stars – The Making of*, chapters 1 and 3, appendix A) tells it: the evening in mid-May 2026
+  ("Let's just try it. Please, Dad!"), the build weekend that followed with the first walkable stone world, and the
+  first commit on 30 May 2026. Only the commit date is given exactly; the two earlier dates are family memory in
+  the book too. No running counts (months, commits), so the paragraph does not go stale.
+
 ### 🌊 Player report of 2026-11-28 evening: no starry sky in a deep sea trench — #4089 — ✅ 2026-11-28 (client only; no protocol, save, data, world-generation or text change)
 - **"Sinking onto a deep sea floor — but I see stars instead of darkness"** (#4089, Marcel's laptop, Halcyon Deep I). The
   player hung 43 m deep over a trench whose floor lies at y −144 — never streamed at that height by design (near column 3
