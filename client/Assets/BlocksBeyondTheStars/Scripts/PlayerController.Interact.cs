@@ -294,6 +294,11 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (key == BlocksBeyondTheStars.Shared.Definitions.FlareGunRules.ItemKey && FlareGunReloading())
+            {
+                return; // #4104: still reloading — say so instead of a press the server would swallow
+            }
+
             // Aim point: the block under the crosshair, else a point a few metres ahead of the camera.
             // #2268: the remote control pairs with a receiver aboard a parked ship too — its march tests the ships.
             bool aimed = key == "remote_control" ? AimTarget(out var cell, out _, out _) : AimBlock(out cell, out _, includeFluids: true);

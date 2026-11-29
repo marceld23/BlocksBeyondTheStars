@@ -164,6 +164,13 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>Alpha-blended streaks stretched along their velocity, falling under gravity (#3275: a geyser's
             /// water droplets). Unlike <see cref="Sparks"/> they do not glow.</summary>
             Spray,
+
+            /// <summary>Additive firework stars (#4105): stretched, slowed by drag, sinking under light gravity, cooling as
+            /// they burn out (<c>FxKit.Firework.cs</c>).</summary>
+            Firework,
+
+            /// <summary>The <see cref="Firework"/> stars with light trails — only where <see cref="FireworkTrails"/>.</summary>
+            FireworkTrail,
         }
 
         private readonly Dictionary<Kind, ParticleSystem> _emitters = new Dictionary<Kind, ParticleSystem>();
@@ -179,6 +186,8 @@ namespace BlocksBeyondTheStars.Client
             [Kind.DebrisFloat] = 160,
             [Kind.Plume] = 140,
             [Kind.Spray] = 240,
+            [Kind.Firework] = 720, // #4105: four big bursts at once at High
+            [Kind.FireworkTrail] = 360,
         };
 
         /// <summary>Emits ONE particle of <paramref name="kind"/>. Colours are sRGB-authored (converted here).</summary>
@@ -329,7 +338,7 @@ namespace BlocksBeyondTheStars.Client
 
             var col = ps.colorOverLifetime;
             col.enabled = true;
-            col.color = new ParticleSystem.MinMaxGradient(AlphaOverLifetime(kind));
+            col.color = new ParticleSystem.MinMaxGradient(IsFirework(kind) ? FireworkGradient() : AlphaOverLifetime(kind));
 
             var sol = ps.sizeOverLifetime;
             sol.enabled = true;
@@ -339,6 +348,11 @@ namespace BlocksBeyondTheStars.Client
             {
                 var rot = ps.rotationOverLifetime;
                 rot.enabled = false; // angular velocity comes per particle through EmitParams
+            }
+
+            if (IsFirework(kind))
+            {
+                ConfigureFireworkModules(ps, kind); // #4105: drag (and the trails)
             }
 
             if (kind == Kind.Smoke || kind == Kind.Dust)
@@ -358,6 +372,7 @@ namespace BlocksBeyondTheStars.Client
             Kind.Dust => SoftAlphaMaterial(),
             Kind.Spray => StreakMaterial(),
             Kind.Glow => GlowMaterial(),
+            Kind.Firework or Kind.FireworkTrail => FireworkMaterial(),
             _ => SparkMaterial(),
         };
 
@@ -368,6 +383,7 @@ namespace BlocksBeyondTheStars.Client
             Kind.Smoke => -0.06f,
             Kind.Debris => 1.3f,
             Kind.Spray => 1f,
+            Kind.Firework or Kind.FireworkTrail => 0.3f, // #4105: the stars sink once the drag has slowed them
             _ => 0f,
         };
 
@@ -396,6 +412,7 @@ namespace BlocksBeyondTheStars.Client
             Kind.Dust => new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.7f, 1f, 1.4f)),
             Kind.Spray => new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.6f)),
             Kind.Debris or Kind.DebrisFloat => new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.7f, 1f), new Keyframe(1f, 0f))),
+            Kind.Firework or Kind.FireworkTrail => new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.55f)),
             _ => new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.15f)),
         };
 
@@ -426,6 +443,10 @@ namespace BlocksBeyondTheStars.Client
                 case Kind.Smoke:
                 case Kind.Plume:
                     ConfigureSmokeRenderer(r);
+                    break;
+                case Kind.Firework:
+                case Kind.FireworkTrail:
+                    ConfigureFireworkRenderer(r, kind);
                     break;
                 default:
                     r.renderMode = ParticleSystemRenderMode.Billboard;

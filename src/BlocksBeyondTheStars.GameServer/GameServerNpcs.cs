@@ -173,6 +173,7 @@ public sealed partial class GameServer
         public Dictionary<string, long>? GreetedDay; // player id → the in-game day (MarketDay) of today's hello; lazy
         public double StartledUntil;                  // #3769: uptime until which a startled NPC stands still (a walker too) and looks at AttendPos
         public double StartleReadyAt;                 // #3769: uptime from which this NPC can be startled again
+        public double LookUpReadyAt;                  // #4107: uptime from which this NPC looks up at a firework again
         public double AttendUntil;                    // uptime until which the NPC stands still and looks at AttendPos
         public Vector3f AttendPos;                    // where the player it just greeted stood (#2616: or is talking with it)
 

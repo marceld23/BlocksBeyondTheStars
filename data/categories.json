@@ -41,7 +41,8 @@
     {
       "key": "explore", "nameKey": "category.explore.name", "group": "gear", "icon": "cat_planet", "iconItem": "hand_scanner",
       "items": [ "hand_scanner", "advanced_scanner", "terrain_scanner", "weather_scanner", "radar_scanner", "binoculars", "thermal_binoculars",
-                 "camera", "creature_translator", "radio_beacon", "comm_radio", "system_radio", "galaxy_radio", "sensor_lens", "quantum_sensor" ],
+                 "camera", "creature_translator", "radio_beacon", "comm_radio", "system_radio", "galaxy_radio", "sensor_lens", "quantum_sensor",
+                 "flare_gun" ],
       "blueprints": [ "terrain_scanner", "weather_scanner", "advanced_scanner", "radar_scanner", "binoculars", "thermal_binoculars", "camera",
                       "creature_translator", "radio_beacon", "comm_radio", "system_radio", "galaxy_radio", "archaeology", "radar_array",
                       "planet_scanner", "quantum_scanner", "ship_scout" ],

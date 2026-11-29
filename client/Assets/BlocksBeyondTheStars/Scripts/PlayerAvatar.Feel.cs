@@ -173,12 +173,13 @@ namespace BlocksBeyondTheStars.Client
                 PoseArmEmotes(dt, ref armL, ref armR, ref elbowL, ref elbowR, ref kneeL, ref kneeR, ref yawL, ref yawR, ref nod);
                 PoseBodyEmotes(dt, ref armL, ref armR, ref elbowL, ref elbowR, ref legL, ref legR, ref kneeL, ref kneeR,
                     ref rollL, ref rollR, ref headYaw, ref nod);
+                PoseLookUp(dt, ref armL, ref elbowL, ref rollL, ref nod); // #4107: a firework overhead
             }
             else
             {
                 // Lying, climbing, seated or gliding: these cannot play now, and one that waited played when the figure got
                 // off — the flinch of a hit on a ladder, a dance picked on a chair — possibly much later.
-                _pointTimer = _shakeTimer = _danceTimer = _clapTimer = _bowEmoteTimer = _flinchTimer = 0f;
+                _pointTimer = _shakeTimer = _danceTimer = _clapTimer = _bowEmoteTimer = _flinchTimer = _lookUpTimer = 0f;
             }
 
             EaseLegs(dt, ref legL, ref legR, ref kneeL, ref kneeR);

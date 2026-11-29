@@ -166,6 +166,7 @@ namespace BlocksBeyondTheStars.Client
             if (key.Contains("medkit")) return new Color(0.35f, 1f, 0.55f);   // green first-aid
             if (key.Contains("stasis")) return new Color(0.4f, 0.8f, 1f);     // cyan stasis
             if (key.Contains("blaster")) return new Color(1f, 0.55f, 0.25f);  // orange blast
+            if (key.Contains("flare")) return new Color(1f, 0.82f, 0.36f);    // the Signal Pistol's gold charge (#4104)
             return new Color(0.6f, 0.85f, 0.9f);
         }
 

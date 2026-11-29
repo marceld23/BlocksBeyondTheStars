@@ -64,6 +64,10 @@ Two rules shaped the design (see the ADR):
   blocks), `shootingStars`, `music` (the Festive synth flavour: cosy, spooky, bright, calm), and since #3022 `coreDays`
   (the mood shows on the window's first N days only, default 3, `0` = never, a large number = the whole window) or
   `coreWeekday` (Advent: its Sundays). Card, chip, greeting and challenges keep the whole window.
+- **`fireworks`** (#4108, the one SERVER-side effect): while such a festival is on, every inhabited village with a player
+  on foot within 200 blocks launches the Signal Pistol's rockets from its square at local night — a volley of 1–3 every
+  8–20 s, at most 3 villages at a time (`GameServerFestivalFireworks.cs`; the villagers look up). It is world-wide like
+  every server effect: the festival's `locales` do not limit it, so only `new_year` (`"*"`) carries it today.
 - **Selection fields** (#3021, #3022, #3023): `big` marks the fourteen big world festivals (New Year, Lunar New Year, Carnival,
   Holi, Eid al-Fitr, Easter, Hanami, Midsummer, Mid-Autumn, Halloween, Día de los Muertos, Diwali, Hanukkah, Christmas);
   `locales` the language communities that mainly celebrate a festival (`*` = everybody) — an estimate the native-speaker

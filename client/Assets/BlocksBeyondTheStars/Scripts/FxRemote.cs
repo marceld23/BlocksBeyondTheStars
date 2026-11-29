@@ -52,6 +52,12 @@ namespace BlocksBeyondTheStars.Client
             var to = Game.ScenePos(m.ToX, m.ToY, m.ToZ);
             var look = FxLook.ForItem(Game.Content, m.ItemKey);
 
+            if (m.Outcome && look.Is(FxStyles.Firework))
+            {
+                PlayFirework(m, self, from, to); // #4105: the Signal Pistol's rocket, or a village's (no player)
+                return;
+            }
+
             if (m.Outcome)
             {
                 // The confirmed gadget outcome. The user's own feet are the local rig; another user stands where the
@@ -178,6 +184,35 @@ namespace BlocksBeyondTheStars.Client
             {
                 ClientAudio.Instance?.At(cue, at, Random.Range(0.95f, 1.05f), 0.8f);
             }
+        }
+
+        /// <summary>#4105: a firework the server confirmed — the user's own shot leaves the viewmodel's muzzle (and starts
+        /// the reload), another player's their avatar's hand, a village's the square. An ally too far off to see it gets
+        /// only the ping and VEGA's line (the server sends them the effect anyway).</summary>
+        private void PlayFirework(ActionFx m, bool self, Vector3 from, Vector3 to)
+        {
+            var start = from;
+            if (self && Player != null)
+            {
+                start = Player.FlareMuzzle;
+                Player.OnFlareConfirmed();
+            }
+            else if (!string.IsNullOrEmpty(m.PlayerId) && Remotes != null && Remotes.TryGetAvatar(m.PlayerId, out var shooter)
+                     && shooter != null && shooter.TryMuzzle(out var hand))
+            {
+                start = hand;
+                shooter.Swing(); // the recoil of their pistol
+            }
+
+            var cam = Camera.main;
+            float seen = FlareGunRules.AudienceRadius + 64f;
+            if (cam != null && (to - cam.transform.position).sqrMagnitude > seen * seen)
+            {
+                return;
+            }
+
+            float sun = Mathf.Sin((Game.LocalTimeOfDay - 0.25f) * Mathf.PI * 2f);
+            FxFirework.Play(m.Seed, start, to, m.Hit, daylight: sun > 0.05f);
         }
     }
 }

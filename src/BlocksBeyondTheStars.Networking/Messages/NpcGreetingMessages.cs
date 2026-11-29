@@ -112,4 +112,8 @@ public static class NpcGestures
 
     /// <summary>Bows (thanks for a wish fulfilled).</summary>
     public const byte Bow = 9;
+
+    /// <summary>#4107: looks up at a firework — the head tipped back, one hand shading the eyes, for as long as the
+    /// server holds the NPC (~4 s). Sent on its own (<c>NpcEmote</c>), never with a line.</summary>
+    public const byte LookUp = 10;
 }

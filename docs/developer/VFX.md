@@ -47,7 +47,7 @@ All effect code lives in `client/Assets/BlocksBeyondTheStars/Scripts`.
 
 What `FxKit` provides:
 
-- **Shared emitters.** One world-space `ParticleSystem` per particle kind, fed only through `Emit(EmitParams)`, so there is no GameObject churn. The kinds are `Sparks` (stretched, gravity), `Motes`, `Glow` (flash cards), `Dust`, `Smoke` (textured, sun-lit, eroding puffs since #3274), `Plume` (big, long-lived column puffs without a speed limit, #3277), `Spray` (alpha streaks under gravity: water droplets, #3275), `Debris` and `DebrisFloat` (lit mesh cubes).
+- **Shared emitters.** One world-space `ParticleSystem` per particle kind, fed only through `Emit(EmitParams)`, so there is no GameObject churn. The kinds are `Sparks` (stretched, gravity), `Motes`, `Glow` (flash cards), `Dust`, `Smoke` (textured, sun-lit, eroding puffs since #3274), `Plume` (big, long-lived column puffs without a speed limit, #3277), `Spray` (alpha streaks under gravity: water droplets, #3275), `Debris` and `DebrisFloat` (lit mesh cubes), `Firework` and `FireworkTrail` (#4105: additive stars with drag and light gravity, the second with light trails).
 - **A material cache** keyed by shader + style (+ colour).
 - **Pooled renderers** for beams (LineRenderer + `FxBeam`), rings, shells and holo cubes.
 - **One tween list** that animates all of them.
@@ -110,7 +110,7 @@ Styles in use:
 | On-foot weapons | `slug`, `rail`, `laser`, `plasma`, `slash`, `vibro`, `plasma_blade`, `fist`, `shock_push`, `energy_fist` |
 | Drills | `drill`, `drill_hot`, `drill_crystal`, `mining_beam` |
 | Scanners | `scan`, `scan_pro` |
-| Gadgets | `blueprint`, `heal_pulse`, `stasis`, `blast`, `pump`, `terrain_scan`, `translate`, `weather_scan`, `generic`, `rope` (#2317: `RopeFx` — the line stays while the rope holds) |
+| Gadgets | `blueprint`, `heal_pulse`, `stasis`, `blast`, `pump`, `terrain_scan`, `translate`, `weather_scan`, `generic`, `rope` (#2317: `RopeFx` — the line stays while the rope holds), `firework` (#4105: the Signal Pistol, `FxFirework`) |
 | Ship | `twin_pulse`, `plasma_bolt`, `heavy_beam`, `drill_beam`, `tractor`, `planet_scan`, `shield`, `warp` |
 
 ## Effect catalogue
@@ -224,6 +224,37 @@ that throws players clear, so a device effect must never carry one.
 
 The **display faces** (#2263) are no effect but floating labels (`ScreenLabelLayer`, from `CrystalNetView`), and the
 lift platform is a meshed object (`LiftView`).
+
+### The Signal Pistol's firework (#4104–#4108)
+
+Style `firework` (`FxFirework`), played from the server's confirmed outcome — an `ActionFx` whose `Seed` the server rolled,
+so every client draws the same burst. `FireworkShow` (Client.Core, unit-tested) turns the seed into the pattern, the
+colours, the star count per density and every star's direction, speed and colour; `FxFirework` turns that into particles.
+
+- **Launch:** a gold muzzle flash, a grey puff and a few sparks; the rocket climbs in `FlareGunRules.FlightSeconds`
+  (30 blocks/s) along From → To with a slight sideways wobble — a gold glow card each frame as its head, an ember trail
+  of `Sparks` (90/s at density 1, frame-rate independent), a smoke wisp now and then (rich quality) and a tracked FX light
+  that lights its way. The shooter's own rocket leaves the viewmodel's muzzle (with the gun's recoil snap and a camera
+  kick), another player's their avatar's hand, a village's its square.
+- **Burst** (`ActionFx.Hit` = open sky): a white-hot core and a soft halo (glow cards, × `FlashScale`), a coloured FX
+  light (radius 55, so the land below lights up in the burst's colour), then the stars on the new `Firework` emitter:
+  additive, stretched along the velocity, a strong drag (1.9) and light gravity (0.3) — the stars fly out, slow within a
+  second and sink, a streak at first and a dot at the end — burning white-hot and cooling to a warmer, dimmer tint. The
+  chrysanthemum and the willow use `FireworkTrail` (the same stars with the Trails module) where `FxKit.FireworkTrails`
+  (desktop Medium+, not Reduced effects, never WebGL — the trails are CPU meshes).
+- **Patterns:** peony (even golden-angle sphere), chrysanthemum (with trails), ring (tilted 20–72° at random), willow (slow
+  gold stars that drift down for 3 s), crackle (its stars end in six waves of silver glitter cards where the drag has
+  left them, with the crackle cue), two-tone (a slow inner shell in the second colour inside a fast outer one).
+- **Colours:** 1–3 distinct picks from twelve vivid hues; the willow burns gold, the crackle's glitter is silver.
+- **Day:** with the sun up the burst also leaves 14 soft coloured `Smoke` puffs (the hues washed with grey) so it reads
+  against a bright sky; at night it is light only.
+- **Pop** (a roof stopped the rocket): a small flash, 26 sparks, a short FX light and the boom high and quiet.
+- **Tiers:** the stars follow `FxKit.Density` (≈ 170 High, 150 Medium, 100 Low, 60 Potato, halved by Reduced effects);
+  Potato skips the glitter stage and the day smoke; Low and Potato have no bloom, so a star reads as its bright dot; the
+  browser never draws trails. No camera shake (only the shooter's own small kick). More than six live bursts halve the
+  stars of a new one and drop its trails.
+- **Culling:** an ally far off gets the effect message for the signal (the ping and VEGA's line carry it) but draws
+  nothing beyond `FlareGunRules.AudienceRadius` + 64 blocks.
 
 ### The tank spider's burst (#3096)
 
@@ -478,7 +509,9 @@ and the lower presets never create one.
 Emitter caps per kind are in `FxKit.BaseBudget`. Full breaks are limited to 6 per frame. The space dust is 900 quads at High, scaled down with density.
 The ambient motes (15/s outdoors, 2.5/s lamplight, 160 at most) and the campfires (6 fires; Low 3, Potato 2) scale
 with the same density. So do the geyser vents (12 vents; Medium 8, Low 5, Potato 3) and the volcano craters (4; Medium 3,
-Low 2, Potato 1); the `Smoke` cap is 240 (#3275: + the vents), `Plume` 140, `Spray` 240.
+Low 2, Potato 1); the `Smoke` cap is 240 (#3275: + the vents), `Plume` 140, `Spray` 240. The firework stars (#4105):
+`Firework` 720 (four big bursts at once at High), `FireworkTrail` 360; a burst draws about 170 stars at High, 150 at
+Medium, 100 at Low and 60 on Potato, half of that while more than six bursts are alive.
 
 ## Accessibility
 

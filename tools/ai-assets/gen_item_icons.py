@@ -277,6 +277,8 @@ ITEMS = [
     ("prep_bar", "a wrapped sci-fi energy bar, half unwrapped from silver foil, pressed green-brown plant bar with seeds"),
     ("prep_capsule", "two glossy medicine capsules, half teal and half white, lying side by side"),
     ("prep_coating", "a small round metal tin, open, filled with shimmering teal-green protective coating paste and a small brush"),
+    # #4104 the Signal Pistol (2026-11-29): a stubby orange flare pistol with a little firework burst above its muzzle.
+    ("flare_gun", "a stubby bright orange plastic flare pistol with a wide short barrel, a dark rubber grip and a small dark metal hammer, a glowing golden flare charge in the muzzle and a small colourful firework star burst of red, blue and gold sparks just above the muzzle, soft warm glow"),
     # #2317 the energy rope gun (2026-10-05): the grappling pistol, its rope leaving the muzzle.
     ("energy_rope_gun", "a compact sci-fi grappling pistol with a chunky dark gunmetal body, an orange grip, a round silver rope spool on its side and a short wide barrel from which a short glowing bright cyan energy rope with a small three-pronged hook shoots out, soft cyan glow"),
     # #3290-#3292 (2026-11-06): the guardian set from robot metal, the robber disguise and the flower set.

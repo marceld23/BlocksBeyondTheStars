@@ -56,6 +56,7 @@ namespace BlocksBeyondTheStars.Client
             "sandworm_", "leviathan_", "thumper_", "terrain_blast", "geyser_", "horn_", "tank_spider_burst",
             "guardian_bay", "asteroid_break", "tree_fall", "raider_warp_in", "hunter_shuttle_warp",
             "ship_laser", "ship_weapon", "ship_mine", // #3248: other ships' shots carry across the flight scale
+            "flare_launch", // #4105: the Signal Pistol's whistle climbs 40 blocks up
         };
 
         private static readonly string[] HugePrefixes =
@@ -63,6 +64,7 @@ namespace BlocksBeyondTheStars.Client
             "ship_destroyed", "ship_launch", "ship_touchdown", "ship_landing", "engine_thrust", "engine_ignite", "sonic_boom",
             "sky_giant_call", "reentry_roar",
             "mega_laser_", "cruiser_warp_", // #3900: the escort cruiser fights from 50–130 units away — its barrel is heard that far
+            "firework_", // #4105: a firework bursts 40 blocks overhead and is a signal to be heard across the land
         };
 
         private static readonly string[] FoleyPrefixes = { "wing_flap", "slither", "creature_step", "creature_splash" };

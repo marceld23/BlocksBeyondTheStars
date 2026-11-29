@@ -1887,6 +1887,24 @@
    "peak": 0.6,
    "sha256": "766824f33676cef16aacfe2129266ef2e74b4014ebaa1b8af4f31b3c33cd484c"
   },
+  "firework_burst": {
+   "class": "oneshot",
+   "level": -13.2,
+   "peak": -1.4,
+   "sha256": "e2df831b023910e5929883032f0d18caa978b6a75eaf87bcf3da1b0a6ce40449"
+  },
+  "firework_crackle": {
+   "class": "oneshot",
+   "level": -13.4,
+   "peak": -1.1,
+   "sha256": "0df495c6b6d9967fb78e1ad31e44aaaa1799874bafefbd246fa631253a3108af"
+  },
+  "flare_launch": {
+   "class": "oneshot",
+   "level": -13.0,
+   "peak": -1.0,
+   "sha256": "f5dd9c27f0f97cb0ee92524d39fde8fd5f3f74960135edadd82d025008c60739"
+  },
   "force_field_off": {
    "class": "oneshot",
    "level": -12.4,

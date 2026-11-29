@@ -71,6 +71,13 @@ public sealed class ActionFx
     /// <summary>True = a server-confirmed gadget outcome (the effect really happened); false = a relayed cosmetic
     /// action of another player.</summary>
     public bool Outcome { get; set; }
+
+    /// <summary>#4104/#4105: the server's roll for a look every client must draw alike — the Signal Pistol's firework
+    /// (pattern and colours come from it, so every player sees the same burst). For a firework <see cref="Hit"/> says
+    /// whether the rocket reached the open sky (false = a roof stopped it: a small pop at <c>To</c>), and an empty
+    /// <see cref="PlayerId"/> is a village's own rocket (the New Year fireworks, #4108). 0 for every other effect.
+    /// Additive (contractless): an older peer ignores it.</summary>
+    public int Seed { get; set; }
 }
 
 /// <summary>

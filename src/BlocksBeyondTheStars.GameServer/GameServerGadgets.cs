@@ -124,6 +124,7 @@ public sealed partial class GameServer
 
         double cooldown;
         bool happened = true; // false = the use is spent, but nothing came of it to show (a refused vehicle deploy)
+        bool ownOutcome = false; // true = the gadget sent its own outcome effect (the Signal Pistol's firework, #4104)
         switch (intent.GadgetKey)
         {
             case "field_medkit":
@@ -229,6 +230,15 @@ public sealed partial class GameServer
 
                 cooldown = ResonanceBlasterCooldown;
                 break;
+            case FlareGunRules.ItemKey: // #4104: a firework signal rocket into the sky — seen far off, every client alike
+                if (!UseFlareGun(session, target))
+                {
+                    return; // not here (aboard, on a station, under water …): costs neither energy nor reload
+                }
+
+                cooldown = FlareGunCooldown(item);
+                ownOutcome = true;
+                break;
             default:
                 Reject(session, "gadget", "@srv.gadget.unknown");
                 return;
@@ -239,7 +249,11 @@ public sealed partial class GameServer
         SendPlayerState(session);
         if (happened)
         {
-            BroadcastGadgetOutcome(session, intent.GadgetKey, target); // #2158: the user's client plays the effect on this
+            if (!ownOutcome)
+            {
+                BroadcastGadgetOutcome(session, intent.GadgetKey, target); // #2158: the user's client plays the effect on this
+            }
+
             RaiseGameEvent(session, Shared.Story.GameEventKeys.GadgetUsed, intent.GadgetKey); // #2479: the terrain-scanner lesson
         }
     }

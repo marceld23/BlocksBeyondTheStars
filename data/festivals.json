@@ -34,7 +34,7 @@
     // ---- fixed dates ----
     { "key": "new_year", "theme": "newyear", "glyph": "✦", "big": true, "locales": ["*"],
       "window": { "kind": "fixed", "month": 1, "day": 1, "daysBefore": 1 },
-      "effects": { "motes": "embers", "warmth": 0.15, "saturation": 1.15, "shootingStars": true, "music": "bright" } },
+      "effects": { "motes": "embers", "warmth": 0.15, "saturation": 1.15, "shootingStars": true, "fireworks": true, "music": "bright" } },
     { "key": "yuri_night", "theme": "stars", "glyph": "★",
       "window": { "kind": "fixed", "month": 4, "day": 12 },
       "effects": { "motes": "frost", "warmth": -0.1, "saturation": 1.0, "shootingStars": true, "music": "calm" } },
