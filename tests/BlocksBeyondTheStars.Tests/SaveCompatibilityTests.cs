@@ -1020,6 +1020,7 @@ public sealed class SaveCompatibilityTests : IDisposable
         [20] = "89ff95baa396039a", // the bush sapling (#4003): flora_sapling_bush
         [21] = "9344395caf01293f", // Mars's ground (#4018): red_sand, red_rock
         [22] = "ebb9b17913572013", // the school club's bricks (#4031): bricks
+        [23] = "5ee817b3bb326fe5", // the Blast Cube (#4096): blast_cube
     };
 
     [Fact]

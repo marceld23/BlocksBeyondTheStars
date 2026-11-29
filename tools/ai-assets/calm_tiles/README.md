@@ -78,5 +78,11 @@ already exists in `out/`, and has `--dry-run`.
     bricks. It prints the mean colour (the block's data colour), the contrast, the seam ratio and how many brick pixels
     the model painted as mortar (0.0 % for the shipped tile).
 
+14. `make_blast_cube_tile.py --bundle` — **paid** (one call, #4100): the Blast Cube's `blast_cube`, the front of a
+    small sci-fi blast block (grey metal casing, a band of yellow and black hazard stripes, a small red detonator lamp —
+    our own look, never a red box with a white band). Generated from text into `out/calm_tiles/redraws/blast_cube.png`
+    and reduced to 64 px; it prints the mean colour (the block's data colour). The block is never shaped, so the tile is
+    one whole picture on each side face.
+
 `tilelib.py` holds the paths and the sheet helper. After a change of the set: update `texture_provenance.json` and
 `NOTICES.md`, and run the tile tests (`BlockTileAlphaTests`, `CreatureCoatTilesTests`, `CalmTileRuleTests`, …).

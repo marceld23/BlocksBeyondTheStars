@@ -117,6 +117,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickFluids", TickFluids),
             TickStep.Dt("TickGranular", TickGranular), // #1319: woken sand/ash/snow settles, sinks through fluid
             TickStep.Dt("TickFire", TickFire),
+            TickStep.Dt("TickBlastCubes", TickBlastCubes), // #4096: armed Blast Cubes count down and go off (capped per second, #4097)
             TickStep.Dt("TickRessawBlocks", TickRessawBlocks), // #3336: Ressaw blocks a player lingers beside crack and leak (2 Hz, cells around players only)
             TickStep.Dt("TickWeather", TickWeather),
             TickStep.Dt("TickFlora", TickFlora),
