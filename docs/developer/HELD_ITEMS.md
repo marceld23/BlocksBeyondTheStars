@@ -157,7 +157,7 @@ own `heldGrip` (`HeldGrips.Fist` / `Palm` / `Pinch` / `Stem`) wins, otherwise th
 
 | Grip | Kinds | Where the hand goes |
 |---|---|---|
-| `fist` | tools, weapons, scanner, gadgets | `HeldHands.HandlePoint`: on a pistol grip (a part hanging below the body, taller than long) just under the body, else the model's origin — where every held model already puts the palm. Both scanners have such a handle (#2799); before it the fist sat inside the scanner's body |
+| `fist` | tools, weapons, scanner, gadgets | `HeldHands.HandlePoint`: on a pistol grip (a part hanging below the body, taller than long, within 10 cm of the palm along the item — `PistolGripReach`) just under the body, else the model's origin — where every held model already puts the palm. Both scanners have such a handle (#2799); before it the fist sat inside the scanner's body. Without the reach the lower point of the wooden pickaxe's head counted as one and the fist held the pick by its head (#4112) |
 | `palm` | `Block`, `Vehicle`, `Lump` | under the item's bounds, reaching in from its inner (−X) edge, the thumb against that edge |
 | `pinch` | `Icon` | a fist under the card's lower edge (1.5 cm of it in the fist) |
 | `stem` | `Plant` | a fist round the plant's foot |
@@ -195,17 +195,35 @@ instead of at the sky. A swing, a blow, the bow, a gesture or the rope moves the
 again. NPCs keep their tools at their side, and every pose with its own arms (asleep, climbing, seated, gliding) drops
 the carry.
 
-### Stances: blades and the pick (#3763)
+### Stances: blades, swords and the pick (#3763, #4112, #4113)
 
 Every held model is built along +Z, and one rest pose for all of them made a sword point into the screen like a gun (a
 narrow blade shrank to a short stick) and hid the pickaxe's head behind its handle. `HeldStances` (Client.Core) gives a
-held kind its stance:
+held kind its stance — `HeldStances.For(kind, itemStance)`, where the item's data can name one:
 
 | Stance | Kinds | First person | Third person | Use |
 |---|---|---|---|---|
 | `Level` | guns, drills, scanners, gadgets, blocks, the hand | the shared rest pose | carried level | as before |
-| `Raised` | `Blade` | tipped up 34° (`RestTurn`), a little lower and nearer (`RestShift`) | tipped up 38° in the hand (`CarryTip`) | the diagonal slash |
-| `Pick` | `Pick` | tipped up 44° | tipped up 48° | an overhead **chop** (`ChopPitch`: wind-up, strike at 55 % of the swing, back to rest) |
+| `Raised` | `Blade`: machete, vibro knife, club, spear | tipped up 34° (`RestTurn`), a little lower and nearer (`RestShift`) | tipped up 38° in the hand (`CarryTip`) | the diagonal slash |
+| `Upright` | `Blade` whose item says `"heldStance": "upright"`: the plasma and the Guardian sword | tipped up 60°: the tip in the upper middle of the view, leaning in; **the hand keeps the drill's pose** (below) | standing up in the fist, 75° | the diagonal slash, from the upper right through the lower middle to the upper left |
+| `Pick` | `Pick` | tipped up 55° **and turned 70° to show its side**: the head across the handle's end at a right angle | tipped up 48° | a **chop** (`ChopPitch`: wind-up, strike at 55 % of the swing, back to rest), sweeping down and to the left in the view |
+
+The 2026-11-29 reports ("the pickaxe looks held by its tip", "the sword points forward") showed the first numbers were
+too shy. The pick's head lies across the handle along the model's Y, so tipping the handle up alone kept the head in
+the plane of the view direction — seen end-on, 60° to the handle on screen, its top point leaning back over the hand —
+and the fist closed round the head's lower point (the `HandlePoint` reach above). Third person keeps the pick unturned:
+held at the handle with the head in the forward plane is how a pick is really carried, and it reads from the side. A
+sword tipped up 34° still pointed at the crosshair. **A sword is marked in the data** (`ItemDefinition.HeldStance`,
+`HeldStanceKeys.Upright`; cosmetic, the server never reads it): the machete has a guard too and the spear is longer, so
+the model cannot tell. The suit hand is built along the item, so tipping the sword up 54° tipped its forearm down with
+it (−72° on screen against the drill's −40°, hanging below the fist instead of reaching in toward the eye — Marcel's
+acceptance: "the hand does not look like on the drill"). Where `HeldStances.HandKeepsRestPose` says so (the sword only),
+`Viewmodel.KeepHandPose` turns the hand back round its palm (`HeldHands.PalmCentre`) by the stance's turn
+(`HeldItem.TurnHand`, kept through every `RefreshHand`, the swing pivot turned with it): the hand sits like under every
+level item and only the sword stands up in the fist. `HeldStanceViewTests` rebuilds the first-person rest poses with the view's maths (Unity's angle
+order, the 60° reference field of view, 16:10) and checks what the player must see — the head across the handle's end,
+the fist on the handle, the sword's tip in the upper part of the view and off the crosshair, and the forearm's open
+end outside the view at rest and through the chop and the slash.
 
 **A pick is its own held kind, recognised from the data — never from a key:** a drill-kind tool whose own `heldModel`
 has no bit on its axis (`HeldStances.IsPickModel`, the `HeldDrillBit.SpinParts` rule that already kept its head from

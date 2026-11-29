@@ -57,6 +57,22 @@ namespace BlocksBeyondTheStars.Client
         /// <c>ItemDefinition.HeldModel</c>); null = the model of the item's kind. Wired by GameBootstrap.</summary>
         public static System.Func<string, System.Collections.Generic.IReadOnlyList<BlocksBeyondTheStars.Shared.Definitions.HeldModelPart>> ModelResolver;
 
+        /// <summary>#4113: resolves an item key to the stance its data names (<c>ItemDefinition.HeldStance</c>, "upright" for
+        /// a sword); null = the stance of the item's kind. Wired by GameBootstrap.</summary>
+        public static System.Func<string, string> StanceResolver;
+
+        /// <summary>#4113: the stance the item's data names (see <see cref="StanceResolver"/>), null without one.</summary>
+        public static string StanceOf(string itemKey)
+            => string.IsNullOrEmpty(itemKey) ? null : StanceResolver?.Invoke(BlocksBeyondTheStars.Shared.State.ItemKey.Base(itemKey));
+
+        /// <summary>Forgets the resolvers that read the item data (<see cref="ModelResolver"/>, <see cref="StanceResolver"/>)
+        /// — called by GameBootstrap when the world's content goes away.</summary>
+        public static void ClearItemResolvers()
+        {
+            ModelResolver = null;
+            StanceResolver = null;
+        }
+
         /// <summary>The world's content, block atlas and chunk materials, which the held vehicle and plant miniatures are
         /// meshed with (#2534). Wired by GameBootstrap; null (or a missing atlas) falls back to the gadget model / the
         /// block cube.</summary>
@@ -475,9 +491,33 @@ namespace BlocksBeyondTheStars.Client
                 HandBox(hand.transform, box, tint, left: false);
             }
 
-            var pivot = HeldHands.SwingPivot(boxes);
-            tag.Pivot = new Vector3(pivot.X, pivot.Y, pivot.Z);
+            var p = HeldHands.SwingPivot(boxes);
+            var pivot = new Vector3(p.X, p.Y, p.Z);
+            if (tag.HandTurn != Quaternion.identity)
+            {
+                // #4113: the hand keeps its own pose under an item that stands up — turned round the palm, which stays on
+                // the grip; the swing's pivot on the forearm turns with it.
+                var c = HeldHands.PalmCentre(boxes);
+                var centre = new Vector3(c.X, c.Y, c.Z);
+                hand.transform.localRotation = tag.HandTurn;
+                hand.transform.localPosition = centre - (tag.HandTurn * centre);
+                pivot = centre + (tag.HandTurn * (pivot - centre));
+            }
+
+            tag.Pivot = pivot;
             tag.Hand = hand;
+        }
+
+        /// <summary>#4113: turns the suit hand of <paramref name="held"/> (if it has one, <see cref="AttachHand"/>) by
+        /// <paramref name="turn"/> round its palm — kept for every rebuild of the hand. The viewmodel uses it so the hand under
+        /// a sword keeps the pose it has under a drill while the sword stands up in the fist.</summary>
+        public static void TurnHand(GameObject held, Quaternion turn)
+        {
+            if (held != null && held.TryGetComponent(out HeldHandGrip tag))
+            {
+                tag.HandTurn = turn;
+                RefreshHand(held.transform);
+            }
         }
 
         /// <summary>The bounds of what <paramref name="held"/> holds, in its own frame — its model's cubes (collected into
@@ -910,5 +950,6 @@ namespace BlocksBeyondTheStars.Client
         internal string Grip;
         internal GameObject Hand;
         internal Vector3 Pivot;
+        internal Quaternion HandTurn = Quaternion.identity; // #4113: the hand turned round its palm (HeldItem.TurnHand)
     }
 }

@@ -817,6 +817,7 @@ namespace BlocksBeyondTheStars.Client
                     list.Clear();
                     list.Add(("all", L("ui.photos.cat_all"), "cat_inventory"));
                     break;
+                case Mode.Achievements: AddAchievementCategories(list); break; // #4114 (CraftingTechShipUI.Achievements.cs)
             }
 
             return list;
@@ -972,7 +973,7 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
-                UiKit.AddText(_detail, 8, 20, 620, 30, L("ui.craft.pick"), 22, UiKit.CyanDim, TextAnchor.UpperLeft);
+                UiKit.AddText(_detail, 8, 20, 620, 30, L(PickHintKey()), 22, UiKit.CyanDim, TextAnchor.UpperLeft);
                 SetContentHeight(_detail, 60);
                 return;
             }
@@ -989,6 +990,7 @@ namespace BlocksBeyondTheStars.Client
                         : DetailInventory();
                     break;
                 case Mode.Missions: y = DetailMissions(); break;
+                case Mode.Achievements: y = DetailAchievement(); break; // #4114
             }
 
             SetContentHeight(_detail, y + 20f);

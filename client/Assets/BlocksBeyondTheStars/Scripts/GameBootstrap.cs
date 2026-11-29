@@ -361,6 +361,7 @@ namespace BlocksBeyondTheStars.Client
 
             // A tool's own look comes from the item data (#1962).
             HeldItem.ModelResolver = key => Content?.GetItem(key)?.HeldModel;
+            HeldItem.StanceResolver = key => Content?.GetItem(key)?.HeldStance; // #4113: a sword stands up in the hand
 
             // #2534: the held vehicle / plant miniatures mesh with the world's own atlas + chunk materials.
             HeldItem.MeshKitResolver = () => (Content, Atlas, ChunkMaterial, ChunkMaterialTransparent);
@@ -927,7 +928,7 @@ namespace BlocksBeyondTheStars.Client
             IconResolver.ClearCache();
             ShapeIconFactory.ClearCache();
             HeldItem.BlockTileResolver = null;
-            HeldItem.ModelResolver = null;
+            HeldItem.ClearItemResolvers(); // the tool models (#1962) and the stances (#4113) go with the world's content
             HeldItem.MeshKitResolver = null; // #2534 (captures this object graph, like the resolvers above)
             HeldItem.PaintKitResolver = null; // #2776
             HeldItem.ReleasePartMaterials(); // also frees the held miniatures' meshes

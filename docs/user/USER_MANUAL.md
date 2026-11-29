@@ -606,7 +606,10 @@ separate unlock; admins can still disable it through server world rules.
   now names the planet and system it was first scanned on), story %, achievements done — and a **Journey** grid of your
   lifetime tallies (worlds visited, systems entered, blocks mined/placed, subjects scanned, missions …); the
   goals below run from the first blocks to the late game (thousands of blocks, dozens of worlds, every
-  blueprint, your own station or ship, the Guardian finale) and each pays an item reward — the gold banner names it
+  blueprint, your own station or ship, the Guardian finale). The left bar filters them: **All** (with the Progress
+  block), **To do**, **Done**, and each **category** (Mining, Building, Crafting, Exploring, Survival, Research, Story,
+  Festivals) with how many of it you have done ("Mining 1/8"); click an achievement to see its description, progress
+  and **reward** on the right. Almost every goal pays an item reward — the gold banner names it
   (*"Reward: Pumpkin lantern ×4, Lantern ×6"*). If your pockets are full when you earn one, an orange **"Reward waiting —
   make room!"** banner names the reward and how many slots to free; as soon as there is room (drop, use or stash
   something, or board your ship when its cargo hold has space) the reward arrives by itself with the usual banner — no

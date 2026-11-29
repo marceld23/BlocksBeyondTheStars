@@ -224,7 +224,7 @@ namespace BlocksBeyondTheStars.Client
         private void BuildHeld(HeldItem.Kind kind, Color tint, string blockKey, string itemKey,
             System.Collections.Generic.IReadOnlyList<BlocksBeyondTheStars.Shared.Definitions.HeldModelPart> look)
         {
-            SetKind(kind); // the kind and its stance (#3763, Viewmodel.Stance.cs)
+            SetKind(kind, HeldItem.StanceOf(itemKey)); // the kind and its stance (#3763, #4113: a sword's data stands it up)
 
             if (_mesh != null)
             {
@@ -243,6 +243,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 mesh.transform.localScale = Vector3.one * ItemScale;
                 HeldItem.AttachHand(mesh, kind, itemKey, Game != null ? Game.Content : null); // #2777: held by the suit hand
+                KeepHandPose(mesh); // #4113: under a sword the hand keeps the drill's pose (Viewmodel.Stance.cs)
             }
 
             _mesh = mesh;
