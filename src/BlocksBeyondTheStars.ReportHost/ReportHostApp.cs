@@ -82,12 +82,13 @@ public static class ReportHostApp
         }
 
         log.LogInformation(
-            "ReportHost on {Bind}:{Port} — ingest {Ingest}, read API {Read}, admin UI {Admin}, release-notes upload {WhatsNew}, retention {Retention}, pruned {Pruned} at start.",
+            "ReportHost on {Bind}:{Port} — ingest {Ingest}, read API {Read}, admin UI {Admin}, release-notes upload {WhatsNew}, session lengths {Playtime}, retention {Retention}, pruned {Pruned} at start.",
             config.BindAddress, config.Port,
             config.WriteKey.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_WRITE_KEY)",
             config.ReadKey.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_READ_KEY)",
             config.AdminUser.Length > 0 && config.AdminPassword.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_ADMIN_USER/PASSWORD)",
             config.WhatsNewKey.Length > 0 ? "ON" : "OFF (no BBS_REPORTS_WHATSNEW_KEY)",
+            config.PlaytimeEnabled ? "ON" : "OFF (BBS_REPORTS_PLAYTIME)",
             config.RetentionDays > 0 ? config.RetentionDays + "d" : "forever",
             prunedAtStart);
 
@@ -106,6 +107,7 @@ public static class ReportHostApp
         ReportHostPlaytestEndpoints.Map(app, runtime);
         ReportHostPlaytestAdminEndpoints.Map(app, runtime);
         ReportHostWhatsNewEndpoints.Map(app, runtime);
+        ReportHostPlaytimeEndpoints.Map(app, runtime);
         ReportHostStartsEndpoints.Map(app, runtime);
 
         return app;
@@ -116,7 +118,8 @@ public static class ReportHostApp
     /// play.* / glitch.fun pages), which needs the OPTIONS preflight answered and the responses readable. Any origin is
     /// fine — every one of these routes already requires the write key and rate-limits, so this widens nothing else. The
     /// two release-notes GETs are public content: the browser game reads them as simple GETs; the preflight answer only
-    /// covers a client that sends its own <c>If-None-Match</c>.
+    /// covers a client that sends its own <c>If-None-Match</c>. The session-length report <c>POST /api/playtime</c> is a
+    /// body-less beacon that needs no preflight; one is answered all the same.
     /// </summary>
     private static void UseCors(WebApplication app)
     {
@@ -139,6 +142,15 @@ public static class ReportHostApp
                 if (HttpMethods.IsOptions(ctx.Request.Method))
                 {
                     AnswerPreflight(ctx, "GET, OPTIONS", "if-none-match");
+                    return;
+                }
+            }
+            else if (path == "/api/playtime")
+            {
+                ctx.Response.Headers.AccessControlAllowOrigin = "*";
+                if (HttpMethods.IsOptions(ctx.Request.Method))
+                {
+                    AnswerPreflight(ctx, "POST, OPTIONS", "content-type");
                     return;
                 }
             }

@@ -288,6 +288,7 @@ namespace BlocksBeyondTheStars.Client
             menuFeedback.Settings = Settings;
 
             PlaytestHub.Create(this); // the Test Pilot page's state and its catalogue fetch (desktop builds only)
+            Playtime.Begin(Settings); // before the feed below builds its address: it may carry k=update or ls=
 
             // One-per-process background load of the release notes (#543), with the player's language — at program
             // start, so deep-link starts that skip the menu load (and count) it too. See WhatsNewSource.
@@ -1188,6 +1189,7 @@ namespace BlocksBeyondTheStars.Client
 
         public void Quit()
         {
+            Playtime.BeginQuitReport(); // the session-length report travels while the local world saves
             StopLocalServer();
             Application.Quit();
         }

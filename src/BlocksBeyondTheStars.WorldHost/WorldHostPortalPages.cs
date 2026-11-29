@@ -821,6 +821,7 @@ loadNotices();
  <p>{summary.T("privacy.summary.submissions")}</p>
  <p>{summary.T("privacy.summary.playtests")}</p>
  <p>{summary.T("privacy.summary.startcount")}</p>
+ <p>{summary.T("privacy.summary.playtime")}</p>
 </div>";
 
         string germanBody = $@"
@@ -876,8 +877,16 @@ loadNotices();
   <li><b>Neuigkeiten und Startzählung (alle Spielversionen):</b> Beim Start lädt das Spiel seine Seite „Was ist neu?“
    von diesem Meldungs-Postfach und übermittelt dabei die Spielversion und die Plattform (Windows, Linux, Mac, Browser
    oder glitch.fun). Daraus zählen wir nur, wie oft das Spiel pro Tag, Version und Plattform gestartet wurde — ohne
-   IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ist das Postfach nicht erreichbar, lädt das Spiel die
-   Neuigkeiten von GitHub (siehe Abschnitt 4).</li>
+   IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ein Neustart direkt nach einem Update im Spiel wird
+   gesondert gezählt, nicht als neuer Start. Ist das Postfach nicht erreichbar, lädt das Spiel die Neuigkeiten von
+   GitHub (siehe Abschnitt 4).</li>
+  <li><b>Spielzeit (alle Spielversionen, abschaltbar):</b> Beim Beenden — im Browser beim Schließen des Tabs — meldet
+   das Spiel diesem Meldungs-Postfach, wie lange es lief (vom Start bis zum Beenden), zusammen mit Spielversion und
+   Plattform. Kommt die Meldung nicht an (Absturz, keine Verbindung), schickt das Spiel die Dauer beim nächsten Start
+   beim Laden der Neuigkeiten mit; bis dahin liegt sie nur auf deinem Gerät. Gespeichert werden nur Zählungen pro Tag,
+   Version, Plattform und Dauerbereich (z.&nbsp;B. „15–30 Minuten“) und die gesamte Spielzeit — ohne IP-Adresse, ohne
+   Kennung, ohne Verknüpfung mit anderen Daten. Abschalten lässt sich das in den Spiel-Einstellungen („Spielzeit anonym
+   übermitteln“); dann meldet das Spiel keine Spielzeit mehr und löscht, was noch auf dem Gerät wartet.</li>
   <li><b>Sitzung:</b> ein zufälliges Sitzungs-Token im localStorage deines Browsers (kein Cookie,
    kein seitenübergreifendes Tracking). Wählst du eine Sprache, merkt sich ein einzelnes Cookie
    (<code>bbs_lang</code>) nur diese Einstellung.</li>
@@ -891,8 +900,8 @@ loadNotices();
  <h2>3. Zwecke und Rechtsgrundlagen</h2>
  <p>Verarbeitung zur Bereitstellung des Dienstes — Konto, Welten, Spielbetrieb (Art. 6 Abs. 1 lit. b DSGVO) —
  sowie zur Missbrauchsabwehr und Sicherheit — Rate-Limits, Protokolle, Meldungen/Sperren
- (Art. 6 Abs. 1 lit. f DSGVO). Die anonyme Startzählung dient dazu, zu sehen, welche Spielversionen und Plattformen
- tatsächlich gespielt werden (Art. 6 Abs. 1 lit. f DSGVO).</p>
+ (Art. 6 Abs. 1 lit. f DSGVO). Die anonyme Startzählung und die Spielzeit dienen dazu, zu sehen, welche Spielversionen
+ und Plattformen tatsächlich gespielt werden und wie lange (Art. 6 Abs. 1 lit. f DSGVO).</p>
 </div>
 <div class='card'>
  <h2>4. Hosting und Empfänger</h2>

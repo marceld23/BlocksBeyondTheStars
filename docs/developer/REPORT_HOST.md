@@ -36,9 +36,10 @@ game server (crash flush) ──┘    (x-bugreport-key)    + files    └──
 | `GET /admin/report/{id}/attachment/{index}`, `…/{index}/view` | admin Basic Auth | The same file for the operator (PNG, raw tile, JSON or gzip); `/view` serves a PNG inline for the detail page's preview |
 | `GET /admin/export?status=&category=` | admin Basic Auth | One-click JSON file download of everything matching the filters (the UI's "Download JSON" button): every stored column except the reporter's reply key, which is also stripped from the exported copy of the payload (`ReportJson`; the database keeps it), so the file carries no reply key (#2921). Caveat: `PlayerId` is still exported, and for client-direct reports (desktop, play.\*) that is the install's player token, from which the reply key can be re-derived (`FeedbackReplyKey.Derive`) |
 | `GET /healthz` | none | Liveness |
-| `GET /api/whatsnew?v=&p=`, `GET /api/whatsnew/lang/{code}` | none (public content, CORS on) | The game's "What's new?" feed and one community-language file; the feed fetch counts the game start (see *Release notes and game starts*) |
+| `GET /api/whatsnew?v=&p=[&k=update][&ls=]`, `GET /api/whatsnew/lang/{code}` | none (public content, CORS on) | The game's "What's new?" feed and one community-language file; the feed fetch counts the game start or the update restart and may carry a late session length (see *Release notes and game starts*) |
+| `POST /api/playtime?v=&p=&s=` | none (CORS on, per-IP limit) | The game's direct session-length report when it quits (see *Session lengths*) |
 | `PUT /api/whatsnew/files/{name}` | header `x-whatsnew-key` | Replaces one release-notes file |
-| `GET /admin/starts?days=`, `/admin/starts.csv?days=` | admin Basic Auth | The game-start statistics page and its CSV export |
+| `GET /admin/starts?days=&updates=&short=`, `/admin/starts.csv?days=` | admin Basic Auth | The game-start statistics page and its CSV export |
 | `GET /api/playtests`, `/api/playtests/mine`, `/admin/playtests…`, `POST /api/reports/{id}/confirm` … | see there | The playtest catalogue of the game's Test Pilot page and the confirm of a playtest report — [PLAYTEST_TASKS.md](PLAYTEST_TASKS.md) |
 
 List items are camelCase (`id`, `title`, `description`, `email`, `gameVersion`, …, `status`,
@@ -77,6 +78,8 @@ $page.items | ForEach-Object { "{0}  {1}  {2}" -f $_.createdAt, $_.category, $_.
 | `BBS_REPORTS_TRUST_PROXY` | `false` | Rate-limit on the first `X-Forwarded-For` entry — only behind a trusted proxy |
 | `BBS_REPORTS_WHATSNEW_KEY` | *(empty = upload off)* | The `x-whatsnew-key` the release-notes upload `PUT /api/whatsnew/files/{name}` must present |
 | `BBS_REPORTS_START_COUNT_PER_MINUTE` | `20` | Per-IP fixed-window cap on how many feed fetches are counted as game starts (`0` = no cap); a fetch above it is still answered, only not counted |
+| `BBS_REPORTS_PLAYTIME` | *(empty = on)* | `off`, `0` or `false` (any case) switch the session-length intake off: `ls` on the feed fetch is ignored and `POST /api/playtime` answers `204` without counting. Starts and update restarts are counted either way |
+| `BBS_REPORTS_PLAYTIME_PER_MINUTE` | `20` | Per-IP fixed-window cap on direct session-length reports `POST /api/playtime` (`0` = no cap); above it the answer is `429` and nothing is counted. Its own budget, apart from the start count |
 
 Everything fails closed: with no keys configured the service stores nothing, serves nothing and admin
 is off. Ingest guards: description required (max 5000 chars), oversized/broken screenshots are dropped
@@ -118,14 +121,54 @@ starts a minute (in memory only); above that the fetch is still answered. Stored
 and the count, **no IP address, no id and no time of day**. A start goes into an in-memory buffer that is written once a
 minute and when the service stops. Code: `StartCountStore.cs`.
 
+**Update restarts.** An in-app update quits the game and starts it again; that second start would count one player
+twice. The game marks it with `k=update` on its feed fetch, and the inbox counts it in its own table
+`update_restart(day, version, platform, count)` instead of `start_count` — same normalisation, same per-IP limit, same
+buffer. Any other `k` value is ignored (a normal start). The statistics page hides update restarts from the start
+figures by default and shows them as a figure of their own. Code: `StartCountStore.Playtime.cs`.
+
+**Session lengths.** How long the game was open — from the start of the process to its quit, at most 24 hours
+(`86400` seconds; longer lengths are clamped). A length arrives in one of two ways:
+
+| How | Request | Booked |
+|---|---|---|
+| Direct, when the game quits (the browser build via `navigator.sendBeacon` when its page is hidden for good) | `POST /api/playtime?v=<version>&p=<platform>&s=<seconds>`, body empty and never read | `late=0`, on the day the session **started** (UTC day of now − `s`) |
+| Late, with the next start, when the direct report never arrived (crash, kill, no network, browser closed) | `ls=<seconds>` on the feed fetch, next to `v` and `p` | `late=1`, on the day it **arrives**, under that fetch's `v` and `p` |
+
+`s` and `ls` are whole seconds — ASCII digits only, no sign, no fraction. `POST /api/playtime` answers `204` when the
+length is counted, `400 {"error":"invalid_parameters"}` without `v` or `p` or with an `s` that is not an integer of at
+least 1, and `429` above `BBS_REPORTS_PLAYTIME_PER_MINUTE` reports a minute from one client IP (its own limiter, apart
+from the start count); CORS is open (`Access-Control-Allow-Origin: *`, an `OPTIONS` preflight is answered with
+`POST, OPTIONS`). The game treats every `2xx` and `4xx` answer as done and keeps its record only after a network error
+or a `5xx`, to send it late with its next start. On the feed fetch, `ls` is only taken when the start itself is counted
+(the per-IP start limit), and an `ls` that is not a positive integer is ignored. With `BBS_REPORTS_PLAYTIME=off` both
+ways count nothing (`POST` still answers `204`). Stored is a table
+`playtime(day, version, platform, bucket, late, count, seconds)` in `startcounts.db`: the ten length buckets
+`<1 min`, `1–2 min`, `2–5 min`, `5–10 min`, `10–15 min`, `15–30 min`, `30–60 min`, `1–2 h`, `2–4 h`, `>4 h` (lower
+bounds 0, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400 seconds), direct or late, the count and the sum of the
+seconds — **nothing per session, no IP address, no id and no time of day**. Lengths share the starts' buffer and
+once-a-minute write. Code: `StartCountStore.Playtime.cs`, `ReportHostPlaytimeEndpoints.cs`.
+
 **Statistics page.** `/admin/starts` (Basic Auth, linked from the report list as *Starts*) shows, for the range picked
 with `?days=7|30|90|all` (default 30): the starts of today, yesterday, the last 7 and the last 30 days, each against the
-period before; the starts per day stacked by platform; the starts and share per platform; version × platform, newest
-version first; a line of the share of each day's starts on the newest release counted up to that day (how fast an
-update reaches the players); the raw day × platform table; and the time of the last file upload with the newest version
-the feed announces. The charts are inline SVG drawn on the server (no script, no external files). `/admin/starts.csv`
-exports the range as `day,version,platform,count`. Code: `StartsReport.cs` (the numbers), `ReportHostStartsPages.cs` and
-`StartsCharts.cs` (the page), `ReportHostStartsEndpoints.cs` (the routes).
+period before, and the update restarts of the range; the starts per day stacked by platform; the starts and share per
+platform; version × platform, newest version first; a line of the share of each day's starts on the newest release
+counted up to that day (how fast an update reaches the players); the raw day × platform table; the session lengths; and
+the time of the last file upload with the newest version the feed announces. Two switches, plain links that keep the
+range: `updates=1` adds the update restarts to the starts (default: hidden); `short=1|2|5|10` (default `0`, no filter)
+shows **starts adjusted** — the starts less the sessions shorter than that many minutes (direct and late, each on the
+day it is booked, per day × platform, never below zero), which takes screenshot runs and similar short starts out of
+the key figures, the daily chart and the platform and per-day tables (the version table and the newest-version line
+follow only `updates`). The **Session length** section shows the sessions of the range (direct and late), the total
+time the game was open, the average, the approximate median (the bucket that holds it), the ten buckets with direct
+and late apart, and per platform the coverage: the share of the platform's starts (without update restarts — an update
+restart continues its session) with a direct length, a late length or none. Coverage is approximate, because a late
+length is booked on the day it arrives. The charts are inline SVG drawn on the server (no script, no external files).
+`/admin/starts.csv` exports the raw rows of the range, whatever the switches say, as
+`kind,day,version,platform,bucket,late,count,seconds`: `start` and `update_restart` rows (bucket, late and seconds
+empty) and `playtime` rows. Code: `StartsReport.cs` and `SessionLengthStats.cs` (the numbers),
+`ReportHostStartsPages.cs`, `ReportHostStartsPages.Sessions.cs` and `StartsCharts.cs` (the page),
+`ReportHostStartsEndpoints.cs` (the routes).
 
 ## Texture submissions (#1966)
 
@@ -386,7 +429,7 @@ names.
 | Admin pages (server-rendered) | `src/BlocksBeyondTheStars.ReportHost/ReportHostPages.cs` |
 | Rate limiter / Basic Auth / admin CSRF token | `IngestRateLimiter.cs` / `src/BlocksBeyondTheStars.Shared/Security/BasicAuth.cs` (one implementation shared with the WorldHost admin UI) / `AdminCsrf.cs` |
 | Submissions: pull + adopt | `tools/pull_submissions.py --kind texture\|ship\|structure\|avatar` → `tools/merge_texture.py` / `merge_ship.py` / `merge_structure.py` / `gen_pioneer_skins.py --from-skin` |
-| Release notes + game starts (files, counting, statistics page) | `WhatsNewStore.cs`, `StartCountStore.cs`, `ReportHostWhatsNewEndpoints.cs`, `ReportHostStartsEndpoints.cs`, `StartsReport.cs`, `ReportHostStartsPages.cs`, `StartsCharts.cs` — tests `StartCountStoreTests.cs`, `ReportHostWhatsNewHttpTests.cs` |
+| Release notes + game starts (files, counting, update restarts, session lengths, statistics page) | `WhatsNewStore.cs`, `StartCountStore.cs` (+ `.Playtime.cs`), `ReportHostWhatsNewEndpoints.cs`, `ReportHostPlaytimeEndpoints.cs`, `ReportHostStartsEndpoints.cs`, `StartsReport.cs`, `SessionLengthStats.cs`, `ReportHostStartsPages.cs` (+ `.Sessions.cs`), `StartsCharts.cs` — tests `StartCountStoreTests.cs`, `StartCountPlaytimeTests.cs`, `ReportHostWhatsNewHttpTests.cs`, `ReportHostPlaytimeHttpTests.cs` |
 | Submission review card (free text, fingerprint) | `src/BlocksBeyondTheStars.ReportHost/ReportHostSubmissionCard.cs` (+ `.FreeText.cs`) |
 | Tests | `tests/BlocksBeyondTheStars.Tests/ReportHostTests.cs` (store, parsing, pages) · `ReportHostTextureSubmissionTests.cs` (category, attachments, retention, download routes) · `ReportHostCreationSubmissionTests.cs` (ship/structure/avatar categories, caps, gzip, retention, review card, fingerprint) · `ReportHostHttpTests.cs` (the real app over HTTP on a loopback port: reply routes, limiter split) · `ReportHostReplyLifecycleTests.cs` (`gone` marker; admin CSRF + JSON gate on a second host with the admin UI on) · `ReportHostRouteTableTests.cs` (the complete route table, pinned) · `ReportHostReadApiHttpTests.cs` (read API, `/healthz`, `/`, admin list, export, screenshots, operator reply and DELETE over HTTP: status codes, headers and JSON shapes) |
 | Image / compose | `Dockerfile.reports` / `docker-compose.reports.yml` |

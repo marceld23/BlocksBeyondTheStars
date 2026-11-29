@@ -54,6 +54,40 @@ public sealed class WhatsNewSourceTests : IDisposable
     }
 
     [Fact]
+    public void InboxFeedUrl_UpdateRestart_AddsTheKindMarker_AndNoLateLength()
+    {
+        Assert.Equal(
+            "https://reports.blocksbeyondthestars.de/api/whatsnew?v=2026.11.36&p=win&k=update",
+            WhatsNewSource.InboxFeedUrl(WhatsNewSource.DefaultInboxBase, "2026.11.36", "win", updateRestart: true));
+        Assert.Equal(
+            "https://reports.blocksbeyondthestars.de/api/whatsnew?v=2026.11.36&p=win&k=update",
+            WhatsNewSource.InboxFeedUrl(WhatsNewSource.DefaultInboxBase, "2026.11.36", "win", updateRestart: true, lateSeconds: 120));
+    }
+
+    [Fact]
+    public void InboxFeedUrl_LateLength_IsAddedFromOneSecond_AndCapped()
+    {
+        Assert.Equal(
+            "https://reports.blocksbeyondthestars.de/api/whatsnew?v=2026.11.36&p=linux&ls=754",
+            WhatsNewSource.InboxFeedUrl(WhatsNewSource.DefaultInboxBase, "2026.11.36", "linux", lateSeconds: 754));
+        Assert.Equal(
+            "https://reports.blocksbeyondthestars.de/api/whatsnew?v=2026.11.36&p=linux&ls=86400",
+            WhatsNewSource.InboxFeedUrl(WhatsNewSource.DefaultInboxBase, "2026.11.36", "linux", lateSeconds: 500000));
+        Assert.Equal(
+            "https://reports.blocksbeyondthestars.de/api/whatsnew?v=2026.11.36&p=linux",
+            WhatsNewSource.InboxFeedUrl(WhatsNewSource.DefaultInboxBase, "2026.11.36", "linux", lateSeconds: 0));
+    }
+
+    [Fact]
+    public void InboxFeedUrl_MarkersNeedTheCountingParameters()
+    {
+        Assert.Equal("https://reports.blocksbeyondthestars.de/api/whatsnew",
+            WhatsNewSource.InboxFeedUrl(WhatsNewSource.DefaultInboxBase, null, "win", updateRestart: true));
+        Assert.Equal("https://reports.blocksbeyondthestars.de/api/whatsnew",
+            WhatsNewSource.InboxFeedUrl(WhatsNewSource.DefaultInboxBase, "2026.11.36", null, lateSeconds: 60));
+    }
+
+    [Fact]
     public void LanguageUrls_NeverCarryParameters()
     {
         Assert.Equal("https://reports.blocksbeyondthestars.de/api/whatsnew/lang/fr", WhatsNewSource.InboxLanguageUrl(WhatsNewSource.DefaultInboxBase, "fr"));

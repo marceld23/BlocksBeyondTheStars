@@ -225,6 +225,8 @@ namespace BlocksBeyondTheStars.Client
             S.ShowSessionTime = d.ShowSessionTime;
             S.PlaytimeReminder = d.PlaytimeReminder;
             S.ReminderMinutes = d.ReminderMinutes;
+            S.SendPlaytime = d.SendPlaytime;
+            Playtime.SetEnabled(S.SendPlaytime);
             S.SkinColor = d.SkinColor;
             S.TorsoColor = d.TorsoColor;
             S.ArmColor = d.ArmColor;

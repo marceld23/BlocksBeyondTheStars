@@ -89,8 +89,13 @@ and says so in plain words, so a child is told to fetch a grown-up instead of cl
 - There is **no analytics/tracking SDK, no ad network** in the game.
 - **A start count without an identifier.** When it starts, the game loads its "What's new?" page from our server
   and names the game version and platform. From that we only count how often the game was started per day,
-  version and platform — no IP address, no identifier, not linked to any other data. If our server cannot be
-  reached, the release notes come from GitHub. The portal's privacy policy has the details.
+  version and platform — no IP address, no identifier, not linked to any other data. A restart right after an
+  in-game update is counted separately, not as a new start. If our server cannot be reached, the release notes come
+  from GitHub. The portal's privacy policy has the details.
+- **Play time without an identifier, can be switched off.** When it quits (in the browser: when the tab is closed),
+  the game reports how long it was open, with the game version and platform; if that report does not arrive, the
+  duration goes along with the next start. We store only counts per day, version, platform and length range — no
+  IP address, no identifier. To switch it off: Settings → "Send play time anonymously".
 - **Sending in a texture.** Children can send 64×64-pixel textures they painted in the game to the
   developers. No real name, no e-mail and no location is asked for — the dialog asks for a *nickname* and says
   not to use the real name; the child confirms that they painted the picture themselves, that the developers

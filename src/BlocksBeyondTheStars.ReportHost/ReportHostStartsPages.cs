@@ -8,11 +8,13 @@ namespace BlocksBeyondTheStars.ReportHost;
 
 /// <summary>
 /// The admin page of the game-start statistics (<c>/admin/starts</c>) and its CSV export. Server-rendered like every page
-/// of the inbox (<see cref="ReportHostPages.Shell"/>, no script): the range picker, the key figures, the daily starts
-/// stacked by platform, the platform and version tables, the newest-version share per day, the raw day × platform table
-/// and the facts of the release-notes feed. The charts come from <see cref="StartsCharts"/>.
+/// of the inbox (<see cref="ReportHostPages.Shell"/>, no script): the range picker and the two switches (update restarts,
+/// short sessions — plain links), the key figures, the daily starts stacked by platform, the platform and version tables,
+/// the newest-version share per day, the raw day × platform table, the session lengths
+/// (<c>ReportHostStartsPages.Sessions.cs</c>) and the facts of the release-notes feed. The charts come from
+/// <see cref="StartsCharts"/>.
 /// </summary>
-public static class ReportHostStartsPages
+public static partial class ReportHostStartsPages
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -32,6 +34,8 @@ public static class ReportHostStartsPages
          .swatch { display:inline-block; width:.75rem; height:.75rem; border-radius:3px; margin-right:.35rem; vertical-align:-1px; }
          td.num, th.num, .num { text-align:right; font-variant-numeric:tabular-nums; }
          .scroll { overflow-x:auto; }
+         .bar { display:inline-flex; width:12rem; max-width:40vw; height:.7rem; background:#1d2745; border-radius:3px; overflow:hidden; vertical-align:middle; }
+         .bar span { display:block; height:100%; }
         </style>
         """;
 
@@ -40,11 +44,13 @@ public static class ReportHostStartsPages
     {
         var sb = new StringBuilder(Styles);
         sb.Append("<p><a href='/admin'>&larr; back to the reports</a></p>");
-        sb.Append($"<h1>Game starts <span class='sub'>{E(RangeLabel(report))} · {report.Total.ToString("N0", Inv)} starts</span></h1>");
+        string startsWord = report.IsAdjusted ? "starts adjusted" : "starts";
+        sb.Append($"<h1>Game starts <span class='sub'>{E(RangeLabel(report))} · {report.Total.ToString("N0", Inv)} {startsWord}</span></h1>");
         sb.Append("<p class='hint'>Every game start fetches the release notes and names its version and platform; that fetch is " +
                   "counted here. Stored per day (UTC) are only version, platform and the count — no address, no id, no time of day. " +
                   "Counts reach this page within a minute.</p>");
         AppendRangePicker(sb, report);
+        AppendSwitches(sb, report);
         AppendFigures(sb, report);
 
         if (!report.AnyStored)
@@ -63,22 +69,45 @@ public static class ReportHostStartsPages
             AppendRawTable(sb, report);
         }
 
+        if (report.AnyStored)
+        {
+            AppendSessions(sb, report);
+        }
+
         AppendFooter(sb, report);
         return ReportHostPages.Shell("Game starts — Blocks Beyond the Stars", sb.ToString());
     }
 
-    /// <summary>The range's rows as CSV: <c>day,version,platform,count</c>, oldest first. Every value is a date, a
-    /// normalised version, a platform from the list or a number, so nothing needs quoting.</summary>
+    /// <summary>The header of the CSV export.</summary>
+    public const string CsvHeader = "kind,day,version,platform,bucket,late,count,seconds\n";
+
+    /// <summary>The range's raw rows as CSV, whatever the two switches say: <see cref="CsvHeader"/>, then the starts
+    /// (<c>start</c>), the update restarts (<c>update_restart</c>) — both with <c>bucket</c>, <c>late</c> and
+    /// <c>seconds</c> empty — and the session lengths (<c>playtime</c>: bucket 0–9, late 0/1, count, summed seconds),
+    /// each oldest first. Every value is a date, a normalised version, a platform from the list or a number, so nothing
+    /// needs quoting.</summary>
     public static string Csv(StartsReport report)
     {
-        var sb = new StringBuilder("day,version,platform,count\n");
-        foreach (var row in report.Rows)
+        var sb = new StringBuilder(CsvHeader);
+        AppendCountRows(sb, "start", report.Rows);
+        AppendCountRows(sb, "update_restart", report.RestartRows);
+        foreach (var row in report.PlaytimeRows)
         {
-            sb.Append(row.Day).Append(',').Append(row.Version).Append(',').Append(row.Platform).Append(',')
-              .Append(row.Count.ToString(Inv)).Append('\n');
+            sb.Append("playtime,").Append(row.Day).Append(',').Append(row.Version).Append(',').Append(row.Platform).Append(',')
+              .Append(row.Bucket.ToString(Inv)).Append(',').Append(row.Late ? '1' : '0').Append(',')
+              .Append(row.Count.ToString(Inv)).Append(',').Append(row.Seconds.ToString(Inv)).Append('\n');
         }
 
         return sb.ToString();
+    }
+
+    private static void AppendCountRows(StringBuilder sb, string kind, IReadOnlyList<StartCountRow> rows)
+    {
+        foreach (var row in rows)
+        {
+            sb.Append(kind).Append(',').Append(row.Day).Append(',').Append(row.Version).Append(',').Append(row.Platform)
+              .Append(",,,").Append(row.Count.ToString(Inv)).Append(",\n");
+        }
     }
 
     /// <summary>A change against the period before as the key figures print it.</summary>
@@ -106,22 +135,49 @@ public static class ReportHostStartsPages
         sb.Append("<nav class='filters range' aria-label='range'>");
         foreach (int? range in StartsReport.Ranges)
         {
-            string q = StartsReport.QueryOf(range);
             string label = range is { } d ? $"{d} days" : "all";
             bool current = range == report.Days;
-            sb.Append($"<a href='/admin/starts?days={q}'{(current ? " aria-current='page'" : string.Empty)}>{(current ? "✓ " : string.Empty)}{label}</a>");
+            sb.Append(Link(StartsReport.QueryOf(range, report.IncludeUpdates, report.ShortMinutes), label, current));
         }
 
         sb.Append($"<a href='/admin/starts.csv?days={StartsReport.QueryOf(report.Days)}'>Download CSV</a></nav>");
     }
+
+    // The two switches as plain links that keep the range and the other switch.
+    private static void AppendSwitches(StringBuilder sb, StartsReport report)
+    {
+        sb.Append("<nav class='filters range' aria-label='update restarts'><span class='hint'>Update restarts:</span>");
+        sb.Append(Link(StartsReport.QueryOf(report.Days, false, report.ShortMinutes), "hidden", !report.IncludeUpdates));
+        sb.Append(Link(StartsReport.QueryOf(report.Days, true, report.ShortMinutes), "added to the starts", report.IncludeUpdates));
+        sb.Append("</nav><nav class='filters range' aria-label='short sessions'><span class='hint'>Short sessions:</span>");
+        foreach (int minutes in StartsReport.ShortOptions)
+        {
+            string label = minutes == 0 ? "counted" : $"remove under {minutes} min";
+            sb.Append(Link(StartsReport.QueryOf(report.Days, report.IncludeUpdates, minutes), label, minutes == report.ShortMinutes));
+        }
+
+        sb.Append("</nav>");
+        if (report.IsAdjusted)
+        {
+            sb.Append($"<p class='hint'>Starts adjusted: every session shorter than {report.ShortMinutes} min (direct and late, " +
+                      "on the day it is booked) is taken off the starts of its day and platform, never below zero — in the key " +
+                      "figures, the daily chart and the platform and per-day tables.</p>");
+        }
+    }
+
+    private static string Link(string query, string label, bool current)
+        => $"<a href='/admin/starts?{E(query)}'{(current ? " aria-current='page'" : string.Empty)}>{(current ? "✓ " : string.Empty)}{E(label)}</a>";
 
     private static void AppendFigures(StringBuilder sb, StartsReport report)
     {
         sb.Append("<div class='figures'>");
         foreach (var f in report.Figures)
         {
+            string line = f.Note is { } note
+                ? E(note)
+                : $"{Delta(f.Value, f.Previous)} vs {E(f.PreviousLabel)} ({N(f.Previous)})";
             sb.Append($"<div class='figure'><div class='label'>{E(f.Label)}</div><div class='value'>{N(f.Value)}</div>" +
-                      $"<div class='delta'>{Delta(f.Value, f.Previous)} vs {E(f.PreviousLabel)} ({N(f.Previous)})</div></div>");
+                      $"<div class='delta'>{line}</div></div>");
         }
 
         sb.Append("</div>");

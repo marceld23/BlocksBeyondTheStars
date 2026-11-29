@@ -35,6 +35,14 @@ namespace BlocksBeyondTheStars.Client
                 () => { S.ReminderMinutes = Mathf.Clamp(S.ReminderMinutes - 15, 15, 240); Rebuild(); },
                 () => { S.ReminderMinutes = Mathf.Clamp(S.ReminderMinutes + 15, 15, 240); Rebuild(); },
                 S.ReminderMinutes + " min");
+            // The anonymous play-time report (Playtime) — desktop AND browser, so it sits outside the desktop-only rows below.
+            Toggle(ref y, L("ui.settings.send_playtime"), S.SendPlaytime, () =>
+            {
+                S.SendPlaytime = !S.SendPlaytime;
+                Playtime.SetEnabled(S.SendPlaytime); // at once: off deletes the records and stops the report
+                S.Save(); // an opt-out holds even if this run ends without closing the screen
+                Rebuild();
+            }, L("ui.settings.send_playtime_info"));
 
             Kicker(ref y, L("ui.settings.character"));
             ColorRow(ref y, L("ui.settings.skin"), S.SkinColor, c => S.SkinColor = c);

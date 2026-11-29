@@ -31,6 +31,7 @@ namespace BlocksBeyondTheStars.Client
             public bool NotModified;
             public string Text;
             public string ETag = "";
+            public long Code; // the HTTP status; 0 when no answer came
         }
 
         /// <summary>One feed source's outcome: the JSON as received (or as cached) and its parsed entries.</summary>
@@ -83,6 +84,7 @@ namespace BlocksBeyondTheStars.Client
 
             var reply = new Reply();
             yield return Get(InboxFeedUrl(), cached ? cachedTag : null, reply);
+            Playtime.FeedAnswered(reply.Code); // a late session length rode along: the inbox's 200/304 delivers it
             if (reply.NotModified)
             {
                 result.Json = cached ? cachedJson : null; // a 304 without a cache (it vanished meanwhile) is no feed
@@ -169,6 +171,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 yield return req.SendWebRequest();
+                reply.Code = req.responseCode;
                 if (req.responseCode == 304)
                 {
                     reply.NotModified = true;
@@ -188,22 +191,29 @@ namespace BlocksBeyondTheStars.Client
         private static string NewestVersion()
             => Entries != null && Entries.Count > 0 ? Entries[0].version : "";
 
-        /// <summary>The inbox feed address, with <c>?v=&amp;p=</c> only for a counted player start.</summary>
+        /// <summary>The inbox feed address, with <c>?v=&amp;p=</c> only for a counted player start — plus <c>k=update</c>
+        /// for an update restart or <c>ls=</c> for a late session length (<see cref="Playtime"/>, which began before).</summary>
         private static string InboxFeedUrl()
         {
-            string version = AppShell.Version;
+            return CountedStart(out string version, out string word)
+                ? WhatsNewSource.InboxFeedUrl(InboxBase(), version, word, Playtime.UpdateRestart, Playtime.LateSeconds)
+                : WhatsNewSource.InboxFeedUrl(InboxBase());
+        }
+
+        /// <summary>Whether this run is a counted player start (<see cref="WhatsNewSource.SendsCountingParameters"/>), with
+        /// the version and platform word the inbox gets. The play-time report follows the same rule.</summary>
+        internal static bool CountedStart(out string version, out string word)
+        {
+            version = AppShell.Version;
             var platform = Application.platform;
             bool glitch = platform == RuntimePlatform.WebGLPlayer && GlitchIntegration.ArcadeInstallId.Length > 0;
-            string word = WhatsNewSource.PlatformWord(platform.ToString(), glitch);
-            bool counted = WhatsNewSource.SendsCountingParameters(Application.isEditor, version, CommandLine(), word);
-            return counted
-                ? WhatsNewSource.InboxFeedUrl(InboxBase(), version, word)
-                : WhatsNewSource.InboxFeedUrl(InboxBase());
+            word = WhatsNewSource.PlatformWord(platform.ToString(), glitch);
+            return WhatsNewSource.SendsCountingParameters(Application.isEditor, version, CommandLine(), word);
         }
 
         /// <summary>The inbox base address — the official one, or a developer's <c>BBS_WHATSNEW_URL</c> where the
         /// environment can be read (not in the browser).</summary>
-        private static string InboxBase()
+        internal static string InboxBase()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
             return WhatsNewSource.InboxBase(null);

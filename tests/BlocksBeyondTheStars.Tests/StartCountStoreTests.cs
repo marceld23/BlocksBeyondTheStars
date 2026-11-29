@@ -241,7 +241,8 @@ public sealed class StartCountStoreTests : IDisposable
         Assert.Contains("✓ 7 days", html);
 
         string csv = ReportHostStartsPages.Csv(StartsReport.Build(store, files, 7));
-        Assert.Equal("day,version,platform,count\n2026-11-28,2026.11.34,glitch,1\n2026-11-28,2026.11.34,win,1\n2026-11-28,other,other,1\n", csv);
+        Assert.Equal(ReportHostStartsPages.CsvHeader + "start,2026-11-28,2026.11.34,glitch,,,1,\nstart,2026-11-28,2026.11.34,win,,,1,\n" +
+                     "start,2026-11-28,other,other,,,1,\n", csv);
     }
 
     [Fact]

@@ -18,7 +18,8 @@ public static class ReportHostWhatsNewEndpoints
     public static void Map(WebApplication app, ReportHostRuntime runtime)
     {
         // The feed. A fetch that names its version (v) and platform (p) is one game start — counted on "200" and on
-        // "not modified" alike, but at most StartCountPerMinute per client IP (above that the answer still comes).
+        // "not modified" alike, but at most StartCountPerMinute per client IP (above that the answer still comes). With
+        // k=update it is an update restart instead, and ls carries the late length of an earlier session (CountStart).
         app.MapGet("/api/whatsnew", (HttpContext ctx) =>
         {
             if (runtime.WhatsNew.Get(WhatsNewStore.FeedName) is not { } file)
@@ -67,6 +68,10 @@ public static class ReportHostWhatsNewEndpoints
         return false;
     }
 
+    // One start of v on p — or, with k=update, one update restart (the start an in-app update causes; counted apart).
+    // ls is the late length of an earlier session of the same install whose own report never arrived: booked on today
+    // with late=1 while the playtime switch is on; anything but a positive integer is ignored. Both only when the
+    // per-IP start limiter lets the request count.
     private static void CountStart(HttpContext ctx, ReportHostRuntime runtime)
     {
         string version = ctx.Request.Query["v"].ToString();
@@ -76,9 +81,24 @@ public static class ReportHostWhatsNewEndpoints
             return; // an old client, a browser, a script: answered, never counted
         }
 
-        if (runtime.StartCountLimiter.Allow(runtime.ClientIp(ctx), ReportHostRuntime.NowUnix()))
+        if (!runtime.StartCountLimiter.Allow(runtime.ClientIp(ctx), ReportHostRuntime.NowUnix()))
+        {
+            return;
+        }
+
+        if (ctx.Request.Query["k"].ToString() == "update")
+        {
+            runtime.StartCounts.RecordUpdateRestart(version, platform);
+        }
+        else
         {
             runtime.StartCounts.Record(version, platform);
+        }
+
+        if (runtime.Config.PlaytimeEnabled && StartCountStore.ParseSeconds(ctx.Request.Query["ls"].ToString()) is { } lateSeconds
+            && lateSeconds >= 1)
+        {
+            runtime.StartCounts.RecordPlaytime(version, platform, lateSeconds, late: true);
         }
     }
 

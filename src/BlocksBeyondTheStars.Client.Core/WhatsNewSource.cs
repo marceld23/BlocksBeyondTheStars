@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -64,17 +65,39 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The inbox feed address. With a version AND a platform word it carries the start-counting
         /// parameters (<c>?v=&lt;version&gt;&amp;p=&lt;platform&gt;</c>, both escaped); without either it is the bare
-        /// route — the content is the same.</summary>
-        public static string InboxFeedUrl(string? inboxBase, string? version = null, string? platform = null)
+        /// route — the content is the same. Only together with them, two optional markers: <paramref name="updateRestart"/>
+        /// adds <c>&amp;k=update</c> (this start is the restart of an in-app update, counted apart from the starts), and
+        /// otherwise a <paramref name="lateSeconds"/> of at least 1 adds <c>&amp;ls=&lt;seconds&gt;</c> (the length of an
+        /// earlier session whose own report never arrived, capped at <see cref="PlaytimeRules.MaxSeconds"/>). The two are
+        /// never sent together.</summary>
+        public static string InboxFeedUrl(string? inboxBase, string? version = null, string? platform = null,
+            bool updateRestart = false, int lateSeconds = 0)
         {
-            string url = (string.IsNullOrWhiteSpace(inboxBase) ? DefaultInboxBase : inboxBase!.Trim().TrimEnd('/')) + FeedRoute;
+            string url = NormalizeBase(inboxBase) + FeedRoute;
             if (string.IsNullOrEmpty(version) || string.IsNullOrEmpty(platform))
             {
                 return url;
             }
 
-            return url + "?v=" + Uri.EscapeDataString(version!) + "&p=" + Uri.EscapeDataString(platform!);
+            url += CountingQuery(version!, platform!);
+            if (updateRestart)
+            {
+                return url + "&k=update";
+            }
+
+            return lateSeconds >= 1
+                ? url + "&ls=" + PlaytimeRules.Clamp(lateSeconds).ToString(CultureInfo.InvariantCulture)
+                : url;
         }
+
+        /// <summary><c>?v=&lt;version&gt;&amp;p=&lt;platform&gt;</c>, both escaped — the counting pair the feed and the
+        /// play-time report share.</summary>
+        internal static string CountingQuery(string version, string platform)
+            => "?v=" + Uri.EscapeDataString(version) + "&p=" + Uri.EscapeDataString(platform);
+
+        /// <summary>An inbox base without surrounding blanks or a trailing slash; <see cref="DefaultInboxBase"/> when empty.</summary>
+        internal static string NormalizeBase(string? inboxBase)
+            => string.IsNullOrWhiteSpace(inboxBase) ? DefaultInboxBase : inboxBase!.Trim().TrimEnd('/');
 
         /// <summary>The inbox address of one community language file (never with parameters).</summary>
         public static string InboxLanguageUrl(string? inboxBase, string code)

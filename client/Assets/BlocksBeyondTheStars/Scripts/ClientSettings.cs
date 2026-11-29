@@ -476,6 +476,10 @@ namespace BlocksBeyondTheStars.Client
         /// notice if the feed carries a newer release. Off = updates only via the manual settings button.</summary>
         public bool UpdateCheckOnStart = true;
 
+        /// <summary>Report how long the game was open, anonymously (<see cref="Playtime"/>): on by default, every platform.
+        /// Off keeps no play-time record and sends none; the anonymous start count is not affected.</summary>
+        public bool SendPlaytime = true;
+
         /// <summary>The game version whose "What's new?" the player has seen (#543). Differs from
         /// <see cref="AppShell.Version"/> exactly once after an update — the menu then auto-opens the
         /// release notes and stamps this. Empty = fresh install / pre-feature settings: stamped silently,

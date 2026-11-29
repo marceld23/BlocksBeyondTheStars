@@ -22,6 +22,7 @@ public sealed class ReportHostRuntime
         WhatsNew = whatsNew;
         StartCounts = startCounts;
         StartCountLimiter = new IngestRateLimiter(config.StartCountPerMinute);
+        PlaytimeLimiter = new IngestRateLimiter(config.PlaytimePerMinute);
         Config = config;
         Store = store;
         Notifier = notifier;
@@ -49,6 +50,10 @@ public sealed class ReportHostRuntime
     /// <summary>Per-IP fixed-window limiter of the start counting only: above it a feed fetch is still answered, just
     /// not counted.</summary>
     public IngestRateLimiter StartCountLimiter { get; }
+
+    /// <summary>Per-IP fixed-window limiter of the direct session-length reports (<c>POST /api/playtime</c>) only: above
+    /// it a report is refused with 429 and not counted.</summary>
+    public IngestRateLimiter PlaytimeLimiter { get; }
 
     public ReportHostConfig Config { get; }
 
