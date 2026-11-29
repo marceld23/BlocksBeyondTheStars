@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "Use {key:Place} para explodir uma esfera de terreno em detritos — limpeza rápida, mas não rende materiais. Consome energia do traje.",
   "block.blast_cube.name": "Cubo Explosivo",
   "item.blast_cube.name": "Cubo Explosivo",
-  "item.blast_cube.desc": "Coloque, olhe para ele e pressione {key:Interact}: ele apita por três segundos e então cria uma pequena cratera. Mais ou menos um em cada três blocos vira pilha; blocos duros permanecem de pé. Outros Cubos Explosivos na cratera também detonam. Minere enquanto ele apita para desarmá-lo. Ele nunca fere ninguém — inimigos próximos só são empurrados e atordoados por um momento.",
+  "item.blast_cube.desc": "Coloque, olhe para ele e pressione {key:Interact}: ele apita por três segundos e então abre uma cratera. Mais ou menos um em cada três blocos vira pilha; blocos duros permanecem de pé. Outros Cubos Explosivos na cratera também detonam. Minere enquanto ele apita para desarmá-lo. Ele nunca fere ninguém — inimigos próximos só são empurrados e atordoados por um momento.",
   "srv.blast_cube.not_here": "Um Cubo Explosivo não pode ser armado aqui.",
   "item.fluid_pump.name": "Bomba de Fluidos",
   "item.fluid_pump.desc": "Use {key:Place} em um líquido para bombear uma célula dele para sua mochila: óleo, água ou lava. Óleo é um depósito — o que você bombeia some; água e lava voltam a fluir. Consome energia do traje.",

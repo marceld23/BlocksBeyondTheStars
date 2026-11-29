@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "Mit {key:Place} sprengst du eine Kugel Terrain weg — schnelles Freiräumen, liefert aber keine Materialien. Kostet Anzug-Energie.",
   "block.blast_cube.name": "Sprengwürfel",
   "item.blast_cube.name": "Sprengwürfel",
-  "item.blast_cube.desc": "Stell ihn hin, schau ihn an und drück {key:Interact}: Er piept drei Sekunden lang und sprengt dann einen kleinen Krater frei. Etwa jeder dritte Block fällt als Haufen heraus, harte Blöcke bleiben stehen. Weitere Sprengwürfel im Krater zünden mit. Baust du ihn ab, solange er piept, ist er entschärft. Er tut niemandem weh — Feinde in der Nähe werden nur weggeschoben und sind kurz benommen.",
+  "item.blast_cube.desc": "Stell ihn hin, schau ihn an und drück {key:Interact}: Er piept drei Sekunden lang und sprengt dann einen Krater frei. Etwa jeder dritte Block fällt als Haufen heraus, harte Blöcke bleiben stehen. Weitere Sprengwürfel im Krater zünden mit. Baust du ihn ab, solange er piept, ist er entschärft. Er tut niemandem weh — Feinde in der Nähe werden nur weggeschoben und sind kurz benommen.",
   "srv.blast_cube.not_here": "Hier lässt sich kein Sprengwürfel zünden.",
   "item.fluid_pump.name": "Flüssigkeitspumpe",
   "item.fluid_pump.desc": "Mit {key:Place} auf eine Flüssigkeit pumpst du eine Zelle davon in deinen Rucksack: Öl, Wasser oder Lava. Öl ist ein Vorkommen — was du pumpst, ist weg; Wasser und Lava fließen nach. Kostet Anzug-Energie.",

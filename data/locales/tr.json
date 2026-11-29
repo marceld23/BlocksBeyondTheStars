@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "{key:Place} kullanarak bir arazi küresini moloza çevir — hızlı temizlik, ama malzeme vermez. Elbise enerjisi harcar.",
   "block.blast_cube.name": "Patlama Küpü",
   "item.blast_cube.name": "Patlama Küpü",
-  "item.blast_cube.desc": "Koy, ona bak ve {key:Interact} tuşuna bas: üç saniye ötüşür, sonra küçük bir krater patlatır. Yaklaşık her üçüncü blok yığın halinde düşer; sert bloklar ayakta kalır. Krater içindeki diğer Patlama Küpleri de tetiklenir. Ötüşürken kazarsan etkisiz hale getirirsin. Kimseye zarar vermez — yakındaki düşmanlar yalnızca itilip bir anlüğüne sersemletilir.",
+  "item.blast_cube.desc": "Koy, ona bak ve {key:Interact} tuşuna bas: üç saniye ötüşür, sonra bir krater açar. Yaklaşık her üçüncü blok yığın halinde düşer; sert bloklar ayakta kalır. Krater içindeki diğer Patlama Küpleri de tetiklenir. Ötüşürken kazarsan etkisiz hale getirirsin. Kimseye zarar vermez — yakındaki düşmanlar yalnızca itilip bir anlüğüne sersemletilir.",
   "srv.blast_cube.not_here": "Burada bir Patlama Küpü kuramazsın.",
   "item.fluid_pump.name": "Akışkan Pompası",
   "item.fluid_pump.desc": "Bir sıvıya {key:Place} kullanarak bir hücresini çantana pompala: petrol, su veya lav. Petrol bir yataktır — pompaladığın kaybolur; su ve lav geri akar. Elbise enerjisi harcar.",

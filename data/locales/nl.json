@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "Gebruik {key:Place} om een bol terrein tot puin te blazen — snel opruimen, maar het levert geen materialen op. Kost pakenergie.",
   "block.blast_cube.name": "Explosiekubus",
   "item.blast_cube.name": "Explosiekubus",
-  "item.blast_cube.desc": "Zet hem neer, kijk ernaar en druk op {key:Interact}: hij piept drie seconden en blaast dan een kleine krater uit. Ongeveer elk derde blok valt op één hoop; harde blokken blijven staan. Andere Explosiekubussen in de krater gaan ook af. Breek hem af terwijl hij piept om hem onschadelijk te maken. Hij doet nooit iemand pijn — vijanden in de buurt worden alleen weggeduwd en zijn even versuft.",
+  "item.blast_cube.desc": "Zet hem neer, kijk ernaar en druk op {key:Interact}: hij piept drie seconden en blaast dan een krater uit. Ongeveer elk derde blok valt op één hoop; harde blokken blijven staan. Andere Explosiekubussen in de krater gaan ook af. Breek hem af terwijl hij piept om hem onschadelijk te maken. Hij doet nooit iemand pijn — vijanden in de buurt worden alleen weggeduwd en zijn even versuft.",
   "srv.blast_cube.not_here": "Een Explosiekubus kan hier niet worden geactiveerd.",
   "item.fluid_pump.name": "Vloeistofpomp",
   "item.fluid_pump.desc": "Gebruik {key:Place} op een vloeistof om één cel ervan in je rugzak te pompen: olie, water of lava. Olie is een afzetting — wat je oppompt is weg; water en lava vloeien terug. Kost pakenergie.",

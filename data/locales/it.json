@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "Usa {key:Place} per polverizzare una sfera di terreno — pulizia rapida, ma non fornisce materiali. Consuma energia della tuta.",
   "block.blast_cube.name": "Cubo Esplosivo",
   "item.blast_cube.name": "Cubo Esplosivo",
-  "item.blast_cube.desc": "Posizionalo, guardalo e premi {key:Interact}: emette un bip per tre secondi, poi scava un piccolo cratere. Circa un blocco su tre finisce in un mucchio; i blocchi duri restano in piedi. Anche altri Cubi Esplosivi nel cratere detonano. Scavalo mentre bippa per disinnescarlo. Non ferisce nessuno — i nemici vicini vengono solo spinti e storditi per un momento.",
+  "item.blast_cube.desc": "Posizionalo, guardalo e premi {key:Interact}: emette un bip per tre secondi, poi scava un cratere. Circa un blocco su tre finisce in un mucchio; i blocchi duri restano in piedi. Anche altri Cubi Esplosivi nel cratere detonano. Scavalo mentre bippa per disinnescarlo. Non ferisce nessuno — i nemici vicini vengono solo spinti e storditi per un momento.",
   "srv.blast_cube.not_here": "Un Cubo Esplosivo non può essere armato qui.",
   "item.fluid_pump.name": "Pompa di Fluidi",
   "item.fluid_pump.desc": "Usa {key:Place} su un liquido per pompare una cella nel tuo zaino: olio, acqua o lava. L'olio è un giacimento — quello che pompi sparisce; acqua e lava tornano a fluire. Consuma energia della tuta.",
