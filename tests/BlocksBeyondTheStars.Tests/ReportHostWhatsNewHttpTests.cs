@@ -51,7 +51,7 @@ internal sealed class WhatsNewTestHost : IAsyncDisposable
 
     /// <summary>Starts a host; <paramref name="prepare"/> may put files into the data folder first.</summary>
     public static async Task<WhatsNewTestHost> StartAsync(string uploadKey = UploadKey, int startsPerMinute = 20,
-        Action<string>? prepare = null)
+        Action<string>? prepare = null, int playtimePerMinute = 20, bool playtime = true)
     {
         string root = Path.Combine(Path.GetTempPath(), "bbts_rhwn_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -65,6 +65,8 @@ internal sealed class WhatsNewTestHost : IAsyncDisposable
             AdminPassword = AdminPassword,
             WhatsNewKey = uploadKey,
             StartCountPerMinute = startsPerMinute,
+            PlaytimePerMinute = playtimePerMinute,
+            PlaytimeEnabled = playtime,
             TrustProxy = true,
         };
         var store = new ReportStore(config, Path.Combine(root, "reports.db"));
@@ -88,6 +90,14 @@ internal sealed class WhatsNewTestHost : IAsyncDisposable
             request.Headers.TryAddWithoutValidation("Authorization", BasicHeader);
         }
 
+        return await Client.SendAsync(request);
+    }
+
+    /// <summary>A body-less POST, as <c>navigator.sendBeacon</c> and the desktop game send the session length.</summary>
+    public async Task<HttpResponseMessage> PostAsync(string path, string ip = "10.9.0.1")
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        request.Headers.Add("X-Forwarded-For", ip);
         return await Client.SendAsync(request);
     }
 
@@ -453,7 +463,7 @@ public sealed class ReportHostWhatsNewHttpTests
         using var csv = await host.GetAsync("/admin/starts.csv?days=7", admin: true);
         Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
         Assert.StartsWith("text/csv", csv.Content.Headers.ContentType!.ToString());
-        Assert.Equal("day,version,platform,count\n", await csv.Content.ReadAsStringAsync());
+        Assert.Equal(ReportHostStartsPages.CsvHeader, await csv.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -480,8 +490,8 @@ public sealed class ReportHostWhatsNewHttpTests
         using var csv = await host.GetAsync("/admin/starts.csv?days=all", admin: true);
         string text = await csv.Content.ReadAsStringAsync();
         string today = host.Starts.Today();
-        Assert.Contains($"{today},2026.11.34,win,1\n", text);
-        Assert.Contains($"{today},2026.11.33,linux,1\n", text);
+        Assert.Contains($"start,{today},2026.11.34,win,,,1,\n", text);
+        Assert.Contains($"start,{today},2026.11.33,linux,,,1,\n", text);
         Assert.Equal(4, text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
     }
 }

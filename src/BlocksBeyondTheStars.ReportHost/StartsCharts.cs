@@ -251,7 +251,7 @@ public static class StartsCharts
 
     private static string ColumnTooltip(StartsReport report, string day)
     {
-        var sb = new StringBuilder($"{day}: {report.OnDay(day).ToString("N0", Inv)} starts");
+        var sb = new StringBuilder($"{day}: {report.OnDay(day).ToString("N0", Inv)} {(report.IsAdjusted ? "starts adjusted" : "starts")}");
         foreach (string p in StartCountStore.Platforms)
         {
             long n = report.On(day, p);

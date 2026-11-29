@@ -26,6 +26,27 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### ⏱️ Start statistics: update restarts counted on their own, an anonymous play time with an opt-out — 🔧 in progress, branch `feat/playtime-stats` (report inbox + Client.Core + client + browser plugin + portal privacy text in all 14 languages + 2 game texts in all 14 languages; no protocol, save, data or world-generation change)
+- **Update restarts.** The start right after an in-game update (Velopack restart) carried a second start. The quitting
+  game now notes "ended by an update" in its local session record; a start within 10 minutes of that sends `k=update`
+  with the feed request, and the inbox counts it as an update restart instead of a start. Takes effect from the first
+  update *out of* this version (the version before writes no note).
+- **Play time.** "Program open", from start to quit, capped at 24 h. Desktop: `POST /api/playtime?v&p&s` when the game
+  quits (1.5 s budget, beside the world save); browser (`/play`, glitch.fun): `pagehide` + `navigator.sendBeacon`
+  (`BbsPlaytime.jslib`). A session record (desktop file / browser `localStorage`, written every 15 s for 5 minutes, then
+  every minute) catches what never arrives — crash, kill, offline, a browser that skipped `pagehide` — and the next
+  start sends it as `ls=<seconds>` with the feed request. The inbox keeps only counts per day × version × platform ×
+  length bucket (ten buckets, `<1 min` … `>4 h`) and the seconds' sum — no IP, no identifier.
+- **Opt-out.** Setting "Send play time anonymously" (default on, every platform); off = no record, no report, waiting
+  records deleted. The start count and the update-restart marker are not affected. Server switch
+  `BBS_REPORTS_PLAYTIME=off`.
+- **Admin page Starts.** Update restarts as their own figure (`updates=1` adds them back), a short-session filter
+  (`short=1|2|5|10` minutes → adjusted starts in the figures and the daily chart), a session-length section (buckets
+  direct vs late, total, average, approximate median, per-platform coverage), CSV extended.
+- Texts: portal privacy page (all 14 languages), parents' guide, REPORT_HOST.md, USER_MANUAL.md.
+- Open: the browser path inside the glitch.fun frame (does leaving for another game unload the frame?) can only be
+  checked on the live store build.
+
 ### ⛏️ Player reports of 2026-11-29 evening: the pickaxe held by its handle and shown from the side, the swords stand up; the Achievements tab gets its filters — #4112, #4113, #4114 — 🔧 in progress, branch `fix/held-pick-sword-stances` (Shared + data + Client.Core + client + 5 texts in all 14 languages; one optional item field, cosmetic — no protocol, save or world-generation change)
 - **Logbook → Achievements: the left bar showed only "All"** (#4114, Marcel 2026-11-29). `CraftingTechShipUI.Categories()`
   never had a case for the tab (since #618), the list ignored the selection and the detail pane showed the generic "pick

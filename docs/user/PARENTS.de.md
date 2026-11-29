@@ -84,8 +84,13 @@ einen Systemdialog zu klicken.
 - Es gibt **kein Analyse-/Tracking-SDK und kein Werbenetzwerk** im Spiel.
 - **Startzählung ohne Kennung.** Beim Start lädt das Spiel seine Seite „Was ist neu?“ von unserem Server und
   nennt dabei Spielversion und Plattform. Wir zählen daraus nur, wie oft das Spiel pro Tag, Version und Plattform
-  gestartet wurde – ohne IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ist unser Server nicht
-  erreichbar, kommen die Neuigkeiten von GitHub. Einzelheiten stehen in der Datenschutzerklärung des Portals.
+  gestartet wurde – ohne IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ein Neustart direkt nach
+  einem Update im Spiel zählt gesondert, nicht als neuer Start. Ist unser Server nicht erreichbar, kommen die
+  Neuigkeiten von GitHub. Einzelheiten stehen in der Datenschutzerklärung des Portals.
+- **Spielzeit ohne Kennung, abschaltbar.** Beim Beenden (im Browser beim Schließen des Tabs) meldet das Spiel, wie
+  lange es lief, mit Spielversion und Plattform; kommt die Meldung nicht an, geht die Dauer beim nächsten Start mit.
+  Gespeichert werden nur Zählungen pro Tag, Version, Plattform und Dauerbereich – ohne IP-Adresse, ohne Kennung.
+  Abschalten: Einstellungen → „Spielzeit anonym übermitteln“.
 - **Texturen einreichen.** Kinder können im Spiel selbst gemalte 64×64-Texturen an die Entwickler schicken.
   Dabei wird kein echter Name, keine E-Mail und kein Standort abgefragt – der Dialog fragt nach einem
   *Spitznamen* und bittet ausdrücklich, nicht den echten Namen zu nehmen; das Kind bestätigt, dass es das Bild

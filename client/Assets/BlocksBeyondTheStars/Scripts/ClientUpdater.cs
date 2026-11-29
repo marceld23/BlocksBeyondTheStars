@@ -215,6 +215,7 @@ namespace BlocksBeyondTheStars.Client
                 string[] restartArgs = AppPaths.Launch.RestartArguments();
                 await Task.Run(() => mgr.WaitExitThenApplyUpdates(asset, silent: false, restart: true, restartArgs));
                 PrepareRestart?.Invoke();
+                Playtime.MarkUpdateQuit(); // the restart continues this session and counts as an update restart; no report
                 Application.Quit();
             }
             catch (Exception e)

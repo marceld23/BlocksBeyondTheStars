@@ -114,6 +114,26 @@ public sealed class ReportHostConfig
     /// Twenty covers a school class behind one NAT starting the game at the same moment.</summary>
     public int StartCountPerMinute { get; set; } = 20;
 
+    /// <summary>Whether session lengths are taken at all (<c>BBS_REPORTS_PLAYTIME</c>; <c>off</c>, <c>0</c> or
+    /// <c>false</c> switch it off, anything else or unset leaves it on). Off, the <c>ls</c> parameter of the feed fetch is
+    /// ignored and <c>POST /api/playtime</c> answers <c>204</c> without counting. Starts and update restarts are counted
+    /// either way.</summary>
+    public bool PlaytimeEnabled { get; set; } = true;
+
+    /// <summary>How many direct session-length reports (<c>POST /api/playtime</c>) one client IP may send per minute
+    /// (fixed window; <c>0</c> = no limit); above it the answer is <c>429</c> and nothing is counted. One report per
+    /// quit, so twenty covers a school class behind one NAT closing the game together.</summary>
+    public int PlaytimePerMinute { get; set; } = 20;
+
+    /// <summary>The value of an on/off switch that is on by default: <c>off</c>, <c>0</c> and <c>false</c> (any case,
+    /// surrounding spaces ignored) are off, everything else is on.</summary>
+    public static bool ParseDefaultOnSwitch(string? value)
+    {
+        string v = (value ?? string.Empty).Trim();
+        return !(v.Equals("off", StringComparison.OrdinalIgnoreCase) || v == "0"
+                 || v.Equals("false", StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Loads config from BBS_REPORTS_* environment variables over the defaults.</summary>
     public static ReportHostConfig FromEnvironment()
     {
@@ -146,6 +166,8 @@ public sealed class ReportHostConfig
         if (Env("BBS_REPORTS_NOTIFY_URL") is { } notifyUrl) { c.NotifyUrl = notifyUrl; }
         if (Env("BBS_REPORTS_WHATSNEW_KEY") is { } whatsNewKey) { c.WhatsNewKey = whatsNewKey; }
         if (Env("BBS_REPORTS_START_COUNT_PER_MINUTE") is { } scStr && int.TryParse(scStr, out var sc)) { c.StartCountPerMinute = sc; }
+        if (Env("BBS_REPORTS_PLAYTIME") is { } ptStr) { c.PlaytimeEnabled = ParseDefaultOnSwitch(ptStr); }
+        if (Env("BBS_REPORTS_PLAYTIME_PER_MINUTE") is { } pmStr && int.TryParse(pmStr, out var pm)) { c.PlaytimePerMinute = pm; }
 
         return c;
     }

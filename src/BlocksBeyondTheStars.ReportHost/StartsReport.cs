@@ -5,30 +5,40 @@ using System.Globalization;
 
 namespace BlocksBeyondTheStars.ReportHost;
 
-/// <summary>One key figure of the start statistics: the starts of a period and of the period before it.</summary>
-public sealed record StartsFigure(string Label, long Value, long Previous, string PreviousLabel);
+/// <summary>One key figure of the start statistics: the starts of a period and of the period before it. With a
+/// <paramref name="Note"/> the page prints the note instead of the comparison.</summary>
+public sealed record StartsFigure(string Label, long Value, long Previous, string PreviousLabel, string? Note = null);
 
 /// <summary>One day of the "share on the newest version" line: the newest release counted up to that day and the share
 /// of the day's starts on it — null on a day without starts.</summary>
 public sealed record StartsNewestShare(string Day, string Version, double? Share);
 
 /// <summary>
-/// Everything the <c>/admin/starts</c> page shows, computed once from the <see cref="StartCountStore"/> for one range:
-/// the key figures, the day × platform and version × platform counts, the newest-version share per day and the facts
-/// of the release-notes feed. The page and the CSV only render it.
+/// Everything the <c>/admin/starts</c> page shows, computed once from the <see cref="StartCountStore"/> for one range
+/// and two switches: the key figures, the day × platform and version × platform counts, the newest-version share per
+/// day, the update restarts, the session lengths and the facts of the release-notes feed. The page and the CSV only
+/// render it. <see cref="IncludeUpdates"/> adds the update restarts to the starts (hidden by default — one player, one
+/// start); <see cref="ShortMinutes"/> above zero subtracts the sessions shorter than that from the starts of their day
+/// and platform ("starts adjusted", never below zero) — the key figures, the daily chart and the platform and per-day
+/// tables follow both switches, the version table and the newest-version line only the first.
 /// </summary>
 public sealed class StartsReport
 {
     /// <summary>The ranges the page offers, in days; null = everything stored.</summary>
     public static readonly IReadOnlyList<int?> Ranges = new int?[] { 7, 30, 90, null };
 
+    /// <summary>The short-session filters the page offers, in minutes; 0 = no filter.</summary>
+    public static readonly IReadOnlyList<int> ShortOptions = new[] { 0, 1, 2, 5, 10 };
+
     private const int DefaultDays = 30;
 
-    private StartsReport(int? days, string fromDay, string toDay)
+    private StartsReport(int? days, string fromDay, string toDay, bool includeUpdates, int shortMinutes)
     {
         Days = days;
         FromDay = fromDay;
         ToDay = toDay;
+        IncludeUpdates = includeUpdates;
+        ShortMinutes = shortMinutes;
         DayList = DaysBetween(fromDay, toDay);
     }
 
@@ -41,23 +51,42 @@ public sealed class StartsReport
     /// <summary>The last day of the range (inclusive) — today.</summary>
     public string ToDay { get; }
 
+    /// <summary>True when the update restarts are added to the start figures (<c>updates=1</c>).</summary>
+    public bool IncludeUpdates { get; }
+
+    /// <summary>Sessions shorter than this many minutes are subtracted from the starts (<c>short=</c>); 0 = no filter.</summary>
+    public int ShortMinutes { get; }
+
+    /// <summary>True while the short-session filter changes the start figures.</summary>
+    public bool IsAdjusted => ShortMinutes > 0;
+
     /// <summary>Every day of the range, oldest first.</summary>
     public IReadOnlyList<string> DayList { get; }
 
-    /// <summary>Today, yesterday, the last 7 and the last 30 days, each against the period before.</summary>
+    /// <summary>Today, yesterday, the last 7 and the last 30 days, each against the period before, then the update
+    /// restarts of the range.</summary>
     public IReadOnlyList<StartsFigure> Figures { get; private set; } = Array.Empty<StartsFigure>();
 
-    /// <summary>Starts per day and platform in the range.</summary>
+    /// <summary>Starts per day and platform in the range, after both switches.</summary>
     public IReadOnlyDictionary<(string Day, string Platform), long> ByDay { get; private set; } = new Dictionary<(string, string), long>();
 
-    /// <summary>Starts per version and platform in the range.</summary>
+    /// <summary>Starts per version and platform in the range (with the update restarts while they are included).</summary>
     public IReadOnlyDictionary<(string Version, string Platform), long> ByVersion { get; private set; } = new Dictionary<(string, string), long>();
 
     /// <summary>The share of each day's starts on the newest release counted up to that day.</summary>
     public IReadOnlyList<StartsNewestShare> NewestShare { get; private set; } = Array.Empty<StartsNewestShare>();
 
-    /// <summary>The raw rows of the range (for the CSV).</summary>
+    /// <summary>The raw start rows of the range (for the CSV).</summary>
     public IReadOnlyList<StartCountRow> Rows { get; private set; } = Array.Empty<StartCountRow>();
+
+    /// <summary>The raw update-restart rows of the range (for the CSV).</summary>
+    public IReadOnlyList<StartCountRow> RestartRows { get; private set; } = Array.Empty<StartCountRow>();
+
+    /// <summary>The raw session-length rows of the range (for the CSV).</summary>
+    public IReadOnlyList<PlaytimeRow> PlaytimeRows { get; private set; } = Array.Empty<PlaytimeRow>();
+
+    /// <summary>The session lengths of the range: distribution, total, average, median, coverage.</summary>
+    public SessionLengthStats Sessions { get; private set; } = SessionLengthStats.From(Array.Empty<PlaytimeRow>(), Array.Empty<StartCountRow>());
 
     /// <summary>True when anything at all is stored (not only in this range).</summary>
     public bool AnyStored { get; private set; }
@@ -68,8 +97,11 @@ public sealed class StartsReport
     /// <summary>The newest version the uploaded feed announces; empty without a feed.</summary>
     public string NewestFeedVersion { get; private set; } = string.Empty;
 
-    /// <summary>All starts in the range.</summary>
-    public long Total => Rows.Sum(r => r.Count);
+    /// <summary>All starts in the range, after both switches.</summary>
+    public long Total => ByDay.Values.Sum();
+
+    /// <summary>All update restarts in the range.</summary>
+    public long UpdateRestarts => RestartRows.Sum(r => r.Count);
 
     /// <summary>The versions of the range, newest first (<see cref="StartCountStore.Other"/> last).</summary>
     public IReadOnlyList<string> Versions => ByVersion.Keys.Select(k => k.Version).Distinct()
@@ -88,28 +120,73 @@ public sealed class StartsReport
             : DefaultDays;
     }
 
+    /// <summary>The <c>updates</c> query: <c>1</c> adds the update restarts to the starts; anything else hides them.</summary>
+    public static bool ParseUpdates(string? query) => query == "1";
+
+    /// <summary>The <c>short</c> query: one of <see cref="ShortOptions"/>; anything else 0 (no filter).</summary>
+    public static int ParseShort(string? query)
+        => int.TryParse(query, NumberStyles.None, CultureInfo.InvariantCulture, out int minutes) && ShortOptions.Contains(minutes)
+            ? minutes
+            : 0;
+
     /// <summary>The query value of a range (<c>7</c> … or <c>all</c>).</summary>
     public static string QueryOf(int? days) => days?.ToString(CultureInfo.InvariantCulture) ?? "all";
 
+    /// <summary>The page's query string for a range and the two switches; the switches only when not at their default.</summary>
+    public static string QueryOf(int? days, bool includeUpdates, int shortMinutes)
+        => "days=" + QueryOf(days) + (includeUpdates ? "&updates=1" : string.Empty)
+           + (shortMinutes > 0 ? "&short=" + shortMinutes.ToString(CultureInfo.InvariantCulture) : string.Empty);
+
     /// <summary>Computes the report of <paramref name="days"/> (null = all) up to today.</summary>
-    public static StartsReport Build(StartCountStore store, WhatsNewStore whatsNew, int? days)
+    public static StartsReport Build(StartCountStore store, WhatsNewStore whatsNew, int? days, bool includeUpdates = false,
+        int shortMinutes = 0)
     {
         string today = store.Today();
         string? first = store.FirstDay();
         string from = days is { } d ? Shift(today, -(d - 1)) : (first != null && string.CompareOrdinal(first, today) < 0 ? first : today);
 
-        var report = new StartsReport(days, from, today)
+        var report = new StartsReport(days, from, today, includeUpdates, shortMinutes)
         {
             Rows = store.Rows(from, today),
+            RestartRows = store.UpdateRestartRows(from, today),
+            PlaytimeRows = store.PlaytimeRows(from, today),
             AnyStored = first != null,
             LastPushUnix = whatsNew.LastPushUnix,
             NewestFeedVersion = whatsNew.NewestVersion,
         };
-        report.ByDay = report.Rows.GroupBy(r => (r.Day, r.Platform)).ToDictionary(g => g.Key, g => g.Sum(r => r.Count));
-        report.ByVersion = report.Rows.GroupBy(r => (r.Version, r.Platform)).ToDictionary(g => g.Key, g => g.Sum(r => r.Count));
-        report.Figures = BuildFigures(store, today);
-        report.NewestShare = BuildNewestShare(store.Rows(null, today), report.DayList);
+        var counted = report.Counted(report.Rows, report.RestartRows);
+        report.ByDay = Adjusted(counted, report.PlaytimeRows, shortMinutes);
+        report.ByVersion = counted.GroupBy(r => (r.Version, r.Platform)).ToDictionary(g => g.Key, g => g.Sum(r => r.Count));
+        report.Figures = report.BuildFigures(store, today);
+        report.NewestShare = BuildNewestShare(report.Counted(store.Rows(null, today), store.UpdateRestartRows(null, today)), report.DayList);
+        report.Sessions = SessionLengthStats.From(report.PlaytimeRows, report.Rows);
         return report;
+    }
+
+    /// <summary>
+    /// The starts per day and platform of <paramref name="counted"/>, less the sessions of <paramref name="sessions"/>
+    /// shorter than <paramref name="shortMinutes"/> (direct and late alike, each on the day it is booked), never below
+    /// zero. A day × platform without starts stays out, whatever sessions it has.
+    /// </summary>
+    public static Dictionary<(string Day, string Platform), long> Adjusted(IEnumerable<StartCountRow> counted,
+        IEnumerable<PlaytimeRow> sessions, int shortMinutes)
+    {
+        var map = counted.GroupBy(r => (r.Day, r.Platform)).ToDictionary(g => g.Key, g => g.Sum(r => r.Count));
+        if (shortMinutes <= 0)
+        {
+            return map;
+        }
+
+        long limit = shortMinutes * 60L;
+        foreach (var group in sessions.Where(s => SessionLengthStats.IsShorterThan(s.Bucket, limit)).GroupBy(s => (s.Day, s.Platform)))
+        {
+            if (map.TryGetValue(group.Key, out long starts))
+            {
+                map[group.Key] = Math.Max(0, starts - group.Sum(s => s.Count));
+            }
+        }
+
+        return map;
     }
 
     /// <summary>The starts of one day and platform in the range.</summary>
@@ -125,6 +202,10 @@ public sealed class StartsReport
     public static string Shift(string day, int offset)
         => DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(offset).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+    // The rows that count as starts: the starts, plus the update restarts while they are included.
+    private List<StartCountRow> Counted(IReadOnlyList<StartCountRow> starts, IReadOnlyList<StartCountRow> restarts)
+        => IncludeUpdates ? starts.Concat(restarts).ToList() : starts.ToList();
+
     private static List<string> DaysBetween(string from, string to)
     {
         var days = new List<string>();
@@ -136,15 +217,29 @@ public sealed class StartsReport
         return days;
     }
 
-    private static List<StartsFigure> BuildFigures(StartCountStore store, string today)
+    // The four start figures over the last sixty days (the longest window and the one before it), after both switches,
+    // and the update restarts of the range.
+    private List<StartsFigure> BuildFigures(StartCountStore store, string today)
     {
-        long Sum(int newest, int span) => store.Total(Shift(today, -(newest + span - 1)), Shift(today, -newest));
+        string since = Shift(today, -59);
+        var perDay = Adjusted(Counted(store.Rows(since, today), store.UpdateRestartRows(since, today)),
+            store.PlaytimeRows(since, today), ShortMinutes);
+
+        long Sum(int newest, int span)
+        {
+            string from = Shift(today, -(newest + span - 1)), to = Shift(today, -newest);
+            return perDay.Where(kv => string.CompareOrdinal(kv.Key.Day, from) >= 0 && string.CompareOrdinal(kv.Key.Day, to) <= 0)
+                .Sum(kv => kv.Value);
+        }
+
         return new List<StartsFigure>
         {
             new("Today (so far)", Sum(0, 1), Sum(1, 1), "yesterday"),
             new("Yesterday", Sum(1, 1), Sum(2, 1), "the day before"),
             new("Last 7 days", Sum(0, 7), Sum(7, 7), "the 7 days before"),
             new("Last 30 days", Sum(0, 30), Sum(30, 30), "the 30 days before"),
+            new("Update restarts", UpdateRestarts, 0, string.Empty,
+                "in the range · " + (IncludeUpdates ? "added to the starts" : "not in the starts")),
         };
     }
 

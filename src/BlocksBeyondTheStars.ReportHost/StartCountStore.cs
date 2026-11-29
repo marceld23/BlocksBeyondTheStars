@@ -15,15 +15,21 @@ public sealed record StartCountRow(string Day, string Version, string Platform, 
 /// start. Stored is only the day (UTC date), the version, the platform and the count — no address, no id, no time of
 /// day. The counts live in their own small SQLite file (<c>startcounts.db</c>) next to the reports. A start only adds
 /// to an in-memory buffer; a timer writes the buffer once a minute, and the app writes it once more when it stops, so a
-/// busy release day costs one small transaction a minute instead of one per start.
+/// busy release day costs one small transaction a minute instead of one per start. The same file and the same flush
+/// also carry the update restarts and the session lengths (<c>StartCountStore.Playtime.cs</c>).
 /// </summary>
-public sealed class StartCountStore : IDisposable
+public sealed partial class StartCountStore : IDisposable
 {
     /// <summary>The bucket of everything not on a list.</summary>
     public const string Other = "other";
 
     /// <summary>The platforms the statistics know, in display order (<see cref="Other"/> last).</summary>
     public static readonly IReadOnlyList<string> Platforms = new[] { "win", "linux", "mac", "web", "glitch", Other };
+
+    private const string StartInsertSql = """
+        INSERT INTO start_count(day, version, platform, count) VALUES($d, $v, $p, $c)
+        ON CONFLICT(day, version, platform) DO UPDATE SET count = count + $c;
+        """;
 
     private readonly Lock _gate = new();
     private readonly SqliteConnection _db;
@@ -58,6 +64,7 @@ public sealed class StartCountStore : IDisposable
                 count INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY(day, version, platform));
             """);
+        CreatePlaytimeTables();
 
         TimeSpan interval = flushInterval ?? TimeSpan.FromMinutes(1);
         if (interval != Timeout.InfiniteTimeSpan)
@@ -113,65 +120,55 @@ public sealed class StartCountStore : IDisposable
         }
     }
 
-    /// <summary>Writes the buffer to the database (adding to what is stored) and empties it. Returns how many rows were
-    /// written. A failed write keeps the buffer for the next attempt.</summary>
+    /// <summary>Writes the buffers (starts, update restarts, session lengths) to the database in one transaction (adding
+    /// to what is stored) and empties them. Returns how many rows were written. A failed write keeps the buffers for the
+    /// next attempt.</summary>
     public int Flush()
     {
         lock (_gate)
         {
-            if (_disposed || _buffer.Count == 0)
+            if (_disposed || (_buffer.Count == 0 && _restartBuffer.Count == 0 && _playtimeBuffer.Count == 0))
             {
                 return 0;
             }
 
             using var tx = _db.BeginTransaction();
-            using var cmd = _db.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = """
-                INSERT INTO start_count(day, version, platform, count) VALUES($d, $v, $p, $c)
-                ON CONFLICT(day, version, platform) DO UPDATE SET count = count + $c;
-                """;
-            var d = cmd.Parameters.Add("$d", SqliteType.Text);
-            var v = cmd.Parameters.Add("$v", SqliteType.Text);
-            var p = cmd.Parameters.Add("$p", SqliteType.Text);
-            var c = cmd.Parameters.Add("$c", SqliteType.Integer);
-            foreach (var (key, count) in _buffer)
-            {
-                d.Value = key.Day;
-                v.Value = key.Version;
-                p.Value = key.Platform;
-                c.Value = count;
-                cmd.ExecuteNonQuery();
-            }
-
+            int written = WriteCounts(tx, StartInsertSql, _buffer) + WriteCounts(tx, RestartInsertSql, _restartBuffer)
+                + WritePlaytime(tx);
             tx.Commit();
-            int written = _buffer.Count;
             _buffer.Clear();
+            _restartBuffer.Clear();
+            _playtimeBuffer.Clear();
             return written;
         }
     }
 
-    /// <summary>The earliest day with a count, or null while nothing is stored.</summary>
+    /// <summary>The earliest day with a start, an update restart or a session length, or null while nothing is
+    /// stored.</summary>
     public string? FirstDay()
     {
         Flush();
         lock (_gate)
         {
             using var cmd = _db.CreateCommand();
-            cmd.CommandText = "SELECT MIN(day) FROM start_count;";
+            cmd.CommandText = "SELECT MIN(day) FROM (SELECT day FROM start_count UNION ALL SELECT day FROM update_restart " +
+                              "UNION ALL SELECT day FROM playtime);";
             return cmd.ExecuteScalar() as string;
         }
     }
 
-    /// <summary>Every stored row from <paramref name="fromDay"/> to <paramref name="toDay"/> (both inclusive; a null
-    /// start means from the first day), ordered by day, version and platform. Writes the buffer first.</summary>
-    public IReadOnlyList<StartCountRow> Rows(string? fromDay, string toDay)
+    /// <summary>Every stored start row from <paramref name="fromDay"/> to <paramref name="toDay"/> (both inclusive; a
+    /// null start means from the first day), ordered by day, version and platform. Writes the buffer first.</summary>
+    public IReadOnlyList<StartCountRow> Rows(string? fromDay, string toDay) => CountRows("start_count", fromDay, toDay);
+
+    // The rows of one of the two count tables (start_count, update_restart) — same shape, a constant table name.
+    private List<StartCountRow> CountRows(string table, string? fromDay, string toDay)
     {
         Flush();
         lock (_gate)
         {
             using var cmd = _db.CreateCommand();
-            cmd.CommandText = "SELECT day, version, platform, count FROM start_count WHERE day >= $from AND day <= $to " +
+            cmd.CommandText = $"SELECT day, version, platform, count FROM {table} WHERE day >= $from AND day <= $to " +
                               "ORDER BY day, version, platform;";
             cmd.Parameters.AddWithValue("$from", fromDay ?? string.Empty);
             cmd.Parameters.AddWithValue("$to", toDay);
@@ -228,6 +225,33 @@ public sealed class StartCountStore : IDisposable
         {
             // The store closed between the tick and the write.
         }
+    }
+
+    // Adds one count buffer (starts or update restarts) to its table inside the flush's transaction.
+    private int WriteCounts(SqliteTransaction tx, string sql, Dictionary<(string Day, string Version, string Platform), long> buffer)
+    {
+        if (buffer.Count == 0)
+        {
+            return 0;
+        }
+
+        using var cmd = _db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        var d = cmd.Parameters.Add("$d", SqliteType.Text);
+        var v = cmd.Parameters.Add("$v", SqliteType.Text);
+        var p = cmd.Parameters.Add("$p", SqliteType.Text);
+        var c = cmd.Parameters.Add("$c", SqliteType.Integer);
+        foreach (var (key, count) in buffer)
+        {
+            d.Value = key.Day;
+            v.Value = key.Version;
+            p.Value = key.Platform;
+            c.Value = count;
+            cmd.ExecuteNonQuery();
+        }
+
+        return buffer.Count;
     }
 
     private static bool IsDigits(string s, int min, int max)

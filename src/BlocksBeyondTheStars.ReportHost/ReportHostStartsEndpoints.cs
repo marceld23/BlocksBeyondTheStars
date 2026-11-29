@@ -7,7 +7,9 @@ namespace BlocksBeyondTheStars.ReportHost;
 
 /// <summary>
 /// The admin routes of the game-start statistics (Basic Auth like every <c>/admin</c> page): the page and its CSV export,
-/// both for the range of the <c>days</c> query (7, 30, 90 or <c>all</c>; 30 by default). Read only, so no CSRF form.
+/// both for the range of the <c>days</c> query (7, 30, 90 or <c>all</c>; 30 by default); the page also takes
+/// <c>updates=1</c> (update restarts added to the starts) and <c>short=1|2|5|10</c> (sessions shorter than that many
+/// minutes taken off the starts) — the CSV always carries the raw rows. Read only, so no CSRF form.
 /// </summary>
 public static class ReportHostStartsEndpoints
 {
@@ -39,5 +41,6 @@ public static class ReportHostStartsEndpoints
     }
 
     private static StartsReport Build(HttpContext ctx, ReportHostRuntime runtime)
-        => StartsReport.Build(runtime.StartCounts, runtime.WhatsNew, StartsReport.ParseDays(ctx.Request.Query["days"].ToString()));
+        => StartsReport.Build(runtime.StartCounts, runtime.WhatsNew, StartsReport.ParseDays(ctx.Request.Query["days"].ToString()),
+            StartsReport.ParseUpdates(ctx.Request.Query["updates"].ToString()), StartsReport.ParseShort(ctx.Request.Query["short"].ToString()));
 }
