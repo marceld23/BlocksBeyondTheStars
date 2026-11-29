@@ -1064,6 +1064,21 @@ older cue, never an error.
 | `sound_dissolve` | oneshot | 0.7 s | a sound block dissolves (`SoundDissolveFx`) | "A tiny crystalline sparkle fading out with a small breath of air." |
 | `crack_mend` | oneshot | 2.2 s | a cracked rune gate is mended, at the gate, for the players over there (`GameServerOtherSideCracks.CrackMendSound`) | "A crack in glass slowly closing: a gentle reversed crackle, then a warm harmonic chord swelling softly and resolving." |
 
+## 43. The Signal Pistol's firework (#4105, 2026-11-29) — *ElevenLabs clips*
+
+The three cues of the Signal Pistol's rocket and burst (`FxFirework`, [VFX.md](VFX.md); the New Year village fireworks
+use the same). Made with `tools/ai-assets/gen_sound.py` (model `eleven_text_to_sound_v3`, `--influence 0.4`), one take
+each, imported and levelled by `tools/audio/level_clips.py` as `oneshot`s (§27). Reach (`AudioMixRules`): the whistle is
+`Large` (heard 80 m — it climbs 40 blocks), the boom and the crackle are `Huge` (160 m — a signal heard across the land).
+The boom and the crackle wait for the time the sound takes to reach the camera (340 m/s), so a far burst is seen first and
+heard a moment later; a roof's small pop reuses the boom at a high pitch and a low level.
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `flare_launch` | oneshot | 2.2 s | the rocket leaves the muzzle (`FlareGunRules.LaunchCue`) | "a single firework signal rocket launching from a flare pistol: a short soft pop, then a rising whistling whoosh climbing into the sky and fading away, clean, no explosion at the end" |
+| `firework_burst` | oneshot | 2.5 s | the shell bursts (`FlareGunRules.BurstCue`) | "one big firework shell bursting high in the night sky: a deep round boom with a soft echo rolling over a landscape, distant, warm, not harsh, no crackle" |
+| `firework_crackle` | oneshot | 2.5 s | the crackle pattern's glitter stage (`FlareGunRules.CrackleCue`) | "firework glitter crackling high in the sky after a burst: many tiny bright crackles and fizzing sparkles popping like popcorn, fading out, distant, no boom" |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

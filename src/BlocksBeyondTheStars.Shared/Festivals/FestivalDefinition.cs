@@ -142,6 +142,9 @@ public sealed class FestivalEffects
     /// <summary>More shooting stars by night.</summary>
     public bool ShootingStars { get; set; }
 
+    /// <summary>#4108: the villages launch fireworks at night while the festival is on (the New Year festivals).</summary>
+    public bool Fireworks { get; set; }
+
     /// <summary>The Festive synth mood's flavour (<c>cosy</c>, <c>spooky</c>, <c>bright</c>, <c>calm</c>); empty = the usual music.</summary>
     public string Music { get; set; } = string.Empty;
 

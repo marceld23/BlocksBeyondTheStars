@@ -1654,6 +1654,34 @@ A cheap blast block for clearing ground fast (#4096–#4100). One cube, one blas
   armed: "A Blast Cube can't be armed here."). Not in space, in a station, in a ship's interior or as a guest aboard a
   friend's ship. A cube counting down when the server stops is simply unarmed after the restart.
 
+### Signal Pistol (Signalpistole)
+
+A firework you can shoot into the sky — to celebrate, or to show your friends where you are (#4104–#4108).
+
+- **Crafting:** at the workshop, no blueprint — **2 iron plates + 1 cable + 2 sulfur ore → 1 Signal Pistol**.
+- **Firing:** select it and **right-click**. A signal rocket whistles up and bursts **36–46 blocks** above you in a big
+  firework. It needs **no ammunition**: each shot costs **5 suit energy**, then the pistol **reloads for 10 seconds**
+  (pressing it earlier shows "The Signal Pistol is still reloading (N s)").
+- **Always up:** the rocket leaves where you look, but never flatter than **60° above the horizon** — aim at the ground
+  and it still rises steeply.
+- **The firework:** every burst rolls its own pattern — a sphere, a chrysanthemum with light trails, a tilted ring, a
+  golden willow that drifts down, a crackling glitter burst or a two-colour shell — in **1–3 random bright colours**. The
+  land below lights up in the burst's colour; by day coloured smoke clouds stay behind. **Everybody within about 320
+  blocks sees the same firework.** The bang arrives a moment later the farther away you stand.
+- **A signal for friends:** your **allies and crew** on the same planet get a blinking **ping on their compass and map**
+  at your spot for 30 seconds, and VEGA tells them: "Marcel fired a signal rocket. I've marked the spot on your compass."
+  They get it however far away they are. Other players nearby only see the firework.
+- **Villagers look up:** residents within 64 blocks of a burst stop for a few seconds and look up at it, a hand shading
+  their eyes.
+- **Under a roof** or in a cave the rocket pops harmlessly under the ceiling. **Not** aboard a ship, on a station, in
+  space or with your head under water ("The Signal Pistol only fires outdoors on a planet or moon …").
+- **It never hurts anyone** and changes no block — it is a toy and a signal, not a weapon.
+- **New Year:** while the New Year festival is on, the **villages launch their own fireworks at night** — a volley every
+  8–20 seconds from the village square, wherever a player is near.
+- **Graphics settings:** the firework scales with the quality preset (High about 170 stars with light trails; Potato
+  about 60 and no glitter stage; the browser version never draws the trails). *Reduce flashes* dims the flash and the
+  light; *Reduced effects* halves the stars.
+
 ### Inventory & cargo hold
 - Your **inventory** is your personal backpack — **36 slots** since 2026-09 (a nine-wide grid: the
   **quick-bar** row of nine, the on-screen hotbar, under a line, and 27 backpack slots above it). It travels
@@ -4373,7 +4401,8 @@ controls line at the bottom leaves out the quick-bar keys.
 ### Festivals (the real-world calendar)
 - **What happens:** at certain times of the year the game plays with a slightly different mood — a cosy-spooky
   **Halloween** week, lantern-lit **December** nights (St. Martin, Advent, Hanukkah, Christmas, Kwanzaa …), petals at
-  **Hanami**, shooting stars at **Tanabata** and during the **Perseids**, colours at **Holi** and **Carnival**, lanterns at
+  **Hanami**, shooting stars at **Tanabata** and during the **Perseids**, fireworks over the villages on **New Year's**
+  nights, colours at **Holi** and **Carnival**, lanterns at
   **Diwali**, the **Mid-Autumn Festival** and **Loy Krathong**. Fifty-three festivals from many cultures (Orthodox
   Christmas on 7 January among them); each comes with a short explanation of what people celebrate and where.
 - **My festivals:** you choose which festivals you celebrate. By default these are the **big world festivals** (New Year,

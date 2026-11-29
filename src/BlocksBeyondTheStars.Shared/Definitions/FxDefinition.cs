@@ -71,6 +71,7 @@ public static class FxStyles
     public const string WeatherScan = "weather_scan";
     public const string Generic = "generic";
     public const string Rope = "rope";             // #2317: the energy rope gun — the rope flies, sticks and reels the player in
+    public const string Firework = "firework";     // #4105: the Signal Pistol — a rocket rises and bursts in a firework
 
     // Ship modules.
     public const string TwinPulse = "twin_pulse";
@@ -91,7 +92,7 @@ public static class FxStyles
         Slug, Rail, Laser, Plasma, Slash, Vibro, PlasmaBlade, Fist, ShockPush, EnergyFist,
         Drill, DrillHot, DrillCrystal, MiningBeam,
         Scan, ScanPro,
-        Blueprint, HealPulse, Stasis, Blast, Pump, TerrainScan, Translate, WeatherScan, Generic, Rope,
+        Blueprint, HealPulse, Stasis, Blast, Pump, TerrainScan, Translate, WeatherScan, Generic, Rope, Firework,
         TwinPulse, PlasmaBolt, HeavyBeam, DrillBeam, Tractor, PlanetScan, Shield, Warp, ShipScan,
         Missile, Scatter, IonPulse,
     };

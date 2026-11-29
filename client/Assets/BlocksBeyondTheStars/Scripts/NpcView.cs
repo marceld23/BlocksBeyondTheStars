@@ -546,6 +546,10 @@ namespace BlocksBeyondTheStars.Client
                 case NpcGestures.HandsUp: // #3769: startled — both hands up, the mouth wide open
                     PlayArmsUp(n, gesture);
                     break;
+                case NpcGestures.LookUp: // #4107: a firework overhead — the head back, a hand shading the eyes
+                    n.Avatar.LookUp((float)BlocksBeyondTheStars.Shared.Definitions.FlareGunRules.NpcLookSeconds);
+                    n.GestureTimer = Mathf.Max(n.GestureTimer, (float)BlocksBeyondTheStars.Shared.Definitions.FlareGunRules.NpcLookSeconds);
+                    break;
                 default:
                     PlayNpcEmote(n, gesture); // the lively places: point, head shake, dance, clap, bow
                     break;
