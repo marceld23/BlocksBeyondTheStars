@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "Use {key:Place} to blast a sphere of terrain to rubble — fast clearing, but it yields no materials. Costs suit energy.",
   "block.blast_cube.name": "Blast Cube",
   "item.blast_cube.name": "Blast Cube",
-  "item.blast_cube.desc": "Place it, look at it and press {key:Interact}: it beeps for three seconds, then blasts a small crater. About every third block drops as a pile; hard blocks stay standing. Other Blast Cubes in the crater go off too. Mine it while it beeps to defuse it. It never hurts anyone — enemies nearby are only pushed away and dazed for a moment.",
+  "item.blast_cube.desc": "Place it, look at it and press {key:Interact}: it beeps for three seconds, then blasts a crater. About every third block drops as a pile; hard blocks stay standing. Other Blast Cubes in the crater go off too. Mine it while it beeps to defuse it. It never hurts anyone — enemies nearby are only pushed away and dazed for a moment.",
   "srv.blast_cube.not_here": "A Blast Cube can't be armed here.",
   "item.fluid_pump.name": "Fluid Pump",
   "item.fluid_pump.desc": "Use {key:Place} on a liquid to pump one cell of it into your pack: oil, water or lava. Oil is a deposit — what you pump is gone; water and lava flow back. Costs suit energy.",

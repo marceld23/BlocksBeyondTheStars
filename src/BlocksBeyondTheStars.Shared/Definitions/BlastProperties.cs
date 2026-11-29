@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 public sealed class BlastProperties
 {
     /// <summary>The crater: every cell within this many blocks of the cube (a sphere, like the terrain blaster's).</summary>
-    public int Radius { get; set; } = 2;
+    public int Radius { get; set; } = 4;
 
     /// <summary>Seconds from the use key to the blast — the detonator's countdown.</summary>
     public float FuseSeconds { get; set; } = 3f;
@@ -28,7 +28,7 @@ public sealed class BlastProperties
     public int MaxToolTier { get; set; } = 1;
 
     /// <summary>#4099: hostile creatures, machines and bandits within this many blocks of the cube are shoved and dazed.</summary>
-    public float ShoveRadius { get; set; } = 3f;
+    public float ShoveRadius { get; set; } = 6f;
 
     /// <summary>#4099: how far (blocks) the shockwave shoves a target of body mass 1, away from the cube.</summary>
     public float Shove { get; set; } = 2.5f;

@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
 /// #4096–#4099 — the Blast Cube: the use key arms its detonator, after the countdown the cube is gone and a crater of
-/// radius 2 is carved; every third removed cell yields its drop into one pile while tier-2 blocks stay; mining a beeping
+/// radius 4 is carved; every third removed cell yields its drop into one pile while tier-2 blocks stay; mining a beeping
 /// cube defuses it; a cube in a crater goes off after its chain delay, at most eight per second; hostile animals and
 /// machines are shoved and dazed, friendly ones and the player are left alone; fire never sets it off, the terrain
 /// blaster does.
@@ -27,8 +27,8 @@ public sealed class BlastCubeTests
 
     private static NpcLifeWorld World(string name) => new(Content.Value, name, padHalf: 10);
 
-    /// <summary>A spot in open air above the pad's east half — room for a stone box of radius 3 around it.</summary>
-    private static Vector3i Spot(NpcLifeWorld w) => new(NpcLifeWorld.Cx + 6, w.Feet + 4, NpcLifeWorld.Cz);
+    /// <summary>A spot in open air above the pad's east half — room for a stone box of radius 5 around it.</summary>
+    private static Vector3i Spot(NpcLifeWorld w) => new(NpcLifeWorld.Cx + 6, w.Feet + 6, NpcLifeWorld.Cz);
 
     private static Vector3i At(Vector3i c, int dx, int dy, int dz) => new(c.X + dx, c.Y + dy, c.Z + dz);
 
@@ -63,7 +63,7 @@ public sealed class BlastCubeTests
         using var w = World("blast_cube_arm");
         var c = Spot(w);
         var stone = w.Block("stone");
-        Fill(w, c, 3, "stone");
+        Fill(w, c, 5, "stone");
         Cube(w, c);
         StandNear(w, c);
 
@@ -78,10 +78,10 @@ public sealed class BlastCubeTests
         Run(w, 0.7);
         Assert.True(w.Server.World.GetBlock(c).IsAir, "the cube is used up");
         Assert.False(w.Server.IsBlastCubeArmedForTest(c));
-        Assert.True(w.Server.World.GetBlock(At(c, 2, 0, 0)).IsAir, "the crater reaches radius 2");
+        Assert.True(w.Server.World.GetBlock(At(c, 4, 0, 0)).IsAir, "the crater reaches radius 4");
         Assert.True(w.Server.World.GetBlock(At(c, 1, 1, 1)).IsAir);
-        Assert.Equal(stone, w.Server.World.GetBlock(At(c, 3, 0, 0))); // beyond the radius
-        Assert.Equal(stone, w.Server.World.GetBlock(At(c, 2, 1, 0))); // a sphere, not a cube
+        Assert.Equal(stone, w.Server.World.GetBlock(At(c, 5, 0, 0))); // beyond the radius
+        Assert.Equal(stone, w.Server.World.GetBlock(At(c, 4, 1, 0))); // a sphere, not a cube
         var blast = Assert.Single(w.Transport.Messages().OfType<WorldFx>(), f => f.Kind == BlastCubeRules.BlastFx);
         Assert.Equal(0f, blast.Radius); // a Blast Cube never pushes a player
     }
@@ -91,7 +91,7 @@ public sealed class BlastCubeTests
     {
         using var w = World("blast_cube_loot");
         var c = Spot(w);
-        Fill(w, c, 3, "stone");
+        Fill(w, c, 5, "stone");
         var obsidian = w.Block("obsidian");
         w.Server.World.SetBlock(At(c, 1, 0, 0), obsidian); // tool tier 2: the cube cannot break it
         Cube(w, c);
@@ -100,9 +100,9 @@ public sealed class BlastCubeTests
         w.Server.DetonateBlastCubeForTest(c, NpcLifeWorld.Owner);
 
         Assert.Equal(obsidian, w.Server.World.GetBlock(At(c, 1, 0, 0)));
-        // 33 cells: the cube, the obsidian and 31 stones — every third of those (an even pick) is the yield.
+        // 257 cells: the cube, the obsidian and 255 stones — every third of those (an even pick) is the yield.
         var pile = Assert.Single(w.Server.DropPackets, d => d.Items.Any(s => s.Item == "stone"));
-        Assert.Equal(10, pile.Items.Where(s => s.Item == "stone").Sum(s => s.Count));
+        Assert.Equal(86, pile.Items.Where(s => s.Item == "stone").Sum(s => s.Count));
         Assert.Equal(stoneCarried, w.Player.State.Inventory.CountOf("stone")); // on the ground, not in the pack
     }
 
@@ -178,15 +178,15 @@ public sealed class BlastCubeTests
     public void TheShockwave_DazesHostileAnimalsAndMachines_LeavesFriendlyOnesAndThePlayerAlone()
     {
         using var w = World("blast_cube_shove");
-        var c = new Vector3i(NpcLifeWorld.Cx + 4, w.Feet, NpcLifeWorld.Cz); // standing on the pad
+        var c = new Vector3i(NpcLifeWorld.Cx - 4, w.Feet, NpcLifeWorld.Cz); // standing on the pad, room to the east
         Cube(w, c);
         float cx = c.X + 0.5f, cz = c.Z + 0.5f;
         var sp = Walker(w.Server);
-        var hostile = Animal(w, sp, cx + 2.5f, cz, provoked: true);
-        var friendly = Animal(w, sp, cx, cz + 2.5f, provoked: false);
-        w.Server.SpawnPlanetEnemyAtForTest(new Vector3f(cx, w.Feet, cz - 2.5f), damagePerSecond: 0f);
+        var hostile = Animal(w, sp, cx + 4.5f, cz, provoked: true);
+        var friendly = Animal(w, sp, cx, cz + 4.5f, provoked: false);
+        w.Server.SpawnPlanetEnemyAtForTest(new Vector3f(cx, w.Feet, cz - 4.5f), damagePerSecond: 0f);
         var machine = w.Server.PlanetEnemies.Last();
-        var standing = new Vector3f(cx - 2.5f, w.Feet, cz);
+        var standing = new Vector3f(cx - 4.5f, w.Feet, cz);
         w.Player.State.Position = standing;
         float hostileX = hostile.Position.X;
         float health = w.Player.State.Health;

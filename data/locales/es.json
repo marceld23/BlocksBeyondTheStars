@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "Usa {key:Place} para pulverizar una esfera de terreno en escombros — limpieza rápida, pero no da materiales. Consume energía del traje.",
   "block.blast_cube.name": "Cubo Explosivo",
   "item.blast_cube.name": "Cubo Explosivo",
-  "item.blast_cube.desc": "Colócalo, míralo y pulsa {key:Interact}: pita durante tres segundos y luego hace una pequeña explosión. Aproximadamente uno de cada tres bloques cae en un montón; los bloques duros quedan en pie. Otros Cubos Explosivos en el cráter también detonan. Minéalo mientras pita para desactivarlo. Nunca hiere a nadie: los enemigos cercanos solo son empujados y quedan aturdidos un momento.",
+  "item.blast_cube.desc": "Colócalo, míralo y pulsa {key:Interact}: pita durante tres segundos y luego abre un cráter con una explosión. Aproximadamente uno de cada tres bloques cae en un montón; los bloques duros quedan en pie. Otros Cubos Explosivos en el cráter también detonan. Minéalo mientras pita para desactivarlo. Nunca hiere a nadie: los enemigos cercanos solo son empujados y quedan aturdidos un momento.",
   "srv.blast_cube.not_here": "No se puede activar un Cubo Explosivo aquí.",
   "item.fluid_pump.name": "Bomba de fluidos",
   "item.fluid_pump.desc": "Usa {key:Place} en un líquido para bombear una celda a tu mochila: petróleo, agua o lava. El petróleo es un depósito — lo que extraes se va; el agua y la lava vuelven a fluir. Consume energía del traje.",

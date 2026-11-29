@@ -1638,7 +1638,7 @@ A cheap blast block for clearing ground fast (#4096–#4100). One cube, one blas
   off**, and a thrown cube lands as an item like every thrown block.
 - **Defusing:** mine it while it beeps — the countdown stops and you get the cube back. An unarmed cube mines like any
   block.
-- **The crater:** a sphere of **radius 2** (5 blocks across) around the cube, with a fireball, a shock ring, flying rubble
+- **The crater:** a sphere of **radius 4** (9 blocks across) around the cube, with a fireball, a shock ring, flying rubble
   in the colours of the blasted ground, smoke and a scorched crater mark. **Hard blocks stay standing** — anything that
   needs a tool of tier 2 or more (titanium and diamond ore, obsidian …) is uncovered, not removed; water and lava stay
   too. **About every third removed block** drops its normal yield, all in **one pile** in the crater; plants are blown
@@ -1646,9 +1646,9 @@ A cheap blast block for clearing ground fast (#4096–#4100). One cube, one blas
 - **Chain reaction:** another Blast Cube inside the crater is not destroyed — it goes off on its own **half a second
   later**. At most **eight cubes go off per second** in one world, the rest wait their turn (a long row rumbles off one
   after another). The terrain blaster sets a Blast Cube off the same way.
-- **It never hurts anyone.** Players are never damaged or pushed. **Hostile** animals, planet machines and bandits up to
-  one block beyond the crater are **shoved away and dazed for about two seconds** — never hurt; companions, pets,
-  peaceful animals and residents are left alone.
+- **It never hurts anyone.** Players are never damaged or pushed. **Hostile** animals, planet machines and bandits within
+  6 blocks of the cube (two blocks beyond the crater) are **shoved away and dazed for about two seconds** —
+  never hurt; companions, pets, peaceful animals and residents are left alone.
 - **Where it works:** like the terrain blaster — ships, settlements, stations, protected structures, someone else's
   base, a busy landing pad and an owner-locked crate are never touched (a cube that stands on such ground cannot be
   armed: "A Blast Cube can't be armed here."). Not in space, in a station, in a ship's interior or as a guest aboard a

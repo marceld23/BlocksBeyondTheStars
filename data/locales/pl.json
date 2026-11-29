@@ -716,7 +716,7 @@
   "item.terrain_blaster.desc": "Użyj {key:Place}, by zniszczyć kulę terenu na gruz — szybkie oczyszczanie, ale nie daje materiałów. Zużywa energię skafandra.",
   "block.blast_cube.name": "Kostka Wybuchu",
   "item.blast_cube.name": "Kostka Wybuchu",
-  "item.blast_cube.desc": "Postaw ją, spójrz i wciśnij {key:Interact}: piszczy przez trzy sekundy, potem robi mały krater. Około co trzeci blok ląduje na jednym stosie; twarde bloki zostają. Inne Kostki Wybuchu w kraterze też wybuchają. Wydobądź ją podczas piszczenia, by rozbroić. Nigdy nikogo nie rani — pobliscy wrogowie są tylko odrzuceni i przez chwilę oszołomieni.",
+  "item.blast_cube.desc": "Postaw ją, spójrz i wciśnij {key:Interact}: piszczy przez trzy sekundy, potem wybija krater. Około co trzeci blok ląduje na jednym stosie; twarde bloki zostają. Inne Kostki Wybuchu w kraterze też wybuchają. Wydobądź ją podczas piszczenia, by rozbroić. Nigdy nikogo nie rani — pobliscy wrogowie są tylko odrzuceni i przez chwilę oszołomieni.",
   "srv.blast_cube.not_here": "Kostki Wybuchu nie da się uzbroić tutaj.",
   "item.fluid_pump.name": "Pompa cieczy",
   "item.fluid_pump.desc": "Użyj {key:Place} na cieczy, by przepompować jedną komórkę do plecaka: ropę, wodę lub lawę. Ropa jest złożem — to, co przepompujesz, znika; woda i lawa płyną z powrotem. Zużywa energię skafandra.",

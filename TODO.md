@@ -26,12 +26,13 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💥 The Blast Cube (Sprengwürfel): a cheap single-use blast block — E detonator, chain reaction, a share of the rubble (#4096–#4101, 2026-11-29, branch `feat/blast-cube`) — ✅ done (server + data + client + 14 languages; save version 23, block ids shift)
+### 💥 The Blast Cube (Sprengwürfel): a cheap single-use blast block — E detonator, chain reaction, a share of the rubble (#4096–#4101, 2026-11-29) — ✅ done, PR #4102 (`d222d65b`); crater twice as large the same day (server + data + client + 14 languages; save version 23, block ids shift)
 - **What.** A TNT-like block under our own name and look (a grey metal casing with yellow-and-black hazard stripes and
   a red detonator lamp). Hand recipe from starter materials (1 sulfur ore + 1 carbon + 2 plant fibre → 2), no blueprint.
 - **#4096 detonator + crater.** `"usable": true` + a use handler: **E** arms it (`GameServerBlastCubes.cs`), a 3 s
   countdown (in-memory per world, `LoadedWorld.ArmedBlastCubes`, tick step `TickBlastCubes`; a restart leaves it
-  unarmed), then the cube is gone and a sphere of radius 2 is carved through the terrain blaster's protection chain
+  unarmed), then the cube is gone and a sphere of radius 4 is carved (radius 2 at first; Marcel asked for twice the
+  size the same day — 257 cells, twice the terrain blaster's 123) through the terrain blaster's protection chain
   (`BlastCellCore`/`BlastProtected`, shared now). Fire, torches and lava never arm it (no hook in the fire code).
   Mining a beeping cube defuses it (`ForgetBlockRegistrations`). Refused for a guest aboard a friend's ship, in a
   station or ship interior and on protected ground (`srv.blast_cube.not_here`).
@@ -39,7 +40,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   a per-world token bucket lets at most 8 go off per second.
 - **#4098 yield.** Every third removed cell (an even pick, `BlastCubeRules.TakesLoot`) drops its plain drops into ONE
   pile; blocks above tool tier 1 stay standing; liquids, plants and containers add nothing (a crate spills its own).
-- **#4099 shockwave.** Hostile animals (the Resonance Blaster's rule), machines and bandits within 3 blocks are shoved
+- **#4099 shockwave.** Hostile animals (the Resonance Blaster's rule), machines and bandits within 6 blocks are shoved
   (the shock gloves' sweeps) and dazed 2 s — never hurt; players, companions, pets, Qualis and giants never.
 - **#4100 client.** `WorldFx` kinds `blast_cube_arm` (blinking lamp + quickening beep, stops when the cube is gone) and
   `blast_cube_blast` (its own detonation, `FxBlastCube.cs`: core flash, fireball, sphere front, two shock rings, sparks,
