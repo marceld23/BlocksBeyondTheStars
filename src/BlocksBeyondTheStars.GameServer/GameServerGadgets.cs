@@ -355,21 +355,40 @@ public sealed partial class GameServer
     /// every registration a mined block leaves behind forgotten too (<see cref="ForgetBlockRegistrations"/>, shared with the
     /// break path since #3100) — and a crate's stored stacks spilled onto the ground, never deleted with the cell.</summary>
     private void BlastCell(PlayerSession session, Vector3i p)
+        => BlastCellCore(session.State.PlayerId, session.State.IsAdmin, p, int.MaxValue);
+
+    /// <summary>Whether a blast by <paramref name="actorId"/> must leave the cell alone: a ship, a settlement, a station, a
+    /// structure its template protects, someone else's base, a busy landing pad or an owner-locked crate. Shared by the
+    /// terrain blaster and the Blast Cube (#4096).</summary>
+    private bool BlastProtected(Vector3i p, string actorId, bool actorIsAdmin)
+        => IsShipBlock(p) || IsSettlementGuardedForPlayers(p) || IsStationBlock(p)
+           || IsProtectedStructureCell(p, actorIsAdmin) // generation 39: a structure its template protects
+           || IsBaseProtected(p, actorId, actorIsAdmin)
+           || BasePadBusy(p) // #3069: a landing pad that holds a ship
+           || IsLockedCrateAt(p); // #3294: an owner-locked crate — its spill would hand the owner's items to anyone
+
+    /// <summary>One cell of a blast by <paramref name="actorId"/> — the terrain blaster's sphere or a Blast Cube's crater
+    /// (#4096). Returns the removed block's definition, or null when the cell was left: air, protected, not mineable, harder
+    /// than <paramref name="maxToolTier"/> (the cube leaves tier-2 blocks standing, #4098), or a Blast Cube — which is not
+    /// destroyed but set off after its chain delay (#4097).</summary>
+    private BlockDefinition? BlastCellCore(string actorId, bool actorIsAdmin, Vector3i p, int maxToolTier)
     {
         var b = _world.GetBlock(p);
-        if (b.IsAir || IsShipBlock(p) || IsSettlementGuardedForPlayers(p) || IsStationBlock(p)
-            || IsProtectedStructureCell(p, session.State.IsAdmin) // generation 39: a structure its template protects
-            || IsBaseProtected(p, session.State.PlayerId, session.State.IsAdmin)
-            || BasePadBusy(p) // #3069: a landing pad that holds a ship
-            || IsLockedCrateAt(p)) // #3294: an owner-locked crate — its spill would hand the owner's items to anyone
+        if (b.IsAir || BlastProtected(p, actorId, actorIsAdmin))
         {
-            return;
+            return null;
         }
 
         var d = _world.Definition(b);
-        if (d is null || !d.Mineable)
+        if (d is null || !d.Mineable || d.MinToolTier > maxToolTier)
         {
-            return; // leave bedrock / indestructible blocks intact
+            return null; // leave bedrock / indestructible blocks intact
+        }
+
+        if (d.Blast is { } chained)
+        {
+            ArmBlastCube(p, actorId, actorIsAdmin, chained.ChainSeconds); // #4097: caught in a blast, it goes off itself
+            return null;
         }
 
         _world.SetBlock(p, BlockId.Air);
@@ -387,6 +406,7 @@ public sealed partial class GameServer
         }
 
         OnSupportRemoved(p); // #1319: sand over the blast crater comes down
+        return d;
     }
 
     /// <summary>#3100: a blasted crate or wood box — its container record is removed and every stored stack falls to the
@@ -434,6 +454,10 @@ public sealed partial class GameServer
         else if (def.Key == ThumperBlockKey)
         {
             StopThumper(pos); // #2002: a removed thumper stops thumping
+        }
+        else if (def.Key == BlastCubeRules.BlockKey)
+        {
+            DisarmBlastCube(pos); // #4096: a cube mined while it beeps is defused
         }
         else if (def.Key == Shared.Sounders.SoundersIds.SongSpindle)
         {

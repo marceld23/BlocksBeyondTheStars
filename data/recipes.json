@@ -411,6 +411,7 @@
   { "key": "wood_planks_light",    "station": "hand", "inputs": [ { "item": "wood_log_b", "count": 1 } ], "outputs": [ { "item": "wood_planks_light", "count": 4 } ] },
   { "key": "wood_planks_mahogany", "station": "hand", "inputs": [ { "item": "giant_log", "count": 1 } ],  "outputs": [ { "item": "wood_planks_mahogany", "count": 4 } ] },
   { "key": "torch",       "station": "hand",     "inputs": [ { "item": "wood_log", "group": "logs", "count": 1 }, { "item": "plant_fiber", "count": 2 } ], "outputs": [ { "item": "torch", "count": 4 } ] },
+  { "key": "blast_cube",  "station": "hand",     "inputs": [ { "item": "sulfur_ore", "count": 1 }, { "item": "carbon", "count": 1 }, { "item": "plant_fiber", "count": 2 } ], "outputs": [ { "item": "blast_cube", "count": 2 } ] },
   // #2536: the wooden tools — made by hand from wood, plant fibre and stone, a little weaker than the ship's own.
   { "key": "wood_pickaxe", "station": "hand",    "inputs": [ { "item": "wood_log", "group": "logs", "count": 3 }, { "item": "plant_fiber", "count": 2 }, { "item": "stone", "count": 1 } ], "outputs": [ { "item": "wood_pickaxe", "count": 1 } ] },
   { "key": "wood_club",    "station": "hand",    "inputs": [ { "item": "wood_log", "group": "logs", "count": 2 }, { "item": "plant_fiber", "count": 1 } ],                                     "outputs": [ { "item": "wood_club", "count": 1 } ] },

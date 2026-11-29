@@ -362,6 +362,8 @@ public sealed partial class GameContent
                 RequireItem($"Block '{block.Key}' drop", drop.Item);
             }
 
+            problems.AddRange(block.Blast?.Problems(block.Key) ?? new List<string>()); // #4096
+
             // #1761: a weighted table needs at least one real row with a positive weight, and every named row
             // must be an item (the empty item is the deliberate "nothing" outcome).
             if (block.RandomDrops is { } table)

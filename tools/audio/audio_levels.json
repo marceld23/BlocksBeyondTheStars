@@ -627,6 +627,12 @@
    "peak": -0.9,
    "sha256": "436b00d1656965dc4b93ffe279a9bba1d29a9e1b784c710891f2679175198f9c"
   },
+  "blast_cube_beep": {
+   "class": "oneshot",
+   "level": -12.4,
+   "peak": -3.9,
+   "sha256": "537356353679fe019bc703418706b2954841074672038e58ecb62891927607eb"
+  },
   "blaster_pulse_1": {
    "class": "oneshot",
    "level": -11.1,

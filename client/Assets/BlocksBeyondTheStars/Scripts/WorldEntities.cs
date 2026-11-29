@@ -80,6 +80,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network.BlockChanged += OnGiantBlockChanged; // #3676: a stirring guardian giant's eye flickers
                 Game.Network.WorldFxReceived += OnGiantWorldFx;   // #3676: a guardian giant's shock wave pushes the player
                 Game.Network.WorldFxReceived += OnThrownBlockFx;  // #3766: a thrown block flies
+                Game.Network.WorldFxReceived += OnBlastCubeFx;    // #4100: a Blast Cube beeps and goes off
                 _subscribed = true;
             }
 
@@ -763,6 +764,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network.BlockChanged -= OnGiantBlockChanged;
                 Game.Network.WorldFxReceived -= OnGiantWorldFx;
                 Game.Network.WorldFxReceived -= OnThrownBlockFx;
+                Game.Network.WorldFxReceived -= OnBlastCubeFx;
             }
 
             DisposeGuardianGiants();

@@ -238,6 +238,10 @@ public sealed class BlockDefinition
     /// </summary>
     public bool Usable { get; set; }
 
+    /// <summary>#4096: the block goes off when it is armed (the Blast Cube) — its crater, countdown, chain and yield.
+    /// Null for every block that does not explode.</summary>
+    public BlastProperties? Blast { get; set; }
+
     // --- Assigned by the registry, not present in JSON ---
 
     /// <summary>Dense numeric id assigned at load time; what chunks actually store.</summary>

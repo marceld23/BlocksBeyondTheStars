@@ -32,7 +32,7 @@
     {
       "key": "tools", "nameKey": "category.tools.name", "group": "gear", "icon": "cat_tools", "iconItem": "titanium_drill",
       "fallbackFor": [ "Tool" ],
-      "items": [ "titanium_drill", "diamond_drill", "mining_beam", "terrain_blaster", "fluid_pump", "paint_tool", "shape_tool", "shape_stencil",
+      "items": [ "titanium_drill", "diamond_drill", "mining_beam", "terrain_blaster", "blast_cube", "fluid_pump", "paint_tool", "shape_tool", "shape_stencil",
                  "blueprint_tool", "wood_pickaxe", "remote_control", "rail_linker", "energy_rope_gun", "bio_sampler", "guardian_drill" ],
       "blueprints": [ "titanium_drill", "diamond_drill", "mining_beam", "terrain_blaster", "fluid_pump", "paint_tool", "shape_tool",
                       "energy_rope_gun", "tractor_beam", "asteroid_breaker", "guardian_drill" ],

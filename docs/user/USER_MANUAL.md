@@ -1627,6 +1627,33 @@ players.
   every opening; step into an open one and your helmet goes on. Walking through your hatch into a sealed extension
   keeps you inside the ship; a spacewalk starts only when you leave the ship's blocks.
 
+### Blast Cube (Sprengwürfel)
+
+A cheap blast block for clearing ground fast (#4096–#4100). One cube, one blast — it is used up when it goes off.
+
+- **Crafting:** by hand, no station and no blueprint — **1 sulfur ore + 1 carbon + 2 plant fibre → 2 Blast Cubes**.
+  All three come with the starter drill.
+- **Arming:** place it like a block, look at it and press **E** (the HUD shows "E: Arm"). Its detonator lamp blinks red
+  and beeps for **three seconds**, faster towards the end — then it goes off. **Fire, torches and lava never set it
+  off**, and a thrown cube lands as an item like every thrown block.
+- **Defusing:** mine it while it beeps — the countdown stops and you get the cube back. An unarmed cube mines like any
+  block.
+- **The crater:** a sphere of **radius 2** (5 blocks across) around the cube, with a fireball, a shock ring, flying rubble
+  in the colours of the blasted ground, smoke and a scorched crater mark. **Hard blocks stay standing** — anything that
+  needs a tool of tier 2 or more (titanium and diamond ore, obsidian …) is uncovered, not removed; water and lava stay
+  too. **About every third removed block** drops its normal yield, all in **one pile** in the crater; plants are blown
+  away and a crate in the crater spills what it held.
+- **Chain reaction:** another Blast Cube inside the crater is not destroyed — it goes off on its own **half a second
+  later**. At most **eight cubes go off per second** in one world, the rest wait their turn (a long row rumbles off one
+  after another). The terrain blaster sets a Blast Cube off the same way.
+- **It never hurts anyone.** Players are never damaged or pushed. **Hostile** animals, planet machines and bandits up to
+  one block beyond the crater are **shoved away and dazed for about two seconds** — never hurt; companions, pets,
+  peaceful animals and residents are left alone.
+- **Where it works:** like the terrain blaster — ships, settlements, stations, protected structures, someone else's
+  base, a busy landing pad and an owner-locked crate are never touched (a cube that stands on such ground cannot be
+  armed: "A Blast Cube can't be armed here."). Not in space, in a station, in a ship's interior or as a guest aboard a
+  friend's ship. A cube counting down when the server stops is simply unarmed after the restart.
+
 ### Inventory & cargo hold
 - Your **inventory** is your personal backpack — **36 slots** since 2026-09 (a nine-wide grid: the
   **quick-bar** row of nine, the on-screen hotbar, under a line, and 27 backpack slots above it). It travels

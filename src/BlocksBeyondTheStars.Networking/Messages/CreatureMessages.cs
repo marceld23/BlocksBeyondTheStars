@@ -276,7 +276,10 @@ public sealed class WorldFx
 {
     /// <summary>"thump" | "stomp" | "breach" | "strike" | "dive" | "rumble" | "swallow" (#2076: a worm ate an animal at the spot)
     /// | "arrow" (#2645: a hunter's arrow from X/Y/Z to <see cref="ToX"/>/<see cref="ToY"/>/<see cref="ToZ"/>)
-    /// | "tank_burst" (#3096: a tank spider bursts — a blast inside <see cref="Radius"/>, played by the client's WorldEntities).</summary>
+    /// | "tank_burst" (#3096: a tank spider bursts — a blast inside <see cref="Radius"/>, played by the client's WorldEntities)
+    /// | "blast_cube_arm" / "blast_cube_blast" (#4100: a Blast Cube's countdown — <see cref="Strength"/> its seconds — and its
+    /// blast — <see cref="Strength"/> the crater radius, <see cref="Item"/> the block most of the crater was made of, never a
+    /// push).</summary>
     public string Kind { get; set; } = string.Empty;
     public float X { get; set; }
     public float Y { get; set; }
@@ -305,8 +308,9 @@ public sealed class WorldFx
 
     /// <summary>#3766, kind <c>"block_throw"</c>: the item key of the block that flies from X/Y/Z to
     /// <see cref="ToX"/>/<see cref="ToY"/>/<see cref="ToZ"/> (the client draws it with that block's faces);
-    /// <see cref="Strength"/> is the flight's seconds and <see cref="Radius"/> 1 if it hit a body. Null for every
-    /// other kind — an additive field of a contractless message.</summary>
+    /// <see cref="Strength"/> is the flight's seconds and <see cref="Radius"/> 1 if it hit a body. #4100, kind
+    /// <c>"blast_cube_blast"</c>: the block key most of the crater was made of (the rubble's look). Null for every other
+    /// kind — an additive field of a contractless message.</summary>
     public string? Item { get; set; }
 }
 

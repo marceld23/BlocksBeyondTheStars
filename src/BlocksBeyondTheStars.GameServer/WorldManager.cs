@@ -379,6 +379,8 @@ internal sealed class LoadedWorld
     public HashSet<Vector3i> ActiveFire { get; } = new();
     public Dictionary<Vector3i, int> FireGeneration { get; } = new(); // burning cells → hops from the ignition point (#791)
     public System.Random FireRng { get; set; } = new(1); // seeded per world: spread rolls + rain dousing (#791/#789)
+    public Dictionary<Vector3i, GameServer.ArmedBlastCube> ArmedBlastCubes { get; } = new(); // #4096: counting down — transient, never saved
+    public double BlastTokens { get; set; } = BlocksBeyondTheStars.Shared.Definitions.BlastCubeRules.MaxBlastsPerSecond; // #4097: the chain cap's bucket
     public List<GameServer.LandingPad> LandingPads { get; } = new(); // fixed, map-planned landing pads (item 38)
     public List<StoredContainer> Containers { get; } = new();
 
