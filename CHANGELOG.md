@@ -11,6 +11,75 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.11.36] — 2026-11-29
+
+**A bang and a firework.** The **Blast Cube** is a cheap block you make by hand from starter materials: place it, press
+**E**, and after three seconds of beeping it blasts a **crater 9 blocks across** — about every third block lands in one
+pile, and other Blast Cubes in the crater go off with it. The **Signal Pistol** fires a rocket high into the sky, where it
+bursts into a **big firework in random colours** that everyone nearby sees alike; your friends get a mark on their
+compass, villagers stop to look up, and at **New Year** the villages light their own fireworks at night. Neither of the
+two ever hurts anyone.
+
+ℹ️ **Compatibility:** the Blast Cube is a new block and shifts the block list — the **save version rises from 22 to
+23**: a world is converted the first time you open it (the game makes a backup first), and the previous version of the
+game can no longer open it afterwards. Both new things come to **every world, old and new**. The **terrain generation
+stays at 49** and the **network protocol at version 12**, but because the list of blocks changed, game and server must
+both be on 2026.11.36: an older game is asked to update when it joins.
+
+### 💥 The Blast Cube (#4096–#4101)
+
+- **Made by hand**, no station and no blueprint: **1 sulfur ore + 1 carbon + 2 plant fibre → 2 Blast Cubes**. All three
+  come with the starter drill.
+- **Arming:** place it like a block, look at it and press **E** (the HUD shows "E: Arm"). Its red detonator lamp blinks
+  and beeps for **three seconds**, faster towards the end — then it goes off and is used up. Fire, torches and lava
+  never set it off. **Mine it while it beeps** and it is defused: you get it back.
+- **The crater:** a sphere of **radius 4** — 9 blocks across, larger than the terrain blaster's — with a detonation of its
+  own: a fireball, shock rings, flying rubble in the colours of the blasted ground, smoke and a scorched crater mark.
+  **About every third block** drops its normal yield, all in **one pile**. **Hard blocks stay standing** (anything that
+  needs a tool of tier 2 or more, such as titanium ore, diamond ore or obsidian), and so do water and lava.
+- **Chain reaction:** another Blast Cube in the crater goes off by itself half a second later — at most eight per second
+  in one world, so a long row rumbles off one after another. The terrain blaster sets a Blast Cube off too.
+- **It never hurts anyone.** Players are never damaged or pushed. Hostile animals, planet machines and bandits within 6
+  blocks are shoved away and dazed for about two seconds; companions, pets, peaceful animals and residents are left
+  alone.
+- **Where it works:** like the terrain blaster — ships, settlements, stations, protected structures, someone else's base,
+  a busy landing pad and a locked crate are never touched, and a cube standing on such ground can't be armed. Not in
+  space, on a station, inside a ship or as a guest aboard a friend's ship.
+
+### 🎆 The Signal Pistol (#4104–#4108)
+
+- **Made at the workbench**, no blueprint: **2 iron plates + 1 cable + 2 sulfur ore**.
+- **Fire it with a right-click.** A signal rocket whistles up and bursts **36–46 blocks** high. It needs no ammunition:
+  each shot costs **5 suit energy**, then the pistol reloads for **10 seconds**. The rocket always climbs steeply, even
+  when you aim at the ground; under a roof or in a cave it pops harmlessly at the ceiling. It does not fire aboard a
+  ship, on a station, in space or with your head under water.
+- **Every burst is different:** a sphere, a chrysanthemum with light trails, a tilted ring, a golden willow that drifts
+  down, a crackling glitter burst or a two-colour shell, in **1–3 bright random colours**. The land below lights up in
+  its colour, and by day coloured smoke stays behind. **Everyone within about 320 blocks sees the same firework**, and
+  the bang arrives later the farther away you stand.
+- **A signal for friends:** your **allies and crew** on the same planet get a blinking **ping on their compass and map**
+  at your spot for 30 seconds, and VEGA tells them who fired — however far away they are. Other players nearby only see
+  the firework.
+- **Villagers look up:** residents near a burst stop for a few seconds and look up at it, a hand shading their eyes.
+- **New Year fireworks:** while the **New Year** festival is on (31 December and 1 January), the **villages launch their
+  own fireworks at night** wherever a player is near.
+- It never hurts anyone and changes no block. The firework follows the quality preset (about 170 stars with light trails
+  on High, about 60 on Potato, no light trails in the browser); *Reduce flashes* dims the flash and the light, and
+  *Reduced effects* halves the stars.
+
+### 🔧 Under the hood
+
+- The Blast Cube's numbers are data on the block (`data/blocks.json` → `blast`: radius, fuse, chain delay, loot share,
+  hardest tier, shove radius). Its server side is `GameServerBlastCubes.cs`, and the terrain blaster now shares its
+  protection rules with it (#4102). The crater was doubled from radius 2 to 4 the same day (#4103).
+- The firework's pattern comes from one number the server rolls (`ActionFx.Seed`, an additive field), which
+  `FireworkShow` in Client.Core turns into the same stars on every screen. The NPC gesture `LookUp` and the festival
+  effect `fireworks` are new and additive too (#4109).
+- New assets: the Blast Cube's tile and beep, the Signal Pistol's icon and three firework sounds. The new texts are in all
+  14 languages.
+
+Thank you to everyone who sends us ideas and reports!
+
 ## [2026.11.35] — 2026-11-29
 
 **Clear readings and a dark deep sea.** The **Weather Scanner** and the **Terrain Scanner** no longer squeeze their
@@ -12365,7 +12434,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.35...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.36...HEAD
+[2026.11.36]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.35...v2026.11.36
 [2026.11.35]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.34...v2026.11.35
 [2026.11.34]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.33...v2026.11.34
 [2026.11.33]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.32...v2026.11.33

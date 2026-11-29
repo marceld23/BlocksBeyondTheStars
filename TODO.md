@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🎆 The Signal Pistol (Signalpistole): a firework signal rocket into the sky, friends get a ping, villagers look up, New Year village fireworks (#4104–#4108, 2026-11-29) — ✅ done, branch `feat/signal-pistol` (server + Shared + data + client + Client.Core + 14 languages; items only — no block, no save-version bump; `ActionFx.Seed` and `NpcGestures.LookUp` additive)
+### 🎆 The Signal Pistol (Signalpistole): a firework signal rocket into the sky, friends get a ping, villagers look up, New Year village fireworks (#4104–#4108, 2026-11-29) — ✅ released in v2026.11.36, PR #4109 (`48bd071a`) (server + Shared + data + client + Client.Core + 14 languages; items only — no block, no save-version bump; `ActionFx.Seed` and `NpcGestures.LookUp` additive)
 - **#4104 the pistol.** Item `flare_gun` (ends in `_gun`, so held like a gun), a gadget — never a weapon. **No ammunition**
   (variant B, Marcel's pick): 5 suit energy and a **10 s reload** (`energyPerUse`/`cooldownSeconds` in the item data).
   Workshop recipe, no blueprint: 2 iron plates + 1 cable + 2 sulfur ore. Server `GameServerFlareGun.cs`: on foot on a
@@ -56,7 +56,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   FESTIVALS.md, NOTICES.md. Tests: `FlareGunTests` (10), `FireworkVillageTests` (4), `FireworkShowTests` (6).
 - **Open:** visual and sound acceptance by Marcel (icon, rocket, bursts, the three cues, the look-up pose).
 
-### 💥 The Blast Cube (Sprengwürfel): a cheap single-use blast block — E detonator, chain reaction, a share of the rubble (#4096–#4101, 2026-11-29) — ✅ done, PR #4102 (`d222d65b`); crater twice as large the same day (server + data + client + 14 languages; save version 23, block ids shift)
+### 💥 The Blast Cube (Sprengwürfel): a cheap single-use blast block — E detonator, chain reaction, a share of the rubble (#4096–#4101, 2026-11-29) — ✅ released in v2026.11.36, PR #4102 (`d222d65b`); crater twice as large the same day, PR #4103 (`0cf5a9b2`) (server + data + client + 14 languages; save version 23, block ids shift)
 - **What.** A TNT-like block under our own name and look (a grey metal casing with yellow-and-black hazard stripes and
   a red detonator lamp). Hand recipe from starter materials (1 sulfur ore + 1 carbon + 2 plant fibre → 2), no blueprint.
 - **#4096 detonator + crater.** `"usable": true` + a use handler: **E** arms it (`GameServerBlastCubes.cs`), a 3 s
