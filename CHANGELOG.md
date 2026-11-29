@@ -11,6 +11,47 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.11.37] — 2026-11-30
+
+**Tools that sit right in the hand.** The **pickaxe** is now gripped at the end of its handle and shown from the side,
+with its head across the handle; the **Plasma Sword** and the **Guardian Sword** stand upright in the fist instead of
+pointing ahead like a spear. And the **Achievements** tab in the Logbook finally has its filters: **All**, **To do**,
+**Done** and the eight categories, each with its tally, and a click on an achievement shows what it asks for and what
+it pays.
+
+ℹ️ **Compatibility:** your worlds stay exactly as they are — nothing is converted. The **save version stays at 23**, the
+**terrain generation at 49** and the **network protocol at version 12**, and the list of blocks is the same, so a game
+on 2026.11.36 can still join a server on 2026.11.37. Everything in this release comes to **every world, old and new**.
+
+### ⛏️ Held items (#4112, #4113)
+
+- **The pickaxe by its handle (#4112):** the first-person fist closed round the pickaxe's head, about 30 cm up from the
+  handle's end, because the head's lower point was taken for a pistol grip. A pistol grip now has to hang close to the
+  palm, so the fist sits on the end of the handle. The pickaxe is also turned to show its side: the head sits across the
+  handle at a right angle, and the chop sweeps down and to the left. Guns, drills and gadgets keep their grips exactly
+  as before; third person is unchanged (the figure already held the handle).
+- **Swords stand upright (#4113):** the **Plasma Sword** and the **Guardian Sword** get a stance of their own. In first
+  person the blade rises at 60° into the upper middle of the view, and the slash arcs from the upper right through the
+  lower middle to the upper left; the hand stays in the drill's pose, only the sword stands up in the fist. In third
+  person the sword stands at 75°, and escort guards carry the Guardian Sword the same way. Machete, vibro knife, club
+  and spear stay as they were.
+
+### 🏆 Achievements with filters (#4114)
+
+- The **Logbook → Achievements** tab showed only "All" on the left, the list ignored the selection, and the detail pane
+  asked you to pick an entry although nothing could be picked.
+- **Left bar:** **All** (the progress block and every achievement), **To do**, **Done**, then a **Categories** heading
+  with the eight categories in their usual order, each with its tally and a picture.
+- **Detail pane:** a click on a row picks the achievement and shows its name, category, description, your progress and
+  the **reward** with item pictures (three achievements pay no reward and show none).
+
+### 🔧 Under the hood
+
+- Which items stand upright is data: a new optional item field `heldStance` (`"upright"` on the two swords). It is
+  purely cosmetic and the server never reads it. The new texts are in all 14 languages (#4115).
+
+Thank you to everyone who sends us ideas and reports!
+
 ## [2026.11.36] — 2026-11-29
 
 **A bang and a firework.** The **Blast Cube** is a cheap block you make by hand from starter materials: place it, press
@@ -12434,7 +12475,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.36...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.37...HEAD
+[2026.11.37]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.36...v2026.11.37
 [2026.11.36]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.35...v2026.11.36
 [2026.11.35]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.34...v2026.11.35
 [2026.11.34]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.33...v2026.11.34

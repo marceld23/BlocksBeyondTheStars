@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### ⏱️ Start statistics: update restarts counted on their own, an anonymous play time with an opt-out — 🔧 in progress, branch `feat/playtime-stats` (report inbox + Client.Core + client + browser plugin + portal privacy text in all 14 languages + 2 game texts in all 14 languages; no protocol, save, data or world-generation change)
+### ⏱️ Start statistics: update restarts counted on their own, an anonymous play time with an opt-out — ✅ released in v2026.11.37, PR #4116 (`1c91cb7e`) (report inbox + Client.Core + client + browser plugin + portal privacy text in all 14 languages + 2 game texts in all 14 languages; no protocol, save, data or world-generation change)
 - **Update restarts.** The start right after an in-game update (Velopack restart) carried a second start. The quitting
   game now notes "ended by an update" in its local session record; a start within 10 minutes of that sends `k=update`
   with the feed request, and the inbox counts it as an update restart instead of a start. Takes effect from the first
@@ -47,7 +47,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - Open: the browser path inside the glitch.fun frame (does leaving for another game unload the frame?) can only be
   checked on the live store build.
 
-### ⛏️ Player reports of 2026-11-29 evening: the pickaxe held by its handle and shown from the side, the swords stand up; the Achievements tab gets its filters — #4112, #4113, #4114 — 🔧 in progress, branch `fix/held-pick-sword-stances` (Shared + data + Client.Core + client + 5 texts in all 14 languages; one optional item field, cosmetic — no protocol, save or world-generation change)
+### ⛏️ Player reports of 2026-11-29 evening: the pickaxe held by its handle and shown from the side, the swords stand up; the Achievements tab gets its filters — #4112, #4113, #4114 — ✅ released in v2026.11.37, PR #4115 (`8cf59a76`) (Shared + data + Client.Core + client + 5 texts in all 14 languages; one optional item field, cosmetic — no protocol, save or world-generation change)
 - **Logbook → Achievements: the left bar showed only "All"** (#4114, Marcel 2026-11-29). `CraftingTechShipUI.Categories()`
   never had a case for the tab (since #618), the list ignored the selection and the detail pane showed the generic "pick
   an entry on the left" though nothing could be picked. Now: **All** (Progress block + every achievement), **To do**,
