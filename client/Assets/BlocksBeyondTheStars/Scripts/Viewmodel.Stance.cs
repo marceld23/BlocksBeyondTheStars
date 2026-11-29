@@ -9,7 +9,8 @@ namespace BlocksBeyondTheStars.Client
     /// The held item's stance in first person (#3763 — Justus: "sometimes you do not hold weapons and tools properly").
     /// Every held model is built along +Z and the view had one rest pose for all of them, so a sword pointed into the screen
     /// like a gun and the pickaxe's handle hid its head. The rule is <see cref="HeldStances"/> (Client.Core): a blade rests
-    /// tipped up, a pick further up — and a pick chops over the head instead of jabbing forward like a drill.
+    /// tipped up, a sword stands up (#4113), a pick is turned to show its side (#4112) — and a pick chops instead of jabbing
+    /// forward like a drill.
     /// </summary>
     public sealed partial class Viewmodel
     {
@@ -17,15 +18,28 @@ namespace BlocksBeyondTheStars.Client
         private Vector3 _stanceTurn;  // added to RestEuler
         private Vector3 _stanceShift; // added to RestPos
 
-        /// <summary>The kind of the item in the hand, and with it its stance (from <see cref="BuildHeld"/>).</summary>
-        private void SetKind(HeldItem.Kind kind)
+        /// <summary>The kind of the item in the hand, and with it its stance (from <see cref="BuildHeld"/>);
+        /// <paramref name="itemStance"/> is the stance the item's data names (#4113: "upright" for a sword).</summary>
+        private void SetKind(HeldItem.Kind kind, string itemStance)
         {
             _kind = kind;
-            _stance = HeldStances.For(kind.ToString());
+            _stance = HeldStances.For(kind.ToString(), itemStance);
             var turn = HeldStances.RestTurn(_stance);
             var shift = HeldStances.RestShift(_stance);
             _stanceTurn = new Vector3(turn.X, turn.Y, turn.Z);
             _stanceShift = new Vector3(shift.X, shift.Y, shift.Z);
+        }
+
+        /// <summary>#4113 (Marcel's acceptance: "the hand on the sword does not look like on the drill"): the hand is built
+        /// along the item, so the stance's turn tipped a sword's forearm steeply down with the blade. Where
+        /// <see cref="HeldStances.HandKeepsRestPose"/> says so, the hand is turned back round its palm by the stance's turn: it
+        /// sits like under every level item and only the sword stands up in the fist. Swings turn the hand with the item.</summary>
+        private void KeepHandPose(GameObject mesh)
+        {
+            if (HeldStances.HandKeepsRestPose(_stance))
+            {
+                HeldItem.TurnHand(mesh, Quaternion.Inverse(Quaternion.Euler(RestEuler + _stanceTurn)) * Quaternion.Euler(RestEuler));
+            }
         }
 
         /// <summary>The use motion of everything that is neither a blade, a gun, the gloves nor the bare hand: a pick's

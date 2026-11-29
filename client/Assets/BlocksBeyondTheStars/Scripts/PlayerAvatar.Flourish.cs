@@ -36,14 +36,14 @@ namespace BlocksBeyondTheStars.Client
         private float _drillHold;
 
         /// <summary>A new held model is about to be built (<see cref="BuildHeld"/>): the old one's flourish and moving parts
-        /// go with it.</summary>
-        private void OnHeldRebuilding(HeldItem.Kind kind)
+        /// go with it. <paramref name="itemKey"/> is the new item, whose data may name its stance (#4113: a sword).</summary>
+        private void OnHeldRebuilding(HeldItem.Kind kind, string itemKey)
         {
             _flourish.Cancel();
             _heldSpin = null;
             _drillHold = 0f;
-            _heldStance = HeldStances.For(kind.ToString());
-            _carryTip = HeldStances.CarryTip(_heldStance); // #3763: a blade and a pick are carried tipped up
+            _heldStance = HeldStances.For(kind.ToString(), HeldItem.StanceOf(itemKey));
+            _carryTip = HeldStances.CarryTip(_heldStance); // #3763: a blade and a pick are carried tipped up, #4113 a sword upright
             _flourishKind = kind == HeldItem.Kind.Gloves || _fightGloves ? HeldFlourishKind.None : HeldFlourishes.ForKind(kind.ToString());
         }
 

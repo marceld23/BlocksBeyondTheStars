@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Definitions;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -15,8 +16,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A blade: tipped up, so its length shows instead of only its end.</summary>
         Raised,
 
-        /// <summary>A pick: the handle tipped up further, the head on top; it chops instead of jabbing.</summary>
+        /// <summary>A pick: the handle tipped up further and turned to show its side, the head across the top; it chops
+        /// instead of jabbing.</summary>
         Pick,
+
+        /// <summary>A sword (#4113): a blade that stands up in the fist. Its item data says so
+        /// (<see cref="ItemDefinition.HeldStance"/> <see cref="HeldStanceKeys.Upright"/>); it slashes like every blade.</summary>
+        Upright,
     }
 
     /// <summary>
@@ -42,24 +48,39 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary><see cref="IsPick"/> for an item's held model as the item data has it (null or empty: no model of its
         /// own, so never a pick).</summary>
-        public static bool IsPickModel(IReadOnlyList<BlocksBeyondTheStars.Shared.Definitions.HeldModelPart>? heldModel)
+        public static bool IsPickModel(IReadOnlyList<HeldModelPart>? heldModel)
             => heldModel is { Count: > 0 }
                && IsPick(HeldItemShapes.Parts("Drill", new HeldItemShapes.Rgb(0.6f, 0.6f, 0.6f), heldModel));
 
         /// <summary>The stance of a held kind (<c>HeldItem.Kind</c> by name).</summary>
-        public static HeldStance For(string? heldKind) => heldKind switch
+        public static HeldStance For(string? heldKind) => For(heldKind, null);
+
+        /// <summary>The stance of a held kind (<c>HeldItem.Kind</c> by name) for an item whose data names
+        /// <paramref name="itemStance"/> (<see cref="ItemDefinition.HeldStance"/>, null for none). Only a blade honours
+        /// <see cref="HeldStanceKeys.Upright"/>: the swords stand up, the machete, the knife, the club and the spear keep
+        /// the 34° of <see cref="HeldStance.Raised"/> (#4113 — the player was fine with those).</summary>
+        public static HeldStance For(string? heldKind, string? itemStance) => heldKind switch
         {
-            "Blade" => HeldStance.Raised,
+            "Blade" => itemStance == HeldStanceKeys.Upright ? HeldStance.Upright : HeldStance.Raised,
             PickKind => HeldStance.Pick,
             _ => HeldStance.Level,
         };
 
         /// <summary>First person: the turn (degrees) added to the shared rest turn. A negative X tips the item's far end
-        /// up; Y turns it toward the middle of the view; Z rolls it.</summary>
+        /// up; Y turns it toward the middle of the view; Z rolls it.
+        /// <para>#4112/#4113 (player reports 2026-11-29, "the pickaxe looks held by its tip", "the sword points forward"):
+        /// the first numbers of #3763 were too shy. The pick's head lies across the handle along the model's Y, so tipping
+        /// the handle up alone kept the head in the plane of the view direction — seen end-on, its top point leaning back
+        /// over the hand, 60° to the handle on screen. A 70° turn shows the pick from the side, the head across the
+        /// handle's end at a right angle (the way block games show a pick); its chop then sweeps down and to the left in
+        /// the view. A sword tipped up 34° still pointed at the crosshair; at 60° it stands up in the upper middle of the
+        /// view, leaning in, and its slash runs from the upper right through the lower middle to the upper left.
+        /// <c>HeldStanceViewTests</c> rebuilds both with the view's maths.</para></summary>
         public static (float X, float Y, float Z) RestTurn(HeldStance stance) => stance switch
         {
             HeldStance.Raised => (-34f, -8f, -10f),
-            HeldStance.Pick => (-44f, -6f, 0f),
+            HeldStance.Upright => (-60f, -8f, -10f),
+            HeldStance.Pick => (-55f, -70f, 0f),
             _ => (0f, 0f, 0f),
         };
 
@@ -67,15 +88,26 @@ namespace BlocksBeyondTheStars.Client
         /// lower and nearer, so its upper end stays inside the view.</summary>
         public static (float X, float Y, float Z) RestShift(HeldStance stance) => stance switch
         {
-            HeldStance.Raised => (0f, -0.05f, -0.03f),
+            HeldStance.Raised or HeldStance.Upright => (0f, -0.05f, -0.03f),
             HeldStance.Pick => (0f, -0.06f, -0.04f),
             _ => (0f, 0f, 0f),
         };
 
-        /// <summary>Third person: how far (degrees) the carried item tips up from level in the hand.</summary>
+        /// <summary>First person: whether the suit hand keeps the rest pose every level item has (the drill's: the forearm
+        /// reaching in from the lower right corner) while only the item stands up in the fist. Marcel's acceptance of #4113
+        /// (2026-11-29, "the hand on the sword does not look like on the drill"): the hand is built along the item, so a
+        /// sword tipped up 54° tipped its forearm down with it — hanging steeply below the fist (−72° on screen against
+        /// the drill's −40°) instead of reaching in toward the eye. <c>Viewmodel</c> turns the hand back round the fist by
+        /// the stance's turn. Only the sword: the blades and the pick were accepted as they are.</summary>
+        public static bool HandKeepsRestPose(HeldStance stance) => stance == HeldStance.Upright;
+
+        /// <summary>Third person: how far (degrees) the carried item tips up from level in the hand. A sword stands up in the
+        /// fist in front of the hip (#4113), clear of the chest and the head; a pick keeps its head in the forward plane —
+        /// that is how it is really carried, and from the side it reads (only the first-person view turns it, #4112).</summary>
         public static float CarryTip(HeldStance stance) => stance switch
         {
             HeldStance.Raised => 38f,
+            HeldStance.Upright => 75f,
             HeldStance.Pick => 48f,
             _ => 0f,
         };

@@ -26,6 +26,36 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### ⛏️ Player reports of 2026-11-29 evening: the pickaxe held by its handle and shown from the side, the swords stand up; the Achievements tab gets its filters — #4112, #4113, #4114 — 🔧 in progress, branch `fix/held-pick-sword-stances` (Shared + data + Client.Core + client + 5 texts in all 14 languages; one optional item field, cosmetic — no protocol, save or world-generation change)
+- **Logbook → Achievements: the left bar showed only "All"** (#4114, Marcel 2026-11-29). `CraftingTechShipUI.Categories()`
+  never had a case for the tab (since #618), the list ignored the selection and the detail pane showed the generic "pick
+  an entry on the left" though nothing could be picked. Now: **All** (Progress block + every achievement), **To do**,
+  **Done**, a **Categories** heading and the 8 categories in data order with their tally ("Mining 1/8", item icons);
+  `AchievementFilters` (Client.Core) filters and tallies. A row picks its achievement → the detail pane shows name,
+  category, description, progress and the **reward** with item pictures (`AchievementRewardText.RewardsOf`; three
+  achievements pay none and show no reward block). New texts `ui.achv.filter_open/categories/pick/reward/none_here` in all
+  14 languages. Tests `AchievementFiltersTests`; USER_MANUAL (Achievements tab).
+- **"The pickaxe is held wrong — as if you held it by the tip, not by the handle"** (#4112, Marcel's laptop, v2026.11.36).
+  Two causes. (1) The first-person fist closed round the **lower point of the pick's head**: `HeldHands.HandlePoint` took
+  it for a pistol grip (hangs below the model, taller than long). A pistol grip now has to hang within 10 cm of the palm
+  along the item (`PistolGripReach`; every gun, drill and gadget grip sits within 6 cm), so the fist holds the handle.
+  (2) #3763 only tipped the pick up 44°; the head lies along the model's Y and stayed in the plane of the view
+  direction — end-on, 60° to the handle on screen. `RestTurn(Pick)` is now (−55, −70, 0): the pick shows its side, the head
+  across the handle's end at a right angle; the chop sweeps down and to the left. Third person unchanged (held at the
+  handle, head in the forward plane — how a pick is really carried).
+- **"The Guardian sword does not stand up, it points forward"** (#4113). `Raised` (34°) put the tip next to the
+  crosshair. Only the **swords** stand up (the machete, knife, club and spear stay — Marcel, 2026-11-29): new item field
+  `heldStance: "upright"` on `plasma_sword` + `guardian_sword` (`ItemDefinition.HeldStance`, `HeldStanceKeys`), new stance
+  `Upright` — first person tipped up 60° (tip in the upper middle, leaning in; the slash arcs upper right → lower middle →
+  upper left), third person 75° in the fist. Escort guards carry the Guardian sword upright too. Acceptance round 1
+  (Marcel): "the hand on the sword does not look like on the drill" — the hand was built along the blade and its forearm
+  tipped down with it; now `HeldStances.HandKeepsRestPose` (sword only) turns the hand back round the palm
+  (`HeldItem.TurnHand`), so it sits like under the drill and only the sword stands up in the fist.
+- Tests `HeldStanceViewTests` (the view's maths: head across the handle, fist on the handle, sword tip up and off the
+  crosshair, forearm's open end out of view through chop and slash) + `HeldStancesTests`; docs HELD_ITEMS.md
+  ("Stances", grip table). Open: visual acceptance (wooden pickaxe idle + mining, Guardian and plasma sword idle +
+  slash, third person).
+
 ### 🎆 The Signal Pistol (Signalpistole): a firework signal rocket into the sky, friends get a ping, villagers look up, New Year village fireworks (#4104–#4108, 2026-11-29) — ✅ released in v2026.11.36, PR #4109 (`48bd071a`) (server + Shared + data + client + Client.Core + 14 languages; items only — no block, no save-version bump; `ActionFx.Seed` and `NpcGestures.LookUp` additive)
 - **#4104 the pistol.** Item `flare_gun` (ends in `_gun`, so held like a gun), a gadget — never a weapon. **No ammunition**
   (variant B, Marcel's pick): 5 suit energy and a **10 s reload** (`energyPerUse`/`cooldownSeconds` in the item data).

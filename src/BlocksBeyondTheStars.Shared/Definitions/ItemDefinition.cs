@@ -256,6 +256,23 @@ public sealed class ItemDefinition
     /// <see cref="HeldGrips.Stem"/>) picks how the first-person suit hand holds it. Null = the grip of the item's kind (a tool
     /// in the fist, a block on the palm …). Cosmetic only; the server never reads it.</summary>
     public string? HeldGrip { get; set; }
+
+    /// <summary>How the item rests in the hand when its kind alone does not say it (#4113):
+    /// <see cref="HeldStanceKeys.Upright"/> = a sword, which stands up in the fist instead of the 34° every other melee
+    /// blade (machete, knife, club, spear) is tipped up by. A sword cannot be told from its model — the machete has a guard
+    /// too and the spear is longer — so the data says it. Null = the stance of the item's kind. Cosmetic only; the server
+    /// never reads it.</summary>
+    public string? HeldStance { get; set; }
+}
+
+/// <summary>The values <see cref="ItemDefinition.HeldStance"/> may take (#4113).</summary>
+public static class HeldStanceKeys
+{
+    /// <summary>A sword: held standing up, in first and in third person.</summary>
+    public const string Upright = "upright";
+
+    /// <summary>True for a value the client knows (null — "the kind's stance" — included).</summary>
+    public static bool IsKnown(string? stance) => stance is null or Upright;
 }
 
 /// <summary>The values <see cref="ItemDefinition.HeldGrip"/> may take (#2278, #2777).</summary>

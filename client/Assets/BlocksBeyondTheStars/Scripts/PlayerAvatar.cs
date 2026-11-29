@@ -1190,7 +1190,7 @@ namespace BlocksBeyondTheStars.Client
 
             _fightGloves = kind == HeldItem.Kind.Gloves && _handL != null;
             ApplyClimbPadsVisible(); // #2278: the climbing gloves' pads hide under the fight gloves (no z-fighting)
-            OnHeldRebuilding(kind); // #3095: the old item's flourish ends with it
+            OnHeldRebuilding(kind, itemKey); // #3095: the old item's flourish ends with it
 
             if (kind == HeldItem.Kind.None || kind == HeldItem.Kind.Hand)
             {

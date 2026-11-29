@@ -103,10 +103,18 @@ namespace BlocksBeyondTheStars.Client
             };
         }
 
+        /// <summary>How far along the item (metres, ±Z from the palm at the origin) a pistol grip may hang. Every gun, drill and
+        /// gadget grip sits within 6 cm of it.</summary>
+        public const float PistolGripReach = 0.1f;
+
         /// <summary>
         /// Where the fist closes on a model built from <paramref name="parts"/>: on a pistol grip — a part hanging below the
-        /// body (its centre under −0.06) that is taller than it is long, the lowest one — just under the body, so the fist
-        /// meets the body and the grip shows below it; otherwise at the model's origin, where every held model puts the palm.
+        /// body (its centre under −0.06) that is taller than it is long, near the palm (within <see cref="PistolGripReach"/>
+        /// along the item), the lowest one — just under the body, so the fist meets the body and the grip shows below it;
+        /// otherwise at the model's origin, where every held model puts the palm.
+        /// <para>#4112 (player report 2026-11-29, "it looks as if you held the pickaxe by its tip"): without the reach the
+        /// lower point of the wooden pickaxe's head — hanging below the handle's far end, taller than long — counted as a
+        /// pistol grip, and the first-person fist closed round the head, 30 cm up the handle from where the pick is held.</para>
         /// </summary>
         public static Vector3 HandlePoint(IReadOnlyList<HeldItemShapes.Part>? parts)
         {
@@ -115,7 +123,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 foreach (var p in parts)
                 {
-                    if (p.Position.Y < -0.06f && p.Size.Y >= p.Size.Z && (grip == null || p.Position.Y < grip.Value.Position.Y))
+                    if (p.Position.Y < -0.06f && p.Size.Y >= p.Size.Z && Math.Abs(p.Position.Z) <= PistolGripReach
+                        && (grip == null || p.Position.Y < grip.Value.Position.Y))
                     {
                         grip = p;
                     }
@@ -279,6 +288,22 @@ namespace BlocksBeyondTheStars.Client
             var along = elbow - palm.Value.Position;
             float length = along.Length();
             return length < 1e-4f ? palm.Value.Position : palm.Value.Position + (along * (Math.Min(SwingPivotDistance, length) / length));
+        }
+
+        /// <summary>The centre of the hand's palm (its biggest hand box — the fist or the open palm), the point the hand is
+        /// turned round when it keeps its own pose under an item that stands up (#4113); the origin without one.</summary>
+        public static Vector3 PalmCentre(IReadOnlyList<Box> hand)
+        {
+            Box? palm = null;
+            foreach (var b in hand)
+            {
+                if (b.Piece == Piece.Hand && (palm == null || Volume(b.Size) > Volume(palm.Value.Size)))
+                {
+                    palm = b;
+                }
+            }
+
+            return palm?.Position ?? Vector3.Zero;
         }
 
         private static float Volume(Vector3 s) => s.X * s.Y * s.Z;

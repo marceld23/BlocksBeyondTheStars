@@ -61,6 +61,28 @@ public sealed class HeldStancesTests
     [InlineData(null, HeldStance.Level)]
     public void EachKind_HasItsStance(string? kind, HeldStance stance) => Assert.Equal(stance, HeldStances.For(kind));
 
+    [Theory]
+    [InlineData("Blade", HeldStanceKeys.Upright, HeldStance.Upright)]
+    [InlineData("Blade", null, HeldStance.Raised)]
+    [InlineData("Pick", HeldStanceKeys.Upright, HeldStance.Pick)]   // only a blade stands up
+    [InlineData("Gun", HeldStanceKeys.Upright, HeldStance.Level)]
+    [InlineData("Blade", "sideways", HeldStance.Raised)]           // an unknown value is the kind's stance
+    public void AnItemsData_StandsABladeUp(string kind, string? itemStance, HeldStance stance)
+        => Assert.Equal(stance, HeldStances.For(kind, itemStance));
+
+    /// <summary>#4113: "change only the swords" — the machete, the knife, the club and the spear keep their 34°.</summary>
+    [Fact]
+    public void OnlyTheSwords_StandUp_AndEveryHeldStanceIsKnown()
+    {
+        var upright = Content.Items.Values.Where(i => i.HeldStance == HeldStanceKeys.Upright).Select(i => i.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
+        Assert.Equal(new[] { "guardian_sword", "plasma_sword" }, upright);
+        Assert.All(Content.Items.Values, i => Assert.True(HeldStanceKeys.IsKnown(i.HeldStance), $"{i.Key}: unknown heldStance '{i.HeldStance}'"));
+        foreach (var key in new[] { "machete", "vibro_knife", "wood_club", "wood_spear" })
+        {
+            Assert.Equal(HeldStance.Raised, HeldStances.For("Blade", Content.GetItem(key)!.HeldStance));
+        }
+    }
+
     [Fact]
     public void ABladeAndAPick_RestTippedUp_EverythingElseStaysLevel()
     {
@@ -75,8 +97,17 @@ public sealed class HeldStancesTests
         Assert.InRange(HeldStances.CarryTip(HeldStance.Raised), 25f, 50f);
         Assert.InRange(HeldStances.CarryTip(HeldStance.Pick), HeldStances.CarryTip(HeldStance.Raised), 60f);
 
+        // #4112: the pick is turned to show its side — the head across the handle (HeldStanceViewTests sees it).
+        Assert.InRange(HeldStances.RestTurn(HeldStance.Pick).Y, -90f, -50f);
+
+        // #4113: a sword stands up, further than any other blade, in both views.
+        Assert.True(HeldStances.RestTurn(HeldStance.Upright).X < HeldStances.RestTurn(HeldStance.Raised).X, "a sword further up than a blade");
+        Assert.InRange(HeldStances.RestTurn(HeldStance.Upright).X, -75f, -50f);
+        Assert.InRange(HeldStances.CarryTip(HeldStance.Upright), 60f, 85f);
+        Assert.False(HeldStances.Chops(HeldStance.Upright)); // a sword slashes like every blade
+
         // Tipped up, the item sits a little lower and nearer so its upper end stays in the view — never further away.
-        foreach (var stance in new[] { HeldStance.Raised, HeldStance.Pick })
+        foreach (var stance in new[] { HeldStance.Raised, HeldStance.Upright, HeldStance.Pick })
         {
             var shift = HeldStances.RestShift(stance);
             Assert.InRange(shift.Y, -0.10f, 0f);
@@ -138,14 +169,24 @@ public sealed class HeldStancesTests
         Assert.Contains("var rot = RestEuler + _stanceTurn;", view);
         Assert.Contains("var posOff = RestPos + _stanceShift + CarryShift() + bob;", view);
         Assert.Contains("PoseJabOrChop(t, jab, aroundForearm, ref posOff, ref rot);", view);
-        Assert.Contains("SetKind(kind);", view);
+        Assert.Contains("SetKind(kind, HeldItem.StanceOf(itemKey));", view);
         string stance = Script("Viewmodel.Stance.cs");
-        Assert.Contains("HeldStances.For(kind.ToString())", stance);
+        Assert.Contains("HeldStances.For(kind.ToString(), itemStance)", stance);
         Assert.Contains("HeldStances.ChopPitch(t)", stance);
 
         Assert.Contains("- _carryTip) * level", Script("PlayerAvatar.cs")); // the third-person hand tips a blade and a pick up
         string flourish = Script("PlayerAvatar.Flourish.cs");
-        Assert.Contains("_heldStance = HeldStances.For(kind.ToString());", flourish);
+        Assert.Contains("_heldStance = HeldStances.For(kind.ToString(), HeldItem.StanceOf(itemKey));", flourish);
+        Assert.Contains("OnHeldRebuilding(kind, itemKey);", Script("PlayerAvatar.cs"));
+
+        // #4113: the item's stance comes from its data, through a resolver the bootstrap wires and clears.
+        string held = Script("HeldItem.cs");
+        Assert.Contains("public static System.Func<string, string> StanceResolver;", held);
+        Assert.Contains("StanceResolver?.Invoke(BlocksBeyondTheStars.Shared.State.ItemKey.Base(itemKey))", held);
+        string boot = Script("GameBootstrap.cs");
+        Assert.Contains("HeldItem.StanceResolver = key => Content?.GetItem(key)?.HeldStance;", boot);
+        Assert.Contains("HeldItem.ClearItemResolvers();", boot);
+        Assert.Contains("StanceResolver = null;", held);
         Assert.Contains("_carryTip = HeldStances.CarryTip(_heldStance);", flourish);
 
         Assert.Contains("if (drill && !_heldPick)", Script("PlayerController.Interact.cs")); // no drill loop from a pick

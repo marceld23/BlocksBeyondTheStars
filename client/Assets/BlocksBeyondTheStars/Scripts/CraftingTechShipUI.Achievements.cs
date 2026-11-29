@@ -17,7 +17,8 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// The Achievements tab of <see cref="CraftingTechShipUI"/>: every achievement grouped by category with its
-    /// progress, plus the journey counters.
+    /// progress, plus the journey counters. #4114: the left bar filters it (All / Open / Done / each category with its
+    /// tally, <see cref="AchievementFilters"/>) and a picked achievement shows its details and its reward on the right.
     /// </summary>
     public sealed partial class CraftingTechShipUI
     {
@@ -36,10 +37,14 @@ namespace BlocksBeyondTheStars.Client
         {
             float y = 8f;
             var all = Game?.Achievements;
+            bool everything = _category == AchievementFilters.All;
 
-            // The page opens with a Progress block (#1103): the whole-game "how far am I" that used to exist
+            // "All" opens with a Progress block (#1103): the whole-game "how far am I" that used to exist
             // nowhere — research, discoveries, story and the raw journey counters — before the goal list.
-            y = BuildProgressBlock(y);
+            if (everything)
+            {
+                y = BuildProgressBlock(y);
+            }
 
             if (all == null || all.Length == 0)
             {
@@ -47,43 +52,169 @@ namespace BlocksBeyondTheStars.Client
                 return y + 44f;
             }
 
-            int done = 0;
-            for (int i = 0; i < all.Length; i++)
+            if (everything)
             {
-                if (all[i].Earned) done++;
+                int done = all.Count(a => a.Earned);
+                UiKit.AddText(_listContent, 8, y, 760, 36,
+                    L("ui.achv.summary").Replace("{done}", done.ToString()).Replace("{total}", all.Length.ToString()),
+                    24, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+                y += 46f;
             }
 
-            UiKit.AddText(_listContent, 8, y, 760, 36,
-                L("ui.achv.summary").Replace("{done}", done.ToString()).Replace("{total}", all.Length.ToString()),
-                24, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-            y += 46f;
-
-            // Group by category, keeping the authored order inside each group.
-            var seen = new System.Collections.Generic.List<string>();
-            foreach (var a in all)
+            // Group by category, keeping the authored order inside each group; #4114: only what the left bar's filter shows.
+            bool any = false;
+            foreach (var tally in AchievementFilters.Tally(all.Select(a => (a.Category, a.Earned))))
             {
-                string cat = a.Category ?? string.Empty;
-                if (!seen.Contains(cat)) seen.Add(cat);
-            }
-
-            foreach (var cat in seen)
-            {
-                y = AllianceSection(string.IsNullOrEmpty(cat) ? L("ui.achv.title") : L("achv.category." + cat), y);
-
-                foreach (var a in all)
+                var rows = all.Where(a => (a.Category ?? string.Empty) == tally.Category
+                    && AchievementFilters.Matches(_category, a.Category, a.Earned)).ToList();
+                if (rows.Count == 0)
                 {
-                    if ((a.Category ?? string.Empty) != cat)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
+                any = true;
+                y = AllianceSection(AchievementCategoryName(tally.Category), y);
+                foreach (var a in rows)
+                {
                     y = AchievementRow(y, a);
                 }
 
                 y += 8f;
             }
 
+            if (!any)
+            {
+                UiKit.AddText(_listContent, 8, y, 760, 34, L("ui.achv.none_here"), 20, UiKit.CyanDim, TextAnchor.MiddleLeft);
+                y += 44f;
+            }
+
             return y + 12f;
+        }
+
+        /// <summary>#4114: the Achievements tab's left bar — All, Open, Done, then the categories in the data's order, each
+        /// with its tally ("Mining 1/8"). Replaces the generic list <see cref="Categories"/> starts with; a selection left
+        /// over from another tab falls back to All.</summary>
+        private void AddAchievementCategories(List<(string key, string label, string icon)> list)
+        {
+            list.Clear();
+            var all = Game?.Achievements ?? System.Array.Empty<NetAchievement>();
+            var tallies = AchievementFilters.Tally(all.Select(a => (a.Category, a.Earned)));
+            if (!AchievementFilters.IsOffered(_category, tallies))
+            {
+                _category = AchievementFilters.All;
+            }
+
+            int done = all.Count(a => a.Earned);
+            list.Add((AchievementFilters.All, L("ui.craft.cat_all"), "cat_all"));
+            list.Add((AchievementFilters.Open, L("ui.achv.filter_open") + "  " + (all.Length - done), "cat_target"));
+            list.Add((AchievementFilters.Done, L("ui.achv.done") + "  " + done, "cat_mission"));
+            if (tallies.Count == 0)
+            {
+                return;
+            }
+
+            list.Add((AchievementFilters.CategoriesHeading, L("ui.achv.categories"), string.Empty));
+            foreach (var t in tallies)
+            {
+                string count = L("ui.achv.progress").Replace("{done}", t.Done.ToString()).Replace("{total}", t.Total.ToString());
+                list.Add((AchievementFilters.ForCategory(t.Category), AchievementCategoryName(t.Category) + "  " + count,
+                    AchievementCategoryIcon(t.Category)));
+            }
+        }
+
+        /// <summary>A category's heading and sidebar name; an achievement without one goes under the tab's title.</summary>
+        private string AchievementCategoryName(string category)
+            => string.IsNullOrEmpty(category) ? L("ui.achv.title") : L("achv.category." + category);
+
+        /// <summary>#4114: the sidebar picture of an achievement category — a real item where one fits (the item icon is
+        /// laid over the UI icon, <see cref="ApplySidebarItemIcon"/>); a new category gets the plain one.</summary>
+        private static string AchievementCategoryIcon(string category) => category switch
+        {
+            "mining" => ItemIconPrefix + "basic_drill|cat_tools",
+            "building" => ItemIconPrefix + "steel_wall|cat_blocks",
+            "crafting" => ItemIconPrefix + "workbench|cat_machines",
+            "explore" => ItemIconPrefix + "hand_scanner|cat_planet",
+            "survival" => ItemIconPrefix + "medpack|cat_medicine",
+            "research" => "cat_tech",
+            "story" => "cat_mission",
+            "festival" => ItemIconPrefix + "lantern|cat_all",
+            _ => "cat_all",
+        };
+
+        /// <summary>The hint in the detail pane while nothing is picked: the achievements are picked in the list, not on
+        /// the left (#4114 — the generic "pick an entry on the left" pointed at the filters).</summary>
+        private string PickHintKey() => _mode == Mode.Achievements ? "ui.achv.pick" : "ui.craft.pick";
+
+        /// <summary>#4114: the detail pane of the picked achievement — its name, category, description, progress and reward.
+        /// </summary>
+        private float DetailAchievement()
+        {
+            const float W = 600f;
+            var a = (Game?.Achievements ?? System.Array.Empty<NetAchievement>()).FirstOrDefault(x => x.Key == _selected);
+            if (a == null)
+            {
+                UiKit.AddText(_detail, 8, 20, 620, 30, L("ui.achv.pick"), 22, UiKit.CyanDim, TextAnchor.UpperLeft);
+                return 60f;
+            }
+
+            float y = 16f;
+            var title = UiKit.AddText(_detail, 8, y, W, 36, (a.Earned ? "✓ " : string.Empty) + L($"achv.{a.Key}.name"), 26,
+                a.Earned ? UiKit.Ok : UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.FitLabel(title, 16, 26);
+            y += 40f;
+            UiKit.AddText(_detail, 8, y, W, 26, AchievementCategoryName(a.Category), 17, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            y += 36f;
+            y = AddDetailDescription(L($"achv.{a.Key}.desc"), y);
+
+            string tally = a.Earned
+                ? L("ui.achv.done")
+                : L("ui.achv.progress").Replace("{done}", a.Progress.ToString()).Replace("{total}", a.Target.ToString());
+            UiKit.AddText(_detail, 8, y, W, 28, tally, 20, a.Earned ? UiKit.Ok : UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            y += 34f;
+            float frac = a.Earned ? 1f : a.Target > 0 ? Mathf.Clamp01((float)a.Progress / a.Target) : 0f;
+            UiKit.AddImage(_detail, 8, y, W, 10f, null, new Color(1f, 1f, 1f, 0.10f));
+            if (frac > 0f)
+            {
+                UiKit.AddImage(_detail, 8, y, W * frac, 10f, null, a.Earned ? UiKit.Ok : UiKit.Cyan);
+            }
+
+            return AchievementRewards(y + 30f, a.Key) + 10f;
+        }
+
+        /// <summary>#4114: the achievement's reward under its details — each item with its picture, name and count, from the
+        /// client's own content (<see cref="AchievementRewardText.RewardsOf"/>). Returns the next y.</summary>
+        private float AchievementRewards(float y, string key)
+        {
+            var rewards = AchievementRewardText.RewardsOf(Game?.Content, key);
+            if (rewards.Count == 0)
+            {
+                return y;
+            }
+
+            UiKit.AddText(_detail, 8, y, 600, 30, L("ui.achv.reward"), 20, UiKit.Cyan, TextAnchor.LowerLeft, FontStyle.Bold);
+            y += 40f;
+            foreach (var r in rewards)
+            {
+                if (r == null || r.Count <= 0 || string.IsNullOrEmpty(r.Item))
+                {
+                    continue;
+                }
+
+                var sprite = IconResolver.Resolve(r.Item, Game);
+                if (sprite != null)
+                {
+                    UiKit.AddIconSprite(_detail, 8, y, 44, sprite, IconResolver.Tint(r.Item, Game));
+                }
+                else
+                {
+                    UiKit.AddIcon(_detail, 8, y, 44, IconFor(r.Item));
+                }
+
+                UiKit.AddText(_detail, 64, y, 544, 44, ItemName(r.Item) + " ×" + r.Count, 20, UiKit.TextCol, TextAnchor.MiddleLeft);
+                y += 50f;
+            }
+
+            return y;
         }
 
         /// <summary>The Progress block (#1103): research N of M, discoveries, story %, achievements done — one line
@@ -197,6 +328,19 @@ namespace BlocksBeyondTheStars.Client
         {
             const float RowW = 760f;
             var nameCol = a.Earned ? UiKit.Ok : UiKit.TextCol;
+
+            // #4114: the whole row picks the achievement for the detail pane — a faint hit area under the texts (they take
+            // no clicks), lit when picked.
+            string key = a.Key;
+            var hit = UiKit.AddButton(_listContent, 0, y - 2f, RowW + 8f, 74f, string.Empty, () =>
+            {
+                _selected = key;
+                RebuildList();
+                RebuildDetail();
+            });
+            hit.GetComponent<Image>().color = _selected == key
+                ? new Color(UiKit.Cyan.r, UiKit.Cyan.g, UiKit.Cyan.b, 0.22f)
+                : new Color(1f, 1f, 1f, 0.03f);
 
             UiKit.AddText(_listContent, 8, y, RowW - 150f, 28, (a.Earned ? "✓ " : "") + L($"achv.{a.Key}.name"),
                 20, nameCol, TextAnchor.MiddleLeft, FontStyle.Bold);
