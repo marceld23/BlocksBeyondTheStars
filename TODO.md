@@ -26,6 +26,19 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📏 Browser build: the heap watcher reports again — #4119 — ✅ 2026-11-30 (browser page template only; no game code, protocol, save or data change)
+- **What was wrong.** The watcher of #1436 read `unityInstance.Module.HEAPU8.length`. The 6.6 engine exports only
+  `HEAPU32` and `HEAPF64` on `Module`, the read threw, and its `catch` returned without a word. So no `[BBS-Heap]` line
+  reached the console any more and the out-of-memory panel (#1445) showed no peak (`window.bbsHeapPeakMB` was never set).
+- **Fix.** `bbsHeapBytes` takes the buffer of whichever heap view is exported (they share one buffer). With none there,
+  the watcher warns once (`[BBS-Heap] unavailable…`) instead of staying silent.
+- **Checked** by putting the same lines into the published v2026.11.37 browser build and running it once headless
+  (PerfProbe, Low, view distance 3, 2 min standing + 6 min walking, desktop machine): the lines are back.
+- **First numbers from that run** (one run, desktop code path, so an upper bound for a tablet): the heap is at its
+  256 MiB start size when the page is up, **637 MiB four seconds later** — after the content cache and the content load,
+  before the menu — 841 MiB with the world up, 945 MiB after 5 minutes, 1041 MiB after 9. On 2026-09-01 the same
+  watcher read 307 MiB with the world up. The boot step is the open point for 3–4 GB tablets; not analysed further here.
+
 ### ⏱️ Start statistics: update restarts counted on their own, an anonymous play time with an opt-out — ✅ released in v2026.11.37, PR #4116 (`1c91cb7e`) (report inbox + Client.Core + client + browser plugin + portal privacy text in all 14 languages + 2 game texts in all 14 languages; no protocol, save, data or world-generation change)
 - **Update restarts.** The start right after an in-game update (Velopack restart) carried a second start. The quitting
   game now notes "ended by an update" in its local session record; a start within 10 minutes of that sends `k=update`

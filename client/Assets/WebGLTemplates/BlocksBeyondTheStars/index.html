@@ -248,14 +248,34 @@
       // Wasm-heap watcher (#1436): the OOM crash on low-memory tablets (abortOnCannotGrowMemory)
       // is invisible without knowing how big the heap actually is at each point. Sampled here in
       // the shell — plain JS shipped with every build, no engine-side code paths PR CI can't
-      // compile. HEAPU8 must be re-read every sample: emscripten replaces the buffer on growth.
+      // compile. The heap view must be re-read every sample: emscripten replaces the buffer on growth.
       // Logs on growth plus a 30 s heartbeat so a console capture stays low-noise but always has
       // a recent size next to the game's own milestone logs. Peak also on window.bbsHeapPeakMB.
+      // #4119: which views the engine exports on Module changes between engine versions — 6.6 exports
+      // HEAPU32 and HEAPF64 and no HEAPU8, and reading only that one left the watcher silent, because the
+      // failed read was swallowed. All views share one buffer, so any of them gives the size; with none
+      // of them there the watcher says so once instead of staying quiet.
+      var BBS_HEAP_VIEWS = ["HEAPU8", "HEAP8", "HEAPU32", "HEAP32", "HEAPF64", "HEAPF32", "HEAPU16", "HEAP16"];
+      function bbsHeapBytes(module) {
+        for (var i = 0; i < BBS_HEAP_VIEWS.length; i++) {
+          var view = module && module[BBS_HEAP_VIEWS[i]];
+          if (view && view.buffer) { return view.buffer.byteLength; }
+        }
+        return 0;
+      }
+
       function bbsWatchHeap(unityInstance) {
-        var peak = 0, lastLogged = 0, lastHeartbeat = Date.now();
+        var peak = 0, lastLogged = 0, lastHeartbeat = Date.now(), warned = false;
         setInterval(function () {
-          var heap;
-          try { heap = unityInstance.Module.HEAPU8.length; } catch (e) { return; }
+          var heap = 0;
+          try { heap = bbsHeapBytes(unityInstance.Module); } catch (e) { heap = 0; }
+          if (!heap) {
+            if (!warned) {
+              warned = true;
+              console.warn("[BBS-Heap] unavailable: this engine build exports no heap view on Module");
+            }
+            return;
+          }
           var mb = Math.round(heap / (1024 * 1024));
           if (mb > peak) { peak = mb; window.bbsHeapPeakMB = peak; }
           var now = Date.now();
