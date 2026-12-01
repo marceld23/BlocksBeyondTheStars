@@ -31,7 +31,8 @@ public sealed class CreatureStrikeWiringTests
     public void TheCreatureView_AsksTheSharedRule_NotABodyPlanOfItsOwn()
     {
         string view = Script("CreatureView.cs");
-        Assert.Contains("bool chunkBiter = CreatureReach.LungesOnHit(c.BodyPlan);", view);
+        // #4125: with the wire's chunk-bite flag, so a chunk biter on any body plan (the Hai-Schwein) lunges on the hit too.
+        Assert.Contains("bool chunkBiter = CreatureReach.LungesOnHit(c.BodyPlan, c.BitesInChunks);", view);
         Assert.DoesNotContain("chunkBiter = c.BodyPlan ==", view);
     }
 }
