@@ -42,4 +42,9 @@ public static class CreatureReach
     /// <paramref name="bodyPlan"/> is the plan's name as the wire carries it.</summary>
     public static bool LungesOnHit(string? bodyPlan)
         => bodyPlan == nameof(CreatureBodyPlan.Hound) || bodyPlan == nameof(CreatureBodyPlan.Soundrak);
+
+    /// <summary>#4125: the same rule with the wire's own chunk-bite flag (<c>NetCreature.BitesInChunks</c>, written from
+    /// <see cref="BitesInChunks"/>) — a species of any body plan that bites in chunks (the Hai-Schwein on the standard body)
+    /// lunges on the hit; an older server sends the flag false and the body plan decides as before.</summary>
+    public static bool LungesOnHit(string? bodyPlan, bool bitesInChunks) => bitesInChunks || LungesOnHit(bodyPlan);
 }

@@ -33,7 +33,8 @@ public sealed class EarthFaunaZonesTests
     {
         var content = Shipped.Value;
         var moved = new List<string>();
-        foreach (var record in content.AuthoredCreatures.Values)
+        // #4122: the school club animals of generation 50 have no older worlds whose affinity could move.
+        foreach (var record in content.AuthoredCreatures.Values.Where(r => r.MinGeneration < WorldDescription.SchoolClubAnimalsGeneration))
         {
             foreach (var type in content.Planets.Values)
             {

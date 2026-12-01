@@ -51,6 +51,8 @@ internal static class CreatureWireMapping
         nameof(CreatureSpecies.MinWaterDepth),    // #3975: the spawner's and the step gate's water band
         nameof(CreatureSpecies.MaxWaterDepth),
         nameof(CreatureSpecies.SeaOnly),          // #4017: the spawner's sea rule
+        nameof(CreatureSpecies.GuardRange),       // #4125: the provoke rule; the wire carries the hostility itself
+        nameof(CreatureSpecies.GiftItem),         // #4124: the calm gift's item
     };
 
     /// <summary>Writes the species traits of a live animal onto <paramref name="n"/>. <paramref name="sp"/> null (a species the
@@ -113,6 +115,11 @@ internal static class CreatureWireMapping
         n.BeakRgb = sp?.BeakRgb ?? 0;
         n.HasComb = sp?.HasComb ?? false;
         n.TailFluke = sp?.TailFluke ?? false; // #3975: the dolphin's and the whale's horizontal fluke
+        n.SnoutStyle = (sp?.SnoutStyle ?? CreatureSnoutStyle.None).ToString(); // #4125: the Hai-Schwein's snout and back fins
+        n.DorsalFins = System.Math.Clamp(sp?.DorsalFins ?? 0, 0, 2);
+        n.Antennae = System.Math.Clamp(sp?.Antennae ?? 0, 0, 4); // #4126: the Kuh-Alien's antennae
+        n.Sparkles = sp?.Sparkles ?? false;                      // #4124: the Glitzerpferd's sparks
+        n.BitesInChunks = sp is not null && CreatureReach.BitesInChunks(sp); // #4125: the client lunges on the server's bite
         n.Heads = System.Math.Max(1, sp?.Heads ?? 1);         // #1780-#1782 (generation 6); a pre-wave snapshot carries 0
         n.WingPairs = System.Math.Max(1, sp?.WingPairs ?? 1);
         n.FinPairs = System.Math.Max(1, sp?.FinPairs ?? 1);

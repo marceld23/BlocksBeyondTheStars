@@ -133,7 +133,7 @@ public sealed partial class GameServer
                     int groundY = groundHint ?? GroundFeetFor(sp, x, z, (int)System.Math.Floor(p.Y)); // #1367: reuse the step's probe
                     if (!asleep && moving && !c.Vert.Airborne && c.Vert.ClimbTargetY <= 0f)
                     {
-                        if (sp.LocoStyle == LocomotionStyle.Hopper && CreatureMotion.CanJump(sp)
+                        if ((sp.LocoStyle is LocomotionStyle.Hopper or LocomotionStyle.Crazy) && CreatureMotion.CanJump(sp) // #4127: the crazy chicken's flapping hops
                             && VerticalMotion.HopBeat(ref c.Vert, vertWave))
                         {
                             // A hopper's beat is a real ballistic hop now (#1331) — the stride pulse in the

@@ -36,6 +36,7 @@ public sealed partial class GameServer
     private const double CalmSecondsForGift = 120.0;
     private const float GiftRange = 3f;
     private const double GiftCooldownSeconds = 45.0;
+    private const double ItemGiftCooldownSeconds = 300.0; // #4124: one crystal per animal every five minutes at most
     private const double GiftScanInterval = 1.0;
 
     // #2226: per world — the uptime stands still inside one tick, so one gate let only the first world ever scan.
@@ -128,23 +129,37 @@ public sealed partial class GameServer
                 }
 
                 var feet = c.Position.ToBlock();
-                SpillToGround(feet, new[] { PickGift(c) });
-                c.GiftReadyAt = _uptime + GiftCooldownSeconds;
-                Send(s, new ServerMessage { Text = Localize(s.Locale, "srv.flowerling.gift") });
+                SpillToGround(feet, new[] { PickGift(c, sp) });
+                // #4124: a species' own gift (the Glitzerpferd's crystal) is worth more than berries — a longer pause between two.
+                c.GiftReadyAt = _uptime + (string.IsNullOrEmpty(sp.GiftItem) ? GiftCooldownSeconds : ItemGiftCooldownSeconds);
+                Send(s, new ServerMessage { Text = GiftText(s.Locale, sp) });
                 break;
             }
         }
     }
 
     /// <summary>What a calm flowerling hands over: berries ×1–2 three times in five, else one material block.
-    /// Runtime-random on purpose (like where an animal stands), not seed-reproducible.</summary>
-    private ItemAmount PickGift(CombatEntity c)
+    /// Runtime-random on purpose (like where an animal stands), not seed-reproducible. #4124: a species with its own
+    /// <see cref="CreatureSpecies.GiftItem"/> (the Glitzerpferd's crystal) hands over one of that instead.</summary>
+    private ItemAmount PickGift(CombatEntity c, CreatureSpecies sp)
     {
+        if (!string.IsNullOrEmpty(sp.GiftItem))
+        {
+            return new ItemAmount(sp.GiftItem, 1);
+        }
+
         var rng = new System.Random(unchecked((int)(_uptime * 1000.0) ^ System.StringComparer.Ordinal.GetHashCode(c.Id)));
         return rng.NextDouble() < 0.6
             ? new ItemAmount("berries", 1 + rng.Next(2))
             : new ItemAmount(GiftMaterials[rng.Next(GiftMaterials.Length)], 1);
     }
+
+    /// <summary>The line a player reads with a calm gift: the flowerling's smile, or (#4124) the species' own sparkle — a
+    /// species with its own gift item names itself in it.</summary>
+    private string GiftText(string locale, CreatureSpecies sp)
+        => string.IsNullOrEmpty(sp.GiftItem)
+            ? Localize(locale, "srv.flowerling.gift")
+            : Localize(locale, "srv.creature.sparkle_gift").Replace("{name}", sp.Name);
 
     /// <summary>Test seam (#1760): a creature's remaining grudge / provocation, 0 when calm.</summary>
     public double ProvokeTimerForTest(string creatureId)

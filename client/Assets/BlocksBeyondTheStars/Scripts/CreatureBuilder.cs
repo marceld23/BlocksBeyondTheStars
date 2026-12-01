@@ -139,6 +139,12 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (c.BodyPlan == "Horse")
+            {
+                BuildHorse(root, c); // #4123/#4124 the school club's horses (CreatureBuilder.Horse.cs)
+                return;
+            }
+
             if (BuildCompanionBody(root, c))
             {
                 return; // #3295 the hunter robot (CreatureBuilder.Robot.cs), #3322 Rudolpho (CreatureBuilder.Reindeer.cs)
@@ -215,6 +221,9 @@ namespace BlocksBeyondTheStars.Client
 
                 // #3974: a bird's beak (a dolphin's snout, #3975) and a chicken's comb (none on every other species).
                 AddBeak(c, unit, headW, unit * 0.85f * headScale, unit * 0.8f * headScale, unit * 0.45f);
+
+                // #4125/#4126: the Hai-Schwein's pig snout and the Kuh-Alien's antennae (none on every other species).
+                AddSchoolClubHead(c, unit, headW, unit * 0.85f * headScale, unit * 0.8f * headScale, unit * 0.45f);
 
                 // #1760: the flowerling — a ring of petals around the head, and a face that is a wide grin while it is
                 // calm and a toothed maw while it is hostile (the server flips Hostile with the mining grudge; the view
@@ -351,6 +360,8 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            AddSharkFins(c, body.transform, unit, bodyY, segments, segLen); // #4125: the Hai-Schwein's back fins (CreatureBuilder.SchoolClub.cs)
+
             // item-21 morphology: dangling tentacles — chains of shrinking segments hanging under the body
             // (front-loaded like a squid's arms), in the belly accent colour so they read against the body.
             int tentacles = Mathf.Clamp(c.Tentacles, 0, 8);
@@ -382,19 +393,9 @@ namespace BlocksBeyondTheStars.Client
                     Vector3.one * unit * (1.15f * bodyWide), sacMat, PrimitiveType.Sphere);
             }
 
-            if (c.Glows)
-            {
-                var go = new GameObject("Glow");
-                go.transform.SetParent(body.transform, false);
-                go.transform.localPosition = new Vector3(0f, bodyY, 0f);
-                _glow = go.AddComponent<Light>();
-                FxLightBridge.Mirror(_glow); // #2151: a glowing creature lights its surroundings
-                _glow.type = LightType.Point;
-                _glow.range = unit * 6f;
-                _glow.intensity = 1.1f;
-                _glow.color = Rgb(c.ColorRgb);
-                _glow.shadows = LightShadows.None;
-            }
+            AddBodyGlow(c, body.transform, bodyY, unit); // #2151: a glowing creature lights its surroundings
+            AddSparkles(c, body.transform, new Vector3(0f, bodyY + unit * 0.2f, 0f), // #4124: golden star sparks
+                new Vector3(unit * 0.9f * bodyWide, unit * 0.8f, segments * segLen * 0.5f + unit * 0.5f), unit);
 
             FinishCoat(root, c, body.transform, unit);
 

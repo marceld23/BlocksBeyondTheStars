@@ -384,6 +384,10 @@
   { "key": "algae_soup", "nameKey": "item.algae_soup.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.algae_soup.desc", "consumeHealth": 10, "consumeHunger": 60 },
   { "key": "mushroom_skewer", "nameKey": "item.mushroom_skewer.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.mushroom_skewer.desc", "consumeHealth": 15, "consumeHunger": 45 },
   { "key": "burger", "nameKey": "item.burger.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.burger.desc", "consumeHealth": 20, "consumeHunger": 70 },
+  // #4121: bread baked over the campfire (grain + water) and nutrient paste pressed at the workbench (berries + water) — food
+  // you make, and travel food the suit's ration dispenser takes.
+  { "key": "bread", "nameKey": "item.bread.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.bread.desc", "consumeHealth": 5, "consumeHunger": 40 },
+  { "key": "nutrient_paste", "nameKey": "item.nutrient_paste.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.nutrient_paste.desc", "consumeHunger": 30 },
   { "key": "moss_stone", "nameKey": "item.moss_stone.name", "category": "material", "maxStack": 1024, "placesBlock": "moss_stone" },
   { "key": "tar",        "nameKey": "item.tar.name",        "category": "material", "maxStack": 1024, "placesBlock": "tar" },
   { "key": "bone",       "nameKey": "item.bone.name",       "category": "material", "maxStack": 1024, "placesBlock": "bone" },

@@ -300,6 +300,7 @@ public sealed partial class GameServer
         }
 
         TickCalmGifts(reactors); // #1760: a calm flowerling spills a gift for a player who has not been mining
+        TickGuardedSpots(reactors); // #4125: the Hai-Schwein snaps at a player who comes too close
 
         // Despawn creatures that drifted far from every player so the cap frees up and fauna keeps
         // appearing around players as they explore — life is spread across the whole planet, not just

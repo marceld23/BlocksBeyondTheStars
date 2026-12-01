@@ -20,6 +20,7 @@ public enum LocomotionStyle
     Slitherer,  // continuous high-amplitude serpentine weave (limbless, segmented)
     Glider,     // sinusoidal altitude swoops (fliers)
     Schooler,   // steady cruiser that aligns with nearby kin (fish/birds; herding is caller-side)
+    Crazy,      // #4127 the Verrücktes Huhn: zigzags, little circles, sudden sprints — short segments, a fast turn
 }
 
 /// <summary>What an actor wants to do this tick. <see cref="MoveMode.Pause"/> is decided internally by the
@@ -213,6 +214,10 @@ public static class LocomotionController
                     s.TurnAge = 0f;
                 }
             }
+            else if (s.Mode == MoveMode.Roam && p.Style == LocomotionStyle.Crazy)
+            {
+                CrazyRoam(ref s, p, seed, ft, out desired, out targetSpeed); // #4127
+            }
             else if (s.Mode == MoveMode.Roam)
             {
                 s.WeavePhase += ft * p.WeaveFreq;
@@ -247,6 +252,41 @@ public static class LocomotionController
             cur.Z + (float)System.Math.Sin(s.Heading) * move);
 
         return new LocomotionResult(s, pos, s.Heading, (float)System.Math.Sin(s.VertPhase), s.Speed > 0.05f);
+    }
+
+    /// <summary>The kinds of a crazy roam segment (#4127), picked per segment from the actor's seed and segment counter.</summary>
+    public enum CrazyMove { CircleLeft, CircleRight, Sprint, Zigzag }
+
+    /// <summary>#4127: what the Verrücktes Huhn does in its current roam segment — a little circle either way, a sudden sprint or
+    /// a zigzag. A pure function of the seed and the segment counter, so it holds for the whole segment.</summary>
+    public static CrazyMove CrazyMoveOf(uint seed, uint seq) => (CrazyMove)(Mix(seed ^ 0xC2A2_7u, seq) & 3u);
+
+    /// <summary>#4127: one roam tick of the <see cref="LocomotionStyle.Crazy"/> style. A circle asks for a heading always a little
+    /// ahead of the current one, so the turn rate draws the circle; a sprint runs at the burst speed; a zigzag flips hard from
+    /// side to side on the weave's beat (a square wave instead of the gentle sine). The segments are short, so it changes its
+    /// mind all the time.</summary>
+    private static void CrazyRoam(ref LocomotionState s, in LocomotionProfile p, uint seed, float ft, out float desired, out float targetSpeed)
+    {
+        s.WeavePhase += ft * p.WeaveFreq;
+        switch (CrazyMoveOf(seed, s.Seq))
+        {
+            case CrazyMove.CircleLeft:
+                desired = s.Heading + 1.5f;
+                targetSpeed = p.CruiseSpeed;
+                break;
+            case CrazyMove.CircleRight:
+                desired = s.Heading - 1.5f;
+                targetSpeed = p.CruiseSpeed;
+                break;
+            case CrazyMove.Sprint:
+                desired = s.Heading;
+                targetSpeed = p.BurstSpeed > 0f ? p.BurstSpeed : p.CruiseSpeed;
+                break;
+            default:
+                desired = s.Heading + (System.Math.Sin(s.WeavePhase) >= 0.0 ? p.WeaveAmp : -p.WeaveAmp);
+                targetSpeed = p.CruiseSpeed;
+                break;
+        }
     }
 
     /// <summary>#3880: one tick of a boxed-in actor (<see cref="LocomotionState.BoxedTimer"/>): it stands where it is and
@@ -319,6 +359,9 @@ public static class LocomotionController
             LocomotionStyle.Slitherer => (0.80f, 1.2f, 2.6f, 2.0f, 4.5f, 0.15f, 0.8f, 2.0f, 0.60f, 2.2f, 0f, 0f),
             LocomotionStyle.Glider => (0.90f, 1.3f, 1.4f, 3.0f, 6.0f, 0.10f, 1.0f, 2.5f, 0.30f, 0.7f, 1.0f, 0.5f),
             LocomotionStyle.Schooler => (0.85f, 1.3f, 2.8f, 1.5f, 3.5f, 0.20f, 0.5f, 1.5f, 0.20f, 1.4f, 0.3f, 0.9f),
+            // #4127: short segments and a very fast turn (circles, sprints, zigzags — CrazyRoam), short pauses, and a vertical
+            // beat the walker turns into a flapping hop now and then (GameServerCreatureFlight).
+            LocomotionStyle.Crazy => (1.00f, 1.9f, 7.0f, 0.4f, 1.1f, 0.25f, 0.2f, 0.7f, 0.9f, 4.5f, 0.4f, 1.6f),
             _ => (0.85f, 1.3f, 2.0f, 2.5f, 5.0f, 0.20f, 0.6f, 1.5f, 0.18f, 1.2f, 0f, 0f), // Strider
         };
 

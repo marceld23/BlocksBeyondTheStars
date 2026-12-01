@@ -197,6 +197,30 @@ public sealed class AuthoredCreature
     /// exclusive rule). 0 = only at home.</summary>
     public double WildElsewhere { get; set; }
 
+    // --- The school club animals (#4122, terrain generation 50): off on every older record, which behaves as before. ---
+    /// <summary>#4122: the animal wears its own colours on every world (<c>worldLooks</c>) — body, belly and coat colours rolled from
+    /// the species' sub-seed on that world, like the Schuppenhund's; the record keeps its form (body plan, parts, coat patterns
+    /// and hides). False = the designed <see cref="ColorRgb"/>/<see cref="BellyRgb"/>/<see cref="Coats"/> everywhere.</summary>
+    public bool WorldLooks { get; set; }
+
+    /// <summary>#4125: see <see cref="CreatureSpecies.SnoutStyle"/>.</summary>
+    public CreatureSnoutStyle SnoutStyle { get; set; }
+
+    /// <summary>#4125: see <see cref="CreatureSpecies.DorsalFins"/>.</summary>
+    public int DorsalFins { get; set; }
+
+    /// <summary>#4126: see <see cref="CreatureSpecies.Antennae"/>.</summary>
+    public int Antennae { get; set; }
+
+    /// <summary>#4124: see <see cref="CreatureSpecies.Sparkles"/>.</summary>
+    public bool Sparkles { get; set; }
+
+    /// <summary>#4125: see <see cref="CreatureSpecies.GuardRange"/>.</summary>
+    public float GuardRange { get; set; }
+
+    /// <summary>#4124: see <see cref="CreatureSpecies.GiftItem"/> (validated: a known item).</summary>
+    public string GiftItem { get; set; } = string.Empty;
+
     /// <summary>#3973: the English text of <see cref="NameKey"/> — the species' language-neutral fallback name (logs, saves, an
     /// older client). Filled at content load from the English locale; empty without a name key.</summary>
     public string EnglishName => _englishName;

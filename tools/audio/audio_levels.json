@@ -447,6 +447,30 @@
    "peak": -1.1,
    "sha256": "3d6893ab23c2261b8d0f86b50b4d6cd8b36c85803fc94e33312ce0ffb12b8ae3"
   },
+  "animal_horse_neigh_a": {
+   "class": "creature",
+   "level": -10.6,
+   "peak": 0.1,
+   "sha256": "eb90b10a3b4781cc484767ae325c38f0becf9d23f4d5dbea768461950bf4fb7a"
+  },
+  "animal_horse_neigh_b": {
+   "class": "creature",
+   "level": -11.1,
+   "peak": 0.3,
+   "sha256": "d6c615f0d2ba111bbd81cba2d8fba68f03b5d1dec62f22b699c312ba2ad5d739"
+  },
+  "animal_horse_snort_a": {
+   "class": "creature",
+   "level": -10.5,
+   "peak": 1.5,
+   "sha256": "5f9ba74ffe2000f542d81ca5e3ea60df87ac027326c7f9c0a945ba7d7598f67d"
+  },
+  "animal_horse_snort_b": {
+   "class": "creature",
+   "level": -10.5,
+   "peak": 1.4,
+   "sha256": "3e6f707467e38533480014806e21c1395e095d409a344518458eb9ef1e319e53"
+  },
   "animal_monkey_call_a": {
    "class": "creature",
    "level": -10.5,
@@ -495,6 +519,30 @@
    "peak": -0.6,
    "sha256": "dbe3d02c6119feda77700afb13aa08eaea27d7e2b26ee7a8f0ea87809515f787"
   },
+  "animal_pig_grunt_a": {
+   "class": "creature",
+   "level": -11.4,
+   "peak": -1.4,
+   "sha256": "a5dfcdaa5b213761012e2ace0bd9b05a1a2c35c38755d8cf9c13b2ea1659a030"
+  },
+  "animal_pig_grunt_b": {
+   "class": "creature",
+   "level": -12.2,
+   "peak": -1.3,
+   "sha256": "8e17225132d484f6560196f340ea5382ce771463b24690f67b593e4a446c3530"
+  },
+  "animal_pig_squeal_a": {
+   "class": "creature",
+   "level": -10.5,
+   "peak": -0.9,
+   "sha256": "7773cf415093769327dc35278dad7e10f1079a9bcb16fe1023aa64c7d5146187"
+  },
+  "animal_pig_squeal_b": {
+   "class": "creature",
+   "level": -11.1,
+   "peak": -1.3,
+   "sha256": "3ffafeb7fae680cc8d380708e46e57852499464c78aefc1f58dfb64d61198617"
+  },
   "animal_rabbit_squeak_a": {
    "class": "creature",
    "level": -10.5,
@@ -530,6 +578,18 @@
    "level": -10.1,
    "peak": -3.3,
    "sha256": "e5890765b625467dd0d2209ed41814963d2aa2098206e31100983554160d6d8c"
+  },
+  "animal_sparkle_chime_a": {
+   "class": "creature",
+   "level": -10.9,
+   "peak": -0.5,
+   "sha256": "997e9fbdab31fcf914850ccb33c8737a53b1f273237a12e6be724bbade98b4ea"
+  },
+  "animal_sparkle_chime_b": {
+   "class": "creature",
+   "level": -11.0,
+   "peak": -0.9,
+   "sha256": "eb5bfe1f07a8913d2f4c61f07a848a9d9d7d435a12749cc317c2dcc6c375c0b8"
   },
   "animal_whale_song_a": {
    "class": "creature",

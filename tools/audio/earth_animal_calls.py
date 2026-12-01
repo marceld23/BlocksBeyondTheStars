@@ -88,6 +88,21 @@ CLIPS: list[tuple[str, str, float, float]] = [
     # --- whale ---
     ("animal_whale_song_a", f"a humpback whale singing, one long slow moaning call that rises and falls, deep and calm, {SEA}", 7.0, 0.5),
     ("animal_whale_song_b", f"a whale's long low groan followed by a high sweeping cry, slow and calm, {SEA}", 8.0, 0.5),
+    # --- horse (#4123 Fünfbeinpferd, #4124 Glitzerpferd — the school club animals) ---
+    ("animal_horse_neigh_a", f"a horse neighing once, a clear bright whinny, {REAL}", 1.8, 0.55),
+    ("animal_horse_neigh_b", f"a shorter, softer horse whinny, friendly, {REAL}", 1.4, 0.55),
+    ("animal_horse_snort_a", f"a horse snorting once through its nose, a soft blowing snort, {REAL}", 0.9, 0.6),
+    ("animal_horse_snort_b", f"a relaxed horse giving a short low nicker and a little snort, {REAL}", 1.2, 0.55),
+    # --- the Glitzerpferd's glitter (#4124) ---
+    ("animal_sparkle_chime_a", "a soft magical sparkle, a few tiny high glittering bell tones, gentle and twinkly, clean, "
+                               "dry, no music, no melody, no voice", 1.2, 0.5),
+    ("animal_sparkle_chime_b", "a short shimmering glitter sound, delicate tiny chimes rising, soft and friendly, clean, "
+                               "dry, no music, no melody, no voice", 1.0, 0.5),
+    # --- pig (#4125 Hai-Schwein) ---
+    ("animal_pig_grunt_a", f"a pig grunting a few times, low contented oinks, {REAL}", 1.2, 0.55),
+    ("animal_pig_grunt_b", f"a pig giving two short snuffling grunts, {REAL}", 1.0, 0.55),
+    ("animal_pig_squeal_a", f"a pig giving one short sharp squeal, not too long, {REAL}", 0.8, 0.55),
+    ("animal_pig_squeal_b", f"an annoyed pig's short squeal ending in a grunt, {REAL}", 1.0, 0.55),
 ]
 
 

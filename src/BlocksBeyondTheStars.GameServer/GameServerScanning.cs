@@ -98,6 +98,8 @@ public sealed partial class GameServer
                 readout.TraitKeys = readout.TraitKeys.Concat(new[] { "ui.scan.body.hound" }).ToArray(); // #3326: how hard it bites
             }
 
+            readout.TraitKeys = readout.TraitKeys.Concat(SchoolClubScanTraits(sp)).ToArray(); // #4123–#4127: the new bodies' habits
+
             if (SoundersScanTrait(sp) is { } soundersTrait)
             {
                 readout.TraitKeys = readout.TraitKeys.Concat(new[] { soundersTrait }).ToArray(); // #3359/#3366: what a player can do with it

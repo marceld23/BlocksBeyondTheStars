@@ -196,5 +196,8 @@ public static class CreatureBodyPlans
         [CreatureBodyPlan.Quali] = new() { Plan = CreatureBodyPlan.Quali, Voice = BodyVoice.Quali, SungVoice = true, Footprint = BodyFootprint.Soaniri, HeadReach = BodyHeadReach.None },
         // #3975: the whale — a big spawned swimmer: solid, a landmark's leash, its body kept under water; its coat is its own.
         [CreatureBodyPlan.Whale] = new() { Plan = CreatureBodyPlan.Whale, Accents = true, Footprint = BodyFootprint.Whale, HeadReach = BodyHeadReach.None, Solid = true, LongLeash = true, Submerged = true },
+        // #4123/#4124: the school club's horses — a box chest and rump the back overlays fit on; mane, hair tail and hooves are
+        // its own parts (CreatureBuilder.Horse.cs), so no rings, socks or eye mask.
+        [CreatureBodyPlan.Horse] = new() { Plan = CreatureBodyPlan.Horse, BoxTorso = true },
     };
 }

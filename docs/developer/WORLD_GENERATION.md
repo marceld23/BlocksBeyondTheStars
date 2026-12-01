@@ -451,6 +451,9 @@ Schuppenhund `.Hound.cs`); spawned live by `GameServerCreatures.cs` and its `Gam
   its homes by the world's own salted roll, last of all (`StrayAnimals`, the `strays` argument of `GenerateRoster`, which
   every roster caller passes as `GameContent.StrayAnimalRecords`); the kept species come in beside the roster
   (`KeptAnimals`). All three fields are record-only (`AuthoredSpeciesMapping.RecordOnly`).
+- **The school club animals (#4122, generation 50, §65):** five more stray records — the Fünfbeinpferd, the Glitzerpferd,
+  the Hai-Schwein, the Kuh-Alien and the Verrücktes Huhn — with `minGeneration` 50 (which `StrayAnimals` and `KeptAnimals`
+  now honour) and `worldLooks` (their own colours on every world); never on a type with a designed roster.
 
 **Live spawning:** a dynamic world cap (scaled by circumference × abundance × √players; a lush big
 world reaches ~25–45, backstopped by a safety ceiling of 64 — #470; the tick's fill gate and cadence read
@@ -4282,3 +4285,71 @@ its first line and `KeptAnimals.For` returns `KeptAnimals.None`, whose pools han
 **Tests.** `EarthSpeciesElsewhereTests` (records, validation, older rosters unchanged, the strays' share and place, the kept
 species, Earth, the mix) and `EarthSpeciesElsewhereServerTests` (a pet dog or cat on the wire, no Earth pet on a
 generation-48 world, a pen of cows, sheep or chickens and its product, no stray in a town).
+
+## 65. Generation 50 — the school club animals (#4122–#4127, epic #4128, 2026-12-01)
+
+**Why.** Two school club drawing sheets: Jafar's *Fünfbeinpferd* (a peaceful five-legged horse, "only on green planets like
+Earth") and Ben's sheet with the *Hai-Schwein* (a pig with two shark fins), the *Kuh-Alien* (a spotted cow with antennae),
+*das glitzernde Pferd* (a horse among yellow stars) and *das verrückte Huhn* (a colourful chicken). Marcel's decisions:
+fixed species like the Schuppenhund (§50) — a fixed name in every language, a fixed body, random colours per world, placed
+on a fitting world by chance — and the shark pig bites.
+
+**The gate.** `WorldDescription.SchoolClubAnimalsGeneration` = 50 = `CurrentTerrainGeneration`. Server-side and roster only:
+no chunk changes, the save version stays.
+
+**Data, not code paths.** Five records in `data/creatures.json`, on the generation-49 stray path (§64) instead of one
+generator per animal as the Schuppenhund had:
+
+| Record | Body | Where (`floraThemes`, exclusive) | `wildElsewhere` | Special |
+| --- | --- | --- | --- | --- |
+| `fuenfbeinpferd` | `Horse`, 5 legs | temperate | 0.5 | peaceful grazer herd, drops plant fibre |
+| `glitzerpferd` | `Horse`, 4 legs, `glows`, `sparkles` | temperate, floral | 0.15 | `giftsWhenCalm` with `giftItem: crystal` |
+| `hai_schwein` | Standard, `snoutStyle: Pig`, `dorsalFins: 2` | swamp, tropical, temperate (Amphibian) | 0.4 | territorial, `guardRange` 4, bites 6 per 1.5 s |
+| `kuh_alien` | Standard (the cow), `antennae: 2`, a spot coat | temperate, savanna, floral | 0.4 | `pen: milk` |
+| `verruecktes_huhn` | Standard (the chicken) | temperate, savanna, tropical | 0.4 | `locoStyle: Crazy`, `pen: egg` |
+
+Every record has `fixedName` (the name as the children wrote it), `minGeneration` 50 and `worldLooks`.
+
+**What changed in the stray and pen rules** (each gated, so a generation-49 world keeps its roster, pets and pens):
+- `StrayAnimals.Hosts` takes the world's generation and honours the record's `minGeneration` (it ignored it before — a new
+  record would have joined every generation-49 world).
+- A type with a designed roster (`creatureAbundance: "authored"` — Earth, the flower world) takes no stray of a record with
+  `minGeneration` 50 or later (`StrayAnimals.HasDesignedRoster`): no five-legged horse among Earth's cows. The dog and the
+  cat keep their generation-49 rule there.
+- `KeptAnimals.KeptOn` honours `minGeneration` too, and never keeps a generation-50 record on a designed-roster type: the
+  Kuh-Alien and the Verrücktes Huhn reach the pens of generation-50 worlds with air, never Earth's.
+
+**World looks** (`AuthoredSpeciesMapping.ApplyWorldLooks`). A `worldLooks` record's body, belly and coat-pattern colours come
+from its sub-seed salted `"world-looks"` (its own `System.Random`, no other roll moves): the rolled species' colour pick
+(`CreatureGenerator.PickColor`), the belly the body lightened by 45 %, a pattern colour pushed apart from the body when the
+two would not read; on a type with a fauna palette (#3448) the palette's coat. The coats keep their patterns, weights and
+hides — the form is the record's, the colours the world's.
+
+**New species traits** (defaults on every older species; on the wire as additive `NetCreature` fields, no protocol bump):
+`SnoutStyle` (`None`/`Pig`), `DorsalFins` (0–2), `Antennae` (0–4), `Sparkles`; server-only `GuardRange` and `GiftItem`. The
+`Horse` body plan is appended to `CreatureBodyPlan` (profile: a box torso). The client draws them in
+`CreatureBuilder.Horse.cs`, `CreatureBuilder.SchoolClub.cs` and `CreatureSparkles.cs` (`CREATURE_RIG.md`).
+
+**Behaviour** (`GameServerSchoolClubAnimals.cs`):
+- *Guards its spot* (`GuardRange`): a player of the world closer than the range provokes an awake, wild individual for
+  `GuardGrudgeSeconds` (6 s); the provoked path chases and bites in chunks with the record's bite, and it lets go once the
+  player has walked off. Planet enemies off, a calmed, frozen or tamed animal: no provoke, no bite.
+- *Its own gift* (`GiftItem`): the flowerling's calm-gift rule hands over the record's item, at most once every five
+  minutes per animal (`ItemGiftCooldownSeconds`; the flowerling's berries keep 45 s), and the player reads
+  `srv.creature.sparkle_gift`.
+- *The chunk bite on the wire* (`NetCreature.BitesInChunks`): the client lunges exactly on the server's bite for any species
+  that bites in chunks (`CreatureReach.LungesOnHit(plan, flag)`), not only for the Schuppenhund's and the Soundrak's plans —
+  the Hai-Schwein bites on the standard body.
+- *The crazy gait* (`LocomotionStyle.Crazy`, shared `LocomotionController`): short roam segments, each a circle either way,
+  a sprint at the burst speed or a hard zigzag (`CrazyMoveOf`, a pure function of the actor's seed and segment counter); the
+  walker turns its vertical beat into a flapping hop now and then (`GameServerCreatureFlight`).
+- *The scan*: `ui.scan.body.five_legs`, `.sparkles`, `.guards_spot`, `.antennae`, `.crazy`.
+
+**Voices.** The records name recorded calls (`AnimalCalls`): the new `animal_horse_neigh`, `animal_horse_snort`,
+`animal_sparkle_chime`, `animal_pig_grunt`, `animal_pig_squeal` (`tools/audio/earth_animal_calls.py`, two takes each), the
+cow's moo for the Kuh-Alien and the chicken's cluck and crow for the Verrücktes Huhn.
+
+**Tests.** `SchoolClubAnimalsTests` (the records, nothing before generation 50, generation 50 changes only the roster's
+tail, each animal's share of the worlds it finds ground on, no designed-roster world hosts or pens them, the pens from 50
+only, world looks, the traits, the crazy gait) and `SchoolClubAnimalsServerTests` (the guarded spot bites close up, not
+from afar and never with planet enemies off; the scan; the wire; the crystal gift).

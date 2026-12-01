@@ -72,11 +72,16 @@ public sealed class KeptAnimals
 
     /// <summary>Whether <paramref name="record"/> is kept on a world of <paramref name="planet"/>'s type and generation
     /// <paramref name="generation"/> (see the type summary): never in a void; at its home always; elsewhere from the
-    /// generation on, where there is air to breathe.</summary>
+    /// generation on — and from the record's own <see cref="AuthoredCreature.MinGeneration"/> (#4122: the school club's pen
+    /// animals wait for generation 50, so a generation-49 world keeps its pens) — where there is air to breathe.
+    /// A school club record (<see cref="WorldDescription.SchoolClubAnimalsGeneration"/>) is never kept on a type with a designed
+    /// roster (<see cref="StrayAnimals.HasDesignedRoster"/>): no Kuh-Alien in Earth's pens.</summary>
     public static bool KeptOn(AuthoredCreature record, PlanetType planet, int generation)
         => !planet.Void
            && (record.Homes.Contains(planet.Key)
-               || (generation >= WorldDescription.EarthSpeciesGeneration && planet.IsBreathable));
+               || (generation >= WorldDescription.EarthSpeciesGeneration && generation >= record.MinGeneration
+                   && planet.IsBreathable
+                   && !(record.MinGeneration >= WorldDescription.SchoolClubAnimalsGeneration && StrayAnimals.HasDesignedRoster(planet))));
 
     /// <summary>The kept species of a world: <paramref name="records"/> are the kept records
     /// (<c>GameContent.KeptAnimalRecords</c>), <paramref name="roster"/> the world's roster, <paramref name="rosterSeed"/> its

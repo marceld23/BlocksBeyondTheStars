@@ -65,6 +65,15 @@ public sealed partial class GameContent
             }
 
             ValidatePeopleAnimal(record, ctx, problems);
+            if (!string.IsNullOrEmpty(record.GiftItem) && !_items.ContainsKey(record.GiftItem))
+            {
+                problems.Add($"{ctx} gifts unknown item '{record.GiftItem}'."); // #4124
+            }
+
+            if (record.GuardRange < 0f || float.IsNaN(record.GuardRange))
+            {
+                problems.Add($"{ctx} guardRange {record.GuardRange.ToString(System.Globalization.CultureInfo.InvariantCulture)} is negative."); // #4125
+            }
         }
     }
 

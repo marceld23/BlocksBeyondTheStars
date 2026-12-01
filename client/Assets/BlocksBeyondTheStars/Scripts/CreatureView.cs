@@ -577,7 +577,7 @@ namespace BlocksBeyondTheStars.Client
                     float biteReach = CreatureReach.BiteRange(c.SpeciesSize > 0f ? c.SpeciesSize : c.Size); // 0: an older server
                     // #3327/#3750: a chunk biter (the Schuppenhund, the Soundrak) lunges and snaps exactly when the server's bite
                     // lands (the fresh hit report from it), never on the random cadence: every lunge a bite, every bite a lunge.
-                    bool chunkBiter = CreatureReach.LungesOnHit(c.BodyPlan);
+                    bool chunkBiter = CreatureReach.LungesOnHit(c.BodyPlan, c.BitesInChunks); // #4125: the Hai-Schwein too
                     bool freshHit = Game.LastHit.IsFreshFrom(c.Id, Time.time, AttackerBlinkFreshSeconds);
                     bool attackNow = chunkBiter
                         ? freshHit
