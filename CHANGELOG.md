@@ -11,7 +11,7 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
-## [2026.12.1] — 2026-12-02
+## [2026.12.1] — 2026-12-01
 
 **Five animals from the school club, and food you make yourself.** Two drawing sheets from our school club became five
 new animals: Jafar's **Fünfbeinpferd**, a peaceful horse with five legs, and Ben's **Glitzerpferd**, **Hai-Schwein**,
