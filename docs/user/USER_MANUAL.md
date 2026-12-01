@@ -1273,6 +1273,11 @@ round.
   and the fire cooks real **meals** — **hearty stew** (cooked meat + grain + berries + water; the most filling
   food in the game), **algae soup** (rations + water + salt) and **mushroom skewers** (giant-mushroom caps on
   a stem). Meals heal too.
+- **Bread and nutrient paste** — food you make yourself. Bake **bread** at the **campfire** (no blueprint): 3 grain +
+  1 water → 2 loaves; a loaf fills 40 of your hunger bar and heals a little (the three grains eaten raw fill only 30).
+  The grocer at a market sells bread too. Press **nutrient paste** at the **workbench** — aboard your ship at the
+  workshop module, so you can make travel food before a trip: 2 berries + 1 water → 2 tubes, each filling 30. Both go
+  into your suit's **ration dispenser**, which feeds you automatically before you starve.
 - **Algae tank & detoxifier packs** (the **Bio-Refining** blueprint, after *Detoxifier*): the tank grows
   **biofuel**, **plant fibre** and **polymer** from water and rations; the detoxifier **washes toxic berries and toxic fruit**
   back into safe ones (with carbon), filters **mud to water** and turns giant-mushroom parts into **forage
@@ -4939,6 +4944,25 @@ controls line at the bottom leaves out the quick-bar keys.
   (armour softens every strike — the whole obsidian set leaves about 4). It is slow, so you can always walk away, and it
   gives up after a short chase — about four strikes if you just stand there. The scanner says "Dangerous — it screams, then attacks". The *calm disc* and the Resonance
   Blaster calm it; with **planet enemies off** it only screams.
+- **The school club animals** — invented by **Jafar** (the Fünfbeinpferd) and **Ben** (the other four) of the school
+  club. They live on worlds created from terrain generation 50 on, each on roughly every second world of the kind it
+  likes (the Glitzerpferd on far fewer), never on Earth; every world dresses them in its own colours, and their names are
+  the same in every language.
+  - **Fünfbeinpferd** — a peaceful horse with a mane, a long tail and **five legs** (the fifth in the middle under its
+    belly). It grazes in herds on the green, Earth-like worlds. It neighs and snorts.
+  - **Glitzerpferd** — a rare horse that **glows and glitters**: golden sparks twinkle around it. It lives alone or in
+    pairs on green and flower worlds. Come close **calmly** (don't mine for a while) and it leaves you a **crystal** —
+    each Glitzerpferd at most once every five minutes.
+  - **Hai-Schwein** — a pig with a pig's snout and **two shark fins** on its back. It lives at the shore and swims in the
+    shallows, its fins cutting the water. It **guards its spot**: come closer than about four blocks and it **bites**
+    (6 health a bite); walk away and it soon lets you go. With **planet enemies off** it never bites.
+  - **Kuh-Alien** — a spotted cow with horns and **antennae with a little ball on each tip**. It grazes in herds; a
+    village **pen** of them gives **milk**.
+  - **Verrücktes Huhn** — a colourful chicken that is **completely crazy**: it runs zigzags and little circles, sprints
+    off for no reason, hops with flapping wings and crows at odd moments. Harmless; a village **pen** of them gives
+    **eggs**.
+  The **scanner** names what is special ("Walks on five legs", "Glitters …", "Guards its spot …", "Antennae …",
+  "Completely crazy …").
 
 ### Giants (the colossus, the sandworm, the leviathan and the sky giant)
 - **A colossus** is a 40–60 block tall four-legged giant. It only lives on **very flat, very light worlds** (the lighter

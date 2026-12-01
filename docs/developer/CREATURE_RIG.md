@@ -544,6 +544,77 @@ footprint (`BodyFootprint.Whale`: half its length, at most 11, inside `CreatureF
 swimmer), not a giant (the spawner places it like any animal, one or two). Coats: blue-grey mottled (`Speckles`), dark grey
 with a white belly, humpback black and white. Its song keeps its natural pitch like every recorded voice.
 
+## The school club animals (#4122)
+
+Five animals drawn by the children of the school club (#4123–#4127). One new body plan (`Horse`) and four traits any species
+may carry — `SnoutStyle`, `DorsalFins`, `Antennae`, `Sparkles` on `NetCreature`, all `None`/0/false on every older species,
+so nothing is built for them and an older client simply draws the plain body. The Verrücktes Huhn (#4127) is the chicken's
+body as it is; its zigzag running is server-side (`LocomotionStyle.Crazy`).
+
+### The horse (#4123, #4124, `CreatureBodyPlan.Horse`)
+
+`CreatureBuilder.Horse.cs` → `BuildHorse`, dispatched in `Build` like the whale. A horse on the standard jointed rig, in the
+standard plan's unit `u = ½·clamp(size, 0.4, 3)`, so `CreatureAnimator` walks, trots, gallops, breathes, grazes and flicks its
+ears like any quadruped. Unlike Rudolpho it wears the server's colours and coat exactly like the standard body (`MoodOf` →
+`NewCoat` → `_coat.Mat(CoatPart…)`, the hostile red cast, the sleep dim and the companions' cast included):
+
+- **Body:** a deep chest, a barrel and a rump — three box torso parts in `_torsoBoxes`, so the back overlays fit (the saddle
+  lies on the barrel, the middle part) — and a belly slab in the belly colour.
+- **Legs:** long (hip at 1.55u, the reindeer's is 1.3u): a muscled coat thigh (`Limb`), a slim cannon and a fetlock
+  (`LowerLimb` — an explicit `Socks` coat gives a horse its white socks), and a hoof in the species' dark horn colour.
+- **Neck and head:** a long neck on a fixed 26° forward lean (the animator owns the neck joint) with a **mane** — six hair
+  blocks along its crest from the withers to the poll — and a long face pointing about 35° down: skull, muzzle, a darker
+  nose pad with two nostrils, a hinged jaw (the voice moves it), two eyes on the sides of the skull, two upright ears on
+  pivots in the rig's ears and a **forelock** between them.
+- **Tail:** a long **hair tail**: a root pivot tilted 62° down holds a chain of five hair links that widen a little toward
+  the end; the links are the rig's tail, so it swishes and curls around the body at rest.
+- Mane, forelock and tail are a darker shade (0.55) of the body colour on the `shaggy` hide. `Glows` adds the standard
+  body's point light (`AddBodyGlow`, shared with the standard path).
+
+**The fifth leg (#4123, `Legs = 5`).** The standard builder places legs in pairs (`legs / 2` rows), so the horse has its own
+layout, `HorseLegLayout` (Client.Core): the front pair is row 0 and the hind pair row 1 **of two rows** — exactly a
+quadruped — and the fifth leg stands alone under the middle of the belly (x = 0) as **row 1 of three rows, side 0**. The
+pairs keep two rows on purpose: `CreatureGait.PhaseOffset` pairs the trot and the bound by the row's parity, so a hind pair
+numbered row 2 of 3 would trot with the front foot of its own side (a pace) and bound together with the front pair. The
+centre leg's own phase puts it between the left hind and the left front foot in the walk, with the right-front/left-hind
+diagonal in the trot and with the hind pair in the bound; five legs still select the quadruped gaits (`Select`: legs ≤ 5).
+It folds and tucks like a hind leg (`KneeSign = −1`, and the rest tuck folds every leg that is not row 0 forward), and the
+foot planner, which pitches the body from row 0 and row `Rows − 1`, counts it as neither front nor rear.
+
+### Snout, back fins, antennae (#4125, #4126)
+
+`CreatureBuilder.SchoolClub.cs`, one call each from the standard body's build path:
+
+- **Pig snout** (`SnoutStyle = "Pig"`, `AddSchoolClubHead` → `AddPigSnout`): a flat disc on the face's front in a lighter,
+  pinkish shade of the body colour, its bottom on the jaw line below the eyes, with two dark nostrils. It sits on the skull,
+  so it stays put while the jaw opens.
+- **Shark fins** (`DorsalFins` 1–2, `AddSharkFins`): one fin over the middle, or a tall one over the shoulders and a smaller
+  one (0.62) over the rump. Each blade is four stacked slabs whose front edge steps back much further than the rear edge,
+  so the leading edge slopes and the tip points back — a shark's dorsal fin. In the accent colour (`Ornament`), registered
+  as `FinKind.Dorsal` (a slight sway). Independent of `HasFins` (a swimmer's whole fin set): the Hai-Schwein walks, and as an
+  amphibian it swims with the body's weave, its fins cutting the surface.
+- **Antennae** (`Antennae` 1–4, `AddAntennae`): thin stalks in the head's hide (`Jaw`) on top of the head, leaning a little
+  back and out, each with a dark ball (the species' dark horn) at its tip. Each stands on a pivot added to the rig's ears, so
+  `PoseEars` sways and flicks them. The face keeps its eyes — unlike `EyeStalks`, which moves the eyes onto stalks.
+
+### Sparkles (#4124)
+
+`Sparkles = true` (the Glitzerpferd; any body plan that calls `AddSparkles`, today the standard body and the horse) adds a
+`CreatureSparkles` component on a child of the body rig (a rebuild takes it away with the old body). Each spark is a small
+four-pointed star — two thin crossed gold bars and a near-white diamond core, plain `Unlit/Color` cubes whose materials are
+set once at creation (no keyword or material switch afterwards, which WebGPU would not pick up) — that drifts slowly around
+the body, bobs, faces the camera, spins and twinkles (its size follows a squared positive sine: it flashes up and is gone for
+a moment). No shadows, no allocation per frame; it honours the creature's level of detail (a third of the frame rate at
+`Far`, hidden at `Frozen`). The count per graphics tier (`CreatureSparkleBudget`, Client.Core):
+
+| Tier | Sparks | Light |
+| --- | --- | --- |
+| Desktop **High** | 12 | the glow light every glowing creature has (`Glows`) — the sparks add none |
+| Desktop Medium / Low | 9 / 6 | the same |
+| Desktop **Potato** | 4 | the same (no extra light) |
+| **Browser** (WebGL/WebGPU), phone, tablet | 4 on every preset | the same (no extra light) |
+| Reduced effects on | 4 | the same |
+
 ## The bodies of Soaniri (#3355, #3359, #3366)
 
 The Sounders story pack (epic #3368) brings five body plans, appended after `Reindeer` (`Sounder` 15, `Soundi` 16, `Soundrak`
@@ -680,6 +751,9 @@ themes lean the right way on real rosters, every pattern shows up and fits its b
 (bold or derived) reads, every bundled hide normalises into the target band, the masks (code, tile, glow)
 are deterministic, binary and seamless, the eyes and horns are reachable and deterministic, the
 placements shift without moving a pinned v, the cube winds outward the way Unity culls.
+`HorseLegLayoutTests` (client suite) checks the horse's legs: four legs are the reindeer's two pairs, the fifth leg stands
+alone in the middle and is neither the front nor the rear row, the trot keeps its diagonal pairs and the bound its front
+and hind pairs with five legs too, the walk gives the centre leg a beat of its own, and the sparks follow the graphics tiers.
 `CreatureHideTilesTests` (server suite) checks that every hide the server can roll has a bundled tile,
 `CreatureCoatTilesTests` the pattern and horn tiles' format, coverage and seams.
 

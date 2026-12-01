@@ -68,6 +68,16 @@ public enum CreatureBodyPlan
     Soundeling, // Soaniri's light-loving fluff ball (#3359, #3366): a soft-glowing pastel puff on tiny feet — authored only
     Quali,     // a giant translucent jellyfish of the other reality (#3359): a sky drifter, never hostile, never attackable — authored only
     Whale,     // the whale of Earth (#3975): a 15–25 block calm swimmer of the deep sea, spawned like any animal, never a hunter — authored only
+    Horse,     // the school club's horses (#4123, #4124, generation 50): hooves, a deep chest, an upright neck with a mane, a long hair tail — four or five legs, authored only
+}
+
+/// <summary>
+/// The snout on a face (#4125). Every species before it has none. Appended values only: the name travels on the wire.
+/// </summary>
+public enum CreatureSnoutStyle
+{
+    None,
+    Pig, // a flat round disc with two nostrils — the Hai-Schwein's
 }
 
 /// <summary>
@@ -423,6 +433,31 @@ public sealed class CreatureSpecies
     /// sea columns, at or below its sea level), never in an upland pond, a lake or a river (<see cref="WaterDepthBand"/> still
     /// applies). The dolphin and the whale. False on every other species.</summary>
     public bool SeaOnly { get; set; }
+
+    // --- The school club animals (#4122, terrain generation 50). Default on every other species, so no older world, companion
+    // snapshot or wire message changes. ---
+
+    /// <summary>#4125: the snout on the face — a pig's flat disc with two nostrils (the Hai-Schwein); None on every other species.</summary>
+    public CreatureSnoutStyle SnoutStyle { get; set; }
+
+    /// <summary>#4125: shark fins standing up from the back of a body that walks (0–2; the Hai-Schwein's two). Independent of
+    /// <see cref="HasFins"/>, which is a swimmer's whole fin set.</summary>
+    public int DorsalFins { get; set; }
+
+    /// <summary>#4126: antennae on top of the head, each a thin stalk with a dark ball at its tip (0–4; the Kuh-Alien's two). The
+    /// face keeps its eyes — unlike <see cref="EyeStalks"/>, which moves the eyes onto the stalks.</summary>
+    public int Antennae { get; set; }
+
+    /// <summary>#4124: golden star sparks twinkle around the body (the Glitzerpferd) — a client effect beside <see cref="Glows"/>.</summary>
+    public bool Sparkles { get; set; }
+
+    /// <summary>#4125: a player who comes closer than this (blocks) provokes the animal — it guards its spot and bites (the
+    /// Hai-Schwein); 0 = it only fights back when hit, as every territorial species did. Server-only.</summary>
+    public float GuardRange { get; set; }
+
+    /// <summary>#4124: what a calm individual of a <see cref="GiftsWhenCalm"/> species leaves at a player's feet (the Glitzerpferd's
+    /// crystal); empty = the flowerling's berries and material blocks. Server-only.</summary>
+    public string GiftItem { get; set; } = string.Empty;
 
     /// <summary>True for the one-per-world giants (#1998, #2111): they never come from the spawner and move by their own rules.</summary>
     public bool IsGiant => CreatureBodyPlans.Of(BodyPlan).Giant;

@@ -382,7 +382,7 @@ public static partial class CreatureGenerator
         _ => new[] { 2, 4, 6 }[rng.Next(3)],
     };
 
-    private static int PickColor(System.Random rng, CreatureHabitat habitat)
+    internal static int PickColor(System.Random rng, CreatureHabitat habitat)
     {
         // ~Half of all species are vivid exotics — a fully random hue at high saturation, so pinks, violets,
         // yellows, teals and oranges are common (alien fauna, not just earthy naturals). The rest are a

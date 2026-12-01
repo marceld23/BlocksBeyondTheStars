@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -43,6 +44,7 @@ internal static class AuthoredSpeciesMapping
         var species = Body(a, name);
         ApplyLife(species, a, AffinityOf(a, planet));
         ApplyClassTraits(species, a);
+        ApplyWorldLooks(species, a, planet, speciesSeed); // #4122: the school club animals' colours per world
         if (species.GiantHeight > 0f)
         {
             species.Size = species.GiantHeight / 10f; // #2075: a giant's scan and voice scale, exactly as for a rolled one
@@ -125,6 +127,8 @@ internal static class AuthoredSpeciesMapping
         species.PackDefender = a.PackDefender; // … and its pack defends it outside one
         species.Travels = a.Travels;           // #4025: … and once tamed it travels with its tamer
         species.DefendsItself = a.DefendsItself; // #3973: a shy dog bites back
+        species.GuardRange = System.Math.Max(0f, a.GuardRange); // #4125: the Hai-Schwein guards its spot
+        species.GiftItem = a.GiftItem ?? string.Empty;          // #4124: the Glitzerpferd's crystal
     }
 
     /// <summary>The traits of the bodies that need them: the biped's arms and head, the hound's head and feet, the giants.</summary>
@@ -156,5 +160,60 @@ internal static class AuthoredSpeciesMapping
         species.WormLength = a.WormLength;
         species.WormGirth = a.WormGirth;
         species.Hearing = a.Hearing;
+        species.SnoutStyle = a.SnoutStyle;                          // #4125: the Hai-Schwein's snout …
+        species.DorsalFins = System.Math.Clamp(a.DorsalFins, 0, 2); // … and its shark fins
+        species.Antennae = System.Math.Clamp(a.Antennae, 0, 4);     // #4126: the Kuh-Alien's antennae
+        species.Sparkles = a.Sparkles;                              // #4124: the Glitzerpferd's sparks
+    }
+
+    /// <summary>#4122: a <see cref="AuthoredCreature.WorldLooks"/> record wears its own colours on every world — body, belly and
+    /// the pattern colour of its coats, from the species' own sub-seed salted <c>"world-looks"</c> (no other roll moves). A type
+    /// with a fauna palette (#3448) dresses it from that palette; otherwise the rolled species' colour pick (the Schuppenhund's).
+    /// The record's form stays: its coats keep their patterns, weights and hides.</summary>
+    private static void ApplyWorldLooks(CreatureSpecies species, AuthoredCreature a, PlanetType planet, long speciesSeed)
+    {
+        if (!a.WorldLooks)
+        {
+            return;
+        }
+
+        long s = unchecked(speciesSeed ^ WorldGenerator.StableHash("world-looks"));
+        var rng = new System.Random(unchecked((int)(s ^ (s >> 32))));
+        var palette = FaunaTints.PaletteOf(planet);
+        int body = CreatureGenerator.PickColor(rng, a.Habitat);
+        int belly = Shade(body, 0.45f);
+        if (palette.Count > 0)
+        {
+            (body, belly) = FaunaTints.CoatFor(rng.Next(), palette);
+        }
+
+        int pattern = CreatureGenerator.PickColor(rng, a.Habitat);
+        if (System.Math.Abs(FaunaTints.Luma(pattern) - FaunaTints.Luma(body)) < 0.2f)
+        {
+            pattern = Shade(pattern, FaunaTints.Luma(body) > 0.5f ? -0.55f : 0.55f); // spots that read against the body
+        }
+
+        species.ColorRgb = body;
+        species.BellyRgb = belly;
+        foreach (var coat in species.Coats)
+        {
+            coat.BodyRgb = body;
+            coat.BellyRgb = belly;
+            coat.PatternRgb = pattern;
+        }
+    }
+
+    /// <summary>Moves a 0xRRGGBB colour toward white by <paramref name="t"/> (0..1), or toward black by −<paramref name="t"/>.</summary>
+    internal static int Shade(int rgb, float t)
+    {
+        float to = t >= 0f ? 255f : 0f;
+        float k = System.Math.Abs(t);
+        int Channel(int shift)
+        {
+            float c = (rgb >> shift) & 0xFF;
+            return (int)System.Math.Round(c + (to - c) * k) & 0xFF;
+        }
+
+        return (Channel(16) << 16) | (Channel(8) << 8) | Channel(0);
     }
 }

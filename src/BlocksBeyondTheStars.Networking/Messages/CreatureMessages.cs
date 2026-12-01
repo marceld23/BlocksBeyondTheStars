@@ -136,6 +136,20 @@ public sealed class NetCreature
     /// an older client draws the vertical caudal fin; an older server sends false.</summary>
     public bool TailFluke { get; set; }
 
+    /// <summary>#4122 the school club animals (terrain generation 50): a pig's snout ("None" | "Pig", #4125), shark fins standing
+    /// up from the back (0–2, #4125), antennae with a ball at each tip (0–4, #4126) and golden star sparks around the body
+    /// (#4124). Additive (contractless): an older client ignores them and draws the plain body; an older server sends the
+    /// defaults, so the wire tag is unchanged.</summary>
+    public string SnoutStyle { get; set; } = "None";
+    public int DorsalFins { get; set; }
+    public int Antennae { get; set; }
+    public bool Sparkles { get; set; }
+
+    /// <summary>#4125: the species bites in chunks (<c>CreatureReach.BitesInChunks</c>) — the client shows its attack only on the
+    /// server's hit, whatever its body plan (<c>CreatureReach.LungesOnHit</c>). Additive: an older client keys it off the body
+    /// plan alone, an older server sends false.</summary>
+    public bool BitesInChunks { get; set; }
+
     /// <summary>Heads / wing pairs / fin pairs (#1780-#1782, generation 6). Additive: an older client ignores them and
     /// draws the classic single head / pair / pair; an older server leaves them at 0, which the client reads as 1.</summary>
     public int Heads { get; set; } = 1;

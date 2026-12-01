@@ -31,6 +31,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 OUT = Path("out/item_icons")
+
+# The image model. gpt-image-1-mini (every icon up to 2026-11) is retired; 2026-12-01 the key offered gpt-image-2,
+# gpt-image-2.5-flare|sunburst and gpt-image-2.6-flare|sunburst (#4121 used 2.6-sunburst). Override with --model.
+MODEL = "gpt-image-2.6-sunburst"
 CLIENT_ICONS = Path("../../client/Assets/BlocksBeyondTheStars/../..") / "client" / "Assets" / "Resources" / "icons"
 # Resolve the client icons dir relative to the repo root regardless of CWD quirks.
 CLIENT_ICONS = (Path(__file__).resolve().parents[2] / "client" / "Assets" / "Resources" / "icons")
@@ -68,6 +72,10 @@ ITEMS = [
     ("wool", "a soft fluffy bundle of pale lavender alien wool, loosely tied with a thread"),
     ("fried_egg", "a fried egg in a small black skillet pan, bright yellow yolk, crispy white edges, light steam"),
     ("pancake", "a short stack of three golden fluffy pancakes on a small plate with a drizzle of red berry syrup"),
+    # #4121: bread over the campfire, nutrient paste from the workbench.
+    ("bread", "a round golden-brown rustic loaf of bread with a scored crust and a light dusting of flour"),
+    ("nutrient_paste", "a small soft metal squeeze tube of purple-red berry nutrient paste with a white screw cap, "
+                       "a little dab of paste at the open tip, a tidy sci-fi travel ration"),
     ("burger", "a big juicy hamburger: golden sesame bun, a dark grilled patty, a slice of melted yellow cheese and a green lettuce leaf"),
     ("algae_soup", "a steaming bowl of smooth bright green algae soup with a sprinkle of salt flakes"),
     ("mushroom_skewer", "three grilled tan mushroom caps on a wooden skewer stick, lightly charred"),
@@ -383,6 +391,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="list the manifest without calling the API")
     ap.add_argument("--only", metavar="KEY", help="generate just this one key (style approval)")
     ap.add_argument("--install", action="store_true", help="copy out/item_icons/*.png into the client Resources/icons")
+    ap.add_argument("--model", default=MODEL, help=f"the OpenAI image model (default {MODEL})")
     args = ap.parse_args()
 
     if args.install:
@@ -418,7 +427,7 @@ def main() -> None:
     done = skipped = failed = 0
     fails: list[str] = []
     total = len(manifest)
-    print(f"[cost] ~${0.005 * total:.3f} for {total} images (gpt-image-1-mini, low, 1024x1024)")
+    print(f"[model] {args.model}, low, 1024x1024 — {total} images")
 
     for i, (prefix, key, desc) in enumerate(manifest, 1):
         out = OUT / f"{prefix}_{key}.png"
@@ -432,7 +441,7 @@ def main() -> None:
         for attempt in (1, 2):
             try:
                 resp = client.images.generate(
-                    model="gpt-image-1-mini", prompt=prompt, size="1024x1024",
+                    model=args.model, prompt=prompt, size="1024x1024",
                     quality="low", n=1, background="transparent")
                 raw = base64.b64decode(resp.data[0].b64_json)
                 img = Image.open(BytesIO(raw)).convert("RGBA").resize((128, 128), Image.LANCZOS)

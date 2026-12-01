@@ -269,11 +269,15 @@ public sealed class SoundersCreaturesTests
         Assert.True(soundrak.BiteDamage * (1f - BlocksBeyondTheStars.Shared.State.SuitEquipment.MaxArmorResistance) >= 3f,
             "a strike still shows behind the strongest armour");
 
-        // The wire carries no bite interval: the client shows the attack on a hit by the body plan, so the shared rule
-        // must name the plan of every authored species that bites in chunks.
+        // The wire carries no bite interval: the client shows the attack on a hit by the body plan or (#4125) by the wire's
+        // chunk-bite flag, so every authored species that bites in chunks must reach the client as a chunk biter.
+        var planet = Shipped.Value.Planets.Values.First();
         foreach (var record in Shipped.Value.AuthoredCreatures.Values.Where(a => a.BiteDamage > 0f && a.BiteInterval > 0f))
         {
-            Assert.True(CreatureReach.LungesOnHit(record.BodyPlan.ToString()), record.Key);
+            var net = new BlocksBeyondTheStars.Networking.Messages.NetCreature();
+            BlocksBeyondTheStars.GameServer.CreatureWireMapping.WriteSpecies(net,
+                BlocksBeyondTheStars.WorldGeneration.CreatureGenerator.MakeAuthored(record, planet, 7), (string.Empty, 0), 0);
+            Assert.True(CreatureReach.LungesOnHit(net.BodyPlan, net.BitesInChunks), record.Key);
         }
 
         Assert.True(CreatureReach.LungesOnHit(nameof(CreatureBodyPlan.Hound)));

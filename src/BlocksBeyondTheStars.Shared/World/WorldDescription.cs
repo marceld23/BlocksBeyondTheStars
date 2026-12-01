@@ -267,8 +267,18 @@ public sealed class WorldDescription
     /// landmark, stations with a purpose and a colour, #3893 the sky-lights: the ruins of the Scout and Pioneer Service's
     /// guide towers on inhabited worlds, the colour harmony: a world's plants, clouds, mist and water answer its sky, the flora
     /// groups: the small surface plants stand in clumps with open ground between them, #3976 the Earth species: dogs and cats
-    /// as pets, cows, sheep and chickens in pens, and dogs and cats living wild on other habitable worlds).</summary>
-    public const int CurrentTerrainGeneration = EarthSpeciesGeneration;
+    /// as pets, cows, sheep and chickens in pens, and dogs and cats living wild on other habitable worlds, #4122 the school
+    /// club animals: the Fünfbeinpferd, the Glitzerpferd, the Hai-Schwein, the Kuh-Alien and the Verrücktes Huhn).</summary>
+    public const int CurrentTerrainGeneration = SchoolClubAnimalsGeneration;
+
+    /// <summary>The generation of the school club animals (#4122, docs/developer/WORLD_GENERATION.md §65): a record of
+    /// <c>data/creatures.json</c> with <c>minGeneration</c> 50 — the Fünfbeinpferd, the Glitzerpferd, the Hai-Schwein, the
+    /// Kuh-Alien and the Verrücktes Huhn — joins the roster of a fitting world with its <c>wildElsewhere</c> chance
+    /// (<c>StrayAnimals</c>, which honours the record's <c>minGeneration</c> since this generation), each with its own colours
+    /// on that world (<c>worldLooks</c>); and the pens of such a world may keep the ones marked <c>pen</c>
+    /// (<c>KeptAnimals</c>, the same gate). Appended after every other species, so no rolled or authored species moves.
+    /// Server-side and roster only: every chunk stays bit-identical, and an older world keeps its rosters, pets and pens.</summary>
+    public const int SchoolClubAnimalsGeneration = 50;
 
     /// <summary>The generation of the Earth species away from Earth (#3976, docs/developer/WORLD_GENERATION.md §64): in a world of
     /// this generation or later a person's pet (a household's, the animal tamer's) may be a species the record marks

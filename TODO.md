@@ -26,6 +26,32 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🐴 The school club animals (terrain generation 50) + bread and nutrient paste — epic #4128 (#4121–#4127) — ✅ 2026-12-01, branch feat/school-club-animals (server + Shared + WorldGeneration + data + client + Client.Core + 10 texts in all 14 languages + 10 new animal calls + 2 item icons; no block → no save-version bump; additive `NetCreature` fields → no protocol bump)
+Two school club sheets — Jafar's Fünfbeinpferd and Ben's Hai-Schwein, Kuh-Alien, Glitzerpferd and Verrücktes Huhn — as
+fixed species that a fitting world of generation 50 hosts by chance, each in its own colours on every world (WORLD_GENERATION
+§65, CREATURE_RIG). Marcel's decisions: fixed names in every language, the shark pig bites, random colours for all, one
+package; bread at the campfire, nutrient paste from berries + water at the workbench, the grocer sells bread.
+- **#4121** `bread` (campfire: 3 grain + 1 water → 2, hunger 40, health +5) and `nutrient_paste` (workbench/workshop module:
+  2 berries + 1 water → 2, hunger 30); `market_grocer_bread`; both dispenser food. `BreadAndPasteTests`; two icons with
+  `gpt-image-2.6-sunburst` (`gpt-image-1-mini` is retired — `gen_item_icons.py` takes `--model` now).
+- **#4122** Generation 50: `StrayAnimals.Hosts`/`KeptAnimals.KeptOn` honour `minGeneration`; a designed-roster type
+  (Earth, the flower world) neither hosts nor pens a school club animal; `NetCreature.BitesInChunks` lets the client lunge
+  on the server's bite for any chunk biter; `worldLooks` colours per world
+  (`AuthoredSpeciesMapping.ApplyWorldLooks`); new traits `SnoutStyle`, `DorsalFins`, `Antennae`, `Sparkles` (wire) and
+  `GuardRange`, `GiftItem` (server); body plan `Horse`.
+- **#4123** Fünfbeinpferd: the `Horse` body (`CreatureBuilder.Horse.cs`) with the fifth leg centred under the belly
+  (`HorseLegLayout`, Client.Core), green worlds, herd, neigh/snort.
+- **#4124** Glitzerpferd: `CreatureSparkles` (High 12 sparks, Potato/browser 4, no extra light), rare, gives a crystal when
+  approached calmly (`GiftItem`), sparkle chime.
+- **#4125** Hai-Schwein: pig snout + two shark fins (`CreatureBuilder.SchoolClub.cs`), amphibian, guards its spot
+  (`GameServerSchoolClubAnimals.cs`: within 4 blocks → provoked 6 s → bites 6 per 1.5 s), grunt/squeal.
+- **#4126** Kuh-Alien: the cow with antennae and a spot coat; pens give milk.
+- **#4127** Verrücktes Huhn: `LocomotionStyle.Crazy` (circles, sprints, zigzags, flapping hops); pens give eggs.
+- Tests: `SchoolClubAnimalsTests`, `SchoolClubAnimalsServerTests`, `HorseLegLayoutTests`; `EarthSpeciesElsewhereTests`
+  now pins the generation-49 records only.
+- ⚠ Open: visual and sound acceptance in a fresh world (generation 50) — a green world for the horses and the Kuh-Alien,
+  a shore for the Hai-Schwein; the release notes.
+
 ### 📏 Browser build: the heap watcher reports again — #4119 — ✅ 2026-11-30 (browser page template only; no game code, protocol, save or data change)
 - **What was wrong.** The watcher of #1436 read `unityInstance.Module.HEAPU8.length`. The 6.6 engine exports only
   `HEAPU32` and `HEAPF64` on `Module`, the read threw, and its `catch` returned without a word. So no `[BBS-Heap]` line

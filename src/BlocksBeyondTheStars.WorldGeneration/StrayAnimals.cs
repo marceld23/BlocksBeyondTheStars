@@ -24,6 +24,13 @@ public static class StrayAnimals
     public static bool WorldTakesStrays(PlanetType planet)
         => planet.IsBreathable && planet.HasLife && !planet.IsGasWorld;
 
+    /// <summary>#4122: a type whose roster is designed by hand (<see cref="PlanetType.CreatureAbundance"/> "authored" — Earth with
+    /// its real animals, the flower world with its one flowerling) takes no stray of the school club records (a
+    /// <see cref="AuthoredCreature.MinGeneration"/> of <see cref="WorldDescription.SchoolClubAnimalsGeneration"/> or later): no
+    /// five-legged horse among Earth's cows. The older strays (the dog, the cat) keep their generation-49 rule.</summary>
+    public static bool HasDesignedRoster(PlanetType planet)
+        => string.Equals(planet.CreatureAbundance, "authored", System.StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Whether <paramref name="record"/> finds ground of its own on <paramref name="planet"/>'s type: always for a
     /// species that is at home anywhere; an exclusive one needs a biome of its surfaces or climate zones (on a type without a
     /// biome pool, the type's own zone).</summary>
@@ -48,10 +55,14 @@ public static class StrayAnimals
     }
 
     /// <summary>Whether a world of <paramref name="planet"/>'s type with roster seed <paramref name="rosterSeed"/> hosts
-    /// <paramref name="record"/> wild: a stray record, not at home here, a world it could live on, ground of its own, and the
-    /// world's roll below its chance. The generation gate is the caller's.</summary>
-    public static bool Hosts(AuthoredCreature record, PlanetType planet, long rosterSeed)
+    /// <paramref name="record"/> wild on a world of <paramref name="terrainGeneration"/>: a stray record, not at home here, a
+    /// world it could live on, ground of its own, and the world's roll below its chance. The strays' own generation gate
+    /// (<see cref="WorldDescription.EarthSpeciesGeneration"/>) is the caller's; the record's <see cref="AuthoredCreature.MinGeneration"/>
+    /// is checked here (#4122: the school club animals wait for generation 50, so a generation-49 world keeps its roster).</summary>
+    public static bool Hosts(AuthoredCreature record, PlanetType planet, long rosterSeed, int terrainGeneration)
         => record.WildElsewhere > 0.0
+           && record.MinGeneration <= terrainGeneration
+           && !(record.MinGeneration >= WorldDescription.SchoolClubAnimalsGeneration && HasDesignedRoster(planet))
            && !record.Homes.Contains(planet.Key)
            && !planet.AuthoredCreatures.Contains(record.Key)
            && WorldTakesStrays(planet)
@@ -71,7 +82,7 @@ public static class StrayAnimals
 
         foreach (var record in strays)
         {
-            if (Hosts(record, planet, rosterSeed) && !list.Exists(sp => sp.Id == AuthoredSpeciesMapping.IdOf(record.Key)))
+            if (Hosts(record, planet, rosterSeed, terrainGeneration) && !list.Exists(sp => sp.Id == AuthoredSpeciesMapping.IdOf(record.Key)))
             {
                 list.Add(CreatureGenerator.MakeAuthored(record, planet, rosterSeed));
             }

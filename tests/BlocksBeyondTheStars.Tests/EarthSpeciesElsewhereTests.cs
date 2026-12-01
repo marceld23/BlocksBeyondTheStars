@@ -33,21 +33,23 @@ public sealed class EarthSpeciesElsewhereTests
     public EarthSpeciesElsewhereTests(ITestOutputHelper output) => _out = output;
 
     [Fact]
-    public void Generation49_IsTheCurrentOne()
+    public void Generation49_IsTheEarthSpeciesOne_AndCurrentWorldsHaveIt()
     {
         Assert.Equal(49, Gen);
-        Assert.Equal(Gen, WorldDescription.CurrentTerrainGeneration);
+        Assert.True(WorldDescription.CurrentTerrainGeneration >= Gen); // #4122: 50, the school club animals, followed
     }
 
     [Fact]
     public void TheRecords_MarkTheDogAndCatAsPetsAndStrays_AndTheFarmAnimalsForThePens()
     {
         var content = Shipped.Value;
-        Assert.Equal(new[] { "dog", "cat", "cow", "sheep", "chicken" }, content.KeptAnimalRecords.Select(r => r.Key));
-        Assert.Equal(new[] { "dog", "cat" }, content.KeptAnimalRecords.Where(r => r.Pet).Select(r => r.Key));
+        var kept = content.KeptAnimalRecords.Where(r => r.MinGeneration <= Gen).ToList(); // #4122: the school club's join at 50
+        var strays = content.StrayAnimalRecords.Where(r => r.MinGeneration <= Gen).ToList();
+        Assert.Equal(new[] { "dog", "cat", "cow", "sheep", "chicken" }, kept.Select(r => r.Key));
+        Assert.Equal(new[] { "dog", "cat" }, kept.Where(r => r.Pet).Select(r => r.Key));
         Assert.Equal(new[] { ("cow", "milk"), ("sheep", "wool"), ("chicken", "egg") },
-            content.KeptAnimalRecords.Where(r => r.Pen.Length > 0).Select(r => (r.Key, r.Pen)));
-        Assert.Equal(new[] { ("dog", 0.15), ("cat", 0.15) }, content.StrayAnimalRecords.Select(r => (r.Key, r.WildElsewhere)));
+            kept.Where(r => r.Pen.Length > 0).Select(r => (r.Key, r.Pen)));
+        Assert.Equal(new[] { ("dog", 0.15), ("cat", 0.15) }, strays.Select(r => (r.Key, r.WildElsewhere)));
     }
 
     [Fact]
@@ -96,7 +98,7 @@ public sealed class EarthSpeciesElsewhereTests
     public void Strays_LiveOnAboutTheirShareOfTheHabitableWorlds_AtTheTail_AndMoveNoOtherSpecies()
     {
         var content = Shipped.Value;
-        var strays = content.StrayAnimalRecords;
+        var strays = content.StrayAnimalRecords.Where(r => r.MinGeneration <= Gen).ToList(); // #4122: the school club's wait for 50
         var habitable = content.Planets.Values.Where(p => p.Key != Earth && StrayAnimals.WorldTakesStrays(p)).ToList();
         Assert.NotEmpty(habitable);
         var hosted = strays.ToDictionary(r => r.Key, _ => 0);
@@ -112,7 +114,7 @@ public sealed class EarthSpeciesElsewhereTests
                 // Every other species stays where it was; the strays follow at the tail, in file order.
                 Assert.Equal(without.Select(s => (s.Id, s.VoiceSeed, s.FavouriteFood)), with.Take(without.Count).Select(s => (s.Id, s.VoiceSeed, s.FavouriteFood)));
                 var tail = with.Skip(without.Count).Select(s => s.Id).ToList();
-                var expected = strays.Where(r => StrayAnimals.Hosts(r, planet, rosterSeed)).Select(r => "au_" + r.Key).ToList();
+                var expected = strays.Where(r => StrayAnimals.Hosts(r, planet, rosterSeed, Gen)).Select(r => "au_" + r.Key).ToList();
                 Assert.Equal(expected, tail);
 
                 foreach (var record in strays.Where(r => StrayAnimals.FindsGround(r, planet)))
