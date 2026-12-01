@@ -11,6 +11,62 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.1] — 2026-12-01
+
+**Five animals from the school club, and food you make yourself.** Two drawing sheets from our school club became five
+new animals: Jafar's **Fünfbeinpferd**, a peaceful horse with five legs, and Ben's **Glitzerpferd**, **Hai-Schwein**,
+**Kuh-Alien** and **Verrücktes Huhn**. They live on worlds you create from now on, each on a kind of world it likes and
+in that world's own colours, and their names stay as the children wrote them, in every language. And you can now bake
+**Bread** at the **Campfire** and press **Nutrient Paste** at the **Workbench**.
+
+ℹ️ **Compatibility:** your worlds stay exactly as they are — nothing is converted. The **terrain generation rises from 49
+to 50**: the five animals come with **worlds you create from now on**, and a world made before keeps exactly its animals,
+pets and pens. Bread and Nutrient Paste come to **every world, old and new**. The **save version stays at 23** and the
+**network protocol at version 12**, and the list of blocks is the same, so a game on 2026.11.37 can still join a server
+on 2026.12.1 — but only 2026.12.1 knows the new animals and foods, so update to see them as they are.
+
+### 🐴 The school club animals (#4122–#4128)
+
+- **Where they live:** each animal turns up on roughly every second world of the kind it likes (the Glitzerpferd on far
+  fewer), but never on Earth or on the **Flower Planet**, whose animals are chosen by hand. Every world dresses them in its
+  own colours, and the **scanner** names what is special about each of them.
+- **Fünfbeinpferd (#4123):** a peaceful horse with a mane, a long tail and **five legs** — the fifth in the middle under
+  its belly, and it keeps in step at every pace. It grazes in herds on green, Earth-like worlds and neighs and snorts.
+- **Glitzerpferd (#4124):** a rare horse that **glows**, with golden sparks twinkling around it (12 sparks on the desktop
+  at High, 4 at Potato and in the browser — never an extra light). It lives alone or in pairs on green and flowery worlds.
+  Come close **calmly** — don't mine for a while — and it leaves you a **Crystal**, each Glitzerpferd at most once every
+  five minutes.
+- **Hai-Schwein (#4125):** a pig with a pig's snout and **two shark fins** on its back. It lives at the shore and swims in
+  the shallows, its fins cutting the water. It **guards its spot**: come closer than about four blocks and it **bites**
+  (6 health a bite); walk away and it soon lets you go. With **Alien enemies (planets)** switched off it never bites.
+- **Kuh-Alien (#4126):** a spotted cow with horns and **antennae with a little ball on each tip**. It grazes in herds, and
+  a village **pen** of them gives **Milk**.
+- **Verrücktes Huhn (#4127):** a colourful chicken that is **completely crazy**: it runs zigzags and little circles,
+  sprints off for no reason, hops with flapping wings and crows at odd moments. Harmless — and a village **pen** of them
+  gives **Eggs**.
+- **Their voices:** ten new recorded calls — the horses neigh and snort, the Hai-Schwein grunts and squeals, and the
+  Glitzerpferd chimes softly when its sparks twinkle.
+
+### 🍞 Bread and Nutrient Paste (#4121)
+
+- **Bread:** bake it at the **Campfire**, no blueprint needed: 3 **Grain** + 1 **Water** → 2 loaves. A loaf fills 40 of
+  your hunger bar and heals 5 — the three grains eaten raw would fill only 30. The grocer at a market sells bread too.
+- **Nutrient Paste:** press it at the **Workbench**, or aboard your ship at the **Workshop** module, so you can make travel
+  food before a trip: 2 **Berries** + 1 **Water** → 2 tubes, each filling 30.
+- Both go into your suit's **ration dispenser**, which feeds you automatically before you starve. The **Hearty Stew** stays
+  the best meal.
+
+### 🔧 Under the hood
+
+- **Browser memory watcher (#4119):** the browser build's heap watcher had gone silent since the move to Unity 6.6 — it
+  read a heap view the engine no longer exports, so no `[BBS-Heap]` line reached the console and the out-of-memory panel
+  showed no peak. It now measures whichever heap view is there and warns once if none is (#4120).
+- Generation 50 changes only which animals a new world hosts — no terrain chunk changes. The new creature traits
+  (`SnoutStyle`, `DorsalFins`, `Antennae`, `Sparkles`) travel as additive fields, so there is no protocol bump; new body
+  plan `Horse`, new gait `Crazy`. The new texts are in all 14 languages (#4129).
+
+Thank you to the children of our school club for their drawings, and to everyone who sends us ideas and reports!
+
 ## [2026.11.37] — 2026-11-30
 
 **Tools that sit right in the hand.** The **pickaxe** is now gripped at the end of its handle and shown from the side,
@@ -12475,7 +12531,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.37...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.1...HEAD
+[2026.12.1]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.37...v2026.12.1
 [2026.11.37]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.36...v2026.11.37
 [2026.11.36]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.35...v2026.11.36
 [2026.11.35]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.34...v2026.11.35

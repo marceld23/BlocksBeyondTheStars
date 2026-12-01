@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🐴 The school club animals (terrain generation 50) + bread and nutrient paste — epic #4128 (#4121–#4127) — ✅ 2026-12-01, branch feat/school-club-animals (server + Shared + WorldGeneration + data + client + Client.Core + 10 texts in all 14 languages + 10 new animal calls + 2 item icons; no block → no save-version bump; additive `NetCreature` fields → no protocol bump)
+### 🐴 The school club animals (terrain generation 50) + bread and nutrient paste — epic #4128 (#4121–#4127) — ✅ released in v2026.12.1, PR #4129 (`949afe96`) (server + Shared + WorldGeneration + data + client + Client.Core + 10 texts in all 14 languages + 10 new animal calls + 2 item icons; no block → no save-version bump; additive `NetCreature` fields → no protocol bump)
 Two school club sheets — Jafar's Fünfbeinpferd and Ben's Hai-Schwein, Kuh-Alien, Glitzerpferd and Verrücktes Huhn — as
 fixed species that a fitting world of generation 50 hosts by chance, each in its own colours on every world (WORLD_GENERATION
 §65, CREATURE_RIG). Marcel's decisions: fixed names in every language, the shark pig bites, random colours for all, one
@@ -50,9 +50,9 @@ package; bread at the campfire, nutrient paste from berries + water at the workb
 - Tests: `SchoolClubAnimalsTests`, `SchoolClubAnimalsServerTests`, `HorseLegLayoutTests`; `EarthSpeciesElsewhereTests`
   now pins the generation-49 records only.
 - ⚠ Open: visual and sound acceptance in a fresh world (generation 50) — a green world for the horses and the Kuh-Alien,
-  a shore for the Hai-Schwein; the release notes.
+  a shore for the Hai-Schwein.
 
-### 📏 Browser build: the heap watcher reports again — #4119 — ✅ 2026-11-30 (browser page template only; no game code, protocol, save or data change)
+### 📏 Browser build: the heap watcher reports again — #4119 — ✅ released in v2026.12.1, PR #4120 (`dfbe62f6`) (browser page template only; no game code, protocol, save or data change)
 - **What was wrong.** The watcher of #1436 read `unityInstance.Module.HEAPU8.length`. The 6.6 engine exports only
   `HEAPU32` and `HEAPF64` on `Module`, the read threw, and its `catch` returned without a word. So no `[BBS-Heap]` line
   reached the console any more and the out-of-memory panel (#1445) showed no peak (`window.bbsHeapPeakMB` was never set).
