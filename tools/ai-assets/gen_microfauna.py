@@ -9,6 +9,10 @@ These are billboard sprites (NOT seamless tiles): butterflies, moths, fireflies,
 glow-worms, etc. The client assembles them into one atlas at runtime (MicroFaunaAtlas) and falls back to a
 procedurally-painted silhouette for any sprite that isn't bundled — so this art is an upgrade, not a hard dep.
 
+Since #3933 most kinds are drawn as small bodies of boxes (the client's CritterBodies) and show their sprite only when the
+body shader is missing from a build; only the six lights are sprites in the game. The 27 kinds added by #4148/#4149 are
+all bodies and deliberately have no sprite here — see docs/developer/MICRO_FAUNA.md.
+
 Bundle the chosen sprites into the client with `bundle_textures.py --microfauna` afterwards.
 
 Usage:

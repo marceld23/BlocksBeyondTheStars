@@ -4499,6 +4499,15 @@ controls line at the bottom leaves out the quick-bar keys.
   scanner selected and left-click (when no larger creature is in reach): the kind enters the Codex's
   **Micro-fauna** discoveries chapter and awards a little knowledge. Thermal vision (see §5 → Binoculars)
   also picks critters up as small named contacts.
+- **Small life differs from world to world.** There are 55 kinds, and each world hosts its own mix. A meadow world has
+  butterflies, ladybugs and grasshoppers, a desert scarabs, geckos and — at night — scorpions, a cold world snow fleas
+  and frostwings, a fungal world walking mushrooms, an ember world glowing snails and cinder flies; a world without
+  plants and animals (Mars, Venus) has none. Rain brings out worms, snails and frogs, frost sends the butterflies away.
+  Dragonflies, gnats and frogs keep to the water's edge.
+- **The water has its own.** Dive and look: pond striders run on the surface, schools swim in the open water and part
+  when you swim into them, crabs, shrimps and starfish walk the bed. A sea holds more than a pond (jellyfish, rays,
+  seahorses in warm seas, krill in cold ones), and in the dark — deep down, under the ice, in a cave lake — glowing
+  jellies drift and the lantern fish hunts, at any hour. Only water is alive; lava, oil and gas are not.
 - **Terrain scanner** (`terrain_scanner`, workshop recipe + blueprint): a **right-click** gadget that
   pulses once (10 suit energy, 10 s cooldown) and reveals ores, crystal, data caches — and **oil** — within
   20 blocks as through-wall glow markers for 8 s, tinted by ore type. The **terrain scan card** on the right (under

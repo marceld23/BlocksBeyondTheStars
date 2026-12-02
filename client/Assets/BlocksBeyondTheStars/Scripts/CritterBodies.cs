@@ -12,15 +12,17 @@ namespace BlocksBeyondTheStars.Client
     /// as before — that points where it flies, crawls or swims, with wings that really beat and a tail that wags
     /// (<c>CritterBody.shader</c> moves them from the time and a phase per critter; nothing is animated on the CPU).
     /// <para>
-    /// Eleven builds cover the kinds that are bodies. The kinds that are LIGHTS — firefly, glow-worm, wisp, spore
-    /// drifter, ember mite, glow plankton — stay the glowing sprites they are: a point of light is not a body.
+    /// Twenty-four builds (<see cref="CritterBuild"/>, named per kind in Client.Core's <see cref="MicroFaunaKinds"/>) cover
+    /// the kinds that are bodies: eleven from #3933 in this file, five more of the land (#4148, the Land part) and eight
+    /// of the water (#4149, the Sea part). The kinds that are LIGHTS — firefly, glow-worm, wisp, spore drifter, ember
+    /// mite, glow plankton — stay the glowing sprites they are: a point of light is not a body. A glowing kind that IS a
+    /// body (the prism wing, the cinder fly, the glow jelly …) carries its glow in its colours.
     /// </para>
-    /// The mesh is in the critter's own space: +Z ahead, +Y up, about one unit long; the view scales it to the kind.
+    /// The mesh is in the critter's own space: +Z ahead, +Y up, about one unit long; the view scales it to the kind. A
+    /// walker's legs end 0.14 under its middle (<c>MicroFaunaView.Render</c> stands it on them).
     /// </summary>
-    public static class CritterBodies
+    public static partial class CritterBodies
     {
-        private enum Build { None, Moth, Buzzer, Dragonfly, Beetle, Ant, Spider, Crawler, Snail, Fish, Hopper, Balloon }
-
         private static Material _material;
 
         // Scratch lists, reused for every critter built (main thread only).
@@ -34,24 +36,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How large a body is drawn against its kind's sprite (the sprites keep a margin round the animal).</summary>
         public const float Scale = 0.7f;
 
-        private static Build BuildOf(string key) => key switch
-        {
-            "butterfly" or "moth" or "cavemoth" or "prismwing" => Build.Moth,
-            "bee" or "fly" or "sandskimmer" => Build.Buzzer,
-            "dragonfly" => Build.Dragonfly,
-            "beetle" or "crystalbeetle" or "frostmite" or "waterbeetle" => Build.Beetle,
-            "ant" => Build.Ant,
-            "spider" or "strider" => Build.Spider,
-            "caterpillar" or "worm" => Build.Crawler,
-            "snail" => Build.Snail,
-            "fish" or "tadpole" => Build.Fish,
-            "ashhopper" => Build.Hopper,
-            "gasbag" => Build.Balloon,
-            _ => Build.None,
-        };
-
-        /// <summary>True for a kind that is drawn as a body (false: it stays a sprite — the lights, an unknown kind).</summary>
-        public static bool Has(CritterKind kind) => kind != null && BuildOf(kind.Key) != Build.None;
+        /// <summary>True for a kind that is drawn as a body (false: it stays a sprite — the lights).</summary>
+        public static bool Has(CritterKind kind) => kind != null && kind.Build != CritterBuild.None;
 
         /// <summary>The one material every body shares (null when the shader is missing from the build).</summary>
         public static Material Material()
@@ -79,28 +65,7 @@ namespace BlocksBeyondTheStars.Client
             Beats.Clear();
             Tris.Clear();
 
-            // Three colour places from the one tint: the main colour, a light one and a dark one. A glowing kind (the
-            // prism wing) carries its glow in the colour's alpha.
-            float glow = kind.Glow ? 0.55f : 0f;
-            Color main = Linear(tint, 1f, glow);
-            Color light = Linear(Color.Lerp(tint, Color.white, 0.45f), 1f, glow);
-            Color dark = Linear(tint, 0.32f, 0f);
-            Color pale = Linear(Color.Lerp(tint, new Color(0.92f, 0.94f, 0.96f), 0.8f), 1f, 0f);
-
-            switch (BuildOf(kind.Key))
-            {
-                case Build.Moth: Moth(kind.Key, main, light, dark, phase); break;
-                case Build.Buzzer: Buzzer(main, dark, pale, phase); break;
-                case Build.Dragonfly: Dragonfly(main, light, dark, pale, phase); break;
-                case Build.Beetle: Beetle(main, dark); break;
-                case Build.Ant: Ant(main, dark); break;
-                case Build.Spider: Spider(main, dark, kind.Key == "strider"); break;
-                case Build.Crawler: Crawler(main, light, phase, kind.Key == "worm"); break;
-                case Build.Snail: Snail(main, light, dark); break;
-                case Build.Fish: Fish(main, light, dark, phase, kind.Key == "tadpole"); break;
-                case Build.Hopper: Hopper(main, dark); break;
-                case Build.Balloon: Balloon(main, light, dark, phase); break;
-            }
+            Build(kind, new Tones(tint, kind.Glow ? 0.55f : 0f), phase);
 
             mesh.Clear();
             mesh.SetVertices(Verts);
@@ -111,6 +76,54 @@ namespace BlocksBeyondTheStars.Client
             mesh.SetTriangles(Tris, 0);
             // The wings and tails move in the shader: bounds that hold every pose.
             mesh.bounds = new Bounds(Vector3.zero, new Vector3(1.5f, 1.5f, 1.5f));
+        }
+
+        /// <summary>The colour places of one critter, all from its one tint: form without colour. A glowing kind carries
+        /// its glow in the alpha of its main and light tone (the shader adds the colour once more for it); the dark, the
+        /// pale and the dim tone never glow.</summary>
+        private readonly struct Tones
+        {
+            public readonly Color Main, Light, Dark, Pale, Dim;
+
+            public Tones(Color tint, float glow)
+            {
+                Main = Linear(tint, 1f, glow);
+                Light = Linear(Color.Lerp(tint, Color.white, 0.45f), 1f, glow);
+                Dark = Linear(tint, 0.32f, 0f);
+                Pale = Linear(Color.Lerp(tint, new Color(0.92f, 0.94f, 0.96f), 0.8f), 1f, 0f);
+                Dim = Linear(tint, 0.55f, 0f);
+            }
+        }
+
+        private static void Build(CritterKind kind, Tones t, float phase)
+        {
+            switch (kind.Build)
+            {
+                case CritterBuild.Moth: Moth(kind.Key, t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Buzzer: Buzzer(t.Main, t.Dark, t.Pale, phase); break;
+                case CritterBuild.Dragonfly: Dragonfly(t.Main, t.Light, t.Dark, t.Pale, phase); break;
+                case CritterBuild.Beetle: Beetle(t.Main, t.Dark); break;
+                case CritterBuild.Ant: Ant(t.Main, t.Dark); break;
+                case CritterBuild.Spider: Spider(t.Main, t.Dark, kind.Key == "strider"); break;
+                case CritterBuild.Crawler: Crawler(t.Main, t.Light, phase, kind.Key == "worm"); break;
+                case CritterBuild.Snail: Snail(t.Main, kind.Glow ? t.Dim : t.Light, t.Dark); break; // the ember snail's SHELL glows, not its foot
+                case CritterBuild.Fish: FishOf(kind.Key, t, phase); break;
+                case CritterBuild.Hopper: Hopper(t.Main, t.Dark); break;
+                case CritterBuild.Balloon: Balloon(t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Fluff: Fluff(t.Pale, t.Light, t.Dark, phase); break;
+                case CritterBuild.Scorpion: Scorpion(t.Main, t.Light, t.Dark); break;
+                case CritterBuild.Lizard: Lizard(t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Frog: Frog(t.Main, t.Light, t.Dark); break;
+                case CritterBuild.CapWalker: CapWalker(t.Main, t.Light, t.Dark); break;
+                case CritterBuild.Jelly: Jelly(t.Main, t.Light, kind.Glow ? t.Light : t.Pale, phase); break;
+                case CritterBuild.Seahorse: Seahorse(t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Shrimp: Shrimp(t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Eel: Eel(t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Puffer: Puffer(t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Ray: RayFish(t.Main, t.Light, t.Dark, phase); break;
+                case CritterBuild.Crab: Crab(t.Main, t.Light, t.Dark); break;
+                case CritterBuild.Star: Star(t.Main, t.Light); break;
+            }
         }
 
         private static Color Linear(Color srgb, float gain, float glow)
