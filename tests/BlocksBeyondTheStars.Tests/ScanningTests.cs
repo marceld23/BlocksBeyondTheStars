@@ -164,6 +164,30 @@ public sealed class ScanningTests : IDisposable
     }
 
     [Fact]
+    public void EveryMicroFaunaKind_HasItsScanName_InEnglishAndGerman_AndTheNewKindsScan()
+    {
+        // #4150: the scan card titles a critter with ui.scan.subject.<key>; without the key the player reads the raw key.
+        foreach (string lang in new[] { "en", "de" })
+        {
+            string json = System.IO.File.ReadAllText(System.IO.Path.Combine(TestPaths.DataDir(), "locales", lang + ".json"));
+            Assert.All(MicroFaunaCatalog.Keys, k => Assert.Contains("\"ui.scan.subject." + k + "\":", json));
+        }
+
+        Assert.Equal(55, MicroFaunaCatalog.Keys.Length); // 28 + the 15 of the land (#4148) + the 12 of the water (#4149)
+        var server = Started("rocky", out var repo);
+        using (repo)
+        {
+            server.AddLocalPlayer("Scout");
+            foreach (string key in new[] { "frog", "sporeling", "jellyfish", "crab" })
+            {
+                var scan = server.ScanSubject("Scout", "microfauna", key);
+                Assert.True(scan.FirstTime, key);
+                Assert.True(scan.KnowledgeGained > 0, key);
+            }
+        }
+    }
+
+    [Fact]
     public void ScanAsteroid_RevealsResources_AndGrantsKnowledge()
     {
         var server = Started("rocky", out var repo, r => r.FreeSpaceFlight = true);

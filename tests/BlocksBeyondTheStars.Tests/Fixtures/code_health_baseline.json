@@ -87,8 +87,6 @@
     "client/Assets/BlocksBeyondTheStars/Scripts/LiftView.cs": { "lines": 176, "longMethods": 1 },
     "client/Assets/BlocksBeyondTheStars/Scripts/LightShafts.cs": { "lines": 323, "longMethods": 2 },
     "client/Assets/BlocksBeyondTheStars/Scripts/LocalServerLauncher.cs": { "lines": 462, "longMethods": 1 },
-    "client/Assets/BlocksBeyondTheStars/Scripts/MicroFauna.cs": { "lines": 476, "longMethods": 1 },
-    "client/Assets/BlocksBeyondTheStars/Scripts/MicroFaunaView.cs": { "lines": 1105, "longMethods": 2 },
     "client/Assets/BlocksBeyondTheStars/Scripts/MinigameHostUI.cs": { "lines": 581, "longMethods": 1 },
     "client/Assets/BlocksBeyondTheStars/Scripts/NearbyLights.cs": { "lines": 156, "longMethods": 1 },
     "client/Assets/BlocksBeyondTheStars/Scripts/NebulaField.cs": { "lines": 339, "longMethods": 2 },
