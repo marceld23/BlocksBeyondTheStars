@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🖼️ Photo posters: camera photos hang flat on walls — and block designs at 64×64 (school club idea, Ben) — epic #4138 (#4139–#4145) — ✅ 2026-12-03, branch feat/photo-posters (server + Shared + Networking + Persistence + client + Client.Core + data; 44 texts in all 14 languages; 1 item icon, 2 sounds; **protocol 13**; new SQL table `poster`; no block → no save-version bump) (⚠ visual and listening acceptance open)
+### 🖼️ Photo posters: camera photos hang flat on walls — and block designs at 64×64 (school club idea, Ben) — epic #4138 (#4139–#4145) — ✅ 2026-12-03, PR #4171 (server + Shared + Networking + Persistence + client + Client.Core + data; 44 texts in all 14 languages; 1 item icon, 2 sounds; **protocol 13**; new SQL table `poster`; no block → no save-version bump) (⚠ visual and listening acceptance open)
 A poster is an entity of its own on the side faces of existing blocks — no block, no cell (POSTERS.md).
 - **#4140 Format and encoder.** `PosterFormat` / `PosterGeometry` (Shared): 64 px per block face, sizes 1×1, 2×1, 1×2,
   2×2, 3×2, 2×3, a 32-colour palette of its own, one symbol per pixel; validated by length and charset. `PosterEncoder`
