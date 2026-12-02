@@ -102,11 +102,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             return Start(editor);
         }
 
-        /// <summary>The block paint tool's editor: one 32 × 32 canvas, a live host (Save paints the block).</summary>
-        private FaceEditor PaintTool(Action<string> onApply = null)
+        /// <summary>The block paint tool's editor: one 64 × 64 canvas (#4139), a live host (Save paints the block).</summary>
+        private FaceEditor PaintTool(Action<string> onApply = null, string initial = null)
         {
             var editor = NewEditor("PaintUnderTest");
             editor.EditorKey = "paint";
+            editor.GridSize = PaintDesignAtlas.Size;
+            editor.InitialFace = initial;
             editor.OnApply = onApply;
             return Start(editor);
         }
@@ -271,6 +273,37 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.IsNotNull(applied, "Save painted the block (the host's OnApply)");
             Assert.IsFalse(editor.IsDirty);
             Assert.AreEqual(EditorStatusSeverity.Success, editor.Shell.StatusSeverity);
+        }
+
+        /// <summary>#4139: a design painted at 32 × 32 opens on the 64 × 64 canvas with every old pixel as a 2 × 2
+        /// square, and Save sends the full size (the server folds an unchanged one back onto its old id).</summary>
+        [Test]
+        public void PaintTool_OpensAnOldDesignUpscaled_AndSavesTheFullSize()
+        {
+            var legacy = new char[PaintDesignAtlas.LegacyPixelChars];
+            for (int i = 0; i < legacy.Length; i++)
+            {
+                legacy[i] = '0';
+            }
+
+            legacy[0] = '5';                                   // the old top-left pixel
+            legacy[PaintDesignAtlas.LegacySize + 1] = '9';     // old (1, 1)
+            string applied = null;
+            var editor = PaintTool(pixels => applied = pixels, new string(legacy));
+            LogAssert.ignoreFailingMessages = true;
+
+            var grid = Get<int[]>(editor, "_grid");
+            const int side = PaintDesignAtlas.Size;
+            Assert.AreEqual(PaintDesignAtlas.PixelChars, grid.Length, "a 64 × 64 canvas");
+            Assert.AreEqual(new[] { 5, 5, 5, 5 }, new[] { grid[0], grid[1], grid[side], grid[side + 1] });
+            Assert.AreEqual(new[] { 9, 9, 9, 9 }, new[] { grid[2 * side + 2], grid[2 * side + 3], grid[3 * side + 2], grid[3 * side + 3] });
+            Assert.AreEqual(0, grid[2]);
+
+            Paint(editor, 1, 12); // finer than the old grid could hold
+            editor.Shell.Save();
+
+            Assert.AreEqual(PaintDesignAtlas.PixelChars, applied?.Length ?? 0, "Save sends the full 64 × 64 design");
+            Assert.AreEqual('c', applied[1]);
         }
 
         [Test]

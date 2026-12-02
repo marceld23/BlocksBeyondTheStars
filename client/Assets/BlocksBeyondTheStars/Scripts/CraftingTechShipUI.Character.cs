@@ -403,6 +403,8 @@ namespace BlocksBeyondTheStars.Client
                 y += 96f;
             }
 
+            y = AddPosterRuleRow(rules, y); // #4144: who may hang photo posters (CraftingTechShipUI.PosterRule.cs)
+
             // Frontier danger (#1122, opt-in): tougher machines out in the frontier tier. Only offered
             // when planet enemies exist at all — on peaceful/family worlds (PlanetEnemies Off) the row is
             // hidden, matching "richness only, never danger" for those setups.

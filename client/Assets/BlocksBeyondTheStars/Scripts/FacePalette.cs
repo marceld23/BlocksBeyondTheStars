@@ -120,8 +120,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Encodes a palette-index grid (length <see cref="Pixels"/>, row-major from the top) to a hex string.</summary>
         public static string Encode(int[] grid) => Encode(grid, Pixels);
 
-        /// <summary>Encodes a palette-index grid of an arbitrary pixel count (the 32×32 block-paint designs
-        /// share the face's palette + hex encoding, just bigger — see <see cref="PaintDesignAtlas"/>).</summary>
+        /// <summary>Encodes a palette-index grid of an arbitrary pixel count (the 64×64 block-paint designs
+        /// share the face's palette + encoding, just bigger — see <see cref="PaintDesignAtlas"/>).</summary>
         public static string Encode(int[] grid, int pixels)
         {
             if (grid == null || grid.Length != pixels)
@@ -155,7 +155,8 @@ namespace BlocksBeyondTheStars.Client
             // the top-left corner. This is the single point every reader goes through — the editor, the avatar
             // texture, other players' faces off the wire — so one check here is what keeps every 16×16 face
             // ever drawn (in a save, on an older server, on a friend's older client) showing up correctly
-            // after the move to 32×32.
+            // after the move to 32×32 — and every 32×32 block design after the move to 64×64 (#4139): the paint
+            // editor and the paint atlas both double them through here.
             int srcSide = SquareSide(face.Length);
             int dstSide = SquareSide(pixels);
             if (srcSide > 0 && dstSide > srcSide && dstSide % srcSide == 0)

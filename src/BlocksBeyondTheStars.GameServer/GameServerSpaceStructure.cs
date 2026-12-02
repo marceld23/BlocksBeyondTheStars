@@ -1256,11 +1256,13 @@ public sealed partial class GameServer
                 if (s.Get(partner) == existing && !s.Baseline.Contains(partner))
                 {
                     SetStructureCell(s, partner, BlockId.Air, 0);
+                    OnShipPosterCellChanged(session, rec, partner); // #4142
                 }
             }
 
             SetStructureCell(s, pos, BlockId.Air, 0);
             OnCrystalShipCellRemoved(p.PlayerId, rec, pos); // #2268: it leaves the ship's net
+            OnShipPosterCellChanged(session, rec, pos); // #4142: a poster on this wall comes back to its owner's hands
 
             if (_content.BlockById(existing) is { } def && def.Drops.Count > 0)
             {
@@ -1385,6 +1387,7 @@ public sealed partial class GameServer
         {
             BuildShipDoor(s, pos, blockDef, p.Yaw);
             RefreshParkedShipDoors(rec);
+            OnShipPosterCellChanged(session, rec, pos); // #4142: a door hung in front of a poster takes it off
             RaiseGameEvent(session, GameEventKeys.ShipEdited, blockDef.Key); // #2480
             return;
         }
@@ -1415,9 +1418,11 @@ public sealed partial class GameServer
         }
 
         SetStructureCell(s, pos, blockDef.NumericId, shape);
+        OnShipPosterCellChanged(session, rec, pos); // #4142: a block built in front of a poster takes it off
         if (bedFoot is { } bedFootCell)
         {
             SetStructureCell(s, bedFootCell, blockDef.NumericId, FurnitureShapes.BedPartnerDescriptor(shape));
+            OnShipPosterCellChanged(session, rec, bedFootCell);
         }
 
         OnCrystalShipCellPlaced(session, rec, pos, blockDef, intent.DeviceDir >= 0 ? intent.DeviceDir : intent.Yaw); // #2268

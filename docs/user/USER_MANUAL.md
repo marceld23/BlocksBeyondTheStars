@@ -4553,9 +4553,35 @@ controls line at the bottom leaves out the quick-bar keys.
 - Browse them in **Tab → Photos**: pick a photo to see it full-size, **add or edit a note** (saved with the
   photo) and **delete** ones you don't want. The list shows the newest first with the capture time and your note.
 
+### Posters
+- Your camera photos can hang on a wall as **posters** — flat pictures on the face of the blocks, not blocks of their
+  own. The idea comes from the school club (Ben).
+- Craft a **Poster** (`poster`, **by hand**, no blueprint: 3 plant fibre + 1 berries make **two**). It is a blank
+  poster and stacks to 16.
+- **Hang:** hold the poster, aim at a **wall** and press **Place** (right-click). A picker opens with the newest
+  photos of this world (see *Camera & photos* above), six **sizes** in block faces — 1 × 1, 2 × 1, 1 × 2, 2 × 2,
+  3 × 2 and 2 × 3 — and a **preview**. *Hang up* puts it on the wall around the spot you aimed at; if the size does
+  not fit there, the picker says so and stays open for a smaller one.
+- The picture is turned into the game's **pixel look**: 64 pixels per block face and 32 colours of its own.
+- A poster needs a **flat, solid wall** of whole blocks behind it and **free space in front**. It goes on walls only,
+  not on floors or ceilings.
+- **Take down:** aim at the poster and press **Interact** (E) — the blank poster comes back. You can take down your
+  own posters; in the open, anyone who may build there can; in someone else's base only they and admins can.
+- If the **wall behind it is removed**, or a player **builds in front** of it, the poster comes off and drops as an
+  item. Snow that settles in front only covers it.
+- Posters work on planets, in bases, aboard stations you walk in and **inside your own ship** (they travel with it).
+  Up to 64 hang in one world and 16 in one ship. In creative mode hanging costs nothing and taking down gives
+  nothing back.
+- **Who may hang posters** is a world rule (*Tab → Character → world rules → Posters*): **Auto**, **Off**,
+  **Admins** or **Everyone**. Auto means everyone — except on official hosted worlds, where it means off. With Off,
+  posters that already hang stay and can still be taken down.
+- `/reportposter` flags the poster next to you for the admins of the world; admins remove posters with
+  `/posterwipe` (see §Commands).
+
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
-  **right-click a placed solid block** — a **32×32 pixel editor** opens (same palette and tools as the
+  **right-click a placed solid block** — a **64×64 pixel editor** opens, as fine as the game's own block
+  textures (same palette and tools as the
   appearance screen: left-click paints, right-click erases, **E** is the eraser swatch, **Fill area** floods,
   **Fill everything** paints the whole canvas at once, **Alt+click** picks up a colour and **Undo** / **Redo**
   walk 32 steps back and forth (`Ctrl+Z` / `Ctrl+Y`); unpainted pixels show the design's paper-white
@@ -4565,6 +4591,9 @@ controls line at the bottom leaves out the quick-bar keys.
 - **Save & reuse**: the *My designs* column in the editor stores designs **locally** ("Save design") and loads
   them back with one click — across blocks, worlds and servers. Applying a saved design in a new world just
   works; the server keeps one shared copy per world (up to 256 distinct designs).
+- **Older designs** were painted at 32×32. They stay exactly as they are — on blocks, in *My designs* and in
+  share codes. Opened in the editor they show at 64×64 (each old pixel as a 2×2 square), so you can add finer
+  detail; applying one again without changes does not use up another of the 256 slots.
 - **Mining a painted block keeps the paint**: the drop carries shape, colour *and* the design, so the item
   re-places with its artwork (it stacks separately from unpainted material). Designs can also be applied to
   the **held stack** directly — see §5 → Hotbar slot actions.
@@ -6245,7 +6274,7 @@ with none at all that you need one.
 - `/report` is not the same as `/mute Player`: mute hides someone **for you alone** and tells nobody,
   while a report asks a human to look.
 - Every report also reaches the **admins of this world** — they see it in their admin view (below). The same is true
-  for `/reportpaint`, `/reportshape` and `/reporttexture`.
+  for `/reportpaint`, `/reportshape`, `/reporttexture` and `/reportposter`.
 - You can report anybody who has played on this world, **online or not**; the answer is the same either way. A name
   nobody ever played under is answered with "Nobody of that name has played on this world."
 
@@ -6303,7 +6332,8 @@ Type these **in the chat box** (Enter to open). They are **server-authoritative*
 player must be an **admin** (`IsAdmin` — the world creator, or a name in the server's admin list) **and**
 the server's `CheatsAllowed` rule must be on; otherwise the command is rejected with a message. Every use
 is logged (`[CHEAT] …`). Type **`/help admin`** in chat to see the list in-game — plain `/help` is the
-short player help (`/pos`, `/report`, `/bump`, `/mute`, `/unmute`, `/reportpaint`, `/reportshape`, `/reporttexture`) so a
+short player help (`/pos`, `/report`, `/bump`, `/mute`, `/unmute`, `/reportpaint`, `/reportshape`, `/reporttexture`,
+`/reportposter`) so a
 normal player is not buried under commands they cannot run. Since #3391 a test keeps the two in step: every admin command
 the server knows can be typed in chat and appears in `/help admin`.
 
@@ -6407,6 +6437,7 @@ and that option is off by default on hosted worlds.
 | `/paintwipe Player` (or `#designId`) | Removes that player's painted block designs **everywhere at once** (or a single design by id, taken from the report log). Wiped designs stay wiped across restarts |
 | `/shapewipe Player` (or `#formId`) | The same for player-designed block shapes (reachable from chat since #3389) |
 | `/texturewipe Key\|Player\|all` | Takes published world textures back — one texture, everything a player published, or all |
+| `/posterwipe Player\|#Id\|all` | Takes posters down in this world and in the ships standing in it — everything a player hung, one poster by its id (from the report), or all. No blank poster comes back |
 | `/festival` · `/festival Key` · `/festival calendar` · `/festival on\|off` | What festival is on · switch one on for the whole world (e.g. `christmas` — it brings the Advent calendar —, `halloween`, `hanami`) · back to the date · festivals on or off. Saved with the world and announced to everyone; see *Festivals* in §5 (reachable from chat since #3389) |
 | `/announce Message` · `/restart Minutes [Message]` · `/cancelrestart` | A notice to everyone online · a restart countdown with warnings · call the countdown off |
 | `/mode Player survival\|creative\|world` | Per-player game mode — see *Per-player mode* below |

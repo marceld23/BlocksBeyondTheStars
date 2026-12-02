@@ -50,7 +50,8 @@ public sealed class StoredDoor
     public string Owner { get; set; } = string.Empty;
 }
 
-/// <summary>A player-painted block design: a 32×32 pixel bitmap (palette indices as a hex string) registered
+/// <summary>A player-painted block design: a 64×64 pixel bitmap, or a 32×32 one stored before #4139 and kept as it is
+/// (palette indices, one symbol per pixel) registered
 /// once per save and referenced from painted blocks by id (packed into the shape descriptor's design bits).
 /// Save-global, not per planet — the id must resolve wherever the shape descriptor travels.</summary>
 public sealed class StoredPaintDesign
@@ -812,6 +813,17 @@ public interface IWorldRepository : IDisposable
 
     /// <summary>How many sound blocks <paramref name="owner"/> has standing in a location — what the cap counts.</summary>
     int CountSoundCells(string planet, string owner);
+
+    /// <summary>Stores (inserts or replaces) a poster (#4141, #4142), keyed by its scope — a world's location id or a
+    /// ship's store id — and its id within that scope.</summary>
+    void SavePoster(StoredPoster poster);
+
+    /// <summary>Every poster of a scope, ordered by id (read once, when the world becomes resident or the ship is
+    /// placed).</summary>
+    IReadOnlyList<StoredPoster> ListPosters(string scope);
+
+    /// <summary>Removes a poster (taken down, its wall gone, or wiped). Nothing there: no error.</summary>
+    void DeletePoster(string scope, int id);
 
     /// <summary>Records the generation/discovery status of a location (system or body).</summary>
     void SetLocationStatus(string locationId, string status);

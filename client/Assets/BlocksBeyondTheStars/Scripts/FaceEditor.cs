@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Client
     /// (Character tab + main-menu Avatar Designer), generalized to serve the block-paint host too (#818) —
     /// the grid size and an optional design-library column are host-supplied, everything else (palette,
     /// tools, colour wheel, drag painting, Apply/Clear/Back) is identical in every host. Faces are 32×32 as
-    /// of #840, the same as block designs. <b>Apply</b> hands the encoded grid to the host; the face hosts
+    /// of #840, block designs 64×64 as of #4139. <b>Apply</b> hands the encoded grid to the host; the face hosts
     /// store/send it as the avatar face, the paint host sends it as a <c>PaintBlockIntent</c>.
     /// <para>
     /// Since #899 one editor can host SEVERAL <see cref="Subject"/>s (face, torso, arms, legs, helmet) as
@@ -65,7 +65,7 @@ namespace BlocksBeyondTheStars.Client
         public string InitialFace;              // encoded grid to preload onto the canvas
         public Func<string, string> Localizer;  // localization lookup (key → text)
         public Action<string> OnApply;          // receives the encoded grid when the player hits Apply
-        public int GridSize = FacePalette.Size; // pixels per side: faces and block paint are both 32 now
+        public int GridSize = FacePalette.Size; // pixels per side: 32 for faces, the paint host sets 64 (#4139)
         public Action OnClosed;                 // fires when the editor goes away (any path) — hosts release input here
         public Action<string, string> OnSaveDesign; // paint host: save the canvas (pixels, name) to the local library
         public Func<List<(string Name, string Pixels)>> LibraryProvider; // paint host: saved designs to load
@@ -692,7 +692,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Color b = Current?.GetBaseColor?.Invoke() ?? FacePalette.EditorBackground;
-            bool dark = ((gx >> 2) + (gy >> 2)) % 2 == 0;
+            int square = Mathf.Max(1, CellsX / 8); // an eighth of the canvas at any grid: 4 cells at 32, 8 at 64 (#4139)
+            bool dark = ((gx / square) + (gy / square)) % 2 == 0;
             return dark ? b : new Color(b.r * 0.88f, b.g * 0.88f, b.b * 0.88f, 1f);
         }
 

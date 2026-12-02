@@ -15,12 +15,13 @@ using BlocksBeyondTheStars.Shared.World;
 namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
-/// Player-painted block designs (issues #817/#821). A design is a 32×32 palette-index bitmap registered ONCE
+/// Player-painted block designs (issues #817/#821). A design is a 64×64 palette-index bitmap (32×32 before
+/// #4139 — those stay valid and are stored unchanged, see <see cref="PaintDesignFormat"/>) registered ONCE
 /// per save (content-hash dedup) and referenced from painted blocks by id, packed into the shape descriptor's
 /// design bits (<see cref="ShapeCode.DesignOf"/>) — so the reference rides the ordinary block-edit +
 /// <see cref="BlockChanged"/> paths at zero per-block cost, like the up-face field before it. The bitmap is
-/// opaque to the server but strictly validated (exact length + hex charset) because it is persisted and
-/// rebroadcast, mirroring the pixel-face hardening. Ids are never reused: a moderation wipe leaves an
+/// opaque to the server but strictly validated (one of the two lengths + the palette charset) because it is
+/// persisted and rebroadcast, mirroring the pixel-face hardening. Ids are never reused: a moderation wipe leaves an
 /// empty-pixels tombstone so old references go blank instead of pointing at somebody else's later design.
 /// Since the hotbar paint action, a design can also live on an ITEM (<c>p&lt;id&gt;</c> in the key, see
 /// <see cref="ItemKey.Design"/>): <c>HandlePaintCraft</c> mints such items, placing stamps the id into the
@@ -29,11 +30,16 @@ namespace BlocksBeyondTheStars.GameServer;
 /// </summary>
 public sealed partial class GameServer
 {
-    /// <summary>32×32 pixels, one hex char per pixel — the wire/storage size of one design bitmap.</summary>
-    internal const int PaintPixelCount = 1024;
-
     /// <summary>Cap on distinct (non-wiped) designs per save: matches one 64 px-tile client atlas page.</summary>
     internal const int MaxPaintDesigns = 256;
+
+    /// <summary>
+    /// Pixel symbols per join-time <see cref="PaintDesignList"/> message (#4139). A full registry of 64×64 designs is
+    /// 256 × 4096 symbols = 1 MiB of pixel text alone — exactly the browser path's JSON payload cap
+    /// (<c>NetCodec.MaxJsonPayloadBytes</c>), so one list would never arrive there. 200 000 symbols keeps every message
+    /// below half of that cap with room for the ids, owner names and the JSON around them.
+    /// </summary>
+    internal const int MaxPaintListChars = 200_000;
 
     private readonly Dictionary<int, StoredPaintDesign> _paintDesigns = new();
     private readonly Dictionary<string, int> _paintDesignIdByPixels = new();
@@ -62,30 +68,27 @@ public sealed partial class GameServer
     }
 
     // Same shape of check as IsValidFace: the payload is persisted + rebroadcast, so bound and
-    // charset-check it before anything else touches it. Empty = "clear the paint" and is always valid.
-    private static bool IsValidPaint(string pixels)
+    // charset-check it before anything else touches it. Empty = "clear the paint" and is always valid;
+    // 64×64 and the legacy 32×32 are both accepted (#4139).
+    private static bool IsValidPaint(string pixels) => PaintDesignFormat.IsValid(pixels);
+
+    /// <summary>Lower-cases, validates and canonicalises an intent's payload: null when it must be dropped,
+    /// else the spelling the registry dedups on — a 64×64 payload that is only a doubled 32×32 design becomes
+    /// that design again (<see cref="PaintDesignFormat.Canonical"/>), so re-applying an old design from the
+    /// 64×64 editor finds its id instead of registering a twin.</summary>
+    private static string? NormalizePaint(string? raw)
     {
-        if (pixels.Length == 0)
-        {
-            return true;
-        }
-
-        if (pixels.Length != PaintPixelCount)
-        {
-            return false;
-        }
-
-        return PaintPayload.IsValidSymbols(pixels);
+        string pixels = (raw ?? string.Empty).ToLowerInvariant();
+        return IsValidPaint(pixels) ? PaintDesignFormat.Canonical(pixels) : null;
     }
 
     /// <summary>Paints (or clears, on empty pixels) a design onto a placed block. The bitmap dedups into the
     /// registry; only the design id changes on the block, through the normal SetBlock + BlockChanged path.</summary>
     private void HandlePaintBlock(PlayerSession session, PaintBlockIntent intent)
     {
-        string pixels = (intent.Pixels ?? string.Empty).ToLowerInvariant();
-        if (!IsValidPaint(pixels))
+        if (NormalizePaint(intent.Pixels) is not { } pixels)
         {
-            return; // malformed (wrong length or non-hex) — drop it, never persist or relay
+            return; // malformed (wrong length or off the palette alphabet) — drop it, never persist or relay
         }
 
         // Same anti-spam as the pixel face: repainting is rare, and each accepted paint can mean a disk
@@ -165,7 +168,7 @@ public sealed partial class GameServer
         => designId != 0 && _paintDesigns.TryGetValue(designId, out var d) && d.Pixels.Length != 0;
 
     /// <summary>
-    /// The hotbar "own texture" action: apply a saved 32×32 design to a HELD building material — the item-key
+    /// The hotbar "own texture" action: apply a saved design to a HELD building material — the item-key
     /// sibling of <see cref="HandlePaintBlock"/>, structured like the dye/shape exchanges (free 1:1, output
     /// slot pinned to the invoking hotbar slot). The bitmap dedups into the same save-global registry; the
     /// output item carries only the id (<c>p&lt;xxxx&gt;</c>). Empty pixels strip the design from the item.
@@ -173,10 +176,11 @@ public sealed partial class GameServer
     /// </summary>
     private void HandlePaintCraft(PlayerSession session, PaintCraftIntent intent)
     {
-        string pixels = (intent.Pixels ?? string.Empty).ToLowerInvariant();
-        if (!IsValidPaint(pixels))
+        // Canonicalised before the "is this new?" test below, or a doubled old design would count as new and
+        // pay the register throttle for a design that already exists.
+        if (NormalizePaint(intent.Pixels) is not { } pixels)
         {
-            return; // malformed (wrong length or non-hex) — drop it, never persist or relay
+            return; // malformed (wrong length or off the palette alphabet) — drop it, never persist or relay
         }
 
         string baseKey = ItemKey.Base(intent.SourceItemKey);
@@ -305,22 +309,40 @@ public sealed partial class GameServer
 
     /// <summary>Pushes the full design registry to a newcomer — before any chunk can arrive, so painted
     /// blocks in the first streamed chunks resolve immediately. Tombstones are skipped (they render blank
-    /// by absence).</summary>
+    /// by absence). Since 64×64 designs (#4139) the registry goes out as several lists of at most
+    /// <see cref="MaxPaintListChars"/> pixel symbols each, all in this call and in id order on the ordered
+    /// stream, so they still land before the first chunk; the client's handler registers whatever a list
+    /// carries, so no "last part" marker is needed.</summary>
     private void SendPaintDesigns(PlayerSession session)
     {
-        var live = _paintDesigns.Values.Where(d => d.Pixels.Length != 0).ToList();
-        if (live.Count == 0)
+        var batch = new List<StoredPaintDesign>();
+        int chars = 0;
+        foreach (var design in _paintDesigns.Values.Where(d => d.Pixels.Length != 0).OrderBy(d => d.Id))
         {
-            return;
+            if (batch.Count > 0 && chars + design.Pixels.Length > MaxPaintListChars)
+            {
+                SendPaintDesignBatch(session, batch);
+                batch.Clear();
+                chars = 0;
+            }
+
+            batch.Add(design);
+            chars += design.Pixels.Length;
         }
 
-        Send(session, new PaintDesignList
+        if (batch.Count > 0)
         {
-            Ids = live.Select(d => d.Id).ToArray(),
-            Pixels = live.Select(d => d.Pixels).ToArray(),
-            Owners = live.Select(d => d.OwnerName).ToArray(),
-        });
+            SendPaintDesignBatch(session, batch);
+        }
     }
+
+    private void SendPaintDesignBatch(PlayerSession session, List<StoredPaintDesign> batch)
+        => Send(session, new PaintDesignList
+        {
+            Ids = batch.Select(d => d.Id).ToArray(),
+            Pixels = batch.Select(d => d.Pixels).ToArray(),
+            Owners = batch.Select(d => d.OwnerName).ToArray(),
+        });
 
     /// <summary>Chat command <c>/report</c> (paint moderation v1): records the nearest painted block within a
     /// few metres of the reporter — design id, owner, position — as a persisted row + a server log line for

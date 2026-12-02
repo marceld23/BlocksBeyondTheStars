@@ -703,6 +703,7 @@ namespace BlocksBeyondTheStars.Client
             Lifts = System.Array.Empty<NetLift>();
             Bases = System.Array.Empty<NetBase>();
             Factories = System.Array.Empty<NetFactory>();
+            ResetPosters(); // #4143: the world's posters and the landed ships' (GameBootstrap.Posters.cs)
             DataCubes = System.Array.Empty<NetDataCube>();
             _story.ResetWorld(); // the net fragments; the story's logs and the Journal stay (#2933)
             Speeders = System.Array.Empty<NetSpeeder>();

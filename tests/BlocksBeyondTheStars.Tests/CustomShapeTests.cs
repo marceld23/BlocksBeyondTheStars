@@ -350,9 +350,25 @@ public sealed class CustomShapeTests
         // A design code must not decode as a form and vice versa.
         string design = ShareCode.EncodeDesign(new string('3', 1024), "Muster");
         Assert.False(ShareCode.TryDecodeForm(design, out _, out _));
-        Assert.True(ShareCode.TryDecodeDesign(design, 1024, out string pixels, out string name));
+        Assert.True(ShareCode.TryDecodeDesign(design, out string pixels, out string name));
         Assert.Equal(1024, pixels.Length);
         Assert.Equal("Muster", name);
+    }
+
+    /// <summary>#4139: a code holds a 64×64 design now, and a 32×32 code copied before that keeps importing.</summary>
+    [Fact]
+    public void ShareCode_DesignsOfBothSizes_Decode()
+    {
+        foreach (int size in new[] { 1024, 4096 })
+        {
+            string code = ShareCode.EncodeDesign(new string('v', size), "Beide");
+            Assert.True(ShareCode.TryDecodeDesign(code, out string pixels, out string name), $"{size} symbols");
+            Assert.Equal(new string('v', size), pixels);
+            Assert.Equal("Beide", name);
+        }
+
+        Assert.False(ShareCode.TryDecodeDesign(ShareCode.EncodeDesign(string.Empty, "leer"), out _, out _), "no picture");
+        Assert.False(ShareCode.TryDecodeDesign(ShareCode.EncodeDesign(new string('z', 4096), "x"), out _, out _), "off the alphabet");
     }
 
     [Fact]
@@ -382,7 +398,8 @@ public sealed class CustomShapeTests
         Assert.False(ShareCode.TryDecodeForm(malformed, out _, out _));
 
         // …and a design code with the wrong bitmap length is refused too.
-        Assert.False(ShareCode.TryDecodeDesign(ShareCode.EncodeDesign(new string('3', 64), "x"), 1024, out _, out _));
+        Assert.False(ShareCode.TryDecodeDesign(ShareCode.EncodeDesign(new string('3', 64), "x"), out _, out _));
+        Assert.False(ShareCode.TryDecodeDesign(ShareCode.EncodeDesign(new string('3', 2048), "x"), out _, out _));
     }
 
     [Fact]

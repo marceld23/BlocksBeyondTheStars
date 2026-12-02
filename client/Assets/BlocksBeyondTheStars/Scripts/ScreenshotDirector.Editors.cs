@@ -275,7 +275,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The block-paint editor is in-game only (PaintToolUi hosts it), but it needs no world: opened here over the
-        /// editors menu with the paint tool's settings (32 × 32, paper canvas, paint texts) and an in-memory design. Apply,
+        /// editors menu with the paint tool's settings (64 × 64, paper canvas, paint texts) and an in-memory design. Apply,
         /// save, share and import are no-ops; the library column lists the player's designs read-only.</summary>
         private IEnumerator PaintToolShot(AppShell shell)
         {
@@ -374,10 +374,12 @@ namespace BlocksBeyondTheStars.Client
             return new string(cells);
         }
 
-        /// <summary>A small ringed planet among stars on the 32 × 32 paint grid: the paint editor's sample design.</summary>
+        /// <summary>A small ringed planet among stars, drawn on the legacy 32 × 32 grid: the paint editor's sample design.
+        /// It opens upscaled on the 64 × 64 canvas (#4139), the way every design painted before that does, so the shot
+        /// looks as it always has.</summary>
         private static string PaintSample()
         {
-            const int size = FacePalette.Size, mid = size / 2;
+            const int size = PaintDesignAtlas.LegacySize, mid = size / 2;
             var grid = new int[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -387,7 +389,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            return FacePalette.Encode(grid);
+            return FacePalette.Encode(grid, grid.Length);
         }
 
         /// <summary>One pixel of <see cref="PaintSample"/> (palette indices: 12 blue, 28 dark blue, 11 green, 10 yellow,

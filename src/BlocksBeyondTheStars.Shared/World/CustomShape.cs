@@ -9,7 +9,7 @@ namespace BlocksBeyondTheStars.Shared.World;
 /// A player-designed block FORM (#842): a micro-voxel grid inside one cell, registered once per save and
 /// referenced from blocks + items by an ordinary shape index (see <see cref="ShapeCode"/>), exactly like a
 /// built-in form such as <see cref="BlockShape.Slab"/>. The bitmap is the geometry sibling of a paint design:
-/// one lowercase hex char per micro cell, row-major, so it validates and travels like the 32×32 paint bitmap.
+/// one lowercase hex char per micro cell, row-major, so it validates and travels like a paint design's bitmap.
 ///
 /// Two grid sizes are allowed and the string LENGTH says which one it is (4³ = 64 chars, 8³ = 512 chars) —
 /// no side-channel field, no version byte. <c>'0'</c> is empty and any other hex digit is filled; values

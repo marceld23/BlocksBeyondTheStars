@@ -45,8 +45,12 @@ public static class Protocol
     /// SpaceShipDesign.Serial (PartIndex / PartCount) that the client joins (Client.Core.SpaceDesignAssembler) — a v11 client
     /// takes every part for the whole design and draws only the last one; and a station's mined or placed cell reaches the
     /// pilots outside as a StructureBlockChanged carrying its dye, glow and shape instead of a whole design, which a v11
-    /// client meshes plain. Refusing the join tells such a player to update instead.</summary>
-    public const int Version = 12;
+    /// client meshes plain. Refusing the join tells such a player to update instead.
+    /// v13 (#4139): block paint designs are 64×64 (4096 symbols) besides the legacy 32×32, and the join-time
+    /// PaintDesignList comes in several parts. A v12 server length-checks for 1024 and would drop a 64×64 design
+    /// WITHOUT telling anyone, and a v12 client ignores any other length and shows such a block unpainted — the
+    /// silent loss version 3 was introduced against; refusing the join says "update" instead.</summary>
+    public const int Version = 13;
 
     /// <summary>The join refusal both sides use when the content fingerprints differ or one is missing (#2222):
     /// the server sends it as the <c>JoinRejected</c> reason, the client raises the same reason itself when the

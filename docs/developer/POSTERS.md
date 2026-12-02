@@ -1,0 +1,108 @@
+# Photo posters
+
+How camera photos become posters on a wall (epic #4138, #4140–#4145). The idea comes from the school club: Ben asked
+for camera photos that can be hung up. Player-facing operation is in
+[USER_MANUAL.md](../user/USER_MANUAL.md) § "Posters".
+
+## What a poster is
+
+A poster is an **entity of its own, not a block**. It lies flat on the side faces of existing blocks and occupies no
+cell. That was a requirement ("really flat, applied onto a block face"), and it is also what makes the feature small:
+the chunk mesher, the block descriptor and the block palette are untouched, and a poster works the same in a world
+and aboard a ship, where neither paint designs nor item forms exist.
+
+| Term | Meaning |
+|---|---|
+| **backing cell** | a block the poster lies on |
+| **front cell** | the cell in front of a backing cell, where the viewer's side of the paper is |
+| **anchor** | the backing cell at the bottom-left as seen from the front |
+| **face** | the side of the backing blocks, numbered like `ShapeCode.FaceFromDirection`: 2 = +X, 3 = −X, 4 = +Z, 5 = −Z |
+| **frame / scope** | where the cells are: a world, or one ship's local grid |
+
+`PosterGeometry` (Shared) is the one place that turns anchor + face + size into cells. The server's validation, the
+client's fit search and the client's quad all use it, so they cannot disagree about which wall a poster hangs on.
+Posters hang on walls only (the four side faces).
+
+## The picture
+
+`PosterFormat` (Shared):
+
+- **64 pixels per block face**, the size of a block texture tile; sizes 1×1, 2×1, 1×2, 2×2, 3×2, 2×3.
+- A **palette of its own**, exactly 32 colours as 192 hex characters.
+- **Pixels** as one symbol per pixel in the alphabet every player-drawn bitmap uses (`PaintPayload`, `0-9a-v`),
+  row 0 at the top, exactly `w·64 × h·64` symbols. Symbol 0 is an ordinary colour.
+
+Text and an exact length, for the reasons the world textures give: the dedicated server has no image library, every
+registry payload in a save is text, and the browser's JSON path would base64 a byte array anyway. The server
+validates a picture with a length and a charset check and never needs to understand it. A 3×2 poster is about 25 KB.
+
+The **client** makes the picture (`Client.Core/Posters`): `PosterEncoder` crops the photo to the size's aspect,
+downsamples by area average, cuts a 32-colour palette by median cut and maps every pixel to its nearest colour — no
+dithering, which is what gives the pixel look. `PosterDecoder` is its inverse for the preview and the wall texture.
+
+**The server cannot tell a game photo from any other picture.** A modified client can send anything. Everything
+below — the rule, the caps, the owner on every poster, report and wipe — exists because of that.
+
+## Server (`GameServerPosters*.cs`)
+
+- **Board.** Each resident world carries a `PosterBoard`: posters by id and an index from cell to poster ids that
+  covers backing and front cells, so a block write costs one dictionary lookup on a world with posters and nothing
+  on one without. Ships standing on the world have a board each (`ShipPosterFrame`).
+- **Hanging** (`PlacePosterIntent`) checks, before anything is consumed: the rule; the payload (a malformed one is
+  dropped without a word); a 2 s pace; reach; every backing cell a solid full cube and no door; every front cell
+  open; no other poster on those faces; base and factory protection like the paintbrush (a village's walls do take
+  posters); the cap (64 per world, 16 per ship). Then one `poster` item is taken — nothing when the mode does not
+  charge materials.
+- **Taking down** (`RemovePosterIntent`): the owner, an admin, or anyone base protection does not stop. The blank
+  poster goes back into the inventory.
+- **Support loss** is hooked at the world's block-set events, so no caller knows about posters. A backing cell that
+  stops being a solid full cube takes its posters off, whoever wrote it. A front cell only counts when a **player**
+  built there: snow that settles in front of a poster covers it, and the picture is back when the snow melts.
+- **Persistence:** table `poster`, key (scope, id), in SQLite, PostgreSQL (incl. the backup table list) and the
+  in-memory browser save.
+- **Lists:** `PosterList` in pages of at most 200 000 pixel characters, one page per tick — a message must stay far
+  below the 1 MiB cap of the JSON path. A client with pages still waiting gets the whole list of that frame again
+  instead of a single `PosterAdded` / `PosterRemoved`, so a first page's `Reset` cannot wipe a change.
+
+### Aboard the own ship
+
+A ship is not part of the world grid: it is one cell map parked at an origin, the same object on a planet and in the
+walkable interior in space. Ship posters are modelled on the Crystal Net's ship frame: stored under the ship's store
+id in **ship-local** cells, sent with the ship's structure id as `Frame`, loaded when the ship is placed and dropped
+when it leaves. Only the owner hangs posters there. A wall cell removed on foot hands its posters back; posters whose
+wall went any other way (combat, a redesign) are pruned when the ship is next placed. A self-built ship that grows
+toward a negative axis shifts every local cell, and the poster rows move with it.
+
+Not covered: the outer hull in the flight view and station hulls from outside.
+
+## The rule and moderation (#4144)
+
+`GameRules.Posters` (`PosterPolicy`): **Auto** (default) / **Off** / **Admins** / **Everyone**. Auto is Everyone,
+except on an official hosted world (the server has a join-token secret), where it is Off: strangers meet there and
+nobody can vouch for a picture. Off stops hanging; existing posters stay and can be taken down. Server switch
+`posters`; edited in the world rules panel; on the wire as text (`ServerRules.Posters`, plus `PostersAllowed`
+resolved for the player), empty from a server that predates posters.
+
+`/reportposter` reports the nearest poster within six blocks (log, operator notification, the world's admin panel as
+kind `poster`, the maintainers' inbox on hosted worlds). `/posterwipe Player|#id|all` removes posters of the current
+world and of the ships standing in it; no item comes back.
+
+## Client
+
+- `ClientPosters` (Client.Core) mirrors the frames; `PosterPlacement.Fit` finds an anchor around the aimed face.
+- `PosterPicker` — Place with the `poster` item on a wall: the newest photos of this world (`PhotoStore`), the six
+  sizes, a preview of the encoded result. It does not hold the singleplayer world.
+- `PosterView` — one quad per poster, 12 mm in front of the wall, a point-filtered texture of its own on the lit prop
+  material the place signs use (`BlocksBeyondTheStars/LitColor`). No new shader, no tier switch: the same on High,
+  Potato and in the browser. World posters hold a texture only within 96 blocks; ship posters are children of the
+  ship's root. Like every prop on that material, a poster gets the scene's model light, not the per-voxel lamp light
+  of the chunk mesh.
+- Aiming at a poster offers **Take down** (`InteractKind.TakeDownPoster`, the last entry of the aimed tier, so
+  whatever the wall itself offers comes first).
+
+## Paint designs at 64×64 (#4139)
+
+Shipped with the posters: a block design is 64×64 (4096 symbols); 32×32 designs stay valid and show doubled as
+before. The server folds a 4096 payload that is an exact doubling back to its 1024 form before the registry lookup
+(`PaintDesignFormat.Canonical`), so an old design re-applied from the new editor keeps its id. The join list goes out
+as several `PaintDesignList` messages. `Protocol.Version` is 13.

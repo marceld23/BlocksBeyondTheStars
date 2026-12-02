@@ -642,6 +642,7 @@ public sealed partial class GameServer
             // #2268: the hull was rebuilt from its blob — the net moves with a shifted origin and re-applies its
             // twins; the edited cell joins or leaves it.
             OnCustomShipCellsCommitted(session, rec, oldOrigin - origin, editedCell, editedBlock, deviceDir);
+            OnCustomShipPosterCells(session, rec, oldOrigin - origin, editedCell, boundsChanged); // #4142: rows move, the edited wall is checked
             RecomputeShipCombatStats();
             SendShipCombatStatus(session);
             BroadcastOwnedShips(); // derived speed/handling ride the fleet message (#949)
@@ -876,6 +877,7 @@ public sealed partial class GameServer
         BroadcastToWorld(LandedShipMessage(p.PlayerId, landed, removed: false));
         RegisterDoors();
         LoadCrystalShipNet(p.PlayerId, landed); // #2268: what was wired on the keel works from now on
+        LoadShipPosters(p.PlayerId, landed, prune: true); // #4142: a new ship has none yet — this sends its empty list
 
         PersistFleet(session);
         BroadcastOwnedShips();

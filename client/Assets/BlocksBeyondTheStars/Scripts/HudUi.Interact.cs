@@ -102,6 +102,8 @@ namespace BlocksBeyondTheStars.Client
                     return CompanionTalkPrompt(loc); // #3394: "Talk to Robo (E)"
                 case InteractKind.GiveCompanion:
                     return CompanionGivePrompt(loc); // #3398/#3399: "Give Laser pistol to Robo (E)"
+                case InteractKind.TakeDownPoster:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.poster.take_down")}"; // #4143
                 default:
                     return string.Empty;
             }

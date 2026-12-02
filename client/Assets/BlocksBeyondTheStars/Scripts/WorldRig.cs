@@ -219,6 +219,10 @@ namespace BlocksBeyondTheStars.Client
             var bagUi = root.AddComponent<BagUi>();
             bagUi.Game = boot;
 
+            // Photo posters (#4143): the picker the blank poster opens on a wall, and the posters on the walls.
+            root.AddComponent<PosterPicker>().Game = boot;
+            root.AddComponent<PosterView>().Game = boot;
+
             // Block-paint editor host (#818): opens when using the paint tool on a placed block.
             var paintTool = root.AddComponent<PaintToolUi>();
             boot.Views.PaintTool = paintTool;

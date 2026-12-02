@@ -76,6 +76,7 @@ public sealed partial class GameServer
             if (rec.Placed)
             {
                 BroadcastToWorld(LandedShipMessage(session.State.PlayerId, rec, removed: false));
+                QueueShipPostersToWorld(session.State.PlayerId); // #4142: a re-sent ship gets its posters after it
             }
         }
     }

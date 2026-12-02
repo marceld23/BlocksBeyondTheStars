@@ -816,6 +816,8 @@ public sealed partial class GameServer
         resident.BlockSet += cell => OnRealBlockSetOverSound(farWorld, cell); // #3907: a real block hides the sound block in its cell, air shows it again
         resident.PlayerBlockSet += cell => OnPlayerBlockSetOverSound(farWorld, cell); // #3907: the real side wins — a block a player built dissolves it
         resident.ShapedBlockReplaced += (cell, was, wasShape) => OnShapedBlockReplaced(resident, cell, was, wasShape); // #1961: a form over several blocks falls as one piece
+        resident.BlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: false); // #4141: a poster whose wall went comes off
+        resident.PlayerBlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: true); // … and one a player built in front of
         BootStage("containers", LoadContainers); // every world, void ones included: a station's placed crates persist like a planet's (#1562)
 
         // A void world (an orbital station) has no terrain, so it gets none of the OTHER planet-surface
@@ -953,6 +955,7 @@ public sealed partial class GameServer
 
         LoadPlayerDoors(); // persisted player-built doors load on every world (void or not, settlement or not)
         LoadBeacons();     // placed radio beacons restore their label/owner entities (the blocks come back via edits)
+        LoadPosters();     // #4141: the photos hung on this world's walls
         LoadBeams();       // placed beam blocks restore their name/owner entities (the blocks come back via edits)
         LoadCrystalNet();  // #2046: conduits + devices rebuild their networks from their rows
         RegisterPendingWorldCircuits(); // #2260: the settlements' pre-built circuits (a reload finds their rows already)
@@ -2945,6 +2948,7 @@ public sealed partial class GameServer
         SendFactories(session);
         SendLandmarks(session);
         SendBeacons(session);
+        QueueWorldPosters(session); // #4141: the world's posters, in pages
         SendMarkers(session);
         SendBeams(session);
         SendCrystalNet(session); // #2046: the Crystal Net lists of this world
@@ -4411,6 +4415,7 @@ public sealed partial class GameServer
         SettleAchievements(session);
         TellOwnerOfStationsCommissionedAway(session); // #2492: a station an ally commissioned while this owner was away
         SendBeacons(session);
+        QueueWorldPosters(session); // #4141: the join world's posters, in pages
         SendBeams(session); // placed beam blocks (teleporter pads) on the join world
         SendCrystalNet(session); // #2046: the Crystal Net lists of this world
         SendRails(session);      // #2113: the rail lines and trains of this world
@@ -6663,6 +6668,18 @@ public sealed partial class GameServer
             return;
         }
 
+        // Posters (#4144) — a photo on a wall can be anything; any player may flag the one next to them.
+        if (text.Equals("/reportposter", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TakeChatSlot(session))
+            {
+                return; // rate limit
+            }
+
+            HandlePosterReport(session);
+            return;
+        }
+
         // Reporting a PLAYER (#1222). Intercepted here for the same reason as the two above: a report must
         // not require equipment. On an official world a client with a portal account posts to the portal and
         // never reaches this — this is the path for everyone else, above all an arcade guest, whose only
@@ -7142,6 +7159,8 @@ public sealed partial class GameServer
             BasesPerWorld = r.BasesPerWorld, // #2996
             BaseYieldPercent = r.BaseYieldPercent, // #2999
             WorldTextures = r.WorldTextures ? "Admins" : "Off",
+            Posters = r.Posters.ToString(),
+            PostersAllowed = MayHangPosters(session), // #4144
             FrontierDanger = r.FrontierDanger,
             BaseVisitors = r.BaseVisitors,
             FriendlyVisitors = r.FriendlyVisitors ? "On" : "Off", // #2602 (empty = a server without the rule)
@@ -7188,6 +7207,7 @@ public sealed partial class GameServer
         ApplyOnOff(intent.KeepInventoryOnDeath, v => Rules.KeepInventoryOnDeath = v);
         ApplyOnOff(intent.KeepShipOnDeath, v => Rules.KeepShipOnDeath = v);
         ApplyPvpRules(intent); // #2972: the PvP mode + friendly fire
+        ApplyPosterRule(intent); // #4144: who may hang posters
 
         // Environmental hazards (#670): the live switch for the temperature hazard — Off disables it
         // on a running world without CLI flags, Light/Hard soften/sharpen it.

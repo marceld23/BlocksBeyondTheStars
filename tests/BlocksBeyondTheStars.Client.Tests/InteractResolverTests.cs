@@ -162,9 +162,42 @@ public sealed class InteractResolverTests
     [Fact]
     public void Clear_ForgetsEveryFact()
     {
-        var f = new InteractFacts { AimedNpc = true, Crate = true, NearStation = "cargo", LookedStation = "cockpit", TalkNear = true, OnLift = true };
+        var f = new InteractFacts { AimedNpc = true, Crate = true, NearStation = "cargo", LookedStation = "cockpit", TalkNear = true, OnLift = true, AimedPoster = true };
         f.Clear();
         Assert.Equal(InteractKind.None, InteractResolver.Resolve(f));
+    }
+
+    /// <summary>#4143: a poster hangs ON something — a door, a rune stone, a station block, a person standing in front. Each of
+    /// those keeps its E; the poster is taken down only when nothing else under the crosshair answers. It is still an aimed
+    /// thing, so it beats what merely stands near.</summary>
+    [Fact]
+    public void APoster_IsTakenDown_OnlyWhenNothingElseUnderTheCrosshairAnswers()
+    {
+        var f = new InteractFacts { AimedPoster = true, TalkNear = true, NearDoor = true };
+        Assert.Equal(InteractKind.TakeDownPoster, InteractResolver.Resolve(f));
+        Assert.True(InteractResolver.IsAimed(InteractKind.TakeDownPoster));
+        Assert.False(InteractResolver.HasWorldLabel(InteractKind.TakeDownPoster)); // the HUD names it
+        Assert.False(InteractResolver.IsPerson(InteractKind.TakeDownPoster));
+
+        f.UsableBlock = true;
+        Assert.Equal(InteractKind.UseBlock, InteractResolver.Resolve(f));
+        f.UsableBlock = false;
+        f.AimedDoor = true;
+        Assert.Equal(InteractKind.AimedDoor, InteractResolver.Resolve(f));
+        f.AimedDoor = false;
+        f.LookedStation = "workshop";
+        Assert.Equal(InteractKind.LookedStation, InteractResolver.Resolve(f));
+        f.LookedStation = string.Empty;
+        f.AimedNpc = true;
+        Assert.Equal(InteractKind.AimedTalk, InteractResolver.Resolve(f));
+    }
+
+    /// <summary>#4143: the new kind is appended — every older value keeps its number.</summary>
+    [Fact]
+    public void TakeDownPoster_IsAppended_SoNoStoredValueMoves()
+    {
+        Assert.Equal((int)InteractKind.GiveCompanion + 1, (int)InteractKind.TakeDownPoster);
+        Assert.Equal(InteractKind.TakeDownPoster, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
     }
 
     private static void Clear(InteractFacts f, InteractKind kind)

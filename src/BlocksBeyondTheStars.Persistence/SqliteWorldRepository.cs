@@ -214,6 +214,7 @@ public sealed partial class SqliteWorldRepository : IWorldRepository
                 planet TEXT NOT NULL, key TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (planet, key));");
             // (Landing pads are deterministic + live-occupancy now — no per-player landing_zone table; item 38.)
             EnsureSoundLayerSchema(); // #3907: the other side's sound blocks, a table of their own
+            EnsurePosterSchema(); // #4141: posters, keyed by scope (a world or a ship) + id
 
             // Migrate older saves to carry per-voxel colour modifiers (dyed blocks / coloured lights). The
             // columns are added if absent; on a fresh DB they already exist from the CREATE above, so the

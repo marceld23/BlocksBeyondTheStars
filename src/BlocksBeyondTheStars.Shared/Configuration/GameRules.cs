@@ -127,6 +127,14 @@ public enum TutorialPolicy { Auto, OptIn, Off, Courses }
 /// family LAN) or force Safe everywhere (public fleet) regardless of this rule.</summary>
 public enum ChatMode { Open, Filtered, Safe }
 
+/// <summary>Who may hang camera photos on walls as posters (#4144). A poster is a picture a player supplies, and the
+/// server cannot tell a game photo from anything else, so whoever runs a world needs a switch. <see cref="Auto"/>
+/// (default) means <see cref="Everyone"/> in singleplayer and on self-hosted servers and <see cref="Off"/> on an instance
+/// of the hosted-worlds fleet, where strangers meet; <see cref="Off"/> stops new posters but keeps the hung ones visible
+/// and lets them be taken down; <see cref="Admins"/> lets only the world's admins hang them. Appended values only: saves
+/// store the number, and a save without the field reads Auto.</summary>
+public enum PosterPolicy { Auto = 0, Off = 1, Admins = 2, Everyone = 3 }
+
 /// <summary>
 /// Authoritative world rules (technical requirements / `anf_admin_einstellungen.md`).
 /// The admin sets these; the server enforces them; clients are told the active set on join.
@@ -336,6 +344,11 @@ public sealed class GameRules
     /// everybody. Live-editable by the world admin. Old saves deserialize without the field and keep the ON
     /// default — no start-up lift needed.</summary>
     public bool WorldTextures { get; set; } = true;
+
+    /// <summary>Posters (world option, #4144): who may hang camera photos on walls. Live-editable by the world admin
+    /// (<c>SetWorldRulesIntent.Posters</c>) and settable by the operator (<c>posters</c> switch). Old saves deserialize
+    /// without the field and read <see cref="PosterPolicy.Auto"/>.</summary>
+    public PosterPolicy Posters { get; set; } = PosterPolicy.Auto;
 
     /// <summary>The mode a player effectively plays (#1121): the world's <see cref="GameMode"/> unless the
     /// world admin gave them a per-player override. Every mode-derived rule below has a <c>…For</c> twin

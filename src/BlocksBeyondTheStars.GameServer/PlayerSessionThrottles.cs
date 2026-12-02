@@ -37,6 +37,14 @@ public sealed class PlayerSessionThrottles
     /// <summary>The pages of the world texture list still to send to this client (#1958) — one per tick.</summary>
     public System.Collections.Generic.Queue<BlocksBeyondTheStars.Networking.Messages.WorldTextureList> WorldTexturePages { get; } = new();
 
+    /// <summary>Earliest uptime the next poster may be hung (#4141) — the same 2 s pacing as paint: a disk write and a
+    /// broadcast of some kilobytes to everyone on the world.</summary>
+    public double NextPosterAt { get; set; }
+
+    /// <summary>The poster list pages still to send to this client (#4141), oldest first — one per tick. A list, not a
+    /// queue: a frame's pending pages are replaced when its list is queued again.</summary>
+    public System.Collections.Generic.List<BlocksBeyondTheStars.Networking.Messages.PosterList> PosterPages { get; } = new();
+
     /// <summary>Earliest uptime the next blueprint paste is accepted (#1117) — a paste is up to 4096
     /// placements in one intent, so it gets a real cooldown.</summary>
     public double NextBlueprintPasteAt { get; set; }

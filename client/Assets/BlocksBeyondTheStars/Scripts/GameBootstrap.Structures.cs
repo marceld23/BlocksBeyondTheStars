@@ -336,6 +336,7 @@ namespace BlocksBeyondTheStars.Client
                 LandmarksVersion++;
             };
             Network.PlacesReceived += OnPlaces; // GameBootstrap.Places.cs
+            WirePosters(); // #4143: the photo posters of the world and the landed ships (GameBootstrap.Posters.cs)
             Network.LandingPadsReceived += m =>
             {
                 LandingPads = m.Pads ?? System.Array.Empty<NetLandingPad>();

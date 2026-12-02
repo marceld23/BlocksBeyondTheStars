@@ -547,7 +547,7 @@ public static class ShapeCode
     // --- Paint design reference (bits 11..26) ---
     // Like the up-face field, the design id was added on top of the existing descriptor: bits 11+ were
     // always written as 0, so old saves/wire values read design 0 = "unpainted" → no migration. The id
-    // references a world-level paint design (a 32×32 pixel bitmap in the paint_design registry); the
+    // references a world-level paint design (a 64×64 or legacy 32×32 pixel bitmap in the paint_design registry); the
     // bitmap itself never travels per block.
 
     /// <summary>Largest paint design id that fits the descriptor field (16 bits).</summary>
