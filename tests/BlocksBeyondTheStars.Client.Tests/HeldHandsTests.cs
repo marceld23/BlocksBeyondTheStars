@@ -81,6 +81,43 @@ public sealed class HeldHandsTests
         }
     }
 
+    /// <summary>#4134 (player report 2026-12-02, "the handle of the knife is missing — check the others too"): the
+    /// first-person fist (13 × 12 × 14 cm round the origin) swallowed the machete's 6 × 7 × 16 cm handle whole and all but
+    /// 1 cm of its small guard, so a bare blade came out of a dark fist; the vibro knife was the same. Every melee
+    /// weapon must show where it is held, one of two ways: a <b>shaft</b> — a part that runs through the fist, slimmer
+    /// than it, and on for at least 3 cm in front of it — or a <b>guard</b> — a short part (at most 5 cm along the item)
+    /// within 8 cm in front of the fist that stands at least 2 cm clear of it above or below.</summary>
+    [Fact]
+    public void EveryMeleeWeapon_ShowsWhereItIsHeld_InFirstPerson()
+    {
+        var weapons = Content.Items.Values
+            .Where(i => i.Tool is { Kind: ToolKind.Weapon } && !MeleeRules.IsRanged(i.Tool) && i.HeldModel != null && !HeldGrips.IsGloves(i))
+            .ToList();
+        Assert.Contains(weapons, i => i.Key == "machete");
+        Assert.Contains(weapons, i => i.Key == "vibro_knife");
+
+        const float Slack = 0.0005f;
+        foreach (var item in weapons)
+        {
+            var parts = HeldItemShapes.FromModel(item.HeldModel, new HeldItemShapes.Rgb(1f, 1f, 1f));
+            var fist = HeldHands.For(HeldGrips.Fist, parts, Vector3.Zero, Vector3.Zero)
+                .Where(b => b.Piece == HeldHands.Piece.Hand)
+                .OrderByDescending(b => b.Size.X * b.Size.Y * b.Size.Z)
+                .First(); // the fist itself, not the thumb
+            Vector3 fMin = fist.Position - (fist.Size * 0.5f), fMax = fist.Position + (fist.Size * 0.5f);
+
+            bool shown = parts.Any(p =>
+            {
+                Vector3 min = p.Position - (p.Size * 0.5f), max = p.Position + (p.Size * 0.5f);
+                bool shaft = min.Z < fMax.Z && max.Z >= fMax.Z + 0.03f - Slack && p.Size.X < fist.Size.X && p.Size.Y < fist.Size.Y;
+                bool guard = p.Size.Z <= 0.05f + Slack && max.Z > fMax.Z && min.Z <= fMax.Z + 0.08f + Slack
+                    && (max.Y >= fMax.Y + 0.02f - Slack || min.Y <= fMin.Y - 0.02f + Slack);
+                return shaft || guard;
+            });
+            Assert.True(shown, $"{item.Key}: neither a shaft in front of the fist nor a guard standing clear of it — the blade comes out of a bare fist");
+        }
+    }
+
     [Fact]
     public void ThePalm_CarriesTheItem_WithTheThumbAtItsInnerSide()
     {

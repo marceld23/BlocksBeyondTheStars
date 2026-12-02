@@ -459,6 +459,37 @@ public sealed class DerelictStationTests : IDisposable
     }
 
     [Fact]
+    public void AGeneratedDerelict_HasOnlyAFaintPull_TheLongQuietAndThePlanetsKeepTheirGravity()
+    {
+        // #4135 (player report 2026-12-02, "why is there gravity in broken wrecks?"): the interior used to roll a planet's
+        // gravity like any body — the reported wreck had 1.24 g with its life support dead.
+        var server = NewServer("drl_gravity", out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Justus");
+            var home = server.Galaxy.FindBody(server.Metadata.ActiveLocationId)!;
+            float homeGravity = server.WorldGravityForTest(home.Id, WorldConstants.SizeClassFor(home.Kind, home.PlanetType ?? string.Empty));
+            Assert.True(homeGravity >= 0.35f, $"a body keeps its rolled gravity ({homeGravity})"); // the lowest band starts at 0.35 g
+
+            string id = BoardGuaranteed(server, p);
+            Assert.Equal(SvGameServer.DerelictGravity, server.GravityFactor); // the environment the boarder is sent
+            Assert.Equal(0.2f, SvGameServer.DerelictGravity);                 // the rail the client and the fall rule clamp to
+
+            foreach (var cls in new[] { WorldConstants.WorldSizeClass.Asteroid, WorldConstants.WorldSizeClass.Moon, WorldConstants.WorldSizeClass.Planet })
+            {
+                Assert.Equal(SvGameServer.DerelictGravity, server.WorldGravityForTest("station:" + id, cls));
+
+                // The Long Quiet's life support still runs — it keeps the roll of its size class.
+                float quiet = server.WorldGravityForTest("station:" + SvGameServer.DerelictStationId, cls);
+                (float lo, float hi) = BodyGravity.BandFor(cls);
+                Assert.InRange(quiet, lo, hi);
+            }
+
+            server.Stop();
+        }
+    }
+
+    [Fact]
     public void NoRoomBreathes_NotEvenAClosedOne_TheTankDrains_VegaAndTheWarningSaySo_AndFallingOutIsASpacewalk()
     {
         var transport = new RecordingTransport();

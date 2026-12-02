@@ -47,9 +47,10 @@ public sealed partial class GameServer
     /// <summary>#2697: the gravity multiplier of <paramref name="locationId"/> with the given size class in this save (its
     /// seed and terrain generation) — <see cref="BodyGravity.FactorFor"/>, or a fixed body's own. The loaded world's
     /// environment (<c>InitWeather</c>) and the ship scanner's overview card both read it here, so the card always shows the
-    /// gravity you land in; the client takes it from <c>WorldEnvironment.GravityFactor</c> and never recomputes it.</summary>
+    /// gravity you land in; the client takes it from <c>WorldEnvironment.GravityFactor</c> and never recomputes it.
+    /// #4135: a generated derelict's interior has <see cref="DerelictGravity"/> instead of a roll.</summary>
     private float WorldGravityOf(string locationId, WorldConstants.WorldSizeClass sizeClass)
-        => BodyProfileOf(locationId, sizeClass, 0f).GravityFactor;
+        => IsGeneratedDerelictWorld(locationId) ? DerelictGravity : BodyProfileOf(locationId, sizeClass, 0f).GravityFactor;
 
     /// <summary>#3969: the drawn diameter of a galaxy body in the flight view — the one the client draws it at
     /// (<c>NetBody.VisibleDiameter</c>, else its circumference), so a server-flown ship meets the same sphere.</summary>

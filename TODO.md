@@ -26,6 +26,23 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📬 Player reports 2026-12-02 (v2026.12.1) — #4132–#4136 — ✅ 2026-12-02, PR #4137 (server + data + client + Client.Core, no new texts)
+Six reports and two texture submissions of one evening. Fixed here: five issues; a moored trader read as "does not land"
+got an explaining reply; the two textures were declined (a logo that reads as a video platform's; a fish that would
+repeat on every water tile); the wish for famous film ships as finds stays a design question (third-party designs).
+- **#4132** The held item no longer bobs on a train ride: `Viewmodel` measures the player's own movement in the frame
+  that carries the body (`CarriedMotion`, the wagon the body is parented to) instead of the camera's world position — a
+  rider at 25 blocks/s bobbed at full swing about 7 times a second. Boarding and leaving are no stride.
+- **#4133** VEGA's continue key (N) works above the Tab menu and the bio lab, where her panel rises above the screen
+  (`VegaContinueGate`); a focused text field and a panel that covers her still take the key. It was dead under every
+  menu — also in the inventory the tutorial tells the player to open between two pages.
+- **#4134** Machete and vibro knife show where they are held: the handle runs on in front of the first-person fist and
+  a guard stands clear of it (`data/items.json`); the fist used to swallow handle and guard whole.
+  `HeldHandsTests.EveryMeleeWeapon_ShowsWhereItIsHeld_InFirstPerson` guards every melee weapon.
+- **#4135** Generated derelicts and wrecks have only a faint pull, 0.2 g (`DerelictGravity`), instead of a planet's
+  rolled 0.8–1.6 g; The Long Quiet keeps its gravity (its life support runs). DERELICT_STATIONS §5, manual.
+- **#4136** `/bump` lists the NPC traders of the flight scene (`space.traders`: phase, destination, seconds left).
+
 ### 🐴 The school club animals (terrain generation 50) + bread and nutrient paste — epic #4128 (#4121–#4127) — ✅ released in v2026.12.1, PR #4129 (`949afe96`) (server + Shared + WorldGeneration + data + client + Client.Core + 10 texts in all 14 languages + 10 new animal calls + 2 item icons; no block → no save-version bump; additive `NetCreature` fields → no protocol bump)
 Two school club sheets — Jafar's Fünfbeinpferd and Ben's Hai-Schwein, Kuh-Alien, Glitzerpferd and Verrücktes Huhn — as
 fixed species that a fitting world of generation 50 hosts by chance, each in its own colours on every world (WORLD_GENERATION

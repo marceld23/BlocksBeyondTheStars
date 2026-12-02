@@ -61,8 +61,15 @@ namespace BlocksBeyondTheStars.Client
         private float _swingTimer;
         private float _swingDuration = SwingDuration;
         private float _bobPhase;
-        private Vector3 _lastPos;
-        private bool _hasPrev;
+
+        // #4132: the bob follows the player's own movement in the frame that carries the body (a wagon), not the world's.
+        private BlocksBeyondTheStars.Client.Feel.CarriedMotion _motion;
+        private Transform _motionFrame;
+        private int _motionFrameSerial;
+
+        /// <summary>The player's body (#4132): what it is parented to is the frame that carries it — the wagon of a train
+        /// ride, nothing on foot. Without it the movement is measured in the world.</summary>
+        public Transform Body;
 
         // #2278 gloves.
         private bool _shockGloves;  // the shock gloves push with both palms; the energy gloves jab left and right
@@ -497,6 +504,24 @@ namespace BlocksBeyondTheStars.Client
 
         private void LateUpdate() => Tick(Time.deltaTime);
 
+        /// <summary>#4132: how far the eye moved since the last frame by the player's own doing, as a world-oriented vector:
+        /// the displacement inside the carrying frame (<see cref="Body"/>'s parent — the wagon), turned back into the
+        /// world's directions. Zero on the frame the carrier changes (boarding, leaving).</summary>
+        private Vector3 OwnMovement()
+        {
+            var frame = Body != null ? Body.parent : null;
+            if (frame != _motionFrame)
+            {
+                _motionFrame = frame;
+                _motionFrameSerial++;
+            }
+
+            var at = frame != null ? frame.InverseTransformPoint(transform.position) : transform.position;
+            var step = _motion.Step(new System.Numerics.Vector3(at.x, at.y, at.z), _motionFrameSerial);
+            var local = new Vector3(step.X, step.Y, step.Z);
+            return frame != null ? frame.TransformVector(local) : local;
+        }
+
         /// <summary>One frame of the pose (bob, swings, the switch, the climb) — <see cref="LateUpdate"/>'s body.</summary>
         private void Tick(float dt)
         {
@@ -505,19 +530,13 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            // Movement speed from the camera's world position (drives the walk bob and the climb rhythm).
-            var pos = transform.position;
-            float speed = 0f, vy = 0f;
-            if (_hasPrev)
-            {
-                var d = pos - _lastPos;
-                vy = d.y / dt;
-                d.y = 0f;
-                speed = d.magnitude / dt;
-            }
-
-            _lastPos = pos;
-            _hasPrev = true;
+            // The player's own movement speed (drives the walk bob and the climb rhythm). #4132: measured in the frame that
+            // carries the body — from the camera's world position a rider sitting in a train at 25 blocks a second bobbed
+            // at full swing, about 7 times a second.
+            var moved = OwnMovement();
+            float vy = moved.y / dt;
+            moved.y = 0f;
+            float speed = moved.magnitude / dt;
 
             // #2287: the item sinks away, then the hands come up (and the other way round when the climb ends).
             bool wantClimb = _climbing && _visible && !_eva && !_hiddenForSpace && !_hiddenForCapture;
