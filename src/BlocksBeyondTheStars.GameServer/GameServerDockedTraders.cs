@@ -142,6 +142,36 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>#4136: the NPC traders of a flight scene for a <c>/bump</c> snapshot, nearest to <paramref name="from"/>
+    /// first. A report of traders that "do not land, they just stay standing in space" (2026-12-02) could not be read:
+    /// the scene's traders are neither entities nor pilots, so the snapshot never listed them. The phase tells a ship
+    /// moored at a station (by design, for the length of its pilot's stay) from one that hangs; <c>secondsLeft</c> is the
+    /// rest of a mooring or of a dive into a body, null in every other phase.</summary>
+    private System.Collections.Generic.List<object> BumpTraders(SpaceInstance instance, Vector3f from)
+        => instance.Traders
+            .Where(t => t.Phase != NpcTraderPhase.Done)
+            .OrderBy(t => t.Pos.DistanceSquared(from))
+            .Select(t => (object)new
+            {
+                id = t.Id,
+                name = t.Name,
+                shipType = t.ShipType,
+                phase = t.Phase.ToString(),
+                x = t.Pos.X,
+                y = t.Pos.Y,
+                z = t.Pos.Z,
+                dist = (float)System.Math.Sqrt(t.Pos.DistanceSquared(from)),
+                station = t.DestStationId,
+                body = t.DestBodyId,
+                secondsLeft = t.Phase switch
+                {
+                    NpcTraderPhase.Docked => System.Math.Max(0.0, t.DockedUntil - _uptime),
+                    NpcTraderPhase.Descending => System.Math.Max(0.0, t.DescentEndsAt - _uptime),
+                    _ => (double?)null,
+                },
+            })
+            .ToList();
+
     /// <summary>Test seam: the phase and the place of the traders in a pilot's flight scene.</summary>
     internal System.Collections.Generic.IReadOnlyList<(string Id, string Name, string Phase, Vector3f Pos, string Station)> TradersInSceneForTest(string playerId)
         => _playerInstance.TryGetValue(playerId, out var iid) && _spaceInstances.TryGetValue(iid, out var inst)

@@ -280,6 +280,36 @@ public sealed class BumpTests : IDisposable
     }
 
     [Fact]
+    public void BumpSnapshot_InSpace_ListsTheTradersOfTheScene_WithTheirPhase()
+    {
+        // #4136: "traders do not land, they just stay standing in space" (2026-12-02) could not be read — the scene's NPC
+        // traders are neither entities nor pilots, so the space block never said which phase the ship was in.
+        var (server, _, paths) = StartWorld(c =>
+        {
+            c.PlaceStarterShip = false;
+            c.Rules.FreeSpaceFlight = true;
+        });
+        var (connectionId, reporter) = server.Sessions.First(kv => kv.Value.Joined);
+        string reporterId = reporter.State.PlayerId;
+        reporter.State.AboardShip = true; // launching needs the pilot aboard
+        server.EnterSpace(reporterId);
+        Assert.True(server.SpawnTraderForTest(reporterId));
+        var flying = server.TradersInSceneForTest(reporterId).First(t => t.Phase == "Cruising");
+
+        server.HandlePayloadForTest(connectionId, NetCodec.Encode(new ChatIntent { Text = "/bump the trader just stands there" }));
+
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Assert.Single(MyBumpFiles(paths, "*.json"))));
+        var traders = doc.RootElement.GetProperty("space").GetProperty("traders").EnumerateArray().ToList();
+        var listed = Assert.Single(traders, t => t.GetProperty("id").GetString() == flying.Id);
+        Assert.Equal(flying.Name, listed.GetProperty("name").GetString());
+        Assert.Equal("Cruising", listed.GetProperty("phase").GetString());
+        Assert.False(string.IsNullOrEmpty(listed.GetProperty("shipType").GetString()));
+        Assert.True(listed.GetProperty("dist").GetSingle() > 0f);
+        Assert.Equal(flying.Pos.X, listed.GetProperty("x").GetSingle(), 2);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, listed.GetProperty("secondsLeft").ValueKind); // only a mooring or a dive counts down
+    }
+
+    [Fact]
     public void BumpReport_WithScreenshot_WritesJpgAlongsideSnapshot()
     {
         var (server, client, paths) = StartWorld();

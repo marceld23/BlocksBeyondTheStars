@@ -298,7 +298,9 @@ are plain lanterns and burn round the clock. Do not wire place features into the
   in a warp flash. It lies moored beside the hangar's mouth (`NpcTraderPhase.Docked`, sent like a pilot's parked ship)
   while its pilot trades aboard, then casts off and flies out. The station's `VisitingTrader` record knows the ship, so a
   flight scene that finds none for it makes one (`EnsureMooredTraders`) — a pilot who enters space later sees it too. A
-  station with a visitor is no destination for the next trader. Aboard, `SyncVisitingPilot` stands the merchant at the
+  station with a visitor is no destination for the next trader. `/bump` lists the scene's traders as `space.traders`
+  (phase, destination, seconds left of a mooring or a dive — #4136: a report of "traders that just stay standing in
+  space" could not tell a moored ship from one that hangs). Aboard, `SyncVisitingPilot` stands the merchant at the
   trade post when a ship docked while somebody was already there and takes it away when the stay is over (both were
   missing before).
 - **On the hull** (client, `SpaceView.StationLife.cs`, `StationLifePlan`): position lights blink — red to port, green to

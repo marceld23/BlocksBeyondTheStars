@@ -257,6 +257,7 @@ public sealed partial class GameServer
                     })
                     .OrderBy(o => o.dist)
                     .ToList(),
+                traders = BumpTraders(instance, sp),
                 entities = instance.Entities
                     .OrderBy(e => e.Position.DistanceSquared(sp))
                     .Take(40)

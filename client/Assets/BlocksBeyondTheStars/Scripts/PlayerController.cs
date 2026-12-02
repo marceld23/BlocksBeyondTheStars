@@ -256,6 +256,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 _viewmodel = Camera.gameObject.AddComponent<Viewmodel>();
                 _viewmodel.Game = Game;
+                _viewmodel.Body = transform; // #4132: the bob is measured in the frame that carries the body
                 _baseFov = Camera.fieldOfView; // WorldRig applied the settings value (#1589) before this runs
                 _viewmodel.SetReferenceFov(_baseFov);
             }

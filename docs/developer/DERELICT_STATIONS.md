@@ -193,6 +193,14 @@ A derelict rides the **player-station machinery**, not the NPC-station one:
   blanket air.
 - Gravity: `TryGetBoardedPlayerStation` now covers every `derelict:` id — The Long Quiet included (walking off its open
   corner used to fall for ever; probed and fixed). Inside the box + 8 the boarder walks, outside the suit floats.
+- **Only a faint pull (#4135).** A generated derelict's interior world has `DerelictGravity` = 0.2 g
+  (`GameServer.WorldGravityOf` returns it for every `station:derelict:…` world but The Long Quiet's) instead of the
+  planet-band roll every body gets — a player found 1.24 g in a wreck whose life support was dead ("why is there
+  gravity in broken wrecks?", 2026-12-02; decision Marcel: very weak, not weightless). 0.2 is the lower rail the
+  client's movement (`PlayerController.RecomputeGravity`) and the server's `SafeFallSpeed` both clamp to, so no
+  protocol change and both sides agree: the jump is about five times the usual height, the walk at the light-world
+  cap, the number of blocks one may fall unharmed as everywhere. The Long Quiet keeps its roll — its life support still
+  runs, so "dead systems → faint gravity" stays one rule. `DerelictStationTests.AGeneratedDerelict_HasOnlyAFaintPull_…`.
 - **Leaving the hull is a real spacewalk (#2636, `GameServerDerelictSpacewalk.cs`).** Screelit: "You can fall through
   holes into space and then slowly suffocate." Caught in ONE place, `RescueDriftingBoarder` (the 1 Hz void check): a
   generated derelict's boarder `DerelictSpacewalkMargin` (2) blocks clear of the hull's own cell box — outside every

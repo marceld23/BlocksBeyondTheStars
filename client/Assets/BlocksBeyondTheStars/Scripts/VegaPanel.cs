@@ -757,8 +757,11 @@ namespace BlocksBeyondTheStars.Client
             Refresh();
         }
 
-        /// <summary>True when the continue control should be ignored: the in-game menu is open, or a text
-        /// field (chat, beacon label) currently has keyboard focus. Only a focused INPUT FIELD counts —
+        /// <summary>True when the continue control should be ignored: a menu that covers her panel is open, or a text
+        /// field (chat, beacon label) currently has keyboard focus (<see cref="VegaContinueGate"/>). #4133: under the
+        /// console and the bio lab her panel rises above the screen (<see cref="RiseAboveMenu"/>) and names the key, so
+        /// the key works there — it used to be dead under every menu, also in the inventory the tutorial had just told
+        /// the player to open. Only a focused INPUT FIELD counts —
         /// uGUI also leaves an ordinary Button selected after any click, and with pad focus
         /// (<see cref="UiNavFocus"/>) something is selected most of the time; treating that as "captured"
         /// left the panel stuck after the first HUD click / on a pad (#1041). And only a field that is
@@ -766,12 +769,13 @@ namespace BlocksBeyondTheStars.Client
         /// deactivate), so the chat box closed with Esc or Enter counted as "captured" until the next
         /// world click — N did nothing on a VEGA line that arrived mid-chat (#1634).</summary>
         private bool InputCaptured()
-        {
-            if (Game != null && Game.MenuOpen)
-            {
-                return true;
-            }
+            => VegaContinueGate.KeyCaptured(
+                menuOpen: Game != null && Game.MenuOpen,
+                vegaAboveMenu: Game != null && (Game.ConsoleOpen || BioLabOpen),
+                textFieldFocused: TextFieldFocused());
 
+        private static bool TextFieldFocused()
+        {
             var selected = UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject;
             if (selected == null || !selected.activeInHierarchy)
             {
@@ -962,7 +966,7 @@ namespace BlocksBeyondTheStars.Client
             // Continue is a rebindable action (#1041): the bound key (default N), the pad's Back button, the
             // touch NEXT button and the context-actions list all land here — the panel used to poll the
             // raw N key, which no pad or touch device could ever press. A click/tap on the continue pill or the
-            // folded tab counts the same (#2126) — an explicit press, so it is honoured even over a menu.
+            // folded tab counts the same (#2126) — an explicit press, so it is honoured even over a menu that covers her.
             bool captured = InputCaptured();
             bool clicked = _clicked;
             _clicked = false;

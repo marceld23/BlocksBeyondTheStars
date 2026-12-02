@@ -1081,7 +1081,10 @@ round.
 - **VEGA panel** — the ship AI speaks through a typewriter speech panel with a persistent **objective
   chip** directly below it (live progress, e.g. "mine 1/3") during the basic training. Advance lines with **N** or the **Continue** button in
   the panel (clickable whenever the mouse cursor is free, tappable on touch) — a line stays until you do (no
-  auto-dismiss), and further lines wait in the queue. Leave a line for about 45 seconds and the panel **folds into a
+  auto-dismiss), and further lines wait in the queue. **N** also works while the **Tab menu** (the inventory and its
+  other tabs) or the **bio lab** is open: VEGA's line rises above that screen, so you can read on without closing it.
+  The key does nothing while you type into a text field, or while another panel (trade, a dialogue) covers her line —
+  the **Continue** button still takes a click there. Leave a line for about 45 seconds and the panel **folds into a
   small VEGA tab** beside the objective, showing how many messages are waiting; press **N** (pad **View**, touch
   **NEXT ▶**) or click/tap the tab to open it again — nothing is lost. The training's next instruction goes ahead of
   tips that are still waiting. A tip about what you are doing right now (a high wall to climb, a screen you just
@@ -3411,7 +3414,7 @@ with a game version that has generation 35 get them — an older world never cha
   the radar and on the system chart as *name · Giant wreck* (**M**, click to set a waypoint), and VEGA speaks up the
   first time you come close. Autopilot and waypoints stop in front of the hull, not inside it.
   **Dock** like at a station (fly up and press **E**, or from a spacewalk) — you arrive at its way in. Like a derelict
-  station: **there is no air aboard** — your **suit tank is your air**, and your ship fills it up again; nobody lives
+  station: **there is no air aboard** and only a **faint pull of gravity (0.2 g)** — your **suit tank is your air**, and your ship fills it up again; nobody lives
   there, there is no trading, and it can never be your home spawn. Many halls are **open to space**: fall out through a
   hole and you are on a **spacewalk** right outside it — float back in through a hole or a door and press **E**, or fly
   back to your ship. The crew's old **chests** fill once, the first time anyone comes aboard. An old **Guardian Bay**
@@ -3697,6 +3700,9 @@ worlds created with a game version that has generation 43 have them; an older wo
   or one you close yourself. Your **suit tank is your air** in there — it drains the whole time, and your health drops
   once it is empty — so keep an eye on the oxygen bar and fly back to your ship in time: aboard the ship it fills up
   again. The first time you board a derelict VEGA reminds you, and a warning line says so each time you come aboard.
+  The **gravity is nearly gone** as well: with its systems dead, only a **faint pull (0.2 g)** is left aboard every
+  derelict station and every wreck. You still walk the decks, but a jump carries you several blocks up, and the time
+  display shows the 0.2 g. (The Long Quiet, whose life support still runs, keeps its normal gravity.)
   If you **fall out through a hole**, you are on
   a real **spacewalk** right outside that hole (VEGA tells you): your ship waits beside the derelict (or where you left
   it floating, if you came over on a spacewalk), and your suit
