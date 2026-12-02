@@ -127,6 +127,19 @@ public static partial class NetCodec
         Register(360, typeof(GiveSampleToStationIntent));    // Client -> Server
 
         RegisterSkyLightsMessages();
+        RegisterPosterMessages();
+    }
+
+    /// <summary>The package "photo posters" (epic #4138, ids 365 and up). Extended ids, so none of them needs a protocol
+    /// bump of its own: an older client drops the lists (it shows no posters) and an older server drops the intents (the
+    /// client offers hanging only when the server's rules name the poster rule).</summary>
+    private static void RegisterPosterMessages()
+    {
+        Register(365, typeof(PlacePosterIntent));           // Client -> Server
+        Register(366, typeof(RemovePosterIntent));          // Client -> Server
+        Register(367, typeof(PosterList));                  // Server -> Client
+        Register(368, typeof(PosterAdded));                 // Server -> Client
+        Register(369, typeof(PosterRemoved));               // Server -> Client — the next message after this takes 370
     }
 
     /// <summary>The package "sky-lights &amp; other side" (epic #3891, ids 361 and up): its messages in the order they were

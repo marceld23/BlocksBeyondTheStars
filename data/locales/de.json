@@ -788,6 +788,8 @@
   "creature.robot.name": "Jäger-Roboter",
   "item.camera.name": "Kamera",
   "item.camera.desc": "Mit {key:Place} fotografierst du deine Ansicht (ohne HUD). Fotos werden auf der Festplatte gespeichert und lassen sich im Foto-Tab des Menüs ansehen — und mit Notizen versehen.",
+  "item.poster.name": "Poster",
+  "item.poster.desc": "Ein leeres Poster. Nimm es in die Hand, ziele auf eine Wand und drück {key:Place}: Dann wählst du eines deiner Kamera-Fotos aus und hängst es auf. Mit {key:Interact} nimmst du es wieder ab.",
   "item.paint_tool.name": "Malwerkzeug",
   "item.paint_tool.desc": "Mit {key:Place} auf einen gesetzten Block malst du ein 32×32-Pixel-Design darauf. Speichere deine Designs und verwende sie überall wieder. Achtung: Beim Abbauen geht die Bemalung verloren.",
   "item.shape_tool.name": "Formwerkzeug",

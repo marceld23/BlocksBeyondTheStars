@@ -788,6 +788,8 @@
   "creature.robot.name": "Hunter Robot",
   "item.camera.name": "Camera",
   "item.camera.desc": "Use {key:Place} to photograph your view (without the HUD). Photos are saved to disk and can be browsed — and annotated — in the Photos tab of the menu.",
+  "item.poster.name": "Poster",
+  "item.poster.desc": "A blank poster. Hold it, aim at a wall and press {key:Place} to pick one of your camera photos and hang it up. {key:Interact} takes it down again.",
   "item.paint_tool.name": "Paint Tool",
   "item.paint_tool.desc": "Use {key:Place} on a placed block to paint a 32×32 pixel design onto it. Save your designs and reuse them anywhere. Careful: mining a painted block loses the paint.",
   "item.shape_tool.name": "Shaping Tool",
