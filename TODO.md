@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🎲 Random mini events ("incidents"): a director, fourteen events, the Tumblis, the Start Sequence — epic #4169 (#4152–#4168) — ✅ 2026-12-03, PR #4174 (server + Shared + Networking + data + client + Client.Core + 158 texts in all 14 languages + 6 new sounds; no block → no save-version bump; one additive message → no protocol bump)
+### 🎲 Random mini events ("incidents"): a director, fourteen events, the Tumblis, the Start Sequence — epic #4169 (#4152–#4168) — ✅ released in v2026.12.2, PR #4174 (`59b9a40d`) (server + Shared + Networking + data + client + Client.Core + 158 texts in all 14 languages + 6 new sounds; no block → no save-version bump; one additive message → no protocol bump)
 An idea from the school club: now and then something small happens — a short, optional mission that comes at random but
 never while the player is busy. How it works: [docs/developer/INCIDENTS.md](docs/developer/INCIDENTS.md); for players:
 the manual's *Mini events (incidents)*.
@@ -53,14 +53,14 @@ the manual's *Mini events (incidents)*.
   the world goes off), #4168 a traveller's lost suitcase aboard a station.
 - **Open:** a look at the pod, the probe, the bottle, the kite and the Tumblis in the running game; the incidents were
   tested headless (server and client suites) and the client builds, but nobody has seen them yet.
-### ⏱️ A flaky air test: the typical step is judged, not the worst one — #4172 — ✅ 2026-12-03 (test only; no game code)
+### ⏱️ A flaky air test: the typical step is judged, not the worst one — #4172 — ✅ released in v2026.12.2, PR #4173 (`03fc09a1`) (test only; no game code)
 `AirEngineTests.AMillionCellHall_BreathesWithinThePerTickBudget_WithBoundedMemory` timed every `AirFill.Step` with a
 stopwatch and asserted the single worst step under 50 ms. On a busy CI runner one step was parked for 79 ms and `main`
 went red after the poster merge, with nothing wrong in the engine; the re-run was green. The test now asserts the
 **median** step under 20 ms (a tighter bound that a few parked steps cannot move) and prints median and worst. That
 the budget slices the work is proven without a clock by `AFillSlicedOverManySteps_FindsWhatTheWholeFillFinds`.
 
-### 🖼️ Photo posters: camera photos hang flat on walls — and block designs at 64×64 (school club idea, Ben) — epic #4138 (#4139–#4145) — ✅ 2026-12-03, PR #4171 (server + Shared + Networking + Persistence + client + Client.Core + data; 44 texts in all 14 languages; 1 item icon, 2 sounds; **protocol 13**; new SQL table `poster`; no block → no save-version bump) (⚠ visual and listening acceptance open)
+### 🖼️ Photo posters: camera photos hang flat on walls — and block designs at 64×64 (school club idea, Ben) — epic #4138 (#4139–#4145) — ✅ released in v2026.12.2, PR #4171 (`16df3a20`) (server + Shared + Networking + Persistence + client + Client.Core + data; 44 texts in all 14 languages; 1 item icon, 2 sounds; **protocol 13**; new SQL table `poster`; no block → no save-version bump) (⚠ visual and listening acceptance open)
 A poster is an entity of its own on the side faces of existing blocks — no block, no cell (POSTERS.md).
 - **#4140 Format and encoder.** `PosterFormat` / `PosterGeometry` (Shared): 64 px per block face, sizes 1×1, 2×1, 1×2,
   2×2, 3×2, 2×3, a 32-colour palette of its own, one symbol per pixel; validated by length and charset. `PosterEncoder`
@@ -85,7 +85,7 @@ A poster is an entity of its own on the side faces of existing blocks — no blo
   lamp light); the picker and the paint editor at 9 px per cell; the two sounds. Not built: floors and ceilings, the
   outer hull in the flight view, a brush size for the 64×64 editor.
 
-### 🦋 Micro-fauna: habitats from planet data, 27 new kinds, life under water — #4146–#4151 — ✅ 2026-12-03 (client + Client.Core + the shared kind list, names in 14 languages; no new textures, no new sounds, no save change)
+### 🦋 Micro-fauna: habitats from planet data, 27 new kinds, life under water — #4146–#4151 — ✅ released in v2026.12.2, PR #4170 (`7b012e77`) (client + Client.Core + the shared kind list, names in 14 languages; no new textures, no new sounds, no save change)
 The small cosmetic life of a world (butterflies, beetles, fish — client-only, nothing saved or synced). How it works:
 [docs/developer/MICRO_FAUNA.md](docs/developer/MICRO_FAUNA.md).
 - **#4146 (bug)** Diving no longer empties the sea: the water over a diver's head counted as a cave roof, so the cave
@@ -112,7 +112,7 @@ The small cosmetic life of a world (butterflies, beetles, fish — client-only, 
   effects 42 %).
 - **Open:** visual acceptance of the 13 new body forms and of the dive (nothing was checked by picture).
 
-### 📬 Player reports 2026-12-02 (v2026.12.1) — #4132–#4136 — ✅ 2026-12-02, PR #4137 (server + data + client + Client.Core, no new texts)
+### 📬 Player reports 2026-12-02 (v2026.12.1) — #4132–#4136 — ✅ released in v2026.12.2, PR #4137 (`2b14983b`) (server + data + client + Client.Core, no new texts)
 Six reports and two texture submissions of one evening. Fixed here: five issues; a moored trader read as "does not land"
 got an explaining reply; the two textures were declined (a logo that reads as a video platform's; a fish that would
 repeat on every water tile); the wish for famous film ships as finds stays a design question (third-party designs).
