@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🏹 The energy bow: a string of energy, arrows of light — the first weapon that is drawn — #4181–#4185 — ✅ 2026-12-03, PR #BOWPR (server + Shared + Networking + data + client + Client.Core; 5 texts in all 14 languages; 1 item icon, 3 sounds; an item, no block → no save-version bump; one additive field on `AttackEntityIntent` → no protocol bump) (⚠ visual and listening acceptance open)
+### 🏹 The energy bow: a string of energy, arrows of light — the first weapon that is drawn — #4181–#4185 — ✅ 2026-12-03, PR #4203 (server + Shared + Networking + data + client + Client.Core; 5 texts in all 14 languages; 1 item icon, 3 sounds; an item, no block → no save-version bump; one additive field on `AttackEntityIntent` → no protocol bump) (⚠ visual and listening acceptance open)
 A new weapon, made at the workshop from its own blueprint (after the laser pistol's, 110 knowledge): a bow of carbon
 limbs with a violet **string of energy** that shoots **arrows of light**. It is the first weapon that is **drawn**: hold
 the fire control to draw, let go to shoot.
