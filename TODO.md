@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🛒 City services: bigger settlements, a spaceport with six landing fields, a supermarket with five machines — epic #4201 (#4189–#4200) — ✅ 2026-12-03, PR #PRNUM (server + world generation + data + client + Client.Core + assets + 14 locales + docs; **save version 23 → 24, terrain generation 50 → 51**, protocol unchanged)
+### 🛒 City services: bigger settlements, a spaceport with six landing fields, a supermarket with five machines — epic #4201 (#4189–#4200) — ✅ 2026-12-03, PR #4204 (server + world generation + data + client + Client.Core + assets + 14 locales + docs; **save version 23 → 24, terrain generation 50 → 51**, protocol unchanged)
 A rolled settlement was small (a city: about sixteen buildings, three of them houses) and a city offered nothing a town
 did not. Marcel's decisions: bigger settlements, in new worlds only; a spaceport and a supermarket in every city and in no
 smaller tier; the spaceport shows in the land chooser once the player was in the city; NPC traders may park there; the
