@@ -249,6 +249,11 @@ public sealed partial class GameServer
             return;
         }
 
+        if (TryIncidentTalk(session, npc))
+        {
+            return; // #4152: an NPC a mini event brought — its handler talks (before the child line, the wish and the dialogues)
+        }
+
         if (npc.IsChild)
         {
             // The lively places: a child answers with a line of its own — no dialogue, no wish, no memory, no AI.
@@ -699,6 +704,10 @@ public sealed partial class GameServer
 
             case GuestConsequence:
                 ApplyGuestConsequence(session, npc, parts); // #2602: a guest's present at the base (once per guest and player)
+                break;
+
+            case IncidentConsequence when parts.Length >= 3:
+                ApplyIncidentConsequence(session, parts[1], parts[2]); // #4152: an answer to a mini event's NPC → its Choice handler
                 break;
 
             case StoryPackMilestones.Consequence when parts.Length >= 2:

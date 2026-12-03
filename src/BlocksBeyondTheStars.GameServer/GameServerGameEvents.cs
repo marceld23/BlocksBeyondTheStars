@@ -174,6 +174,8 @@ public sealed partial class GameServer
     /// </summary>
     private void RaiseGameEvent(PlayerSession? actor, string key, string arg = "", int amount = 1)
     {
+        NoteStoryProgressEvent(actor, key); // #4152: a mission taken or handed in, a lore text or net fragment read — even unheard
+        NoteFlightIncidentEvent(actor, key, arg); // #4158: a launch remembers a stowaway's world, a landing lets it out
         if (_gameEventListenerCount == 0)
         {
             return; // the common case: no step listens to anything

@@ -7,7 +7,8 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// Shooting stars on a planet's night sky (#2400): now and then a short additive streak crosses the dark half of
-    /// the sky, more often during a meteor shower; very rarely a slow "distant ship" with a blinking light drifts by.
+    /// the sky, more often during a meteor shower or a star festival, about one a second during a night of shooting stars
+    /// (the #4165 incident); very rarely a slow "distant ship" with a blinking light drifts by.
     /// One velocity-stretched particle system on the additive <c>Particle</c> shader, placed just inside the far plane
     /// (terrain occludes it like the stars). Off by day, in space, on airless bodies and aboard a station — those have
     /// their own sky. Deterministic enough for captures: the next streak is scheduled, never random per frame.
@@ -24,6 +25,10 @@ namespace BlocksBeyondTheStars.Client
         private float _shipUntil;
         private Vector3 _shipPos, _shipVel;
         private readonly System.Random _rng = new System.Random(20261009);
+
+        /// <summary>#4165: the shortest wait between two streaks during a night of shooting stars — 0.6–1.5 s, about one a
+        /// second (a meteor shower or a star festival waits 2–5 s, about 17 a minute; a quiet night 45–112 s).</summary>
+        private const float StarfallDelay = 0.6f;
 
         private void Awake()
         {
@@ -92,8 +97,14 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool shower = string.Equals(env.Weather, "meteor_shower", System.StringComparison.Ordinal)
+            bool starfall = Game.IncidentEffects.Starfall; // #4165: the night of shooting stars (an incident) — a real shower
+            bool shower = starfall || string.Equals(env.Weather, "meteor_shower", System.StringComparison.Ordinal)
                           || FestivalMood.Effects(Game)?.ShootingStars == true; // #3004: the star festivals (Tanabata, the Perseids …)
+            if (starfall && _nextAt > Time.time + StarfallDelay * 2.5f)
+            {
+                _nextAt = Time.time + StarfallDelay; // the shower starts now, not after the quiet night's long wait
+            }
+
             if (Time.time >= _nextAt)
             {
                 if (_rng.NextDouble() < 0.06 && _shipUntil < Time.time)
@@ -105,7 +116,7 @@ namespace BlocksBeyondTheStars.Client
                     EmitStreak(shower);
                 }
 
-                ScheduleNext(shower ? 2f : 45f);
+                ScheduleNext(starfall ? StarfallDelay : shower ? 2f : 45f);
             }
 
             TickShip();

@@ -82,6 +82,10 @@ public sealed partial class GameServer
         // world management, not a cheat (d3 §6.8) — family worlds keep cheats off. The role is the gate.
         ["tutorial"] = new(AdminCommandGate.Role, static (s, session, cmd) => s.HandleTutorialAdmin(session, cmd)),
 
+        // Mini events (#4152): "/incident list | start <key> | stop" — try one on purpose. World management like /festival
+        // (no schedule, no quiet check; the place must still fit): the role is the gate.
+        ["incident"] = new(AdminCommandGate.Role, static (s, session, cmd) => s.AdminIncident(session, cmd.StringArg)),
+
         // Festivals (#3001): "/festival" reports, "/festival <key>" switches one on by hand (no FOMO: any festival at any
         // time), "/festival calendar" hands back to the calendar, "/festival off|on" the world rule. World management, not
         // a cheat — the role is the gate.

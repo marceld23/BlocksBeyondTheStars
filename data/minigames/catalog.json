@@ -63,6 +63,9 @@
       "descKey": "minigame.void_solitaire.card_desc" },
     { "key": "note_key", "icon": "🎵",
       "titleKey": "minigame.note_key.title",
-      "descKey": "minigame.note_key.card_desc" }
+      "descKey": "minigame.note_key.card_desc" },
+    { "key": "start_sequence", "icon": "🚀",
+      "titleKey": "minigame.start_sequence.title",
+      "descKey": "minigame.start_sequence.card_desc" }
   ]
 }

@@ -82,6 +82,7 @@ namespace BlocksBeyondTheStars.Client
             "giant_ships/sample_hulk.json",
             "giant_ships/squid.json",
             "hud_frames.json", // #3317
+            "incidents.json", // #4152: the random mini events
             "items.json",
             "landmarks/blocks_king.json", // the school club's landmarks (terrain generation 39)
             "landmarks/earth_berlin_tv_tower.json", // #3982: Earth's place-only landmarks

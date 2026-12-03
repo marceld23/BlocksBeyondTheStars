@@ -333,6 +333,7 @@ public sealed partial class GameServer
             return; // held until the track starts — or this player already heard this beat
         }
 
+        NoteStoryProgress(session); // #4152: no mini event right after a story beat
         if (stage && _story is not null)
         {
             if (beat.Index > 0 && StoryChapters.OpenedByBeat(_story, beat.Index) is { } chapter)

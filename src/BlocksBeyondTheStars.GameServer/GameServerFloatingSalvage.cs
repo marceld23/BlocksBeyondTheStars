@@ -64,8 +64,9 @@ public sealed partial class GameServer
         FlushFloatingSalvage(instance.Id); // #2748: …and a server restart
     }
 
-    private static IEnumerable<CombatEntity> FloatingDropsOf(SpaceInstance instance)
-        => instance.Entities.Where(e => e.Kind == CombatEntityKind.ResourceDrop && e.Loot.Count > 0);
+    private IEnumerable<CombatEntity> FloatingDropsOf(SpaceInstance instance)
+        => instance.Entities.Where(e => e.Kind == CombatEntityKind.ResourceDrop && e.Loot.Count > 0
+            && !IsIncidentSpaceEntity(e.Id)); // #4156: a mini event's crates are never kept past it
 
     private void StashFloatingSalvage(SpaceInstance instance)
     {

@@ -160,7 +160,7 @@ public sealed partial class GameServer
     /// whole habitat is the melt.</summary>
     private float BurnRateFor(CombatEntity e, bool creature)
     {
-        if ((creature && (e.IsCompanion || e.IsGiant)) || e.Kind == CombatEntityKind.GuardianGiant)
+        if ((creature && (e.IsCompanion || e.IsGiant || IsIncidentYoung(e))) || e.Kind == CombatEntityKind.GuardianGiant) // #4163: nor a lost young animal
         {
             return 0f; // #1998: a 60-block giant does not catch fire from a torch; #3676 nor a guardian giant
         }

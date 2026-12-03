@@ -253,7 +253,7 @@ public sealed partial class GameServer
     /// stasis, not begging, called or trotting off after a meal, not the animal a player is taming) and of a huntable
     /// species.</summary>
     private bool NpcMayHunt(CombatEntity c)
-        => !c.IsCompanion && c.CompanionId.Length == 0 && !c.IsGiant && c.CloneOf.Length == 0 && !IsSreekmakra(c)
+        => !c.IsCompanion && c.CompanionId.Length == 0 && !c.IsGiant && c.CloneOf.Length == 0 && !IsSreekmakra(c) && !HeldByIncident(c) // #4163
            && !c.Hostile && c.ProvokeTimer <= 0 && c.FrozenTimer <= 0 && c.BegPhase == BegPhase.None
            && !NpcHuntBeingTamed(c)
            && _speciesById.TryGetValue(c.SpeciesId, out var sp) && NpcHuntableSpecies(sp);

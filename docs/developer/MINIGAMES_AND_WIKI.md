@@ -6,12 +6,14 @@ Two in-game features, both rendered **natively in Unity** (no embedded browser):
    chapters are generated live from the content JSON; the **Systems & Worlds** chapters are discovery-gated
    (only places the player has actually visited appear). Reached from a **Codex** button in the in-game menu
    header.
-2. **DataQubes** — the player's collection of "data fragments": 21 bundled minigames (Blockfall,
+2. **DataQubes** — the player's collection of "data fragments": 22 bundled minigames (Blockfall,
    Asteroid Breaker, Circuit Weaver, Signal Tuner, Drone Rescue, Cargo Sorter, Blueprint Scramble, Orbit
    Slingshot, Laser Mirror Grid, Micro Miner, Star Map Memory, Alien Glyph Decoder, Reactor Balance, Oxygen
-   Loop, Comet Courier, Docking Simulator, Data Fishing, Nanobot Repair, Planet Scanner, Void Solitaire, and since
-   #3352 the Note Key — which is also a **story minigame**, see below). They
-   are **recovered from "data cubes"** scattered on planets, then run from a **DataQubes** button in the menu
+   Loop, Comet Courier, Docking Simulator, Data Fishing, Nanobot Repair, Planet Scanner, Void Solitaire, since
+   #3352 the Note Key — which is also a **story minigame**, see below — and since #4154 the Start Sequence, the
+   minigame of the drive-failure incident). The first 21 are **recovered from "data cubes"** scattered on planets
+   (the Start Sequence joins the collection the first time a player restarts a failed drive, see
+   [INCIDENTS.md](INCIDENTS.md)), then run from a **DataQubes** button in the menu
    header. All games share one C# **host** (`MinigameHost` + `Canvas2D`): a uniform shell
    (start/help/pause/result), an abstract input model and the blue-line theme. Finishing a run grants
    **knowledge points** (server-side, rating-scaled, repeatable). Highscores are local-only.
@@ -153,8 +155,25 @@ Menu "Codex"/"DataQubes" button
 ## Story minigames: the note key (#3352)
 
 A minigame can also be opened **by the server, with a context** — today the Sounders pack's note-key minigame
-(`note_key`, `NoteKeyGame`), the decoding of a Song Disc. The same game is the 21st catalogue entry (appended, so the
-cube → game order of the other twenty is kept) and runs in the DataQubes arcade with three random rune words.
+(`note_key`, `NoteKeyGame`), the decoding of a Song Disc. The same game is the 21st catalogue entry and runs in the
+DataQubes arcade with three random rune words. (Appending it moved the cube → game mapping from "seed mod 20" to
+"seed mod 21", so existing cubes gave another game from then on; since #4154 the mapping is pinned, see
+**Adding a new minigame** below.)
+
+**Incidents open minigames too (#4154).** A random mini event ([INCIDENTS.md](INCIDENTS.md)) opens the same window for
+any registered minigame: `StoryMinigameStart` with the context `incident:<incident id>` (`IncidentWire`) and the game's
+key — the Start Sequence for a drive failure, the Signal Tuner for an unknown signal, the Circuit Weaver for a glitch
+in the base core. `StoryMinigameRules` (Client.Core) decides which game runs, which texts the window shows (the game's
+own title, the `ui.incident.minigame_*` lines) and when Skip is offered (`IncidentWire.FailuresBeforeSkip` = 2 failed
+tries); the run reports only finished or failed (no answers), and the server trusts it — as it trusts an arcade
+result — because an incident's reward is a few knowledge points. A result for a minigame the server did not open is
+ignored.
+
+**The Start Sequence (#4154).** `start_sequence`, `StartSequenceGame` + `StartSequenceRun` (Client.Core): six switches in
+a 3 × 2 grid light up in an order, the player presses them in the same order; three rounds of 3, 4 and 5 switches, each
+round extending the last. A wrong press shows the order again and counts a mistake; eight mistakes fail the run. Pointer
+and touch press a switch; the arrows move a highlight, Confirm presses, Primary / Secondary / the on-canvas button show
+the order again.
 
 - **The game.** The Sounders' note alphabet (`Shared/Sounders/SounderAlphabet`): a letter is two tones, the first picks
   the row of a 7 × 4 table, the second the column. `NoteKeyPuzzle` (Client.Core, the rules) plays one word per round (a
@@ -206,10 +225,14 @@ so it stays headless-testable.
   `titleKey`/`descKey` are locale keys — add the strings for every language to `data/locales/*.json`
   (the game's own `Title`/`Desc`/`Hint`/`Help` are `minigame.mygame.*` keys too).
 - `key` must be unique and match the registry key. It's what gets stored in the player's collection.
-- **Order is authoritative and must match the registry order:** a data cube maps its seed to a game by index
-  (`seed mod games.length`). Appending is safe; **reordering/removing changes which cube grants which game**
-  (and would orphan keys already in players' saved collections). A unit test guards that the registry and the
-  catalogue stay in lockstep.
+- **Order is authoritative and must match the registry order:** a data cube maps its seed to a game by index —
+  `seed mod MinigameRegistry.CubeGameCount`, which is pinned at **21** (#4154): a cube only ever holds one of the
+  first 21 games. So appending a game no longer changes which game an existing cube gives — but a game appended
+  after the first 21 is **never given by a cube** and must reach the player another way (the Start Sequence is
+  added to `PlayerState.UnlockedGames` by the drive-failure incident; a Creative world's "unlock all" gives every
+  game). Never change `CubeGameCount`; **reordering/removing changes which cube grants which game** (and would orphan
+  keys already in players' saved collections). Unit tests guard that the registry and the catalogue stay in lockstep
+  and that the Unity catalogue maps with the same rule.
 
 ### 3. Sync + test
 - Run `scripts/sync-client-libs.ps1` (copies `data/* → StreamingAssets`), then refresh Unity.

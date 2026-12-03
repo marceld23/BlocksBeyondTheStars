@@ -29,6 +29,9 @@ internal interface IMarkerHost : IServerHost
 
     void AddWishMarkers(PlayerSession viewer, string loc, List<NetMarker> into);
 
+    /// <summary>#4152: the marker of the open mini event on the viewer's world (GameServerIncidentHelpers.cs).</summary>
+    void AddIncidentMarkers(PlayerSession viewer, string loc, List<NetMarker> into);
+
     void NoteStoryMarkersSent(PlayerSession s);
 
     /// <summary>Connection id → the story markers that client was last sent (the server's <c>_storyMarkersSent</c>).</summary>
@@ -445,6 +448,7 @@ internal sealed class MarkerSystem
 
         _host.AddStoryMarkers(viewer, loc, result); // #2570: VEGA's help markers of the viewer's open story steps
         _host.AddWishMarkers(viewer, loc, result); // #2714: the villages of the viewer's held wishes
+        _host.AddIncidentMarkers(viewer, loc, result); // #4152: the open mini event's site, shared by everyone on the world
         return new MarkerList { Markers = result.ToArray() };
     }
 

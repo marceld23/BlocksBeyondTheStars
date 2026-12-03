@@ -183,26 +183,32 @@ public sealed partial class GameServer
     private HashSet<string> WishFeasibleTemplates()
     {
         var feasible = new HashSet<string>(StringComparer.Ordinal);
-        var planet = _content.GetPlanet(_worlds.Active.PlanetType);
         foreach (var t in _content.Wishes)
         {
-            bool ok = t.Requires switch
-            {
-                WishTemplate.RequiresFloraDrop => WishFloraDrops(t.Item),
-                WishTemplate.RequiresTrees => !_wishNoPlantsForTest && _treeSpeciesByBlock.Count > 0
-                    && planet is not null && (planet.TreeDensity ?? 0.012) > 0.0,
-                WishTemplate.RequiresMycelium => planet is not null && (planet.SurfaceBlock == "mycelium"
-                    || planet.Biomes.Any(b => b.SurfaceBlock == "mycelium")),
-                WishTemplate.RequiresCreatures => _speciesRoster.Any(sp => sp.Id != SreekmakraSpeciesId),
-                _ => true,
-            };
-            if (ok)
+            if (WorldGrants(t.Requires, t.Item))
             {
                 feasible.Add(t.Key);
             }
         }
 
         return feasible;
+    }
+
+    /// <summary>Whether the active world grants a wish's (or a mini event's need set's, #4159) <paramref name="requires"/>
+    /// condition (<see cref="WishTemplate"/>'s <c>Requires*</c> words) for <paramref name="item"/>.</summary>
+    private bool WorldGrants(string requires, string item)
+    {
+        var planet = _content.GetPlanet(_worlds.Active.PlanetType);
+        return requires switch
+        {
+            WishTemplate.RequiresFloraDrop => WishFloraDrops(item),
+            WishTemplate.RequiresTrees => !_wishNoPlantsForTest && _treeSpeciesByBlock.Count > 0
+                && planet is not null && (planet.TreeDensity ?? 0.012) > 0.0,
+            WishTemplate.RequiresMycelium => planet is not null && (planet.SurfaceBlock == "mycelium"
+                || planet.Biomes.Any(b => b.SurfaceBlock == "mycelium")),
+            WishTemplate.RequiresCreatures => _speciesRoster.Any(sp => sp.Id != SreekmakraSpeciesId),
+            _ => true,
+        };
     }
 
     /// <summary>Whether a plant growing on this world drops <paramref name="item"/> — a poisonous species only counts when

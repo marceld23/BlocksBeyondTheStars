@@ -811,6 +811,10 @@ namespace BlocksBeyondTheStars.Client
                 // server answers with its own report or refusal. ----
                 case "/festival": net.SendAdminCommand("festival", stringArg: t.Substring(p[0].Length).Trim()); return true;
 
+                // ---- The random mini events (#4152): "/incident" lists the open ones and every key, "/incident start <key>"
+                // starts one at the admin's place, "/incident stop" ends the one there. The server answers. ----
+                case "/incident": net.SendAdminCommand("incident", stringArg: t.Substring(p[0].Length).Trim()); return true;
+
                 default:
                     return false; // not an admin command (e.g. /bump) → send as normal chat
             }
@@ -842,6 +846,7 @@ namespace BlocksBeyondTheStars.Client
             LocalLine(L("ui.admin.help_story"));
             LocalLine(L("ui.admin.help_sounders")); // #3368: the Sounders story's QA verb
             LocalLine(L("ui.admin.help_otherside")); // #3904: /otherside, /otherside on, /otherside off
+            LocalLine(L("ui.admin.help_incident")); // #4152: /incident list, /incident start key, /incident stop
             LocalLine(L("ui.admin.help_tutorial"));
             LocalLine(L("ui.admin.help_cutscene"));
             LocalLine(L("ui.admin.help_festival")); // #3389/#3390: festivals and the Advent calendar

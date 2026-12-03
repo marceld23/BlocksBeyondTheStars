@@ -1,0 +1,49 @@
+// The random mini events ("incidents", #4152). Each row is one small, optional event the server's director may start for
+// a player in a quiet moment; its behaviour is the server handler of the same key (GameServerIncidents*.cs).
+//   key       — the handler's key and the locale prefix incident.<key>.* (VEGA lines, dialog lines, marker labels, rows).
+//   where     — flight | planet | village | base | station | any (where the player must be for it to start).
+//   weight    — the relative chance it is picked among the incidents that fit (> 0).
+//   lifetimeSeconds — it ends quietly when the time is up (or when everyone has left the place).
+//   knowledge — knowledge points paid on completion (0..4); reward — items paid on completion besides it.
+//   needs     — alternative sets of items a stranded traveller asks for, handed over all at once; "requires" keeps a set the
+//               world cannot grant from being asked ("" | trees | flora_drop | mycelium | creatures, as in wishes.json).
+//   gifts     — alternative thank-you sets (the handler picks one); goods — items that drift or are carried.
+// Items name keys of data/items.json; "group" takes any member of an item group (logs = any wood).
+[
+  { "key": "ship_fault",       "where": "flight",  "weight": 3, "lifetimeSeconds": 600,  "knowledge": 2 },
+  { "key": "lost_cargo",       "where": "flight",  "weight": 2, "lifetimeSeconds": 600,  "knowledge": 2,
+    "goods": [ { "item": "iron_plate", "count": 6 }, { "item": "glass", "count": 4 }, { "item": "cable", "count": 3 } ],
+    "reward": [ { "item": "energy_cell_1", "count": 2 }, { "item": "gold_ingot", "count": 2 } ] },
+  { "key": "trader_breakdown", "where": "flight",  "weight": 2, "lifetimeSeconds": 480,  "knowledge": 2,
+    "needs": [ { "items": [ { "item": "energy_cell_1", "count": 1 } ] } ],
+    "reward": [ { "item": "gold_ingot", "count": 2 }, { "item": "titanium_plate", "count": 2 } ] },
+  { "key": "stowaway",         "where": "flight",  "weight": 2, "lifetimeSeconds": 1800, "knowledge": 3 },
+  { "key": "tumbli_crash",     "where": "planet",  "weight": 3, "lifetimeSeconds": 1500, "knowledge": 3,
+    "needs": [
+      { "items": [ { "item": "iron_plate", "count": 4 }, { "item": "glass", "count": 2 } ] },
+      { "items": [ { "item": "stone", "count": 10 }, { "item": "iron_ore", "count": 6 } ] },
+      { "items": [ { "item": "cable", "count": 3 }, { "item": "glass", "count": 3 } ] },
+      { "items": [ { "item": "wood_log", "group": "logs", "count": 6 }, { "item": "stone", "count": 6 } ], "requires": "trees" },
+      { "items": [ { "item": "plant_fiber", "count": 6 }, { "item": "cable", "count": 2 } ], "requires": "flora_drop" },
+      { "items": [ { "item": "iron_plate", "count": 2 }, { "item": "cable", "count": 2 }, { "item": "stone", "count": 6 } ] }
+    ],
+    "gifts": [
+      [ { "item": "gold_ingot", "count": 2 } ],
+      [ { "item": "crystal", "count": 2 } ],
+      [ { "item": "titanium_plate", "count": 2 } ],
+      [ { "item": "data_fragment", "count": 1 } ]
+    ] },
+  { "key": "sps_probe",        "where": "planet",  "weight": 2, "lifetimeSeconds": 1200, "knowledge": 4,
+    "needs": [ { "items": [ { "item": "cable", "count": 2 }, { "item": "energy_cell_1", "count": 1 } ] } ] },
+  { "key": "bottle_post",      "where": "planet",  "weight": 2, "lifetimeSeconds": 1200, "knowledge": 2 },
+  { "key": "unknown_signal",   "where": "planet",  "weight": 2, "lifetimeSeconds": 900,  "knowledge": 2 },
+  { "key": "lost_young",       "where": "planet",  "weight": 2, "lifetimeSeconds": 1200, "knowledge": 3 },
+  { "key": "kite_tree",        "where": "village", "weight": 2, "lifetimeSeconds": 900,  "knowledge": 1,
+    "reward": [ { "item": "berries", "count": 4 } ] },
+  { "key": "starfall",         "where": "village", "weight": 1, "lifetimeSeconds": 150,  "knowledge": 1,
+    "reward": [ { "item": "crystal", "count": 1 } ] },
+  { "key": "vega_hiccup",      "where": "any",     "weight": 2, "lifetimeSeconds": 180,  "knowledge": 1 },
+  { "key": "base_glitch",      "where": "base",    "weight": 2, "lifetimeSeconds": 600,  "knowledge": 2 },
+  { "key": "lost_luggage",     "where": "station", "weight": 2, "lifetimeSeconds": 600,  "knowledge": 1,
+    "reward": [ { "item": "medpack", "count": 1 } ] }
+]

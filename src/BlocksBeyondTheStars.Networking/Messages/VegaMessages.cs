@@ -150,6 +150,9 @@ public static class ObjectiveSources
 
     /// <summary>An accepted mission's objective. Never muted.</summary>
     public const string Mission = "mission";
+
+    /// <summary>A random mini event at the player's place (#4152) — the lowest rank. Never muted.</summary>
+    public const string Incident = "incident";
 }
 
 /// <summary>Client → server: skip the VEGA onboarding (grants all stage milestones; the advisor hints

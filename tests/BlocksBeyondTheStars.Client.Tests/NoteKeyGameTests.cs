@@ -191,7 +191,7 @@ public sealed class NoteKeyGameTests
         Assert.Equal(3, words.Distinct().Count());
         Assert.All(words, w => Assert.True(SounderLexicon.IsWord(w)));
         Assert.Equal(SongDiscs.NoteKeyGame, game.Key);
-        Assert.Equal(MinigameRegistry.Keys.Count - 1, MinigameRegistry.IndexOf(SongDiscs.NoteKeyGame)); // appended last
+        Assert.Equal(20, MinigameRegistry.IndexOf(SongDiscs.NoteKeyGame)); // appended after the twenty ported games (#4154 came after it)
     }
 
     [Fact]

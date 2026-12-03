@@ -588,8 +588,9 @@ public sealed partial class GameServer
         {
             // A construction site is deliberately NOT a ship interior: standing in the open frame must not
             // count as "aboard" (free life support before the hull is airtight, #950). World-block placement
-            // inside the site is guarded separately (ConstructionContains).
-            if (!rec.Placed || IsConstructionKey(key) || key == exceptKey)
+            // inside the site is guarded separately (ConstructionContains). #4152: a mini event's object (a crate, a pod) is
+            // no ship either — standing in it never counts as aboard (no ship air, no cargo).
+            if (!rec.Placed || IsConstructionKey(key) || key == exceptKey || IsIncidentObjectKey(key))
             {
                 continue;
             }

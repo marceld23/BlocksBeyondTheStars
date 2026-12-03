@@ -86,7 +86,7 @@ public sealed partial class GameServer
         {
             bool overdue = TownStayOverdue(c);
             overdue |= DeepWaterStayOverdue(c);
-            if ((overdue || IsBaseIntruder(c)) && !SeenByAnyPlayer(c.Position, _intruderWatchers))
+            if ((overdue || IsBaseIntruder(c)) && !HeldByIncident(c) && !SeenByAnyPlayer(c.Position, _intruderWatchers)) // #4163: never an incident's animal
             {
                 _intrudersScratch.Add(c);
             }

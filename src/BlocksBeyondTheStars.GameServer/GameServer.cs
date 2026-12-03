@@ -1262,6 +1262,11 @@ public sealed partial class GameServer
 
     private void HandleTravelIntent(PlayerSession session, TravelIntent intent, bool quickTravel = true)
     {
+        if (ShipFaultRefusesJump(session))
+        {
+            return; // #4155: no jump to another body while the drive is down
+        }
+
         // Landed ship: turn map travel into an automatic space transit (#1614).
         var body = _galaxy?.FindBody(intent.DestinationBodyId);
         if (body is not null && !InSpace(session.State.PlayerId) && !session.Spectating)
@@ -1757,6 +1762,7 @@ public sealed partial class GameServer
     /// (the run loop, or the test driver) so it never races a concurrent <see cref="Tick"/>.</summary>
     private void Shutdown()
     {
+        EndIncidentsForShutdown(); // #4152: incidents are not saved — what one put into a world must not be saved either
         SaveAll();
         FinishBackups(); // #2223: a backup still being written gets a moment to complete (it reads; the flush below wants no reader)
         _repo.Flush();
@@ -7117,23 +7123,27 @@ public sealed partial class GameServer
         };
     }
 
+    /// <summary>World admins additionally get the online players' mode overrides, feeding the Character-tab rows (empty
+    /// for everyone else).</summary>
+    private (string[] Names, string[] Values) OnlineModeRows(PlayerSession session)
+    {
+        if (!session.State.IsAdmin)
+        {
+            return (System.Array.Empty<string>(), System.Array.Empty<string>());
+        }
+
+        // #3504: an observer is not on the roster — it is the player list of an admin who may be no observer at all
+        var online = _sessions.Values.Where(s => s.Joined && !s.Spectating).OrderBy(s => s.State.Name).Take(24).ToList();
+        return (online.Select(s => s.State.Name).ToArray(), online.Select(s => s.State.ModeOverride.ToString()).ToArray());
+    }
+
     private void SendRules(PlayerSession session)
     {
         var r = Rules;
         // The mode + its derived switches are the receiver's EFFECTIVE ones (#1121): a per-player override
         // makes the kid's client read "Creative" (and hide the O2 bar) while the world stays Survival.
         var over = session.State.ModeOverride;
-        // World admins additionally get the online players' overrides, feeding the Character-tab rows.
-        string[] modeNames = System.Array.Empty<string>();
-        string[] modeValues = System.Array.Empty<string>();
-        if (session.State.IsAdmin)
-        {
-            // #3504: an observer is not on the roster — it is the player list of an admin who may be no observer at all
-            var online = _sessions.Values.Where(s => s.Joined && !s.Spectating).OrderBy(s => s.State.Name).Take(24).ToList();
-            modeNames = online.Select(s => s.State.Name).ToArray();
-            modeValues = online.Select(s => s.State.ModeOverride.ToString()).ToArray();
-        }
-
+        var (modeNames, modeValues) = OnlineModeRows(session);
         Send(session, new ServerRules
         {
             GameMode = r.ModeFor(over).ToString(),
@@ -7164,6 +7174,7 @@ public sealed partial class GameServer
             FrontierDanger = r.FrontierDanger,
             BaseVisitors = r.BaseVisitors,
             FriendlyVisitors = r.FriendlyVisitors ? "On" : "Off", // #2602 (empty = a server without the rule)
+            Incidents = r.Incidents.ToString(), // #4152: "Off" / "Rare" / "Normal" (empty = a server without the rule)
             TutorialPolicy = r.TutorialPolicy.ToString(), // #2466
             Festivals = r.Festivals ? "On" : "Off", // #3001 (empty = a server without festivals)
             FestivalPick = r.FestivalPick ?? string.Empty,
@@ -7270,6 +7281,7 @@ public sealed partial class GameServer
             Rules.FriendlyVisitors = intent.FriendlyVisitors.Equals("On", System.StringComparison.OrdinalIgnoreCase);
         }
 
+        ApplyIncidentRuleIntent(intent.Incidents); // #4152: "Off"/"Rare"/"Normal" — live: the next due roll reads it
         ApplyFestivalRuleIntent(intent); // #3001: the festivals switch and the manual pick
 
         bool tutorialPolicyChanged = false;
@@ -7321,7 +7333,7 @@ public sealed partial class GameServer
                   $"planet={Rules.PlanetEnemies}, space={Rules.SpaceNpcEnemies}, ufos={Rules.AlienUfos}, " +
                   $"bandits={Rules.Bandits}, instantTravel={Rules.InstantTravel}, hazards={Rules.EnvironmentalHazards}, " +
                   $"autoAim={Rules.AutoAim}, starterTeleporter={Rules.StarterTeleporter}, returnToShip={Rules.ReturnToShip}, pvp={Rules.Pvp}/ff={Rules.FriendlyFire}, " +
-                  $"friendlyVisitors={Rules.FriendlyVisitors}, tutorial={Rules.TutorialPolicy}, storyDensity={Rules.StoryDensity}.");
+                  $"friendlyVisitors={Rules.FriendlyVisitors}, incidents={Rules.Incidents}, tutorial={Rules.TutorialPolicy}, storyDensity={Rules.StoryDensity}.");
     }
 
     /// <summary>Rearranges the player's personal inventory by swapping two slots (B58 — customising the quick-bar,

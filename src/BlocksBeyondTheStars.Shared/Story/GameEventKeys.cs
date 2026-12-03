@@ -539,6 +539,10 @@ public static class GameEventKeys
     /// Arg: the Echo id (<c>elora</c>, <c>kamo</c>, <c>feya</c>, <c>tini</c>).</summary>
     public const string EchoQuestioned = "echo:questioned";
 
+    /// <summary>#4152: a random mini event paid this player for its completion (once per player and incident). Arg: the
+    /// incident's key (<c>vega_hiccup</c>, <c>tumbli_crash</c>, <c>ship_fault</c> … — <c>data/incidents.json</c>).</summary>
+    public const string IncidentDone = "incident:done";
+
     /// <summary>#3349: an NPC dialog was talked through to its end node. Arg: the dialog key.</summary>
     public const string DialogDone = "dialog:done";
 
@@ -687,7 +691,7 @@ public static class GameEventKeys
             ShipRolled, ShipBoosted, ShipEvaded, CarryLifted, ThrowAny, ThrowHit, EmotePlayed, PlayerFallen, PlayerRevived,
             RunePlayed, MelodySolved, DiscDecoded, DiscInserted, ChamberOpened, EchoQuestioned, DialogDone,
             SpsTowerFound, SpsTowerLit, CapsuleOpened, CruiserDefeated, CruiserBoarded, EchoFreed,
-            OtherSideCrossed, OtherSideReturned, SoundShaped, CrackMended,
+            OtherSideCrossed, OtherSideReturned, SoundShaped, CrackMended, IncidentDone,
         };
         foreach (string circuitEvent in new[]
                  {

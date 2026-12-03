@@ -82,11 +82,14 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Which game a data cube with this seed holds, or null if the catalogue is empty. Deterministic
-        /// across clients of the same build (same catalogue order → same mapping).</summary>
+        /// across clients of the same build (same catalogue order → same mapping). #4154: only the first
+        /// <see cref="BlocksBeyondTheStars.Client.Minigames.MinigameRegistry.CubeGameCount"/> games come from a cube, so an appended game never
+        /// changes which game an existing cube gives.</summary>
         public Entry GameForSeed(long seed)
         {
-            if (Games.Count == 0) return null;
-            int idx = (int)(((seed % Games.Count) + Games.Count) % Games.Count);
+            int n = BlocksBeyondTheStars.Client.Minigames.MinigameRegistry.CubeGames(Games.Count);
+            if (n == 0) return null;
+            int idx = (int)(((seed % n) + n) % n);
             return Games[idx];
         }
 

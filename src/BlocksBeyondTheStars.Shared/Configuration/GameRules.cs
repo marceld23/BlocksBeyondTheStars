@@ -120,6 +120,11 @@ public enum StoryDensity { Sparse, Normal, Dense }
 /// only: saves store the number (<c>Courses</c> = 3, which an older server reads as Auto — a graceful downgrade).</summary>
 public enum TutorialPolicy { Auto, OptIn, Off, Courses }
 
+/// <summary>How often the random mini events come (#4152, <see cref="GameRules.Incidents"/>): <see cref="Off"/> never,
+/// <see cref="Rare"/> about one per 60–90 minutes of play, <see cref="Normal"/> (default) about one per 30–45 minutes.
+/// Appended values only: saves store the number.</summary>
+public enum IncidentFrequency { Off, Rare, Normal }
+
 /// <summary>How the server screens text chat (#1207, kid safety). <see cref="Filtered"/> masks profanity, drops
 /// slurs/hate terms and masks personal data (phone numbers, e-mails, links); <see cref="Safe"/> additionally drops
 /// any line carrying personal data; <see cref="Open"/> relays everything as typed. The operator's
@@ -244,6 +249,13 @@ public sealed class GameRules
     /// bandit scouts) and of every enemy setting. Live-editable by the world admin; old saves deserialize without the
     /// field and keep the ON default — no start-up lift needed.</summary>
     public bool FriendlyVisitors { get; set; } = true;
+
+    /// <summary>Random mini events (#4152, world option, default <see cref="IncidentFrequency.Normal"/> in every preset): now
+    /// and then something small happens — a short, optional mission (a drive failure, a crash-landed Tumbli ship, a lost
+    /// young animal …). An incident never starts while a player is in danger, in a staged moment, in the basic training
+    /// or right after story progress, and never in Creative mode. Live-editable by the world admin; old saves deserialize
+    /// without the field and keep the Normal default — no start-up lift needed.</summary>
+    public IncidentFrequency Incidents { get; set; } = IncidentFrequency.Normal;
 
     /// <summary>The active story pack for a fresh save (P8 world option): a pack id (e.g. "vega_protocol"),
     /// "none" to play sandbox with no story, or empty to use the built-in default pack. Only consulted when a

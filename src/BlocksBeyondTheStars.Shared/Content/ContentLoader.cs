@@ -203,6 +203,9 @@ public static partial class ContentLoader
         // The villagers' personal wishes (#2601) are optional the same way: no wishes.json → nobody wishes anything.
         content.SetWishes(LoadArray<BlocksBeyondTheStars.Shared.Missions.WishTemplate>(Path.Combine(dataDir, "wishes.json")));
 
+        // The random mini events (#4152) are optional the same way: no incidents.json → no incidents.
+        content.SetIncidents(LoadArray<IncidentDefinition>(Path.Combine(dataDir, "incidents.json")));
+
         // The stories behind the board deliveries (#3180) are optional the same way: no board_stories.json → plain board texts.
         content.SetBoardStories(LoadArray<BlocksBeyondTheStars.Shared.Missions.BoardStory>(Path.Combine(dataDir, "board_stories.json")));
 
