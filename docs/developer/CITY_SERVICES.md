@@ -185,5 +185,7 @@ station of the world — put something in at one, take it out at another.
 `CityServicesPlanTests` (the kits, the modules, one spaceport and one supermarket per city, every lot reaches the
 plaza, the medians, determinism), `CityLandingFieldTests` (found by a visit, a landing holds a field, strangers are
 refused, no building on a field, the trader's field, the blob), `CityServicesWorldTests` (a real generation-51 world:
-the fields of a generated city, a restart), `CityServicesTests` (the five blocks, the trades, the arcade mapping, the
-locker) and `CityMachinesClientTests` (the client-core aim and lists).
+six level fields under open sky, the supermarket's machines and its hall as one closed room with the grocer — the
+grocer's shop rule needs that —, a restart, and no spaceport in a generation-50 world), `CityServicesTests` (the five
+blocks, the trades, the arcade mapping, the locker) and `CityMachinesClientTests` (the client-core aim, a machine's
+game is a cube game, the wiring).

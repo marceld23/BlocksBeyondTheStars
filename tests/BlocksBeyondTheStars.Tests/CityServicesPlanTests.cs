@@ -246,7 +246,10 @@ public sealed class CityServicesPlanTests
         // out about 3 / 6 / 9 / 12). The city's count leaves its spaceport out.
         var expected = new Dictionary<string, (int Min, int Max)>
         {
-            ["hamlet"] = (4, 6), ["village"] = (9, 12), ["town"] = (16, 21), ["city"] = (32, 40),
+            ["hamlet"] = (4, 6),
+            ["village"] = (9, 12),
+            ["town"] = (16, 21),
+            ["city"] = (32, 40),
         };
         foreach (string tier in Tiers)
         {
