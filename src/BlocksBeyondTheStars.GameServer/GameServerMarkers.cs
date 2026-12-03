@@ -148,6 +148,8 @@ public sealed partial class GameServer : IMarkerHost
 
     void IMarkerHost.AddWishMarkers(PlayerSession viewer, string loc, List<NetMarker> into) => AddWishMarkers(viewer, loc, into);
 
+    void IMarkerHost.AddIncidentMarkers(PlayerSession viewer, string loc, List<NetMarker> into) => AddIncidentMarkers(viewer, loc, into);
+
     void IMarkerHost.NoteStoryMarkersSent(PlayerSession s) => NoteStoryMarkersSent(s);
 
     Dictionary<int, string> IMarkerHost.StoryMarkersSent => _storyMarkersSent;

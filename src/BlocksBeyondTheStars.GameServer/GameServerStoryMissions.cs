@@ -308,6 +308,7 @@ public sealed partial class GameServer
     {
         MilestonesOf(s).Add(StoryPackKeys.ChapterActive(mission.Chapter.Pack.Id, mission.Id));
         MarkJournalDirty(s);
+        NoteStoryProgress(s); // #4152: no mini event right after a story mission was handed out (its close is CompleteChapter's)
         _repo.SavePlayer(s.State);
         _log.Info($"Story mission '{mission.Id}' (chapter '{mission.StoryChapterId}') handed to '{s.State.Name}'.");
     }

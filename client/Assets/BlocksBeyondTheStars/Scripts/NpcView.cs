@@ -939,6 +939,7 @@ namespace BlocksBeyondTheStars.Client
                     // #2682: a pioneer wears a pixel skin — picked from the pool and recoloured by its seed, nothing more on the
                     // wire. Its base colours replace the server's palette; the face and paintings go on after the build.
                     var pixelSkin = nd.Look == PixelSkins.LookKey && !nd.IsRobot ? PixelSkinTextures.Pool.SkinFor(seed) : null;
+                    bool tumbli = TumbliLook.Is(nd.Look) && !nd.IsRobot; // #4153: a Tumbli — painted face, big head
                     if (pixelSkin != null)
                     {
                         avatar.Build(FacePalette.ColorOf(pixelSkin.Skin), FacePalette.ColorOf(pixelSkin.Torso), FacePalette.ColorOf(pixelSkin.Arms),
@@ -950,6 +951,12 @@ namespace BlocksBeyondTheStars.Client
                         {
                             avatar.SetBodyPaint(part, pixelSkin.PartPixels(part));
                         }
+                    }
+                    else if (tumbli)
+                    {
+                        // #4153: the server's mint skin and patchwork colours, no hair, and the painted face (its own texture).
+                        avatar.Build(skin, outfit, outfit * 0.9f, legs, spacesuit: false, variantSeed: seed, hair: null, lowerFace: LowerFace.Bare);
+                        avatar.SetFace(TumbliLook.FaceFor(seed));
                     }
                     else
                     {
@@ -967,9 +974,9 @@ namespace BlocksBeyondTheStars.Client
                     {
                         avatar.SetEscortGuardLook(); // #3897: the Guardian armour with blue lights (PlayerAvatar.EscortGuard.cs)
                     }
-                    else if (child)
+                    else if (child || tumbli)
                     {
-                        avatar.SetChildProportions();
+                        avatar.SetChildProportions(); // #4153: a Tumbli has a child's big head too (its size comes from the server)
                     }
 
                     avatar.SetMachine(nd.IsRobot); // #3886: androids and guardians move stiffer, on servo joints
@@ -994,7 +1001,7 @@ namespace BlocksBeyondTheStars.Client
                         GestureHi = hi,
                         GestureTimer = Random.Range(lo, hi),
                         IsRobot = nd.IsRobot,
-                        Child = child,
+                        Child = child || tumbli, // the nameplate sits over the big head
                         Seed = seed,
                         Voice = NpcVoice.VoiceFor(seed, nd.IsRobot, guardian),
                         Pitch = NpcVoice.Pitch(seed, nd.IsRobot, nd.Size > 0f ? nd.Size : 1f),

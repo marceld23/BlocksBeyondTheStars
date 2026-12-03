@@ -627,10 +627,12 @@ namespace BlocksBeyondTheStars.Client
             string autoAim = "", string starterTeleporter = "", string frontierDanger = "", string baseVisitors = "",
             string worldTextures = "", int machineCatchUpMinutes = -1, string returnToShip = "",
             string tutorialPolicy = "", string storyDensity = "", string friendlyVisitors = "",
-            string festivals = "", string festivalPick = "", int basesPerWorld = -1, int baseYieldPercent = -1, string posters = "")
+            string festivals = "", string festivalPick = "", int basesPerWorld = -1, int baseYieldPercent = -1, string posters = "",
+            string incidents = "")
             => Send(new SetWorldRulesIntent
             {
                 Posters = posters, // #4144: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
+                Incidents = incidents, // #4152: "Off" | "Rare" | "Normal", empty = unchanged
                 Festivals = festivals, // #3001: "On" | "Off", empty = unchanged
                 FestivalPick = festivalPick, // #3001: a festival key | "calendar", empty = unchanged
                 BasesPerWorld = basesPerWorld,       // #2996: -1 = unchanged

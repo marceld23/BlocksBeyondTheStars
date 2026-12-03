@@ -10,7 +10,8 @@ namespace BlocksBeyondTheStars.Client.Minigames
 {
     /// <summary>
     /// The catalogue of native minigames, keyed the same as <c>data/minigames/catalog.json</c>. The ORDER is
-    /// authoritative: a data cube's seed maps to a game by index (seed mod count), so this list must stay in the
+    /// authoritative: a data cube's seed maps to one of the first <see cref="CubeGameCount"/> games by index (seed mod
+    /// <see cref="CubeGameCount"/>, #4154), so this list must stay in the
     /// same order as the JSON catalogue — append new games, never reorder. The Unity Arcade host resolves a key
     /// to a fresh <see cref="IMinigame"/> through <see cref="Create"/>; <see cref="IndexOf"/> backs the cube→game
     /// mapping. Pure (Unity-free) so it is unit-tested headless.
@@ -40,6 +41,7 @@ namespace BlocksBeyondTheStars.Client.Minigames
             ("planet_scanner", () => new PlanetScannerGame()),
             ("void_solitaire", () => new VoidSolitaireGame()),
             ("note_key", () => new NoteKeyGame()), // #3352 the Sounders' note alphabet (also opened by a Song Disc at a Song Spindle)
+            (StartSequenceGame.GameKey, () => new StartSequenceGame()), // #4154 the ship's start panel (also opened by the drive-failure incident)
         };
 
         /// <summary>The game keys in catalogue order.</summary>
@@ -81,10 +83,19 @@ namespace BlocksBeyondTheStars.Client.Minigames
             return i >= 0 ? Entries[i].Make() : null;
         }
 
-        /// <summary>The game a data cube's seed yields (seed mod count) — mirrors the web catalogue's index map.</summary>
+        /// <summary>The games a data cube can hold — the first 21 of the catalogue (the twenty ported games and the note key).
+        /// Later games are handed out another way (the start sequence by the drive-failure incident, #4154), so a new game
+        /// never changes which game an existing cube gives. Never change it: every cube in every world would switch games.</summary>
+        public const int CubeGameCount = 21;
+
+        /// <summary>How many catalogue games a cube maps onto: <see cref="CubeGameCount"/>, or fewer for a shorter catalogue.</summary>
+        public static int CubeGames(int catalogueCount) => Math.Max(0, Math.Min(CubeGameCount, catalogueCount));
+
+        /// <summary>The game a data cube's seed yields (seed mod <see cref="CubeGameCount"/>) — the cube → game index map.</summary>
         public static IMinigame ForSeed(int seed)
         {
-            int i = ((seed % Entries.Length) + Entries.Length) % Entries.Length;
+            int n = CubeGames(Entries.Length);
+            int i = ((seed % n) + n) % n;
             return Entries[i].Make();
         }
     }

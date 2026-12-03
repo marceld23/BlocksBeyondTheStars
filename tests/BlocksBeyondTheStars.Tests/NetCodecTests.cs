@@ -414,6 +414,7 @@ public sealed class NetCodecTests
         [367] = typeof(PosterList),              // … the posters of a world or a ship, in pages
         [368] = typeof(PosterAdded),             // … one was hung
         [369] = typeof(PosterRemoved),           // … one came off
+        [370] = typeof(IncidentState),           // #4152: a random mini event's client-side effect
 
     };
 

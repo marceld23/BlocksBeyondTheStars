@@ -79,7 +79,7 @@ public sealed partial class GameServer
     public void TraverseWormhole(string playerId, string wormholeId)
     {
         var session = FindSessionByPlayerId(playerId);
-        if (session is null)
+        if (session is null || ShipFaultRefusesJump(session)) // #4155: not while the drive is down
         {
             return;
         }

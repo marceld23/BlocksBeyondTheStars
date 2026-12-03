@@ -28,6 +28,12 @@ public sealed partial class GameServer
     private void HandleStoryPackIntent(PlayerSession s, StoryPackIntent intent)
     {
         string action = intent.Action ?? string.Empty;
+        if (action == IncidentWire.ChoiceAction)
+        {
+            HandleIncidentChoice(s, intent.PackId, intent.ChapterId); // #4152: a mini event's VEGA button (pack = incident id)
+            return;
+        }
+
         if (action == StoryPackActions.RequestStates)
         {
             PushJournal(s, force: true); // #2471: the Journal opened — the full picture now, live progress included

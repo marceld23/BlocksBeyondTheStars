@@ -458,6 +458,23 @@ namespace BlocksBeyondTheStars.Client
                 y += 96f;
             }
 
+            // Incidents (#4152, default Normal): the random mini events — a drive failure, a lost cargo crate, a Tumbli crash.
+            // Off / Rare / Normal, cycled by a click. An older server sends no value — then there is nothing to switch.
+            if (!string.IsNullOrEmpty(rules?.Incidents))
+            {
+                string incidents = rules.Incidents;
+                bool incidentsOff = string.Equals(incidents, "Off", System.StringComparison.Ordinal);
+                var incidentsBtn = UiKit.AddButton(_listContent, 0, y, 780, 78, string.Empty, () =>
+                {
+                    Game?.Network?.SendSetWorldRules(incidents: IncidentRuleRow.Next(incidents));
+                    Invoke(nameof(RebuildList), 0.35f);
+                });
+                UiKit.AddText(incidentsBtn.transform, 16, 0, 520, 78, L("ui.worldopt.incidents"), 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UiKit.AddText(incidentsBtn.transform, 560, 0, 200, 78, L(IncidentRuleRow.ValueKey(incidents)), 22,
+                    incidentsOff ? UiKit.CyanDim : UiKit.Ok, TextAnchor.MiddleLeft, FontStyle.Bold);
+                y += 96f;
+            }
+
             // Festivals (#3001, default on): the real-world calendar's festivals on this world — their mood, their spawns, their
             // challenges. The value names the festival that is on (or the manual /festival pick) so the admin sees what the
             // switch is doing; an older server sends no value, and then there is nothing to switch.

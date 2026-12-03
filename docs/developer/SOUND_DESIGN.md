@@ -1079,6 +1079,22 @@ heard a moment later; a roof's small pop reuses the boom at a high pitch and a l
 | `firework_burst` | oneshot | 2.5 s | the shell bursts (`FlareGunRules.BurstCue`) | "one big firework shell bursting high in the night sky: a deep round boom with a soft echo rolling over a landscape, distant, warm, not harsh, no crackle" |
 | `firework_crackle` | oneshot | 2.5 s | the crackle pattern's glitter stage (`FlareGunRules.CrackleCue`) | "firework glitter crackling high in the sky after a burst: many tiny bright crackles and fizzing sparkles popping like popcorn, fading out, distant, no boom" |
 
+## 44. The random mini events (#4169, 2026-12-02) — *ElevenLabs clips*
+
+The six cues of the random mini events ([INCIDENTS.md](INCIDENTS.md)). Made with `tools/ai-assets/gen_sound.py` (model
+`eleven_text_to_sound_v3`, the default influence), one take each, imported and levelled by `tools/audio/level_clips.py`
+as `oneshot`s (§27). The two drive cues are played by the client when the drive failure switches on and off
+(`IncidentEffects.ShipFault`); the hiccup and the Tumblis' chirps are sent by the server as a positional `SoundFx`.
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `incident_drive_fault` | oneshot | 2.6 s | the main drive fails in flight | "Spaceship engine power failure in a cockpit: a deep engine hum winds down and dies away, then two soft warning beeps. Science fiction, gentle, not scary." |
+| `incident_drive_restart` | oneshot | 2.6 s | the start sequence brought the drive back | "Spaceship engine restart: an electric turbine spools up from silence to a steady confident hum, ending with one soft positive chime. Science fiction, satisfying." |
+| `vega_hiccup` | oneshot | 0.9 s | VEGA has the hiccups | "A friendly female ship computer voice makes one small cute hiccup, a short synthetic 'hic' sound, gentle and funny." |
+| `tumbli_chirp_1` | oneshot | 1.1 s | a talk with a Tumbli starts | "A tiny cheerful alien creature babbles two short happy syllables, high-pitched cute gibberish, friendly cartoon voice." |
+| `tumbli_chirp_2` | oneshot | 1.2 s | a talk with a Tumbli starts | "A tiny curious alien creature babbles three quick questioning syllables rising at the end, high-pitched cute gibberish, friendly cartoon voice." |
+| `tumbli_chirp_3` | oneshot | 1.4 s | a Tumbli says thank you | "A tiny excited alien creature says a doubled happy thank-you in gibberish, two matching high-pitched syllables then a giggle, friendly cartoon voice." |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

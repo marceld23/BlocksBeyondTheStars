@@ -148,6 +148,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickVillageFestivals", TickVillageFestivals), // #2604: the village festival (1 Hz + the tune's notes)
             TickStep.Dt("TickPlaceEvents", TickPlaceEvents), // the lively places: market day, a calendar festival gathers a village (1 Hz)
             TickStep.Dt("TickFestivalFireworks", TickFestivalFireworks), // #4108: the New Year festivals' village fireworks at night (1 Hz)
+            TickStep.Dt("TickIncidentsHere", TickIncidentsHere), // #4152: the mini events whose place is this world tick their handlers (1 Hz)
             TickStep.Dt("TickAirFills", TickAirFills), // #2650: time-sliced base/station air fills move on
             TickStep.Dt("TickBaseWallFills", TickBaseWallFills), // #3209: time-sliced walled-yard fills move on
             TickStep.Dt("TickStationStaffing", TickStationStaffing), // #1487: crew only staffs posts in sealed rooms
@@ -194,6 +195,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickMelodyPuzzles", TickMelodyPuzzles), // #3346: the melody puzzles' prompts, reminders, time limits, leaving
             TickStep.Dt("TickStoryOutsideWorlds", TickStoryOutsideWorlds), // #2477: the 1 Hz story pass for players no loaded world reaches
             TickStep.Plain("TickCutscenes", TickCutscenes), // #2468: queued cutscenes for every joined player, wherever they are (space too)
+            TickStep.Dt("TickIncidents", TickIncidents), // #4152: the mini events end when run out or left; the per-player roll schedule (1 Hz)
             TickStep.Plain("TickJournal", TickJournal), // #2471: the Journal's coalesced pushes (only players whose stories changed)
             TickStep.Dt("DeferredRewards", TickDeferredRewards), // #3082: a reward that waited for room is handed over once it fits
             TickStep.Plain("PlaytestWatches", TickPlaytestWatches), // the Test Pilot page: the tick's watched events, added up, to their watchers

@@ -289,6 +289,7 @@ public static class ServerConfigOptions
         Switch("starter-teleporter", Bool((c, v) => c.Rules.StarterTeleporter = v), "Hand every joining player a suit teleporter (#1056)."),
         Switch("return-to-ship", Bool((c, v) => c.Rules.ReturnToShip = v), "The pause menu's \"Back to my ship\" rescue teleport (#2286; default on)."),
         Switch("friendly-visitors", Bool((c, v) => c.Rules.FriendlyVisitors = v), "A neighbour, a travelling merchant or a lost traveller now and then visits a base (#2602; default on)."),
+        Switch("incidents", Choice<IncidentFrequency>((c, v) => c.Rules.Incidents = v), "How often a random mini event happens (#4152): off, rare or normal (default)."),
         Switch("machine-catchup", ApplyMachineCatchUp, "Minutes a world's running machines catch up when it runs again (#2269; >= 0, capped at 24 h; 0 = off)."),
         Switch("bases-per-world", ApplyBasesPerWorld, "Base cores one player may found on one planet, moon or asteroid field (#2996; 1, 2, 3, 5, 8 or 12; default 5)."),
         Switch("base-yield", ApplyBaseYield, "Percent speed at which base cores and player stations gather resources (#2999; 0 = off, 50, 100 = default, 200)."),

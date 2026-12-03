@@ -157,6 +157,10 @@ refreshed 2026-10-23.
   furniture, landmarks), errand rounds and visible work, the longer evening, night watch, market day, children and
   household pets, sounds with hours and the place's sound bed, the place list for the client (banner, door signs, far
   silhouettes), and a space station's purpose, colour and announcements.
+- [INCIDENTS.md](INCIDENTS.md) — the random mini events (epic #4169): short optional missions that come at random but
+  never while the player is busy — the director (schedule, quiet check, one per place, shared, not saved), what a handler
+  uses (VEGA lines with buttons, markers, voxel objects, minigames, client effects), the fourteen incidents, the world
+  rule and `/incident`, and the Tumblis, a new friendly traveller people.
 - [FESTIVALS.md](FESTIVALS.md) — the real-world calendar's festivals (epic #3000): `data/festivals.json` (fixed, weekday and
   dated windows), the order of authority (operator override → world rule → `/festival` pick → calendar), VEGA's greeting,
   the menu card, HUD chip and the client-side mood; fifty-two multicultural festivals with kid-friendly explanations.

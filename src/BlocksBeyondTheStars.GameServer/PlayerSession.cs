@@ -320,6 +320,9 @@ public sealed class PlayerSession
     /// <summary>The pending automatic landed-ship transit (#1614).</summary>
     public PlayerSessionTransit Transit { get; } = new();
 
+    /// <summary>The random mini events (#4152): this player's roll schedule, per-key cooldowns and last story progress.</summary>
+    public PlayerSessionIncidents Incidents { get; } = new();
+
     /// <summary>The pending bandit hold-up and the ambush and briefing pacing.</summary>
     public PlayerSessionBandit Bandit { get; } = new();
 

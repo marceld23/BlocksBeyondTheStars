@@ -503,7 +503,7 @@ public sealed partial class GameServer
         float titanSq = titanRange * titanRange;
         int removed = _creatures.RemoveAll(c =>
         {
-            if (c.IsCompanion || c.IsGiant || c.CloneOf.Length > 0 || DenKeeps(c))
+            if (c.IsCompanion || c.IsGiant || c.CloneOf.Length > 0 || DenKeeps(c) || HeldByIncident(c)) // #4163: an incident's young animal and its herd
             {
                 return false; // companions are managed by ReconcileCompanions, giants by TickGiants (#1998), a den's animals by the den (#3495) — never far-pruned
             }
@@ -534,7 +534,8 @@ public sealed partial class GameServer
             // Farthest-from-any-player first, out-of-sight members only — the animals in view stay put, and so
             // does a hunter mid-charge (#1356: a Seek intent is a live hunt/approach, not just a provoked one).
             var shed = _creatures
-                .Where(c => !c.IsCompanion && !c.IsGiant && c.CloneOf.Length == 0 && c.SpeciesId == sp.Id && c.ProvokeTimer <= 0 && c.Loco.Mode != MoveMode.Seek)
+                .Where(c => !c.IsCompanion && !c.IsGiant && c.CloneOf.Length == 0 && c.SpeciesId == sp.Id && c.ProvokeTimer <= 0 && c.Loco.Mode != MoveMode.Seek
+                            && !HeldByIncident(c)) // #4163
                 .Select(c => (Creature: c, DistSq: NearestPlayerPosition(targets, c.Position) is { } np ? WrapDistSq(np, c.Position) : double.MaxValue))
                 .Where(t => t.DistSq > crowdSq)
                 .OrderByDescending(t => t.DistSq)

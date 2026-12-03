@@ -82,6 +82,12 @@ public sealed partial class GameServer
     /// <summary>The client's answer to a note-key run (or a skip after failed tries).</summary>
     private void HandleStoryMinigameResult(PlayerSession session, StoryMinigameResultIntent intent)
     {
+        if (IncidentWire.IsIncidentContext(intent.Context))
+        {
+            HandleIncidentMinigameResult(session, intent); // #4152: a mini event's minigame — never the note key's
+            return;
+        }
+
         var p = session.State;
         string disc = intent.Context ?? string.Empty;
         if (intent.Game != SongDiscs.NoteKeyGame || !_noteKeyOffers.TryGetValue(p.PlayerId, out string? offered) || offered != disc)

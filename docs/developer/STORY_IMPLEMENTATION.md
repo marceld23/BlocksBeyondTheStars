@@ -741,6 +741,7 @@ drifts from the code), and the authors' path is [STORY_PACK_AUTHORING.md](STORY_
 | `chamber:opened` | — | a sound chamber opened with the Resonance Blaster, once per monument (#3353) | `GameServerSoundChambers.cs`, `GameServerSounderWorld.Ornasa.cs` |
 | `echo:questioned` | Echo id (`elora`, `kamo`, `feya`, `tini`) | an Echo questioned to the end of its dialog, once per Echo and player (#3356) | the Echo dialogs (the Sounders pack's code) |
 | `dialog:done` | dialog key | an NPC dialog reached an end node — a reply without a follow-up, or a line without (visible) replies (#3349) | `GameServerNpcDialogs.Packs.cs` (`DialogReachedEnd`) |
+| `incident:done` | the incident's key (`data/incidents.json`) | a random mini event paid the player for its completion — once per player and incident (#4152) | `GameServerIncidentHelpers.cs` (`IncidentReward`) |
 | **#3831 / #3832 — what a playtest task wants to recognise** | | | |
 | `ship:rolled` | — | a barrel roll was granted (a roll inside its cooldown raises nothing) | `GameServerSpaceManeuvers.cs` (`ShipManeuver`) |
 | `ship:boosted` | — | the boost came on (once per boost, not while it is held) | `GameServerSpaceManeuvers.cs` (`TickPilotManeuvers`) |

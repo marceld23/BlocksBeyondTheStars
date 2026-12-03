@@ -56,7 +56,7 @@ public sealed class ServerConfigOptionsTests
         "creative-flight", "admin-cheats", "voice", "voice-chat", "chat-filter", "festivals", "chat-mode", "unlock-all-blueprints",
         "start-all-ships", "creative-kit", "guarantee-start-cube", "creatures", "planet-enemies", "ufos", "bandits", "oxygen",
         "hunger", "hazards", "death-penalty", "keep-inventory", "keep-ship", "auto-aim", "world-textures", "posters",
-        "starter-teleporter", "return-to-ship", "friendly-visitors", "machine-catchup", "bases-per-world", "base-yield", "story", "story-density", "tutorial", "disable-stories",
+        "starter-teleporter", "return-to-ship", "friendly-visitors", "incidents", "machine-catchup", "bases-per-world", "base-yield", "story", "story-density", "tutorial", "disable-stories",
         "flora", "ore", "settlements", "planet-wrecks", "vaults", "stations", "wormholes", "debris-fields", "derelicts",
         "giant-wrecks", "sps-towers", "exotic", "station-templates", "settlement-templates", "structure-packs", "systems", "planets-min", "planets-max",
         "moons-max", "variance", "belts", "continents", "terrain-generation", "galaxy-growth", "hidden-map", "danger", "planet-types",
@@ -137,6 +137,7 @@ public sealed class ServerConfigOptionsTests
         { "starter-teleporter", "true", "starter-teleporter" },
         { "return-to-ship", "true", "return-to-ship" },
         { "friendly-visitors", "true", "friendly-visitors" },
+        { "incidents", "rare", "incidents" }, // #4152
         { "machine-catchup", "7", "machine-catchup" },
         { "bases-per-world", "3", "bases-per-world" },
         { "base-yield", "200", "base-yield" },
@@ -189,7 +190,7 @@ public sealed class ServerConfigOptionsTests
     {
         var covered = HistoricalSwitches().Select(row => (string)row[0]).ToList();
 
-        Assert.Equal(106, covered.Count); // #3347: --disable-stories, #3520: --allow-user-ship-crafting, #3614: --giant-wrecks, #3707: --bind, #3893: --sps-towers, #3997: --hidden-map, #4144: --posters
+        Assert.Equal(107, covered.Count); // #3347: --disable-stories, #3520: --allow-user-ship-crafting, #3614: --giant-wrecks, #3707: --bind, #3893: --sps-towers, #3997: --hidden-map, #4144: --posters, #4152: --incidents
         Assert.Equal(HistoricalSwitchSpellings.Except(new[] { "no-config", "stdin-stop" }).OrderBy(s => s, StringComparer.Ordinal),
             covered.OrderBy(s => s, StringComparer.Ordinal));
     }
@@ -673,9 +674,9 @@ public sealed class ServerConfigOptionsTests
     // --- The option table itself (ServerConfigOptions.All) ---
 
     [Fact]
-    public void Table_HasExactly118Rows_EachWithANameAndHelp()
+    public void Table_HasExactly119Rows_EachWithANameAndHelp()
     {
-        Assert.Equal(118, ServerConfigOptions.All.Count); // #3347: --disable-stories, #3520: --allow-user-ship-crafting, #3614: --giant-wrecks, #3707: --bind, #3893: --sps-towers, #3997: --hidden-map, #4144: --posters
+        Assert.Equal(119, ServerConfigOptions.All.Count); // #3347: --disable-stories, #3520: --allow-user-ship-crafting, #3614: --giant-wrecks, #3707: --bind, #3893: --sps-towers, #3997: --hidden-map, #4144: --posters, #4152: --incidents
         foreach (var option in ServerConfigOptions.All)
         {
             Assert.True(option.CommandLineName is not null || option.EnvironmentName is not null, "a row needs a switch or a variable");
@@ -703,12 +704,12 @@ public sealed class ServerConfigOptionsTests
             .SelectMany(option => option.CommandLineAliases.Prepend(option.CommandLineName!))
             .ToList();
 
-        Assert.Equal(108, HistoricalSwitchSpellings.Length); // #3347: --disable-stories, #3520, #3614, #3707, #3893: --sps-towers, #3997: --hidden-map, #4144: --posters
-        Assert.Equal(108, spellings.Count);
+        Assert.Equal(109, HistoricalSwitchSpellings.Length); // #3347: --disable-stories, #3520, #3614, #3707, #3893: --sps-towers, #3997: --hidden-map, #4144: --posters, #4152: --incidents
+        Assert.Equal(109, spellings.Count);
         Assert.Equal(spellings.Count, spellings.Distinct(StringComparer.Ordinal).Count());
         Assert.All(spellings, name => Assert.Equal(name.ToLowerInvariant(), name));
         Assert.Equal(HistoricalSwitchSpellings.OrderBy(s => s, StringComparer.Ordinal), spellings.OrderBy(s => s, StringComparer.Ordinal));
-        Assert.Equal(95, ServerConfigOptions.All.Count(option => option.CommandLineName is not null)); // #3347, #3520, #3614, #3707, #3893, #3997, #4144
+        Assert.Equal(96, ServerConfigOptions.All.Count(option => option.CommandLineName is not null)); // #3347, #3520, #3614, #3707, #3893, #3997, #4144, #4152
     }
 
     [Fact]

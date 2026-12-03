@@ -1037,14 +1037,15 @@ round.
 - Other ships' engines rise and fall in pitch as they pass you.
 
 ### Arcade (minigames)
-- The **DataQubes Arcade** holds 20 built-in minigames. Locked cabinets unlock through data cubes you find
-  in the world. Each **star** you earn on a completed run pays **knowledge once**: 5 per star on the first
+- The **DataQubes Arcade** holds 22 built-in minigames. Locked cabinets unlock through data cubes you find
+  in the world — except the **Start Sequence**, which no cube holds: it joins your collection the first time you
+  restart your ship's drive after a drive failure (see *Mini events* below). Each **star** you earn on a completed run pays **knowledge once**: 5 per star on the first
   game you play, then 4, 3, 2 and finally 1 per star for every further game — a replay pays only for stars
   you didn't have yet.
 - **A data cube stays where it is** after you extract it, so other players on a server can extract it too.
   Once its fragment is in your collection it **goes quiet** for you: it rests on the ground, its light is off,
   it no longer hums, and its label reads **"✓ Fragment already in your collection"**. A cube you have never
-  visited looks the same when it holds a fragment you already have — there are 20 fragments and many cubes.
+  visited looks the same when it holds a fragment you already have — a cube holds one of 21 fragments, and there are many cubes.
 - **Keyboard:** arrows/WASD move, **Enter** confirms, **Space** is the primary action, **Shift** secondary,
   **P** pauses, **R** restarts, **H** opens help — and the mouse plays the pointer games directly. **Esc**
   acts as the in-game *Cancel* in games that use one; otherwise it closes the screen as usual.
@@ -2792,6 +2793,8 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   you — you are walled in or in a sealed room — they wait at the edge of your base: *"… is waiting outside your
   door!"*. Going aboard or leaving the world sends a guest home too: they walk off (you can watch them go from the
   ship) and disappear only once nobody is near. Guests never fight, are never a target and never touch a block.
+- **Incidents** (Character tab → world rules: *Incidents*, world admin, **Normal by default**): the random mini
+  events — Off, Rare or Normal. See *Mini events (incidents)* below.
 - **Residents, posts and jobs**: beds bring people, and a trading post or mission board at home is staffed by
   one of them — see *People you know* and *Daily routines & jobs* below.
 - On **Tab → Map**, a world where you have a base (or a station orbiting it) is **marked** and its details note
@@ -3885,6 +3888,50 @@ worlds created with a game version that has generation 43 have them; an older wo
 - **The cellar.** Every outpost has a cellar with a small box, down a ladder. Sometimes the ladder is behind a little door in
   a corner of the room; sometimes it is **hidden** — pick the plant in the corner planter and dig away the soil under it (that
   soil is the one block of an outpost you may dig).
+
+### Mini events (incidents)
+Now and then something small happens: a short task that comes at random. **You may follow it or leave it** — nothing
+bad happens either way, nothing can be lost, and there is never a time limit.
+
+- **When they come.** About one every 30–45 minutes of play, never in the first minutes after you join, and never in
+  Creative mode. And never while you are busy: not in a fight or with something hostile nearby, not with low health
+  or oxygen, not during a cutscene, a launch, a landing or a jump, not during the basic training, not for a few
+  minutes after you made progress in a story, and not inside a wreck or a derelict.
+- **How you notice.** VEGA tells you — sometimes with two buttons to answer. On a planet or a station a **star marker**
+  shows the place on the map and the compass, and *Show all objectives* lists the event at the bottom. It is **not** in
+  the Missions tab.
+- **Shared.** Everybody on the planet (in the flight, aboard the station) sees the same event and may help. Each
+  player is rewarded once.
+- **Not saved.** An event ends when everybody has left the place, when its time is up — or when you close the game.
+  Whatever you hand over, you hand over in one go, so nothing you gave is ever lost.
+- **Small rewards:** a few knowledge points, sometimes a few materials.
+- **World rule** (Character tab → world rules: *Incidents*, world admin; or launch with `--incidents off|rare|normal`):
+  **Normal** (the default, also for older worlds), **Rare** (about one every 60–90 minutes) or **Off**. Switching it
+  off stops new events; one that is already running ends by itself.
+
+| Where | Event | What happens |
+|---|---|---|
+| In flight | **Drive failure** | VEGA reports that the main drive has stopped. The ship drifts (you can still turn), and the **Start Sequence** opens: six switches light up in an order, press them in the same order — three rounds. A wrong press only shows the order again. After two failed tries VEGA offers the emergency start. While the drive is down nothing hostile arrives, and a hyperjump or a wormhole has to wait. Closing the window keeps the drive down; VEGA offers the sequence again with a button |
+| In flight | **Lost cargo** | A trader ship waits and calls: three pieces of cargo drift nearby. Collect them (tractor beam, or fly through them), fly back to the trader with all three aboard and get a finder's reward worth more than the cargo. You may keep the cargo instead — then there is no reward |
+| In flight | **Trader with a breakdown** | A trader ship needs **one energy cell**. Fly close with a cell aboard; it is handed over, and the trader thanks you and jumps away |
+| In flight | **Stowaway** | Shortly after a launch VEGA finds a young animal of that world in your cargo hold. It hops out at your next landing — back on its home world that earns knowledge points; anywhere else it simply runs off |
+| On a planet | **The Tumblis' crash landing** | VEGA marks a weak signal. There stands a small patchwork pod with two or three **Tumblis**. Talk to one (**E**): they need two or three materials this world offers. With all of it in your bag, hand it over — they give a present, and their pod lifts off |
+| On a planet | **Survey probe** | VEGA marks a very old automatic signal. Walk up to the probe; VEGA offers **Repair** (2 cables, 1 energy cell). Its lamp turns blue and it reads out one of its old records |
+| On a planet | **Message in a bottle** | Something glints at the water's edge. Walk up to the bottle: inside is a hand-drawn map, and a **treasure chest** appears on your planet map. Loot it as usual |
+| On a planet | **Unknown signal** | VEGA asks whether to tune in. *Tune in* opens the **Signal Tuner** minigame; decoded, the signal is the beacon of a forgotten **cache**, which is marked nearby. After two failed tries VEGA decodes it herself |
+| On a planet | **Lost young animal** | A young animal stands alone and calls. Walk up to it and it follows you; its herd is marked. Back with the herd it stays there. It cannot be hurt, and it waits if you walk off |
+| Near a village | **Kite in a tree** | A child's kite is stuck in a tree top. Get close to the kite (climb, build up or fly) to take it down, then bring it to the child — it cheers and shares its berries, and the village remembers |
+| Near a village | **Night of shooting stars** | At night the villagers gather on the plaza and many more shooting stars cross the sky. Stay with them for half a minute and they give you a little present. There is nothing to do but watch |
+| Anywhere | **VEGA has the hiccups** | VEGA hiccups in the middle of a sentence. Pick one of the two cures — both work |
+| At your base | **Glitch in the base core** | VEGA reports a small glitch in the core's control circuit. *Fix it* opens the **Circuit Weaver** minigame. Nothing in your base goes off; after two failed tries VEGA fixes it herself |
+| Aboard a station | **Lost luggage** | A traveller by the trade post has lost a suitcase somewhere on the station. Walk up to it to pick it up, then talk to the traveller (**E**) to give it back |
+
+- **The Tumblis** are a friendly travelling people: small, with a big head, big eyes, mint-green skin and patchwork
+  clothes. They fly from world to world, collect oddments and stories and mend their ship with whatever a world offers.
+  They cannot land — they tumble — and they are cheerful about it. VEGA has no record of them.
+- **Admins** can try an event on purpose: `/incident` lists the open ones and every key, `/incident start <key>`
+  starts one where you stand (the place must fit — a flight, a planet, a village, your base, a station), and
+  `/incident stop` ends the one at your place.
 
 ### People you know & NPC radio calls
 - **NPCs remember you.** Trading at a stall or taking a board job raises your standing with that vendor or
@@ -6448,6 +6495,7 @@ and that option is off by default on hosted worlds.
 | `/texturewipe Key\|Player\|all` | Takes published world textures back — one texture, everything a player published, or all |
 | `/posterwipe Player\|#Id\|all` | Takes posters down in this world and in the ships standing in it — everything a player hung, one poster by its id (from the report), or all. No blank poster comes back |
 | `/festival` · `/festival Key` · `/festival calendar` · `/festival on\|off` | What festival is on · switch one on for the whole world (e.g. `christmas` — it brings the Advent calendar —, `halloween`, `hanami`) · back to the date · festivals on or off. Saved with the world and announced to everyone; see *Festivals* in §5 (reachable from chat since #3389) |
+| `/incident` · `/incident start Key` · `/incident stop` | Lists the open mini events and every key · starts one where you stand, without waiting for its turn (the place must fit: a flight, a planet, a village, a base, a station) · ends the one at your place. See *Mini events (incidents)* in §5 |
 | `/announce Message` · `/restart Minutes [Message]` · `/cancelrestart` | A notice to everyone online · a restart countdown with warnings · call the countdown off |
 | `/mode Player survival\|creative\|world` | Per-player game mode — see *Per-player mode* below |
 | `/gamemode explorer\|creative\|sandbox\|hard` | The whole world's mode — see *World mode* below. Alone it names the current mode |

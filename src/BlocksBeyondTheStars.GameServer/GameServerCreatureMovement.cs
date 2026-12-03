@@ -272,7 +272,8 @@ public sealed partial class GameServer
             // #2018: a begging herd animal (food in a nearby hand, a thrown piece, the trot away) decides its own intent and the
             // temperament intents below are skipped while it does. Only peaceful species beg (a skittish beggar, #3973, flees
             // again once the food is gone); frozen, sleeping and panicked animals never reach this line with a live phase.
-            bool begging = !hunting && (TryBegIntent(creature, sp, nearest, ref profile, ref intent, ref target)
+            bool begging = !hunting && (TryLostYoungIntent(creature, ref profile, ref intent, ref target) // #4163: an incident's lost young animal follows its player
+                || TryBegIntent(creature, sp, nearest, ref profile, ref intent, ref target)
                 || TryCallerIntent(creature, sp, nearest, ref profile, ref intent, ref target) // #2057: a caller block calls the peaceful ones
                 || TrySoundelingIntent(creature, sp, ref intent, ref target)); // #3366: a Soundeling carries a light, or walks to one in the dark
             Vector3f? stepTarget = begging || (aggressor && creature.GiveUpTimer > 0) ? null : aggressor ? prey : nearest;

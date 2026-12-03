@@ -87,6 +87,10 @@ public sealed class ServerRules
     /// predates the rule — the client then hides the world-options row.</summary>
     public string FriendlyVisitors { get; set; } = string.Empty;
 
+    /// <summary>"Incidents" world option (#4152, the random mini events): "Off", "Rare" or "Normal". EMPTY from a server that
+    /// predates the rule — the client then hides the world-options row.</summary>
+    public string Incidents { get; set; } = string.Empty;
+
     /// <summary>The world's tutorial rule (#2466): "Auto", "OptIn", "Off" or "Courses" (#2498, "Short courses only" — an older
     /// client does not know the word and hides the row). EMPTY from a server that predates it.</summary>
     public string TutorialPolicy { get; set; } = string.Empty;
@@ -199,6 +203,9 @@ public sealed class SetWorldRulesIntent
 
     /// <summary>Friendly-visitors toggle (#2602): "On"/"Off" to set it, empty to leave unchanged.</summary>
     public string FriendlyVisitors { get; set; } = string.Empty;
+
+    /// <summary>The incidents rule (#4152): "Off"/"Rare"/"Normal" to set it, empty to leave unchanged.</summary>
+    public string Incidents { get; set; } = string.Empty;
 
     /// <summary>The tutorial rule (#2466): "Auto"/"OptIn"/"Off"/"Courses" (#2498) to set it, empty to leave unchanged.</summary>
     public string TutorialPolicy { get; set; } = string.Empty;

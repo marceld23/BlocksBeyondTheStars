@@ -95,7 +95,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 ## Game events (`objective.event`)
 
-135 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
+136 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
 names a key (or a `prefix*` pattern) and, optionally, the arguments it accepts (`"arg": "a|b"`); the amount
 adds up towards `required`. Nothing is raised for an observer, before the join is complete, or for a non-positive
 amount.
@@ -159,6 +159,7 @@ amount.
 | `harvest:any` | A plant was harvested (broken by hand: a fruit, a crop, a flower, a festival pumpkin). Arg: the plant's block key. "Bring in sixty plants" counts every harvest, whatever grows on the world. |
 | `hotbar:select` | The player picked another quick-bar slot. Arg: the slot number, 1-based. |
 | `hyperjump:any` | A jump to another star system. Arg: the destination system id. |
+| `incident:done` | A random mini event paid this player for its completion (once per player and incident). Arg: the incident's key (`vega_hiccup`, `tumbli_crash`, `ship_fault` … — `data/incidents.json`). |
 | `insight:companion_ward` | A companion made a Guardian machine stand down near the player (raised at most every `GameServer.InsightEventCooldownSeconds` while it lasts). Arg: empty. |
 | `insight:shape_noncube` | The player formed a non-cube block. Arg: the base item key. |
 | `interior:entered` | The pilot stepped from the helm (or in from a spacewalk) into the ship's walkable interior in space. |

@@ -60,6 +60,9 @@ internal sealed class NpcTrader
     /// (if a landing pad is free) — empty = a pure fly-through visit.</summary>
     public string DestBodyId = string.Empty;
 
+    /// <summary>#4156/#4157: a mini event's trader holds its position (MoveTraders leaves it alone).</summary>
+    public bool HeldByIncident;
+
     /// <summary>Structure id of the trader's voxel hull (the flight view keys remote designs off this).</summary>
     public string StructureId => "ship:npc:" + Id;
 
@@ -450,6 +453,11 @@ public sealed partial class GameServer
             {
                 (finished ??= new List<NpcTrader>()).Add(t);
                 continue;
+            }
+
+            if (t.HeldByIncident)
+            {
+                continue; // #4156/#4157: waits for the pilot — the mini event sends it away
             }
 
             float dx = t.Target.X - t.Pos.X, dy = t.Target.Y - t.Pos.Y, dz = t.Target.Z - t.Pos.Z;

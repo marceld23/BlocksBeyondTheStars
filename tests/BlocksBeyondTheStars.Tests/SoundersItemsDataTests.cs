@@ -217,7 +217,8 @@ public sealed class SoundersItemsDataTests
         string catalog = System.IO.File.ReadAllText(System.IO.Path.Combine(TestPaths.DataDir(), "minigames", "catalog.json"));
         using var doc = System.Text.Json.JsonDocument.Parse(catalog);
         var keys = doc.RootElement.GetProperty("games").EnumerateArray().Select(g => g.GetProperty("key").GetString()).ToList();
-        Assert.Equal(SongDiscs.NoteKeyGame, keys[^1]);
-        Assert.Equal("void_solitaire", keys[^2]); // appended — the cube → game order of the old games is kept
+        // Appended after the twenty first games; games appended later (#4154, Start Sequence) follow it.
+        Assert.Equal(20, keys.IndexOf(SongDiscs.NoteKeyGame));
+        Assert.Equal("void_solitaire", keys[19]);
     }
 }

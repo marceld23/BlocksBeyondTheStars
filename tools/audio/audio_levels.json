@@ -2241,6 +2241,18 @@
    "peak": -2.4,
    "sha256": "4b004db2faa349007d59361f7660ed12fa7a835294e4f17f8203b83efadb05af"
   },
+  "incident_drive_fault": {
+   "class": "oneshot",
+   "level": -13.5,
+   "peak": -1.4,
+   "sha256": "b22a9ff8249e0dbb59d17ee32f6e1d2f3caca905942a2d135af2fdff2e854953"
+  },
+  "incident_drive_restart": {
+   "class": "oneshot",
+   "level": -12.7,
+   "peak": -1.9,
+   "sha256": "53a10faa60dfc4d8d4f903f9c6fd01d47e94b87d2225842c503b0996dfdcbe19"
+  },
   "ion_crackle": {
    "class": "weather",
    "level": -17.8,
@@ -3735,6 +3747,24 @@
    "peak": -0.7,
    "sha256": "0e2114c2c53423c75ab7f29d48014fe4d9923e92d2d295f098e425d43db5a7a9"
   },
+  "tumbli_chirp_1": {
+   "class": "oneshot",
+   "level": -12.5,
+   "peak": -1.1,
+   "sha256": "584336b9e865838ff2a0fd2e45d1c2f4914bfc91d571945d4184dc0b206bdf36"
+  },
+  "tumbli_chirp_2": {
+   "class": "oneshot",
+   "level": -12.4,
+   "peak": -1.6,
+   "sha256": "d99a213887baea7984cf880b670d6bb024a80ea141e81ec338876cddb6e991df"
+  },
+  "tumbli_chirp_3": {
+   "class": "oneshot",
+   "level": -13.5,
+   "peak": -1.0,
+   "sha256": "ab8f2b7653822aa683d61e114d242a47d7873394b3c43f2d5bcb38a8805a3dd3"
+  },
   "ui_back": {
    "class": "ui",
    "level": -18.5,
@@ -3884,6 +3914,12 @@
    "level": -11.4,
    "peak": -2.8,
    "sha256": "15a5a4e047fca6102a102380d7858dfa558ff6a2b5f5902c295953e8fa55b878"
+  },
+  "vega_hiccup": {
+   "class": "oneshot",
+   "level": -14.5,
+   "peak": -1.3,
+   "sha256": "81e042f5faee51e12278a23316fd4615f6eea65693f42099290c9fb6b77d1610"
   },
   "vehicle_engine_loop": {
    "class": "machine",

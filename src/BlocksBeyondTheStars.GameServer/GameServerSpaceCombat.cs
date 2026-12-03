@@ -2052,14 +2052,19 @@ public sealed partial class GameServer
             TickSpaceTraders(instance, dt);
 
             // Bandit-ship ambush: in flagged systems a raider may warp in, hail the ship and demand cargo —
-            // comply and it leaves, refuse and it fights (see GameServerBanditShips).
-            TickBanditShips(instance, dt);
-            TickHunterShuttles(instance, dt); // #3097: a weak Guardian shuttle — skirmish, flee, land a robot camp
-            TickSpaceBosses(instance, dt);    // #3900: the escort cruiser — the rare ambush, its phases, its jump away
+            // comply and it leaves, refuse and it fights (see GameServerBanditShips). #4152: a mini event that asked for a
+            // calm flight holds all three (nothing is rolled, nothing arrives) until it ends.
+            if (!IncidentHoldsFlight(instance))
+            {
+                TickBanditShips(instance, dt);
+                TickHunterShuttles(instance, dt); // #3097: a weak Guardian shuttle — skirmish, flee, land a robot camp
+                TickSpaceBosses(instance, dt);    // #3900: the escort cruiser — the rare ambush, its phases, its jump away
+            }
 
             // Peaceful encounters (#1129): sometimes a life pod drifts by (fly close = rescue) or an
             // anomaly shimmers (scan it). Never hostile — runs under every preset, like the traders.
             TickSpaceEncounters(instance);
+            TickFlightIncidents(instance); // #4152: the flight's mini event ticks its handler (1 Hz)
 
             // Remote pilots (#756): HandleShipMove only STORES poses — without a periodic re-broadcast the
             // other players' ships only refreshed when a hostile or trader happened to move (0 Hz in a
@@ -3135,7 +3140,7 @@ public sealed partial class GameServer
     public void HyperjumpToSystem(string playerId, string systemId, bool takeOffFirst = false)
     {
         var session = FindSessionByPlayerId(playerId);
-        if (session is null)
+        if (session is null || ShipFaultRefusesJump(session)) // #4155: not while the drive is down
         {
             return;
         }

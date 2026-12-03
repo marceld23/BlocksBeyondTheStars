@@ -167,6 +167,12 @@ public sealed partial class GameServer
                 yield return PackChip(other, tutorialActive);
             }
         }
+
+        // #4152: the open mini event at the player's place — the lowest rank (shown on the chip only when nothing else is).
+        if (IncidentChip(session, tutorialActive) is { } incident)
+        {
+            yield return incident;
+        }
     }
 
     /// <summary>The world story's chip (#1110): the finale or the current lead (#2475: the chapter lead, <see cref="StoryObjectiveFor"/>

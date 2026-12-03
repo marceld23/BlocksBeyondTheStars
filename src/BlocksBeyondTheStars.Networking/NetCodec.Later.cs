@@ -164,5 +164,15 @@ public static partial class NetCodec
         // #3906 the rune gates around a player who is over there, for the tall lights the client stands over them. No
         // protocol bump — an older client drops it (and can never cross). The next message after this takes 365.
         Register(364, typeof(OtherSideGates));              // Server -> Client
+
+        RegisterIncidentMessages();
+    }
+
+    /// <summary>The package "random mini events" (epic #4169, ids 370 and up): its messages in the order they were taken.</summary>
+    private static void RegisterIncidentMessages()
+    {
+        // #4152 an incident's client-side effect (the drive is down, a night of shooting stars). No protocol bump — an
+        // older client drops it and the incident runs without the effect. The next message after this takes 371.
+        Register(370, typeof(IncidentState));               // Server -> Client
     }
 }

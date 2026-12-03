@@ -49,6 +49,10 @@ public sealed class MinigameLabelTests
             "minigame.note_key.word_again", "minigame.note_key.letter_again", "minigame.note_key.known",
             "minigame.note_key.round", "minigame.note_key.listen",
         },
+        ["start_sequence"] = new[] // #4154
+        {
+            "minigame.start_sequence.round", "minigame.start_sequence.watch", "minigame.start_sequence.show_again",
+        },
     };
 
     private static readonly MinigameAction[] PlayActions =

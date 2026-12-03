@@ -311,6 +311,13 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            // #4155: the main drive failed (an incident) — no autopilot while it is down.
+            bool driveDown = Game.IncidentEffects.ShipFault;
+            if (driveDown && _autopilot)
+            {
+                SetAutopilot(false);
+            }
+
             float fwd, strafe;
             if (_autopilot && TryAutopilotTarget(out var apTarget, out float apArriveSq))
             {
@@ -346,6 +353,14 @@ namespace BlocksBeyondTheStars.Client
                 _pitch = Mathf.Clamp(_pitch - InputMap.LookY() * LookSpeed * _shipTurnMul, -80f, 80f);
                 fwd = CaptureForward();
                 strafe = InputMap.MoveXRaw(); // raw: the ship's own spool-up shapes the motion (SpaceView.Feel.cs)
+            }
+
+            if (driveDown)
+            {
+                // #4155: no thrust and no boost (it needs thrust) — the ship drifts: the thrust it had runs down as for a
+                // let-go stick, and it may still turn.
+                fwd = 0f;
+                strafe = 0f;
             }
 
             ApplyHelmThrottle(fwd); // #3920: the flame, the engine sound and THR show this, never the raw stick (SpaceView.EngineFx.cs)
@@ -641,6 +656,9 @@ namespace BlocksBeyondTheStars.Client
         /// server's manifest-reading approach range (45), so arriving IS visiting.</summary>
         private const float WreckArriveRange = 30f;
 
+        /// <summary>Arrival distance for a waiting trader ship (#4156/#4157): inside the server's hand-over range (16).</summary>
+        private const float TraderArriveRange = 12f;
+
         /// <summary>Resolves the player's space waypoint (#597) to a scene position + squared arrival
         /// distance: a landable body id (arrive just outside land range), a station entity id (arrive in
         /// dock range), or a free point (arrive within a small fixed radius). False when no waypoint is
@@ -695,6 +713,20 @@ namespace BlocksBeyondTheStars.Client
                             target = new Vector3(e.X, e.Y, e.Z);
                             arriveSq = EncounterArriveRange * EncounterArriveRange;
                             return true;
+                        }
+                    }
+
+                    // #4156/#4157: a trader ship that waits for help (an incident) — its pose travels with the pilots'.
+                    if (id.StartsWith("npc:", System.StringComparison.Ordinal) && space.Players != null)
+                    {
+                        foreach (var pilot in space.Players)
+                        {
+                            if (pilot.PlayerId == id)
+                            {
+                                target = new Vector3(pilot.X, pilot.Y, pilot.Z);
+                                arriveSq = TraderArriveRange * TraderArriveRange;
+                                return true;
+                            }
                         }
                     }
                 }

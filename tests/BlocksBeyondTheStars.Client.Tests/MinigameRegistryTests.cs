@@ -17,7 +17,7 @@ public sealed class MinigameRegistryTests
     [Fact]
     public void EveryKeyCreatesItsGame_AndLookupsAreConsistent()
     {
-        Assert.Equal(21, MinigameRegistry.Count); // #3352: the note key, appended
+        Assert.Equal(22, MinigameRegistry.Count); // #3352: the note key, appended; #4154: the start sequence, appended
         var seen = new HashSet<string>();
         for (int i = 0; i < MinigameRegistry.Keys.Count; i++)
         {
@@ -41,8 +41,55 @@ public sealed class MinigameRegistryTests
     {
         Assert.Equal(MinigameRegistry.Keys[0], MinigameRegistry.ForSeed(0).Key);
         Assert.Equal(MinigameRegistry.Keys[3], MinigameRegistry.ForSeed(3).Key);
-        Assert.Equal(MinigameRegistry.Keys[3], MinigameRegistry.ForSeed(3 + MinigameRegistry.Count).Key);
-        Assert.Equal(MinigameRegistry.Keys[MinigameRegistry.Count - 1], MinigameRegistry.ForSeed(-1).Key);
+        Assert.Equal(MinigameRegistry.Keys[3], MinigameRegistry.ForSeed(3 + MinigameRegistry.CubeGameCount).Key);
+        Assert.Equal(MinigameRegistry.Keys[MinigameRegistry.CubeGameCount - 1], MinigameRegistry.ForSeed(-1).Key);
+    }
+
+    /// <summary>#4154: a data cube draws from the first 21 games only — the mapping every existing cube had before the start
+    /// sequence was appended (seed mod 21), so a new game never changes which game a cube gives.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(20)]
+    [InlineData(21)]
+    [InlineData(22)]
+    [InlineData(43)]
+    [InlineData(-1)]
+    [InlineData(-21)]
+    [InlineData(-22)]
+    [InlineData(123456789)]
+    [InlineData(-987654321)]
+    [InlineData(int.MaxValue)]
+    [InlineData(int.MinValue)]
+    public void ForSeed_KeepsTheMappingOfTheFirst21Games(int seed)
+    {
+        Assert.Equal(MinigameRegistry.Keys[((seed % 21) + 21) % 21], MinigameRegistry.ForSeed(seed).Key);
+    }
+
+    [Fact]
+    public void TheCubeGames_AreTheFirst21_AndNeverTheStartSequence()
+    {
+        Assert.Equal(21, MinigameRegistry.CubeGameCount);
+        Assert.True(MinigameRegistry.CubeGameCount <= MinigameRegistry.Count);
+        Assert.Equal("note_key", MinigameRegistry.Keys[MinigameRegistry.CubeGameCount - 1]); // the last game a cube can give
+        Assert.True(MinigameRegistry.IndexOf("start_sequence") >= MinigameRegistry.CubeGameCount);
+        var rng = new System.Random(4154);
+        for (int i = 0; i < 5000; i++)
+        {
+            Assert.NotEqual("start_sequence", MinigameRegistry.ForSeed(rng.Next(int.MinValue, int.MaxValue)).Key);
+        }
+
+        Assert.Equal(0, MinigameRegistry.CubeGames(0));   // an empty catalogue maps nothing (the Unity side returns null)
+        Assert.Equal(5, MinigameRegistry.CubeGames(5));   // a shorter catalogue maps onto what it has
+        Assert.Equal(21, MinigameRegistry.CubeGames(22));
+    }
+
+    [Fact]
+    public void TheUnityCatalogue_MapsWithTheSameRule()
+    {
+        string source = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", "MinigameCatalog.cs"));
+        Assert.Contains("int n = BlocksBeyondTheStars.Client.Minigames.MinigameRegistry.CubeGames(Games.Count);", source);
+        Assert.Contains("int idx = (int)(((seed % n) + n) % n);", source);
     }
 
     [Fact]

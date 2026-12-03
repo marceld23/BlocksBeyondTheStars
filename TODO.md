@@ -26,6 +26,33 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🎲 Random mini events ("incidents"): a director, fourteen events, the Tumblis, the Start Sequence — epic #4169 (#4152–#4168) — ✅ 2026-12-03 (server + Shared + Networking + data + client + Client.Core + 158 texts in all 14 languages + 6 new sounds; no block → no save-version bump; one additive message → no protocol bump)
+An idea from the school club: now and then something small happens — a short, optional mission that comes at random but
+never while the player is busy. How it works: [docs/developer/INCIDENTS.md](docs/developer/INCIDENTS.md); for players:
+the manual's *Mini events (incidents)*.
+- **#4152 The director.** One open incident per place (planet, flight, station, the own ship's inside), shared by
+  everyone there, not saved and not in the Missions tab: a VEGA line (with buttons), a star marker, one row under "Show
+  all objectives". Rolled per player — Normal every 30–45 min, Rare every 60–90 min, never in the first 8 min — and
+  only after the quiet check: no danger, no staged moment, no basic training, not within 5 min of story progress, not
+  in a flight with anything hostile, not inside a wreck. World rule `GameRules.Incidents` (Off / Rare / Normal, default
+  Normal; the in-game world rules row and `--incidents`), admin command `/incident list|start <key>|stop`, content in
+  `data/incidents.json`, the game event `incident:done`. The server ends open incidents before it saves and stops.
+- **#4153 The Tumblis.** A new friendly traveller people (canon in LORE_STRUCTURE.md): NPC look `tumbli` — a small
+  body, a big head, mint skin, one of three painted faces —, a patchwork pod of existing blocks, three chirps.
+- **#4154 The Start Sequence** (22nd minigame) and server-opened minigames for incidents (the story-minigame window
+  runs any registered game for an `incident:<id>` context; Skip after two failed tries). **Data cubes now draw from
+  the first 21 games only** (`MinigameRegistry.CubeGameCount`), so a new game never changes an existing cube — the
+  Start Sequence joins a collection with the first restarted drive.
+- **In flight:** #4155 drive failure (no thrust, a calm flight, jumps refused), #4156 lost cargo and #4157 a trader
+  with a breakdown (a held trader as the space waypoint), #4158 a stowaway that hops out at the next landing.
+- **On planets:** #4159 the Tumblis' crash landing (two or three materials the world offers, a present), #4160 a
+  survey probe (repair, six records), #4161 a message in a bottle and #4162 an unknown signal (both end in an ordinary
+  treasure chest), #4163 a lost young animal that follows the player to its herd.
+- **Village:** #4164 a kite in a tree top, #4165 a night of shooting stars (a gathering, more shooting stars).
+- **Ship, base, station:** #4166 VEGA has the hiccups, #4167 a glitch in the base core (Circuit Weaver; nothing in
+  the world goes off), #4168 a traveller's lost suitcase aboard a station.
+- **Open:** a look at the pod, the probe, the bottle, the kite and the Tumblis in the running game; the incidents were
+  tested headless (server and client suites) and the client builds, but nobody has seen them yet.
 ### 🖼️ Photo posters: camera photos hang flat on walls — and block designs at 64×64 (school club idea, Ben) — epic #4138 (#4139–#4145) — ✅ 2026-12-03, PR #4171 (server + Shared + Networking + Persistence + client + Client.Core + data; 44 texts in all 14 languages; 1 item icon, 2 sounds; **protocol 13**; new SQL table `poster`; no block → no save-version bump) (⚠ visual and listening acceptance open)
 A poster is an entity of its own on the side faces of existing blocks — no block, no cell (POSTERS.md).
 - **#4140 Format and encoder.** `PosterFormat` / `PosterGeometry` (Shared): 64 px per block face, sizes 1×1, 2×1, 1×2,

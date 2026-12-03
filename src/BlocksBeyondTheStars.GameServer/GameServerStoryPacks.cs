@@ -1242,6 +1242,7 @@ public sealed partial class GameServer
         s.Story.StepEscalation.Remove(step.ProgressKey);
         _stepListenersDirty = true;
         MarkJournalDirty(s);
+        NoteStoryProgress(s); // #4152: no mini event right after a step
 
         if (step.IsDo)
         {
@@ -1310,6 +1311,7 @@ public sealed partial class GameServer
         string pack = ch.Pack.Id;
         bool replay = ChapterReplaying(s, ch);
         bool first = !ChapterDoneOrSkipped(s, ch);
+        NoteStoryProgress(s); // #4152: no mini event right after a chapter
         if (replay)
         {
             m.Remove(StoryPackKeys.ChapterReplay(pack, ch.Id));

@@ -1264,7 +1264,8 @@ public sealed partial class GameServer
     /// <summary>True for a creature nobody may attack (#2281): a tamed companion — the player's own, another player's —
     /// or a tamer NPC's pet. The parents' guide promises that friends cannot harm each other, and a pet is part of a
     /// friend. The one rule for every player-driven hit and push on a creature.</summary>
-    private bool ProtectedFromPlayers(CombatEntity creature) => creature.IsCompanion || UntouchableCreature(creature); // #3359: a Quali too
+    private bool ProtectedFromPlayers(CombatEntity creature) => creature.IsCompanion || UntouchableCreature(creature) // #3359: a Quali too
+        || IsIncidentYoung(creature); // #4163: an incident's lost young animal
 
     private void AttackCombatEntity(PlayerSession session, CombatEntity target, List<CombatEntity> list, bool isCreature, Vector3f aimDir = default)
     {
@@ -1277,7 +1278,7 @@ public sealed partial class GameServer
 
         if (isCreature && ProtectedFromPlayers(target))
         {
-            Reject(session, "attack", "@srv.attack.companion"); // #2281: before any cooldown is spent
+            Reject(session, "attack", IsIncidentYoung(target) ? LostYoungNoAttack : "@srv.attack.companion"); // #2281: before any cooldown is spent
             return;
         }
 

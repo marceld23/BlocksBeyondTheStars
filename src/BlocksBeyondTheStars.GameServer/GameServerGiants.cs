@@ -1521,7 +1521,7 @@ public sealed partial class GameServer
         for (int i = _creatures.Count - 1; i >= 0; i--)
         {
             var c = _creatures[i];
-            if (c.IsCompanion || c.IsGiant || c.CloneOf.Length > 0)
+            if (c.IsCompanion || c.IsGiant || c.CloneOf.Length > 0 || HeldByIncident(c)) // #4163: never an incident's animal
             {
                 continue;
             }
