@@ -64,9 +64,10 @@ public sealed class WorldMetadata
     /// #3988: the ancient <c>server_rack</c> and its blinking <c>server_rack_lit</c>, the <c>cable_tray</c> and the dead
     /// <c>core_pillar</c>). 20 = the bush sapling (#4003: <c>flora_sapling_bush</c>). 21 = Mars's ground (#4018: <c>red_sand</c>,
     /// <c>red_rock</c>). 22 = the school club's craftable bricks (#4031: <c>bricks</c>). 23 = the Blast Cube (#4096:
-    /// <c>blast_cube</c>).</para>
+    /// <c>blast_cube</c>). 24 = the city services of the supermarket hall (#4194–#4198: <c>vending_machine</c>,
+    /// <c>return_machine</c>, <c>poster_machine</c>, <c>arcade_machine</c>, <c>parcel_station</c>).</para>
     /// </summary>
-    public const int CurrentSaveVersion = 23;
+    public const int CurrentSaveVersion = 24;
 
     /// <summary>The save version of the build that last opened this world — see <see cref="CurrentSaveVersion"/>.
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>

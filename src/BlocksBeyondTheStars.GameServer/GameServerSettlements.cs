@@ -713,6 +713,7 @@ public sealed partial class GameServer
         }
 
         RegisterSettlementFarms(); // #3596/#3597: the fields, pens and product crates of the planned settlements
+        RegisterCityPads(); // #4191: the landing fields of the cities' spaceports
 
         // Phase D — populate inhabited settlements with NPCs and hang real doors in the doorways.
         BootDetail("  npcs", () => SpawnSettlementNpcs(rng));

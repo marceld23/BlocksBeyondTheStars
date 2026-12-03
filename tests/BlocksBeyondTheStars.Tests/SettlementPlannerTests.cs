@@ -220,7 +220,7 @@ public sealed class SettlementPlannerTests
     }
 
     /// <summary>The columns a walker reaches from the plaza over walkable ground (and a level green).</summary>
-    private static HashSet<(int, int)> Reachable(SettlementPlan plan)
+    internal static HashSet<(int, int)> Reachable(SettlementPlan plan)
     {
         bool Open(int x, int z) => SettlementPlan.IsWalkable(plan.KindAt(x, z)) || plan.KindAt(x, z) == SettlementPlan.Green;
         var seen = new HashSet<(int, int)>();
@@ -242,7 +242,7 @@ public sealed class SettlementPlannerTests
         return seen;
     }
 
-    private static IEnumerable<(int, int)> Frontage(SettlementPlan plan, PlanLot lot)
+    internal static IEnumerable<(int, int)> Frontage(SettlementPlan plan, PlanLot lot)
     {
         for (int x = lot.X; x < lot.X + lot.W; x++)
         {

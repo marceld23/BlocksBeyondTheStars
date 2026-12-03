@@ -27,6 +27,7 @@ public sealed class SettlementModuleContentTests
     {
         "vendor", "mission_board", "npc", "loot", "door_slide", "door_hinge", "door_energy", "room", "greenhouse", "chest",
         "data_terminal", "guard_post", "tavern", "workshop", "lounge",
+        CityLandingFields.Marker, // #4190: a spaceport's landing fields
     }.Concat(NpcProfessions.All.Select(p => p.Marker)).ToArray(); // 2026-09: the profession posts
 
     private static IEnumerable<StructureTemplate> ModularModules()

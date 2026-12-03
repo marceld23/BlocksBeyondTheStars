@@ -268,8 +268,18 @@ public sealed class WorldDescription
     /// guide towers on inhabited worlds, the colour harmony: a world's plants, clouds, mist and water answer its sky, the flora
     /// groups: the small surface plants stand in clumps with open ground between them, #3976 the Earth species: dogs and cats
     /// as pets, cows, sheep and chickens in pens, and dogs and cats living wild on other habitable worlds, #4122 the school
-    /// club animals: the Fünfbeinpferd, the Glitzerpferd, the Hai-Schwein, the Kuh-Alien and the Verrücktes Huhn).</summary>
-    public const int CurrentTerrainGeneration = SchoolClubAnimalsGeneration;
+    /// club animals: the Fünfbeinpferd, the Glitzerpferd, the Hai-Schwein, the Kuh-Alien and the Verrücktes Huhn, #4201 the
+    /// city services: bigger settlements, a spaceport and a supermarket in every city).</summary>
+    public const int CurrentTerrainGeneration = CityServicesGeneration;
+
+    /// <summary>The generation of the city services (#4201, docs/developer/CITY_SERVICES.md): a body stamped for the first
+    /// time in a world of this generation or later draws the third settlement kits (<c>&lt;tier&gt;_grown_3</c> /
+    /// <c>&lt;tier&gt;_grid_3</c>, <c>StructureKit.MinTerrainGeneration</c>) — a bigger box, more lots and above all more
+    /// houses per tier — and every city of those kits holds a spaceport (an apron with six landing fields, placed by the
+    /// planner before anything else grows) and a supermarket (a hall with a grocer and three to five machines). Server-side
+    /// stamps only: every chunk of every older generation stays bit-identical, and every settlement that already stands
+    /// replays exactly as before (its plan is pinned).</summary>
+    public const int CityServicesGeneration = 51;
 
     /// <summary>The generation of the school club animals (#4122, docs/developer/WORLD_GENERATION.md §65): a record of
     /// <c>data/creatures.json</c> with <c>minGeneration</c> 50 — the Fünfbeinpferd, the Glitzerpferd, the Hai-Schwein, the

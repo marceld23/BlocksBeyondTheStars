@@ -73,6 +73,7 @@ internal sealed partial class PlanBake
             StructureRoles.Board => "mission_board",
             StructureRoles.Field or StructureRoles.Garden or StructureRoles.Pen => null,
             _ when StructureRoles.IsLandmark(function) => null, // a landmark is nobody's home
+            _ when StructureRoles.IsCityService(function) => null, // … and neither is a spaceport or a supermarket
             _ => "npc",
         };
         if (role != null && !local.Exists(m => m.Type == role))

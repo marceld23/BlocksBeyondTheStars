@@ -21,12 +21,22 @@ namespace BlocksBeyondTheStars.Client
         public static readonly Color AllyCol = new Color(0.45f, 0.9f, 0.5f);
         public static readonly Color OtherCol = new Color(1f, 0.72f, 0.3f);
 
+        /// <summary>#4191: a city's spaceport — nobody's base, so none of the three relation colours.</summary>
+        public static readonly Color CityCol = new Color(0.84f, 0.9f, 1f);
+
         /// <summary>A pad this player may not land on.</summary>
         public static readonly Color LockedCol = new Color(0.58f, 0.6f, 0.64f);
 
         /// <summary>The colour of a base's relation to this player.</summary>
         public static Color RelationColor(byte relation)
             => relation == NetBase.RelationOwn ? OwnCol : relation == NetBase.RelationAlly ? AllyCol : OtherCol;
+
+        /// <summary>The colour of a group of pads on the land chooser: a base by its relation, a city's spaceport in its own.</summary>
+        public static Color GroupColor(BasePadView.Group g) => g.City ? CityCol : RelationColor(g.Relation);
+
+        /// <summary>The heading of a group's pad list: the base's name, or "Spaceport of …" for a city (#4191).</summary>
+        public static string GroupTitle(BasePadView.Group g, System.Func<string, string> loc)
+            => g.City ? loc("ui.cityport.title").Replace("{city}", g.BaseName) : BaseName(g.BaseName, loc);
 
         /// <summary>A pad marker's colour, like the communal pads': cyan = your ship's pad, red = taken, green = free —
         /// and grey when the access shuts this player out.</summary>
@@ -37,9 +47,10 @@ namespace BlocksBeyondTheStars.Client
                 : new Color(0.5f, 0.9f, 0.6f);
 
         /// <summary>The pad's name, or "Pad n" for an unnamed one — <paramref name="number"/> is its 1-based place among its
-        /// base's pads (<see cref="BasePadView.GroupByBase"/> order).</summary>
+        /// base's pads (<see cref="BasePadView.GroupByBase"/> order). A city's landing field (#4191) is "Landing field n".</summary>
         public static string Name(NetLandingPad pad, int number, System.Func<string, string> loc)
-            => !string.IsNullOrEmpty(pad.Name) ? pad.Name : loc("ui.basepad.unnamed").Replace("{n}", number.ToString());
+            => !string.IsNullOrEmpty(pad.Name) ? pad.Name
+                : loc(pad.City ? "ui.cityport.field" : "ui.basepad.unnamed").Replace("{n}", number.ToString());
 
         /// <summary>The pad's name, its number looked up among its base's pads in <paramref name="pads"/> (only when unnamed —
         /// the HUD asks every frame).</summary>

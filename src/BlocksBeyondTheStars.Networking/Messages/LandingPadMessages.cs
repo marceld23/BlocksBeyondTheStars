@@ -90,6 +90,12 @@ public sealed class NetLandingPad
     /// says "built over". Comes with <see cref="Occupied"/> set (an older client reads a taken pad). Never set on the
     /// receiver's own pad (<see cref="Mine"/>). Appended contractless field: an older peer reads false.</summary>
     public bool BuiltOver { get; set; }
+
+    /// <summary>#4191: a landing field of a city's spaceport — sent as a <see cref="Base"/> pad whose "base" is the city
+    /// (<see cref="BaseName"/> its name, <see cref="BaseX"/>… the middle of the apron), open to everyone, without an owner.
+    /// The views word it as a spaceport's field. Appended contractless field: an older peer reads a stranger's base pad
+    /// that everyone may land on — and lands there just the same.</summary>
+    public bool City { get; set; }
 }
 
 /// <summary>A body's fixed landing pads + occupancy (server → client): drives the land chooser in the flight

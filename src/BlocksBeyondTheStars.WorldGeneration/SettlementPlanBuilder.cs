@@ -60,6 +60,7 @@ internal sealed partial class SettlementPlanBuilder
     {
         bool alien = SettlementPlanner.IsAlien(_r.Seed);
         var modules = SettlementPlanner.PickModules(_r, alien, _rng);
+        var spaceport = TakeSpaceport(modules); // generation 51: a city's apron is seated by a step of its own
         if (_grid)
         {
             GridSkeleton();
@@ -68,6 +69,11 @@ internal sealed partial class SettlementPlanBuilder
         {
             Plan.Form = PickForm();
             FormSkeleton(Plan.Form);
+        }
+
+        if (spaceport != null)
+        {
+            PlaceSpaceport(spaceport);
         }
 
         PlaceCentre();

@@ -62,12 +62,13 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>The bases' visitors, one schedule step: the friendly guests walking up to a base (#2602) and the players
-    /// passing one (#2997).</summary>
+    /// <summary>The bases' visitors, one schedule step: the friendly guests walking up to a base (#2602), the players
+    /// passing one (#2997) and — the same kind of find — the players standing in a city with a spaceport (#4191).</summary>
     private void TickBaseVisits(double dt)
     {
         TickBaseGuests(dt);
         TickBaseDiscovery(dt);
+        TickCityPortVisits(dt);
     }
 
     /// <summary>The discovery beat of the active world: everyone on its surface finds the bases near them.</summary>

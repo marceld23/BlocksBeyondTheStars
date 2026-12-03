@@ -5720,7 +5720,10 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!StationAvailable(session.State, recipe.Station))
+        // #4194–#4196: a trade machine of the recipe's theme in reach serves the trade itself — no vendor, no shop rule. A
+        // vendor in reach who sells it comes first (the supermarket's grocer stands beside the machines).
+        bool atMachine = TradeGoesOverAMachine(session.State, recipe);
+        if (!atMachine && !StationAvailable(session.State, recipe.Station))
         {
             // Send a machine-readable token so the client can localize it AND name the exact station
             // the recipe needs (Severin playtest #2: "crafting station not available" while standing at
@@ -5748,7 +5751,7 @@ public sealed partial class GameServer
         // just the themeless ones). Themeless market recipes trade anywhere (every vendor + the ship's own console).
         // #2626: any vendor in reach that sells it counts — the one the client's trade screen is bound to, even when
         // another vendor stands a step closer (GameServerVendorTrade.cs; the grocer's shop rule lives there too).
-        if (recipe.Station == CraftingStation.Market && !string.IsNullOrEmpty(recipe.MarketTheme)
+        if (!atMachine && recipe.Station == CraftingStation.Market && !string.IsNullOrEmpty(recipe.MarketTheme)
             && ThemedMarketRefusal(session.State, recipe) is { Length: > 0 } refusal)
         {
             CraftFail(session, recipe.Key, refusal);
@@ -5794,8 +5797,12 @@ public sealed partial class GameServer
         // Bartering at a settlement/station market stall is a trade with that vendor NPC — remembered (item 14).
         if (recipe.Station == Shared.Definitions.CraftingStation.Market && !session.State.AboardShip)
         {
-            RecordVendorTrade(session.State);
-            SendNpcStandings(session); // #1118: the vendor's nameplate stage may just have risen
+            if (!atMachine) // #4194: a machine is no person — nobody remembers the trade
+            {
+                RecordVendorTrade(session.State);
+                SendNpcStandings(session); // #1118: the vendor's nameplate stage may just have risen
+            }
+
             RaiseGameEvent(session, GameEventKeys.TradeBarter, recipe.Key, count); // #2465
         }
 

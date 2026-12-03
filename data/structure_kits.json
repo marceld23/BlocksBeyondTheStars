@@ -6167,7 +6167,8 @@
       "cluster",
       "round",
       "bank"
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "hamlet_grid_2",
@@ -6578,7 +6579,8 @@
         "required": false,
         "weight": 1
       }
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "village_grown_2",
@@ -7025,7 +7027,8 @@
       "cluster",
       "cross",
       "bank"
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "village_grid_2",
@@ -7464,7 +7467,8 @@
         "required": false,
         "weight": 1
       }
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "town_grown_2",
@@ -8036,7 +8040,8 @@
       "cluster",
       "cross",
       "bank"
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "town_grid_2",
@@ -8601,7 +8606,8 @@
         "required": false,
         "weight": 1
       }
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "city_grown_2",
@@ -9186,7 +9192,8 @@
       "cluster",
       "cross",
       "bank"
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "city_grid_2",
@@ -9765,7 +9772,8 @@
         "required": false,
         "weight": 1
       }
-    ]
+    ],
+    "maxTerrainGeneration": 50
   },
   {
     "key": "station_small_trade_1",
@@ -12475,6 +12483,4157 @@
         "module": "earth_quay_1",
         "min": 0,
         "max": 60,
+        "required": false,
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "key": "hamlet_grown_3",
+    "name": "Hamlet Grown 3 (city services)",
+    "kind": "settlement",
+    "tier": "hamlet",
+    "pack": "default",
+    "weight": 8,
+    "minTerrainGeneration": 51,
+    "layout": "grown",
+    "extent": 48,
+    "modulesMin": 5,
+    "modulesMax": 8,
+    "entries": [
+      {
+        "module": "lively_village_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 9
+      },
+      {
+        "module": "lively_village_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 9
+      },
+      {
+        "module": "lively_village_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "lively_village_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "lively_village_house_3",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "lively_village_house_3_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "village_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_1",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_1_alien",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_pen_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "village_pen_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "lively_village_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_mill",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      }
+    ],
+    "forms": [
+      "street",
+      "cluster",
+      "round",
+      "bank"
+    ]
+  },
+  {
+    "key": "hamlet_grid_3",
+    "name": "Hamlet Grown Grid 3 (city services)",
+    "kind": "settlement",
+    "tier": "hamlet",
+    "pack": "default",
+    "weight": 5,
+    "minTerrainGeneration": 51,
+    "layout": "grid",
+    "extent": 48,
+    "modulesMin": 5,
+    "modulesMax": 8,
+    "entries": [
+      {
+        "module": "lively_village_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 9
+      },
+      {
+        "module": "lively_village_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 9
+      },
+      {
+        "module": "lively_village_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "lively_village_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "lively_village_house_3",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "lively_village_house_3_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 6
+      },
+      {
+        "module": "village_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_1",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_1_alien",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_pen_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "village_pen_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "lively_village_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_mill",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "key": "village_grown_3",
+    "name": "Village Grown 3 (city services)",
+    "kind": "settlement",
+    "tier": "village",
+    "pack": "default",
+    "weight": 8,
+    "minTerrainGeneration": 51,
+    "layout": "grown",
+    "extent": 72,
+    "modulesMin": 12,
+    "modulesMax": 17,
+    "entries": [
+      {
+        "module": "lively_village_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_village_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_village_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_village_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_village_house_3",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_village_house_3_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "village_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_1",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_1_alien",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_pen_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_pen_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "lively_village_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_mill",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      }
+    ],
+    "forms": [
+      "street",
+      "green",
+      "round",
+      "cluster",
+      "cross",
+      "bank"
+    ]
+  },
+  {
+    "key": "village_grid_3",
+    "name": "Village Grown Grid 3 (city services)",
+    "kind": "settlement",
+    "tier": "village",
+    "pack": "default",
+    "weight": 5,
+    "minTerrainGeneration": 51,
+    "layout": "grid",
+    "extent": 72,
+    "modulesMin": 12,
+    "modulesMax": 17,
+    "entries": [
+      {
+        "module": "lively_village_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_tavern_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_village_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_village_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_village_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_village_house_3",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_village_house_3_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "village_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_1",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_1_alien",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "village_pen_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "village_pen_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "lively_village_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_mill",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_village_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "key": "town_grown_3",
+    "name": "Town Grown 3 (city services)",
+    "kind": "settlement",
+    "tier": "town",
+    "pack": "default",
+    "weight": 8,
+    "minTerrainGeneration": 51,
+    "layout": "grown",
+    "extent": 96,
+    "modulesMin": 20,
+    "modulesMax": 28,
+    "entries": [
+      {
+        "module": "lively_town_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_town_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "town_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_1",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "town_field_1_alien",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "town_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_pen_2",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "town_pen_2_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "lively_town_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_clock",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      }
+    ],
+    "forms": [
+      "street",
+      "green",
+      "cluster",
+      "cross",
+      "bank"
+    ]
+  },
+  {
+    "key": "town_grid_3",
+    "name": "Town Grown Grid 3 (city services)",
+    "kind": "settlement",
+    "tier": "town",
+    "pack": "default",
+    "weight": 5,
+    "minTerrainGeneration": 51,
+    "layout": "grid",
+    "extent": 96,
+    "modulesMin": 20,
+    "modulesMax": 28,
+    "entries": [
+      {
+        "module": "lively_town_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_town_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "town_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_1",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "town_field_1_alien",
+        "min": 1,
+        "max": 2,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "town_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_pen_2",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "town_pen_2_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 2
+      },
+      {
+        "module": "lively_town_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_clock",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "key": "city_grown_3",
+    "name": "City Grown 3 (city services)",
+    "kind": "settlement",
+    "tier": "city",
+    "pack": "default",
+    "weight": 8,
+    "minTerrainGeneration": 51,
+    "layout": "grown",
+    "extent": 128,
+    "modulesMin": 36,
+    "modulesMax": 48,
+    "entries": [
+      {
+        "module": "lively_town_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_town_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_city_tall_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_city_tall_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "town_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "town_field_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "town_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_pen_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "town_pen_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "lively_town_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_clock",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_spaceport_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_spaceport_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_3",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_3_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      }
+    ],
+    "forms": [
+      "street",
+      "cluster",
+      "cross",
+      "bank"
+    ]
+  },
+  {
+    "key": "city_grid_3",
+    "name": "City Grown Grid 3 (city services)",
+    "kind": "settlement",
+    "tier": "city",
+    "pack": "default",
+    "weight": 5,
+    "minTerrainGeneration": 51,
+    "layout": "grid",
+    "extent": 128,
+    "modulesMin": 36,
+    "modulesMax": 48,
+    "entries": [
+      {
+        "module": "lively_town_market_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_market_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_board_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_tavern_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_1_alien",
+        "min": 1,
+        "max": 1,
+        "required": true,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_workshop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_town_house_2",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_town_house_2_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 8
+      },
+      {
+        "module": "lively_city_tall_house_1",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "lively_city_tall_house_1_alien",
+        "min": 0,
+        "max": 30,
+        "required": false,
+        "weight": 12
+      },
+      {
+        "module": "town_greenhouse_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_greenhouse_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "town_field_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "town_field_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_field_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_1_alien",
+        "min": 0,
+        "max": 2,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_garden_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "town_pen_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "town_pen_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 2
+      },
+      {
+        "module": "lively_town_clinic_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_clinic_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_shop_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_armory_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_library_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_stable_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_quarry_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_studio_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_newsroom_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_depot_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_bell_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_water_tower",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_light_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_hall_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_obelisk_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_clock",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "lively_town_landmark_dome_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_spaceport_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_spaceport_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_1",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_1_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_2",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_2_alien",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_3",
+        "min": 0,
+        "max": 1,
+        "required": false,
+        "weight": 1
+      },
+      {
+        "module": "city_supermarket_3_alien",
+        "min": 0,
+        "max": 1,
         "required": false,
         "weight": 1
       }

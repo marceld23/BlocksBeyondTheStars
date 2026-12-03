@@ -150,7 +150,9 @@ flight view so other players **see** arrivals and departures.
 
 - Server: `GameServerSpaceTraders.cs` (controller, scheduler, lifecycle, `TrafficFor`, `BuildNpcShipStructure`);
   `GameServerTraderPads.cs` (#3175: the pad pick with the Market base pads on Allies/Everyone, the 250-block reach of the
-  communal fallback, the logged decision, VEGA's once-per-base reason, the far-pad toasts/hail/relay).
+  communal fallback, the logged decision, VEGA's once-per-base reason, the far-pad toasts/hail/relay; #4192: a free
+  landing field of a city's spaceport near a present player comes after a Market base pad and before a communal pad —
+  [CITY_SERVICES.md](CITY_SERVICES.md) §4).
   Pad reservation + planet barter wired into `GameServerSpace.cs` / `GameServerSettlements.cs` /
   `MarketAvailable` / `VendorThemeAt`.
 - Networking: `SpaceWarpFx` (tag 150), registered in `NetCodec`; traders otherwise reuse `SpaceShipDesign`

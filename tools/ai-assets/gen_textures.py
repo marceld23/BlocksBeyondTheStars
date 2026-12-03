@@ -27,6 +27,10 @@ from typing import TYPE_CHECKING
 from dotenv import load_dotenv
 
 OUT = Path("out/textures")
+
+# The image model. gpt-image-1-mini (every tile up to 2026-11) is retired; gen_item_icons.py names what the key offered
+# on 2026-12-01 and uses the same default. Override with --model.
+MODEL = "gpt-image-2.6-sunburst"
 STYLE = "seamless tileable pixel-art texture, top-down flat, retro 16-bit voxel game block tile, no text, no words"
 
 # #2773: the ground of a flora billboard tile drawn as ONE plant in side view. Every non-solid flora_* block renders as
@@ -283,6 +287,12 @@ TEXTURES = [
     ("clinic_post", "a sci-fi clinic reception counter, a white and mint-green medical cabinet with a glowing green cross sign, small medicine drawers and a vital-signs screen, front view"),
     ("shop_counter", "a cosy shop counter, a wooden sales counter with baskets of fresh fruit, bread and jars on shelves behind it and a small hanging chalkboard, front view"),
     ("arms_rack", "a sci-fi weapon rack, a dark gunmetal wall rack holding futuristic blaster pistols and energy cells on hooks behind a steel grille, small red status lights, front view"),
+    # #4199 the city services: the five machines of a city's supermarket (the front picture of each block).
+    ("vending_machine", "a snack vending machine, a tall orange-red metal cabinet with a brightly lit glass window showing rows of snacks, bottles and fruit on shelves, a small button panel on the right and a dark delivery hatch at the bottom, front view"),
+    ("return_machine", "a recycling return machine, a teal-green metal cabinet with a big round dark intake hole in the middle, a small lit screen with a green recycling arrows symbol above it and a metal tray at the bottom, front view"),
+    ("poster_machine", "a poster printing kiosk, an amber-yellow metal cabinet with a lit screen showing a tiny landscape picture, a wide paper slot below it with a blank white sheet coming out and three round buttons, front view"),
+    ("arcade_machine", "a retro arcade game cabinet, a dark purple cabinet with a glowing screen showing a tiny pixel spaceship among stars, a control panel with a red joystick and two round buttons, a small lit marquee strip on top, front view"),
+    ("parcel_station", "a parcel locker station, a cream-white metal wall of twelve small square locker doors in a neat grid, one door with a small lit green lamp, a small dark touch screen in the middle, front view"),
     # #1938: the sage's post reads as a COMPUTER now. A lectern drawn on a background looked like a picture
     # glued onto a cube from every side ("einfach nur eine Textur auf Blöcken"); a terminal cabinet is a box.
     ("sage_lectern", "a sage's data terminal, a dark violet armoured console cabinet filling the whole tile edge to edge with no background, a glowing amber screen of scrolling data runes in the middle, engraved circuit lines, small crystal indicator lights, front view"),
@@ -693,6 +703,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--only", default=None,
                     help="Generate only these comma-separated keys (e.g. a single approval test tile).")
+    ap.add_argument("--model", default=MODEL, help=f"the OpenAI image model (default {MODEL})")
     args = ap.parse_args()
 
     textures = TEXTURES
@@ -700,7 +711,7 @@ def main() -> None:
         wanted = {k.strip() for k in args.only.split(",")}
         textures = [t for t in TEXTURES if t[0] in wanted]
 
-    print(f"[tex] {len(textures)} textures")
+    print(f"[tex] {len(textures)} textures, model {args.model}")
     if args.dry_run:
         for i, (key, desc) in enumerate(textures, 1):
             post = f"  [post: {POST_PROCESS[key].__name__}]" if key in POST_PROCESS else ""
@@ -737,7 +748,7 @@ def main() -> None:
                 # that says "no background" otherwise tends to come back as a mostly transparent PNG whose hidden
                 # colours are a blurry grey once the alpha is dropped.
                 resp = client.images.generate(
-                    model="gpt-image-1-mini", prompt=prompt, size="1024x1024", quality="low", n=1, background="opaque")
+                    model=args.model, prompt=prompt, size="1024x1024", quality="low", n=1, background="opaque")
                 raw = base64.b64decode(resp.data[0].b64_json)
                 img = Image.open(BytesIO(raw)).convert("RGBA").resize((64, 64), Image.NEAREST)
                 if block in POST_PROCESS:

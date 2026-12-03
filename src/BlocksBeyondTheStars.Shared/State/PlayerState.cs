@@ -165,6 +165,11 @@ public sealed class PlayerState
     /// <summary>Number of slots in the ration dispenser.</summary>
     public const int RationStoreSlots = 5;
 
+    /// <summary>#4198: the player's personal locker — opens at ANY parcel station of the world
+    /// (<see cref="Definitions.ParcelLockers"/>), lives with the player and never with a block. Persisted with the player
+    /// record; never sent in presence or per-tick messages (the crate screen asks for it while it is open).</summary>
+    public Inventory ParcelLocker { get; set; } = new(Definitions.ParcelLockers.Slots);
+
     /// <summary>True when the player is currently aboard their ship (enables cargo crafting).</summary>
     public bool AboardShip { get; set; } = true;
 
@@ -399,7 +404,9 @@ public sealed class PlayerState
 
     /// <summary>#2997: other players' bases this player has found — "&lt;body&gt;|x|y|z" of the core cell. Only a discovered base
     /// (and every own or allied one) is in the base list the server sends. A key whose base is gone is simply never matched.
-    /// Persisted, additive.</summary>
+    /// #4191: the spaceports of the cities this player has been to live in the same set, under a key of another form
+    /// (<see cref="Definitions.CityLandingFields.KeyOf"/>, "port|&lt;body&gt;|x|z") — only their landing fields are in the pad
+    /// list the server sends. Persisted, additive.</summary>
     public HashSet<string> DiscoveredBases { get; set; } = new();
 
     /// <summary>Titled free-text notes this player wrote (#1844) — private, capped server-side at 20. Persisted.</summary>

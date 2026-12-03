@@ -100,6 +100,17 @@ namespace BlocksBeyondTheStars.Client
         /// so no stored value moves): a poster hangs on a wall, and whatever that wall is (a door, a usable block, a station)
         /// keeps its own E.</summary>
         TakeDownPoster,
+
+        /// <summary>#4194–#4196: a trade machine (vending, return, poster machine) under the crosshair — its barter screen. Of the
+        /// AIMED tier, right after a crate (appended so no stored value moves).</summary>
+        TradeMachine,
+
+        /// <summary>#4197: an arcade machine under the crosshair — play its game. Of the AIMED tier, after the trade machines.</summary>
+        ArcadeMachine,
+
+        /// <summary>#4198: a parcel station under the crosshair — the player's own locker. Of the AIMED tier, after the arcade
+        /// machine.</summary>
+        ParcelStation,
     }
 
     /// <summary>
@@ -159,13 +170,22 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4143: a photo poster lies on the face under the crosshair (in reach).</summary>
         public bool AimedPoster { get; set; }
 
+        /// <summary>#4194–#4196: a trade machine (a block with a trade theme) is under the crosshair, in aim reach.</summary>
+        public bool TradeMachine { get; set; }
+
+        /// <summary>#4197: an arcade machine is under the crosshair, in aim reach, and holds a game.</summary>
+        public bool ArcadeMachine { get; set; }
+
+        /// <summary>#4198: a parcel station is under the crosshair, in aim reach.</summary>
+        public bool ParcelStation { get; set; }
+
         /// <summary>Forgets every fact (the next frame gathers them anew).</summary>
         public void Clear()
         {
             AimedNpc = AimedNpcTrades = OwnBeacon = OwnBase = BasePad = StationCore = Crate = CrystalDevice = false;
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
-            AimedPoster = false;
+            AimedPoster = TradeMachine = ArcadeMachine = ParcelStation = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -194,7 +214,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether the pick is a thing under the crosshair (the aimed tier).</summary>
         public static bool IsAimed(InteractKind kind)
             => (kind >= InteractKind.AimedTalk && kind <= InteractKind.AimedDoor) || kind == InteractKind.UseBlock
-                || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster;
+                || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster
+                || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -222,6 +243,9 @@ namespace BlocksBeyondTheStars.Client
                 : f.BasePad ? InteractKind.BasePad
                 : f.StationCore ? InteractKind.StationCore
                 : f.Crate ? InteractKind.Crate
+                : f.TradeMachine ? InteractKind.TradeMachine // #4194–#4196
+                : f.ArcadeMachine ? InteractKind.ArcadeMachine // #4197
+                : f.ParcelStation ? InteractKind.ParcelStation // #4198
                 : f.CrystalDevice ? InteractKind.CrystalDevice
                 : f.BioLab ? InteractKind.BioLab
                 : f.SpawnBed ? InteractKind.SpawnBed

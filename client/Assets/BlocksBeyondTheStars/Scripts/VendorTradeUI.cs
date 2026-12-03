@@ -24,7 +24,7 @@ namespace BlocksBeyondTheStars.Client
     /// "the nearest vendor within 3.6", so a doctor who strolled a step away left a screen titled with his name listing
     /// only the iron ↔ titanium swaps.</para>
     /// </summary>
-    public sealed class VendorTradeUI : MonoBehaviour
+    public sealed partial class VendorTradeUI : MonoBehaviour
     {
         public GameBootstrap Game;
         public GameMenu Menu;
@@ -70,6 +70,7 @@ namespace BlocksBeyondTheStars.Client
         {
             Build();
             Menu?.CloseFromUi();           // mutually exclusive with the crafting/Tab menu
+            _machine = false;              // #4194: bound to a person (or the console), not a trade machine
             _vendorId = vendorId;
             if (_vendorId == 0 && Game != null && !Game.Aboard)
             {
@@ -77,6 +78,12 @@ namespace BlocksBeyondTheStars.Client
                 _vendorId = nearest != null ? nearest.Id : 0;
             }
 
+            ShowScreen();
+        }
+
+        /// <summary>Shows the screen for the binding just set (a vendor, the console or a trade machine).</summary>
+        private void ShowScreen()
+        {
             _vendorTitle = string.Empty;
             _vendorName = string.Empty;
             _open = true;
@@ -185,6 +192,12 @@ namespace BlocksBeyondTheStars.Client
         /// within the server's vendor reach.</summary>
         private bool BoundVendorServes(out NetNpc vendor)
         {
+            if (_machine)
+            {
+                vendor = null;
+                return MachineServes(); // #4194–#4196 (VendorTradeUI.Machine.cs)
+            }
+
             vendor = BoundVendor();
             if (_vendorId == 0)
             {
@@ -295,10 +308,15 @@ namespace BlocksBeyondTheStars.Client
                 _vendorTitle = VendorReach.Label(vendor.Name, role);
                 _vendorName = !string.IsNullOrEmpty(vendor.Name) ? vendor.Name : role;
             }
+            else if (_machine)
+            {
+                _vendorTitle = _vendorName = L(_machineNameKey); // #4194: the machine's own name
+            }
 
             _title.text = _vendorTitle.Length > 0 ? _vendorTitle : L("ui.vendor.title");
             UiKit.FitLabelSingleLine(_title, PanelW - 80, 18, 26); // "Name, Profession" in every language stays on its row
-            string headerKey = vendor != null ? VendorReach.ThemeHeaderKey(vendor.Theme) : string.Empty;
+            string headerKey = _machine ? VendorReach.ThemeHeaderKey(_machineTheme)
+                : vendor != null ? VendorReach.ThemeHeaderKey(vendor.Theme) : string.Empty;
             _subtitle.text = headerKey.Length > 0 && Game.Localizer != null && Game.Localizer.Has(headerKey)
                 ? L(headerKey)
                 : L("ui.vendor.subtitle");
@@ -321,8 +339,12 @@ namespace BlocksBeyondTheStars.Client
                 // The vendor's own goods first, then the themeless deals every vendor has (the ship's console: only those).
                 // MarketStock is the server's own stock rule — a rotating offer shows on its days, the travelling
                 // merchant's mixed stock is the same daily pick the server accepts (#2630).
+                // #4194: a trade machine lists only its own theme (VendorTradeUI.Machine.cs).
                 string theme = vendor != null ? vendor.Theme : string.Empty;
-                foreach (var r in BlocksBeyondTheStars.Shared.Definitions.MarketStock.ListFor(Game.MarketRecipes(), theme, day))
+                var stock = _machine
+                    ? MachineRows(day)
+                    : BlocksBeyondTheStars.Shared.Definitions.MarketStock.ListFor(Game.MarketRecipes(), theme, day);
+                foreach (var r in stock)
                 {
                     rowsH += AddRow(rowsH, r);
                     row++;

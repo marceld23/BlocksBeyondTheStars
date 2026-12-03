@@ -10,7 +10,9 @@ namespace BlocksBeyondTheStars.Client
     /// #3069: reads the base landing pads out of a body's pad list for the views. A body's list carries its communal pads
     /// (addressed by <see cref="NetLandingPad.Index"/>) and the player-built pads of its bases (<see cref="NetLandingPad.Base"/>,
     /// addressed by their cell). Up to four pads of one base stand within a few dozen blocks — one pixel on the land map — so
-    /// the chooser shows one marker per base, at its core, and lists that base's pads when it is picked.
+    /// the chooser shows one marker per base, at its core, and lists that base's pads when it is picked. #4191: the landing
+    /// fields of a city's spaceport arrive the same way — a "base" that is the city, six pads open to everyone
+    /// (<see cref="Group.City"/>).
     /// </summary>
     public static class BasePadView
     {
@@ -25,6 +27,9 @@ namespace BlocksBeyondTheStars.Client
 
             /// <summary><see cref="NetBase.RelationOwn"/>, <see cref="NetBase.RelationAlly"/> or <see cref="NetBase.RelationOther"/>.</summary>
             public byte Relation { get; set; }
+
+            /// <summary>#4191: the "base" is a city — these are the landing fields of its spaceport (<see cref="NetLandingPad.City"/>).</summary>
+            public bool City { get; set; }
 
             public List<NetLandingPad> Pads { get; } = new List<NetLandingPad>();
 
@@ -99,6 +104,7 @@ namespace BlocksBeyondTheStars.Client
                         BaseName = p.BaseName ?? string.Empty,
                         OwnerName = p.OwnerName ?? string.Empty,
                         Relation = p.Relation,
+                        City = p.City,
                     };
                     byCore[key] = g;
                     groups.Add(g);

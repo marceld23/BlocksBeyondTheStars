@@ -22,6 +22,9 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 /// <item><b>Reach.</b> The server accepts a barter while the player stands within <see cref="TradeReach"/> of a trading
 /// post, or within <see cref="VendorReach"/> of a vendor; a themed deal needs a vendor selling it within
 /// <see cref="VendorReach"/>. Both measured the short way round the world's seams.</item>
+/// <item><b>Trade machines (#4194–#4196).</b> A block with a <see cref="BlockDefinition.TradeTheme"/> (the vending, return and
+/// poster machines) sells only its theme's trades (<see cref="MachineListFor"/>) to a player within
+/// <see cref="MachineInReach"/> — no vendor, no shop rule, any time of day; the rotation still applies.</item>
 /// </list>
 /// </summary>
 public static class MarketStock
@@ -105,6 +108,57 @@ public static class MarketStock
 
         own.AddRange(common);
         return own;
+    }
+
+    // ---------------- trade machines (#4194–#4196) ----------------
+
+    /// <summary>How far a trade machine (<see cref="BlockDefinition.TradeTheme"/>) serves, sideways: the player's cell may be
+    /// this many cells off the machine's along X and along Z — the same box the crafting stations use (workbench, forge).</summary>
+    public const int MachineReach = 3;
+
+    /// <summary>How far a trade machine serves up and down: the machine's cell this many cells above or below the player's
+    /// (feet) cell.</summary>
+    public const int MachineReachUp = 2;
+
+    /// <summary>Whether a trade machine at cell (<paramref name="cellX"/>, <paramref name="cellY"/>, <paramref name="cellZ"/>)
+    /// serves a player standing at (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) — THE reach the server's
+    /// barter check scans and the client's machine screen keeps its list for. Measured cell to cell, the short way round both
+    /// seams of a world of <paramref name="circumference"/> (0 or less: no wrapping).</summary>
+    public static bool MachineInReach(double x, double y, double z, int cellX, int cellY, int cellZ, int circumference)
+    {
+        int dx = cellX - (int)Math.Floor(x);
+        int dz = cellZ - (int)Math.Floor(z);
+        if (circumference > 0)
+        {
+            dx = World.WorldConstants.WrapDeltaX(dx, circumference);
+            dz = World.WorldConstants.WrapDeltaZ(dz, circumference);
+        }
+
+        int dy = cellY - (int)Math.Floor(y);
+        return Math.Abs(dx) <= MachineReach && Math.Abs(dz) <= MachineReach && Math.Abs(dy) <= MachineReachUp;
+    }
+
+    /// <summary>Whether a trade machine of <paramref name="machineTheme"/> deals in <paramref name="recipe"/>: a market trade of
+    /// exactly that theme. A machine never has the themeless swaps every vendor posts, and never another theme's goods. The
+    /// recipe's own rotation (<see cref="RecipeDefinition.OfferedOnDay"/>) is checked on top by the caller, as at a vendor.</summary>
+    public static bool MachineSells(string? machineTheme, RecipeDefinition recipe)
+        => !string.IsNullOrEmpty(machineTheme) && IsTrade(recipe) && !string.IsNullOrEmpty(recipe.MarketTheme)
+           && string.Equals(recipe.MarketTheme, machineTheme, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The machine screen's rows for a trade machine of <paramref name="machineTheme"/> on day <paramref name="day"/>:
+    /// that theme's trades in stock today (<see cref="MachineSells"/> and the rotation), in the data's order.</summary>
+    public static List<RecipeDefinition> MachineListFor(IEnumerable<RecipeDefinition> recipes, string? machineTheme, long day)
+    {
+        var rows = new List<RecipeDefinition>();
+        foreach (var r in recipes)
+        {
+            if (MachineSells(machineTheme, r) && r.OfferedOnDay(day))
+            {
+                rows.Add(r);
+            }
+        }
+
+        return rows;
     }
 
     /// <summary>Every market theme the recipe table names, sorted (ordinal) — the header line keys

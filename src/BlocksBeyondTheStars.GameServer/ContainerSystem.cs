@@ -226,7 +226,7 @@ internal sealed class ContainerSystem
     /// stuff you haul and build with. Blocks were refused until #1264 ("I can only put items in, not resources"): a Luanti
     /// player's stone, wood, sand and glass are all <c>block</c> items here. Tools, weapons, consumables and suit gear
     /// stay with the player on the sweep — put them in by hand on the crate screen (<see cref="Storable"/>, #2436).</summary>
-    private static bool Stashable(Shared.Definitions.ItemDefinition? item)
+    internal static bool Stashable(Shared.Definitions.ItemDefinition? item)
         => item is not null
            && item.Category is Shared.Definitions.ItemCategory.Material
                or Shared.Definitions.ItemCategory.Component
@@ -641,7 +641,8 @@ internal sealed class ContainerSystem
         string activeWorld = _host.Worlds.Active?.LocationId ?? string.Empty;
         foreach (var s in _host.Sessions.Values)
         {
-            if (!s.Joined || string.IsNullOrEmpty(s.OpenContainerId) || s.CurrentLocationId != activeWorld)
+            if (!s.Joined || string.IsNullOrEmpty(s.OpenContainerId) || s.CurrentLocationId != activeWorld
+                || ParcelLockers.IsLockerId(s.OpenContainerId)) // #4198: a personal locker is no crate — it changes only by its owner
             {
                 continue;
             }

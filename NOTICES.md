@@ -143,7 +143,9 @@ map markers; the set's 14 group, reaction and plate marks `bio_group_*`, `bio_re
 Pillow, not AI-generated) — too; and the eighteen pictures of the lively places — fifteen door signs
 `place_sign_<function>` (a painted wooden board with one pictogram, opaque) and the three station emblems
 `place_station_trade`, `_mining`, `_research` (a round metal emblem, its white paper cut away) —
-`tools/ai-assets/gen_image.py`, 2026-11-20, scaled to 128 px and reduced to 96 colours with Pillow); they are
+`tools/ai-assets/gen_image.py`, 2026-11-20, scaled to 128 px and reduced to 96 colours with Pillow) — and a sixteenth
+door sign, the supermarket's `place_sign_supermarket` (#4199, 2026-12-03, the same way with
+`gpt-image-2.6-sunburst`); they are
 AI-synthesised images, use governed by the OpenAI usage terms for the generating account.
 
 **Item / module icons:** `client/Assets/Resources/icons/item_*.png` (content-styled inventory icons for
@@ -249,7 +251,9 @@ cell `capsule_tank` with its opened twin `capsule_tank_open` — the sealed tile
 switched off by the deterministic `tools/ai-assets/open_capsule_tank.py`, no model — and the other side's `sound_block`,
 turned into pure greys by a post-process step of `gen_textures.py`), and the four tiles of the SPS headquarters (#3986,
 2026-11-24: the ancient server rack's front `server_rack` and its still-blinking twin `server_rack_lit`, the `cable_tray`
-and the dead `core_pillar`)) are
+and the dead `core_pillar`), and the fronts of the city services' five machines (#4199, 2026-12-03: `vending_machine`,
+`return_machine`, `poster_machine`, `arcade_machine`, `parcel_station` — made with `gpt-image-2.6-sunburst`, the model
+`gen_textures.py` uses since `gpt-image-1-mini` was retired)) are
 **AI-generated** with the same **OpenAI** image API (`gpt-image-1-mini`, 64px pixel-art tiles — see
 `tools/ai-assets/gen_textures.py`, bundled as raw bytes by `bundle_textures.py`), loaded into the
 block atlas at runtime via `Texture2D.LoadRawTextureData`; same OpenAI usage terms.

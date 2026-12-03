@@ -49,7 +49,8 @@ public sealed partial class GameServer
     private const string MarketPadHintPrefix = "market_pad:";
 
     /// <summary>The pad an arriving trader takes on <paramref name="bodyId"/> (#3175): a free Market base pad first
-    /// (<see cref="MarketBasePadFor"/>), else the nearest free dry communal pad within <see cref="TraderCommunalPadReach"/>
+    /// (<see cref="MarketBasePadFor"/>), then (#4192) a free landing field of a city a player stands near
+    /// (<see cref="CityFieldForTrader"/>), else the nearest free dry communal pad within <see cref="TraderCommunalPadReach"/>
     /// (<see cref="NearestFreeDryPad"/>). Logs the decision; without a Market base pad the present Market base owners hear once
     /// why their base offers none. <paramref name="found"/> is false when there is no pad — the trader does not come.</summary>
     private (Vector3i? BasePad, int PadIndex) PickTraderPad(string bodyId, List<PlayerSession> present, bool hailedOwnersFirst, out bool found)
@@ -60,6 +61,14 @@ public sealed partial class GameServer
             found = true;
             _log.Info(FormattableString.Invariant($"Trader pad on {bodyId}: the Market base pad at {cell.X},{cell.Y},{cell.Z}."));
             return (cell, -1);
+        }
+
+        if (CityFieldForTrader(bodyId, present) is { } field)
+        {
+            // #4192: a city's spaceport near a player — the trader parks there, among the other ships.
+            found = true;
+            _log.Info(FormattableString.Invariant($"Trader pad on {bodyId}: the city landing field at {field.X},{field.Y},{field.Z}."));
+            return (field, -1);
         }
 
         int pad = NearestFreeDryPad(bodyId, present, hailedOwnersFirst, out int nearest, out double distance);

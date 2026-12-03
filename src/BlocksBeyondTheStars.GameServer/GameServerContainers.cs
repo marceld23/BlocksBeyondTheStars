@@ -36,19 +36,54 @@ public sealed partial class GameServer : IContainerHost
     /// <summary>Registers a new world container (capsule / corpse): persists it, tracks it, broadcasts.</summary>
     private void AddContainer(StoredContainer container) => _containerSystem.AddContainer(container);
 
-    /// <summary>Player loots a nearby container; items transfer into the inventory, then it despawns if empty.</summary>
-    public void LootContainer(string playerId, string containerId) => _containerSystem.LootContainer(playerId, containerId);
+    /// <summary>Player loots a nearby container; items transfer into the inventory, then it despawns if empty. #4198: a
+    /// parcel locker id (<see cref="ParcelLockers"/>) takes everything out of the player's own locker instead.</summary>
+    public void LootContainer(string playerId, string containerId)
+    {
+        if (ParcelLockers.IsLockerId(containerId))
+        {
+            if (FindSessionByPlayerId(playerId) is { } session)
+            {
+                TakeAllFromParcelLocker(session, containerId);
+            }
 
-    private void HandleLootContainer(PlayerSession session, LootContainerIntent intent) => _containerSystem.HandleLootContainer(session, intent);
+            return;
+        }
+
+        _containerSystem.LootContainer(playerId, containerId);
+    }
+
+    private void HandleLootContainer(PlayerSession session, LootContainerIntent intent) => LootContainer(session.State.PlayerId, intent.ContainerId);
 
     /// <summary>Stashes a player's loose raw/refined materials and blocks into a nearby storage crate (Task 5
     /// Stage 3b): every Material/Component/Block stack moves in (tools/weapons/equipment stay with the
-    /// player). Persisted.</summary>
-    public void DepositToContainer(string playerId, string containerId) => _containerSystem.DepositToContainer(playerId, containerId);
+    /// player). Persisted. #4198: a parcel locker id stores them in the player's own locker instead.</summary>
+    public void DepositToContainer(string playerId, string containerId)
+    {
+        if (ParcelLockers.IsLockerId(containerId))
+        {
+            if (FindSessionByPlayerId(playerId) is { } session)
+            {
+                StashIntoParcelLocker(session, containerId);
+            }
 
-    private void HandleDepositContainer(PlayerSession session, DepositContainerIntent intent) => _containerSystem.HandleDepositContainer(session, intent);
+            return;
+        }
 
-    private void HandleSetContainerFilter(PlayerSession session, SetContainerFilterIntent intent) => _containerSystem.HandleSetContainerFilter(session, intent);
+        _containerSystem.DepositToContainer(playerId, containerId);
+    }
+
+    private void HandleDepositContainer(PlayerSession session, DepositContainerIntent intent) => DepositToContainer(session.State.PlayerId, intent.ContainerId);
+
+    private void HandleSetContainerFilter(PlayerSession session, SetContainerFilterIntent intent)
+    {
+        if (ParcelLockers.IsLockerId(intent.ContainerId))
+        {
+            return; // #4198: a personal locker takes anything — it has no filter
+        }
+
+        _containerSystem.HandleSetContainerFilter(session, intent);
+    }
 
     /// <summary>Places a storage crate the player just built into the world as an (empty) lootable container.</summary>
     private void PlaceCrate(Vector3i pos) => _containerSystem.PlaceCrate(pos);
@@ -61,18 +96,37 @@ public sealed partial class GameServer : IContainerHost
 
     private void BroadcastContainers() => _containerSystem.BroadcastContainers();
 
-    private void HandleOpenContainer(PlayerSession session, OpenContainerIntent intent) => _containerSystem.HandleOpenContainer(session, intent);
+    /// <summary>Opens or closes the crate screen — #4198: for a parcel locker id, the player's own locker.</summary>
+    private void HandleOpenContainer(PlayerSession session, OpenContainerIntent intent)
+    {
+        if (ParcelLockers.IsLockerId(intent.ContainerId))
+        {
+            OpenParcelLocker(session, intent);
+            return;
+        }
 
-    private void HandleMoveContainerItem(PlayerSession session, MoveContainerItemIntent intent) => _containerSystem.HandleMoveContainerItem(session, intent);
+        _containerSystem.HandleOpenContainer(session, intent);
+    }
+
+    private void HandleMoveContainerItem(PlayerSession session, MoveContainerItemIntent intent)
+        => MoveContainerItem(session.State.PlayerId, intent.ContainerId, intent.Item, intent.ToContainer, intent.All, intent.FromSlot);
 
     /// <summary>Moves one kind of item between the player's backpack and a crate (#2436) — a click on the crate screen.
     /// Into the crate: one stack (or every stack with <paramref name="all"/>) of <paramref name="item"/>, any category,
     /// subject to the crate's filter and a wood box's capacity — #2729: the stack in <paramref name="fromSlot"/>, the one
     /// the player clicked, else the first one. Out of the crate: up to one full stack (or everything of that item with
     /// <paramref name="all"/>), as far as the backpack has room. Persisted; the contents go out to every open crate screen
-    /// and the count to the world. Returns true if anything moved.</summary>
+    /// and the count to the world. Returns true if anything moved. #4198: a parcel locker id moves between the backpack and
+    /// the player's own locker.</summary>
     public bool MoveContainerItem(string playerId, string containerId, string item, bool toContainer, bool all, int fromSlot = -1)
-        => _containerSystem.MoveContainerItem(playerId, containerId, item, toContainer, all, fromSlot);
+    {
+        if (ParcelLockers.IsLockerId(containerId))
+        {
+            return FindSessionByPlayerId(playerId) is { } session && MoveParcelItem(session, containerId, item, toContainer, all, fromSlot);
+        }
+
+        return _containerSystem.MoveContainerItem(playerId, containerId, item, toContainer, all, fromSlot);
+    }
 
     /// <summary>Sends this world's containers AND its ground drop packets — the two lists always travel
     /// together, so every join/respawn/travel path stays in sync with one call.</summary>

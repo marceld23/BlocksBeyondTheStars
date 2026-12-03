@@ -4353,3 +4353,29 @@ cow's moo for the Kuh-Alien and the chicken's cluck and crow for the Verrücktes
 tail, each animal's share of the worlds it finds ground on, no designed-roster world hosts or pens them, the pens from 50
 only, world looks, the traits, the crazy gait) and `SchoolClubAnimalsServerTests` (the guarded spot bites close up, not
 from afar and never with planet enemies off; the scan; the wire; the crystal gift).
+
+## 66. Generation 51 — the city services: bigger settlements, a spaceport and a supermarket (#4189–#4201, 2026-12-03)
+
+**Why.** A rolled settlement was small — a city came to about sixteen buildings in the middle of its box, three of them
+houses — and a city offered nothing a town did not. Marcel's decisions: bigger settlements in new worlds only; a
+spaceport with six landing fields and a supermarket with three to five machines in every city and in no smaller tier.
+
+**The gate.** `WorldDescription.CityServicesGeneration` = 51 = `CurrentTerrainGeneration`. Server-side stamps only: no
+chunk of any generation changes, and a settlement that already stands replays its pinned plan. The save version goes to
+24 for a different reason — the five machine blocks shift the numeric block ids.
+
+**What is drawn.** The third planned kits `<tier>_grown_3` / `<tier>_grid_3` (`minTerrainGeneration` 51): box sides of
+48 / 72 / 96 / 128 for hamlet / village / town / city (the `_2` kits: `maxTerrainGeneration` 50), more lots and the
+houses' draw weight raised — medians of 5 / 10 / 18 / 36 buildings over 300 seeds per kit. The resident caps are
+unchanged. About one draw in twenty still takes an outgrown kit (`KitsFromBeforeShare`), so a new world holds the odd
+old-style city without the two services.
+
+**The city's two services.** A city kit names a spaceport module and three supermarket variants. They are not weighted
+draws: the planner takes exactly one of each service function. The spaceport — an apron of 59 × 40 — is seated in a
+corner of the box right after the road skeleton, with a lane along its two inner sides and a gate lane to the network;
+its six `landing_field` markers become public landing fields on the server.
+
+Everything else — the planner's step, the fields on the server, the supermarket and the five machines — is in
+[CITY_SERVICES.md](CITY_SERVICES.md).
+
+**Tests.** `CityServicesPlanTests`, `CityLandingFieldTests`, `CityServicesWorldTests`.

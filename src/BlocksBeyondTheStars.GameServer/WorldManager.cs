@@ -60,6 +60,10 @@ internal sealed class SettlementInstance
     public LandmarkSilhouette? Silhouette { get; set; }
 
     public bool SilhouetteBuilt { get; set; }
+
+    /// <summary>#4191: the key of the city's spaceport (<c>CityLandingFields.KeyOf</c>), empty when the settlement has no
+    /// landing fields — set by <c>GameServer.RegisterCityPads</c> when the settlements are committed, never elsewhere.</summary>
+    public string Port { get; set; } = string.Empty;
 }
 
 /// <summary>One stamped factory on a world: an industrial hall with a production terminal and one or more

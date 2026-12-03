@@ -322,6 +322,22 @@ public static class StructureRoles
     /// <summary>Whether a function names a landmark.</summary>
     public static bool IsLandmark(string? function) => function != null && function.StartsWith(LandmarkPrefix, System.StringComparison.Ordinal);
 
+    // --- the city services (terrain generation 51, #4201): functions only — never a plot role of the classic grid. A
+    // planned settlement whose kit offers modules of a service function gets exactly ONE of them (the planner's rule). ---
+
+    /// <summary>A city's spaceport (#4190): an apron with six landing fields, seated in a corner of the city before
+    /// anything else grows. Nobody's home.</summary>
+    public const string Spaceport = "spaceport";
+
+    /// <summary>A city's supermarket (#4193): a hall with the grocer's till and three to five machines. Nobody's home.</summary>
+    public const string Supermarket = "supermarket";
+
+    /// <summary>The service functions, in the order a plan places them.</summary>
+    public static readonly string[] CityServices = { Spaceport, Supermarket };
+
+    /// <summary>Whether a function names a city service (<see cref="CityServices"/>).</summary>
+    public static bool IsCityService(string? function) => function is Spaceport or Supermarket;
+
     public static readonly string[] PlotRoles = { House, Market, Board, Greenhouse, Tavern, Workshop, Clinic, Shop, Armory, Library, Stable, Quarry, Studio, Newsroom, Depot, Field, Garden, Pen };
     public static readonly string[] CityRoles = { CityHousing, CityMarket, CityHall, CityGarden, CityTower, CityPlaza, CityQuay };
 

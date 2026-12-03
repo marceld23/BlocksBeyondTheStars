@@ -448,6 +448,13 @@
   { "key": "sage_lectern", "craftTab": "machines", "nameKey": "item.sage_lectern.name", "category": "block", "maxStack": 16, "placesBlock": "sage_lectern", "descriptionKey": "item.sage_lectern.desc" },
   { "key": "tamer_post", "craftTab": "machines", "nameKey": "item.tamer_post.name", "category": "block", "maxStack": 16, "placesBlock": "tamer_post", "descriptionKey": "item.tamer_post.desc" },
   { "key": "quarry_post", "craftTab": "machines", "nameKey": "item.quarry_post.name", "category": "block", "maxStack": 16, "placesBlock": "quarry_post", "descriptionKey": "item.quarry_post.desc" },
+  // #4194–#4198: the city services — they come out of a city's supermarket hall when mined; the parcel station can also be
+  // bought at the vending machine (and the grocer) to put up at home.
+  { "key": "vending_machine", "craftTab": "machines", "nameKey": "item.vending_machine.name", "category": "block", "maxStack": 16, "placesBlock": "vending_machine", "descriptionKey": "item.vending_machine.desc" },
+  { "key": "return_machine", "craftTab": "machines", "nameKey": "item.return_machine.name", "category": "block", "maxStack": 16, "placesBlock": "return_machine", "descriptionKey": "item.return_machine.desc" },
+  { "key": "poster_machine", "craftTab": "machines", "nameKey": "item.poster_machine.name", "category": "block", "maxStack": 16, "placesBlock": "poster_machine", "descriptionKey": "item.poster_machine.desc" },
+  { "key": "arcade_machine", "craftTab": "machines", "nameKey": "item.arcade_machine.name", "category": "block", "maxStack": 16, "placesBlock": "arcade_machine", "descriptionKey": "item.arcade_machine.desc" },
+  { "key": "parcel_station", "craftTab": "machines", "nameKey": "item.parcel_station.name", "category": "block", "maxStack": 16, "placesBlock": "parcel_station", "descriptionKey": "item.parcel_station.desc" },
   { "key": "rail_pylon",  "craftTab": "machines", "nameKey": "item.rail_pylon.name",  "category": "block", "maxStack": 64, "placesBlock": "rail_pylon",  "descriptionKey": "item.rail_pylon.desc" },
   { "key": "rail_stop",   "craftTab": "machines", "nameKey": "item.rail_stop.name",   "category": "block", "maxStack": 16, "placesBlock": "rail_stop",   "descriptionKey": "item.rail_stop.desc" },
   { "key": "rail_post",   "craftTab": "machines", "nameKey": "item.rail_post.name",   "category": "block", "maxStack": 16, "placesBlock": "rail_post",   "descriptionKey": "item.rail_post.desc" },

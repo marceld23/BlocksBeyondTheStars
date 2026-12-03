@@ -2696,6 +2696,43 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
     Docking also works with a friend who is already walking inside their parked ship ("step inside, I'm coming
     over").
 
+### Cities: the spaceport and the supermarket (worlds created since generation 51)
+- **Bigger places.** In a new world the settlements are bigger and mostly made of homes: a hamlet has about 5
+  buildings, a village about 10, a town about 18 and a **city about 36** — whole streets of houses instead of one of
+  every workshop. The number of people stays as it was (see the bed rule above). Worlds that already exist keep their
+  settlements exactly as they are, and about one new settlement in twenty is still an old-style one.
+- **The spaceport.** Every new city has a **spaceport** in one corner: a paved apron with **six landing fields**
+  (17 × 17 each, like every pad), lanterns round the rim and green lights at the gate, joined to the streets by a
+  lane.
+  - **Walk into the city once.** A message tells you that you found the spaceport; from then on the land chooser
+    shows it as **"Spaceport of <city>"** with its fields *Landing field 1 … 6*, and you can land on any free one.
+    Before that the fields are not on your list — each player finds a spaceport for themselves.
+  - A field is **open to everyone** who knows the port. Your landed ship holds its field like any pad; a taken field
+    shows who stands there.
+  - **Nobody builds on a field** (17 × 17, 16 blocks up) and nobody digs its floor away — so a field can never be
+    built shut. The lanes between the fields belong to the city.
+  - The planet's **trader ship** likes a spaceport: when you are near one, it lands on a free field there rather
+    than on a far public pad.
+- **The supermarket.** Every new city has one: a hall with a glass front, a **shopping-cart sign** beside the door,
+  shelves, a **grocer** at the till — and three, four or five **machines** along the back wall. Aim at a machine
+  and press **E**:
+  - **Vending machine** — sells what a grocer sells (snacks and fresh food, by barter like every trade), **also at
+    night** when the grocer sleeps. You must stand close (within three blocks).
+  - **Return machine** — takes junk back: scrap piles, scrap metal, rusted panels, broken machines and bones, for
+    iron ore, copper ore or carbon.
+  - **Poster machine** — blank **posters** for plant fibre and berries or for a piece of ore (never cheaper than
+    making them by hand — it saves the walk to the plants, not the material).
+  - **Arcade machine** — holds **one** minigame and lets you play it **without owning its data cube**; the prompt
+    names the game. Stars count as always. Different machines hold different games (which one depends on where the
+    machine stands).
+  - **Parcel station** — opens **your own locker** with **12 slots**. Put something in at one parcel station and
+    take it out at **any other** — in another city, or at home: the grocer and the vending machine trade a parcel
+    station for 4 iron plates and 1 circuit board, and you can place it wherever you like. Nobody else sees your
+    locker, two players at one station each open their own, and mining a station loses nothing. It is not part of
+    the Crystal Net, and it does not open aboard a ship.
+- The machines of a city's supermarket belong to the city — use them there. There is still **no money**: every
+  machine trades goods for goods.
+
 ### Bases (Grundstein): your own home on a world
 - Craft a **Base Core** at a workshop (`stone` ×6 + `iron_plate` ×2 — available from the start) and **place**
   it on a planet, moon or asteroid to **found a base**. It's the surface counterpart to a space station: the
