@@ -34,7 +34,8 @@ public sealed class SchoolClubAnimalsTests
     [Fact]
     public void TheFiveRecords_AreFixedSpecies_OfGeneration50_WithWorldLooks()
     {
-        Assert.Equal(Gen, WorldDescription.CurrentTerrainGeneration);
+        Assert.Equal(50, Gen);
+        Assert.True(WorldDescription.CurrentTerrainGeneration >= Gen); // every later generation has them too (51: the city services)
         foreach (string key in Keys)
         {
             var r = Record(key);
