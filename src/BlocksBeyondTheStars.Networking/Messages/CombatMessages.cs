@@ -13,6 +13,12 @@ public sealed class AttackEntityIntent
     public float DirX { get; set; }
     public float DirY { get; set; }
     public float DirZ { get; set; }
+
+    /// <summary>#4182: the draw the client claims for a draw weapon's shot (the energy bow), 0 = a tap … 1 = fully
+    /// drawn. The server cuts it down to what its own clock allows (<c>DrawWeaponRules.GrantedCharge</c>) and ignores
+    /// it for every other weapon. Contractless-additive like the aim: an older client sends nothing and its shots are
+    /// taps, so no protocol bump.</summary>
+    public float Charge { get; set; }
 }
 
 /// <summary>Client's shot hit terrain instead of an entity, with a weapon that sets things alight (#788).

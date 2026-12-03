@@ -107,7 +107,7 @@ Styles in use:
 
 | Group | Styles |
 |---|---|
-| On-foot weapons | `slug`, `rail`, `laser`, `plasma`, `slash`, `vibro`, `plasma_blade`, `fist`, `shock_push`, `energy_fist` |
+| On-foot weapons | `slug`, `rail`, `laser`, `plasma`, `slash`, `vibro`, `plasma_blade`, `fist`, `shock_push`, `energy_fist`, `energy_arrow` (#4185: the energy bow, `FxEnergyArrow`) |
 | Drills | `drill`, `drill_hot`, `drill_crystal`, `mining_beam` |
 | Scanners | `scan`, `scan_pro` |
 | Gadgets | `blueprint`, `heal_pulse`, `stasis`, `blast`, `pump`, `terrain_scan`, `translate`, `weather_scan`, `generic`, `rope` (#2317: `RopeFx` — the line stays while the rope holds), `firework` (#4105: the Signal Pistol, `FxFirework`) |
@@ -128,9 +128,15 @@ Shots leave the **real barrel**: the viewmodel's foremost part (`HeldItem.Muzzle
 | `slash` / `vibro` / `plasma_blade` / `fist` | 110° slash ribbons. Steel with a glint; jittering blue with electric arcs; glowing pink with an afterimage and FX light; a faint whoosh. |
 | `shock_push` (shock gloves, #2278) | No ribbon — a blow. The palms glow through the 0.12 s wind-up (`fx.charge`, own push only), then a cyan ring of pushed air (`FxKit.Ring`, normal = view) leaves between the palms and runs forward, a second fainter one behind it (rich quality), a cone of air motes, a small flash + FX light, camera kick 0.6. A hit adds a small ring at the target and a dust puff at its feet. |
 | `energy_fist` (energy gloves, #2278) | A gold glow at the jabbing fist with two small `ElectricArcs` round the knuckles (rich quality), camera kick 0.4; a hit throws `Impact` sparks, three arcs and a flash. |
+| `energy_arrow` (energy bow, #4185) | `FxEnergyArrow`: a small flash and a ring of light opening round the arrow's path where the string lets go (camera kick 0.8 for the own shot), then a slim arrow of light — one pooled `FxBeam` line as the shaft, its tail fading out, a glowing head and a thin trail of motes (rich quality only: Potato and reduced effects fly it without the trail) — flying the gentle arc of an arrow (`ArrowFlight`, the hunters' curve) at 60 blocks a second and lighting what it passes (one tracked FX light). It lands in a soft burst of light and a ring; an arrow that reaches nothing fades in the air. No scorch mark — the bow sets nothing alight. **The arrow's size follows the draw** (`BowPose.ArrowSize`: 0.7 for a tap, 1.2 for a full draw, through `FxLook.Sized`). |
 
 The gloves start at the spot their blow peaks — between the palms, or in front of the jabbing fist (`Viewmodel.TryMuzzle`,
 `PlayerAvatar.TryMuzzle`) — and use only existing builders, so there is no new shader.
+
+The energy bow's arrow leaves from the head of the arrow lying on the drawn string (`HeldItem.MuzzleOf` asks the bow's
+`EnergyBowString`), in both views. The string itself and the arrow on it are part of the held model, not of the shot —
+see [HELD_ITEMS.md](HELD_ITEMS.md) §8. Another player's arrow is delayed by the moment that figure's own draw takes
+(`FxRemote.RemoteBowShot`, the hunters' `AvatarGestures.BowReleaseSeconds`), so it leaves when the string lets go.
 
 **The daze** (#2278): while the server's `Staggered` flag is set on a creature or a planet enemy, `FxShots.Daze` draws three
 or four little gold stars circling over the head of a creature or bandit, or a fizz of cyan sparks over a robot (a few

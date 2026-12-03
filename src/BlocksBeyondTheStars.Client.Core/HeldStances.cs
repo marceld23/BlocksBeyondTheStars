@@ -23,6 +23,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A sword (#4113): a blade that stands up in the fist. Its item data says so
         /// (<see cref="ItemDefinition.HeldStance"/> <see cref="HeldStanceKeys.Upright"/>); it slashes like every blade.</summary>
         Upright,
+
+        /// <summary>A bow a player shoots (#4184): the stave stands upright in the outstretched fist, its string toward
+        /// the player. Its item data says so (<see cref="ItemDefinition.HeldStance"/> <see cref="HeldStanceKeys.Bow"/>);
+        /// it is drawn and let go (<see cref="BowPose"/>) instead of swung.</summary>
+        Bow,
     }
 
     /// <summary>
@@ -58,13 +63,22 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The stance of a held kind (<c>HeldItem.Kind</c> by name) for an item whose data names
         /// <paramref name="itemStance"/> (<see cref="ItemDefinition.HeldStance"/>, null for none). Only a blade honours
         /// <see cref="HeldStanceKeys.Upright"/>: the swords stand up, the machete, the knife, the club and the spear keep
-        /// the 34° of <see cref="HeldStance.Raised"/> (#4113 — the player was fine with those).</summary>
+        /// the 34° of <see cref="HeldStance.Raised"/> (#4113 — the player was fine with those). Only a bow honours
+        /// <see cref="HeldStanceKeys.Bow"/> (#4184): the wilderness hunter's bow names no stance and is carried level as
+        /// before.</summary>
         public static HeldStance For(string? heldKind, string? itemStance) => heldKind switch
         {
             "Blade" => itemStance == HeldStanceKeys.Upright ? HeldStance.Upright : HeldStance.Raised,
             PickKind => HeldStance.Pick,
+            HeldItemShapes.BowKind => itemStance == HeldStanceKeys.Bow ? HeldStance.Bow : HeldStance.Level,
             _ => HeldStance.Level,
         };
+
+        /// <summary>The held kind (<c>HeldItem.Kind</c> by name) of a ranged weapon whose data names
+        /// <paramref name="itemStance"/>: <see cref="HeldItemShapes.BowKind"/> for <see cref="HeldStanceKeys.Bow"/>
+        /// (#4184), a gun otherwise.</summary>
+        public static string RangedWeaponKind(string? itemStance)
+            => itemStance == HeldStanceKeys.Bow ? HeldItemShapes.BowKind : "Gun";
 
         /// <summary>First person: the turn (degrees) added to the shared rest turn. A negative X tips the item's far end
         /// up; Y turns it toward the middle of the view; Z rolls it.
@@ -75,12 +89,16 @@ namespace BlocksBeyondTheStars.Client
         /// handle's end at a right angle (the way block games show a pick); its chop then sweeps down and to the left in
         /// the view. A sword tipped up 34° still pointed at the crosshair; at 60° it stands up in the upper middle of the
         /// view, leaning in, and its slash runs from the upper right through the lower middle to the upper left.
-        /// <c>HeldStanceViewTests</c> rebuilds both with the view's maths.</para></summary>
+        /// <c>HeldStanceViewTests</c> rebuilds both with the view's maths.</para>
+        /// <para>#4184: a bow's stave runs along the model's Z with its string on +Y, so tipping it up 84° (78° with the
+        /// shared rest turn) stands the stave up at the right of the view, leaning a little away, and turns the string to
+        /// the player. Drawing brings it to the middle (<see cref="BowPose.Aim"/>).</para></summary>
         public static (float X, float Y, float Z) RestTurn(HeldStance stance) => stance switch
         {
             HeldStance.Raised => (-34f, -8f, -10f),
             HeldStance.Upright => (-60f, -8f, -10f),
             HeldStance.Pick => (-55f, -70f, 0f),
+            HeldStance.Bow => (-84f, 0f, 0f),
             _ => (0f, 0f, 0f),
         };
 
@@ -99,7 +117,7 @@ namespace BlocksBeyondTheStars.Client
         /// sword tipped up 54° tipped its forearm down with it — hanging steeply below the fist (−72° on screen against
         /// the drill's −40°) instead of reaching in toward the eye. <c>Viewmodel</c> turns the hand back round the fist by
         /// the stance's turn. Only the sword: the blades and the pick were accepted as they are.</summary>
-        public static bool HandKeepsRestPose(HeldStance stance) => stance == HeldStance.Upright;
+        public static bool HandKeepsRestPose(HeldStance stance) => stance is HeldStance.Upright or HeldStance.Bow; // #4184: a bow stands in the fist like a sword
 
         /// <summary>Third person: how far (degrees) the carried item tips up from level in the hand. A sword stands up in the
         /// fist in front of the hip (#4113), clear of the chest and the head; a pick keeps its head in the forward plane —
@@ -109,6 +127,7 @@ namespace BlocksBeyondTheStars.Client
             HeldStance.Raised => 38f,
             HeldStance.Upright => 75f,
             HeldStance.Pick => 48f,
+            HeldStance.Bow => 70f, // #4184: the stave stands up in front of the hip, its string to the body
             _ => 0f,
         };
 

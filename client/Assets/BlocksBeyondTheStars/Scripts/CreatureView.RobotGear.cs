@@ -97,6 +97,11 @@ namespace BlocksBeyondTheStars.Client
             if (look.Held != null)
             {
                 look.Held.transform.localPosition += new Vector3(0f, -0.06f, 0.06f); // in the round hand, pointing forward
+                if (kind == HeldItem.Kind.Bow)
+                {
+                    // #4184: a bow stands upright in the hand, its string of energy toward the robot, the arrow's way ahead.
+                    look.Held.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                }
             }
         }
 

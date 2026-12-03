@@ -126,6 +126,12 @@ namespace BlocksBeyondTheStars.Client
             {
                 case FxActionKinds.Shot:
                 {
+                    if (hasAvatar && look.Is(FxStyles.EnergyArrow))
+                    {
+                        RemoteBowShot(avatar, look, from, to, m.Hit); // #4184: the figure draws, then the arrow leaves
+                        break;
+                    }
+
                     // #3058: only from/to arrive — a voxel walk finds the block face the shot ended on (High only).
                     bool terrain = FxDecals.TerrainHit(m.Hit, from, ref to, out var hitNormal);
                     FxShots.Fire(look, from, to, m.Hit, hitNormal, local: false, terrain: terrain);
@@ -170,6 +176,25 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>#4184: another player's energy arrow. Only the shot arrives, never the draw — so their figure draws
+        /// the bow in one quick snap (the hunters' gesture, <see cref="PlayerAvatar.BowLoose"/>) and the arrow leaves
+        /// from the string when it is let go, <see cref="AvatarGestures.BowReleaseSeconds"/> later.</summary>
+        private static void RemoteBowShot(PlayerAvatar avatar, FxLook look, Vector3 from, Vector3 to, bool hit)
+        {
+            avatar.BowLoose();
+            FxKit.Delay(AvatarGestures.BowReleaseSeconds, () =>
+            {
+                if (avatar != null && avatar.TryMuzzle(out var arrowHead))
+                {
+                    from = arrowHead;
+                }
+
+                bool terrain = FxDecals.TerrainHit(hit, from, ref to, out var hitNormal);
+                FxShots.Fire(look, from, to, hit, hitNormal, local: false, terrain: terrain);
+                PlayShotCue(look, from);
+            });
+        }
+
         private static void PlayShotCue(FxLook look, Vector3 at)
         {
             string cue = look.Style switch
@@ -178,6 +203,7 @@ namespace BlocksBeyondTheStars.Client
                 "rail" => "weapon_gauss",
                 "laser" => "weapon_laser",
                 "plasma" => "weapon_plasma",
+                FxStyles.EnergyArrow => FxStyleResolver.EnergyArrowShotCue, // #4185
                 _ => null,
             };
             if (cue != null)

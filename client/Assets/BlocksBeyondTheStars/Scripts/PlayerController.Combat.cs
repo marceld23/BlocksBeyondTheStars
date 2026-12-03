@@ -27,7 +27,9 @@ namespace BlocksBeyondTheStars.Client
         private const float AutoAimCone = 0.819f; // cos ~35°
         private const float MeleeCone = 0.5f;     // cos ~60°
 
-        private void AttackNearestEnemy()
+        /// <summary>One swing or shot of the held item at the best target. <paramref name="charge"/> is the draw of a
+        /// draw weapon's shot (#4183, 0..1 — the bow's release); every other weapon ignores it.</summary>
+        private void AttackNearestEnemy(float charge = 1f)
         {
             if (Game?.Network == null)
             {
@@ -38,11 +40,11 @@ namespace BlocksBeyondTheStars.Client
 
             // Reach follows the equipped weapon: a ranged weapon must let you hit at its full range, not the bare
             // melee reach — otherwise a "gun" only ever fires point-blank (where the enemy's own bite already
-            // reaches you). Melee weapons / fists stay at the default 6-block reach.
+            // reaches you). Melee weapons / fists stay at the default 6-block reach. #4183: a draw weapon reaches as far
+            // as its draw (PlayerController.Bow.cs).
             var heldTool = HeldTool();
-            float reach = heldTool != null && heldTool.Kind == BlocksBeyondTheStars.Shared.Definitions.ToolKind.Weapon
-                ? Mathf.Max(6f, heldTool.Range)
-                : 6f;
+            bool drawn = DrawWeaponRules.IsDrawWeapon(heldTool);
+            float reach = HeldReach(heldTool, charge);
             var kind = HeldWeaponFx();
             bool melee = kind == WeaponFxKind.Melee;
 
@@ -66,7 +68,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 var f = ct.forward;
                 Game.Network.SendAttackEntity(targetId,
-                    new BlocksBeyondTheStars.Shared.Geometry.Vector3f(f.x, f.y, f.z));
+                    new BlocksBeyondTheStars.Shared.Geometry.Vector3f(f.x, f.y, f.z), drawn ? charge : 0f);
                 Game.LastShotTargetId = targetId;
                 Game.LastShotTime = Time.time;
             }
@@ -84,6 +86,11 @@ namespace BlocksBeyondTheStars.Client
                 // centre. The swing/shot is mirrored to nearby players as a cosmetic FxIntent (#2158).
                 string heldKey = Game.ItemInSlot(Game.SelectedHotbarSlot);
                 var look = FxLook.ForItem(Game.Content, heldKey);
+                if (drawn)
+                {
+                    look = look.Sized(BowPose.ArrowSize(charge)); // #4185: a fuller draw shoots a bigger, brighter arrow
+                }
+
                 var from = Muzzle(ct);
                 if (kind == WeaponFxKind.Melee)
                 {
@@ -436,10 +443,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var heldTool = HeldTool();
-            float reach = heldTool != null && heldTool.Kind == BlocksBeyondTheStars.Shared.Definitions.ToolKind.Weapon
-                ? Mathf.Max(6f, heldTool.Range)
-                : 6f;
+            float reach = HeldReach(HeldTool(), AimCharge); // #4183: a bow being drawn reaches as far as its draw so far
             Game.AimedEnemyId = AimEnemy(reach, out var id, out _, out _) ? id : null;
         }
 
@@ -463,7 +467,7 @@ namespace BlocksBeyondTheStars.Client
             var look = FxLook.ForItem(Game.Content, Game.ItemInSlot(Game.SelectedHotbarSlot));
             return look.Style switch
             {
-                "slug" or "plasma" => WeaponFxKind.Projectile,
+                "slug" or "plasma" or FxStyles.EnergyArrow => WeaponFxKind.Projectile,
                 "laser" or "rail" or "mining_beam" => WeaponFxKind.Beam,
                 _ => WeaponFxKind.Melee, // blades, fists — and a drill or gadget swung at something
             };
@@ -532,6 +536,7 @@ namespace BlocksBeyondTheStars.Client
                 case "rail": audio.Cue("weapon_gauss"); break;
                 case "laser": audio.Cue("weapon_laser"); break;
                 case "plasma": audio.Cue("weapon_plasma"); break;
+                case FxStyles.EnergyArrow: audio.Cue(FxStyleResolver.EnergyArrowShotCue); break; // #4185: the bow's twang
                 case FxStyles.ShockPush:
                     // #2278: the gloves hum during the short wind-up, then the air blast leaves the palms.
                     audio.Cue("glove_charge", 0.35f);

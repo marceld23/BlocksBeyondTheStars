@@ -187,9 +187,12 @@ namespace BlocksBeyondTheStars.Client
             _ => "melee_hit",
         };
 
+        /// <summary>The sound of an energy arrow leaving the bow (#4185) — the player's own shot and another player's.</summary>
+        public const string EnergyArrowShotCue = "energy_bow_shot";
+
         /// <summary>Styles that fly a visible projectile from muzzle to impact (use <see cref="ResolvedFx.Speed"/>).</summary>
         public static bool IsTravelling(string style)
-            => style is FxStyles.Slug or FxStyles.Plasma or FxStyles.PlasmaBolt or FxStyles.TwinPulse;
+            => style is FxStyles.Slug or FxStyles.Plasma or FxStyles.EnergyArrow or FxStyles.PlasmaBolt or FxStyles.TwinPulse;
 
         /// <summary>Styles drawn as an instant line from muzzle to impact.</summary>
         public static bool IsBeam(string style)
@@ -208,6 +211,7 @@ namespace BlocksBeyondTheStars.Client
             FxStyles.Rail => new FxColor(0.5f, 0.9f, 1f),
             FxStyles.Laser => new FxColor(1f, 0.42f, 0.36f),
             FxStyles.Plasma => new FxColor(0.92f, 0.45f, 1f),
+            FxStyles.EnergyArrow => new FxColor(0.643f, 0.361f, 1f), // #4185 violet #a45cff — the energy bow
             FxStyles.Drill => new FxColor(0.79f, 0.72f, 0.6f),
             FxStyles.DrillHot => new FxColor(1f, 0.6f, 0.24f),
             FxStyles.DrillCrystal => new FxColor(0.5f, 0.95f, 1f),

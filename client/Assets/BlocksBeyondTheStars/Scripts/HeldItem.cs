@@ -162,7 +162,9 @@ namespace BlocksBeyondTheStars.Client
                     return (HeldStances.IsPickModel(ModelResolver?.Invoke(itemKey)) ? Kind.Pick : Kind.Drill, new Color(0.62f, 0.66f, 0.72f), null);
                 case ToolKind.Scanner: return (Kind.Scanner, new Color(0.45f, 0.85f, 0.95f), null);
                 // #2800: a gun or a blade by the weapon's range, the server's rule — the key used to decide, and the plasma
-                // sword ("plasma") was held like a gun.
+                // sword ("plasma") was held like a gun. #4184: a ranged weapon whose data names the bow stance is a bow.
+                case ToolKind.Weapon when MeleeRules.IsRanged(tool) && HeldStances.RangedWeaponKind(def.HeldStance) == HeldItemShapes.BowKind:
+                    return (Kind.Bow, GunTint(itemKey), null);
                 case ToolKind.Weapon: return MeleeRules.IsRanged(tool) ? (Kind.Gun, GunTint(itemKey), null) : (Kind.Blade, new Color(0.80f, 0.84f, 0.90f), null);
                 case ToolKind.Gadget:
                     // #2320: a gadget named a gun (the energy rope gun) is held and drawn like one — its own heldModel parts
@@ -260,13 +262,21 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #2647: the NPC axe and bow are part models too (Client.Core pins them), never replaced by an item look.
-            var shaped = HeldItemShapes.Parts(kind.ToString(), new HeldItemShapes.Rgb(tint.r, tint.g, tint.b), model)
-                ?? HeldItemShapes.NpcToolParts(kind.ToString(), new HeldItemShapes.Rgb(tint.r, tint.g, tint.b));
+            // #4184: a player's bow is its item's own model, and gets its string of energy.
+            var rgb = new HeldItemShapes.Rgb(tint.r, tint.g, tint.b);
+            var shaped = kind == Kind.Bow
+                ? HeldItemShapes.BowParts(rgb, model)
+                : HeldItemShapes.Parts(kind.ToString(), rgb, model) ?? HeldItemShapes.NpcToolParts(kind.ToString(), rgb);
             if (shaped != null)
             {
                 foreach (var part in shaped)
                 {
                     PartCube(holder.transform, part);
+                }
+
+                if (kind == Kind.Bow)
+                {
+                    EnergyBowString.Attach(holder, shaped);
                 }
 
                 return holder;
@@ -690,6 +700,12 @@ namespace BlocksBeyondTheStars.Client
             if (held == null || !held.activeInHierarchy)
             {
                 return false;
+            }
+
+            if (held.TryGetComponent(out EnergyBowString bowString))
+            {
+                world = bowString.ArrowHeadWorld; // #4184: an arrow leaves from its head on the string, not from a limb tip
+                return true;
             }
 
             var root = held.transform;

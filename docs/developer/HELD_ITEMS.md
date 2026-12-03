@@ -3,8 +3,8 @@
 **Status:** current (2026-10-19). Covers #1033, #1427/#2755 (the painted hand), #1931/#1962 (tool models as data), #2278
 (gloves), #2534 (miniatures), #2744 (block faces), #2776–#2778 (the block's own look, a hand on every item, the
 holster and draw), #2798–#2800 (no shared planes, the scanners' handle, gun or blade by range), #2836–#2838
-(materials on every part, a model for every gadget, ores held as a lump) and #3898 (held-beam weapons, §7 — the one
-part of this document the server decides).
+(materials on every part, a model for every gadget, ores held as a lump), #3898 (held-beam weapons, §7) and
+#4181–#4185 (draw weapons: the energy bow, §8) — §7 and §8 are the two parts of this document the server decides.
 
 The selected quick-bar item is shown in three places: the first-person view (`Viewmodel`, on the camera), the local
 avatar's hand in third person and every other player's avatar (`PlayerAvatar`). All three build the same model through
@@ -19,7 +19,7 @@ pointing along +Z:
 | Kind | Look | Where it comes from |
 |---|---|---|
 | `Drill`, `Gun`, `Blade`, `Scanner`, `Gadget` | cube parts | `heldModel` in `data/items.json` (#1962; every gadget has one since #2837) or the kind's model (`HeldItemShapes.Parts`; a gadget's is the compact emitter); a player's tool look (#1963) wins |
-| `Tool`, `Hoe`, `Hammer`, `Axe`, `Bow` | cube parts | the NPCs' tools: `HeldItem.Build` and `HeldItemShapes.NpcToolParts` (#1869, #2647) |
+| `Tool`, `Hoe`, `Hammer`, `Axe`, `Bow` | cube parts | the NPCs' tools: `HeldItem.Build` and `HeldItemShapes.NpcToolParts` (#1869, #2647). `Bow` is also a player's weapon whose item says `"heldStance": "bow"` (#4184, §8): its own `heldModel`, the hunter's bow as the fallback (`HeldItemShapes.BowParts`) |
 | `Gloves` | one glove per hand | `heldGrip: "gloves"` + `heldModel` (#2278) |
 | `Block` | the block's cube (#2744) — or the world's own mesh of it (#2776, below) | the block atlas |
 | `Lump` | a small irregular lump of the block (#2838, below) | `HeldItemShapes.Lump` + the block's cube faces |
@@ -207,6 +207,7 @@ held kind its stance — `HeldStances.For(kind, itemStance)`, where the item's d
 | `Raised` | `Blade`: machete, vibro knife, club, spear | tipped up 34° (`RestTurn`), a little lower and nearer (`RestShift`) | tipped up 38° in the hand (`CarryTip`) | the diagonal slash |
 | `Upright` | `Blade` whose item says `"heldStance": "upright"`: the plasma and the Guardian sword | tipped up 60°: the tip in the upper middle of the view, leaning in; **the hand keeps the drill's pose** (below) | standing up in the fist, 75° | the diagonal slash, from the upper right through the lower middle to the upper left |
 | `Pick` | `Pick` | tipped up 55° **and turned 70° to show its side**: the head across the handle's end at a right angle | tipped up 48° | a **chop** (`ChopPitch`: wind-up, strike at 55 % of the swing, back to rest), sweeping down and to the left in the view |
+| `Bow` | `Bow` whose item says `"heldStance": "bow"`: the energy bow (#4184) | standing upright at the right of the view (tipped up 84°), its string toward the eye; the hand keeps the drill's pose | carried tipped up 70° | no swing: it is drawn and let go (§8) |
 
 The 2026-11-29 reports ("the pickaxe looks held by its tip", "the sword points forward") showed the first numbers were
 too shy. The pick's head lies across the handle along the model's Y, so tipping the handle up alone kept the head in
@@ -374,6 +375,83 @@ beaming player alive between ticks, from that avatar's hand, eased toward each n
 reaches the shooter when the server ended the beam, which takes the own beam away. Sounds: `guardian_beam_loop` while
 held (2D for the own beam, positional for another's) and `guardian_beam_end`; a missing clip is silence.
 
+## 8. Draw weapons (#4181–#4185, the energy bow)
+
+A **draw weapon** is held to draw and shoots when the fire control is let go. It is a weapon whose `tool` block in
+`data/items.json` carries a draw time:
+
+| Field | Energy bow | Meaning |
+|---|---|---|
+| `drawSeconds` | 0.9 | seconds of holding for a full draw (0 = no draw weapon) |
+| `drawMinFactor` | 0.3 | the share of damage and reach a tap has |
+| `damage` / `range` | 60 / 36 | the values of a **full** draw |
+| `energyPerUse` / `cooldownSeconds` | 1 / 0.4 | per arrow, whatever its draw; the shortest time between two arrows |
+
+Damage and reach run in a straight line from the tap share to the full values: a tap is 18 damage over 10.8 blocks,
+half a draw 39 over 23.4, a full draw 60 over 36 — as hard as the hardest shot a player carries (the Guardian laser's
+60; the laser pistol does 35, the plasma blaster 55) and the farthest-reaching, paid for with time: the pistols have
+no time between their shots at all. `DrawWeaponRules` (Shared) holds the rule (`Factor`, `Damage`, `Range` —
+never down to the melee reach), the content check and the balance note. `energy_bow` is the only draw weapon; it is
+made at the workshop from its own blueprint (after the laser pistol's), and `ToolMods.Apply` carries the two values
+through a bio-lab change.
+
+**The server decides** (`GameServerDrawWeapons.cs`). The client measures the draw and claims it with the shot
+(`AttackEntityIntent.Charge`, an additive field — every other weapon sends 0, so there is no new message and no
+protocol change). The server grants no more than its own clock can have drawn: the time since that player's last
+arrow, plus 0.1 s for network jitter (`DrawWeaponRules.GrantedCharge`; a first arrow gets what it claims). The shot
+then runs down the path every shot takes (`AttackEntity`: cooldown, reach, line of fire, aim, energy, the PvP rules,
+`LandHit`) with `DrawWeaponRules.ShotProfile` standing in for the held tool for that one call (`ActiveTool`) — there is
+no second damage path. Full draws cannot be claimed faster than they can be drawn; arrows at the shortest rhythm
+(every 0.4 s) are 44 % draws.
+
+**Hold and let go.** The Unity-free `DrawTrigger` (Client.Core) tells the press, the draw, the full draw, the release
+and a dropped draw apart; `PlayerController.Bow.cs` reads the control (the fire key, the left click, the pad's button
+or trigger, the touch attack button) and does what it says. Nothing fires on the press — the press-fire code of every
+other weapon steps aside for a draw weapon (`HoldingDrawWeapon`). The draw fills over `drawSeconds` and stays full
+while the control is held; the release sends the ordinary attack with the draw reached. A draw needs its own press (a
+control already down when the bow came into the hand starts nothing), waits while the suit cannot pay for an arrow
+(and says so), and is dropped without a shot when the hand can no longer shoot — another item, a menu, a seat, a
+carried block, the other side. The next draw may begin the moment an arrow has left; an arrow let go before the
+weapon's 0.4 s are over does not leave (the string only relaxes), which is exactly what the server's clock grants. The
+reticle and the auto-aim count with the reach of the draw so far (`AimCharge`, `HeldReach`). The first time a bow is
+in the hand a hint says how it is used (`ui.hud.bow_hold`).
+
+**The bow.** Its `heldModel` is a grip with an energy cell, two risers, two carbon limbs bending toward the archer and
+an energy emitter on each limb tip — and **no string**. `EnergyBowString` (a component on the held model, in every view) draws the
+string as two lines of the `FxBeam` shader from the emitters to the nock: straight at rest, a V while drawn, with the
+arrow of light as a third, brighter line that grows out of the nock as the bow is drawn and trembles at a full draw.
+After the release the string swings through its rest line a few times and stands still (`BowPose.Snap`, 0.32 s). The
+geometry — where the string runs on a model (`Tips`: the parts reaching farthest along ±Z), where it is held (`Nock`,
+a little above the fist so the arrow passes over the hand), where the arrow's head lies (`ArrowHead`, beside the stave)
+and the eased draw the eye sees (`Shown`) — is `BowPose` (Client.Core), pinned headless. Three pooled lines while a bow
+is shown, no light and no new shader; a build without the `FxBeam` shader has a bow without a string. A shot leaves
+from the arrow's head (`HeldItem.MuzzleOf`).
+
+**First person** (`Viewmodel.Bow.cs`). At rest the bow stands upright at the right of the view (the `Bow` stance
+above). While the control is held it comes up toward the middle (`BowPose.Aim`: the stave fully upright, leaning in
+10°, the arrow level and within 4° of the view direction but off the crosshair), and the free hand — the left climbing
+hand, like the hand that racks a gun (#3134) — comes up from below the view and holds the nock, moving back with the
+draw. On the release the hand drops away, the bow tips forward a little (`BowPose.FollowThrough`) and sinks back to
+rest after `AimHoldSeconds`. The faint tremble at a full draw and the follow-through are left out under reduced
+motion. `EnergyBowViewTests` rebuilds these poses with the view's maths (Unity's angle order, the 60° reference field
+of view, the near plane) and checks what the player must see: the bow at rest at the right, the arrow at the aim, no
+forearm showing its open end or cut by the near plane at any moment of a draw and release, and the string hand on the
+nock.
+
+**Third person** (`PlayerAvatar.Bow.cs`). The arms are the hunters' bow shot (#2647, `AvatarGestures.BowShot`), driven
+differently: the player's own figure **holds** the draw for as long as the control is held (the gesture's first part,
+stopped where the draw is) and the release plays the rest from there. The bow is carried tipped up 70° and eases into
+the hand's own turn as the arm comes up (`BowLevel`), so the stave is upright at the aim. **Another player's figure**
+never hears of the draw, only of the shot (`FxRemote.RemoteBowShot`): it snaps through the whole short gesture, and
+the arrow effect waits for the moment its string lets go. **The hunter robot** can carry the bow like every weapon
+(`RobotGear`, upright in its tool hand): it does not draw, so its shot takes the bow's full damage at the robot's
+usual share (36) and its tracer the bow's violet.
+
+**The arrow and the sounds.** The flight is the `energy_arrow` look ([VFX.md](VFX.md)), bigger for a longer draw.
+Sounds ([SOUND_DESIGN.md](SOUND_DESIGN.md) §45): `energy_bow_draw` while the string is pulled (its own source, stopped
+when the draw ends), `energy_bow_ready` once at a full draw, `energy_bow_shot` for the arrow leaving — 2D for the own
+shot, positional for another player's; a missing clip is silence.
+
 ## Tests
 
 - `HeldBlockLookTests` — which look a key gets (dye, glow, forms, designs, player forms, props, the cache key).
@@ -405,6 +483,14 @@ held (2D for the own beam, positional for another's) and `guardian_beam_end`; a 
   and the Unity wiring as source text. Server suite `BeamWeaponTests` — the data and its check, the unchanged tap, ticks
   that land and drain, the cadence against a spamming client, the reserve, every way the beam ends, reach, line of fire
   and aim, no beam with another weapon, companions, PvP, a plant set alight, and what the other players are told.
+- `EnergyBowTests` (#4181–#4185, client suite) — the trigger (press and release, a tap, the full draw told once, a
+  dropped draw, a control already down, an empty suit, a cancel), the bow's data (the stance, the model with its
+  emitters and without a string), the look, the string's geometry and swing, the charge on the wire, a tap, half and
+  full draw against the real server, and the Unity wiring as source text. `EnergyBowViewTests` — the first-person
+  poses (above). Server suite `DrawWeaponTests` — the pinned values, the straight line from tap to full draw, the
+  content check, a bio-lab change, what the server's clock grants (a claimed full draw too soon after the last arrow
+  is cut down, spammed full claims gain nothing), reach by draw, cooldown and energy, a weapon without a draw ignoring
+  the claim, PvP, and the robot.
 
 The poses were checked by rendering the viewmodel and an avatar from an EditMode batch script (camera at FOV 80,
 16:9, near plane 0.1 like `WorldRig`) — every kind at rest and at two swing phases, the switch frame by frame.

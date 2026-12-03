@@ -54,7 +54,7 @@
       "derive": [ "weapon" ],
       "items": [ "helmet", "armor_chest", "armor_legs", "titan_helmet", "titan_chest", "titan_legs", "guardian_helmet", "guardian_chest",
                  "guardian_legs", "stealth_suit", "stasis_projector", "sentry_post", "energy_fence", "energy_gate", "force_field", "alarm_siren" ],
-      "blueprints": [ "machete", "vibro_knife", "plasma_sword", "guardian_sword", "gauss_pistol", "laser_pistol", "plasma_blaster", "shock_gloves", "energy_gloves",
+      "blueprints": [ "machete", "vibro_knife", "plasma_sword", "guardian_sword", "gauss_pistol", "laser_pistol", "plasma_blaster", "energy_bow", "shock_gloves", "energy_gloves",
                       "helmet", "armor_chest", "armor_legs", "titan_helmet", "titan_chest", "titan_legs", "guardian_gear", "stealth_suit", "stasis_projector",
                       "sentry_post", "door_energy", "hull_plating", "shield_generator", "asteroid_breaker", "ship_cannon_1", "laser_cannon_2",
                       "scatter_cannon", "ion_pulse", "missile_launcher", "point_defense",

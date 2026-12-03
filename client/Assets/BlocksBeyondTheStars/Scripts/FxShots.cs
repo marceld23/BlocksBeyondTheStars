@@ -13,6 +13,7 @@ namespace BlocksBeyondTheStars.Client
     /// <item><c>rail</c> (gauss) — the coils charge, then an instant rail line leaves expanding rings along its path.</item>
     /// <item><c>laser</c> — a layered red beam (white core, red glow, flowing noise), a glowing hot spot where it lands.</item>
     /// <item><c>plasma</c> — a violet wobbling plasma ball with a spark trail that lights the walls as it flies, a splash ring.</item>
+    /// <item><c>energy_arrow</c> (#4185, the energy bow) — a slim arrow of light on an arrow's arc (<see cref="FxEnergyArrow"/>).</item>
     /// <item><c>slash</c> / <c>vibro</c> / <c>plasma_blade</c> / <c>fist</c> — curved slash ribbons (steel, jittering
     /// blue with electric arcs, glowing pink with an afterimage, a faint whoosh).</item>
     /// <item><c>shock_push</c> / <c>energy_fist</c> (#2278, the gloves) — a cyan ring of pushed air leaving between the palms,
@@ -51,6 +52,9 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case "plasma":
                     Plasma(look, muzzle, target, dir, impact, normal, local, terrain);
+                    break;
+                case BlocksBeyondTheStars.Shared.Definitions.FxStyles.EnergyArrow:
+                    FxEnergyArrow.Fire(look, muzzle, target, dir, impact, normal, local); // #4185: the energy bow's arrow of light
                     break;
                 default:
                     Laser(look, muzzle, target, dir, impact, normal, local, terrain);

@@ -195,6 +195,8 @@ public static class ToolMods
             BeamEnergyPerSecond = tool.BeamEnergyPerSecond * energy,
             BeamRange = tool.BeamRange * range,
             BeamTick = tool.BeamTick,
+            DrawSeconds = tool.DrawSeconds, // #4182: the draw's length and tap share are the bow's own; power and range scale the full draw
+            DrawMinFactor = tool.DrawMinFactor,
         };
     }
 }

@@ -256,6 +256,7 @@ namespace BlocksBeyondTheStars.Client
             _mesh = mesh;
             _grip = mesh != null && mesh.TryGetComponent(out HeldHandGrip grip) ? grip : null;
             AttachFlourish(kind); // #3095: the drill's bit, the blade's twirl, and which flourish the next draw plays
+            AttachBow(); // #4184: a bow's string of energy (Viewmodel.Bow.cs)
 
             _shockGloves = false;
             if (kind == HeldItem.Kind.Gloves)
@@ -670,6 +671,7 @@ namespace BlocksBeyondTheStars.Client
             // #3095: the item's flourish (a drill's test spin, a gun's rack, a blade's twirl) — never while it is used.
             PoseFlourish(dt, speed, ref posOff, ref rot);
             PoseWeight(dt, vy, ref posOff, ref rot, ref posL); // look sway + landing dip (Viewmodel.Feel.cs)
+            PoseBow(dt, ref posOff, ref rot); // #4184: a bow comes up to the aim while it is drawn (Viewmodel.Bow.cs)
 
             // The pivot on the forearm stays where the rest pose has it while the swing turns the hand and the item round it.
             var pivotShift = Vector3.zero;
@@ -724,6 +726,8 @@ namespace BlocksBeyondTheStars.Client
                 _holderL.localPosition = Compensated(posL);
                 _holderL.localEulerAngles = rotL;
             }
+
+            FinishBowPose(dt); // #4184: the bow's cant and the hand on its string
         }
 
         /// <summary>

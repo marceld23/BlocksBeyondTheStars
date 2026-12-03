@@ -982,9 +982,11 @@ namespace BlocksBeyondTheStars.Client
             => Send(new FireWeaponIntent { WeaponKey = weaponKey, TargetEntityId = targetEntityId, DirX = dir.X, DirY = dir.Y, DirZ = dir.Z });
 
         /// <summary>Attacks a planet enemy/creature; the direction is the camera ray of the shot so the
-        /// server can validate the claimed target against it (#693). Zero = legacy no-aim behaviour.</summary>
-        public void SendAttackEntity(string entityId, Vector3f dir = default)
-            => Send(new AttackEntityIntent { EntityId = entityId, DirX = dir.X, DirY = dir.Y, DirZ = dir.Z });
+        /// server can validate the claimed target against it (#693). Zero = legacy no-aim behaviour.
+        /// <paramref name="charge"/> is the draw of a draw weapon's shot (#4182, the energy bow; 0 = a tap, 1 = fully
+        /// drawn) — the server cuts it down to what its own clock allows and ignores it for every other weapon.</summary>
+        public void SendAttackEntity(string entityId, Vector3f dir = default, float charge = 0f)
+            => Send(new AttackEntityIntent { EntityId = entityId, DirX = dir.X, DirY = dir.Y, DirZ = dir.Z, Charge = charge });
 
         /// <summary>Reports a shot that hit terrain instead of an entity (#788), so an igniting weapon
         /// (laser/plasma) can set the block alight. Only sent for weapons that ignite — every other miss

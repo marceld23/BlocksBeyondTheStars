@@ -214,6 +214,17 @@ namespace BlocksBeyondTheStars.Client
             return null;
         }
 
+        /// <summary>The parts of a bow (#4184): an item's own model (<paramref name="model"/> — the energy bow's, with the
+        /// automatic forms of every official model) when it has one that can be drawn, else the wilderness hunter's wooden
+        /// bow. A bow is not one of the kinds the tool-look editor offers (<see cref="IsShapedKind"/>), so
+        /// <see cref="Parts"/> never builds it.</summary>
+        public static List<Part> BowParts(Rgb tint, IReadOnlyList<HeldModelPart>? model)
+        {
+            var decided = new List<bool>();
+            var own = FromModel(model, tint, decided);
+            return own.Count > 0 ? HeldPartForms.Automatic(BowKind, own, decided) : NpcToolParts(BowKind, tint)!;
+        }
+
         private static float Lighter(float c) => c + ((1f - c) * 0.45f);
 
         /// <summary>Turns model data into parts, dropping what cannot be drawn and everything past
