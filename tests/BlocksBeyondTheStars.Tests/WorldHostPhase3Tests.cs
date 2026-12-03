@@ -13,7 +13,11 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>
 /// Hosted-worlds Phase 3 hardening: rate limiting, blocked-name hygiene, archive-after-inactivity with
 /// transparent restore-on-join, and the Prometheus metrics rendering.
+/// <para>In <see cref="RealTimeSensitiveCollection"/> for the two wake-race tests (#4177): they hand a join back and
+/// forth with a blocked health probe, and outside the collection each hand-back waited for xunit's queue — "~2 min wall
+/// clock" for milliseconds of work, which had put them into the <c>Slow</c> tier and off every pull request.</para>
 /// </summary>
+[Collection(RealTimeSensitiveCollection.Name)]
 public sealed class WorldHostPhase3Tests : IDisposable
 {
     private readonly string _root;
@@ -253,7 +257,6 @@ public sealed class WorldHostPhase3Tests : IDisposable
         });
 
     [Fact]
-    [Trait("Category", "Slow")] // ~2 min wall clock — exceeds the 120s fast-tier budget (full runs on main/release cover it)
     public async Task Reap_SkipsAWorld_WhoseWakeIsInFlightAsync()
     {
         var config = new WorldHostConfig { WakeTimeoutSeconds = 5 };
@@ -266,7 +269,7 @@ public sealed class WorldHostPhase3Tests : IDisposable
         var world = registry.CreateWorld(accountId, "Waking World").World!;
 
         var joinTask = orchestrator.JoinAsync(world.Id, account, "Pilot");
-        Assert.True(await probeEntered.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.True(await RealTimeSensitiveCollection.NoQueueWaitAsync(() => probeEntered.WaitAsync(TimeSpan.FromSeconds(10))));
 
         // The reaper's container probe races the wake: simulate it observing "not running" for the
         // container the wake just started. It must NOT write a stale Stopped/"" over the in-flight wake —
@@ -277,13 +280,14 @@ public sealed class WorldHostPhase3Tests : IDisposable
         Assert.Equal(WorldStatus.Starting, registry.GetWorld(world.Id)!.Status);
 
         launcher.Running.Add(containerId);
-        probeGate.Release();
+        long released = System.Diagnostics.Stopwatch.GetTimestamp();
+        probeGate.Release(); // the probe resumes on xunit's workers — outside the collection that alone took minutes
         Assert.NotNull((await joinTask).Grant);
+        RealTimeSensitiveCollection.AssertNoQueueWaitSince(released);
         Assert.Equal(WorldStatus.Running, registry.GetWorld(world.Id)!.Status);
     }
 
     [Fact]
-    [Trait("Category", "Slow")] // ~2 min wall clock — exceeds the 120s fast-tier budget (full runs on main/release cover it)
     public async Task ArchiveSweep_SparesAWorld_WhoseWakeIsInFlightAsync()
     {
         var config = new WorldHostConfig
@@ -308,13 +312,15 @@ public sealed class WorldHostPhase3Tests : IDisposable
         // not move the saves out from under the starting container (#416) — even with a cutoff that
         // would have archived the world a moment earlier.
         var joinTask = orchestrator.JoinAsync(world.Id, account, "Pilot");
-        Assert.True(await probeEntered.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.True(await RealTimeSensitiveCollection.NoQueueWaitAsync(() => probeEntered.WaitAsync(TimeSpan.FromSeconds(10))));
         long sevenMonthsLater = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 7L * 30 * 86400;
         Assert.Equal(0, orchestrator.ArchiveSweep(sevenMonthsLater));
         Assert.True(System.IO.File.Exists(dbPath));
 
-        probeGate.Release();
+        long released = System.Diagnostics.Stopwatch.GetTimestamp();
+        probeGate.Release(); // the probe resumes on xunit's workers — outside the collection that alone took minutes
         Assert.NotNull((await joinTask).Grant);
+        RealTimeSensitiveCollection.AssertNoQueueWaitSince(released);
         Assert.Equal(WorldStatus.Running, registry.GetWorld(world.Id)!.Status);
         Assert.True(System.IO.File.Exists(dbPath));
     }

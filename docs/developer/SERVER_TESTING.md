@@ -10,7 +10,7 @@
 
 ```powershell
 dotnet test -c Release --filter Category!=Slow   # the whole fast tier — ~30 min on a 16-thread box, prefer a targeted --filter; CI runs it on 12 shards
-dotnet test                                      # everything, incl. ~31 Slow soak tests
+dotnet test                                      # everything, incl. ~70 Slow tests (soaks, heavy world generation)
 ./scripts/test-coverage.ps1 -Open                # full coverage report (slow, ~30 min)
 ```
 
@@ -201,6 +201,23 @@ first-PR traps:
   `DisableParallelization`, so its classes run in the runner's sequential phase where the queue is
   empty; it costs a few seconds of serial window. Marking such a test `Slow` instead would hide
   the symptom and drop the coverage from every PR.
+  - **The wait can also fail the test, and a longer timeout is no cure** (#4177). When the other side of the
+    awaited step runs a clock of its own, that clock runs out while the test sits in the queue. The browser
+    gateway drops a connection that has not sent its first message within the handshake window; the gateway's
+    socket tests set that window to ten minutes as load-proofing, were marked `Slow`, and one of them still
+    failed on `main` four times within a week — in its first send, with "Broken pipe" — whenever its class started
+    early in a shard that then ran for more than ten minutes (609 s billed in the failed attempt, 267 s in the
+    green re-run of the same commit; the test's own work takes a few seconds). The four classes are in the
+    collection now and run on every pull request again.
+  - **Wrap the first awaited step of such a test in `RealTimeSensitiveCollection.NoQueueWaitAsync(...)`.** It
+    measures only the time between the end of the step and the test's next line, and fails above 20 s with a
+    message that names the collection — so a class that leaves the collection says so, instead of failing
+    somewhere else minutes later.
+  - **Queue wait is not load for the shard packer** (#4178). A trx bills the wait to the test, and
+    `partition-tests.py weights` takes it for seconds of work: four classes once stood for 1,857 of the Slow
+    tier's 3,781 weighted seconds without using a CPU, the packer handed their shards that much less real work,
+    and those were the three shortest shards of every full-tier run (7:34 against 13:28 for the longest). When a
+    class shows minutes for a test you know to be quick, fix the test before you refresh the weights.
 - **A test that sets or reads the `BBS_*` server variables belongs in
   `[Collection(ServerConfigEnvironmentCollection.Name)]`.** Environment variables are process-wide: the config tests
   set them for a moment, and anything that loads `ServerConfig` from the environment — `ApplyEnvironment`, every

@@ -16,10 +16,12 @@ namespace BlocksBeyondTheStars.Tests;
 /// #3195: the WebSocket gateway's send queue is bounded per connection. A client that stops reading used to make every
 /// later message wait in server memory (+159 MB for 20 000 × 8 KB, connection still open). Now it is dropped as a slow
 /// consumer — at the byte cap, or when one socket write stays blocked past the stall timeout — and what waited for it is
-/// released; a client that reads gets everything and is never dropped. Real sockets on 127.0.0.1, so these are Slow like
-/// the gateway's other socket tests (continuation queueing under a loaded parallel suite, not the gateway, sets their
-/// wall time); each wait is bounded.
+/// released; a client that reads gets everything and is never dropped. Real sockets on 127.0.0.1, so the class is in
+/// <see cref="RealTimeSensitiveCollection"/> like the gateway's other socket tests (#4177): outside it the connect resumed
+/// only when xunit's queue had drained — up to 572 s were billed to a test that takes two — and the join could not be
+/// sent in time. Each wait is bounded.
 /// </summary>
+[Collection(RealTimeSensitiveCollection.Name)]
 public sealed class WebSocketSendQueueTests
 {
     private const int MessageChars = 8000;
@@ -32,6 +34,9 @@ public sealed class WebSocketSendQueueTests
         Action<WebSocketServerTransport> configure)
     {
         int port = FreeTcpPort();
+
+        // The handshake window is not the subject here, so it is set far away from anything these tests wait for. It is
+        // not what keeps the connection alive until the join below is sent — the collection is (#4177).
         var transport = new WebSocketServerTransport("127.0.0.1", handshakeTimeout: TimeSpan.FromMinutes(10));
         configure(transport);
         var connected = new List<int>();
@@ -41,14 +46,14 @@ public sealed class WebSocketSendQueueTests
         transport.Start(port);
 
         var client = new ClientWebSocket();
-        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
+        await RealTimeSensitiveCollection.NoQueueWaitAsync(
+            () => client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None));
         await client.SendAsync(NetCodec.EncodeJson(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Reader" }), WebSocketMessageType.Binary, true, CancellationToken.None);
         Assert.True(PollUntil(transport, () => connected.Count == 1), "the gateway should report the connection");
         return (transport, client, connected[0], disconnected);
     }
 
     [Fact]
-    [Trait("Category", "Slow")]
     public async Task AClientThatStopsReading_IsDroppedAtTheByteCap_AndItsQueueReleasedAsync()
     {
         var (transport, client, id, disconnected) = await ConnectAsync(t => t.MaxPendingSendBytes = 1024 * 1024);
@@ -74,7 +79,6 @@ public sealed class WebSocketSendQueueTests
     }
 
     [Fact]
-    [Trait("Category", "Slow")]
     public async Task AClientWhoseSocketWriteStalls_IsDroppedAfterTheStallTimeoutAsync()
     {
         // A cap far above anything sent here, so only the stall rule can fire.
@@ -101,7 +105,6 @@ public sealed class WebSocketSendQueueTests
     }
 
     [Fact]
-    [Trait("Category", "Slow")]
     public async Task AReadingClient_GetsEverything_AndIsNeverDroppedAsync()
     {
         var (transport, client, id, disconnected) = await ConnectAsync(_ => { });
