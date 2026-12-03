@@ -254,6 +254,14 @@ not take preparations at all.
   refreshes it when the new one is at least as strong, a weaker one is refused and not used up. A stronger one starts
   its own time; an **equal** one brings its side effect and thermal behaviour but keeps the longer of the two
   remaining times, so taking the same again never shortens what runs (`PlayerEffects.Add`, #3727).
+- **Food and drink can start an effect too** (#4188). An item with `consumeEffect`, `consumeEffectLevel` and
+  `consumeEffectSeconds` in `data/items.json` (`ConsumableRules.EffectOf`; `ConsumableRules.Validate` holds the level to
+  1…15 and the time to 30…600 s) starts a plain effect — no side effect, no thermal behaviour — when it is eaten or
+  drunk, by hand (`ConsumeItem` → `StartConsumeEffect`) or handed out by the suit's ration dispenser
+  (`TryAutoEatRation`). Unlike a preparation it is **food first**: the item is always used up and always feeds, and the
+  effect is skipped when `PlayerEffects.Check` answers *Weaker* or *Full*. Shipped with the drinks: leaf tea (cold ward
+  3 for 120 s), hot cocoa (cold ward 4 for 180 s) and iced tea (heat ward 3 for 120 s) — a first taste of the status
+  effects, far below what the lab makes.
 - A **coupled second effect** starts only when there is room for it. When it does not (three effects running, or a
   stronger one of its kind), the main effect still starts and the item is used up, and the player gets the notice
   `srv.bio.second_effect_no_room` with the effect's name (`StartCoupledEffect`, #3726).

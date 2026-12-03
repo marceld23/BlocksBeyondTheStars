@@ -124,14 +124,27 @@ public sealed class VegaHungerTipTests : IDisposable
         Assert.Equal("vega.hint.hunger", Assert.Single(toxic, l => l.LineKey.StartsWith("vega.hint.hunger", StringComparison.Ordinal)).LineKey);
     }
 
+    /// <summary>#4187: with a drink first in the pockets VEGA says "drink", not "eat" — same tip, same pacing.</summary>
     [Fact]
-    public void TheFoodLine_ExistsInBothLanguages_AndNamesTheEatKey()
+    public void HungryWithJuiceInThePocket_VegaNamesItAndSaysDrink()
+    {
+        var lines = HungryWith("vh_juice", "berry_juice");
+
+        var line = Assert.Single(lines, l => l.LineKey.StartsWith("vega.hint.hunger", StringComparison.Ordinal));
+        Assert.Equal("vega.hint.hunger_drink", line.LineKey);
+        Assert.Equal(TestLocales.Load("de")["item.berry_juice.name"], line.LineArg);
+    }
+
+    [Theory]
+    [InlineData("vega.hint.hunger_food")]
+    [InlineData("vega.hint.hunger_drink")]
+    public void TheFoodLine_ExistsInBothLanguages_AndNamesTheEatKey(string key)
     {
         foreach (string code in new[] { "en", "de" })
         {
-            string text = TestLocales.Load(code)["vega.hint.hunger_food"];
+            string text = TestLocales.Load(code)[key];
             Assert.Contains("{0}", text);
-            Assert.Contains("{key:Place}", text); // the held consumable is eaten with the place action (right-click)
+            Assert.Contains("{key:Place}", text); // the held consumable is eaten or drunk with the place action (right-click)
         }
     }
 }

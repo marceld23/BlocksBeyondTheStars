@@ -2595,6 +2595,11 @@ public sealed partial class GameServer
                 p.RationStore.Remove(fed, 1);
                 p.Hunger = System.Math.Min(100f, p.Hunger + food.ConsumeHunger);
                 SendInventory(session);
+                if (StartConsumeEffect(session, food)) // #4188: a drink the suit hands out warms or cools like one drunk by hand
+                {
+                    SendPlayerState(session);
+                }
+
                 RaiseGameEvent(session, GameEventKeys.SuitAutoFeed, fed); // #2469: the tutorial's ration-dispenser reaction
                 return;
             }
