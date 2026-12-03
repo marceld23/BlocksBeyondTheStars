@@ -111,6 +111,9 @@ refreshed 2026-10-23.
   pure `ClimbProbe` / `ClimbGrip` rules, the body stamina shared with running (`BodyStamina`, #3373), block `climb` data and climbing gear, the pull-up, and the pose on the wire.
 - [CREATURE_RIG.md](CREATURE_RIG.md) — how a blocky animal is built and animated: the gait, jointed
   limbs, fins, foot planting on real blocks, and the distance LOD tiers.
+- [MICRO_FAUNA.md](MICRO_FAUNA.md) — the small life of a world (#4146–#4150): the 55 client-only kinds, how a planet
+  type's data gives it a habitat, rain / frost / season, the water's zones (surface, open water, bed; pond and sea; the
+  dark), bodies instead of pictures, what each graphics tier gets, and how to add a kind.
 - [AVATAR_RIG.md](AVATAR_RIG.md) — the humanoid figure every player, villager and bandit is (#3882–#3888): the rig's
   pivots (body, upper body, ankles), how parts are routed onto them, the walk curves, the joint blocks, machines'
   stiffness and the villagers' own pace.

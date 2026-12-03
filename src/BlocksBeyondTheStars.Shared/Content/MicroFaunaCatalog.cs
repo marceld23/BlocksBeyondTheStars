@@ -7,9 +7,9 @@ namespace BlocksBeyondTheStars.Shared.Content;
 
 /// <summary>
 /// The canonical list of micro-fauna kind keys (#757). The critters themselves are simulated purely
-/// client-side (client <c>MicroFauna.Kinds</c> owns visuals, motion and rosters — this list must stay in
-/// sync with it; the client asserts the match at startup), but the SERVER needs the keys to validate a
-/// <c>ScanIntent("microfauna", key)</c> against — the same existence-only check block scans get. Scan
+/// client-side (Client.Core's <c>MicroFaunaKinds</c> owns motion, looks and rosters — this list must stay in
+/// sync with it; a test compares the two sets and the client warns at startup), but the SERVER needs the keys to
+/// validate a <c>ScanIntent("microfauna", key)</c> against — the same existence-only check block scans get. Scan
 /// locale keys follow <c>ui.scan.subject.&lt;key&gt;</c>.
 /// </summary>
 public static class MicroFaunaCatalog
@@ -21,6 +21,12 @@ public static class MicroFaunaCatalog
         "fish", "tadpole", "waterbeetle", "strider", "glowworm",
         "prismwing", "crystalbeetle", "embermite", "ashhopper", "frostmite",
         "gasbag", "sporedrifter", "wisp", "sandskimmer", "glowplankton", "cavemoth",
+        // #4148: fifteen more kinds of the land and the air
+        "ladybug", "grasshopper", "gnat", "fluffseed", "scarab", "sandscorpion", "gecko", "frog",
+        "sporeling", "snowflea", "frostwing", "cinderfly", "embersnail", "shardhopper", "glimmerworm",
+        // #4149: twelve more kinds of the water
+        "jellyfish", "glowjelly", "seahorse", "reeffish", "krill", "shrimp", "eel", "lanternfish",
+        "puffer", "ray", "crab", "starfish",
     };
 
     private static readonly HashSet<string> Known = new(Keys);

@@ -370,10 +370,12 @@ spore floaters, ember mites, glowing plankton) stay glowing sprites.
   turns plain where its rounding is under half a pixel (on Low, Potato and the browser a whole pixel), measured to the
   nearest enabled camera.
 - **The smallest creatures** (`Scripts/CritterBodies.cs`, `Shaders/CritterBody.shader`, `Scripts/MicroFaunaView.cs`):
-  22 of the 28 micro-fauna kinds as bodies of boxes and plates without a tile, in three colour slots from the kind's tone;
-  eleven build types (moth, buzzer, dragonfly, beetle, ant, spider, crawler, snail, fish, hopper, balloon). Wings and tails
+  49 of the 55 micro-fauna kinds as bodies of boxes and plates without a tile, in three colour slots from the kind's tone;
+  24 build types — the eleven of the first round (moth, buzzer, dragonfly, beetle, ant, spider, crawler, snail, fish,
+  hopper, balloon), five more of the land (fluff seed, scorpion, lizard, frog, cap walker, #4148) and eight of the water
+  (jelly, seahorse, shrimp, eel, puffer, ray, crab, star, #4149). The six lights stay sprites. Wings and tails
   move in the shader from the time and a value per animal, one material for all. The shader is in the always-included
-  list (`Editor/BuildScript.cs`).
+  list (`Editor/BuildScript.cs`). Which kinds live where: [MICRO_FAUNA.md](MICRO_FAUNA.md).
 
 **Tiers.** Fur, feathers, toes and rounded creature boxes: desktop class on Medium and High (Medium: half the felt range
 and density). Low, Potato and the browser keep the plain boxes. Calmer hides and the critter bodies: every tier and the

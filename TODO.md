@@ -51,6 +51,33 @@ A poster is an entity of its own on the side faces of existing blocks — no blo
   lamp light); the picker and the paint editor at 9 px per cell; the two sounds. Not built: floors and ceilings, the
   outer hull in the flight view, a brush size for the 64×64 editor.
 
+### 🦋 Micro-fauna: habitats from planet data, 27 new kinds, life under water — #4146–#4151 — ✅ 2026-12-03 (client + Client.Core + the shared kind list, names in 14 languages; no new textures, no new sounds, no save change)
+The small cosmetic life of a world (butterflies, beetles, fish — client-only, nothing saved or synced). How it works:
+[docs/developer/MICRO_FAUNA.md](docs/developer/MICRO_FAUNA.md).
+- **#4146 (bug)** Diving no longer empties the sea: the water over a diver's head counted as a cave roof, so the cave
+  roster ran and no fish spawned. Under water only the water spawns now, with its own population target. The water
+  cells are sampled evenly (they were the first 48 of a fixed scan order — every school appeared 12–14 blocks to one
+  side), and a cave lake gets life.
+- **#4147** The habitat comes from the planet type's data (flora theme, temperature, water, gas sea, "no flora and no
+  creatures"), not from its key: 47 of 58 types shared one generic roster (butterflies on a glacier, on Mars, over
+  Jupiter). 15 habitats; lifeless worlds host nothing; frost (the local temperature) grounds the fliers; a small accent
+  per season; every existing world keeps the kinds and colours it rolled.
+- **#4148** 15 new kinds of the land and the air — ladybug, grasshopper, gnat (a tight cloud), fluff seed, scarab, sand
+  scorpion, gecko, frog, sporeling, snow flea, frostwing, cinder fly, ember snail, shard hopper, glimmer worm — five
+  new body builds; dragonflies, gnats and frogs appear at the water's edge; a cave's floor crawler follows the world.
+- **#4149** Life under water: three zones (the strider runs ON the surface, schools in the open water, crabs, shrimps
+  and starfish on the bed), pond and sea, the dark (deep, under ice, a cave lake) with glowing kinds at any hour; 12 new
+  kinds — jellyfish, glow jelly, seahorse, reef fish, krill, shrimp, eel, lantern fish, puffer, ray, crab, starfish —
+  eight new body builds; swimmers flee the player.
+- **#4150** The rules moved into `Client.Core` with 77 headless tests (they were Unity EditMode tests, which CI never
+  runs); guards for the kind list against the server's catalogue, for the order of the first 28 kinds, for "every kind
+  lives somewhere" and for the scan names; the sprite atlas grew to 8 × 8; `MicroFaunaView` is split into four parts.
+- **#4151** The 27 scan names in 14 languages (the Ukrainian tadpole was called "froglet" — corrected), the developer
+  doc, the manual.
+- **Graphics tiers:** every tier and the browser get the same kinds; the caps did not change (150 alive, Reduced
+  effects 42 %).
+- **Open:** visual acceptance of the 13 new body forms and of the dive (nothing was checked by picture).
+
 ### 📬 Player reports 2026-12-02 (v2026.12.1) — #4132–#4136 — ✅ 2026-12-02, PR #4137 (server + data + client + Client.Core, no new texts)
 Six reports and two texture submissions of one evening. Fixed here: five issues; a moored trader read as "does not land"
 got an explaining reply; the two textures were declined (a logo that reads as a video platform's; a fish that would
