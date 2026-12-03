@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🎲 Random mini events ("incidents"): a director, fourteen events, the Tumblis, the Start Sequence — epic #4169 (#4152–#4168) — ✅ 2026-12-03 (server + Shared + Networking + data + client + Client.Core + 158 texts in all 14 languages + 6 new sounds; no block → no save-version bump; one additive message → no protocol bump)
+### 🎲 Random mini events ("incidents"): a director, fourteen events, the Tumblis, the Start Sequence — epic #4169 (#4152–#4168) — ✅ 2026-12-03, PR #4174 (server + Shared + Networking + data + client + Client.Core + 158 texts in all 14 languages + 6 new sounds; no block → no save-version bump; one additive message → no protocol bump)
 An idea from the school club: now and then something small happens — a short, optional mission that comes at random but
 never while the player is busy. How it works: [docs/developer/INCIDENTS.md](docs/developer/INCIDENTS.md); for players:
 the manual's *Mini events (incidents)*.
