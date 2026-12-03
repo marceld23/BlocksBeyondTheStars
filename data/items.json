@@ -83,11 +83,12 @@
   { "key": "grain",           "nameKey": "item.grain.name",           "category": "consumable", "maxStack": 99,   "descriptionKey": "item.grain.desc", "consumeHunger": 10, "labCarrier": "bar" },
   { "key": "toxic_berries",   "nameKey": "item.toxic_berries.name",   "category": "consumable", "maxStack": 99,   "descriptionKey": "item.toxic_berries.desc", "consumeHealth": -18, "consumeHunger": 8 },
   // Fruit (#2038): one item per fruit shape and its toxic twin — a fruit is more filling than a handful of berries, and a
-  // toxic one (from a world whose trees are toxic) hurts like toxic berries; the detoxifier washes it safe.
-  { "key": "fruit_round",        "nameKey": "item.fruit_round.name",        "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_round.desc",        "consumeHealth": 6,   "consumeHunger": 24, "labCarrier": "bar" },
-  { "key": "fruit_long",         "nameKey": "item.fruit_long.name",         "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_long.desc",         "consumeHealth": 5,   "consumeHunger": 22, "labCarrier": "bar" },
-  { "key": "fruit_grape",        "nameKey": "item.fruit_grape.name",        "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_grape.desc",        "consumeHealth": 4,   "consumeHunger": 20, "labCarrier": "bar" },
-  { "key": "fruit_banana",       "nameKey": "item.fruit_banana.name",       "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_banana.desc",       "consumeHealth": 6,   "consumeHunger": 26, "labCarrier": "bar" },
+  // toxic one (from a world whose trees are toxic) hurts like toxic berries; the detoxifier washes it safe. #4187: the four
+  // good ones form the item group "fruit" (fruit juice takes any of them); a toxic twin is no member.
+  { "key": "fruit_round",        "nameKey": "item.fruit_round.name",        "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_round.desc",        "consumeHealth": 6,   "consumeHunger": 24, "labCarrier": "bar", "group": "fruit" },
+  { "key": "fruit_long",         "nameKey": "item.fruit_long.name",         "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_long.desc",         "consumeHealth": 5,   "consumeHunger": 22, "labCarrier": "bar", "group": "fruit" },
+  { "key": "fruit_grape",        "nameKey": "item.fruit_grape.name",        "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_grape.desc",        "consumeHealth": 4,   "consumeHunger": 20, "labCarrier": "bar", "group": "fruit" },
+  { "key": "fruit_banana",       "nameKey": "item.fruit_banana.name",       "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_banana.desc",       "consumeHealth": 6,   "consumeHunger": 26, "labCarrier": "bar", "group": "fruit" },
   { "key": "toxic_fruit_round",  "nameKey": "item.toxic_fruit_round.name",  "category": "consumable", "maxStack": 99, "descriptionKey": "item.toxic_fruit_round.desc",  "consumeHealth": -20, "consumeHunger": 8 },
   { "key": "toxic_fruit_long",   "nameKey": "item.toxic_fruit_long.name",   "category": "consumable", "maxStack": 99, "descriptionKey": "item.toxic_fruit_long.desc",   "consumeHealth": -18, "consumeHunger": 8 },
   { "key": "toxic_fruit_grape",  "nameKey": "item.toxic_fruit_grape.name",  "category": "consumable", "maxStack": 99, "descriptionKey": "item.toxic_fruit_grape.desc",  "consumeHealth": -16, "consumeHunger": 8 },
@@ -381,7 +382,7 @@
   { "key": "cooked_meat", "nameKey": "item.cooked_meat.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.cooked_meat.desc", "consumeHealth": 25, "consumeHunger": 60 },
   // #3597: the products of a grown village's pens (collected from the pen's crate) and what they cook into.
   { "key": "egg", "nameKey": "item.egg.name", "category": "material", "maxStack": 99, "descriptionKey": "item.egg.desc" },
-  { "key": "milk", "nameKey": "item.milk.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.milk.desc", "consumeHealth": 4, "consumeHunger": 15 },
+  { "key": "milk", "nameKey": "item.milk.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.milk.desc", "consumeHealth": 4, "consumeHunger": 15, "drink": true },
   { "key": "wool", "nameKey": "item.wool.name", "category": "material", "maxStack": 1024, "descriptionKey": "item.wool.desc" },
   { "key": "fried_egg", "nameKey": "item.fried_egg.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.fried_egg.desc", "consumeHealth": 8, "consumeHunger": 30 },
   { "key": "pancake", "nameKey": "item.pancake.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.pancake.desc", "consumeHealth": 10, "consumeHunger": 45 },
@@ -394,6 +395,16 @@
   // you make, and travel food the suit's ration dispenser takes.
   { "key": "bread", "nameKey": "item.bread.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.bread.desc", "consumeHealth": 5, "consumeHunger": 40 },
   { "key": "nutrient_paste", "nameKey": "item.nutrient_paste.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.nutrient_paste.desc", "consumeHunger": 30 },
+  // #4187: drinks. "drink" picks the drinking sound and VEGA's wording (milk above carries it too); a drink fills the food bar
+  // like any food, so the ration dispenser takes it and a begging animal accepts it. #4188: a warm drink starts a short, weak
+  // cold ward and iced tea a heat ward (consumeEffect + a level 1..15 + seconds) — a first taste of the status effects, far
+  // below a lab preparation (ConsumableRules has the numbers).
+  { "key": "berry_juice", "nameKey": "item.berry_juice.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.berry_juice.desc", "consumeHealth": 5, "consumeHunger": 22, "drink": true },
+  { "key": "fruit_juice", "nameKey": "item.fruit_juice.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.fruit_juice.desc", "consumeHealth": 6, "consumeHunger": 26, "drink": true },
+  { "key": "milkshake", "nameKey": "item.milkshake.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.milkshake.desc", "consumeHealth": 8, "consumeHunger": 35, "drink": true },
+  { "key": "leaf_tea", "nameKey": "item.leaf_tea.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.leaf_tea.desc", "consumeHealth": 6, "consumeHunger": 10, "drink": true, "consumeEffect": "coldWard", "consumeEffectLevel": 3, "consumeEffectSeconds": 120 },
+  { "key": "hot_cocoa", "nameKey": "item.hot_cocoa.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.hot_cocoa.desc", "consumeHealth": 10, "consumeHunger": 30, "drink": true, "consumeEffect": "coldWard", "consumeEffectLevel": 4, "consumeEffectSeconds": 180 },
+  { "key": "iced_tea", "nameKey": "item.iced_tea.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.iced_tea.desc", "consumeHealth": 6, "consumeHunger": 10, "drink": true, "consumeEffect": "heatWard", "consumeEffectLevel": 3, "consumeEffectSeconds": 120 },
   { "key": "moss_stone", "nameKey": "item.moss_stone.name", "category": "material", "maxStack": 1024, "placesBlock": "moss_stone" },
   { "key": "tar",        "nameKey": "item.tar.name",        "category": "material", "maxStack": 1024, "placesBlock": "tar" },
   { "key": "bone",       "nameKey": "item.bone.name",       "category": "material", "maxStack": 1024, "placesBlock": "bone" },

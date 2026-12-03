@@ -1095,7 +1095,21 @@ as `oneshot`s (§27). The two drive cues are played by the client when the drive
 | `tumbli_chirp_2` | oneshot | 1.2 s | a talk with a Tumbli starts | "A tiny curious alien creature babbles three quick questioning syllables rising at the end, high-pitched cute gibberish, friendly cartoon voice." |
 | `tumbli_chirp_3` | oneshot | 1.4 s | a Tumbli says thank you | "A tiny excited alien creature says a doubled happy thank-you in gibberish, two matching high-pitched syllables then a giggle, friendly cartoon voice." |
 
-## 45. The energy bow (#4185, 2026-12-03) — *ElevenLabs clips*
+## 45. The drinking sound (#4187, 2026-12-03) — *ElevenLabs clip*
+
+Drinks (berry juice, fruit juice, milkshake, leaf tea, hot cocoa, iced tea — and milk) make a sound of their own. The
+choice is data: an item with `"drink": true` plays `drink`, every other consumable keeps `eat`
+(`ConsumableRules.CueFor`, read by `PlayerController.Interact` when the held item is consumed). A bio-lab preparation
+keeps `eat` — it is taken, not sipped. Both cues share the `Small` distance profile (`AudioMixRules`).
+
+Made with `tools/ai-assets/gen_sound.py --influence 0.5` (model `eleven_text_to_sound_v3`), one take, imported and
+levelled by `tools/audio/level_clips.py --import … --only drink` as a `oneshot` (§27).
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `drink` | oneshot | 1.0 s | the player drinks the held item | "short drinking sound, two quick soft gulps swallowing a drink from a cup, close up, clean, friendly, no voice, no burp" |
+
+## 46. The energy bow (#4185, 2026-12-03) — *ElevenLabs clips*
 
 The three cues of the energy bow ([HELD_ITEMS.md](HELD_ITEMS.md) §8). Made with `tools/ai-assets/gen_sound.py` (model
 `eleven_text_to_sound_v3`, `--influence 0.5`; the draw with `0.6`), imported and levelled by
@@ -1131,5 +1145,5 @@ Rollout history (P1–P4), all shipped:
 4. **P4 — NPCs + weather**.
 
 > Open follow-ups: a few catalogued cues are not yet authored as dedicated assets (e.g. swim stroke,
-> dedicated craft success/fail, separate eat/drink) — these currently rely on existing cues or
+> dedicated craft success/fail; drinking got its own cue with #4187, §45) — these currently rely on existing cues or
 > procedural fallbacks. Extend with the same filename → clip pattern in `ClientAudio`.

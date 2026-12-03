@@ -99,9 +99,9 @@
   "story.tutorial.b1.codex.start_story": "Kommst du nicht weiter? Der Kodex oben im Menü erklärt alles. Ich habe ihn vor dem Absturz geschrieben. Öffne ihn.",
   "story.tutorial.b1.codex.chip": "Öffne den Kodex",
 
-  "story.tutorial.b2.bars.start": "Achte auf deine drei Balken: Gesundheit, Luft und Essen. Luft füllt sich an Bord und an frischer Luft.",
-  "story.tutorial.b2.bars.start_health": "Behalte deine Gesundheit im Blick – Luft und Essen gehen hier nie aus.",
-  "story.tutorial.b2.bars.start_no_air": "Achte auf deine Balken für Gesundheit und Essen – Luft geht hier nie aus.",
+  "story.tutorial.b2.bars.start": "Achte auf deine drei Balken: Gesundheit, Luft und Nahrung. Luft füllt sich an Bord und an frischer Luft.",
+  "story.tutorial.b2.bars.start_health": "Behalte deine Gesundheit im Blick – Luft und Nahrung gehen hier nie aus.",
+  "story.tutorial.b2.bars.start_no_air": "Achte auf deine Balken für Gesundheit und Nahrung – Luft geht hier nie aus.",
   "story.tutorial.b2.bars.start_no_food": "Achte auf deine Balken für Gesundheit und Luft. Luft füllt sich an Bord und an frischer Luft.",
   "story.tutorial.b2.eat.start": "Hunger? Wähl Essen in deiner Schnellleiste – du hast Beeren dabei – und iss es ({key:Place}).",
   "story.tutorial.b2.eat.chip": "Iss etwas",

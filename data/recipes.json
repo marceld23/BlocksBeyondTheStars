@@ -287,10 +287,13 @@
   { "key": "market_grocer_skewer", "station": "market", "marketTheme": "grocer", "inputs": [ { "item": "silicate", "count": 3 } ], "outputs": [ { "item": "mushroom_skewer", "count": 3 } ] },
   { "key": "market_grocer_ration", "station": "market", "marketTheme": "grocer", "inputs": [ { "item": "iron_ore", "count": 4 } ], "outputs": [ { "item": "emergency_ration", "count": 2 } ] },
   { "key": "market_grocer_bread", "station": "market", "marketTheme": "grocer", "inputs": [ { "item": "iron_ore", "count": 3 } ], "outputs": [ { "item": "bread", "count": 3 } ] },
+  // #4187: hot cocoa is bought, never made — there is no cocoa plant (the derelict stations' logs remember the cocoa machine).
+  { "key": "market_grocer_cocoa", "station": "market", "marketTheme": "grocer", "inputs": [ { "item": "copper_ore", "count": 2 } ], "outputs": [ { "item": "hot_cocoa", "count": 2 } ] },
   // #3499: the burger restaurant's keeper (market theme "burgers" — a landmark's vendor marker names it).
   { "key": "market_burger_single", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "copper_ore", "count": 2 } ], "outputs": [ { "item": "burger", "count": 1 } ] },
   { "key": "market_burger_meal", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "iron_ore", "count": 5 } ], "outputs": [ { "item": "burger", "count": 3 } ] },
   { "key": "market_burger_for_meat", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "creature_meat", "count": 2 } ], "outputs": [ { "item": "burger", "count": 2 } ] },
+  { "key": "market_burger_shake", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "copper_ore", "count": 2 } ], "outputs": [ { "item": "milkshake", "count": 1 } ] },
   { "key": "market_arms_cable", "station": "market", "marketTheme": "arms", "inputs": [ { "item": "copper_ore", "count": 4 } ], "outputs": [ { "item": "cable", "count": 3 } ] },
   { "key": "market_arms_titanium_plate", "station": "market", "marketTheme": "arms", "inputs": [ { "item": "iron_ore", "count": 6 }, { "item": "carbon", "count": 2 } ], "outputs": [ { "item": "titanium_plate", "count": 1 } ] },
   { "key": "market_arms_energy_cell", "station": "market", "marketTheme": "arms", "inputs": [ { "item": "crystal", "count": 2 } ], "outputs": [ { "item": "energy_cell_1", "count": 1 } ] },
@@ -399,6 +402,8 @@
   // #4121: nutrient paste — the workbench (aboard: the workshop module) presses berries and water into travel food: two
   // berries that feed 36 raw become two tubes that feed 60, made aboard before the next trip.
   { "key": "nutrient_paste",      "station": "workshop", "inputs": [ { "item": "berries", "count": 2 }, { "item": "water", "count": 1 } ],                         "outputs": [ { "item": "nutrient_paste", "count": 2 } ] },
+  // #4187: the milkshake — the workbench mixes one milk (15) and two berries (36) into two shakes that feed 70.
+  { "key": "milkshake",           "station": "workshop", "inputs": [ { "item": "milk", "count": 1 }, { "item": "berries", "count": 2 } ],                          "outputs": [ { "item": "milkshake", "count": 2 } ] },
   // #3644: the Grand Technicians' dark dressed sandstone — the one block of their ruins a player can also make at the workbench
   // (a lighter darkening than the weathered blackened sandstone: more stone to one piece of coal). Their glyph stones, eye and
   // mural stay found only.
@@ -563,6 +568,12 @@
   { "key": "pancake", "station": "campfire", "inputs": [ { "item": "egg", "count": 1 }, { "item": "milk", "count": 1 }, { "item": "grain", "count": 2 } ], "outputs": [ { "item": "pancake", "count": 2 } ] },
   // #4121: bread over the fire — three grains that feed 30 raw bake into two loaves that feed 80.
   { "key": "bread", "station": "campfire", "inputs": [ { "item": "grain", "count": 3 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "bread", "count": 2 } ] },
+  // #4187/#4188: drinks. Juice is pressed by hand — two berries (36) or one fruit of any kind (20-26) and a water give two
+  // glasses (44 / 52); leaf tea is brewed over the fire from any two leaves and a water, and an ice cube turns it into iced tea.
+  { "key": "berry_juice", "station": "hand", "inputs": [ { "item": "berries", "count": 2 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "berry_juice", "count": 2 } ] },
+  { "key": "fruit_juice", "station": "hand", "inputs": [ { "item": "fruit_round", "group": "fruit", "count": 1 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "fruit_juice", "count": 2 } ] },
+  { "key": "leaf_tea", "station": "campfire", "inputs": [ { "item": "tree_leaves", "group": "leaves", "count": 2 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "leaf_tea", "count": 2 } ] },
+  { "key": "iced_tea", "station": "hand", "inputs": [ { "item": "leaf_tea", "count": 1 }, { "item": "ice", "count": 1 } ], "outputs": [ { "item": "iced_tea", "count": 1 } ] },
   { "key": "rug_wool", "station": "hand", "inputs": [ { "item": "wool", "count": 3 } ], "outputs": [ { "item": "rug", "count": 2 } ] },
   { "key": "bed_wool", "station": "hand", "inputs": [ { "item": "wood_log", "group": "logs", "count": 6 }, { "item": "wool", "count": 4 } ], "outputs": [ { "item": "bed", "count": 1 } ] },
   // #1203 campfire kiln: the flame does the slow jobs — char, melt, boil — better than by hand (ice 1 → water,

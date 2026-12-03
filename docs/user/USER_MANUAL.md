@@ -578,7 +578,7 @@ separate unlock; admins can still disable it through server world rules.
 
 ## 4. Menus & HUD
 
-- **Where things are on screen (#3668):** your **status** (location, health, oxygen, energy, hunger — aboard also hull
+- **Where things are on screen (#3668):** your **status** (location, health, oxygen, energy, food — aboard also hull
   and shield, in flight too) is at the top left; **messages** pop up at the top centre; the **compass and clock** (in
   space the **radar**) are at the top right, your **objectives** right under them and a **scan result**, the **planet
   card** or a **wreck to repair** under those. **VEGA** speaks from the bottom left, and the **chat** shows (and opens)
@@ -1067,11 +1067,11 @@ round.
   previous session — stays lifted in a lighter tone, while live terrain around you draws in full colour. The info box
   names where you stand in the world's own block coordinates (**X · Y · Z**, the numbers the Quantum Teleporter takes,
   #2993); **Settings → Display & HUD → Show coordinates** (off by default) adds the same line right under your health, oxygen,
-  energy and hunger bars (#3033), and typing
+  energy and food bars (#3033), and typing
   **`/pos`** in the chat prints it too. Coordinates exist on a surface only — not aboard, in a station or in space.
-- **HUD** — health/oxygen/hunger/energy, hotbar, location, compass, scan readout (bottom-left), and the
+- **HUD** — health/oxygen/food/energy, hotbar, location, compass, scan readout (bottom-left), and the
   wreck panel (right) when near a repairable wreck. With **Settings → Display & HUD → Show coordinates** a line
-  **X · Y · Z** sits right under the health/oxygen/energy/hunger bars and changes with every block you step (#3033).
+  **X · Y · Z** sits right under the health/oxygen/energy/food bars and changes with every block you step (#3033).
 - **Compass** (bottom-right, on foot) — a heading-up dial: the top is the way you look, and the **N** that
   moves around the dial marks north (the map is north-up, so the two agree). A blue **arrow on the rim** points
   the way to your ship and stays readable however far off it is; the blue square inside the dial is the ship
@@ -1118,10 +1118,11 @@ round.
   no damage either (so it is never wrecked and lost).
 - **Oxygen** (max 100 + tank bonuses): refills aboard ship / on breathable worlds; drains outside on
   toxic/airless worlds. An `oxygen_extractor` cuts the drain on extractable atmospheres.
-- **Hunger** (max 100): drains off-ship — at your base too: the base gives you air, not food (a **Heal Tank**
+- **Food** (max 100; the bar was called *Hunger* in older versions — German *Nahrung* — and was renamed so that
+  drinks fit it too): drains off-ship — at your base too: the base gives you air, not food (a **Heal Tank**
   feeds you there, and VEGA reminds you once when you get hungry at home); aboard your ship or in a station it fills
-  back up. It drains at a **steady rate** set by the world's hunger setting: a full bar lasts about **9 minutes on
-  Slow, 5½ on Normal** (the default) **and 3⅓ on Fast** (Off and Sandbox: no hunger). Nothing you do speeds it up —
+  back up. It drains at a **steady rate** set by the world's *Food use* setting: a full bar lasts about **9 minutes on
+  Slow, 5½ on Normal** (the default) **and 3⅓ on Fast** (Off and Sandbox: it never drops). Nothing you do speeds it up —
   running, jumping, digging, climbing, the cold or a deep cave cost no extra food; only a bio-lab preparation changes
   the rate (*Satiety* slows it, a *Hungry* catch speeds it up). Below ~15 the suit auto-eats stored/loose rations. Food that hurts
   (contaminated meat, spoiled food, toxic berries) never goes into the suit's ration dispenser — eat it by hand, if at all.
@@ -1280,10 +1281,27 @@ round.
   food in the game), **algae soup** (rations + water + salt) and **mushroom skewers** (giant-mushroom caps on
   a stem). Meals heal too.
 - **Bread and nutrient paste** — food you make yourself. Bake **bread** at the **campfire** (no blueprint): 3 grain +
-  1 water → 2 loaves; a loaf fills 40 of your hunger bar and heals a little (the three grains eaten raw fill only 30).
+  1 water → 2 loaves; a loaf fills 40 of your food bar and heals a little (the three grains eaten raw fill only 30).
   The grocer at a market sells bread too. Press **nutrient paste** at the **workbench** — aboard your ship at the
   workshop module, so you can make travel food before a trip: 2 berries + 1 water → 2 tubes, each filling 30. Both go
   into your suit's **ration dispenser**, which feeds you automatically before you starve.
+- **Drinks** fill the food bar like any food, and you drink the one in your hand the way you eat (right-click) —
+  with a drinking sound of its own. None needs a blueprint, and every drink goes into the ration dispenser:
+
+  | Drink | How you get it | Fills | Extra |
+  |---|---|---|---|
+  | **Berry juice** | by hand: 2 berries + 1 water → 2 | 22 | heals a little |
+  | **Fruit juice** | by hand: 1 fruit of any kind + 1 water → 2 (never a toxic fruit) | 26 | heals a little |
+  | **Milkshake** | workbench: 1 milk + 2 berries → 2 — or buy one at the Blocks King | 35 | heals a little |
+  | **Leaf tea** | campfire: 2 leaves of any kind + 1 water → 2 | 10 | **keeps you warm**: *Cold Ward* for 2 minutes |
+  | **Hot cocoa** | bought from the shopkeeper at a market (2 copper ore → 2 cups) | 30 | **keeps you warm**: a slightly stronger *Cold Ward* for 3 minutes |
+  | **Iced tea** | by hand: 1 leaf tea + 1 ice | 10 | **cools you**: *Heat Ward* for 2 minutes |
+
+  Milk counts as a drink too. The ward of a drink is a weak one — about 15–19 % less strain on the suit, where a
+  bio-lab preparation reaches 40 % — and it follows the rules of every status effect: it is listed under your vitals,
+  takes one of your three effect slots, a second cup starts the time again instead of stacking, and it does not
+  start while a stronger ward of the same kind is running or three effects are already active (the drink still
+  fills you). Handed out by the ration dispenser, a warm or iced drink works the same.
 - **Algae tank & detoxifier packs** (the **Bio-Refining** blueprint, after *Detoxifier*): the tank grows
   **biofuel**, **plant fibre** and **polymer** from water and rations; the detoxifier **washes toxic berries and toxic fruit**
   back into safe ones (with carbon), filters **mud to water** and turns giant-mushroom parts into **forage
@@ -5383,7 +5401,7 @@ look up: what a mix does follows from what goes in, and the same things always g
   | Shield | up to 30 extra points that take a hit before your health does |
   | Regeneration · Energy | heals up to 1.5 health per second · recharges the suit |
   | Strength · Mining · Reflex | up to 30 % more melee damage · mining power · up to 25 % shorter cooldowns |
-  | Breath · Satiety | up to 40 % less oxygen · hunger use |
+  | Breath · Satiety | up to 40 % less oxygen · food use |
   | Heat Ward · Cold Ward · Toxin Ward | protection that joins your suit's insulation and corrosion resistance |
   | Night Sight · Perception | the world around you looks like day (the sky too; the moon and the stars stay, and only you see it) · living things are marked through walls |
   | Stealth | hostile creatures ignore you — a minute at most |
@@ -5827,7 +5845,7 @@ and robbers and hard environmental hazards — in return oxygen and hunger run d
 - A death in space flight, on a spacewalk, inside a ship or on a station, and a defeat by another player, work as
   in every other world. Leaving the game while fallen puts you back at your ship.
 - The world options you set for the world still apply; the mode sets *Alien enemies* and *Bandits* to Extreme,
-  *Environmental hazards* to Hard, *Oxygen* and *Hunger* to Slow and the death rule on top.
+  *Environmental hazards* to Hard, *Oxygen use* and *Food use* to Slow and the death rule on top.
 
 ---
 

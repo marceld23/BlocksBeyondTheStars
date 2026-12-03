@@ -451,9 +451,13 @@ public sealed partial class GameServer
 
         // #2560: the hunger tip with something edible in the pocket names it (its argument) and the key that eats it — the
         // same tip, pacing and count, in a variant line. The plain line (where food grows) stays for an empty pocket.
-        string lineKey = spec.Id == "hunger" && arg.Length > 0 ? "vega.hint.hunger_food" : "vega.hint." + spec.Id;
+        // #4187: when that something is a drink, the line says "drink" instead of "eat".
+        bool namesFood = spec.Id == "hunger" && arg.Length > 0;
+        string lineKey = !namesFood ? "vega.hint." + spec.Id
+            : _content.GetItem(FirstEdibleItem(session) ?? string.Empty) is { Drink: true } ? "vega.hint.hunger_drink"
+            : "vega.hint.hunger_food";
         SendVegaLine(session, lineKey, count == 0 ? (byte)1 : VegaTipRepeatKind, arg);
-        if (lineKey == "vega.hint.hunger_food")
+        if (namesFood)
         {
             session.Vega.VegaTipCooldownUntil["eat_now"] = _uptime + VegaTips["eat_now"].Cooldown; // it just said the same
         }
@@ -954,17 +958,22 @@ public sealed partial class GameServer
     /// recommend them), the quick-bar first (slots 0..8 lead the personal inventory) — or empty when the pockets hold
     /// nothing edible.</summary>
     private string EdibleFoodName(PlayerSession session)
+        => FirstEdibleItem(session) is { } item ? ItemDisplayName(session, item) : string.Empty;
+
+    /// <summary>The first thing in the pockets the player can eat or drink right now (see <see cref="EdibleFoodName"/>),
+    /// or null.</summary>
+    private string? FirstEdibleItem(PlayerSession session)
     {
         foreach (var slot in session.State.Inventory.Slots)
         {
             if (slot is not null
                 && _content.GetItem(slot.Item) is { Category: ItemCategory.Consumable, ConsumeHunger: > 0f, ConsumeHealth: >= 0f })
             {
-                return ItemDisplayName(session, slot.Item);
+                return slot.Item;
             }
         }
 
-        return string.Empty;
+        return null;
     }
 
     private bool HasHealingItem(PlayerState p)

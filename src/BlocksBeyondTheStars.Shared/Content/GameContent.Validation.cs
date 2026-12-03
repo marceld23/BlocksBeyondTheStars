@@ -434,6 +434,7 @@ public sealed partial class GameContent
 
             BeamWeaponRules.Validate(item, problems); // #3898: a held beam's four values belong together
             DrawWeaponRules.Validate(item, problems); // #4182: a draw weapon is a ranged weapon with a draw the game can keep
+            ConsumableRules.Validate(item, problems); // #4187/#4188: a drink and its effect
         }
 
         foreach (var recipe in _recipes.Values)

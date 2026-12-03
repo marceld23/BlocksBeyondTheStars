@@ -523,7 +523,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // Right-click a held consumable → eat/use it (no aiming needed); the server applies the effect and
-            // the client plays an eat sound. Consumables don't place a block, so right-click is free for this (B16).
+            // the client plays an eat sound — or the drinking sound for a drink (#4187). Consumables don't place a
+            // block, so right-click is free for this (B16).
             if (place)
             {
                 string held = Game.ItemInSlot(Game.SelectedHotbarSlot);
@@ -533,7 +534,7 @@ namespace BlocksBeyondTheStars.Client
                 if (hdef != null && hdef.Category.ToString() == "Consumable")
                 {
                     Game.Network?.SendConsume(held);
-                    ClientAudio.Instance?.Cue("eat");
+                    ClientAudio.Instance?.Cue(BlocksBeyondTheStars.Shared.Definitions.ConsumableRules.CueFor(hdef));
                     return;
                 }
 

@@ -1701,6 +1701,12 @@
    "peak": -6.5,
    "sha256": "f55e9ec0cea84193eb4ae42de96861e1646763f777a0d2a02d1d5aa402b494bb"
   },
+  "drink": {
+   "class": "oneshot",
+   "level": -13.7,
+   "peak": -1.4,
+   "sha256": "bf1212638b7a8c1da8601a0c1a880fd83623f3c302da51a1e8e346463c3ae28d"
+  },
   "drizzle_loop": {
    "class": "weather",
    "level": -19.1,

@@ -448,7 +448,7 @@ the arrow effect waits for the moment its string lets go. **The hunter robot** c
 usual share (36) and its tracer the bow's violet.
 
 **The arrow and the sounds.** The flight is the `energy_arrow` look ([VFX.md](VFX.md)), bigger for a longer draw.
-Sounds ([SOUND_DESIGN.md](SOUND_DESIGN.md) §45): `energy_bow_draw` while the string is pulled (its own source, stopped
+Sounds ([SOUND_DESIGN.md](SOUND_DESIGN.md) §46): `energy_bow_draw` while the string is pulled (its own source, stopped
 when the draw ends), `energy_bow_ready` once at a full draw, `energy_bow_shot` for the arrow leaving — 2D for the own
 shot, positional for another player's; a missing clip is silence.
 
