@@ -50,6 +50,9 @@ namespace BlocksBeyondTheStars.Client
 
         public bool Is(string style) => Style == style;
 
+        /// <summary>This look, <paramref name="factor"/> times as big (#4185: an arrow from a fuller draw is bigger).</summary>
+        public FxLook Sized(float factor) => new FxLook(Style, Color, Color2, Charge, Size * factor, Speed);
+
         /// <summary>Melee looks (swings and the gloves' blows, no projectile) — the one rule in <see cref="FxStyleResolver"/>.</summary>
         public bool IsMelee => FxStyleResolver.IsMelee(Style);
     }

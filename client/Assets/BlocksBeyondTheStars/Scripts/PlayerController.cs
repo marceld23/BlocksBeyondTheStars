@@ -682,7 +682,8 @@ namespace BlocksBeyondTheStars.Client
 
             RefreshHeldItem();
 
-            if (!CarryTick() && InputMap.Down(InputAction.PrimaryFire) && WeaponSwingReady()) // #3766: a carried block is thrown instead
+            // #3766: a carried block is thrown instead. #4183: a draw weapon shoots on the release (PlayerController.Bow.cs).
+            if (!CarryTick() && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())
             {
                 if (!OverThere) // #3906: no swing over there — the server refuses the hit
                 {
@@ -753,6 +754,7 @@ namespace BlocksBeyondTheStars.Client
             UpdatePlacementGhost();
             HandleDrillAudio();
             HandleBeamWeapon(); // #3898: the fire control held with a beam weapon (PlayerController.BeamWeapon.cs)
+            HandleBowWeapon(); // #4183: … and held to draw a bow, let go to shoot (PlayerController.Bow.cs)
             UpdateGearPeriodically();
             SendMovement();
             UpdateEnemyAim();
@@ -805,6 +807,7 @@ namespace BlocksBeyondTheStars.Client
 
             LateAudio(); // #3240: the ears, the bubble bed and the breath/heartbeat layer (PlayerController.Audio.cs)
             LateBeamWeapon(); // #3898: a held beam ends when the on-foot update did not run
+            LateBowWeapon(); // #4183: … and a drawn bow is let down without a shot
         }
 
         private void OnDestroy()

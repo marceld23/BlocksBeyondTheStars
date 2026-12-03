@@ -171,6 +171,9 @@ ITEMS = [
     ("gauss_pistol", "a sci-fi gauss pistol"),
     ("laser_pistol", "a sci-fi laser pistol"),
     ("plasma_blaster", "a heavy sci-fi plasma blaster rifle"),
+    # #4185 the energy bow (2026-12-03): no wooden bow — carbon limbs, a string of light and an arrow of light on it.
+    # The first roll was a hair-thin upright bow (8 % of the tile); a chunky bow drawn on the diagonal fills the slot.
+    ("energy_bow", "a chunky bold sci-fi recurve bow drawn large on the diagonal so it fills the whole image from the lower left corner to the upper right corner, thick dark carbon-fibre limbs with broad silver metal joints and a thick dark grip in the middle, a big glowing violet energy emitter at each limb tip, a thick brightly glowing violet string of pure energy stretched between the two tips, and one thick glowing violet arrow made of light nocked on the string and lying across the grip, strong violet glow, toy-like stylised shape, kid-friendly"),
     # Task 5 — refined metals / rare-earths (ingots + raw refined materials).
     ("gold_ingot", "a shiny yellow gold metal ingot bar"),
     ("silver_ingot", "a shiny metallic silver ingot bar"),

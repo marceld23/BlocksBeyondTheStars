@@ -101,7 +101,9 @@ public sealed class FxContentTests
             .Select(f => (string)f.GetRawConstantValue()!)
             .ToList();
 
-        Assert.Equal(39, constants.Count); // +ship_scan (#2237), +shock_push +energy_fist (#2278), +rope (#2317), +missile +scatter +ion_pulse (#3758), +firework (#4105)
+        // +ship_scan (#2237), +shock_push +energy_fist (#2278), +rope (#2317), +missile +scatter +ion_pulse (#3758), +firework (#4105),
+        // +energy_arrow (#4185)
+        Assert.Equal(40, constants.Count);
         Assert.Equal(constants.OrderBy(s => s, System.StringComparer.Ordinal), FxStyles.All.OrderBy(s => s, System.StringComparer.Ordinal));
         Assert.False(FxStyles.IsKnown(null));
         Assert.False(FxStyles.IsKnown(string.Empty));

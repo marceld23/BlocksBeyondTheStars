@@ -1218,8 +1218,11 @@ public sealed partial class GameServer
     /// <summary>Player attacks a planet enemy or creature with the held tool/weapon. Server resolves the hit.
     /// The optional aim direction is the client's camera ray at the moment of firing (#693); a zero vector
     /// (older client) skips the aim validation. An aim with a NaN or infinite component is garbage no client
-    /// sends — the attack is ignored, so it can never slip past the aim check or turn a push into a NaN position.</summary>
-    public void AttackEntity(string playerId, string entityId, float dirX = 0f, float dirY = 0f, float dirZ = 0f)
+    /// sends — the attack is ignored, so it can never slip past the aim check or turn a push into a NaN position.
+    /// <paramref name="charge"/> is the draw a draw weapon's shot claims (#4182, the energy bow; 0 = a tap, 1 = fully
+    /// drawn): the server cuts it down to what its own clock allows and the shot carries that draw's damage and reach.
+    /// Every other weapon ignores it.</summary>
+    public void AttackEntity(string playerId, string entityId, float dirX = 0f, float dirY = 0f, float dirZ = 0f, float charge = 0f)
     {
         var session = FindSessionByPlayerId(playerId);
         if (session is null || !float.IsFinite(dirX) || !float.IsFinite(dirY) || !float.IsFinite(dirZ))
@@ -1227,7 +1230,21 @@ public sealed partial class GameServer
             return;
         }
 
-        var dir = new Vector3f(dirX, dirY, dirZ);
+        var outer = _drawShot;
+        _drawShot = NewDrawShot(session, charge) ?? outer;
+        try
+        {
+            ResolveAttack(session, entityId, new Vector3f(dirX, dirY, dirZ));
+        }
+        finally
+        {
+            _drawShot = outer;
+        }
+    }
+
+    /// <summary>The attack on whatever <paramref name="entityId"/> names: a player, a machine, a creature, a robber.</summary>
+    private void ResolveAttack(PlayerSession session, string entityId, Vector3f dir)
+    {
         if (PvpRules.TryPlayerId(entityId, out var victim))
         {
             AttackPlayer(session, victim, dir); // #2972: on-foot PvP, under the world's PvP rules
@@ -1420,7 +1437,7 @@ public sealed partial class GameServer
         => BroadcastToWorld(new PlanetEnemyList { Enemies = _planetEnemies.Concat(_bandits).Select(ToNet).ToArray(), ServerTime = SnapshotTime });
 
     private void HandleAttackEntity(PlayerSession session, AttackEntityIntent intent)
-        => AttackEntity(session.State.PlayerId, intent.EntityId, intent.DirX, intent.DirY, intent.DirZ);
+        => AttackEntity(session.State.PlayerId, intent.EntityId, intent.DirX, intent.DirY, intent.DirZ, intent.Charge);
 
     // ---------------- Test hooks ----------------
 

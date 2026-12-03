@@ -724,6 +724,8 @@ separate unlock; admins can still disable it through server world rules.
   - The Guardian laser's held beam is a thicker, pulsing red line that stays on while you hold fire, with a glow and
     sparks where it lands.
   - The plasma blaster throws a wobbling violet ball that lights up a cave as it flies.
+  - The energy bow has a glowing violet string of energy; while you draw it, an arrow of light forms on the string, and
+    the arrow flies in a gentle arc with a trail of sparks — small after a tap, big and bright after a full draw.
   - Blades sweep a slash ribbon.
   - The shock gloves send a cyan ring of pushed air out between your palms; the energy gloves crackle with gold
     sparks at the punching fist.
@@ -1608,6 +1610,26 @@ players.
   - It **stops by itself at a reserve** of 15 % of your suit's energy and tells you so: you are never left without
     energy for the jetpack. Single shots still work below the reserve. Let go and press again to start a new beam.
   - Other players see and hear your beam. It never hurts a pet, a Quali or a friend the world's rules protect.
+- **Energy bow** (tier 3 weapon; blueprint after the laser pistol, 110 knowledge; made at the **workshop** from 4 carbon
+  composite, 3 cables, 2 energy cells and 2 crystals): a bow with a **string of pure energy** that shoots **arrows of
+  light**. It is the one weapon you **draw**:
+  - **Hold** the fire control (**F**, the left click, the pad's fire button or trigger, or the touch attack button) to
+    draw the bow — it comes up to your eye and your other hand pulls the string back. **Let go** to shoot. Nothing
+    happens on the press itself.
+  - **The longer you draw, the harder and farther the arrow flies.** A full draw takes just under a second (you hear a
+    soft tone and the arrow trembles): **60 damage over 36 blocks** — as hard as the Guardian laser's shot and farther
+    than any other weapon. A quick tap is a weak arrow: 18 damage over about 11 blocks. In between it rises evenly
+    (half a draw: 39 damage, 23 blocks). While you draw, the crosshair marks a target only once your draw reaches it.
+  - You can **hold a full draw** as long as you like and wait for the right moment. Switching to another item, opening
+    a menu or sitting down lets the string go slack without a shot.
+  - **Every arrow costs 1 suit energy**, whatever its draw — a full draw is the thriftiest shot in the game, a hail of
+    taps the most wasteful. With an empty suit the bow does not draw and tells you why.
+  - Arrows cannot be shot faster than about every 0.4 seconds, and the server never counts a draw as longer than the
+    time since your last arrow — fast arrows are always weak arrows.
+  - The arrows are pure light: they **set nothing alight** (unlike the lasers and the plasma blaster).
+  - Other players see your figure shoot the bow and see and hear your arrow (the slow draw itself only you see). It
+    never hurts a pet, a Quali or a friend the world's rules protect. Your **hunter robot** can carry the bow too (see
+    "Gear for your robot").
 - **A full backpack does not stop you.** When neither your inventory nor (while aboard) the cargo hold has
   room, the block still breaks and the drop lands at your feet as a small **block packet**. Packets stack —
   everything you dig nearby joins the same bundle — and once you have space again, walking near one pours it
@@ -5221,12 +5243,13 @@ controls line at the bottom leaves out the quick-bar keys.
     foot nearby and nobody is fighting, at most every 10–20 minutes, sometimes VEGA asks it a question and it answers. Those
     lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner.
   - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, sword, knife, club,
-    spear or fight gloves) or a **jetpack** in your hand, look at your robot and press **E** ("Give Laser pistol to Robo").
+    spear, fight gloves or the energy bow) or a **jetpack** in your hand, look at your robot and press **E** ("Give Laser pistol to Robo").
     It carries **one weapon and one jetpack**; giving a second weapon swaps it, and the old one comes back into your
     backpack. **No armour** — the robot doesn't wear any.
     - With a **weapon** it fights with it: each shot does 60 % of the weapon's damage (never less than before), it reaches
       as far as the weapon (4 to 20 blocks — with a sword, a knife or gloves it only hits what stands close) and its shots
-      glow in the weapon's colour. You see the weapon in its hand.
+      glow in the weapon's colour. You see the weapon in its hand. (The robot does not draw the **energy bow**: every shot
+      of its counts as a full draw.)
     - With a **jetpack** it follows you **up**: when you stand on a cliff, a roof or a tower, or fly with your own jetpack,
       it flies up beside you (with a flame under the pack) and lands when you stand again. It never flies through walls or
       into a parked ship. No fuel needed.

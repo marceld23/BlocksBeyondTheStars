@@ -641,7 +641,7 @@ namespace BlocksBeyondTheStars.Client
                 headYaw = 0f;
                 _swingTimer = 0f;
                 _waveTimer = _cheerTimer = _nodTimer = 0f; // #2593: nobody waves in their sleep
-                _bowTimer = 0f;
+                _bowTimer = _bowAim = 0f;
             }
             else if (_climbing)
             {
@@ -770,10 +770,9 @@ namespace BlocksBeyondTheStars.Client
             // #2647: a hunter's bow shot. The bow arm (the right one — it holds the bow, which then stands upright with its
             // string towards the hunter) comes up straight at the target; the string hand comes across in front of the chest
             // and draws back to the right shoulder, lets go at the release and flies on a little, then both arms sink back.
-            if (_bowTimer > 0f)
+            // #4184: a player's energy bow holds the draw while the fire control is held (PlayerAvatar.Bow.cs).
+            if (BowGesture(dt, out float raise, out float draw))
             {
-                _bowTimer -= dt;
-                var (raise, draw) = AvatarGestures.BowShot(1f - Mathf.Clamp01(_bowTimer / AvatarGestures.BowShotSeconds));
                 armR = Mathf.Lerp(armR, -88f, raise);
                 elbowR = Mathf.Lerp(elbowR, 0f, raise);
                 armL = Mathf.Lerp(armL, -82f, raise);
@@ -848,10 +847,12 @@ namespace BlocksBeyondTheStars.Client
                 rollR = yawR = elbowRollR = 0f; // the rope arm stays straight at its anchor, whatever else plays
             }
 
-            if (_swingTimer > 0f || _punchTimer > 0f || _bowTimer > 0f || _waveTimer > 0f || _cheerTimer > 0f || _roped || CarryShows)
+            if (_swingTimer > 0f || _punchTimer > 0f || _waveTimer > 0f || _cheerTimer > 0f || _roped || CarryShows)
             {
                 level = 0f;
             }
+
+            level *= BowLevel; // #2647: a bow follows the hand through its shot; #4184: a player's bow eases into it
 
             if (_held != null && !_fightGloves && !PoseCarriedBlock()) // the gloves are turned onto the hands once (BuildAvatarGlove); #3766
             {

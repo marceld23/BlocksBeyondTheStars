@@ -481,6 +481,11 @@
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "titanium_plate", "count": 12 }, { "item": "cable", "count": 8 } ]
   },
   {
+    "key": "energy_bow", "nameKey": "blueprint.energy_bow.name", "descriptionKey": "blueprint.energy_bow.desc",
+    "category": "Weapon", "prerequisites": [ "laser_pistol" ], "knowledgeCost": 110,
+    "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "titanium_plate", "count": 8 }, { "item": "cable", "count": 6 } ]
+  },
+  {
     "key": "shock_gloves", "nameKey": "blueprint.shock_gloves.name", "descriptionKey": "blueprint.shock_gloves.desc",
     "category": "Weapon", "prerequisites": [], "knowledgeCost": 10,
     "unlockCost": [ { "item": "data_fragment", "count": 1 }, { "item": "copper_wire", "count": 4 } ]

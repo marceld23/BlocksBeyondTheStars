@@ -26,6 +26,40 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🏹 The energy bow: a string of energy, arrows of light — the first weapon that is drawn — #4181–#4185 — ✅ 2026-12-03, PR #4203 (server + Shared + Networking + data + client + Client.Core; 5 texts in all 14 languages; 1 item icon, 3 sounds; an item, no block → no save-version bump; one additive field on `AttackEntityIntent` → no protocol bump) (⚠ visual and listening acceptance open)
+A new weapon, made at the workshop from its own blueprint (after the laser pistol's, 110 knowledge): a bow of carbon
+limbs with a violet **string of energy** that shoots **arrows of light**. It is the first weapon that is **drawn**: hold
+the fire control to draw, let go to shoot.
+- **Draw weapons (#4182, server):** a weapon with `drawSeconds` in its data. Damage and reach run in a straight line
+  from the tap share (`drawMinFactor`) to the full values. The client claims its draw in `AttackEntityIntent.Charge`;
+  the server grants no more than the time since that player's last arrow can have drawn (plus 0.1 s for jitter) and
+  then runs the ordinary shot path with the draw's damage and reach — no second damage path, no new message
+  (`DrawWeaponRules`, `GameServerDrawWeapons.cs`).
+- **The numbers (#4181):** a full draw takes 0.9 s and does **60 damage over 36 blocks** — as hard as the Guardian
+  laser's shot, the farthest reach of any weapon; a tap does 18 over 10.8 (30 %); 1 suit energy per arrow whatever the
+  draw; at most one arrow every 0.4 s; it sets nothing alight. These differ from the issue's first text (50 damage, a
+  40 % tap, 100 knowledge) — the issue was corrected to what was built.
+- **Hold and let go (#4183):** the Unity-free `DrawTrigger` and `PlayerController.Bow.cs` — nothing fires on the press,
+  the draw needs its own press, waits for an empty suit (and says so), is dropped without a shot when the hand can no
+  longer shoot, and a full draw can be held. The crosshair counts with the reach of the draw so far. A hint explains
+  the bow the first time it is in the hand.
+- **The look (#4184):** the bow's own held model without a string; `EnergyBowString` draws the string and the arrow on
+  it as three pooled beam lines (straight at rest, a V while drawn, swinging out after the release). First person: the
+  bow stands at the right, comes up to the aim while drawing, the free hand holds the nock. Third person: the hunters'
+  bow gesture, held for as long as the player draws. Other players see the shot (a snap draw), not the slow draw. The
+  hunter robot can carry the bow (36 damage a shot, violet tracer).
+- **Arrow, sounds, icon (#4185):** the `energy_arrow` effect (a slim arrow of light on a gentle arc, bigger for a
+  longer draw, a soft burst where it lands), three new clips (`energy_bow_draw`, `energy_bow_ready`,
+  `energy_bow_shot`) and the icon `item_energy_bow`.
+- **Tests:** server `DrawWeaponTests` (14), client `EnergyBowTests` and `EnergyBowViewTests` (24: the trigger, the
+  data, the string's geometry, the wire, three draws against the real server, the first-person poses rebuilt with the
+  view's maths, the Unity wiring as source text).
+- **Open — the maintainer's acceptance, none of it has been seen or heard by anyone yet:** the bow's model and the
+  string in the hand, the first-person draw (does the string hand sit on the nock, does the bow cover too much of the
+  view), the figure's draw in third person, the arrow effect, the robot holding the bow, the icon (second roll, chosen
+  by measurement) and the three sounds (the draw hum is the third roll, chosen by measurement: a warm tone rising from
+  about 150 to 300 Hz).
+
 ### 🥤 The bar is called "Food" now (DE "Nahrung") — and six drinks with a drinking sound; warm drinks warm — #4186, #4187, #4188 — ✅ 2026-12-03 (server + Shared + data + client + Client.Core + texts in all 14 languages + 6 icons + 1 sound; no block → no save-version bump; no message change → no protocol bump)
 "Hunger" was the wrong name for a bar that milk, and now juice, fill. The rename is text only; the drinks are data plus
 two small item fields.

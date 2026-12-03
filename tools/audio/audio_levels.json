@@ -1845,6 +1845,24 @@
    "peak": -3.2,
    "sha256": "e7f13776df7ab64e46d90fc6baa3d37b5a86c1b87c87302286aaeb1d2c54ba82"
   },
+  "energy_bow_draw": {
+   "class": "oneshot",
+   "level": -12.4,
+   "peak": -5.0,
+   "sha256": "d48583d4b6ea41fdb6f0ac2620dac230425857a79d61424560fab6c4a71aef16"
+  },
+  "energy_bow_ready": {
+   "class": "oneshot",
+   "level": -12.6,
+   "peak": -1.2,
+   "sha256": "915e5d92f1e6ffd0ff26aee06da443ca60894c82698d27ab7cec4cadc7cfac6a"
+  },
+  "energy_bow_shot": {
+   "class": "oneshot",
+   "level": -13.7,
+   "peak": -0.6,
+   "sha256": "e3d440bc4e222aab83f1c3d51d4d7d60c02ca93cf6b17896909addadc8dbf777"
+  },
   "energy_fence_hum": {
    "class": "bed",
    "level": -19.8,

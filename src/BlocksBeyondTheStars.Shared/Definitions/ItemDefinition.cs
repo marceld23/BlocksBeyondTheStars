@@ -61,6 +61,15 @@ public sealed class ToolProperties
     /// <summary>Seconds between two resolved hits of the held beam (0 = <see cref="BeamWeaponRules.DefaultTick"/>).</summary>
     public float BeamTick { get; set; }
 
+    /// <summary>A draw weapon (#4182, the energy bow, <see cref="DrawWeaponRules"/>): seconds the fire control is held
+    /// for a full draw. Above 0 the weapon shoots when the control is let go, and how long it was held decides the
+    /// shot's damage and reach. 0 = an ordinary weapon that fires per press.</summary>
+    public float DrawSeconds { get; set; }
+
+    /// <summary>The share of <see cref="Damage"/> and <see cref="Range"/> a shot has without any draw (a tap), 0..1;
+    /// 0 = <see cref="DrawWeaponRules.DefaultMinFactor"/>. Only read together with <see cref="DrawSeconds"/>.</summary>
+    public float DrawMinFactor { get; set; }
+
     /// <summary>The look of this tool's action effect (#2152): the shot, the swing, the drill sparks, the scanner or
     /// gadget pulse — the <c>"fx"</c> object in <c>data/items.json</c>. Cosmetic only; null = the client's heuristics
     /// by item key and tool kind.</summary>
@@ -288,8 +297,12 @@ public static class HeldStanceKeys
     /// <summary>A sword: held standing up, in first and in third person.</summary>
     public const string Upright = "upright";
 
+    /// <summary>A bow (#4184): the stave stands upright in the outstretched fist, its string toward the player, and the
+    /// other hand draws the string. A weapon with this stance is held as a bow, not as a gun.</summary>
+    public const string Bow = "bow";
+
     /// <summary>True for a value the client knows (null — "the kind's stance" — included).</summary>
-    public static bool IsKnown(string? stance) => stance is null or Upright;
+    public static bool IsKnown(string? stance) => stance is null or Upright or Bow;
 }
 
 /// <summary>The values <see cref="ItemDefinition.HeldGrip"/> may take (#2278, #2777).</summary>

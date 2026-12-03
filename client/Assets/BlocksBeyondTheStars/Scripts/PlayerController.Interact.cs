@@ -513,7 +513,7 @@ namespace BlocksBeyondTheStars.Client
             // Gated by the weapon's swing cooldown so it can't be spam-clicked (the machete's 1.5s, etc.).
             if (mine && HoldingWeapon())
             {
-                if (WeaponSwingReady())
+                if (!HoldingDrawWeapon() && WeaponSwingReady()) // #4183: a draw weapon shoots on the release (PlayerController.Bow.cs)
                 {
                     TriggerSwing(); // first: the gloves pick the punching hand the effect starts at (#2278)
                     AttackNearestEnemy();

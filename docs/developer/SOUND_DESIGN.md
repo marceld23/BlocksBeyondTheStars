@@ -1109,6 +1109,21 @@ levelled by `tools/audio/level_clips.py --import … --only drink` as a `oneshot
 |---|---|---|---|---|
 | `drink` | oneshot | 1.0 s | the player drinks the held item | "short drinking sound, two quick soft gulps swallowing a drink from a cup, close up, clean, friendly, no voice, no burp" |
 
+## 46. The energy bow (#4185, 2026-12-03) — *ElevenLabs clips*
+
+The three cues of the energy bow ([HELD_ITEMS.md](HELD_ITEMS.md) §8). Made with `tools/ai-assets/gen_sound.py` (model
+`eleven_text_to_sound_v3`, `--influence 0.5`; the draw with `0.6`), imported and levelled by
+`tools/audio/level_clips.py` as `oneshot`s (§27); the prompts are also in `tools/ai-assets/gen_batch.py`. The draw
+took three rolls, judged by measurement (level and zero-crossing rate per quarter second), not by ear: the first was a
+40 Hz drone no small speaker plays, the second a whine rising to 9 kHz; the one kept glides from about 150 to 300 Hz
+over the first second. **None of the three has been listened to by the maintainer yet.**
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `energy_bow_draw` | oneshot | 2 s | the string is pulled: starts with the draw on its own 2D source and is stopped when the draw ends — by the release or a dropped draw (`PlayerController.Bow.cs`); only the archer hears it | "soft warm mellow electric hum of a glowing sci-fi energy string being pulled taut, a smooth mid-pitched tone gliding steadily upward in pitch for one second like a singing wine glass, then holding as a gentle steady warm shimmer, round and pleasant, not shrill, not piercing, no deep bass, no rumble, no impact, no shot, no voice, game sound" |
+| `energy_bow_ready` | oneshot | 0.5 s | the draw is full, once per draw (2D, the archer only) | "very short soft bright crystalline ping, one clean gentle sci-fi tone that says fully charged, quick decay, quiet and friendly, no alarm, no voice, game interface sound" |
+| `energy_bow_shot` | oneshot | 0.9 s | the arrow leaves: 2D for the own shot (`PlayWeaponSound`), positional at the bow for another player's (`FxRemote.PlayShotCue`); `FxStyleResolver.EnergyArrowShotCue` | "short sci-fi energy bow shot, a crisp electric string twang immediately followed by a quick airy whoosh of an arrow of light flying away, clean and punchy, light, no explosion, no voice, game sound" |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

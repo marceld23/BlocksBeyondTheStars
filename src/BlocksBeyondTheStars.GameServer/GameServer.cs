@@ -6416,6 +6416,11 @@ public sealed partial class GameServer
             return beamTick; // #3898: a held beam's tick runs down the shot's path with the tick's own numbers
         }
 
+        if (DrawShotTool(player) is { } drawShot)
+        {
+            return drawShot; // #4182: a draw weapon's shot carries the damage and reach of its draw
+        }
+
         int slot = player.SelectedHotbarSlot;
         if (slot >= 0 && slot < player.Inventory.SlotCount && player.Inventory.Slots[slot] is { } stack && !stack.IsEmpty)
         {

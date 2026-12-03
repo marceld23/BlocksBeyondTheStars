@@ -146,6 +146,16 @@ def build_catalogue() -> list[tuple[str, str, float, bool]]:
         ("reindeer_bells", "short soft cheerful sleigh bell jingle, a small cluster of bright little jingle bells shaken gently twice, warm and cosy, festive and friendly, no music, no voice, clean game sound", 1.5, False),
     ]
 
+    # --- The energy bow (#4185): the string of energy being drawn (a hum that rises over the 0.9 s of a full draw and
+    # then holds quietly — the game stops it when the draw ends), the soft tone of a full draw, and the arrow leaving.
+    # Generated one by one with gen_sound.py --influence 0.5 on 2026-12-03 (the draw with --influence 0.6: its first two
+    # rolls were a 40 Hz drone no small speaker plays and a whine up to 9 kHz; this one glides from about 150 to 300 Hz). ---
+    s += [
+        ("energy_bow_draw",  "soft warm mellow electric hum of a glowing sci-fi energy string being pulled taut, a smooth mid-pitched tone gliding steadily upward in pitch for one second like a singing wine glass, then holding as a gentle steady warm shimmer, round and pleasant, not shrill, not piercing, no deep bass, no rumble, no impact, no shot, no voice, game sound", 2.0, False),
+        ("energy_bow_ready", "very short soft bright crystalline ping, one clean gentle sci-fi tone that says fully charged, quick decay, quiet and friendly, no alarm, no voice, game interface sound", 0.5, False),
+        ("energy_bow_shot",  "short sci-fi energy bow shot, a crisp electric string twang immediately followed by a quick airy whoosh of an arrow of light flying away, clean and punchy, light, no explosion, no voice, game sound", 0.9, False),
+    ]
+
     # --- Creatures: 6 voice banks (size x disposition) x 5 states; pitch-shifted per creature in game ---
     sizes = [("small", "small"), ("medium", "medium-sized"), ("large", "huge hulking")]
     disps = [("calm", "docile gentle"), ("hostile", "vicious aggressive")]

@@ -29,7 +29,7 @@ public sealed class FxDefinition
     /// <summary>Scale factor of the whole effect; 1 = the style's normal size.</summary>
     public float Size { get; set; } = 1f;
 
-    /// <summary>Travelling styles only (<c>slug</c>, <c>plasma</c>, <c>plasma_bolt</c>, <c>twin_pulse</c>): projectile
+    /// <summary>Travelling styles only (<c>slug</c>, <c>plasma</c>, <c>energy_arrow</c>, <c>plasma_bolt</c>, <c>twin_pulse</c>): projectile
     /// speed in blocks per second; 0 = the style's default.</summary>
     public float Speed { get; set; }
 }
@@ -49,6 +49,7 @@ public static class FxStyles
     public const string Fist = "fist";
     public const string ShockPush = "shock_push";   // #2278: the shock gloves' two-handed push — a forward air ring
     public const string EnergyFist = "energy_fist"; // #2278: the energy gloves' left-right punches — gold arcs
+    public const string EnergyArrow = "energy_arrow"; // #4185: the energy bow — a glowing arrow on an arrow's arc
 
     // Drills.
     public const string Drill = "drill";
@@ -89,7 +90,7 @@ public static class FxStyles
 
     private static readonly HashSet<string> Known = new(System.StringComparer.Ordinal)
     {
-        Slug, Rail, Laser, Plasma, Slash, Vibro, PlasmaBlade, Fist, ShockPush, EnergyFist,
+        Slug, Rail, Laser, Plasma, Slash, Vibro, PlasmaBlade, Fist, ShockPush, EnergyFist, EnergyArrow,
         Drill, DrillHot, DrillCrystal, MiningBeam,
         Scan, ScanPro,
         Blueprint, HealPulse, Stasis, Blast, Pump, TerrainScan, Translate, WeatherScan, Generic, Rope, Firework,
