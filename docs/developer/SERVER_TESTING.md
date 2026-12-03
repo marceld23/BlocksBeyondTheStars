@@ -210,7 +210,7 @@ first-PR traps:
     green re-run of the same commit; the test's own work takes a few seconds). The four classes are in the
     collection now and run on every pull request again.
   - **Wrap the first awaited step of such a test in `RealTimeSensitiveCollection.NoQueueWaitAsync(...)`.** It
-    measures only the time between the end of the step and the test's next line, and fails above 20 s with a
+    measures only the time between the end of the step and the test's next line, and fails above 10 s with a
     message that names the collection — so a class that leaves the collection says so, instead of failing
     somewhere else minutes later.
   - **Queue wait is not load for the shard packer** (#4178). A trx bills the wait to the test, and

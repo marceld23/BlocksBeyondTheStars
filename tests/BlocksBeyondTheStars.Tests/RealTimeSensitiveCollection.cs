@@ -41,8 +41,9 @@ public static class RealTimeSensitiveCollection
 
     /// <summary>The longest a test may wait for an xunit worker after an awaited step before <see cref="NoQueueWaitAsync(Func{Task})"/>
     /// fails it. In this collection the wait is milliseconds; in the parallel queue it is what is left of the shard — tens
-    /// of seconds up to more than ten minutes. The limit sits far above any scheduling hiccup and far below those.</summary>
-    public static readonly TimeSpan QueueWaitLimit = TimeSpan.FromSeconds(20);
+    /// of seconds up to more than ten minutes. The limit sits far above any scheduling hiccup, far below those, and
+    /// below the gateway's default handshake window of 15 s — so the guard speaks before that window does.</summary>
+    public static readonly TimeSpan QueueWaitLimit = TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// Awaits <paramref name="step"/> (a step that really yields: a connect, a request, a hand-off to another task) and
