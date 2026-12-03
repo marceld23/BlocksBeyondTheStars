@@ -11,6 +11,132 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.2] — 2026-12-03
+
+**Your photos on the wall, small surprises on the way, and small life that fits its world.** Photos you take in the game
+now hang on your walls as **Posters** — an idea from Ben of our school club — and the designs you paint onto blocks have
+four times as many pixels, at **64×64**. Now and then something small happens on your way: fourteen little
+**incidents**, an idea from Marie of our school club, and with them a new friendly people, the **Tumblis**. The small
+life of a world finally fits the world it lives on, with **27 new kinds** from the ladybug to the jellyfish, and the sea
+is alive when you dive into it. And five things you reported are fixed.
+
+ℹ️ **Compatibility:** your worlds stay exactly as they are — nothing is converted. The **network protocol rises from
+version 12 to 13**, because block designs grew to 64×64: a game on 2026.12.1 can **no longer join** a server on
+2026.12.2, and the other way round. The desktop version updates itself when it starts and the browser is always up to
+date; if you run your own server, update it together with your game. The **save version stays at 23** and the **terrain
+generation at 50**, and the list of blocks is the same. A world gets one new table for its posters the first time
+2026.12.2 opens it. Posters, incidents and the new small life come to **every world, old and new**.
+
+### 🖼️ Photo posters (#4138, #4140–#4145)
+
+- **Hang your photos:** craft blank **Posters** by hand (3 **Plant Fibre** + 1 **Berries** → 2), hold one, aim at a wall
+  and press Place. A picker shows the photos you took in this world with the **Camera**, six sizes — 1 × 1, 2 × 1, 1 × 2,
+  2 × 2, 3 × 2 and 2 × 3 block faces — and a preview. **Hang up** puts the picture on the wall; Interact takes it down
+  again and gives you the blank poster back.
+- **Where:** on flat, solid walls of whole blocks — not on doors, floors or ceilings — out in the world, in your base and
+  inside **your own ship**, where the posters travel with you. Up to 64 hang in one world and 16 in one ship.
+- **A poster is not a block:** it lies flat on the wall and takes up no space. When its wall is mined, or someone builds
+  right in front of it, it comes off and drops as an item. Snow that settles in front only covers it.
+- **Who may hang them:** the new world rule **Posters** — Auto, Off, Admins or Everyone. Auto means everyone, except on
+  the official hosted worlds, where strangers meet: there it means off. `/reportposter` flags the poster next to you,
+  and admins take posters down with `/posterwipe`.
+- A poster looks the same on every graphics tier and in the browser, and there are two new sounds for hanging one up and
+  peeling it off.
+
+### 🎨 Block designs at 64×64 (#4139)
+
+- The **Paint Tool** opens a **64×64** pixel editor now, as fine as the game's own block textures. It was 32×32.
+- The designs you already saved stay valid and look as before. Opened in the editor, each old pixel is a 2×2 square, so
+  you can add finer detail.
+
+### 🦋 Small life that fits its world (#4146–#4151)
+
+The little animals that are only there to look at — butterflies, beetles, fish — come to every world, old and new.
+
+- **Diving shows life (#4146):** the sea used to be at its emptiest when you dived into it — the water over your head
+  counted as a cave roof, so no fish appeared. Now the water has a life of its own, the schools no longer all appear on
+  one side of you, and a cave lake is alive too.
+- **Every world its own small life (#4147):** 47 of the 58 kinds of world shared one list, so butterflies flew over
+  glaciers, over Mars and over gas giants. Now a meadow world has butterflies, ladybugs and grasshoppers, a desert has
+  scarabs, geckos and — at night — scorpions, a cold world snow fleas and frostwings, a fungal world walking mushrooms,
+  an ember world glowing snails and cinder flies. A world without plants and animals, like Mars or Venus, has none. Rain
+  brings out worms, snails and frogs, and frost sends the butterflies away.
+- **15 new kinds on land and in the air (#4148):** Ladybug, Grasshopper, Gnat, Fluff Seed, Scarab, Sand Scorpion, Gecko,
+  Small Frog, Sporeling, Snow Flea, Frostwing, Cinder Fly, Ember Snail, Shard Hopper and Glimmer Worm. Dragonflies, gnats
+  and frogs keep to the water's edge.
+- **12 new kinds in the water (#4149):** Jellyfish, Glow Jelly, Seahorse, Reef Fish, Krill, Shrimp, Small Eel, Lantern
+  Fish, Pufferfish, Small Ray, Crab and Starfish. Schools swim in the open water and scatter when you swim into them,
+  while crabs, shrimps and starfish walk the bed. A sea holds more than a pond, and in the dark — deep down, under the
+  ice, in a cave lake — glowing jellies drift at any hour.
+- Your **scanner** names all 27. Every graphics tier and the browser show the same kinds, and a world you already have
+  keeps the small life and the colours it had.
+
+### 🎲 Small surprises on the way: incidents (#4152–#4169)
+
+Now and then something small happens: a short task that comes at random. You may follow it or leave it — nothing can be
+lost, nothing hurts you, and there is never a time limit.
+
+- **Fourteen incidents:**
+  - *In flight:* a **drive failure** you put right with the new **Start Sequence**, the **lost cargo** of a trader ship,
+    a **trader with a breakdown** who needs one energy cell, and a **stowaway** — a young animal in your cargo hold.
+  - *On a planet:* the **Tumblis' crash landing**, a very old **survey probe** to repair, a **message in a bottle** with
+    a treasure map, an **unknown signal** to tune in, and a **lost young animal** to bring back to its herd.
+  - *Near a village:* a **kite in a tree** and a **night of shooting stars**.
+  - *Elsewhere:* **VEGA has the hiccups**, a **glitch in your base core**, and a traveller's **lost suitcase** aboard a
+    station.
+- **The Tumblis:** a new friendly travelling people — small, with a big head, big eyes, mint-green skin and patchwork
+  clothes. They cannot land, they tumble, and they are cheerful about it. Bring them the two or three materials their
+  pod needs, and they leave you a present before it lifts off.
+- **Start Sequence:** the 22nd minigame. Six switches light up in an order; press them in the same order, three rounds.
+  A wrong press only shows the order again, and after two failed tries VEGA offers to do it for you.
+- **When they come:** about one every 30–45 minutes of play, never in the first minutes and never in Creative mode — and
+  never while you are busy: not in a fight, not with low health or oxygen, not during a cutscene, a launch, a landing or
+  a jump, not during the basic training, not right after you made progress in a story and not inside a wreck.
+- **How you notice:** VEGA tells you, sometimes with two buttons to answer, and a star marker shows the place on the map
+  and the compass. Everybody at the same place sees the same incident and may help, and each player is rewarded once: a
+  few knowledge points, sometimes a few materials.
+- **World rule Incidents:** Normal (the default, also for the worlds you already have), Rare (about one every 60–90
+  minutes) or Off. Admins can try one on purpose with `/incident`.
+
+### 📬 From your reports (#4132–#4136)
+
+- **Train rides (#4132):** the thing in your hand no longer bobs frantically while a train carries you. It still bobs
+  when you walk down the wagon.
+- **VEGA's continue key (#4133):** **N** now also works while the Tab menu (the inventory and its other tabs) or the bio
+  lab is open — VEGA's line rises above that screen, so you can read on without closing it.
+- **Machete and Vibro-Knife (#4134):** in first person your fist swallowed the handle and the guard, so both looked as if
+  they had no handle. Now the handle runs on in front of the fist and the guard stands clear of it.
+- **Wrecks have hardly any gravity (#4135):** with its systems dead, only a faint pull (0.2 g) is left aboard a derelict
+  station or a wreck. You still walk the decks, but a jump carries you several blocks up. The Long Quiet, whose life
+  support still runs, keeps its normal gravity.
+- `/bump` now also lists the trader ships around you and what each of them is doing (#4136).
+
+### 🔧 Under the hood
+
+- **Posters** are entities of their own on the side faces of existing blocks — no block, no cell, no new shader. The
+  client turns a photo into 64 pixels per block face with a palette of 32 colours; on the wire and in the save it is
+  text of an exact length, so the server needs no image library. Five new messages (ids 365–369), the new table
+  `poster` in SQLite, PostgreSQL and the browser save (#4171).
+- **Protocol 13:** a 64×64 design is 4096 symbols, and the list of designs a joining player receives is split into
+  several messages. Without the bump an older server would silently drop a 64×64 design and an older game would show
+  such a block unpainted.
+- **Incidents** are run by one director on the server: one open incident per place (a planet, a flight, a station, the
+  inside of a ship), shared by everyone there, not saved and not in the Missions tab. No new block — what an incident
+  puts on a planet is built from existing blocks — and one additive message (`IncidentState`, id 370). Six new sounds
+  (#4174).
+- **Data cubes** now draw from the first 21 minigames only, so adding a game no longer changes which game an existing
+  cube holds. The Start Sequence therefore never comes from a cube: VEGA saves it to your **DataQubes** the first time
+  you restart your drive.
+- A timing test of the air simulation judges the typical step now, not the worst one — it went red once on a busy test
+  machine with nothing wrong in the game (#4173).
+- **Small life:** the rules moved out of the Unity assembly into `Client.Core` with 77 headless tests. It is client-only
+  as before — nothing is simulated on the server, saved or synced. The new kinds are bodies of boxes and plates: no new
+  textures, no new sounds (#4170).
+- The Paint Tool's tooltip no longer claims that mining a painted block loses the paint — the block keeps its picture.
+- All new texts are in all 14 languages.
+
+Thank you to the children of our school club for their ideas, and to everyone who sends us reports!
+
 ## [2026.12.1] — 2026-12-01
 
 **Five animals from the school club, and food you make yourself.** Two drawing sheets from our school club became five
@@ -12531,7 +12657,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.1...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.2...HEAD
+[2026.12.2]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.37...v2026.12.1
 [2026.11.37]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.36...v2026.11.37
 [2026.11.36]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.35...v2026.11.36
