@@ -476,6 +476,7 @@ public sealed class AirEngineTests
         var space = new GridSpace(102, 120, 102);
         space.Shell(0, 101, 0, 101, 0, 101);
         long budget = (long)(2.0 * Stopwatch.Frequency / 1000.0);
+        var stepMs = new List<double>(4096); // sized before the allocation count starts: the test's own notes are not the fill's memory
 
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         var fill = new AirFill(space, new AirFillLimits(2_000_000, 200_000), chainDoors: false, new Vector3i(0, 0, 0));
@@ -490,12 +491,19 @@ public sealed class AirEngineTests
             double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             worstMs = Math.Max(worstMs, ms);
             totalMs += ms;
+            if (stepMs.Count < stepMs.Capacity)
+            {
+                stepMs.Add(ms);
+            }
+
             steps++;
             Assert.True(steps < 1_000_000);
         }
 
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
-        _out.WriteLine($"1M hall: {steps} steps, total {totalMs:0.0} ms, worst step {worstMs:0.00} ms, " +
+        stepMs.Sort();
+        double medianMs = stepMs[stepMs.Count / 2];
+        _out.WriteLine($"1M hall: {steps} steps, total {totalMs:0.0} ms, median step {medianMs:0.00} ms, worst step {worstMs:0.00} ms, " +
                        $"{fill.SpanCount} spans, {fill.CellCount} cells, {space.Reads} reads, {allocated / 1024} KB allocated");
 
         var pocket = Assert.Single(fill.Pockets);
@@ -503,6 +511,12 @@ public sealed class AirEngineTests
         Assert.Equal(1_000_000, fill.CellCount);
         Assert.Equal(10_000, fill.SpanCount);
         Assert.True(allocated < 8L * 1024 * 1024, $"spans, not cells: {allocated / 1024} KB for a million-cell hall");
-        Assert.True(worstMs < 50, $"one step holds roughly to its budget (worst {worstMs:0.00} ms)");
+
+        // The TYPICAL step is judged, not the worst one (#4172). A stopwatch around a call also times whatever the machine
+        // did in between: on a CI runner at load 7 one step was parked for 79 ms and the old "worst step under 50 ms" turned
+        // main red, with an engine that overran its 2 ms by microseconds. A median is not moved by a few parked steps, so
+        // it can be held much closer to the budget. That the budget slices the work at all is proven without a clock by
+        // AFillSlicedOverManySteps_FindsWhatTheWholeFillFinds.
+        Assert.True(medianMs < 20, $"a typical step holds to its budget (median {medianMs:0.00} ms, worst {worstMs:0.00} ms)");
     }
 }
