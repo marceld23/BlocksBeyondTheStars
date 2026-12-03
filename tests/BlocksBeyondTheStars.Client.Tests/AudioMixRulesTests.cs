@@ -12,6 +12,8 @@ public sealed class AudioMixRulesTests
     [Theory]
     [InlineData("step_rock_2", AudioRange.Small)]
     [InlineData("wing_flap", AudioRange.Small)]
+    [InlineData("eat", AudioRange.Small)]
+    [InlineData("drink", AudioRange.Small)] // #4187: a sip carries as far as a bite
     [InlineData("creature_call_bark", AudioRange.Medium)]
     [InlineData("mine_stone", AudioRange.Medium)]
     [InlineData("sandworm_breach", AudioRange.Large)]

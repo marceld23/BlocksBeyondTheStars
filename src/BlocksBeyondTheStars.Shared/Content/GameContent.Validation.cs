@@ -433,6 +433,7 @@ public sealed partial class GameContent
             }
 
             BeamWeaponRules.Validate(item, problems); // #3898: a held beam's four values belong together
+            ConsumableRules.Validate(item, problems); // #4187/#4188: a drink and its effect
         }
 
         foreach (var recipe in _recipes.Values)

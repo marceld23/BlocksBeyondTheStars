@@ -169,8 +169,25 @@ public sealed class ItemDefinition
     /// </summary>
     public float ConsumeHealth { get; set; }
 
-    /// <summary>Hunger restored when this item is eaten (food); 0 = doesn't satiate.</summary>
+    /// <summary>Hunger restored when this item is eaten (food); 0 = doesn't satiate. The HUD calls the bar it fills
+    /// "Food" (#4186); the field keeps its name because saves, story packs and content packs read it.</summary>
     public float ConsumeHunger { get; set; }
+
+    /// <summary>#4187: this consumable is drunk, not eaten — the client plays the drinking sound for it and VEGA says
+    /// "drink it". Nothing else differs: a drink fills the food bar like any food (<see cref="ConsumableRules"/>).</summary>
+    public bool Drink { get; set; }
+
+    /// <summary>#4188: the status effect eating or drinking this item starts — a warm drink's cold ward, an iced one's
+    /// heat ward — or <see cref="Bio.BioEffect.None"/>. It is an ordinary status effect (three at once, the same kind never
+    /// stacks, a stronger running one wins); when it cannot start the item still feeds. Needs
+    /// <see cref="ConsumeEffectLevel"/> and <see cref="ConsumeEffectSeconds"/>.</summary>
+    public Bio.BioEffect ConsumeEffect { get; set; }
+
+    /// <summary>The level (1..<see cref="Bio.BioRules.MaxLevel"/>) of <see cref="ConsumeEffect"/>.</summary>
+    public int ConsumeEffectLevel { get; set; }
+
+    /// <summary>How long <see cref="ConsumeEffect"/> lasts, in seconds.</summary>
+    public float ConsumeEffectSeconds { get; set; }
 
     // --- Equipment effects (applied while the item is carried) ---
 

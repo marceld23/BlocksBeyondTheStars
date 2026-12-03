@@ -77,6 +77,13 @@ ITEMS = [
     ("nutrient_paste", "a small soft metal squeeze tube of purple-red berry nutrient paste with a white screw cap, "
                        "a little dab of paste at the open tip, a tidy sci-fi travel ration"),
     ("burger", "a big juicy hamburger: golden sesame bun, a dark grilled patty, a slice of melted yellow cheese and a green lettuce leaf"),
+    # #4187: drinks — every one a glass or a mug, so a drink reads apart from a meal at a glance.
+    ("berry_juice", "a small clear drinking glass filled with deep red-purple berry juice, two red berries and a green leaf resting at its base"),
+    ("fruit_juice", "a small clear drinking glass of bright orange-yellow fruit juice with a slice of round fruit on the rim and a short straw"),
+    ("milkshake", "a tall clear glass of creamy pink berry milkshake with a swirl of white foam on top, a red berry and a striped straw"),
+    ("leaf_tea", "a rustic clay mug of steaming green leaf tea with two fresh green leaves floating on top, thin wisps of steam"),
+    ("hot_cocoa", "a round white enamel mug of dark brown hot cocoa with a swirl of cream on top and rising wisps of steam"),
+    ("iced_tea", "a tall clear glass of amber iced tea with clear ice cubes and a green leaf, drops of condensation on the glass"),
     ("algae_soup", "a steaming bowl of smooth bright green algae soup with a sprinkle of salt flakes"),
     ("mushroom_skewer", "three grilled tan mushroom caps on a wooden skewer stick, lightly charred"),
     ("berries", "a small cluster of round red berries with a leaf"),

@@ -47,7 +47,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly string[] SmallPrefixes =
         {
             "step_", "wing_flap", "slither", "swim_", "water_splash", "breath_", "heartbeat", "surface_gasp", "climb_",
-            "suit_thruster", "land", "jump", "eat",
+            "suit_thruster", "land", "jump", "eat", "drink",
         };
 
         private static readonly string[] LargePrefixes =

@@ -62,12 +62,33 @@ public sealed partial class GameServer
             RaiseGameEvent(session, GameEventKeys.EatAny, itemKey); // #2465
         }
 
+        StartConsumeEffect(session, item); // #4188: a warm drink warms, an iced one cools
         SendInventory(session);
         SendPlayerState(session);
         if (p.Health <= 0f)
         {
             RespawnPlayer(session, "@srv.death.poison");
         }
+    }
+
+    /// <summary>#4188: starts the status effect a food or a drink carries (<see cref="ConsumableRules.EffectOf"/>) — leaf
+    /// tea's and cocoa's cold ward, iced tea's heat ward. It follows the rules of every status effect: with a stronger
+    /// one of its kind running, or three effects already, it does not start, and the item has fed all the same (unlike a
+    /// lab preparation, which is refused and kept — a drink is food first). The first effect a player ever gets is
+    /// explained by VEGA, as with a preparation. True when the effect started; the caller sends the player state.</summary>
+    private bool StartConsumeEffect(PlayerSession session, ItemDefinition item)
+    {
+        var p = session.State;
+        if (ConsumableRules.EffectOf(item) is not { } effect
+            || Shared.Bio.PlayerEffects.Check(p.Effects, effect.Effect, effect.Level)
+                is not (Shared.Bio.EffectAddResult.Applied or Shared.Bio.EffectAddResult.Refreshed))
+        {
+            return false;
+        }
+
+        BioLabSystem.StartEffect(p, effect);
+        ShipAiHintOnce(session, "first_effect");
+        return true;
     }
 
     private void HandleConsume(PlayerSession session, ConsumeItemIntent intent)

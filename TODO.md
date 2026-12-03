@@ -26,6 +26,40 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🥤 The bar is called "Food" now (DE "Nahrung") — and six drinks with a drinking sound; warm drinks warm — #4186, #4187, #4188 — ✅ 2026-12-03 (server + Shared + data + client + Client.Core + texts in all 14 languages + 6 icons + 1 sound; no block → no save-version bump; no message change → no protocol bump)
+"Hunger" was the wrong name for a bar that milk, and now juice, fill. The rename is text only; the drinks are data plus
+two small item fields.
+- **#4186 — the rename.** HUD bar `ui.hud.hunger`: EN **Food**, DE **Nahrung**; world option `ui.worldopt.hunger`: **Food
+  use** / **Nahrungsverbrauch** (it sits beside "Oxygen use"); the content editor's field, VEGA's ship-food hint, the
+  heal tank's text and the Sandbox / Hard mode hints say the same. The twelve community languages follow with the word
+  their tutorial already used for the bar (Comida, Nourriture, Cibo, 食料, 음식, Jedzenie, Еда, Yiyecek, Їжа, 食物; Dutch
+  moves from "eten" to "Voedsel"), the German and Dutch tutorial lines and the Codex's survival article (14 languages)
+  are aligned. **Unchanged on purpose:** every identifier — `PlayerState.Hunger`, `consumeHunger`, the
+  `HungerConsumption` rule, the server option, the locale *keys* — so no save, story pack, content pack or protocol
+  changes; and plain-language "hunger" ("eases hunger", "you starve") stays where it is not the bar's name.
+- **#4187 — drinks.** Six consumables, all stacking to 99, all food the ration dispenser takes: `berry_juice` (hand:
+  2 berries + 1 water → 2; fills 22), `fruit_juice` (hand: 1 fruit of **any kind** + 1 water → 2; 26 — the four good
+  fruits form the new item group `fruit`, a toxic twin is no member), `milkshake` (workbench: 1 milk + 2 berries → 2; 35,
+  also sold by the Blocks King), `leaf_tea` (campfire: 2 leaves of any kind + 1 water → 2; 10), `hot_cocoa` (30; only
+  bought, from the grocer — there is no cocoa plant) and `iced_tea` (hand: 1 leaf tea + 1 ice; 10). A new item flag
+  `"drink": true` (milk carries it too) picks the new **`drink`** sound instead of `eat` (`ConsumableRules.CueFor`, read by
+  the client when the held item is consumed) and VEGA's wording: with a drink first in the pockets her hunger tip says
+  "press … to drink" (`vega.hint.hunger_drink`).
+- **#4188 — warm drinks warm, iced tea cools.** Three more item fields — `consumeEffect`, `consumeEffectLevel`,
+  `consumeEffectSeconds` — let food or drink start a status effect through the bio lab's existing system
+  (`ConsumableRules.EffectOf` → `StartConsumeEffect` → `BioLabSystem.StartEffect`): leaf tea **cold ward 3** for 120 s
+  (about 15 % less suit strain from the cold), hot cocoa **cold ward 4** for 180 s (about 19 %), iced tea **heat ward
+  3** for 120 s. A lab preparation reaches 40 %; a drink is a first taste. It follows the rules of every effect (three
+  slots, never stacks, the stronger one wins) with one difference: a drink is **food first** — it is always used up and
+  always feeds, the effect is simply skipped when it cannot start. The ration dispenser hands out the effect too.
+  Content validation refuses a drink that fills nothing, a level outside 1…15 and a time outside 30…600 s.
+- **Assets:** six item icons (`gen_item_icons.py`, `gpt-image-2.6-sunburst`) and the one-second `drink` clip
+  (`gen_sound.py`, levelled as a `oneshot`); logged in NOTICES.md and SOUND_DESIGN.md §45.
+- **Tests:** new `DrinkTests` (recipes and values, the fruit group, both trades, the three effects, food-first, the
+  dispenser, validation), the drink line in `VegaHungerTipTests`, `eat`/`drink` in `AudioMixRulesTests`.
+- **Docs:** USER_MANUAL (the bar's name, a drinks table), BIO_LAB §9, SOUND_DESIGN §45, the Codex's farming article.
+- **Open:** the six icons and the sound went in without a look or a listen by the project owner — acceptance is his.
+
 ### 🧵 A flaky gateway test — and four classes of quick tests that were billed minutes — #4177, #4178, #4180 — ✅ 2026-12-03, PR #4179 (tests + shard weights + docs; no game code)
 `ConnectionGateTests.WebSocket_…WrongVersionJoin…` failed four times within a week on `main` (once in a release gate),
 each time in its first send with "Broken pipe", each time green on the re-run. The gateway was fine. The test's connect
