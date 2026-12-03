@@ -218,6 +218,9 @@ first-PR traps:
     tier's 3,781 weighted seconds without using a CPU, the packer handed their shards that much less real work,
     and those were the three shortest shards of every full-tier run (7:34 against 13:28 for the longest). When a
     class shows minutes for a test you know to be quick, fix the test before you refresh the weights.
+  - **The client suite has the same queue and its own collection of the same name** (#4180,
+    [CLIENT_TESTING.md](CLIENT_TESTING.md) § Tier 1). The two test projects do not reference each other, so the
+    guard helpers exist only here.
 - **A test that sets or reads the `BBS_*` server variables belongs in
   `[Collection(ServerConfigEnvironmentCollection.Name)]`.** Environment variables are process-wide: the config tests
   set them for a moment, and anything that loads `ServerConfig` from the environment — `ApplyEnvironment`, every

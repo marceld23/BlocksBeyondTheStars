@@ -19,7 +19,11 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// one place the two sides meet before a player does: a task authored in the inbox reaches the client, its steps are
 /// ticked, the report lands in the inbox under its own category, the operator confirms it, and the badge turns gold —
 /// also on a fresh install that only has its reply key left.
+///
+/// <para>Every request here is a real await, so the class sits in <see cref="RealTimeSensitiveCollection"/>: in the
+/// parallel phase its first test waited for xunit's queue to drain and was billed more than two minutes (#4180).</para>
 /// </summary>
+[Collection(RealTimeSensitiveCollection.Name)]
 public sealed class PlaytestInboxEndToEndTests : IAsyncLifetime, IDisposable
 {
     private const string WriteKey = "e2e-write-key";

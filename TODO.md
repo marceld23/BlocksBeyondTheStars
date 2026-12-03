@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧵 A flaky gateway test — and four classes of quick tests that were billed minutes — #4177, #4178 — ✅ 2026-12-03, PR #4179 (tests + shard weights + docs; no game code)
+### 🧵 A flaky gateway test — and four classes of quick tests that were billed minutes — #4177, #4178, #4180 — ✅ 2026-12-03, PR #4179 (tests + shard weights + docs; no game code)
 `ConnectionGateTests.WebSocket_…WrongVersionJoin…` failed four times within a week on `main` (once in a release gate),
 each time in its first send with "Broken pipe", each time green on the re-run. The gateway was fine. The test's connect
 resumed only when xunit's queue had drained (the mechanism of #1362), and whenever its class started early in a shard
@@ -47,6 +47,11 @@ same commit, for a test whose own work takes 3 s.
   not work — so the packer handed their shards that much less to do, and those were the three shortest shards of every
   full-tier run (7:34 against 13:28 for the longest). Their Slow entries are gone; the fast entries carry measured
   seconds (3.2, 1.2, 14.6 and 0.8 s).
+- **The client suite too (#4180):** the first run of this pull request's own checks failed on the same mechanism in the
+  other test project — `PlaytestInboxEndToEndTests` (the real client classes against the report inbox started
+  in-process) was billed 123.7 s for a handful of loopback requests and tripped the 120 s duration check. The client
+  suite now has its own `RealTimeSensitiveCollection` and the class sits in it; in a full local run of the suite its
+  three tests start in the last 5 of 196 seconds and take 0.3 to 4.2 s.
 - **Open:** the next full-tier runs on `main` show how much of the spread between the shards this takes away (runner
   speed adds its own: the same shard took 9:59 and 13:28 on two runners). A refresh of all weights is the usual routine
   of `partition-tests.py weights` and was not part of this.

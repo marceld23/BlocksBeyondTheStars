@@ -55,6 +55,15 @@ from the captured chunk/block messages.
 
 These are the bulk of the value and run in `dotnet test`. All test classes carry `[Trait("Suite","ClientCore")]`.
 
+**A test here that awaits real I/O belongs in `[Collection(RealTimeSensitiveCollection.Name)]`** — the suite's own
+[sequential collection](../../tests/BlocksBeyondTheStars.Client.Tests/RealTimeSensitiveCollection.cs). Nearly every
+test of this suite is synchronous (the loopback link needs no socket), so the rule rarely applies; it does for
+`PlaytestInboxEndToEndTests`, which talks to the report inbox started in-process. In the parallel phase an `await` that
+really yields resumes only when xunit's queue has drained, and the test is billed for what is left of the run: 123.7 s
+for a handful of loopback requests, which tripped the 120 s duration check of the PR gate on a pull request that did not
+touch the test (#4180). Not the `Slow` trait — the test is quick. The mechanism in full is in
+[SERVER_TESTING.md](SERVER_TESTING.md) § "CI rules that will bite you".
+
 Reusable fakes live in `tests/BlocksBeyondTheStars.Client.Tests/Helpers/` — today
 [`RecordingClientTransport`](../../tests/BlocksBeyondTheStars.Client.Tests/Helpers/RecordingClientTransport.cs): a
 client-side `IClientTransport` whose `Sent` holds every decoded message the `NetworkClient` sent, `Deliver(message)`
