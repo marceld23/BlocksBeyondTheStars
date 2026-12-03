@@ -26,6 +26,13 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### ⏱️ A flaky air test: the typical step is judged, not the worst one — #4172 — ✅ 2026-12-03 (test only; no game code)
+`AirEngineTests.AMillionCellHall_BreathesWithinThePerTickBudget_WithBoundedMemory` timed every `AirFill.Step` with a
+stopwatch and asserted the single worst step under 50 ms. On a busy CI runner one step was parked for 79 ms and `main`
+went red after the poster merge, with nothing wrong in the engine; the re-run was green. The test now asserts the
+**median** step under 20 ms (a tighter bound that a few parked steps cannot move) and prints median and worst. That
+the budget slices the work is proven without a clock by `AFillSlicedOverManySteps_FindsWhatTheWholeFillFinds`.
+
 ### 🖼️ Photo posters: camera photos hang flat on walls — and block designs at 64×64 (school club idea, Ben) — epic #4138 (#4139–#4145) — ✅ 2026-12-03, PR #4171 (server + Shared + Networking + Persistence + client + Client.Core + data; 44 texts in all 14 languages; 1 item icon, 2 sounds; **protocol 13**; new SQL table `poster`; no block → no save-version bump) (⚠ visual and listening acceptance open)
 A poster is an entity of its own on the side faces of existing blocks — no block, no cell (POSTERS.md).
 - **#4140 Format and encoder.** `PosterFormat` / `PosterGeometry` (Shared): 64 px per block face, sizes 1×1, 2×1, 1×2,
