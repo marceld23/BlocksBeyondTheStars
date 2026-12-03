@@ -16,6 +16,15 @@ using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
 namespace BlocksBeyondTheStars.Tests;
 
+/// <summary>
+/// The browser gateway over real sockets on 127.0.0.1: join and chunk streaming, the accept loop surviving a faulting
+/// request (#417), the connection cap and the handshake window (#424), and the listener's start retry (#1707).
+/// <para>In <see cref="RealTimeSensitiveCollection"/> (#4177). The four socket tests were marked <c>Slow</c> since #536
+/// because xunit's queue, not the gateway, set their wall time (22 ms of work billed at 132 s) — which kept them off
+/// every pull request and still left them exposed: a connect that resumes minutes later finds its connection reaped by
+/// the handshake window. In the collection each of them takes its own time.</para>
+/// </summary>
+[Collection(RealTimeSensitiveCollection.Name)]
 public sealed class WebSocketTransportTests : IDisposable
 {
     private readonly string _root;
@@ -28,7 +37,6 @@ public sealed class WebSocketTransportTests : IDisposable
     }
 
     [Fact]
-    [Trait("Category", "Slow")]
     public async Task WebSocketTransport_JoinsAndStreamsChunksAsync()
     {
         int port = FreeTcpPort();
@@ -48,8 +56,10 @@ public sealed class WebSocketTransportTests : IDisposable
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
 
+        // The gateway runs its default 15 s handshake window here: the join below has to follow the connect at once.
         using var ws = new ClientWebSocket();
-        await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
+        await RealTimeSensitiveCollection.NoQueueWaitAsync(
+            () => ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None));
         using var receiveCts = new CancellationTokenSource();
         var received = new ConcurrentQueue<byte[]>();
         var receiveTask = ReceiveLoopAsync(ws, received, receiveCts.Token);
@@ -109,13 +119,6 @@ public sealed class WebSocketTransportTests : IDisposable
     }
 
     [Fact]
-    [Trait("Category", "Slow")] // 183 ms in isolation, 118-209 s inside a loaded fast tier (#536). The
-                                // ~120 s teardown-sweep share of that is fixed (transport Stop() now
-                                // Abort()s the listener), but the second mechanism remains: xUnit v2 funnels
-                                // every await continuation through maxParallelThreads workers, and this
-                                // test's HTTP hops queue behind CPU-bound worldgen test bodies — its wall
-                                // duration measures that queue, not the gateway. Full runs on main and
-                                // release still cover it. Evidence: analysis/ci-test-duration-flakiness.md.
     public async Task Gateway_AcceptLoop_SurvivesAFaultingRequestAsync()
     {
         int port = FreeTcpPort();
@@ -138,7 +141,7 @@ public sealed class WebSocketTransportTests : IDisposable
         // #536: the accept loop used to Abort() the response, which left the connection for the listener's
         // 2-minute idle sweep and dragged this test to 180-212 s. A clean close frees it immediately, so
         // asserting the status code here is also what pins the teardown behaviour.
-        using (var faulted = await http.GetAsync($"http://127.0.0.1:{port}/status"))
+        using (var faulted = await RealTimeSensitiveCollection.NoQueueWaitAsync(() => http.GetAsync($"http://127.0.0.1:{port}/status")))
         {
             Assert.Equal(HttpStatusCode.InternalServerError, faulted.StatusCode);
         }
@@ -149,29 +152,25 @@ public sealed class WebSocketTransportTests : IDisposable
     }
 
     [Fact]
-    [Trait("Category", "Slow")] // 22 ms locally, 132 s on a loaded PR runner (2026-07-27) with the
-                                // teardown tail already fixed — pure continuation queueing: three
-                                // ConnectAsync hops re-queue behind CPU-bound worldgen bodies on xUnit's
-                                // maxParallelThreads workers (mechanism 2 in
-                                // analysis/ci-test-duration-flakiness.md). Same call as its two Slow
-                                // neighbours; full runs on main and release still cover the cap.
     public async Task Gateway_RejectsConnectionsBeyondTheCapAsync()
     {
         int port = FreeTcpPort();
 
-        // The long handshakeTimeout is load-proofing, not a detail: ws1/ws2 never send, so with the default
-        // 15 s window the transport reaps them as slow-loris idlers — and on a loaded 2-core CI runner the
-        // suite once stretched the gap before ws3's connect past that window (failed 2026-07-27 after
-        // 2 m 56 s: both slots free again, ws3 accepted, "no exception was thrown"). This test is about the
-        // connection CAP; the handshake window has its own test right below.
+        // ws1/ws2 never send, so the gateway reaps them as slow-loris idlers once the handshake window is over — and a
+        // third connect that comes after that is accepted ("no exception was thrown", failed that way 2026-07-27 with
+        // the default 15 s window, when the connects resumed minutes apart in xunit's queue). The collection is what
+        // keeps the three connects together now (#4177); the long window only says that this test is about the
+        // connection CAP — the handshake window has its own test right below.
         using var transport = new WebSocketServerTransport("127.0.0.1", maxConnections: 2,
             handshakeTimeout: TimeSpan.FromMinutes(10));
         transport.Start(port);
 
         using var ws1 = new ClientWebSocket();
         using var ws2 = new ClientWebSocket();
-        await ws1.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
-        await ws2.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
+        await RealTimeSensitiveCollection.NoQueueWaitAsync(
+            () => ws1.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None));
+        await RealTimeSensitiveCollection.NoQueueWaitAsync(
+            () => ws2.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None));
 
         // #424 S9: connection 3 must be refused BEFORE the upgrade — an idler flood would otherwise hold
         // a socket + receive task + buffers each without ever counting against MaxPlayers.
@@ -184,8 +183,6 @@ public sealed class WebSocketTransportTests : IDisposable
     }
 
     [Fact]
-    [Trait("Category", "Slow")] // real-socket close handshake under a loaded parallel suite: 3 s locally,
-                                // but 190 s+ on a busy 2-core PR runner — full runs on main still cover it
     public async Task Gateway_DropsAConnectionThatNeverSendsAsync()
     {
         int port = FreeTcpPort();
@@ -195,7 +192,8 @@ public sealed class WebSocketTransportTests : IDisposable
         // A slow-loris connection: upgrade completes but no message ever follows. The server must close
         // it once the handshake window expires (#424 S9) instead of parking a receive task forever.
         using var ws = new ClientWebSocket();
-        await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
+        await RealTimeSensitiveCollection.NoQueueWaitAsync(
+            () => ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None));
 
         var buffer = new byte[256];
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));

@@ -87,6 +87,12 @@ cost 245 s; the slowest shard ran 18 min on the PR gate and 19 on main, the fast
 after every feature batch that adds heavy or `Slow` test classes, not only when the guard trips. The
 `slow.txt` list needs no build: every test that appears in the full-tier trx files but in none of the
 PR run's is a `Slow` one (the PR gate filters `Category!=Slow`).
+The weights have a second blind spot (#4178): a trx bills a test for the time its continuation waits in
+xunit's queue, and that reads as weight although no CPU does anything. Until 2026-12-03 four classes of
+real-socket tests carried 1,857 of the Slow tier's 3,781 weighted seconds that way; their shards got that
+much less real work and were the three shortest of every full-tier run (7:34, against 13:28 for the
+longest). A quick test that shows minutes in a trx belongs in `RealTimeSensitiveCollection`, not in the
+weight file — see [SERVER_TESTING.md](SERVER_TESTING.md) § *CI rules that will bite you*.
 
 Balance buys back the *tail*, not the suite: at ~4100 fast-tier CPU-seconds even a perfect partition
 still needed ~6 min over four runners, which is why #1254 widened the matrix to **six** — the repo is

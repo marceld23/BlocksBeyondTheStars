@@ -21,42 +21,18 @@ namespace BlocksBeyondTheStars.Tests;
 /// a joined session once it has waited <see cref="SvGameServer.PreJoinDeadlineSeconds"/> — silent ones, ones that sent
 /// something else and ones whose join was rejected — and a joined session is never touched by it. The transport side is
 /// pinned too: <c>DisconnectClient</c> really closes the connection and frees the slot on LiteNetLib and on the WebSocket
-/// gateway, so the server's hang-up is not a no-op where it matters.
+/// gateway, so the server's hang-up is not a no-op where it matters. The gateway's side runs over a real WebSocket and
+/// is a class of its own, <see cref="ConnectionGateWebSocketTests"/>: it has to run in the sequential collection, and
+/// the tests here — a world each, no awaited I/O — should not.
 /// </summary>
 public sealed class ConnectionGateTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_conngate_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
-    private readonly List<SqliteWorldRepository> _repos = new();
+    private readonly GateTestServers _servers = new();
 
-    public void Dispose()
-    {
-        foreach (var repo in _repos)
-        {
-            repo.Dispose();
-        }
-
-        try { Directory.Delete(_root, recursive: true); } catch { }
-    }
+    public void Dispose() => _servers.Dispose();
 
     private SvGameServer NewServer(string name, IServerTransport transport, CapturingLogger? log = null, Action<ServerConfig>? configure = null)
-    {
-        var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
-        _repos.Add(repo);
-        var config = new ServerConfig
-        {
-            WorldName = name,
-            Seed = 1,
-            StartPlanet = "rocky",
-            AutoSaveIntervalMinutes = 9999,
-            PlaceStarterShip = false,
-            ViewDistanceChunks = 1,
-        };
-        configure?.Invoke(config);
-        var server = new SvGameServer(config, _content, transport, repo, log);
-        server.Start();
-        return server;
-    }
+        => _servers.Start(name, transport, log, configure);
 
     private static JoinRequest Join(string name, string? password = null)
         => new() { ContentFingerprint = TestJoin.Fingerprint, PlayerName = name, Password = password, ViewDistanceChunks = 1 };
@@ -240,19 +216,61 @@ public sealed class ConnectionGateTests : IDisposable
         Assert.True(PollUntil(() => connected.Count == 2, server, third), "the freed slot must take the next client");
     }
 
+    private static bool PollUntil(Func<bool> condition, LiteNetLibServerTransport server, params LiteNetLibClientTransport[] clients)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!condition() && clock.ElapsedMilliseconds < 5000)
+        {
+            server.Poll();
+            foreach (var client in clients)
+            {
+                client.Poll();
+            }
+
+            Thread.Sleep(10);
+        }
+
+        return condition();
+    }
+
+    private static int FreeUdpPort()
+    {
+        using var probe = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        return ((IPEndPoint)probe.Client.LocalEndPoint!).Port;
+    }
+}
+
+/// <summary>
+/// #3194 over the real WebSocket gateway: the server's hang-up really closes a browser connection and frees its slot.
+/// <para>In <see cref="RealTimeSensitiveCollection"/>, and that is what keeps this test honest (#4177). It was part of
+/// <see cref="ConnectionGateTests"/> and marked <c>Slow</c>: its connect then resumed only when xunit's queue had drained
+/// (267 s billed in a green run), and whenever that took longer than the gateway's handshake window — ten minutes here —
+/// the gateway had dropped the connection before the join was sent, and the first send failed with "Broken pipe". Four
+/// times within a week on <c>main</c>, and never on a pull request, where Slow tests do not run.</para>
+/// </summary>
+[Collection(RealTimeSensitiveCollection.Name)]
+public sealed class ConnectionGateWebSocketTests : IDisposable
+{
+    private readonly GateTestServers _servers = new();
+
+    public void Dispose() => _servers.Dispose();
+
     /// <summary>The issue's own scenario over the real WebSocket gateway: a connection that only sends a wrong-version
     /// join is closed at the deadline and its slot (a gateway capped at one connection) takes the next browser.</summary>
     [Fact]
-    [Trait("Category", "Slow")] // real sockets: the WebSocket neighbours are Slow for the same continuation-queueing reason
     public async Task WebSocket_AConnectionThatOnlySendsAWrongVersionJoin_IsClosed_AndItsSlotFreedAsync()
     {
         int port = FreeTcpPort();
+
+        // The handshake window is not this test's subject (WebSocketTransportTests has it), so it is set far away from
+        // anything here. It is not what keeps the connection alive until the join is sent — the collection is (#4177).
         using var transport = new WebSocketServerTransport("127.0.0.1", maxConnections: 1, handshakeTimeout: TimeSpan.FromMinutes(10));
-        var server = NewServer("gate_ws", transport, configure: c => c.GameplayPort = port);
+        var server = _servers.Start("gate_ws", transport, configure: c => c.GameplayPort = port);
         try
         {
             using var squatter = new ClientWebSocket();
-            await squatter.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
+            await RealTimeSensitiveCollection.NoQueueWaitAsync(
+                () => squatter.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None));
             var wrongVersion = new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Old", ProtocolVersion = Protocol.Version + 99 };
             await squatter.SendAsync(NetCodec.EncodeJson(wrongVersion), WebSocketMessageType.Binary, true, CancellationToken.None);
             var received = new System.Collections.Concurrent.ConcurrentQueue<object>();
@@ -330,29 +348,6 @@ public sealed class ConnectionGateTests : IDisposable
         }
     }
 
-    private static bool PollUntil(Func<bool> condition, LiteNetLibServerTransport server, params LiteNetLibClientTransport[] clients)
-    {
-        var clock = Stopwatch.StartNew();
-        while (!condition() && clock.ElapsedMilliseconds < 5000)
-        {
-            server.Poll();
-            foreach (var client in clients)
-            {
-                client.Poll();
-            }
-
-            Thread.Sleep(10);
-        }
-
-        return condition();
-    }
-
-    private static int FreeUdpPort()
-    {
-        using var probe = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        return ((IPEndPoint)probe.Client.LocalEndPoint!).Port;
-    }
-
     private static int FreeTcpPort()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -360,5 +355,42 @@ public sealed class ConnectionGateTests : IDisposable
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         return port;
+    }
+}
+
+/// <summary>The servers one connection-gate test starts — a small rocky world each — and their clean-up.</summary>
+internal sealed class GateTestServers : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_conngate_" + Guid.NewGuid().ToString("N"));
+    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly List<SqliteWorldRepository> _repos = new();
+
+    public SvGameServer Start(string name, IServerTransport transport, CapturingLogger? log = null, Action<ServerConfig>? configure = null)
+    {
+        var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
+        _repos.Add(repo);
+        var config = new ServerConfig
+        {
+            WorldName = name,
+            Seed = 1,
+            StartPlanet = "rocky",
+            AutoSaveIntervalMinutes = 9999,
+            PlaceStarterShip = false,
+            ViewDistanceChunks = 1,
+        };
+        configure?.Invoke(config);
+        var server = new SvGameServer(config, _content, transport, repo, log);
+        server.Start();
+        return server;
+    }
+
+    public void Dispose()
+    {
+        foreach (var repo in _repos)
+        {
+            repo.Dispose();
+        }
+
+        try { Directory.Delete(_root, recursive: true); } catch { }
     }
 }

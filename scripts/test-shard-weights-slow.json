@@ -4,7 +4,6 @@
   "BootStartLineTests": 8.5,
   "BountyMissionTests": 40.9,
   "ChunkStreamingTests": 93.8,
-  "ConnectionGateTests": 168.7,
   "CreatureTests": 5.9,
   "EarthFaunaSpawnTests": 67.4,
   "EarthRailClearanceTests": 245.5,
@@ -28,10 +27,7 @@
   "StructureInteractionTests": 25.3,
   "StructurePlacementGoldenTests": 24.7,
   "TerrainExtremesTests": 1.0,
-  "WebSocketSendQueueTests": 572.1,
-  "WebSocketTransportTests": 578.1,
   "WorldGenerationTests": 25.1,
-  "WorldHostPhase3Tests": 538.5,
   "WreckRepairTests": 80.6,
   "WreckStampTests": 32.7
 }
