@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.State;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -9,21 +10,29 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// Runtime tile atlas for player-painted block designs (#819) — the paint sibling of
     /// <see cref="BlockTextureAtlas"/>, built like the microfauna atlas. One 64 px slot per registered
-    /// design (a 32×32 bitmap point-upscaled ×2, so the pixel-art look survives mipmapping better), 256
-    /// slots — matching the server's per-save design cap. Painted faces render in chunk submesh 2 with a
+    /// design, 256 slots — matching the server's per-save design cap. A 64×64 design (#4139) fills its slot
+    /// 1:1, a pixel per texture pixel like every block texture; a legacy 32×32 design is point-upscaled ×2
+    /// into the same slot, exactly as before, so old saves look unchanged. Painted faces render in chunk submesh 2 with a
     /// material that samples this texture; the design id → UV lookup crosses into the OFF-THREAD mesher,
     /// so it is published as an immutable snapshot dictionary swapped wholesale on every change
     /// (copy-on-write) — a builder thread only ever sees a complete, never-mutated map.
     /// </summary>
     public sealed class PaintDesignAtlas
     {
-        /// <summary>Design bitmap side length in pixels (matches the editor grid + the wire format).</summary>
-        public const int Size = 32;
+        /// <summary>Design side length in pixels: the paint editor's grid and the size every new design is sent at.</summary>
+        public const int Size = PaintDesignFormat.Side;
 
-        /// <summary>Hex chars per design on the wire: one palette index per pixel.</summary>
-        public const int PixelChars = Size * Size;
+        /// <summary>Side length of a design drawn before #4139 — still accepted everywhere, shown doubled.</summary>
+        public const int LegacySize = PaintDesignFormat.LegacySide;
 
-        public const int Tile = 64;
+        /// <summary>Palette symbols in a full-size design payload: one palette index per pixel.</summary>
+        public const int PixelChars = PaintDesignFormat.PixelCount;
+
+        /// <summary>Palette symbols in a legacy design payload.</summary>
+        public const int LegacyPixelChars = PaintDesignFormat.LegacyPixelCount;
+
+        /// <summary>Atlas slot edge in texture pixels — one full-size design pixel per texture pixel.</summary>
+        public const int Tile = Size;
         public const int Cols = 16;
         public const int Rows = 16;
 
@@ -109,7 +118,7 @@ namespace BlocksBeyondTheStars.Client
         private void RegisterPixels(int id, string pixels)
         {
             pixels ??= string.Empty;
-            if (id <= 0 || (pixels.Length != 0 && pixels.Length != PixelChars))
+            if (id <= 0 || (pixels.Length != 0 && !PaintDesignFormat.IsValidLength(pixels.Length)))
             {
                 return;
             }
@@ -199,36 +208,39 @@ namespace BlocksBeyondTheStars.Client
             return new Rect(x * w + inset, y * h + inset, w - 2f * inset, h - 2f * inset);
         }
 
-        /// <summary>Decodes one design row-major (row 0 = TOP, like the editor grid) and writes it ×2
-        /// point-upscaled into the slot; null pixels blanks the slot to transparent.</summary>
+        /// <summary>Decodes one design row-major (row 0 = TOP, like the editor grid) into the slot; null pixels
+        /// blanks the slot to transparent.</summary>
         private void BlitTile(int slot, string pixels)
         {
             int ox = (slot % Cols) * Tile, oy = (slot / Cols) * Tile;
-            var buf = new Color32[Tile * Tile];
-            if (pixels != null)
-            {
-                var palette = FacePalette.Colors;
-                for (int gy = 0; gy < Size; gy++)
-                {
-                    for (int gx = 0; gx < Size; gx++)
-                    {
-                        int index = HexVal(pixels[gy * Size + gx]);
-                        Color32 c = index <= 0 || index >= palette.Length ? Canvas : palette[index];
-                        c.a = 255; // the paint submesh is opaque — palette 0 becomes the canvas colour
-                        int tx = gx * 2, ty = (Size - 1 - gy) * 2; // grid row 0 = top → texture row 0 = bottom
-                        buf[ty * Tile + tx] = c;
-                        buf[ty * Tile + tx + 1] = c;
-                        buf[(ty + 1) * Tile + tx] = c;
-                        buf[(ty + 1) * Tile + tx + 1] = c;
-                    }
-                }
-            }
-
+            var buf = pixels != null ? DecodeTile(pixels) : new Color32[Tile * Tile];
             Texture.SetPixels32(ox, oy, Tile, Tile, buf);
         }
 
-        // Shared with faces and body paint — see FacePalette.Alphabet (a private copy here is what would make
-        // a palette widening show up in the editor but not on blocks).
-        private static int HexVal(char c) => FacePalette.ValueOf(c);
+        /// <summary>
+        /// One design as a slot's worth of opaque texture pixels. Both sizes go through
+        /// <see cref="FacePalette.Decode(string, int)"/> at the full size — its nearest-neighbour upscale is what
+        /// doubles a legacy 32×32 design, the same ×2 point-upscale this atlas always applied — so there is one
+        /// decode path, shared with the editor, instead of a branch per size. Static and texture-free, so the hotbar
+        /// thumbnails (<see cref="HotbarActionUi"/>) build from it too.
+        /// </summary>
+        internal static Color32[] DecodeTile(string pixels)
+        {
+            var grid = FacePalette.Decode(pixels, PixelChars);
+            var palette = FacePalette.Colors;
+            var buf = new Color32[Tile * Tile];
+            for (int gy = 0; gy < Size; gy++)
+            {
+                for (int gx = 0; gx < Size; gx++)
+                {
+                    int index = grid[gy * Size + gx];
+                    Color32 c = index <= 0 || index >= palette.Length ? Canvas : palette[index];
+                    c.a = 255; // the paint submesh is opaque — palette 0 becomes the canvas colour
+                    buf[(Size - 1 - gy) * Tile + gx] = c; // grid row 0 = top → texture row 0 = bottom
+                }
+            }
+
+            return buf;
+        }
     }
 }

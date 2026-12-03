@@ -11,7 +11,8 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// The block-paint tool host (#818): right-clicking with the held <c>paint_tool</c> on a placed block
-    /// opens the shared <see cref="FaceEditor"/> at 32×32, pre-loaded with the block's current design, plus
+    /// opens the shared <see cref="FaceEditor"/> at 64×64 (#4139; a legacy 32×32 design opens upscaled and is saved
+    /// at the full size — the server folds an unchanged one back onto its id), pre-loaded with the block's current design, plus
     /// the local design library card (keep + reuse, #820). Since the editor shell (#3693) it is a full editor frame:
     /// Back top left, Undo / Redo, and Save ("on this block") sends a <c>PaintBlockIntent</c>; the server
     /// registers/dedups the bitmap and answers through the ordinary block-change path. Esc / pad B go through
@@ -107,7 +108,7 @@ namespace BlocksBeyondTheStars.Client
         /// canvas). Null when the clipboard holds none.</summary>
         private (string Pixels, string Name)? PasteCode()
         {
-            if (!ShareCode.TryDecodeDesign(GUIUtility.systemCopyBuffer, PaintDesignAtlas.PixelChars, out string px, out string nm))
+            if (!ShareCode.TryDecodeDesign(GUIUtility.systemCopyBuffer, out string px, out string nm)) // 64×64 or a legacy 32×32 code
             {
                 _editor?.ShowStatus(L("ui.paint.import_failed"), EditorStatusSeverity.Warning);
                 return null;
@@ -125,7 +126,8 @@ namespace BlocksBeyondTheStars.Client
     /// The client-local paint-design library (#820): one small JSON per saved design under
     /// <c>persistentDataPath/paint_designs/</c> — the <c>ship_exports</c>/<c>avatar_exports</c> pattern.
     /// Client-side only and world-independent: applying a saved design in another world just sends its
-    /// pixels; the server dedups them into that world's registry.
+    /// pixels; the server dedups them into that world's registry. Entries hold either size (#4139): designs kept
+    /// before it are 32×32 and stay so on disk — the editor opens them upscaled, the hotbar sends them as they are.
     /// </summary>
     internal static class PaintLibrary
     {

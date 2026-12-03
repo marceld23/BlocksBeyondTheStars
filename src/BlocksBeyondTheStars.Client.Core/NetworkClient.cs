@@ -627,9 +627,10 @@ namespace BlocksBeyondTheStars.Client
             string autoAim = "", string starterTeleporter = "", string frontierDanger = "", string baseVisitors = "",
             string worldTextures = "", int machineCatchUpMinutes = -1, string returnToShip = "",
             string tutorialPolicy = "", string storyDensity = "", string friendlyVisitors = "",
-            string festivals = "", string festivalPick = "", int basesPerWorld = -1, int baseYieldPercent = -1)
+            string festivals = "", string festivalPick = "", int basesPerWorld = -1, int baseYieldPercent = -1, string posters = "")
             => Send(new SetWorldRulesIntent
             {
+                Posters = posters, // #4144: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
                 Festivals = festivals, // #3001: "On" | "Off", empty = unchanged
                 FestivalPick = festivalPick, // #3001: a festival key | "calendar", empty = unchanged
                 BasesPerWorld = basesPerWorld,       // #2996: -1 = unchanged
@@ -818,7 +819,7 @@ namespace BlocksBeyondTheStars.Client
                 Slot = slot,
             });
 
-        /// <summary>Applies a saved 32×32 paint design to a held building material as an item modifier (the
+        /// <summary>Applies a saved paint design (64×64, or a legacy 32×32 one) to a held building material as an item modifier (the
         /// hotbar "own texture" action). Empty pixels strip the design. <paramref name="slot"/> pins the
         /// output slot; -1 = first free.</summary>
         public void SendPaintCraft(string sourceItemKey, string pixels, int count = 1, int slot = -1)
@@ -1281,7 +1282,7 @@ namespace BlocksBeyondTheStars.Client
         public void SendToolLook(string itemKey, string model)
             => Send(new SetToolLookIntent { ItemKey = itemKey ?? string.Empty, Model = model ?? string.Empty });
 
-        /// <summary>Paints a 32×32 design onto a placed world block (empty pixels clears the paint). The
+        /// <summary>Paints a design (64×64, or a legacy 32×32 one) onto a placed world block (empty pixels clears the paint). The
         /// server dedups the bitmap into the save-global design registry and answers via the ordinary
         /// <see cref="BlockChanged"/> path (+ a <see cref="PaintDesignData"/> when the design is new).</summary>
         public void SendPaintBlock(int x, int y, int z, string pixels)

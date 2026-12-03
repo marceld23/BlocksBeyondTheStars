@@ -92,6 +92,7 @@ public sealed partial class GameServer
         BroadcastToWorld(LandedShipMessage(playerId, rec, removed: false));
         RegisterDoors(); // pick up the ship's doors (+ keep settlement/other-ship doors in sync)
         LoadCrystalShipNet(playerId, rec); // #2268: the ship's Crystal Net wakes up with it
+        LoadShipPosters(playerId, rec, prune: true); // #4142: its posters too — the world hears the list right after the ship
 
         // The player's half-built ship (if their keel lies on this world) re-places alongside the parked
         // ship — join, landing, respawn and ship switch all route through here (#948).
@@ -225,6 +226,7 @@ public sealed partial class GameServer
 
         rec.Placed = false;
         DropCrystalShipNet(session.State.PlayerId); // #2268: in flight the ship's net rests
+        DropShipPosters(session.State.PlayerId); // #4142: its posters fly with it (the rows stay under its store id)
         BroadcastToWorld(new LandedShipState
         {
             PlayerId = session.State.PlayerId,
@@ -242,6 +244,7 @@ public sealed partial class GameServer
             if (rec.Placed)
             {
                 Send(session, LandedShipMessage(ownerId, rec, removed: false));
+                QueueShipPosters(session, ownerId); // #4142: the ship's posters right after the ship
             }
         }
     }

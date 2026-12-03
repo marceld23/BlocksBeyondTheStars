@@ -228,6 +228,7 @@ public sealed partial class GameServer
 
         Send(guest, new WorldReset { PlanetType = ShipInteriorType, PlanetName = string.Empty, SystemName = string.Empty, Hyperjump = false, ShipOwnerId = hostId, LocationId = guest.CurrentLocationId });
         SendLandedShips(guest); // the host's hull — the world is void apart from it — BEFORE the position (#1450)
+        QueueWorldPosters(guest); // #4142: the host's posters came with the hull; this drops the guest's old world's
         SendPlayerState(guest);
         Send(guest, new RespawnNotice { X = guest.State.Position.X, Y = guest.State.Position.Y, Z = guest.State.Position.Z, Reason = arrived });
         SendEnvironment(guest);
@@ -462,6 +463,7 @@ public sealed partial class GameServer
         MineBlockIntent => "mine",
         PlaceBlockIntent => "place",
         PaintBlockIntent => "paint",
+        PlacePosterIntent or RemovePosterIntent => "poster", // #4141: a host's walls are not the guest's
         StructureEditIntent => "structure",
         PasteBuildIntent => "paste",
         ShootBlockIntent => "shoot",

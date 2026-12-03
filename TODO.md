@@ -26,6 +26,31 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🖼️ Photo posters: camera photos hang flat on walls — and block designs at 64×64 (school club idea, Ben) — epic #4138 (#4139–#4145) — ✅ 2026-12-03, PR #4171 (server + Shared + Networking + Persistence + client + Client.Core + data; 44 texts in all 14 languages; 1 item icon, 2 sounds; **protocol 13**; new SQL table `poster`; no block → no save-version bump) (⚠ visual and listening acceptance open)
+A poster is an entity of its own on the side faces of existing blocks — no block, no cell (POSTERS.md).
+- **#4140 Format and encoder.** `PosterFormat` / `PosterGeometry` (Shared): 64 px per block face, sizes 1×1, 2×1, 1×2,
+  2×2, 3×2, 2×3, a 32-colour palette of its own, one symbol per pixel; validated by length and charset. `PosterEncoder`
+  (Client.Core) crops, downsamples and median-cuts a photo; `PosterPlacement.Fit` finds the anchor. Five messages (365–369).
+- **#4141 Server.** `GameServerPosters*.cs`: hang and take down with every check before the blank poster is consumed,
+  table `poster` (SQLite, PostgreSQL, browser save), paged lists, 64 per world, a 2 s pace, protection like the
+  paintbrush. A poster comes off when its wall goes (whoever removed it) or a player builds in front; settling snow only
+  covers it.
+- **#4142 Aboard the own ship.** Ship-local cells under the ship's store id, like the Crystal Net's frame; 16 per ship;
+  travels with the ship; rows move when a self-built ship grows toward a negative axis.
+- **#4143 Client.** Item `poster` → `PosterPicker` (photos of the world, sizes, pixel preview) → `PosterView` (one quad
+  per poster on the lit prop material, no new shader, the same on every tier and in the browser); *Take down* as an
+  aimed interaction; sounds `poster_hang` / `poster_peel`.
+- **#4144 Rule and moderation.** `GameRules.Posters` Auto / Off / Admins / Everyone (Auto = Off on official hosted
+  worlds), switch `posters`, a row in the world rules; `/reportposter`, `/posterwipe`, report kind `poster`.
+- **#4139 Paint designs at 64×64.** 4096 symbols; 32×32 designs stay valid and keep their ids (an exact doubling is
+  folded back before the lookup); the join list is split below the 1 MiB JSON cap; **Protocol.Version 13** — older and
+  newer builds no longer join each other.
+- **#4145 Content.** Hand recipe 3 plant fibre + 1 berries → 2 posters; the paint tool's tooltip corrected (64×64, a
+  mined painted block keeps its picture).
+- **Open:** how a poster reads on a wall in caves and ship interiors (it gets the scene's model light, not per-voxel
+  lamp light); the picker and the paint editor at 9 px per cell; the two sounds. Not built: floors and ceilings, the
+  outer hull in the flight view, a brush size for the 64×64 editor.
+
 ### 🦋 Micro-fauna: habitats from planet data, 27 new kinds, life under water — #4146–#4151 — ✅ 2026-12-03 (client + Client.Core + the shared kind list, names in 14 languages; no new textures, no new sounds, no save change)
 The small cosmetic life of a world (butterflies, beetles, fish — client-only, nothing saved or synced). How it works:
 [docs/developer/MICRO_FAUNA.md](docs/developer/MICRO_FAUNA.md).

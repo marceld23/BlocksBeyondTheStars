@@ -7,14 +7,14 @@ namespace BlocksBeyondTheStars.Networking.Messages;
 /// bitmap into the save-global paint-design registry and stamps the resulting design id into the block's
 /// shape descriptor (bits 11+), which travels through the ordinary <see cref="BlockChanged"/> path — the
 /// bitmap itself never repeats per block. Mirrors <see cref="SetFaceIntent"/>: the payload is a palette-index
-/// hex string (32×32 = 1024 chars) the client owns, validated + throttled server-side.</summary>
+/// string (64×64 = 4096 symbols, or a legacy 32×32 = 1024 — #4139) the client owns, validated + throttled server-side.</summary>
 public sealed class PaintBlockIntent
 {
     public int X { get; set; }
     public int Y { get; set; }
     public int Z { get; set; }
 
-    /// <summary>The design as a 32×32 palette-index hex string; empty clears the paint from the block.</summary>
+    /// <summary>The design as a 64×64 (or legacy 32×32) palette-index string; empty clears the paint from the block.</summary>
     public string Pixels { get; set; } = string.Empty;
 }
 
@@ -40,7 +40,7 @@ public sealed class CustomShapeCraftIntent
 }
 
 /// <summary>
-/// The "own texture" crafting action (hotbar Farbe → Meine Muster): apply a saved 32×32 paint design to a
+/// The "own texture" crafting action (hotbar Farbe → Meine Muster): apply a saved paint design to a
 /// held building material as an ITEM modifier, the item-key sibling of <see cref="PaintBlockIntent"/> (which
 /// paints a placed block). The bitmap rides along; the server dedups it into the same save-global paint
 /// registry and hands back the material carrying <c>p&lt;designId&gt;</c> in its key. Placing the item stamps
@@ -52,7 +52,7 @@ public sealed class PaintCraftIntent
     /// <summary>Source material (base key, or an already modified key — colour/shape are preserved).</summary>
     public string SourceItemKey { get; set; } = string.Empty;
 
-    /// <summary>The design as a 32×32 palette-index hex string; empty removes the design from the item.</summary>
+    /// <summary>The design as a 64×64 (or legacy 32×32) palette-index string; empty removes the design from the item.</summary>
     public string Pixels { get; set; } = string.Empty;
 
     public int Count { get; set; } = 1;
@@ -69,7 +69,7 @@ public sealed class PaintDesignData
 {
     public int Id { get; set; }
 
-    /// <summary>The design as a 32×32 palette-index hex string; empty = wiped (render nothing).</summary>
+    /// <summary>The design as a 64×64 (or legacy 32×32) palette-index string; empty = wiped (render nothing).</summary>
     public string Pixels { get; set; } = string.Empty;
 
     /// <summary>Display name of whoever registered the design — shown when a player copies it off a block
@@ -77,8 +77,10 @@ public sealed class PaintDesignData
     public string Owner { get; set; } = string.Empty;
 }
 
-/// <summary>Every registered paint design, pushed once on join BEFORE chunk streaming starts so painted
-/// blocks in the first chunks resolve immediately. Parallel arrays, one entry per design.</summary>
+/// <summary>Registered paint designs, pushed on join BEFORE chunk streaming starts so painted blocks in the
+/// first chunks resolve immediately. Parallel arrays, one entry per design. Since protocol 13 (#4139) the
+/// registry may come as SEVERAL lists back to back — a full one of 64×64 designs would not fit the browser
+/// path's payload cap — and a receiver registers each list's entries as it arrives.</summary>
 public sealed class PaintDesignList
 {
     public int[] Ids { get; set; } = System.Array.Empty<int>();

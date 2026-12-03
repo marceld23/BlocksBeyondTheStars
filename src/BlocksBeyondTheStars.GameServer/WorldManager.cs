@@ -235,6 +235,7 @@ internal sealed class LoadedWorld
     public List<GameServer.ServerDoor> Doors { get; } = new();
     public List<GameServer.ServerDataCube> DataCubes { get; } = new(); // minigame download cubes scattered on the surface
     public List<GameServer.ServerBeacon> Beacons { get; } = new(); // placed radio beacons (item 37)
+    public GameServer.PosterState Posters { get; } = new(); // #4141/#4142: the posters on this world's walls and in its parked ships
     public List<GameServer.ServerBeam> Beams { get; } = new(); // placed beam blocks (teleporter pads)
     public GameServer.CrystalNetState CrystalNet { get; } = new(); // #2046: conduit networks + devices of this world
     public GameServer.RailWorldState Rails { get; } = new(); // #2113: the monorail's pylons, lines and trains of this world

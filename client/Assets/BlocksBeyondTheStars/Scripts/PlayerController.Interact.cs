@@ -568,7 +568,7 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
-                // Right-click the paint tool on a block → open the 32×32 paint editor for that cell (#818).
+                // Right-click the paint tool on a block → open the 64×64 paint editor for that cell (#818).
                 // World blocks only for now — parked-ship cells keep their hull paint (structure designs are
                 // a follow-up); the server enforces solidity, reach and protection on Apply anyway.
                 if (held == "paint_tool")
@@ -612,6 +612,12 @@ namespace BlocksBeyondTheStars.Client
                 if (held == NameTagItem)
                 {
                     UseNameTag(); // #3035: name your companion
+                    return;
+                }
+
+                if (held == PosterItem)
+                {
+                    UsePoster(); // #4143: the photo picker for the aimed wall (PlayerController.Posters.cs)
                     return;
                 }
 

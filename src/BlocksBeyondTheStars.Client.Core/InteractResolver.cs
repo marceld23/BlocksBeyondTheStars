@@ -95,6 +95,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3398/#3399: the own robot under the crosshair while a weapon or a jetpack is held — give it to the robot
         /// (instead of talking). Of the AIMED tier, in the robot's place.</summary>
         GiveCompanion,
+
+        /// <summary>#4143: a photo poster on the face under the crosshair — take it down. The LAST of the aimed tier (appended
+        /// so no stored value moves): a poster hangs on a wall, and whatever that wall is (a door, a usable block, a station)
+        /// keeps its own E.</summary>
+        TakeDownPoster,
     }
 
     /// <summary>
@@ -151,12 +156,16 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3398/#3399: the held item is a piece of gear the robot takes (a weapon or a jetpack).</summary>
         public bool HoldsRobotGear { get; set; }
 
+        /// <summary>#4143: a photo poster lies on the face under the crosshair (in reach).</summary>
+        public bool AimedPoster { get; set; }
+
         /// <summary>Forgets every fact (the next frame gathers them anew).</summary>
         public void Clear()
         {
             AimedNpc = AimedNpcTrades = OwnBeacon = OwnBase = BasePad = StationCore = Crate = CrystalDevice = false;
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
+            AimedPoster = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -185,7 +194,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether the pick is a thing under the crosshair (the aimed tier).</summary>
         public static bool IsAimed(InteractKind kind)
             => (kind >= InteractKind.AimedTalk && kind <= InteractKind.AimedDoor) || kind == InteractKind.UseBlock
-                || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion;
+                || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -221,6 +230,7 @@ namespace BlocksBeyondTheStars.Client
                 : !string.IsNullOrEmpty(f.LookedStation) ? InteractKind.LookedStation
                 : f.AimedDoor ? InteractKind.AimedDoor
                 : f.UsableBlock ? InteractKind.UseBlock // #3345: after every older use of the aimed cell
+                : f.AimedPoster ? InteractKind.TakeDownPoster // #4143: never over the thing the poster hangs on
                 : InteractKind.None;
 
         /// <summary>The proximity tier, in E's old order: a door before the stations (a door beside a market stall still

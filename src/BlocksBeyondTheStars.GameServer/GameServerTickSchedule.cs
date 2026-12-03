@@ -172,6 +172,7 @@ public sealed partial class GameServer
             TickStep.Plain("FlushSoundLayer", FlushSoundLayer), // #3907: sound blocks a real block hid show again once the cell is air (only when queued)
             TickStep.Plain("StreamChunks", StreamChunks),
             TickStep.Plain("StreamWorldTextures", StreamWorldTextures), // #1958: one page of the texture list per client per tick
+            TickStep.Plain("StreamPosters", StreamPosters), // #4141: one page of a poster list per client of this world per tick
             TickStep.Plain("ServeFarTiles", ServeFarTiles), // #1871: far-terrain tile builds under a per-tick budget
             TickStep.Plain("FlushEntityLists", FlushEntityLists), // #1530: one list per type + one player state per session per tick
             TickStep.Plain("ChunkAnchors", TickChunkAnchors), // #3211: Crystal Net + base chunks away from the players load a few per tick

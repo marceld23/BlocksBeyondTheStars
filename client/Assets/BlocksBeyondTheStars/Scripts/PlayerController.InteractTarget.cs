@@ -37,13 +37,17 @@ namespace BlocksBeyondTheStars.Client
             public NetLift Lift;      // #3171: the lift platform the player stands on
             public NetCreature Companion; // #3394: the own robot companion under the crosshair
             public string GiftItem = string.Empty; // #3398/#3399: the held weapon or jetpack the robot would take
+            public bool PosterAimed;  // #4143: a poster on the face under the crosshair
+            public int PosterId;
+            public string PosterFrame = string.Empty; // its frame: "" the world, else a landed ship's structure id
 
             public void Reset()
             {
                 BlockAimed = false;
                 BlockKey = null;
-                BeaconId = Door = Beam = Cube = Factory = Fragment = Npc = 0;
-                BeaconLabel = CubeGame = GiftItem = string.Empty;
+                BeaconId = Door = Beam = Cube = Factory = Fragment = Npc = PosterId = 0;
+                BeaconLabel = CubeGame = GiftItem = PosterFrame = string.Empty;
+                PosterAimed = false;
                 Crate = null;
                 Lift = null;
                 Companion = null;
@@ -120,6 +124,7 @@ namespace BlocksBeyondTheStars.Client
             _facts.BasePad = Game.AimedBasePadCell != null;
             _facts.CrystalDevice = Game.AimedCrystalDevice is { } dev && CrystalWorksOnInteract(dev);
             _facts.MissionBoard = AimedMissionBoardInReach();
+            GatherAimedPosterFact(); // #4143 (PlayerController.Posters.cs)
         }
 
         /// <summary>#3171: the lift platform the player stands on — E there opens the floor picker (the platform is no block, so
@@ -368,6 +373,9 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case InteractKind.UseBlock:
                     Game.Network?.SendUseBlock(_aim.Cell.x, _aim.Cell.y, _aim.Cell.z);
+                    break;
+                case InteractKind.TakeDownPoster:
+                    TakeDownAimedPoster(); // #4143
                     break;
                 case InteractKind.LiftRide:
                     OpenLiftFloors(_aim.Lift); // #3171

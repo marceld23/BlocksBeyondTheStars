@@ -2871,6 +2871,18 @@
    "peak": -3.0,
    "sha256": "12f468c6c7e3488d4135ec38b59679714cb19031135570e528621f97c16f15ec"
   },
+  "poster_hang": {
+   "class": "oneshot",
+   "level": -13.1,
+   "peak": -1.3,
+   "sha256": "531ac1a2a4066b3c33b073303d63bbf6c302f42b4927525bbcab37fa721af0b7"
+  },
+  "poster_peel": {
+   "class": "oneshot",
+   "level": -13.4,
+   "peak": -0.6,
+   "sha256": "eecfc7745db8c1e802c6ee2c8411f248feb85d84a023cdbe43d99ca01bd3f27a"
+  },
   "quali_song_1": {
    "class": "creature",
    "level": -10.5,

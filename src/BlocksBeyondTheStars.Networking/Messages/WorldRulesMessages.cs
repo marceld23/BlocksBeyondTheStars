@@ -65,6 +65,15 @@ public sealed class ServerRules
     /// then hides everything about world textures.</summary>
     public string WorldTextures { get; set; } = string.Empty;
 
+    /// <summary>Posters (#4144): who may hang camera photos on walls — the world's rule as its name, "Auto", "Off",
+    /// "Admins" or "Everyone" (the values of <c>PosterPolicy</c>). EMPTY from a server that predates posters — the
+    /// client then hides the rule row and does not offer hanging.</summary>
+    public string Posters { get; set; } = string.Empty;
+
+    /// <summary>What <see cref="Posters"/> comes to for THIS player on this server right now ("Auto" resolved, the
+    /// player's admin right applied): true when a poster they hang would be accepted by the rule.</summary>
+    public bool PostersAllowed { get; set; }
+
     /// <summary>Frontier-danger world option (#1122): when true, machines in the outermost frontier tier
     /// spawn as the tougher variant. Opt-in risk dial; the frontier's richness is unconditional.</summary>
     public bool FrontierDanger { get; set; }
@@ -178,6 +187,9 @@ public sealed class SetWorldRulesIntent
 
     /// <summary>World-textures toggle (#1958): "On"/"Off" to set it, empty to leave unchanged.</summary>
     public string WorldTextures { get; set; } = string.Empty;
+
+    /// <summary>Poster rule (#4144): "Auto", "Off", "Admins" or "Everyone" to set it, empty to leave unchanged.</summary>
+    public string Posters { get; set; } = string.Empty;
 
     /// <summary>Frontier-danger toggle (#1122): "On"/"Off" to set it, empty to leave unchanged.</summary>
     public string FrontierDanger { get; set; } = string.Empty;

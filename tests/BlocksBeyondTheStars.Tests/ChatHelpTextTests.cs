@@ -43,6 +43,9 @@ public sealed class ChatHelpTextTests
         "ui.admin.help_cutscene",
         "ui.admin.help_festival", // #3389/#3390
         "ui.admin.help_content", // #3390
+        "ui.admin.help_posters", // #4144 /posterwipe
+        "ui.chat.help_posters", // #4144 /reportposter
+        "ui.cmd.usage_posterwipe", // #4144
         "ui.admin.help_moderation",
         "ui.admin.help_adminview", // #3502 the admin view (F8)
         "ui.admin.help_contact", // #3507/#3508 /r and /admin

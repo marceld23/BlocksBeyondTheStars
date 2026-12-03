@@ -291,6 +291,9 @@ namespace BlocksBeyondTheStars.Client
             On<AdminEvent>(map, (c, m) => c.HandleAdminEvent(m)); // #3506
             On<DirectChatMessage>(map, (c, m) => c.HandleDirectChat(m)); // #3507
             On<AdminReportList>(map, (c, m) => c.HandleAdminReports(m)); // #3508 the Reports tab
+            On<PosterList>(map, (c, m) => c.PosterListReceived?.Invoke(m)); // #4143 photo posters
+            On<PosterAdded>(map, (c, m) => c.PosterAddedReceived?.Invoke(m));
+            On<PosterRemoved>(map, (c, m) => c.PosterRemovedReceived?.Invoke(m));
             return map;
         }
 

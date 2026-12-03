@@ -409,6 +409,11 @@ public sealed class NetCodecTests
         [362] = typeof(OtherSideState),          // #3904: over there or not, the entry gate, the sound-block meter
         [363] = typeof(BeamWeaponIntent),        // #3898: a held-beam weapon's tick (the Guardian laser)
         [364] = typeof(OtherSideGates),          // #3906: the rune gates around a player who is over there
+        [365] = typeof(PlacePosterIntent),       // #4140: hang a camera photo on a wall
+        [366] = typeof(RemovePosterIntent),      // … and take it down
+        [367] = typeof(PosterList),              // … the posters of a world or a ship, in pages
+        [368] = typeof(PosterAdded),             // … one was hung
+        [369] = typeof(PosterRemoved),           // … one came off
 
     };
 

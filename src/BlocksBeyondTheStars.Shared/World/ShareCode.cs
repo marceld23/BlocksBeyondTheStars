@@ -167,13 +167,14 @@ public static class ShareCode
     /// <summary>Encodes a painted block design (a palette-index hex bitmap).</summary>
     public static string EncodeDesign(string pixels, string name) => Encode(KindDesign, pixels, name);
 
-    /// <summary>Decodes a design share code, checking the bitmap is exactly <paramref name="expectedChars"/>
-    /// palette symbols — the same shape of check the server's paint validator applies.</summary>
-    public static bool TryDecodeDesign(string? code, int expectedChars, out string pixels, out string name)
+    /// <summary>Decodes a design share code, checking the bitmap is a design the server would take: 64×64 or the
+    /// legacy 32×32 palette symbols (<see cref="State.PaintDesignFormat"/>) — codes copied before #4139 keep
+    /// importing. An empty bitmap is refused: a code always carries a picture.</summary>
+    public static bool TryDecodeDesign(string? code, out string pixels, out string name)
     {
         if (!TryDecode(code, KindDesign, out pixels, out name)
-            || pixels.Length != expectedChars
-            || !State.PaintPayload.IsValidSymbols(pixels))
+            || pixels.Length == 0
+            || !State.PaintDesignFormat.IsValid(pixels))
         {
             pixels = string.Empty;
             name = string.Empty;

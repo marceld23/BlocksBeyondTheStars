@@ -223,6 +223,8 @@ public sealed class MaterialEconomyTests
             // #3894: the crossing disc is worn in the socket; the hacking chip is used at a guide tower's console and a capsule
             // tank (the server takes it, no recipe does); ECHO's memory core is a keepsake.
             "song_disc_crossing", "hacking_chip", "echo_memory_core",
+            // #4145: a blank poster is used up on a wall (the server takes it, no recipe does) and comes back when taken down.
+            "poster",
         };
         var unconsumedComponents = _c.Items.Values
             .Where(i => i.Category == ItemCategory.Component && !uses.ContainsKey(i.Key))

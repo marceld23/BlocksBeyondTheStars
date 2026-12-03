@@ -66,7 +66,8 @@ namespace BlocksBeyondTheStars.Client
 
             // #2049: the Crystal Net device in the crosshair, for the HUD prompt (one ray, the same reach as E).
             // #2268: the march tests the parked ships too, so a switch in the own cabin is aimed at like one on the ground.
-            _targetAimed = AimTarget(out _targetHit, out _, out _targetShip);
+            // #4143: the cell the ray came from too — the step between the two names the face a poster would lie on.
+            _targetAimed = AimTarget(out _targetHit, out _targetPlace, out _targetShip);
             Game.AimedCrystalDevice = _targetAimed ? Game.CrystalDeviceAt(_targetHit.x, _targetHit.y, _targetHit.z) : null;
             Game.AimedCell = _targetAimed ? _targetHit : (Vector3Int?)null; // #2267: the network under the crosshair is outlined
 

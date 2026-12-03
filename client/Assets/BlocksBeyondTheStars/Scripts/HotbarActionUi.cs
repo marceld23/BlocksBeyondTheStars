@@ -762,32 +762,20 @@ namespace BlocksBeyondTheStars.Client
             raw.color = IconResolver.Tint(_item, Game);
         }
 
-        /// <summary>A small texture of a saved design (32×32, point-filtered), owned by this panel and
-        /// destroyed on close — the paint atlas only holds designs REGISTERED in this save, and a library
-        /// entry may not be.</summary>
+        /// <summary>A small texture of a saved design (64×64, point-filtered — a legacy 32×32 one doubled, as on the
+        /// block), owned by this panel and destroyed on close — the paint atlas only holds designs REGISTERED in this
+        /// save, and a library entry may not be. Decoded by the atlas's own tile decoder, so the thumbnail is
+        /// exactly what the block will show.</summary>
         private Texture2D DesignPreview(string pixels)
         {
-            if (string.IsNullOrEmpty(pixels) || pixels.Length != PaintDesignAtlas.PixelChars)
+            if (string.IsNullOrEmpty(pixels) || !PaintDesignFormat.IsValidLength(pixels.Length))
             {
                 return null;
             }
 
-            const int n = PaintDesignAtlas.Size;
+            const int n = PaintDesignAtlas.Tile;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-            var buf = new Color32[n * n];
-            var palette = FacePalette.Colors;
-            for (int gy = 0; gy < n; gy++)
-            {
-                for (int gx = 0; gx < n; gx++)
-                {
-                    int index = FacePalette.ValueOf(pixels[gy * n + gx]);
-                    Color32 c = index <= 0 || index >= palette.Length ? PaintDesignAtlas.Canvas : palette[index];
-                    c.a = 255;
-                    buf[(n - 1 - gy) * n + gx] = c; // grid row 0 = top → texture row 0 = bottom
-                }
-            }
-
-            tex.SetPixels32(buf);
+            tex.SetPixels32(PaintDesignAtlas.DecodeTile(pixels));
             tex.Apply();
             _previews.Add(tex);
             return tex;

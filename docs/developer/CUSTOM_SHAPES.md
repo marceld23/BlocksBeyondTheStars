@@ -249,4 +249,4 @@ designed in the main-menu Form Editor.
 - Only a cube seals a room: the air fill (`GameServerAirSpace.cs`) counts an airtight block as a wall only in
   cube form, so any shaped block — a slab, a `Sheet`, a player form, however solid it looks — leaves the room
   open to the air beyond it (#3966).
-- Paint works on a custom form, but a 32×32 design maps per face, so on a very fine form it reads as noise.
+- Paint works on a custom form, but a 64×64 design maps per face, so on a very fine form it reads as noise.

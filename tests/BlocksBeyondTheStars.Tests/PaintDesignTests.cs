@@ -9,6 +9,7 @@ using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
@@ -20,7 +21,9 @@ namespace BlocksBeyondTheStars.Tests;
 /// bits 11+ (the up-face precedent), the bitmap lives ONCE in the save-global paint_design registry.
 /// These tests pin the bit packing (old descriptors must read "unpainted"), the registry persistence in
 /// SQLite + the WebGL memory snapshot, and the server intent path: validation, dedup, clearing, and the
-/// solid-blocks-only rule.
+/// solid-blocks-only rule. Since #4139 designs are 64×64 besides the legacy 32×32: both sizes register, a doubled
+/// old design folds back onto its id, and the join-time list comes in parts that fit the browser path. The 32×32
+/// fixtures elsewhere in this file stay on purpose — they are what proves the old designs still work.
 /// </summary>
 public sealed class PaintDesignTests : IDisposable
 {
@@ -46,7 +49,7 @@ public sealed class PaintDesignTests : IDisposable
     }
 
     private static string ValidPixels(char fill = '3')
-        => new string(fill, 1024); // 32×32, one hex char per pixel
+        => new string(fill, 1024); // 32×32 (the legacy size), one symbol per pixel
 
     // ── ShapeCode design bits ────────────────────────────────────────────────────────────────────
 
@@ -158,9 +161,17 @@ public sealed class PaintDesignTests : IDisposable
 
     // ── Server intent path ───────────────────────────────────────────────────────────────────────
 
-    private (SvGameServer Server, LoopbackClientTransport Client, SqliteWorldRepository Repo) Start(string world)
+    /// <param name="seed">Writes rows into the save BEFORE the server starts — an existing save's registry.</param>
+    private (SvGameServer Server, LoopbackClientTransport Client, SqliteWorldRepository Repo) Start(
+        string world, Action<SqliteWorldRepository>? seed = null)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
+        if (seed != null)
+        {
+            repo.Initialize(); // idempotent: the server initialises the same repo again on Start
+            seed(repo);
+        }
+
         var link = new LoopbackLink();
         var st = new LoopbackServerTransport(link);
         var client = new LoopbackClientTransport(link);
@@ -327,5 +338,233 @@ public sealed class PaintDesignTests : IDisposable
 
         Assert.Equal(design, ShapeCode.DesignOf(server2.World.GetShape(pos)));
         Assert.Equal(ValidPixels('b'), repo.ListPaintDesigns().Single(d => d.Id == design).Pixels);
+    }
+
+    // ── 64×64 designs (#4139) ────────────────────────────────────────────────────────────────────
+
+    /// <summary>A legacy 32×32 design with something on it (every pixel set by its position).</summary>
+    private static string LegacyPattern()
+    {
+        var c = new char[PaintDesignFormat.LegacyPixelCount];
+        for (int i = 0; i < c.Length; i++)
+        {
+            int x = i % PaintDesignFormat.LegacySide, y = i / PaintDesignFormat.LegacySide;
+            c[i] = Symbol((x * 3) + (y * 5));
+        }
+
+        return new string(c);
+    }
+
+    /// <summary>What the 64×64 editor sends for an old design opened and applied unchanged: every pixel doubled.</summary>
+    private static string Doubled(string legacy)
+    {
+        var c = new char[PaintDesignFormat.PixelCount];
+        for (int y = 0; y < PaintDesignFormat.Side; y++)
+        {
+            for (int x = 0; x < PaintDesignFormat.Side; x++)
+            {
+                c[(y * PaintDesignFormat.Side) + x] = legacy[((y / 2) * PaintDesignFormat.LegacySide) + (x / 2)];
+            }
+        }
+
+        return new string(c);
+    }
+
+    /// <summary>A real 64×64 design: the doubled pattern with one pixel of finer detail.</summary>
+    private static string FullSizePattern(int detailAt = 1)
+    {
+        var c = Doubled(LegacyPattern()).ToCharArray();
+        c[detailAt] = c[detailAt] == 'v' ? '1' : 'v';
+        return new string(c);
+    }
+
+    private static char Symbol(int index) => "0123456789abcdefghijklmnopqrstuv"[index % PaintPayload.PaletteSize];
+
+    private static void Paint(SvGameServer server, LoopbackClientTransport client, Vector3i pos, string pixels)
+    {
+        client.Send(NetCodec.Encode(new PaintBlockIntent { X = pos.X, Y = pos.Y, Z = pos.Z, Pixels = pixels }),
+            DeliveryMode.ReliableOrdered);
+        server.Tick(3.0); // past the 2 s paint throttle, so the next paint in a test is not swallowed by it
+    }
+
+    private Vector3i StoneAt(SvGameServer server, int x)
+    {
+        var pos = new Vector3i(x, 300, 0);
+        server.World.SetBlock(pos, _content.GetBlock("stone")!.NumericId);
+        return pos;
+    }
+
+    /// <summary>Collects every message the server sends to the client (both loopback lanes) on each Poll.</summary>
+    private static List<object> Capture(LoopbackClientTransport client)
+    {
+        var received = new List<object>();
+        client.PayloadReceived += pl =>
+        {
+            if (NetCodec.Decode(pl) is { } m)
+            {
+                received.Add(m);
+            }
+        };
+        client.MessageReceived += received.Add;
+        return received;
+    }
+
+    [Fact]
+    public void Format_AcceptsBothSizes_AndNothingElse()
+    {
+        Assert.True(PaintDesignFormat.IsValid(string.Empty)); // "not painted"
+        Assert.True(PaintDesignFormat.IsValid(new string('v', 1024)));
+        Assert.True(PaintDesignFormat.IsValid(new string('v', 4096)));
+        foreach (int length in new[] { 1, 1023, 1025, 2048, 4095, 4097, 16384 })
+        {
+            Assert.False(PaintDesignFormat.IsValid(new string('3', length)), $"{length} symbols");
+        }
+
+        Assert.False(PaintDesignFormat.IsValid(new string('z', 4096)), "off the alphabet at the new size too");
+    }
+
+    [Fact]
+    public void Canonical_FoldsOnlyAnExactDoubling_BackToTheOldDesign()
+    {
+        string legacy = LegacyPattern();
+        Assert.Equal(legacy, PaintDesignFormat.Canonical(Doubled(legacy)));
+        Assert.Equal(legacy, PaintDesignFormat.Canonical(legacy)); // a 32×32 payload passes through
+
+        // One pixel of real 64×64 detail anywhere — first block, last pixel — keeps the full-size design.
+        foreach (int at in new[] { 1, 64, 65, PaintDesignFormat.PixelCount - 1 })
+        {
+            string full = FullSizePattern(at);
+            Assert.Same(full, PaintDesignFormat.Canonical(full));
+        }
+    }
+
+    [Fact]
+    public void FullSizeDesign_Registers_AndIsStoredAsSent()
+    {
+        var (server, client, repo) = Start("paint64");
+        var pos = PlaceCanvasBlock(server);
+        string full = FullSizePattern();
+
+        Paint(server, client, pos, full);
+
+        int design = ShapeCode.DesignOf(server.World.GetShape(pos));
+        Assert.NotEqual(0, design);
+        Assert.Equal(full, repo.ListPaintDesigns().Single(d => d.Id == design).Pixels);
+    }
+
+    [Fact]
+    public void OtherLengths_AreDropped()
+    {
+        var (server, client, repo) = Start("paintlen");
+        var pos = PlaceCanvasBlock(server);
+        foreach (int length in new[] { 1023, 2048, 4095, 4097 })
+        {
+            Paint(server, client, pos, new string('3', length));
+        }
+
+        Assert.Equal(0, ShapeCode.DesignOf(server.World.GetShape(pos)));
+        Assert.Empty(repo.ListPaintDesigns());
+    }
+
+    /// <summary>The twin rule: an old design re-applied from the 64×64 editor finds its id; a design with real
+    /// 64×64 detail is a new one.</summary>
+    [Fact]
+    public void DoubledOldDesign_FindsItsId_AndARealFullSizeOneRegistersNew()
+    {
+        var (server, client, repo) = Start("paintfold");
+        PlaceCanvasBlock(server); // puts the player in reach of the cells below
+        var a = StoneAt(server, 5);
+        var b = StoneAt(server, 6);
+        var c = StoneAt(server, 4);
+        string legacy = LegacyPattern();
+
+        Paint(server, client, a, legacy);
+        Paint(server, client, b, Doubled(legacy));
+        Paint(server, client, c, FullSizePattern());
+
+        int old = ShapeCode.DesignOf(server.World.GetShape(a));
+        Assert.NotEqual(0, old);
+        Assert.Equal(old, ShapeCode.DesignOf(server.World.GetShape(b)));
+        int fresh = ShapeCode.DesignOf(server.World.GetShape(c));
+        Assert.NotEqual(0, fresh);
+        Assert.NotEqual(old, fresh);
+
+        var stored = repo.ListPaintDesigns();
+        Assert.Equal(2, stored.Count); // no twin of the old design
+        Assert.Equal(legacy, stored.Single(d => d.Id == old).Pixels); // still stored at 32×32
+    }
+
+    [Fact]
+    public void PaintCraft_WithADoubledOldDesign_ReusesItsId()
+    {
+        var (server, client, repo) = Start("paintcraftfold");
+        var pos = PlaceCanvasBlock(server);
+        string legacy = LegacyPattern();
+        Paint(server, client, pos, legacy);
+        int old = ShapeCode.DesignOf(server.World.GetShape(pos));
+
+        server.Sessions[1].State.AboardShip = false; // craft from the personal inventory only, not a ship hold
+        var inv = server.Sessions[1].State.Inventory;
+        inv.SetSlot(2, new ItemStack("mud", 2));
+        client.Send(NetCodec.Encode(new PaintCraftIntent { SourceItemKey = "mud", Pixels = Doubled(legacy), Count = 2, Slot = 2 }),
+            DeliveryMode.ReliableOrdered);
+        server.Tick(0.1);
+
+        Assert.Equal(ItemKey.Compose("mud", 0, 0, 0, old), inv.Slots[2]!.Item);
+        Assert.Single(repo.ListPaintDesigns());
+    }
+
+    /// <summary>A save made before #4139 holds 32×32 designs: they load, travel to a joining client and stay what
+    /// they were — and the 64×64 editor's copy of one still lands on the old id.</summary>
+    [Fact]
+    public void SaveWith32x32Designs_LoadsAndShipsThemUnchanged()
+    {
+        string legacy = LegacyPattern();
+        var (server, client, repo) = Start("paintoldsave", r =>
+            r.SavePaintDesign(new StoredPaintDesign { Id = 7, OwnerId = "p0", OwnerName = "Ben", Pixels = legacy }));
+        var received = Capture(client);
+        client.Poll();
+
+        var list = Assert.Single(received.OfType<PaintDesignList>());
+        Assert.Equal(new[] { 7 }, list.Ids);
+        Assert.Equal(new[] { legacy }, list.Pixels);
+        Assert.Equal(new[] { "Ben" }, list.Owners);
+
+        var pos = PlaceCanvasBlock(server);
+        Paint(server, client, pos, Doubled(legacy));
+        Assert.Equal(7, ShapeCode.DesignOf(server.World.GetShape(pos)));
+        Assert.Single(repo.ListPaintDesigns());
+    }
+
+    /// <summary>A full registry at 64×64 is 1 MiB of pixel text — the browser path's whole JSON cap. The join list
+    /// goes out in parts, each well under it, in id order, before the first chunk.</summary>
+    [Fact]
+    public void FullRegistryOf64x64Designs_JoinsInParts_UnderHalfTheJsonCap()
+    {
+        var (_, client, _) = Start("paintfull", r =>
+        {
+            for (int id = 1; id <= 256; id++)
+            {
+                var c = FullSizePattern().ToCharArray();
+                c[0] = Symbol(id / 32); // two leading symbols make each design distinct
+                c[1] = Symbol(id % 32);
+                r.SavePaintDesign(new StoredPaintDesign { Id = id, OwnerId = "p0", OwnerName = "Marie", Pixels = new string(c) });
+            }
+        });
+        var received = Capture(client);
+        client.Poll();
+
+        var lists = received.OfType<PaintDesignList>().ToList();
+        Assert.True(lists.Count > 1, "a full 64×64 registry must not travel as one message");
+        Assert.Equal(Enumerable.Range(1, 256), lists.SelectMany(l => l.Ids));
+        Assert.All(lists.SelectMany(l => l.Pixels), p => Assert.Equal(PaintDesignFormat.PixelCount, p.Length));
+        Assert.All(lists, l => Assert.True(NetCodec.EncodeJson(l).Length <= NetCodec.MaxJsonPayloadBytes / 2,
+            $"a part of {l.Ids.Length} designs is {NetCodec.EncodeJson(l).Length} bytes as JSON"));
+
+        int firstChunk = received.FindIndex(m => m is ChunkDataMessage);
+        if (firstChunk >= 0)
+        {
+            Assert.True(received.LastIndexOf(lists[^1]) < firstChunk, "every part lands before the first chunk");
+        }
     }
 }

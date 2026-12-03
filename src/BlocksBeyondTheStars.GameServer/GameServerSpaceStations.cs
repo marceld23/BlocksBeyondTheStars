@@ -619,6 +619,7 @@ public sealed partial class GameServer
         SendInventory(session);
         SendNpcs(session); // the station's crew (vendor / quartermaster / dockhands)
         SendLandmarks(session); // #3519: the station's sound emitters — and it clears the emitters of the world the player left
+        QueueWorldPosters(session); // #4141: a boarded station is a world — its walls take posters
         // The station's doors — to everyone aboard (#2607): the registry was rebuilt above with fresh ids (and the doors
         // hung since), so a player already inside would otherwise keep stale door ids.
         BroadcastDoors();

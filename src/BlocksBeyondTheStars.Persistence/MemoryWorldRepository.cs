@@ -156,6 +156,10 @@ public sealed class MemoryWorldSnapshot
     /// <summary>The sound blocks of the other side (#3907). Additive: a snapshot written before them reads back as an
     /// empty list.</summary>
     public List<StoredSoundCell> SoundCells { get; set; } = new();
+
+    /// <summary>The posters of every world and ship (#4141, #4142). Additive: a snapshot written before them reads back
+    /// as an empty list.</summary>
+    public List<StoredPoster> Posters { get; set; } = new();
 }
 
 /// <summary>
@@ -322,6 +326,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
             }).ToList(),
             StructureOverlays = SnapshotStructureOverlaysLocked(),
             SoundCells = SnapshotSoundCellsLocked(),
+            Posters = SnapshotPostersLocked(),
         };
 
         foreach (var kv in _blockEdits)
@@ -421,6 +426,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
         _fireCells.Clear();
         RestoreStructureOverlaysLocked(snapshot.StructureOverlays);
         RestoreSoundCellsLocked(snapshot.SoundCells);
+        RestorePostersLocked(snapshot.Posters);
 
         foreach (var kv in snapshot.BlockPalette)
         {
