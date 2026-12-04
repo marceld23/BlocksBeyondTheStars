@@ -157,6 +157,11 @@ refreshed 2026-10-23.
   furniture, landmarks), errand rounds and visible work, the longer evening, night watch, market day, children and
   household pets, sounds with hours and the place's sound bed, the place list for the client (banner, door signs, far
   silhouettes), and a space station's purpose, colour and announcements.
+- [CITY_SERVICES.md](CITY_SERVICES.md) — what a city offers (epic #4201, generation 51): bigger settlements that are
+  mostly homes, the spaceport the planner seats in a corner (apron road, gate lane), its six landing fields on the
+  server (registry, storage, found per player, protection, the trader's field, the wire), the supermarket, and the five
+  machines — vending, return and poster machine (trade by theme), the arcade machine (one game per machine) and the
+  parcel station (a personal locker that opens at every station).
 - [INCIDENTS.md](INCIDENTS.md) — the random mini events (epic #4169): short optional missions that come at random but
   never while the player is busy — the director (schedule, quiet check, one per place, shared, not saved), what a handler
   uses (VEGA lines with buttons, markers, voxel objects, minigames, client effects), the fourteen incidents, the world

@@ -150,6 +150,7 @@ public sealed partial class GameServer
         ClampInventory(state.Equipment, $"player '{name}' equipment");
         ClampInventory(state.RationStore, $"player '{name}' ration store");
         ClampInventory(state.SampleCase, $"player '{name}' sample case");
+        ClampInventory(state.ParcelLocker, $"player '{name}' parcel locker"); // #4198
         PromoteTravellingPets(state); // #4025: a Soundi won in a duel before it could travel comes along now (if it fits)
         return state;
     }

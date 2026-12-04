@@ -907,11 +907,17 @@ def main():
     for kit in kits:
         # Every settlement kit from before the lively places ends at generation 45 (a pin-only kit is never drawn anyway).
         # A civilization's kits are drawn for its own sites, an underground kit by the underground stamper: both stay.
+        # A kit of a later generation (the city services' `_3` kits, gen_city_services_modules.py) is not one from before.
         if kit.get("kind", "station") == "settlement" and kit["key"] not in lively_keys and not kit.get("underground") \
-                and not kit.get("pinOnly") and not kit.get("civilization") and kit.get("maxTerrainGeneration") != GENERATION - 1:
+                and not kit.get("pinOnly") and not kit.get("civilization") and kit.get("maxTerrainGeneration") != GENERATION - 1 \
+                and kit.get("minTerrainGeneration", 0) < GENERATION:
             kit["maxTerrainGeneration"] = GENERATION - 1
             capped += 1
     for kit in lively:
+        # The generation a later tool ended this kit at (gen_city_services_modules.py: 50) survives a rerun of this one.
+        ended = next((k.get("maxTerrainGeneration") for k in kits if k.get("key") == kit["key"]), None)
+        if ended is not None:
+            kit["maxTerrainGeneration"] = ended
         upsert(kits, kit)
         print(f"{kit['key']}: {kit['kind']} {kit['tier']}, {len(kit['entries'])} entries")
     dump_lf(KITS, kits)

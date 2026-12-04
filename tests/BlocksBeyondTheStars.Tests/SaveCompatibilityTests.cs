@@ -1021,6 +1021,7 @@ public sealed class SaveCompatibilityTests : IDisposable
         [21] = "9344395caf01293f", // Mars's ground (#4018): red_sand, red_rock
         [22] = "ebb9b17913572013", // the school club's bricks (#4031): bricks
         [23] = "5ee817b3bb326fe5", // the Blast Cube (#4096): blast_cube
+        [24] = "579a0dc5d2ab82a9", // the city services (#4194–#4198): vending_machine, return_machine, poster_machine, arcade_machine, parcel_station
     };
 
     [Fact]

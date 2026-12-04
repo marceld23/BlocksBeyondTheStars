@@ -26,6 +26,41 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🛒 City services: bigger settlements, a spaceport with six landing fields, a supermarket with five machines — epic #4201 (#4189–#4200) — ✅ 2026-12-03, PR #4204 (server + world generation + data + client + Client.Core + assets + 14 locales + docs; **save version 23 → 24, terrain generation 50 → 51**, protocol unchanged)
+A rolled settlement was small (a city: about sixteen buildings, three of them houses) and a city offered nothing a town
+did not. Marcel's decisions: bigger settlements, in new worlds only; a spaceport and a supermarket in every city and in no
+smaller tier; the spaceport shows in the land chooser once the player was in the city; NPC traders may park there; the
+machines stand in the shop to be used. Details in [docs/developer/CITY_SERVICES.md](docs/developer/CITY_SERVICES.md).
+- **Bigger settlements (#4189):** the third planned kits `<tier>_grown_3` / `<tier>_grid_3` (generation 51) — boxes of
+  48 / 72 / 96 / 128, medians of 5 / 10 / 18 / 36 buildings over 300 seeds per kit, the houses' draw weight raised. The
+  resident caps are unchanged. The `_2` kits end at generation 50; about one draw in twenty still takes an outgrown kit
+  (such a city has no spaceport and no supermarket).
+- **The spaceport in the plan (#4190):** an apron of 59 × 40 with six fields of 17 × 17, seated in a corner of the box
+  right after the road skeleton (the way that cuts the fewest roads; hash draws only). Two additions made while
+  building: an **apron road** along the apron's two inner sides (clearing a corner had cut off whole streets — 17 lots
+  in 300 seeds — now none) and a **gate lane** that stops at the first road that is not the spaceport's own.
+- **Landing fields on the server (#4191, #4192):** public pads addressed by their cell, registered from the modules'
+  `landing_field` markers, stored in the save as one named blob, **found per player** by standing in the city (the key
+  lives in the set of found bases), held by a landed ship like any pad, closed to building (and their floor to
+  digging) for everyone but admins. The planet's trader takes a free field near a player — after a Market base pad,
+  before a communal pad. One appended contractless field on `NetLandingPad`; the client words the group as "Spaceport
+  of <city>".
+- **The supermarket (#4193):** a hall with a grocer at the till and three variants with 3 / 4 / 5 machines (vending
+  machine and parcel station in each); exactly one per city; a door sign `place_sign_supermarket`.
+- **Five machine blocks (#4194–#4198):** vending machine (a grocer's goods, also at night), return machine (junk for
+  basic materials), poster machine (blank posters) — blocks with a `tradeTheme`, served within the crafting-station
+  box, a vendor in reach comes first; arcade machine (one game per machine by a shared pure rule, playable without the
+  data cube, stars banked as always); parcel station (a personal 12-slot locker that opens at every station, carried
+  by the crate screen's messages under a pseudo id, saved with the player, not on the Crystal Net; the block is traded
+  by the grocer and placeable at home).
+- **Assets (#4199):** five front tiles (`gen_textures.py`, which now names its model — `gpt-image-1-mini` is retired)
+  and the door sign; no new sounds.
+- **Texts:** 35 keys in all 14 languages (12 by `translate_locale.py`, 68 values corrected by hand).
+- **Graphics tiers:** nothing depends on the tier — High, Potato and the browser build show the same.
+- **Open:** Marcel's look at the spaceport, the supermarket, the five machine fronts and the door sign in the game.
+  The four machines other than the parcel station have no recipe and no trade that sells them — they exist where a
+  city put them (decision to confirm).
+
 ### 🏹 The energy bow: a string of energy, arrows of light — the first weapon that is drawn — #4181–#4185 — ✅ 2026-12-03, PR #4203 (server + Shared + Networking + data + client + Client.Core; 5 texts in all 14 languages; 1 item icon, 3 sounds; an item, no block → no save-version bump; one additive field on `AttackEntityIntent` → no protocol bump) (⚠ visual and listening acceptance open)
 A new weapon, made at the workshop from its own blueprint (after the laser pistol's, 110 knowledge): a bow of carbon
 limbs with a violet **string of energy** that shoots **arrows of light**. It is the first weapon that is **drawn**: hold

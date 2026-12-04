@@ -192,12 +192,15 @@ public sealed class InteractResolverTests
         Assert.Equal(InteractKind.AimedTalk, InteractResolver.Resolve(f));
     }
 
-    /// <summary>#4143: the new kind is appended — every older value keeps its number.</summary>
+    /// <summary>#4143, #4194–#4198: new kinds are appended — every older value keeps its number.</summary>
     [Fact]
     public void TakeDownPoster_IsAppended_SoNoStoredValueMoves()
     {
         Assert.Equal((int)InteractKind.GiveCompanion + 1, (int)InteractKind.TakeDownPoster);
-        Assert.Equal(InteractKind.TakeDownPoster, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.Equal((int)InteractKind.TakeDownPoster + 1, (int)InteractKind.TradeMachine);
+        Assert.Equal((int)InteractKind.TradeMachine + 1, (int)InteractKind.ArcadeMachine);
+        Assert.Equal((int)InteractKind.ArcadeMachine + 1, (int)InteractKind.ParcelStation);
+        Assert.Equal(InteractKind.ParcelStation, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
     }
 
     private static void Clear(InteractFacts f, InteractKind kind)

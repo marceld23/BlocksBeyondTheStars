@@ -33,6 +33,18 @@ public sealed partial class GameServer
         public string Name = string.Empty;
         public string OwnerId = string.Empty;
         public BasePadAccess Access = BasePadRules.DefaultAccess;
+
+        /// <summary>#4191: the key of the spaceport a city's landing field belongs to (<see cref="CityLandingFields.KeyOf"/>);
+        /// empty for a player's pad. A city field has no owner, no base and no block of its own (GameServerCityPads.cs).</summary>
+        public string Port = string.Empty;
+
+        /// <summary>A city field: the city's name.</summary>
+        public string PortName = string.Empty;
+
+        /// <summary>A city field: the middle of the apron — where the land chooser draws the spaceport's marker.</summary>
+        public Vector3i PortCell;
+
+        public bool IsCity => Port.Length > 0;
     }
 
     private readonly List<ServerBasePad> _basePads = new();
@@ -61,6 +73,8 @@ public sealed partial class GameServer
         {
             _log.Info($"Loaded {_basePads.Count} base landing pad(s).");
         }
+
+        LoadCityPads(); // #4191: the cities' landing fields, server-wide like the base pads
     }
 
     /// <summary>A landing from flight that goes through travel (another body, or a world not loaded): the same pad choice,
@@ -82,9 +96,13 @@ public sealed partial class GameServer
     private static StoredBasePad ToStored(ServerBasePad p)
         => new() { Planet = p.Planet, X = p.Cell.X, Y = p.Cell.Y, Z = p.Cell.Z, Name = p.Name, OwnerId = p.OwnerId, Access = (int)p.Access };
 
-    /// <summary>The pad at a cell on a body, or null.</summary>
+    /// <summary>The pad at a cell on a body — a player's base pad or (#4191) a city's landing field — or null.</summary>
     private ServerBasePad? BasePadAt(string body, Vector3i cell)
-        => _basePads.FirstOrDefault(p => p.Planet == body && p.Cell == cell);
+        => _basePads.FirstOrDefault(p => p.Planet == body && p.Cell == cell)
+           ?? _cityPads.FirstOrDefault(p => p.Planet == body && p.Cell == cell);
+
+    /// <summary>Every pad addressed by its cell: the players' base pads and (#4191) the cities' landing fields.</summary>
+    private IEnumerable<ServerBasePad> CellPads => _cityPads.Count == 0 ? _basePads : _basePads.Concat(_cityPads);
 
     /// <summary>A placed base_pad block registers its pad (the placement rule already checked the spot). The block itself is set
     /// and persisted by the normal place path.</summary>
@@ -110,9 +128,9 @@ public sealed partial class GameServer
     private void RemoveBasePadAt(Vector3i pos)
     {
         var pad = BasePadAt(_world.LocationId, pos);
-        if (pad is null)
+        if (pad is null || pad.IsCity)
         {
-            return;
+            return; // #4191: a city's field is no block a player can take away
         }
 
         _basePads.Remove(pad);
@@ -124,7 +142,7 @@ public sealed partial class GameServer
     private void HandleSetBasePad(PlayerSession session, SetBasePadIntent intent)
     {
         var pad = BasePadAt(session.CurrentLocationId, new Vector3i(intent.CellX, intent.CellY, intent.CellZ));
-        if (pad is null)
+        if (pad is null || pad.IsCity) // #4191: a city's field has no owner and no settings — not for an admin either
         {
             Reject(session, "basepad", "@srv.basepad.none_here");
             return;
@@ -217,7 +235,7 @@ public sealed partial class GameServer
     /// clearance): nobody builds there — the owner included — so the pad can never be built shut.</summary>
     private bool IsBasePadVolume(Vector3i pos)
     {
-        foreach (var pad in _basePads)
+        foreach (var pad in CellPads) // #4191: a city's landing field is kept clear the same way
         {
             if (pad.Planet == _world.LocationId && InBasePadSquare(pad, pos, -1, BasePadRules.Clearance))
             {
@@ -252,7 +270,7 @@ public sealed partial class GameServer
             return true;
         }
 
-        return false;
+        return !actorIsAdmin && IsCityFieldFloor(pos); // #4191: nobody digs a city's landing field away
     }
 
     /// <summary>A pad block with a ship on it (or held by a player up in space, or a trader's) cannot be mined.</summary>
@@ -296,9 +314,15 @@ public sealed partial class GameServer
         reason = string.Empty;
         string me = session.State.PlayerId;
         var pad = BasePadAt(body, cell);
-        if (pad is null || BaseOfPad(pad) is null)
+        if (pad is null || (!pad.IsCity && BaseOfPad(pad) is null))
         {
             reason = "@srv.basepad.gone";
+            return false;
+        }
+
+        if (pad.IsCity && !KnowsSpaceport(session, pad))
+        {
+            reason = "@srv.cityport.unknown"; // #4191: only a player who has been to the city lands on its fields
             return false;
         }
 
@@ -371,7 +395,7 @@ public sealed partial class GameServer
     /// (the ship's floor stands one block above it). Null when no base pad is centred there.</summary>
     private int? BasePadGroundAt(int cx, int cz)
     {
-        foreach (var pad in _basePads)
+        foreach (var pad in CellPads)
         {
             if (pad.Planet == _world.LocationId && pad.Cell.Z == cz
                 && WorldConstants.WrapX(pad.Cell.X, _world.Circumference) == WorldConstants.WrapX(cx, _world.Circumference))
@@ -533,7 +557,7 @@ public sealed partial class GameServer
     /// <summary>Appends the receiver's view of a body's base pads to a communal pad array.</summary>
     private NetLandingPad[] WithBasePads(NetLandingPad[] communal, string body, PlayerSession receiver)
     {
-        var extra = BasePadsFor(body, receiver).ToList();
+        var extra = BasePadsFor(body, receiver).Concat(CityPadsFor(body, receiver)).ToList(); // #4191: + the spaceports they know
         return extra.Count == 0 ? communal : communal.Concat(extra).ToArray();
     }
 

@@ -200,17 +200,17 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddOutline(head);
             if (_stackLimit > 0)
             {
-                string cap = string.Format(L("ui.crate.capacity_fmt"), _contents.Count, _stackLimit);
+                string cap = string.Format(Text("ui.crate.capacity_fmt", "ui.parcel.capacity_fmt"), _contents.Count, _stackLimit);
                 UiKit.AddText(panel, PanelW - X0 - 300f, y, 300f, 40f, cap, 18, UiKit.CyanDim, TextAnchor.MiddleRight);
             }
 
             y += 48f;
-            UiKit.AddText(panel, X0, y, PanelW - 2f * X0, 40f, L("ui.crate.hint"), 15, UiKit.CyanDim, TextAnchor.UpperLeft)
+            UiKit.AddText(panel, X0, y, PanelW - 2f * X0, 40f, Text("ui.crate.hint", "ui.parcel.hint"), 15, UiKit.CyanDim, TextAnchor.UpperLeft)
                 .horizontalOverflow = HorizontalWrapMode.Wrap;
             y += 46f;
 
             // --- The crate's half ---
-            UiKit.AddText(panel, X0, y, 500f, 26f, L("ui.crate.contents"), 18, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
+            UiKit.AddText(panel, X0, y, 500f, 26f, Text("ui.crate.contents", "ui.parcel.contents"), 18, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
             y += 30f;
             int shown = Mathf.Min(_contents.Count, CrateCols * MaxCrateRows);
             int crateRows = Mathf.Max(1, (shown + CrateCols - 1) / CrateCols);
@@ -225,7 +225,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (_contents.Count == 0)
             {
-                UiKit.AddText(panel, X0, y + 24f, PanelW - 2f * X0, 30f, _contentsKnown ? L("ui.crate.empty") : "…", 18, UiKit.CyanDim, TextAnchor.MiddleCenter);
+                UiKit.AddText(panel, X0, y + 24f, PanelW - 2f * X0, 30f, _contentsKnown ? Text("ui.crate.empty", "ui.parcel.empty") : "…", 18, UiKit.CyanDim, TextAnchor.MiddleCenter);
             }
 
             y += crateRows * Pitch + 8f;
@@ -233,15 +233,20 @@ namespace BlocksBeyondTheStars.Client
             // --- The bulk moves + the filter, between the halves ---
             float bw = (PanelW - 2f * X0 - 2f * 12f) / 3f;
             // #2502: "({key:DepositToCrate})" / "({key:LootContainer})" — the keys that do the same without opening the crate.
-            UiKit.AddButton(panel, X0, y, bw, 44f, HudUi.ExpandKeyTokens(Game?.Localizer, L("ui.crate.stash_all")), () => Game.Network?.SendDepositContainer(_containerId));
-            UiKit.AddButton(panel, X0 + bw + 12f, y, bw, 44f, HudUi.ExpandKeyTokens(Game?.Localizer, L("ui.crate.take_all")), () => Game.Network?.SendLootContainer(_containerId));
-            UiKit.AddButton(panel, X0 + 2f * (bw + 12f), y, bw, 44f, L("ui.crate.filter"), () =>
+            // #4198: the locker's own wording — those keys work on the nearest crate, never on a locker.
+            UiKit.AddButton(panel, X0, y, bw, 44f, HudUi.ExpandKeyTokens(Game?.Localizer, Text("ui.crate.stash_all", "ui.parcel.stash_all")), () => Game.Network?.SendDepositContainer(_containerId));
+            UiKit.AddButton(panel, X0 + bw + 12f, y, bw, 44f, HudUi.ExpandKeyTokens(Game?.Localizer, Text("ui.crate.take_all", "ui.parcel.take_all")), () => Game.Network?.SendLootContainer(_containerId));
+            if (!IsLocker) // #4198: a personal locker takes anything — no filter
             {
-                string id = _containerId;
-                string[] filter = _filter;
-                Close();
-                Game?.Context.Panel<ContainerFilterUi>()?.Open(id, filter);
-            });
+                UiKit.AddButton(panel, X0 + 2f * (bw + 12f), y, bw, 44f, L("ui.crate.filter"), () =>
+                {
+                    string id = _containerId;
+                    string[] filter = _filter;
+                    Close();
+                    Game?.Context.Panel<ContainerFilterUi>()?.Open(id, filter);
+                });
+            }
+
             y += 56f;
 
             // --- The backpack half: the nine-wide slot grid, quick-bar row last like the inventory tab (#2110) ---
@@ -314,8 +319,20 @@ namespace BlocksBeyondTheStars.Client
             Build();
         }
 
+        /// <summary>#4198: whether the screen shows the player's own locker at a parcel station (a pseudo container id, see
+        /// <see cref="BlocksBeyondTheStars.Shared.Definitions.ParcelLockers"/>) rather than a crate.</summary>
+        private bool IsLocker => BlocksBeyondTheStars.Shared.Definitions.ParcelLockers.IsLockerId(_containerId);
+
+        /// <summary>#4198: a crate's text, or the locker's at a parcel station.</summary>
+        private string Text(string crateKey, string lockerKey) => L(IsLocker ? lockerKey : crateKey);
+
         private string CrateTitle()
         {
+            if (IsLocker)
+            {
+                return L("ui.parcel.title"); // #4198: "Parcel station — your locker"
+            }
+
             string key = "crate";
             if (Game?.Containers != null && Game.World != null && Game.Content != null)
             {

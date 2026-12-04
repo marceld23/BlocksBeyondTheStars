@@ -90,15 +90,23 @@ namespace BlocksBeyondTheStars.Client
             if (!_built || !_canvas.enabled) return;
             _canvas.enabled = false;
             _native?.Stop();
+            MachineGame = string.Empty; // #4197: the machine's game is only on the rail while its screen is up
         }
+
+        /// <summary>#4197: the game of the arcade machine the player started (a catalogue key) — listed first on the rail and
+        /// played at once, whether or not its data cube is owned; "" when the Arcade was opened from the menu. Set before the
+        /// screen opens (<see cref="GameMenu.OpenArcadeMachine"/>), cleared when it closes.</summary>
+        public string MachineGame { get; set; } = string.Empty;
 
         private List<MinigameCatalog.Entry> Owned()
         {
             var list = new List<MinigameCatalog.Entry>();
             if (_catalog == null || Game == null) return list;
+            var machine = string.IsNullOrEmpty(MachineGame) ? null : _catalog.Find(MachineGame);
+            if (machine != null) list.Add(machine); // #4197: the machine's game first
             foreach (var e in _catalog.Games)
             {
-                if (Game.UnlockedGames.Contains(e.key)) list.Add(e);
+                if (e != machine && Game.UnlockedGames.Contains(e.key)) list.Add(e);
             }
 
             return list;
@@ -117,7 +125,8 @@ namespace BlocksBeyondTheStars.Client
                 // Two-line entry: title on top, personal best on its own line below — so long (German) titles
                 // and the highscore both fit the 270px frame instead of being crammed onto one shrunk line.
                 string title = (string.IsNullOrEmpty(e.icon) ? "" : e.icon + "  ") + L(e.titleKey);
-                string hs = best > 0 ? "★ " + best : L("ui.arcade.no_record");
+                bool machineOnly = key == MachineGame && !Game.UnlockedGames.Contains(key); // #4197: not in the collection
+                string hs = best > 0 ? "★ " + best : machineOnly ? L("ui.arcade.at_machine") : L("ui.arcade.no_record");
                 var btn = UiKit.AddButton(_rail, 0, y, 270, 64, string.Empty, () => PlayGame(key));
                 var titleText = UiKit.AddText(btn.transform, 18, 7, 244, 30, title, 17, UiKit.TextCol, TextAnchor.LowerLeft, FontStyle.Bold);
                 UiKit.FitLabelSingleLine(titleText, 244, 12, 17); // #4069: "Décodeur de glyphes extraterrestres" stays in its button

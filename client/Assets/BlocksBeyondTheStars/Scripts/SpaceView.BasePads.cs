@@ -12,7 +12,8 @@ namespace BlocksBeyondTheStars.Client
     /// pixel on this map — so each base gets ONE marker at its core, coloured by whose base it is (teal own, green an
     /// ally's, amber someone else's) and captioned with how many of its pads take this player right now ("Home · 2/3").
     /// Picking it lists the base's pads over the chooser; a pad the player may land on lands there. The communal pads keep
-    /// their numbered markers (and the number keys) — a base pad never becomes "Pad 0".
+    /// their numbered markers (and the number keys) — a base pad never becomes "Pad 0". #4191: a city's spaceport the
+    /// player has been to is drawn the same way — one marker in the city, its six landing fields listed when it is picked.
     /// </summary>
     public sealed partial class SpaceView
     {
@@ -36,7 +37,7 @@ namespace BlocksBeyondTheStars.Client
                 float mx = Mathf.Clamp(left + u * mapW - BaseMarkerSize * 0.5f, left, left + mapW - BaseMarkerSize);
                 float my = Mathf.Clamp(top + (1f - vNorm) * mapH - BaseMarkerSize * 0.5f, top, top + mapH - BaseMarkerSize);
                 var group = g; // captured by the click
-                var col = BasePadText.RelationColor(g.Relation);
+                var col = BasePadText.GroupColor(g); // #4191: a city's spaceport has a colour of its own
                 var btn = UiKit.AddButton(panel, mx, my, BaseMarkerSize, BaseMarkerSize, "⌂", () => OpenBasePadList(group));
                 if (btn != null)
                 {
@@ -95,14 +96,14 @@ namespace BlocksBeyondTheStars.Client
             float h = 70f + g.Pads.Count * BasePadRowH + 70f;
             var dialog = UiKit.AddDialogPanel(_basePadListGo.transform, (size.x - w) * 0.5f, Mathf.Max(8f, (size.y - h) * 0.5f), w, h);
 
-            string title = "⌂ " + BasePadText.BaseName(g.BaseName, PadLoc);
+            string title = "⌂ " + BasePadText.GroupTitle(g, PadLoc); // #4191: "Spaceport of …" for a city
             if (g.Relation != NetBase.RelationOwn && !string.IsNullOrEmpty(g.OwnerName))
             {
                 title += "  —  " + g.OwnerName;
             }
 
-            UiKit.AddText(dialog, 20f, 14f, w - 40f, 30f, title, 20, BasePadText.RelationColor(g.Relation), TextAnchor.MiddleLeft, FontStyle.Bold);
-            UiKit.AddText(dialog, 20f, 44f, w - 40f, 20f, PadLoc("ui.basepad.list_hint"), 13, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            UiKit.AddText(dialog, 20f, 14f, w - 40f, 30f, title, 20, BasePadText.GroupColor(g), TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.AddText(dialog, 20f, 44f, w - 40f, 20f, PadLoc(g.City ? "ui.cityport.list_hint" : "ui.basepad.list_hint"), 13, UiKit.CyanDim, TextAnchor.MiddleLeft);
             for (int i = 0; i < g.Pads.Count; i++)
             {
                 AddBasePadRow(dialog, g.Pads[i], i + 1, 70f + i * BasePadRowH, w);

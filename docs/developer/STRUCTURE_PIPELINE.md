@@ -222,6 +222,11 @@ The prop markers stay in the layout.
   (`SettlementPlanBaker`). The structure carries a column map (`SettlementStructure.ColumnFloors`): the stamper, the
   reserved ground (one site per lot and road stretch), the protection and the creature town zone follow the claimed
   columns, not the box. Details in [WORLD_GENERATION.md](WORLD_GENERATION.md) §56.
+- **City services** (generation 51): the third planned kits (`<tier>_grown_3` / `<tier>_grid_3`) are bigger and mostly
+  houses; a city kit names two **service** modules that are not weighted draws — the planner takes exactly one
+  spaceport and one supermarket (`SettlementPlanner.PickModules`) and seats the spaceport in a corner before anything
+  grows (`SettlementPlanBuilder.Spaceport.cs`). A module marker `landing_field` over each of the apron's six fields is
+  what the server registers as a landing field. Details in [CITY_SERVICES.md](CITY_SERVICES.md).
 - **Protection** (generation 39): every whole template carries `protection` (`auto` / `protected` / `open`, settable in
   the editor's *Use as* form). A protected box rides on the structure's footprint entry (`GuardBox`) and one query,
   `IsProtectedStructureCell` (`GameServerStructureProtection.cs`), sits beside the station check at every protection

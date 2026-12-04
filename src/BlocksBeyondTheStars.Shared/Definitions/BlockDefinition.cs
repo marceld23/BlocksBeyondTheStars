@@ -238,6 +238,15 @@ public sealed class BlockDefinition
     /// </summary>
     public bool Usable { get; set; }
 
+    /// <summary>
+    /// #4194–#4196: the block is a TRADE MACHINE of this market theme (the <c>marketTheme</c> of <c>data/recipes.json</c>):
+    /// standing beside it (<see cref="MarketStock.MachineInReach"/>) the player barters that theme's goods without a vendor —
+    /// the vending machine sells the grocer's goods, the return machine takes junk back, the poster machine prints posters
+    /// (<see cref="MarketStock.MachineListFor"/>). Null/empty = no trade machine. Set in <c>data/blocks.json</c>
+    /// (<c>"tradeTheme": "grocer"</c>).
+    /// </summary>
+    public string? TradeTheme { get; set; }
+
     /// <summary>#4096: the block goes off when it is armed (the Blast Cube) — its crater, countdown, chain and yield.
     /// Null for every block that does not explode.</summary>
     public BlastProperties? Blast { get; set; }

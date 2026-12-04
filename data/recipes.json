@@ -289,6 +289,19 @@
   { "key": "market_grocer_bread", "station": "market", "marketTheme": "grocer", "inputs": [ { "item": "iron_ore", "count": 3 } ], "outputs": [ { "item": "bread", "count": 3 } ] },
   // #4187: hot cocoa is bought, never made — there is no cocoa plant (the derelict stations' logs remember the cocoa machine).
   { "key": "market_grocer_cocoa", "station": "market", "marketTheme": "grocer", "inputs": [ { "item": "copper_ore", "count": 2 } ], "outputs": [ { "item": "hot_cocoa", "count": 2 } ] },
+  // #4194–#4198: the city services. The vending machine sells the grocer's goods (and the grocer the parcel station, the one
+  // machine to take home); the return machine ("returns") takes the junk that piles up while exploring back for common basic
+  // materials; the poster machine ("posters") prints blank posters — never cheaper than by hand (3 plant fibre + 1 berries →
+  // 2), not even at the full flower discount. All "marketExclusive": the travelling merchant never carries them.
+  { "key": "market_grocer_parcel_station", "station": "market", "marketTheme": "grocer", "marketExclusive": true, "inputs": [ { "item": "iron_plate", "count": 4 }, { "item": "circuit_board", "count": 1 } ], "outputs": [ { "item": "parcel_station", "count": 1 } ] },
+  { "key": "market_returns_scrap_pile", "station": "market", "marketTheme": "returns", "marketExclusive": true, "inputs": [ { "item": "scrap_pile", "count": 4 } ], "outputs": [ { "item": "iron_ore", "count": 3 } ] },
+  { "key": "market_returns_scrap_metal", "station": "market", "marketTheme": "returns", "marketExclusive": true, "inputs": [ { "item": "scrap_metal", "count": 3 } ], "outputs": [ { "item": "copper_ore", "count": 2 } ] },
+  { "key": "market_returns_rusted_panel", "station": "market", "marketTheme": "returns", "marketExclusive": true, "inputs": [ { "item": "rusted_panel", "count": 3 } ], "outputs": [ { "item": "iron_ore", "count": 4 } ] },
+  { "key": "market_returns_broken_machine", "station": "market", "marketTheme": "returns", "marketExclusive": true, "inputs": [ { "item": "broken_machine", "count": 2 } ], "outputs": [ { "item": "copper_ore", "count": 2 }, { "item": "carbon", "count": 1 } ] },
+  { "key": "market_returns_bone", "station": "market", "marketTheme": "returns", "marketExclusive": true, "inputs": [ { "item": "bone", "count": 6 } ], "outputs": [ { "item": "carbon", "count": 3 } ] },
+  { "key": "market_posters_fibre", "station": "market", "marketTheme": "posters", "marketExclusive": true, "inputs": [ { "item": "plant_fiber", "count": 4 }, { "item": "berries", "count": 1 } ], "outputs": [ { "item": "poster", "count": 2 } ] },
+  { "key": "market_posters_iron", "station": "market", "marketTheme": "posters", "marketExclusive": true, "inputs": [ { "item": "iron_ore", "count": 1 } ], "outputs": [ { "item": "poster", "count": 1 } ] },
+  { "key": "market_posters_copper", "station": "market", "marketTheme": "posters", "marketExclusive": true, "inputs": [ { "item": "copper_ore", "count": 1 } ], "outputs": [ { "item": "poster", "count": 2 } ] },
   // #3499: the burger restaurant's keeper (market theme "burgers" — a landmark's vendor marker names it).
   { "key": "market_burger_single", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "copper_ore", "count": 2 } ], "outputs": [ { "item": "burger", "count": 1 } ] },
   { "key": "market_burger_meal", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "iron_ore", "count": 5 } ], "outputs": [ { "item": "burger", "count": 3 } ] },

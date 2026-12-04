@@ -112,17 +112,27 @@ public static class SettlementPlanner
     /// The modules a planned settlement grows, in the order the planner places them (#3587): every required entry's minimum
     /// copies, then weighted draws up to a drawn count — only modules of the settlement's style (village or town) and
     /// inhabitants — sorted by <see cref="StructureRoles.Ring"/> (the plaza's first, the farms last), each ring in draw order.
+    /// Generation 51: a kit's city services (<see cref="StructureRoles.IsCityService"/>) are no draws — exactly one module of
+    /// each service the kit names comes first in the order, picked by a hash of the seed (<c>OneOfEachService</c>).
     /// </summary>
     internal static List<StructureTemplate> PickModules(SettlementPlanRequest r, bool alien, System.Random rng)
     {
         bool town = StructureRoles.IsTownStyleTier(r.Tier);
         var entries = new List<(KitEntry Entry, StructureTemplate Module)>();
+        var services = new List<StructureTemplate>(); // the city services: never part of the weighted draws
         foreach (var e in r.Kit.Entries)
         {
             var m = ModuleByKey(r.Pool, e.Module);
             if (m != null && m.Width > 0 && m.Length > 0 && StructureRoles.IsTownStyleTier(m.Tier) == town && m.IsAlienStyle == alien)
             {
-                entries.Add((e, m));
+                if (StructureRoles.IsCityService(m.FunctionOrRole))
+                {
+                    services.Add(m);
+                }
+                else
+                {
+                    entries.Add((e, m));
+                }
             }
         }
 
@@ -149,13 +159,34 @@ public static class SettlementPlanner
             OneLandmark(r, entries.ConvertAll(e => e.Module), picked);
         }
 
-        var ordered = new List<StructureTemplate>(picked.Count);
+        var ordered = new List<StructureTemplate>(picked.Count + StructureRoles.CityServices.Length);
+        OneOfEachService(r, services, ordered);
         for (int ring = 0; ring <= 2; ring++)
         {
             ordered.AddRange(picked.FindAll(m => StructureRoles.Ring(m.FunctionOrRole) == ring));
         }
 
         return ordered;
+    }
+
+    /// <summary>
+    /// The city services (terrain generation 51, #4201): of every service function the kit offers modules for
+    /// (<see cref="StructureRoles.CityServices"/>) the settlement gets exactly ONE — which of them, a hash of the seed. They
+    /// come first in the growth order, on top of the drawn lot count: the spaceport is seated by a step of its own
+    /// (SettlementPlanBuilder.Spaceport.cs), the supermarket takes its frontage while every frontage is still free. Hash
+    /// draws only, and a kit without service modules (every kit before generation 51) adds nothing: its picks, their order
+    /// and the stream are what they always were.
+    /// </summary>
+    private static void OneOfEachService(SettlementPlanRequest r, List<StructureTemplate> offered, List<StructureTemplate> into)
+    {
+        foreach (string function in StructureRoles.CityServices)
+        {
+            var candidates = offered.FindAll(m => m.FunctionOrRole == function);
+            if (candidates.Count > 0)
+            {
+                into.Add(candidates[StableHashing.Index("plan:service:" + function, r.Seed, candidates.Count)]);
+            }
+        }
     }
 
     /// <summary>How often a lively settlement whose kit offers landmarks gets one.</summary>

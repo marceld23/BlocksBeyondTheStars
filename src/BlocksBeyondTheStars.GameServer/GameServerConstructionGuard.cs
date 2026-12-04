@@ -81,7 +81,7 @@ public sealed partial class GameServer
             }
         }
 
-        foreach (var pad in _basePads)
+        foreach (var pad in CellPads) // #4191: the cities' landing fields too
         {
             if (pad.Planet == _world.LocationId && InBasePadSquare(pad, floor, -1, BasePadRules.Clearance))
             {

@@ -37,6 +37,7 @@ public sealed class StructureTemplatePoolTests : IDisposable
         // #3864/#3867/#3869, the lively places: a child's small bed, a chimney's smoke, a bench, a market stall's customer
         // side, and a room's own sound (a station's laboratory and observatory)
         "child", "chimney", "bench", "stall", "sound",
+        CityLandingFields.Marker, // #4190: a spaceport's landing fields
     };
 
     private readonly string _root;

@@ -87,6 +87,9 @@ public sealed class PlayerSnapshot
     /// <summary>The enemies met (#2971), the Codex's "Enemies" chapter. Absent in older saves ⇒ none met yet.</summary>
     public List<string> EnemiesMet { get; set; } = new();
     public List<InventorySlotDto> RationStore { get; set; } = new();
+
+    /// <summary>#4198: the personal locker every parcel station opens. Absent in older saves ⇒ empty.</summary>
+    public List<InventorySlotDto> ParcelLocker { get; set; } = new();
     public List<InventorySlotDto> Inventory { get; set; } = new();
 
     /// <summary>The worn suit gear by slot (#2110). Absent in older saves ⇒ empty, and
@@ -308,6 +311,7 @@ public static class StateMapper
         ScannedWhere = CloneScanSites(p.ScannedWhere),
         EnemiesMet = p.EnemiesMet.ToList(),
         RationStore = DumpInventory(p.RationStore),
+        ParcelLocker = DumpInventory(p.ParcelLocker), // #4198
         Inventory = DumpInventory(p.Inventory),
         Equipment = DumpInventory(p.Equipment),
         EquipmentInitialised = p.EquipmentInitialised,
@@ -645,6 +649,7 @@ public static class StateMapper
         ScannedWhere = CloneScanSites(s.ScannedWhere ?? new Dictionary<string, ScanSite>()),
         EnemiesMet = new HashSet<string>(s.EnemiesMet ?? new List<string>()),
         RationStore = RestoreInventory(BlocksBeyondTheStars.Shared.State.PlayerState.RationStoreSlots, s.RationStore ?? new List<InventorySlotDto>()),
+        ParcelLocker = RestoreInventory(BlocksBeyondTheStars.Shared.Definitions.ParcelLockers.Slots, s.ParcelLocker ?? new List<InventorySlotDto>()), // #4198
         Missions = s.Missions.Select(CloneProgress).ToList(),
         Milestones = new HashSet<string>(s.Milestones ?? new List<string>()),
         Wishes = CloneWishes(s.Wishes), // #2601
