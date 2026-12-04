@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🛒 City services: bigger settlements, a spaceport with six landing fields, a supermarket with five machines — epic #4201 (#4189–#4200) — ✅ 2026-12-03, PR #4204 (server + world generation + data + client + Client.Core + assets + 14 locales + docs; **save version 23 → 24, terrain generation 50 → 51**, protocol unchanged)
+### 🛒 City services: bigger settlements, a spaceport with six landing fields, a supermarket with five machines — epic #4201 (#4189–#4200) — ✅ released in v2026.12.3, PR #4204 (`88f28038`) (server + world generation + data + client + Client.Core + assets + 14 locales + docs; **save version 23 → 24, terrain generation 50 → 51**, protocol unchanged)
 A rolled settlement was small (a city: about sixteen buildings, three of them houses) and a city offered nothing a town
 did not. Marcel's decisions: bigger settlements, in new worlds only; a spaceport and a supermarket in every city and in no
 smaller tier; the spaceport shows in the land chooser once the player was in the city; NPC traders may park there; the
@@ -61,7 +61,7 @@ machines stand in the shop to be used. Details in [docs/developer/CITY_SERVICES.
   The four machines other than the parcel station have no recipe and no trade that sells them — they exist where a
   city put them (decision to confirm).
 
-### 🏹 The energy bow: a string of energy, arrows of light — the first weapon that is drawn — #4181–#4185 — ✅ 2026-12-03, PR #4203 (server + Shared + Networking + data + client + Client.Core; 5 texts in all 14 languages; 1 item icon, 3 sounds; an item, no block → no save-version bump; one additive field on `AttackEntityIntent` → no protocol bump) (⚠ visual and listening acceptance open)
+### 🏹 The energy bow: a string of energy, arrows of light — the first weapon that is drawn — #4181–#4185 — ✅ released in v2026.12.3, PR #4203 (`36adb53f`) (server + Shared + Networking + data + client + Client.Core; 5 texts in all 14 languages; 1 item icon, 3 sounds; an item, no block → no save-version bump; one additive field on `AttackEntityIntent` → no protocol bump) (⚠ visual and listening acceptance open)
 A new weapon, made at the workshop from its own blueprint (after the laser pistol's, 110 knowledge): a bow of carbon
 limbs with a violet **string of energy** that shoots **arrows of light**. It is the first weapon that is **drawn**: hold
 the fire control to draw, let go to shoot.
@@ -95,7 +95,7 @@ the fire control to draw, let go to shoot.
   by measurement) and the three sounds (the draw hum is the third roll, chosen by measurement: a warm tone rising from
   about 150 to 300 Hz).
 
-### 🥤 The bar is called "Food" now (DE "Nahrung") — and six drinks with a drinking sound; warm drinks warm — #4186, #4187, #4188 — ✅ 2026-12-03 (server + Shared + data + client + Client.Core + texts in all 14 languages + 6 icons + 1 sound; no block → no save-version bump; no message change → no protocol bump)
+### 🥤 The bar is called "Food" now (DE "Nahrung") — and six drinks with a drinking sound; warm drinks warm — #4186, #4187, #4188 — ✅ released in v2026.12.3, PR #4202 (`c685d932`) (server + Shared + data + client + Client.Core + texts in all 14 languages + 6 icons + 1 sound; no block → no save-version bump; no message change → no protocol bump)
 "Hunger" was the wrong name for a bar that milk, and now juice, fill. The rename is text only; the drinks are data plus
 two small item fields.
 - **#4186 — the rename.** HUD bar `ui.hud.hunger`: EN **Food**, DE **Nahrung**; world option `ui.worldopt.hunger`: **Food
@@ -129,7 +129,7 @@ two small item fields.
 - **Docs:** USER_MANUAL (the bar's name, a drinks table), BIO_LAB §9, SOUND_DESIGN §45, the Codex's farming article.
 - **Open:** the six icons and the sound went in without a look or a listen by the project owner — acceptance is his.
 
-### 🧵 A flaky gateway test — and four classes of quick tests that were billed minutes — #4177, #4178, #4180 — ✅ 2026-12-03, PR #4179 (tests + shard weights + docs; no game code)
+### 🧵 A flaky gateway test — and four classes of quick tests that were billed minutes — #4177, #4178, #4180 — ✅ released in v2026.12.3, PR #4179 (`11519187`) (tests + shard weights + docs; no game code)
 `ConnectionGateTests.WebSocket_…WrongVersionJoin…` failed four times within a week on `main` (once in a release gate),
 each time in its first send with "Broken pipe", each time green on the re-run. The gateway was fine. The test's connect
 resumed only when xunit's queue had drained (the mechanism of #1362), and whenever its class started early in a shard
@@ -155,9 +155,11 @@ same commit, for a test whose own work takes 3 s.
   in-process) was billed 123.7 s for a handful of loopback requests and tripped the 120 s duration check. The client
   suite now has its own `RealTimeSensitiveCollection` and the class sits in it; in a full local run of the suite its
   three tests start in the last 5 of 196 seconds and take 0.3 to 4.2 s.
-- **Open:** the next full-tier runs on `main` show how much of the spread between the shards this takes away (runner
-  speed adds its own: the same shard took 9:59 and 13:28 on two runners). A refresh of all weights is the usual routine
-  of `partition-tests.py weights` and was not part of this.
+- **Result (#4178, the first full-tier run on `main` after the merge):** the four classes carry no Slow share any
+  more, and the shards now hold nearly the same amount of work (about 2,570 to 2,950 weighted seconds; before about
+  2,360 to 3,150). What is left of the spread between them is the runner draw — the same work took 422 to 941 s on
+  fast and slow runners — which no packing changes. A refresh of all weights stays the usual routine of
+  `partition-tests.py weights`.
 
 ### 🎲 Random mini events ("incidents"): a director, fourteen events, the Tumblis, the Start Sequence — epic #4169 (#4152–#4168) — ✅ released in v2026.12.2, PR #4174 (`59b9a40d`) (server + Shared + Networking + data + client + Client.Core + 158 texts in all 14 languages + 6 new sounds; no block → no save-version bump; one additive message → no protocol bump)
 An idea from the school club: now and then something small happens — a short, optional mission that comes at random but
