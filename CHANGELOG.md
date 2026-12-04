@@ -11,6 +11,117 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.3] — 2026-12-04
+
+**Cities worth flying to, a bow of light, and something to drink.** In new worlds the settlements are bigger, and every
+city has a **spaceport** with six landing fields and a **supermarket** with a shopkeeper and up to five machines — a
+vending machine, a return machine, a poster machine, an arcade machine and a parcel station with a locker of your own.
+The **Energy Bow** is the first weapon you draw: hold to draw, let go, and an arrow of light flies. And the bar that
+milk fills is called **Food** now — with **six drinks** to make, and the warm ones keep you warm.
+
+ℹ️ **Compatibility:** the five machines are new blocks and shift the block list — the **save version rises from 23 to
+24**: a world is converted the first time you open it (the game makes a backup first), and the previous version of the
+game can no longer open it afterwards. The **terrain generation rises from 50 to 51**: bigger settlements, spaceports
+and supermarkets are in **worlds you create from now on**, while a world you already have keeps its settlements exactly
+as they are. The Energy Bow, the drinks and the parcel station you can buy come to **every world, old and new**. The
+**network protocol stays at version 13**, but because the list of blocks changed, game and server must both be on
+2026.12.3: an older game is asked to update when it joins.
+
+### 🏙️ Bigger settlements (#4189)
+
+- In a new world a hamlet has about **5 buildings**, a village about **10**, a town about **18** and a city about **36**
+  — whole streets of houses. A city used to have about sixteen buildings, and only three of them were houses.
+- The number of people who live in a place stays as it was.
+- About one new settlement in twenty is still built the old way; such a city has no spaceport and no supermarket.
+
+### 🚀 The spaceport (#4190–#4192)
+
+- **Every new city has one**, in a corner of the city: a paved apron with **six landing fields** — 17 × 17 blocks each,
+  like every pad — with lanterns round the rim and green lights at the gate. A lane joins it to the streets.
+- **Walk into the city once.** A message tells you that you found the spaceport. From then on the land chooser lists it
+  as **"Spaceport of …"** with *Landing field 1* to *6*, and you can land on any free one. Each player finds a
+  spaceport for themselves.
+- A field is open to everyone who knows the port. Your landed ship holds its field like any pad, and a taken field
+  shows who stands there.
+- **Nobody builds on a field** and nobody digs its floor away, so a field can never be built shut.
+- The planet's **trader ship** likes a spaceport: when you are near one, it lands on a free field there.
+
+### 🛒 The supermarket and its machines (#4193–#4198)
+
+Every new city has one supermarket: a hall with a glass front, a shopping-cart sign beside the door, shelves and a
+**Shopkeeper** at the till — and three, four or five machines along the back wall. Aim at a machine and press **E**.
+
+- **Vending machine:** sells what the shopkeeper sells, **also at night** when the shopkeeper sleeps.
+- **Return machine:** takes junk back — scrap piles, scrap metal, rusted panels, broken machines and bones — and gives
+  you iron ore, copper ore or carbon for it.
+- **Poster machine:** blank **Posters** for plant fibre and berries, or for a piece of ore.
+- **Arcade machine:** holds one minigame and lets you play it **without owning its data cube**. The prompt names the
+  game, different machines hold different games, and your stars count as always.
+- **Parcel station:** opens **your own locker** with **12 slots**. Put something in at one parcel station and take it
+  out at any other — in another city, or at home: the shopkeeper and the vending machine trade a parcel station for
+  4 **Iron Plate** and 1 **Circuit Board**, and you can place it wherever you like. Nobody else sees your locker. It
+  does not open aboard a ship.
+- There is still **no money** in the game: every machine trades goods for goods.
+
+### 🏹 The Energy Bow (#4181–#4185)
+
+- **A new weapon:** a bow with a violet **string of pure energy** that shoots **arrows of light**. Its blueprint comes
+  after the **Laser Pistol**'s (110 knowledge), and you make it at the workshop from 4 carbon composite, 3 cables,
+  2 energy cells and 2 crystals.
+- **The first weapon you draw:** hold the fire control to draw the bow, let go to shoot. Nothing happens on the press
+  itself.
+- **The longer you draw, the harder and farther the arrow flies.** A full draw takes just under a second: **60 damage
+  over 36 blocks** — as hard as the Guardian laser's shot, and farther than any other weapon. A quick tap is a weak
+  arrow: 18 damage over about 11 blocks.
+- You can **hold a full draw** as long as you like and wait for the right moment. Switching to another item, opening a
+  menu or sitting down lets the string go slack without a shot.
+- Every arrow uses 1 suit energy, however long you draw. The bow sets nothing alight.
+- Three new sounds — the draw, the full draw and the shot — and a hint that explains the bow the first time you hold
+  it. Other players see your arrows, and your robot can carry the bow (it does not draw: 36 damage a shot).
+
+### 🥤 "Food" and six drinks (#4186–#4188)
+
+- **The bar is called Food now.** "Hunger" was the wrong name for a bar that is full when you are fed — and that milk
+  fills. The world option beside "Oxygen use" is called **Food use**. Only the name changed.
+- **Six drinks**, none needs a blueprint:
+  - **Berry Juice** — by hand: 2 Berries + 1 Water → 2.
+  - **Fruit Juice** — by hand: 1 fruit of any kind + 1 Water → 2 (never a toxic fruit).
+  - **Milkshake** — at the workbench: 1 Milk + 2 Berries → 2, or from the Blocks King.
+  - **Leaf Tea** — at the campfire: 2 leaves of any kind + 1 Water → 2.
+  - **Hot Cocoa** — from the shopkeeper at a market: 2 copper ore for 2 cups.
+  - **Iced Tea** — by hand: 1 Leaf Tea + 1 Ice.
+- You drink the way you eat, with a **drinking sound** of its own. Every drink fills the Food bar and goes into your
+  suit's ration dispenser.
+- **Warm drinks warm you, iced tea cools you:** Leaf Tea gives a *Cold Ward* for 2 minutes, Hot Cocoa a slightly
+  stronger one for 3 minutes, Iced Tea a *Heat Ward* for 2 minutes. These wards are weak ones — about 15–19 % less
+  strain on your suit, where a preparation from the bio lab reaches 40 %.
+- With a drink in your pockets, VEGA's tip for an empty stomach says "press … to drink".
+
+### 🔧 Under the hood
+
+- **Settlement kits of generation 51** (`<tier>_grown_3` / `<tier>_grid_3`): boxes of 48 / 72 / 96 / 128 blocks, the
+  houses' draw weight raised. Settlements that already stand replay their pinned plans.
+- **The spaceport in the plan:** an apron of 59 × 40 blocks, seated in a corner of the city's box right after the road
+  skeleton, with an apron road along its two inner sides so that no street is cut off, and a lane to the gate. Over 300
+  seeds per kit every city got its spaceport and its supermarket.
+- **Landing fields** are public pads addressed by their cell, stored once per save; which spaceports a player knows is
+  kept with that player. One appended field on the wire, no new message.
+- **Trade machines** are blocks with a `tradeTheme`: a player within reach trades that theme's market recipes without a
+  vendor. A vendor in reach who sells the trade comes first, so a trade at the till still counts with the shopkeeper.
+- **The arcade machine's game** is a pure rule over where the machine stands — nothing is stored. It draws from the 21
+  games a data cube can hold; the Start Sequence stays the reward of its incident.
+- **The parcel locker** is saved with the player and rides the crate screen's messages, so it needed no new message.
+- **Draw weapons:** the game claims how long the bow was drawn, and the server grants no more than the time since that
+  player's last arrow — then the ordinary shot path runs with the draw's damage and reach (#4203).
+- **Drinks** are data plus a few item fields: a `drink` flag for the sound and VEGA's wording, and an effect a food or a
+  drink can start through the bio lab's own system (#4202).
+- **Tests:** the browser gateway's real-socket tests run on every pull request again. They had been failing now and
+  then on a busy test machine with nothing wrong in the game, because they waited in the test runner's queue
+  (#4177–#4180).
+- Five machine fronts, one door sign, seven item icons and four sounds are new. All new texts are in all 14 languages.
+
+Have fun exploring the new cities!
+
 ## [2026.12.2] — 2026-12-03
 
 **Your photos on the wall, small surprises on the way, and small life that fits its world.** Photos you take in the game
@@ -12657,7 +12768,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.2...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.3...HEAD
+[2026.12.3]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.2...v2026.12.3
 [2026.12.2]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.37...v2026.12.1
 [2026.11.37]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.36...v2026.11.37
