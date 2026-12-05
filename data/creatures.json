@@ -283,5 +283,13 @@
     "floraThemes": ["temperate", "savanna", "tropical"], "biomeExclusive": true, "hide": "feathers",
     "voices": { "calm": ["animal_chicken_cluck", "animal_chicken_crow"], "alarm": ["animal_chicken_crow"] },
     "coats": [
-      { "weight": 1, "pattern": "Patches", "hide": "feathers" } ] }
+      { "weight": 1, "pattern": "Patches", "hide": "feathers" } ] },
+  { "key": "dignarkdinner", "namePrefix": "Dignarkdinner", "fixedName": true, "minGeneration": 53, "wildElsewhere": 0.3,
+    "habitat": "Land", "activity": "Cathemeral", "temperament": "Aggressive", "locoStyle": "Strider", "bodyPlan": "CrystalBiped",
+    "size": 1.7, "speed": 3.0, "maxHealth": 60, "attackDamage": 5,
+    "legs": 2, "arms": 2, "hasWings": false, "hasTail": false, "bodySegments": 1, "colorRgb": 9361663, "bellyRgb": 2052008, "eyes": 2, "eyeRgb": 924211, "horns": 0, "hasCrest": false, "glows": true,
+    "socialGroupSize": 2,
+    "dropItem": "diamond", "dropCount": 2, "dropKind": "Material",
+    "floraThemes": ["crystal", "alpine", "tundra", "desert"], "biomeExclusive": true, "hide": "crystalline",
+    "voices": { "calm": ["animal_crystal_call"], "alarm": ["animal_crystal_alarm"], "friendly": ["animal_crystal_call"] } }
 ]

@@ -173,12 +173,13 @@ public sealed class ScanningTests : IDisposable
             Assert.All(MicroFaunaCatalog.Keys, k => Assert.Contains("\"ui.scan.subject." + k + "\":", json));
         }
 
-        Assert.Equal(55, MicroFaunaCatalog.Keys.Length); // 28 + the 15 of the land (#4148) + the 12 of the water (#4149)
+        // 28 + the 15 of the land (#4148) + the 12 of the water (#4149) + the two other honey insects (#4271)
+        Assert.Equal(57, MicroFaunaCatalog.Keys.Length);
         var server = Started("rocky", out var repo);
         using (repo)
         {
             server.AddLocalPlayer("Scout");
-            foreach (string key in new[] { "frog", "sporeling", "jellyfish", "crab" })
+            foreach (string key in new[] { "frog", "sporeling", "jellyfish", "crab", "honeyorb", "giantbee" })
             {
                 var scan = server.ScanSubject("Scout", "microfauna", key);
                 Assert.True(scan.FirstTime, key);

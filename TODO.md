@@ -26,6 +26,42 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🍯 Hives, gems and a crystal creature: fan, honey, honey insects, quartz and lapis lazuli, the Dignarkdinner (#4267–#4276) — ✅ 2026-12-05 (server + Shared + WorldGeneration + client + Client.Core + data + 14 locales + docs; **save version 26 → 27**, **terrain generation 52 → 53**, protocol unchanged) (⚠ visual and audio acceptance open — no tile, icon, sound or creature of this package has been seen or heard by the maintainer yet)
+- **Block atlas (#4268):** the block band grew from 400 to 512 slots (`AtlasBands`); 400 of 511 block slots are taken
+  now, so the next blocks no longer wait for room.
+- **Fan (#4269):** a decoration block — a metal casing whose front carries a turning fan (the first shipped animated
+  tile). Workshop: iron plate ×2, cable ×1. It moves no air and changes no temperature; a quiet hum nearby (`fan_hum`).
+- **Hives and honey (#4270):** the **Beehive** is made by hand (logs ×3, plant fibre ×2, nectar lure ×1) and exists as
+  two blocks, empty and full. It fills in five minutes when flowers stand within 6 blocks — by day without rain or
+  frost on a world with air, or at any time in a sealed base room. Breaking the full hive hands out the honey and
+  leaves the hive standing (a held mine button does not take the empty hive along); breaking the empty one picks it
+  up. Honey feeds; **Honey Bread** and **Honey Milk** (campfire), a second recipe for the nectar lure. On about three
+  worlds in ten the honey is **Toxic Honey** — the detoxifier washes it. The clock of a hive runs while a player is
+  on its world; the list of hives is saved with the world.
+- **Honey insects (#4271):** every world has one honey gatherer drawn from its seed — a winged bee, an energy orb or
+  a giant bee, in one of six colourings; Earth keeps the classic bee, a world with a designed fauna palette keeps
+  that palette. It replaces the bee on the small-life roster (client only, old worlds too) and gathers round every
+  hive in view. Scan subjects *Honey Orb* and *Giant Bee* (57 kinds).
+- **Wild hives (#4272):** worlds of terrain generation 53 grow full hives on living ground where flowers grow; older
+  worlds stay as they are.
+- **Beekeeper (#4273):** a tenth profession. About every second village, town and city of a generation-53 world with
+  air, flowers and good honey keeps an apiary beside a field (settlement plan revision 3) with a beekeeper who sells
+  honey, honey bread, honey milk and hives and buys honey, blossoms and flower seeds. The base gardener empties the
+  full hives of its base.
+- **Quartz and lapis lazuli (#4274):** two ores of generation-53 worlds (quartz from 6 blocks down on rocky, desert,
+  ice and crystal worlds; lapis lazuli rarer, from 22 blocks down, on rocky, highland, desert and ocean worlds); any
+  drill (tier 1) mines them and they drop the gem itself. **Quartz Block** and **Lapis Lazuli Block** (workshop, 4 → 4) take forms and dye; two quartz melt to
+  one glass. Both show in the ore scan and sell at the market.
+- **The Dignarkdinner (#4275):** Ben from the school club's crystal creature — an upright body of blue crystal
+  (body plan `CrystalBiped`), hostile but slower than a walking player, in pairs, at most two wild at a time; it drops
+  two diamonds. Lives on about three in ten generation-53 worlds with a crystal, alpine, tundra or desert zone, never
+  on a peaceful world. Four calls of its own.
+- **Texts and assets (#4276):** 47 new keys in all 14 languages (the twelve community languages machine-translated,
+  then corrected by hand); nine block tiles drawn by script, six item icons (OpenAI) and six sounds (ElevenLabs).
+  Side fix: the Polish nectar lure was called "Wabik Neatralny" (no such word) — "Wabik Nektarowy" now.
+- Docs: [HIVES_AND_HONEY.md](docs/developer/HIVES_AND_HONEY.md) (new), WORLD_GENERATION §68, MICRO_FAUNA,
+  CREATURE_RIG, NPC_ROUTINES §11, LIVELY_PLACES §2.4, SOUND_DESIGN §48, CREATOR_SUITE, the manual.
+
 ### 🚦 CI: translation PRs take the full matrix again — the `locales` lane is gone (#4277) — ✅ 2026-12-05 (workflows + scripts + docs; no game code)
 - The `locales` lane (#922) ran the classes of `scripts/locale-test-filter.py` instead of the sharded matrix. Its
   marker scan had grown to **124 classes**: the locale-only PR #3953 needed 25 min on 2026-11-23, and PR #4266

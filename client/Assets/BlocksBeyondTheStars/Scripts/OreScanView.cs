@@ -181,8 +181,9 @@ namespace BlocksBeyondTheStars.Client
             => TintForKey(Game?.Content?.BlockById(new BlocksBeyondTheStars.Shared.Primitives.BlockId(blockId))?.Key);
 
         /// <summary>Marker tint by block kind: gold warm yellow, copper orange, iron rust, crystal cyan,
-        /// data cache green, titanium pale silver, oil violet — everything else a generic amber. #4087: the terrain scan
-        /// card's dot of each kind has the same colour, so a row reads as "these glows".</summary>
+        /// data cache green, titanium pale silver, oil violet, quartz white, lapis deep blue (#4267) — everything else a
+        /// generic amber. #4087: the terrain scan card's dot of each kind has the same colour, so a row reads as "these
+        /// glows".</summary>
         public static Color TintForKey(string key)
         {
             key ??= string.Empty;
@@ -193,6 +194,8 @@ namespace BlocksBeyondTheStars.Client
             if (key.Contains("titanium")) return new Color(0.8f, 0.85f, 0.95f);
             if (key == "crystal") return new Color(0.45f, 0.95f, 1f);
             if (key == "data_cache") return new Color(0.4f, 1f, 0.55f);
+            if (key == "quartz_ore") return new Color(0.96f, 0.97f, 1f);  // #4267: milky white quartz
+            if (key == "lapis_ore") return new Color(0.2f, 0.35f, 1f);    // #4267: deep lapis blue (bright enough to glow)
             return new Color(1f, 0.75f, 0.3f); // other ores (rare earths etc.) — prospecting amber
         }
 

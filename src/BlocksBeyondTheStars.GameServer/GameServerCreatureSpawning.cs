@@ -165,6 +165,11 @@ public sealed partial class GameServer
                     continue; // #3359: one Soundrak guards its patch alone, a few Qualis drift in the sky
                 }
 
+                if (CrystalBipedCapReached(sp))
+                {
+                    continue; // #4275: the Dignarkdinner lives alone or in a pair — never a crowd
+                }
+
                 float y;
                 int px = x, pz = z; // the actual spawn column (water species relocate to nearby water)
                 if (sp.Habitat == CreatureHabitat.Cave)
@@ -457,7 +462,8 @@ public sealed partial class GameServer
         int group = System.Math.Clamp(sp.SocialGroupSize, 1, HerdRules.MaxGroupSize); // #2018: was 5 before the big herds
         int share = SpeciesShare(cap);
         float scale = HerdRingScale(sp, group); // #2753: 1 for every body that fits the classic rings
-        for (int k = 1; k < group && WildCreatureCount < cap && RawWildCount < CreatureHardCap && WeightedWildCountOf(sp) < share; k++)
+        for (int k = 1; k < group && WildCreatureCount < cap && RawWildCount < CreatureHardCap && WeightedWildCountOf(sp) < share
+            && !CrystalBipedCapReached(sp); k++) // #4275: a pair at most, also when one of them is still about
         {
             // Golden-angle bearings with alternating radii — spread out, not a neat ring. #2018: four radii out to 11.5
             // blocks so a herd of twelve has room, and a member whose spot is taken by a wall or a pond tries once more a

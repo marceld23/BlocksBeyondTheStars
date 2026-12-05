@@ -60,7 +60,7 @@ public static class NpcFootings
             "station_vendor", "mission_board", "radio_beacon", "sentry_post",
         };
 
-        foreach (var profession in Definitions.NpcProfessions.All)
+        foreach (var profession in Definitions.NpcProfessions.WithPostBlock) // #4273: the beekeeper has no post block
         {
             keys.Add(profession.PostBlock);
         }

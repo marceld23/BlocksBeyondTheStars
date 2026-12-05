@@ -111,6 +111,7 @@ public sealed partial class GameServer
             Revision = SettlementPlan.RevisionFor(_meta.Description.TerrainGeneration),
             Centres = pi.Centre is { } centre ? new[] { centre } : System.Array.Empty<StructureTemplate>(),
             Centre = pi.Centre?.Key ?? string.Empty,
+            Bees = SettlementBeesLiveHere, // revision 3 (#4273): an apiary only where bees find flowers and air
         });
         groundY = plan.GroundBase ?? groundY;
         origin = new Vector3i(origin.X, groundY, origin.Z);
@@ -136,6 +137,20 @@ public sealed partial class GameServer
 
         return string.Empty;
     }
+
+    /// <summary>
+    /// Whether a fresh settlement on the active world may keep bees (#4273, plan revision 3): a planet — no station — whose
+    /// air one can breathe, whose plant life grows (a flora density above zero, the world option not switched off) and
+    /// whose honey is good to eat. On a world whose honey insect is poisonous (<see cref="HoneyIsToxicHere"/>) nobody keeps
+    /// hives: the beekeeper sells plain honey, and the hives beside the stall must not give the poisonous kind.
+    /// Asked once, when the plan is made; the answer is pinned with the plan (<see cref="SettlementPlan.Apiary"/>).
+    /// </summary>
+    private bool SettlementBeesLiveHere
+        => _world.Planet is { Void: false, IsBreathable: true } planet && planet.FloraDensity > 0
+           && _meta.Description.FloraDensity != Frequency.Off && !HoneyIsToxicHere();
+
+    /// <summary>Test seam for <see cref="SettlementBeesLiveHere"/> on the active world.</summary>
+    internal bool SettlementBeesLiveHereForTest => SettlementBeesLiveHere;
 
     /// <summary>Whether a seat lets a planned settlement follow the ground: on land, not on stilts, lava or an island.</summary>
     private static bool FollowsGround(string seat, bool onIsland) => !onIsland && seat is "flat" or "slope" or "shelf";

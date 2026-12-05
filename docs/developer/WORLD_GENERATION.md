@@ -928,6 +928,10 @@ The slot is bit-identical because the raw relief is a pure function of the world
 hash row, chance, material, shape)`, tried in table order per column, first hit wins (monolith >
 stone circle > boulder > crystal shard > dead tree, same salts as before). Adding a prop = one row +
 one shape method.
+- A later wave appends its gated rows at the END of the table (a row whose gate is closed never rolls, and an appended
+  row never takes a column from an older one): the generation-5 scrap and gaming rows, `ore-outcrop` (generation 13),
+  `arch-rubble` (generation 21) and `wild-hive` (generation 53, §68) — the order is pinned by
+  `LandscapeLandmarksTests.Gen5PropRows_AppendAfterEveryOlderRow_AndGateByTagAndGeneration`.
 
 **The file layout.** `WorldGenerator.cs` is split into partials by seam — `.Relief` (archetypes, styles,
 drama, grain, continents, the regional blend), `.Landmarks`, `.Overhangs`, `.Underground`, `.Craters`,
@@ -1057,7 +1061,7 @@ micro-ruins — wall fragment, buried pillar (ancient brick), crashed probe (iro
 mining rig (machine block + pipe), lone rune stone — each rolling a data cache 30–50 % of the time.
 (From generation 36 the lone rune stone's row is off wherever shrines can appear — its gate `PropLoneRuneStone` closes —
 and the rune stones stand in shrine ruins instead, §52; a type that can never raise a shrine keeps its lone stones.)
-Rows fill air only, never carve. `PropActiveForTest` / `PropRollForTest` expose gate + roll.
+Rows fill air only, never carve (one exception: a wild hive may take the cell of one small wild plant, §68). `PropActiveForTest` / `PropRollForTest` expose gate + roll.
 
 **Trees.** `TreeKind` gained Baobab (2×2 trunk, flat crown), Mangrove (stilt roots; falls back to a
 broadleaf where no water lies within 4 — `NearWater`), Bamboo (a grove of 3–6 stems 8–12 tall), Saguaro (a
@@ -3207,6 +3211,10 @@ fungal, badlands). A start system without one of them, and without a miners' ven
 out of older worlds: `BuildOreSlots` skips it and `SurveyResources` does not report it. Every vein's noise seed follows its
 place in the list (`seed + 100 + i * 31`), so a gated vein goes at the **end** of its list and the others keep their seeds.
 From generation 31 `asteroid_metallic` carries a lead vein this way.
+- Generation 53 (§68): thirty types carry the `quartz_ore` / `lapis_ore` veins this way. A gated vein must stay tool
+  tier 1: the toxic outcrops and the band tops pick among the rare-tier veins without asking the generation, and the
+  lodges' rock faces (`GameServer.Tier1OresOf`, `LodgeSource.Tier1Ores`) list only the veins that grow at the world's
+  generation.
 
 **`UniverseGenerator.EnsureStartSystemJumpOres` (behind `WorldDescription.StartSystemJumpOresGeneration` = 31).** Called by
 the server right after it picks the start body and before it pins the body types (#468), and only while the start body
@@ -4413,3 +4421,95 @@ Everything else — the modules, the keepers, the running clock, the garage's tr
 
 **Tests.** `CityBuildingsPlanTests` (with the generation-51 plan fingerprints), `CityBuildingsModuleTests`,
 `CityPostsTests`, `BlocksRestaurantLandmarkTests`, `EarthCityBuildingsTests`.
+
+## 68. Generation 53 — the hives and gems (#4267–#4276, 2026-12-05)
+
+**Why.** Bees, honey and two gems: a hive to find where flowers and trees grow, the honey inside it, and quartz and
+lapis lazuli to dig for — new content that ties into the existing loops (mining, crafting, the market).
+
+**The gate.** `WorldDescription.HivesAndGemsGeneration` = 53 = `CurrentTerrainGeneration`. A world of an older generation
+keeps every block it had: the hive row's gate is closed below 53 and the veins are skipped by `OreVein.GrowsAt`. The
+save version goes to 27 for a different reason — the seven new blocks shift the numeric block ids.
+
+**What is drawn — the wild hives (#4272).** One prop row, `wild-hive`, appended at the END of the set-dressing table
+(`WorldGenerator.WildHivesGen53.cs`), so every older row keeps every column it ever won. The roll is the table's
+stateless per-column hash (chance 0.0008); the site rules only ever turn a rolled column down:
+
+- **Gate** (`PropWildHives`): generation 53, solid ground (no void, no floating islands), not a cratered type, and a
+  living world (`PlanetType.HasLife`: air, plant life, animals — which also rules out every airless body). An airless
+  moon of a living type (the generator's cratered world mode) carries none either.
+- **Lush enough:** the column's shape hash keeps a share `min(1, floraDensity / 0.10)` of the rolled columns, so a sparse
+  world (rocky, 0.03) keeps about 30 % of them.
+- **Living ground:** the column's own memoised profile (the block the column pass actually laid, after every paint)
+  must be grass, alien grass, dirt or mud, dry (no water over it, no beach, no oil seep), at the height the prop pass
+  stands on (a daylight hall's floor is skipped) and below the tree line.
+- **Trees or flowers:** trees stand near (the forest mask above the woods' fringe value 0.52, in a biome that grows
+  trees, on a world with trees) — or the world's active surface flora holds a flowering species (`FloraTag.Floral`).
+- **The stamp:** one `beehive_full` on the ground. The cell is air, or it holds ONE small wild plant of the surface
+  flora pass, which the hive takes the place of — otherwise a flower world, whose ground is mostly covered, would carry
+  the fewest hives. A small wild plant (`IsWildSmallPlant`) is a catalog species that grows on the surface and is not a
+  water plant, not hanging, not a crop, not authored (the Fifi plant's berries), not a tree fruit, not a rainbow cluster
+  plant and not one of the solid cube forms (cactus, crystal, caps). Every such plant is exactly one cell: the flora pass
+  writes one cell per column, and a `FloraHeight.Tall` plant is only a taller billboard in that cell — there is no
+  two-cell plant to cut in half. Trunks, crowns, giant flora, the Fifi plants, crops, props, structures, settlements and
+  landmarks are not catalog species of that kind, so they keep their cell and the column stays without a hive. Writing
+  over the plant leaves nothing behind: no generation-time index refers to a generated flora cell (the server's flora
+  regrow is runtime state, started only when a player breaks a plant), so a hive in a plant's cell is just a block.
+
+Measured on three seeds (7, 11, 23), 144 chunk columns each, per chunk of dry living ground (the ground the site rules
+accept):
+
+| Type | Hives | Per chunk column | Per chunk of dry living ground | One hive per |
+|---|---|---|---|---|
+| meadowlands | 27 (11 / 8 / 8) | 0.062 | 0.172 | 5.8 |
+| flower fields | 31 (12 / 11 / 8) | 0.072 | 0.176 | 5.7 |
+| jungle | 20 (4 / 4 / 12) | 0.046 | 0.178 | 5.6 |
+| varied | 2 (0 / 0 / 2) | 0.005 | 0.048 | 20.9 |
+
+The lush types land at about one hive per six chunks of living ground, the flower planet with the meadows. The varied
+world has little dry living ground (6–20 chunks' worth in 144 chunk columns — rock, sand, snow and water make up the
+rest), so its two hives are a small sample. None on generation 52, generation 40, asteroids, airless moons, cratered
+moons and the crystal world.
+
+**What is drawn — the quartz and lapis veins (#4274).** No code: `data/planets.json` appends `quartz_ore` (rarity 0.04,
+from depth 6) and `lapis_ore` (rarity 0.02, from depth 22) at the END of thirty types' ore lists with
+`"minTerrainGeneration": 53` (the generation-31 lead precedent, §48). Both ores are tool tier 1 and drop their gem
+directly. Being tier 1 keeps them out of the rare-tier picks that the toxic outcrops (`OutcropOre`) and the band tops
+make without asking the generation. The planet scan, the scanner, VEGA's hints, the auto drill, the NPC miner and the map
+colour follow the vein list by themselves. The lodges' rock faces (`GameServer.Tier1OresOf` and the structure source
+`LodgeSource.Tier1Ores`) list a vein only when it grows at the world's generation, so a lodge that an older world stamps
+on a body visited only now shows no gem, and its profession weights keep the ore count they had. The crater floors
+(`CraterFloorMetals`) and `HistoricalBlockSets` stay as they are.
+
+Measured on one generation-53 rocky world (twelve chunk columns, depth 1–96 under the surface): quartz 0.86 % and lapis
+0.15 % of the solid cells; all ores together 10.2 %.
+
+**The village beekeeper (#4273).** Settlement plan revision 3 (`SettlementPlan.ApiaryRevision`) is the revision of
+terrain generation 53; an older world keeps planning and baking its settlements with the revision it had. On a world
+where bees live — breathable air, plant life (the planet's `floraDensity` above 0 and the world's flora not switched
+off) and **good honey** (`HoneyInsects.For(...).Toxic` is false: a village does not sell what makes its customers ill) —
+about every second village, town and city gets an apiary (`SettlementPlanner.WantsApiary`: `ApiaryChance` 0.5 from a
+hash of the plan's seed, never the planner's stream, so no other draw of the plan moves; never a hamlet). The plan
+carries it as `;a=1` in its options part. `SettlementPlanBaker.Apiary` then sets two or three `beehive_full` in a row
+on yard ground beside a field and a `beekeeper` marker next to them; a place without a fitting spot goes without.
+Stations, suburbs and the editor preview never ask. The hives are blocks of the settlement's layout like its houses and
+protected the same way. Details in [LIVELY_PLACES.md](LIVELY_PLACES.md) §2.4 and [NPC_ROUTINES.md](NPC_ROUTINES.md) §11.
+
+**The Dignarkdinner (#4275).** Ben from the school club's blue crystal being is one authored record in
+`data/creatures.json` (`minGeneration` 53, `wildElsewhere` 0.3, zones crystal, alpine, tundra and desert): on a world of
+generation 53 or later it joins the roster of about three worlds in ten that have such a zone (`StrayAnimals.Hosts`).
+It never strays onto a world with a designed roster, and — the first hostile stray — never onto a peaceful world
+(`StrayAnimals.HuntsOnAPeacefulWorld`). The server keeps at most `CrystalBipedRules.MaxWildAtOnce` (2) wild ones alive
+at a time. Body, numbers and rig in [CREATURE_RIG.md](CREATURE_RIG.md).
+
+**Tests.** `WildHivesTests` (the row is last; the gate; the measured density on four lush types and three seeds, every
+hive on living ground; the same chunks with and without the hive stamp — the `WildHivesOffForTest` seam — differ only in
+hives, each standing where the plain world has air or a one-cell small wild plant with nothing standing on it, never a
+trunk, crown or prop; none on generation 52, older worlds, asteroids, airless and cratered bodies; deterministic), `GemVeinsTests`
+(gated at the end of their lists and never rare tier; both gems inside their depth bands on a generation-53 rocky
+world; neither, and no survey entry, on generation 52; the gate moves nothing — a generation-52 world generates block
+for block the same chunks with the shipped content and with a copy from which every generation-53 vein was removed; the
+lodge source and a server's lodge ores on generation 52 and 53), `LandscapeLandmarksTests` (the prop row order),
+`BeekeeperTests` (the revision per generation, the chance, no hamlet, the baked row and marker, no bees without air or
+with poisonous honey) and `DignarkdinnerTests` / `DignarkdinnerServerTests` (the record, where it strays, never on a
+peaceful world, the cap of two).

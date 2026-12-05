@@ -163,6 +163,7 @@ public static class AnimalCalls
         "animal_horse_neigh", "animal_horse_snort", // #4123/#4124: the school club's horses
         "animal_sparkle_chime",                      // #4124: the Glitzerpferd's soft glitter
         "animal_pig_grunt", "animal_pig_squeal",     // #4125: the Hai-Schwein
+        "animal_crystal_call", "animal_crystal_alarm", // #4275: the Dignarkdinner's glassy call
     };
 
     private static readonly HashSet<string> Known = new(All, StringComparer.Ordinal);

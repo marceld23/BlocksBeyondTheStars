@@ -359,6 +359,16 @@ so `NearVendor`, the trade-or-talk prompt, `VendorThemeAt` and the memory keys w
 **reporter** are settlers. Each row names the post marker (= job), the post block, the settlement building function and
 the furnished room (`RoomFurnisher.RoomRole` name).
 
+- **The beekeeper (#4273, terrain generation 53).** The tenth row: **beekeeper** (theme `honey`, holds `npc_basket`,
+  activity `npc.activity.beekeeping`) trades like the others but works **in the open**: it has no post block
+  (`HasPostBlock` false — a hive a player places at a base hires nobody; the base gardener tends the owner's hives) and
+  no building (`HasBuilding` false: `Room` is empty; its `Function` `apiary` only names its place in a settlement's
+  list of trades, `ui.role.apiary`). Code that walks the table for post blocks uses `NpcProfessions.WithPostBlock`
+  (`BaseIndex`, `NpcFootings`), code that expects a building `WithBuilding`; `ByPostBlock("")` finds nobody. Its
+  marker is set by the settlement plan's baker beside the village's hives (plan revision 3, [LIVELY_PLACES.md](LIVELY_PLACES.md)
+  §2.4); `SpawnProfessionResidents` staffs it like every profession marker and, not `WorksOutside`, the beekeeper works
+  standing at the apiary by day and takes the free bed nearest it at night (none left = bedless, like any keeper).
+  Tests: `BeekeeperTests`.
 - **Where they come from.** Settlements: profession buildings (`clinic, shop, armory, library, stable, quarry, studio,
   newsroom`, optional in every modular kit) carry the marker; `SpawnProfessionResidents` adds one resident per marker AFTER
   the bed-bound residents, each with its own seeded generator (`profession:<settlement>:<index>`), so settlements without

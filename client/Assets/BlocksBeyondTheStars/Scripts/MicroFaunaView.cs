@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Geometry;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -160,6 +161,7 @@ namespace BlocksBeyondTheStars.Client
             if (!Game.WorldPaused)
             {
                 MaintainPopulation(surfaceOk, enclosed); // no critter pops into existence behind the pause menu
+                MaintainHives(dt);                       // #4271: the honey insects round the beehives near the player
             }
 
             MoveAndRender(dt);
@@ -174,6 +176,7 @@ namespace BlocksBeyondTheStars.Client
             _planetSeedTimer = 2f;
             RefreshFaunaPalette();
             RefreshHabitat();
+            RefreshHoney(); // #4271: from Shared's rule, not from the generator below — no world's roll moves
 
             string key = Game.StarMap?.ActiveLocationId;
             if (string.IsNullOrEmpty(key)) key = Game.Environment?.Biome ?? string.Empty;
@@ -271,7 +274,8 @@ namespace BlocksBeyondTheStars.Client
 
         private void MaintainPopulation(bool surfaceOk, bool enclosed)
         {
-            int target = TargetPopulation(surfaceOk);
+            // #4271: the hive insects come out of the same cap; this is the target of all the others.
+            int target = MicroFaunaHoney.RegularTarget(TargetPopulation(surfaceOk), PopulationCap, _hiveAlive);
 
             // Despawn anything that wandered too far (and over-population after a density drop).
             _despawn.Clear();
@@ -284,11 +288,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             foreach (var c in _despawn) Recycle(c);
-            while (_alive.Count > target) Recycle(_alive[_alive.Count - 1]);
+            while (_alive.Count - _hiveAlive > target)
+            {
+                if (!RecycleLastRegular()) break;
+            }
 
             bool night = IsNight();
             int budget = SpawnsPerFrame;
-            while (_alive.Count < target && budget-- > 0)
+            while (_alive.Count - _hiveAlive < target && budget-- > 0)
             {
                 // #4146: the water over a diver's head is no cave roof — under water only the water spawns.
                 bool spawned = _underwater ? SpawnWater(night, enclosed)
@@ -301,7 +308,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private void Spawn(int kindIdx, Vector3 worldPos, int group, float baseY)
+        private Critter Spawn(int kindIdx, Vector3 worldPos, int group, float baseY)
         {
             var kind = MicroFauna.Kinds[kindIdx];
             var c = Acquire();
@@ -323,6 +330,11 @@ namespace BlocksBeyondTheStars.Client
             // No two individuals are the same size; the rare giant makes a nice "look at that one!" moment.
             c.SizeScale = Random.Range(0.75f, 1.35f) * (Random.value < 0.02f ? 1.5f : 1f);
             c.Tint = TintFor(kind);
+            c.HiveBound = false;
+            // #4271: the world's honey insect wears its accent (stripes, the orb's band) — not on a world with a designed
+            // fauna palette (Soaniri), where it wears that palette like every other critter.
+            c.HasAccent = kindIdx == _honeyKind && _faunaPalette.Length == 0;
+            c.Accent = _honeyAccent;
 
             // A small body in place of the sprite, for every kind that is one (the lights stay sprites).
             var bodyMaterial = GameLook.CritterBodiesOn && CritterBodies.Has(kind) ? CritterBodies.Material() : null;
@@ -335,7 +347,7 @@ namespace BlocksBeyondTheStars.Client
                     c.Mf.sharedMesh = c.Mesh;
                 }
 
-                CritterBodies.Fill(c.Mesh, kind, c.Tint, c.FlapPhase);
+                CritterBodies.Fill(c.Mesh, kind, c.Tint, c.FlapPhase, c.HasAccent ? c.Accent : (Color?)null);
                 c.Mr.sharedMaterial = bodyMaterial;
             }
             else
@@ -346,6 +358,7 @@ namespace BlocksBeyondTheStars.Client
 
             c.Go.SetActive(true);
             _alive.Add(c);
+            return c;
         }
 
         /// <summary>A new critter's tint. Glowing kinds keep their full saturated colour (additive). For the rest the tint is
@@ -358,6 +371,13 @@ namespace BlocksBeyondTheStars.Client
         private Color TintFor(CritterKind kind)
         {
             bool inPalette = _faunaPalette.Length > 0;
+            if (!inPalette && _honeyKind >= 0 && kind == MicroFauna.Kinds[_honeyKind])
+            {
+                // #4271: the world's honey insect wears the world's honey colour, in the meadow too. A designed fauna
+                // palette (Soaniri, #3448) wins: there the honey insect keeps the world's blues and mints.
+                return HoneyTint(kind);
+            }
+
             Color[] palette = inPalette ? _faunaPalette : kind.Palette;
             Color pick = Color.Lerp(palette[Random.Range(0, palette.Length)], palette[Random.Range(0, palette.Length)], Random.value);
             if (!inPalette)
@@ -558,7 +578,11 @@ namespace BlocksBeyondTheStars.Client
 
         private void Recycle(Critter c)
         {
-            _alive.Remove(c);
+            if (_alive.Remove(c) && c.HiveBound)
+            {
+                _hiveAlive--;
+            }
+
             if (c.Mesh != null) Destroy(c.Mesh);
             if (c.Go != null)
             {
@@ -576,6 +600,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _alive.Clear();
+            _hiveAlive = 0;
         }
 
         private void BuildQuad(Critter c)
@@ -634,6 +659,15 @@ namespace BlocksBeyondTheStars.Client
             public float VertVel;      // vertical velocity while a hopper is mid-arc
             public bool Airborne;      // hopper state: mid-hop vs sitting
             public bool Body;          // Drawn as a small body (CritterBodies), not as a sprite
+            public bool HasAccent;     // #4271: the world's honey insect — its body takes Accent as its dark tone
+            public Color Accent;
+            public bool HiveBound;     // #4271: circles a beehive (the Hives part) instead of roaming
+            public Vector3i HiveCell;  // the hive's canonical cell
+            public Vector3 HiveCentre; // the hive's centre in the player's frame, refreshed with the hives
+            public float OrbitAngle;   // radians round the hive
+            public float OrbitSpeed;   // radians per second; the sign is the way round
+            public float OrbitRadius;  // blocks from the hive's centre
+            public float OrbitLift;    // blocks over the hive's centre
         }
     }
 }

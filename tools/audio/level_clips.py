@@ -67,7 +67,8 @@ RULES: list[tuple[str, str]] = [
                 r"ion_crackle|spore_amb|meteor_streak|toxic_storm_loop|wind_light|wind_strong|rain_on_hull)$"),
     ("bed", r"^(amb_|night_|water_(brook|fall|shore|surf)$|lava_fall$|lava_bubble$|fire_crackle$|energy_fence_hum$|glider_wind$|"
             r"underwater_bubbles$|suit_room_tone$|cockpit_ambience$|life_support_cycle$|slither_loop$|vent_hiss$|"
-            r"plant_[a-z_]+_loop$)"),  # #3363: the singing plants' loops
+            r"plant_[a-z_]+_loop$|"   # #3363: the singing plants' loops
+            r"fan_hum$|hive_buzz$)"),  # #4269/#4270: the fan block's hum and the buzz round a beehive
     ("machine", r"^(engine_idle|engine_boost|drill_loop|auto_drill_loop|vehicle_engine_loop|"
                 r"boat_engine_loop|rope_reel|lift_motor|factory_hum|data_cube_hum|anomaly_hum|wormhole_hum|"
                 r"pod_beacon|beam_idle|clone_tank_bubble|reactor_hum|ship_exterior_idle|alarm_siren_\d|"

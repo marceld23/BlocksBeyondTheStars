@@ -134,7 +134,7 @@ internal static class AuthoredSpeciesMapping
     /// <summary>The traits of the bodies that need them: the biped's arms and head, the hound's head and feet, the giants.</summary>
     private static void ApplyClassTraits(CreatureSpecies species, AuthoredCreature a)
     {
-        species.Arms = a.BodyPlan == CreatureBodyPlan.Biped ? System.Math.Clamp(a.Arms, 0, 2) // #2081: arms on the biped body only …
+        species.Arms = a.BodyPlan is CreatureBodyPlan.Biped or CreatureBodyPlan.CrystalBiped ? System.Math.Clamp(a.Arms, 0, 2) // #2081: arms on the bipeds only (#4275: the crystal one too) …
             : a.BodyPlan == CreatureBodyPlan.Sounder ? BlocksBeyondTheStars.Shared.Sounders.SounderRules.Arms : 0; // … and the Sounder's four (#3355)
         species.HeadRatio = a.HeadRatio > 0f ? System.Math.Clamp(a.HeadRatio, 0.5f, BipedRules.MaxHeadRatio) : 1f;
         species.EarStyle = a.EarStyle;        // #3325: a worksheet hound carries the class traits

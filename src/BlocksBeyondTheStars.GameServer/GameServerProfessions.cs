@@ -19,6 +19,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// author's structure or station template, or at the post block a player builds at home or on their station. A trading
 /// profession is a <c>vendor</c> with its own job and market theme, so the market, the trade-or-talk question and the
 /// relationship memory work unchanged; everything the profession adds keys off <see cref="ServerNpc.Job"/>.
+/// #4273: the beekeeper staffs the marker a settlement plan's baker sets beside its apiary (terrain generation 53) and works
+/// standing there — no building, no post block, so a base or a station never hires one.
 /// </summary>
 public sealed partial class GameServer
 {

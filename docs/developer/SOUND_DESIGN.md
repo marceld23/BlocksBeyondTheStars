@@ -1135,6 +1135,29 @@ rule picks the class. **Not listened to by the maintainer yet.**
 |---|---|---|---|---|
 | `ui_coin` | ui | 0.7 s | the trade screen, on a successful purchase or sale (2D, the trading player only) | "short bright friendly sci-fi interface chime of two small coins clinking into a tray, soft digital sparkle, clean, no voice, no music" |
 
+## 48. The hives and gems (#4269, #4270, #4275, 2026-12-05) — *ElevenLabs clips*
+
+Six clips: two quiet block loops and the voice of the Dignarkdinner, the crystal creature of
+[CREATURE_RIG.md](CREATURE_RIG.md). Made with `tools/ai-assets/gen_sound.py` and imported and levelled by
+`tools/audio/level_clips.py --import` (§27). The two loops use the model `eleven_text_to_sound_v2` (`--loop`, the only
+one that loops, `--influence 0.5`) and are levelled as `bed`s — the levelling rule names them, so they count as
+ambience loops (Compressed In Memory). The four calls use `eleven_text_to_sound_v3` and are `creature` clips; their
+prompts are recorded in `tools/audio/earth_animal_calls.py`.
+
+The loops were chosen **by measurement** (loudness per quarter second and the share of energy per octave band), not by
+ear. The hive's first roll was hiss — 97 % of its energy above 5 kHz — so the second one was kept: two thirds of its
+energy sit between 160 and 320 Hz, a bee's hum. The fan's first roll was kept: a steady hum at 120 Hz with a quarter of
+its energy between 160 and 320 Hz. Its second roll was sub-bass only (99 % below 80 Hz, which no small speaker
+plays), its third one had the better spectrum but needed more than 25 dB of gain. **None of the six has been listened
+to by the maintainer yet.**
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `fan_hum` | bed | 6 s loop | near a `fan` block: the last entry of the block ambience chain (`ClientAudio.UpdateFluidAmbience`), so every older loop keeps its place | "a small wall ventilation fan running steadily, a soft low electric whirr with gentle moving air, constant and calm, no rattling, no clicks, no beeps, no music, no voice, seamless loop" |
+| `hive_buzz` | bed | 6 s loop | near a `beehive` or `beehive_full` block, same chain | "the warm low-pitched buzzing of honey bees in a beehive, a deep steady droning hum of many bee wings, mellow and round, close, calm, no hiss, no cicadas, no crickets, no high-pitched noise, no birds, no music, no voice, seamless loop" |
+| `animal_crystal_call_a` / `_b` | creature | 1.2 s / 1.4 s | the Dignarkdinner's calm call (also its friendly call), two takes | see `earth_animal_calls.py`: a glassy chirp of two ringing tones / a soft hum like a struck crystal bowl |
+| `animal_crystal_alarm_a` / `_b` | creature | 1.0 s / 1.2 s | the Dignarkdinner's alarm, two takes | see `earth_animal_calls.py`: a sharp bright glassy screech / a rattle of shards and a high ringing tone |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

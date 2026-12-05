@@ -365,6 +365,11 @@ public sealed class WorldMetadata
     /// "nothing to refill".</summary>
     public System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<NpcRefillRecord>> NpcRefills { get; set; } = new();
 
+    /// <summary>#4270: the empty beehives that are gathering honey — per world (location id) → the hives with the gathering
+    /// time each still needs, at most <see cref="World.HiveRules.MaxPerWorld"/>. Persisted so an empty hive standing at a
+    /// restart goes on filling. Additive: an older build drops it, a missing entry means "no hive is gathering".</summary>
+    public System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<HiveRecord>> Hives { get; set; } = new();
+
     /// <summary>#2656: who lives at each founded base and where they sleep — the base key (its core cell,
     /// <c>base:&lt;body&gt;:&lt;x&gt;:&lt;y&gt;:&lt;z&gt;</c>, never the load-order base id) → its residents by slot with their bed and
     /// job. Read when the base's residents (re)appear, so a reload or a return to the planet brings back the same people in
@@ -494,6 +499,20 @@ public sealed class NpcRefillRecord
     /// <summary>The world's playtime (<see cref="WorldMetadata.CumulativePlaytimeSeconds"/>) from which on the cell may fill
     /// up again.</summary>
     public long DueAt { get; set; }
+}
+
+/// <summary>#4270: one empty beehive on a world's gathering list (<see cref="WorldMetadata.Hives"/>): its cell and the
+/// gathering time it still needs before it turns full.</summary>
+public sealed class HiveRecord
+{
+    public int X { get; set; }
+
+    public int Y { get; set; }
+
+    public int Z { get; set; }
+
+    /// <summary>Seconds of gathering still needed (0 = full as soon as its chunk is loaded).</summary>
+    public int Remaining { get; set; }
 }
 
 /// <summary>One interview a player gave a reporter (2026-09).</summary>

@@ -190,8 +190,12 @@ namespace BlocksBeyondTheStars.Client
         /// kinds on a world that is not cold by nature; <paramref name="season"/> (a <see cref="PlanetSeasons"/> name, or
         /// empty) adds a small accent. Places in <see cref="MicroFaunaKinds.All"/>. Empty only for
         /// <see cref="MicroHabitat.None"/>.
+        /// <para>#4271: <paramref name="honeyKind"/> is the world's honey insect (<see cref="MicroFaunaHoney.KindIndex"/>):
+        /// it takes every place of the bee — the same weights and the same place in the list — so nothing else moves. -1
+        /// (or the bee itself) keeps the bee.</para>
         /// </summary>
-        public static void SurfaceKinds(MicroHabitat habitat, bool night, bool wet, bool freezing, string? season, List<int> into)
+        public static void SurfaceKinds(MicroHabitat habitat, bool night, bool wet, bool freezing, string? season, List<int> into,
+            int honeyKind = -1)
         {
             into.Clear();
             if (habitat == MicroHabitat.None)
@@ -199,7 +203,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var r = new Roster(into, night, wet, freezing);
+            var r = new Roster(into, night, wet, freezing, honeyKind);
             switch (habitat)
             {
                 case MicroHabitat.Temperate: Temperate(r); break;
@@ -241,13 +245,15 @@ namespace BlocksBeyondTheStars.Client
         private readonly struct Roster
         {
             private readonly List<int> _into;
+            private readonly int _honeyKind;
 
-            public Roster(List<int> into, bool night, bool wet, bool freezing)
+            public Roster(List<int> into, bool night, bool wet, bool freezing, int honeyKind)
             {
                 _into = into;
                 Night = night;
                 Wet = wet;
                 Freezing = freezing;
+                _honeyKind = honeyKind;
             }
 
             public bool Night { get; }
@@ -260,6 +266,11 @@ namespace BlocksBeyondTheStars.Client
             public void Add(string key, int weight)
             {
                 int index = MicroFaunaKinds.Index(key);
+                if (_honeyKind >= 0 && index == MicroFaunaHoney.BeeIndex)
+                {
+                    index = _honeyKind; // #4271: the world's honey insect in the bee's place
+                }
+
                 for (int k = 0; k < weight && index >= 0; k++)
                 {
                     _into.Add(index);

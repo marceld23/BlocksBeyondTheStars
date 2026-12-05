@@ -158,7 +158,7 @@ public sealed partial class GameServer
             }
         }
 
-        foreach (var profession in NpcProfessions.All)
+        foreach (var profession in NpcProfessions.WithPostBlock) // #4273: a profession without a post (the beekeeper) is never a base job
         {
             ushort id = Id(profession.PostBlock);
             if (id != 0)

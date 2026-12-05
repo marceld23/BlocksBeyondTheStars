@@ -100,7 +100,9 @@ every term an exact float, the tint mode stays in the low four bits), and the **
 a furniture part dressed with another block's tile, a painted design and a variant tile do not carry the code.
 A tile that becomes (or stops being) animated bumps `AnimationVersion` and the loaded chunks re-mesh once;
 a plain repaint never needs a re-mesh. `BlockDefinition.Anim { fps }` is the speed of officially bundled
-frames (`<key>__anim.bytes`). The build ships no animated tile yet — that is an asset decision.
+frames (`<key>__anim.bytes`). The first tile the build ships this way is the turning rotor of the `fan` block (#4269):
+eight frames at 12 fps, drawn by `tools/ai-assets/calm_tiles/make_hives_gems_tiles.py`. The fan's sides, top and bottom
+are dressed with other tiles, so only its front carries the code and only the front turns.
 
 **Props (#1956).** Doors, factory machines and the station terminal are primitives with a hard-coded colour.
 `PropTextures` gives each part a texture key (`prop_door_{slide,hinge,wood}_{panel,trim}`,

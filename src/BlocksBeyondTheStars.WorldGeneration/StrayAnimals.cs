@@ -31,6 +31,12 @@ public static class StrayAnimals
     public static bool HasDesignedRoster(PlanetType planet)
         => string.Equals(planet.CreatureAbundance, "authored", System.StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>#4275: a hunting record (<see cref="CreatureTemperament.Aggressive"/> or <see cref="CreatureTemperament.PackHunter"/>
+    /// — the Dignarkdinner) never strays onto a world whose fauna is peaceful (<see cref="PlanetType.PeacefulFauna"/> — Valuma,
+    /// Soaniri). Every stray before it is peaceful, shy or territorial, so this moves no older world's roster.</summary>
+    public static bool HuntsOnAPeacefulWorld(AuthoredCreature record, PlanetType planet)
+        => planet.PeacefulFauna && record.Temperament is CreatureTemperament.Aggressive or CreatureTemperament.PackHunter;
+
     /// <summary>Whether <paramref name="record"/> finds ground of its own on <paramref name="planet"/>'s type: always for a
     /// species that is at home anywhere; an exclusive one needs a biome of its surfaces or climate zones (on a type without a
     /// biome pool, the type's own zone).</summary>
@@ -58,11 +64,13 @@ public static class StrayAnimals
     /// <paramref name="record"/> wild on a world of <paramref name="terrainGeneration"/>: a stray record, not at home here, a
     /// world it could live on, ground of its own, and the world's roll below its chance. The strays' own generation gate
     /// (<see cref="WorldDescription.EarthSpeciesGeneration"/>) is the caller's; the record's <see cref="AuthoredCreature.MinGeneration"/>
-    /// is checked here (#4122: the school club animals wait for generation 50, so a generation-49 world keeps its roster).</summary>
+    /// is checked here (#4122: the school club animals wait for generation 50, so a generation-49 world keeps its roster). A
+    /// hunter never strays onto a peaceful world (#4275, <see cref="HuntsOnAPeacefulWorld"/>).</summary>
     public static bool Hosts(AuthoredCreature record, PlanetType planet, long rosterSeed, int terrainGeneration)
         => record.WildElsewhere > 0.0
            && record.MinGeneration <= terrainGeneration
            && !(record.MinGeneration >= WorldDescription.SchoolClubAnimalsGeneration && HasDesignedRoster(planet))
+           && !HuntsOnAPeacefulWorld(record, planet)
            && !record.Homes.Contains(planet.Key)
            && !planet.AuthoredCreatures.Contains(record.Key)
            && WorldTakesStrays(planet)

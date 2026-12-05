@@ -6,23 +6,25 @@ purely client-side: nothing is simulated on the server, nothing is saved, nothin
 critter ever attacks. The one thing the server knows is the list of kind keys, so a scan can be validated.
 
 This document says where the rules live, how a world gets its small life, how the water is stocked, and how to add a
-kind. Issues: #4146 (diving), #4147 (habitats), #4148 (land kinds), #4149 (water kinds), #4150 (rules into Client.Core).
+kind. Issues: #4146 (diving), #4147 (habitats), #4148 (land kinds), #4149 (water kinds), #4150 (rules into Client.Core),
+#4271 (the honey insects).
 
 ## Where the code is
 
 | What | Where |
 | --- | --- |
-| The 55 kinds: key, motion, hours, size, speed, palette, body build | `src/BlocksBeyondTheStars.Client.Core/MicroFauna/MicroFaunaKinds.cs` |
+| The 57 kinds: key, motion, hours, size, speed, palette, body build | `src/BlocksBeyondTheStars.Client.Core/MicroFauna/MicroFaunaKinds.cs` |
 | Habitat of a planet type, richness, the land and cave rosters | `…/MicroFauna/MicroFaunaRules.cs` |
 | The water rosters by zone, depth and light | `…/MicroFauna/MicroFaunaWater.cs` |
+| The honey insects: the world's kind, the hive insects' counts and cap | `…/MicroFauna/MicroFaunaHoney.cs` (the world's pick: `src/BlocksBeyondTheStars.Shared/World/HoneyInsects.cs`) |
 | The column probes: a crawler's floor, a bed walker's floor, the zone of a water cell | `…/MicroFauna/FaunaColumns.cs` |
 | The keys the server validates a scan against | `src/BlocksBeyondTheStars.Shared/Content/MicroFaunaCatalog.cs` |
-| The view: population, spawning, motion, rendering | `client/Assets/BlocksBeyondTheStars/Scripts/MicroFaunaView.cs` and its `Spawning`, `Motion` and `Water` parts |
+| The view: population, spawning, motion, rendering | `client/Assets/BlocksBeyondTheStars/Scripts/MicroFaunaView.cs` and its `Spawning`, `Motion`, `Water` and `Hives` parts |
 | The bodies of boxes and plates | `…/Scripts/CritterBodies.cs` and its `Land` and `Sea` parts, `Shaders/CritterBody.shader` |
 | The sprite atlas for the six lights (and the fallback) | `…/Scripts/MicroFauna.cs` (`MicroFaunaAtlas`, 8 × 8 tiles) |
 
 Everything in `Client.Core` is Unity-free and pinned by `tests/BlocksBeyondTheStars.Client.Tests/MicroFaunaRulesTests.cs`
-and `MicroFaunaWaterTests.cs`, which the PR checks run. The Unity side holds no rule of its own: it asks for a roster
+`MicroFaunaWaterTests.cs` and `MicroFaunaHoneyTests.cs`, which the PR checks run. The Unity side holds no rule of its own: it asks for a roster
 and picks from it.
 
 ## The habitat comes from the planet type's data
@@ -107,20 +109,53 @@ walks the beach of an ocean world as well as the bed.
 
 ## Bodies, not pictures
 
-49 of the 55 kinds are **bodies**: a handful of boxes and plates in three tones of the kind's palette pick on this
-world — form without colour (`CritterBodies`, 24 build types). Wings, tails and threads move in the vertex shader from
+51 of the 57 kinds are **bodies**: a handful of boxes and plates in three tones of the kind's palette pick on this
+world — form without colour (`CritterBodies`, 25 build types). Wings, tails and threads move in the vertex shader from
 the time and a phase per critter; one material serves all. The six **lights** — firefly, glow-worm, wisp, spore
 drifter, ember mite, glow plankton — stay glowing sprites. A glowing kind that is a body (prism wing, cinder fly, ember
 snail, shard hopper, glimmer worm, glow jelly, the lantern fish's lure) carries its glow in its colours.
 
 So a new kind needs **no texture**. The 27 kinds of #4148/#4149 have no sprite; their atlas tile is the painted
-fallback, which shows only if the body shader is missing from a build.
+fallback, which shows only if the body shader is missing from a build. The two honey insects of #4271 have one, made by
+rule (`tools/ai-assets/calm_tiles/make_honey_insect_sprites.py`, no model): the honey orb a greyscale ball with a bright
+core, the giant bee a copy of the bee's sprite.
+
+## The honey insects
+
+Every world has one **honey insect** (#4271): a winged **bee**, a wingless **honey orb** (a small faceted ball of light
+with a band round its middle) or a **giant bee**, in one of six colours (a body colour and an accent: a bee's stripes,
+the orb's band), with honey that is good to eat or poisonous. Shared's `HoneyInsects.For(worldSeed, locationId,
+planetKey)` decides all three from the world's seed and the body's id; Earth always has the classic yellow bee. The
+server asks the same function what a full hive gives (`honey` or `toxic_honey`) and the client asks it what to draw —
+no message carries the answer. The client passes the join's world seed, the body's location id and its planet type.
+
+**In the meadows.** `MicroFaunaRules.SurfaceKinds(…, honeyKind)` puts the world's honey insect into every place of the
+bee: the same weights, the same place in the list, the same per-world hosting roll (`MicroFaunaHoney.HostingKind` — the
+honey orb and the giant bee draw no random number of their own). Nothing else on any roster moves, and a world whose
+insect is the bee keeps its roster exactly. Neither of the two new kinds stands on a roster by itself. The honey insect
+wears the world's honey colour instead of its kind's palette — the classic bee as well, which now takes its stripes from
+the accent. One exception: on a world whose type has a designed fauna palette (Soaniri, #3448) that palette wins, in the
+meadow and round a hive, so the honey insect keeps the world's blues and mints and wears no accent.
+
+**Round a hive.** The view finds the blocks `beehive` and `beehive_full` through the world's marker index
+(`ClientWorld.AddMarkerBlocks` — beside the geyser vents, which register the same way) twice a second. Every hive within
+28 blocks of the player gets insects of the world's kind: three round a full hive, two round an empty one, nearest hive
+first, at most 12 in all (6 with **Reduced effects**; `MicroFaunaHoney.Plan`). They circle their hive on a small
+wobbling orbit, never leave it, and go when the hive is taken, falls below its share or is left behind. By night, in
+the rain and in frost they stay in, like the bee; under water and on a lifeless world there are none. They are ordinary
+critters of the pool — they can be scanned, they never attack — and they come out of the micro-fauna's ceiling: the
+roaming population's target shrinks by their number (`MicroFaunaHoney.RegularTarget`), so the whole never grows past it.
+
+**Sound.** A soft buzz plays near a hive and a soft hum near a `fan` block (`hive_buzz`, `fan_hum`). Both are the
+quietest block beds of `ClientAudio`'s ambient scan (7 × 5 × 7 cells round the player, twice a second): they play only
+when no fire, lava, geyser vent, water or energy fence is in range, and stop with the next scan once the block is gone.
 
 ## Graphics tiers
 
 The micro-fauna is the same on every tier and in the browser: the same kinds, bodies everywhere. The cost is capped
 independently of the kinds: at most 150 critters alive, a target of 64 times the habitat's richness round the player,
-three spawns a frame. The **Reduced effects** setting thins the target to 42 %. A body has between 80 and about 340
+three spawns a frame. The **Reduced effects** setting thins the target to 42 % (and halves the ceiling). The hive
+insects come out of the same ceiling: at most 12 of them, 6 with reduced effects. A body has between 80 and about 340
 vertices and no texture.
 
 ## Adding a kind
@@ -128,7 +163,8 @@ vertices and no texture.
 1. Append a `CritterSpec` to `MicroFaunaKinds` (a free atlas tile, the motion, the build — reuse one, or add a
    `CritterBuild` and its method in `CritterBodies`).
 2. Add the key to `MicroFaunaCatalog.Keys`.
-3. Put it on at least one roster in `MicroFaunaRules` or `MicroFaunaWater`.
+3. Put it on at least one roster in `MicroFaunaRules` or `MicroFaunaWater` (the two honey insects are the exception:
+   they live wherever the bee lives, on the worlds whose honey insect they are).
 4. Add `ui.scan.subject.<key>` to `data/locales/en.json` and `de.json` — and to the twelve community languages.
 5. Run `dotnet test tests/BlocksBeyondTheStars.Client.Tests --filter FullyQualifiedName~MicroFauna` — the tests fail for
    a kind that is missing from the catalogue, lives nowhere, has no body while it is no light, or shares a tile — and

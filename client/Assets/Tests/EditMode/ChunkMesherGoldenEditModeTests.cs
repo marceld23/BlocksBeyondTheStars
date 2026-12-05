@@ -98,10 +98,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-05 (cut stone and stone bricks #4259, the vehicle workshop #4260): three more blocks shifted
         // the block ids and atlas slots. Geometry did not change (15838 / 12876 verts, 7580 + 306 / 6148 + 140 tris);
         // sky unchanged.
+        // Re-pinned 2026-12-05 (the hives and gems, #4267): seven more blocks (the fan, the two hives, quartz and lapis ore
+        // and their blocks) shifted the block ids, and the block band grew from 400 to 512 slots (#4268), which moved the
+        // extras band behind it. Geometry did not change (15838 / 12876 verts, 7580 + 306 / 6148 + 140 tris); sky unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0xbc2d9152e8fbf4b9UL,
-            ["surface (5,2,7)"] = 0x6b74ab217f820ba9UL,
+            ["deep (5,1,7)"] = 0x94743e9ebb74bde1UL,
+            ["surface (5,2,7)"] = 0xd1b18a0ee48ba1f5UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 

@@ -53,6 +53,11 @@ public sealed class SettlementPlanRequest
 
     /// <summary>Revision 2: the centre the caller insists on — the key of one of <see cref="Centres"/> ("" = drawn).</summary>
     public string Centre { get; set; } = string.Empty;
+
+    /// <summary>Revision 3 (#4273): whether bees live where the settlement stands — the world has plant life and air one
+    /// can breathe. Only then may a village or a bigger place get an apiary (<see cref="SettlementPlanner.WantsApiary"/>).
+    /// False (the default) never gives one: the editor's preview, a city's suburb.</summary>
+    public bool Bees { get; set; }
 }
 
 /// <summary>
@@ -81,6 +86,19 @@ public static class SettlementPlanner
     /// <summary>Whether a planned settlement's people are aliens — a hash of its seed (the plan does not store it: the
     /// planner picks the modules of that style, the baker reads the same answer).</summary>
     public static bool IsAlien(long seed) => StableHashing.Unit("settlement:inhabitants", seed) < 0.5;
+
+    /// <summary>How often a settlement that may keep bees gets an apiary (#4273): about every second one.</summary>
+    public const double ApiaryChance = 0.5;
+
+    /// <summary>
+    /// Whether a plan of <paramref name="revision"/> gets an apiary (#4273): revision 3 or later, a world where bees live
+    /// (<see cref="SettlementPlanRequest.Bees"/>), a village or bigger (a hamlet is too small to keep bees) and a hash of
+    /// the seed below <see cref="ApiaryChance"/>. A hash, never the planner's stream: every other draw of the plan stays
+    /// what it was. Whether the baker then finds a free spot for it is the baker's business.
+    /// </summary>
+    public static bool WantsApiary(SettlementPlanRequest r, int revision)
+        => revision >= SettlementPlan.ApiaryRevision && r.Bees && r.Tier != "hamlet"
+           && StableHashing.Unit("plan:apiary", r.Seed) < ApiaryChance;
 
     /// <summary>Plans one settlement.</summary>
     public static SettlementPlan Plan(SettlementPlanRequest request)

@@ -12,9 +12,9 @@ namespace BlocksBeyondTheStars.Client
     /// as before — that points where it flies, crawls or swims, with wings that really beat and a tail that wags
     /// (<c>CritterBody.shader</c> moves them from the time and a phase per critter; nothing is animated on the CPU).
     /// <para>
-    /// Twenty-four builds (<see cref="CritterBuild"/>, named per kind in Client.Core's <see cref="MicroFaunaKinds"/>) cover
-    /// the kinds that are bodies: eleven from #3933 in this file, five more of the land (#4148, the Land part) and eight
-    /// of the water (#4149, the Sea part). The kinds that are LIGHTS — firefly, glow-worm, wisp, spore drifter, ember
+    /// Twenty-five builds (<see cref="CritterBuild"/>, named per kind in Client.Core's <see cref="MicroFaunaKinds"/>) cover
+    /// the kinds that are bodies: eleven from #3933 and the honey orb (#4271) in this file, five more of the land (#4148,
+    /// the Land part) and eight of the water (#4149, the Sea part). The kinds that are LIGHTS — firefly, glow-worm, wisp, spore drifter, ember
     /// mite, glow plankton — stay the glowing sprites they are: a point of light is not a body. A glowing kind that IS a
     /// body (the prism wing, the cinder fly, the glow jelly …) carries its glow in its colours.
     /// </para>
@@ -55,8 +55,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Fills <paramref name="mesh"/> with the body of <paramref name="kind"/> in <paramref name="tint"/>
-        /// (sRGB-authored, the critter's own colour) and with its own <paramref name="phase"/> for the beat.</summary>
-        public static void Fill(Mesh mesh, CritterKind kind, Color tint, float phase)
+        /// (sRGB-authored, the critter's own colour) and with its own <paramref name="phase"/> for the beat. #4271: an
+        /// <paramref name="accent"/> (the world's honey insect: a bee's stripes, the orb's band) replaces the dark tone.</summary>
+        public static void Fill(Mesh mesh, CritterKind kind, Color tint, float phase, Color? accent = null)
         {
             Verts.Clear();
             Normals.Clear();
@@ -65,7 +66,7 @@ namespace BlocksBeyondTheStars.Client
             Beats.Clear();
             Tris.Clear();
 
-            Build(kind, new Tones(tint, kind.Glow ? 0.55f : 0f), phase);
+            Build(kind, new Tones(tint, kind.Glow ? 0.55f : 0f, accent), phase);
 
             mesh.Clear();
             mesh.SetVertices(Verts);
@@ -85,11 +86,11 @@ namespace BlocksBeyondTheStars.Client
         {
             public readonly Color Main, Light, Dark, Pale, Dim;
 
-            public Tones(Color tint, float glow)
+            public Tones(Color tint, float glow, Color? accent)
             {
                 Main = Linear(tint, 1f, glow);
                 Light = Linear(Color.Lerp(tint, Color.white, 0.45f), 1f, glow);
-                Dark = Linear(tint, 0.32f, 0f);
+                Dark = accent.HasValue ? Linear(accent.Value, 1f, 0f) : Linear(tint, 0.32f, 0f);
                 Pale = Linear(Color.Lerp(tint, new Color(0.92f, 0.94f, 0.96f), 0.8f), 1f, 0f);
                 Dim = Linear(tint, 0.55f, 0f);
             }
@@ -123,6 +124,7 @@ namespace BlocksBeyondTheStars.Client
                 case CritterBuild.Ray: RayFish(t.Main, t.Light, t.Dark, phase); break;
                 case CritterBuild.Crab: Crab(t.Main, t.Light, t.Dark); break;
                 case CritterBuild.Star: Star(t.Main, t.Light); break;
+                case CritterBuild.Orb: Orb(t.Main, t.Light, t.Dark); break;
             }
         }
 
@@ -289,6 +291,16 @@ namespace BlocksBeyondTheStars.Client
                 float x = (i & 1) == 0 ? -0.12f : 0.12f, z = (i & 2) == 0 ? -0.12f : 0.12f;
                 Box(new Vector3(x, -0.26f, z), new Vector3(0.03f, 0.4f, 0.03f), dark, wag, new Vector4(phase + i, beat.y, beat.z, 0f));
             }
+        }
+
+        /// <summary>#4271: the honey orb — a faceted ball of light (three crossed boxes, the upright one lighter) with a band
+        /// round its middle in the accent colour. No wings: it hums along on a bee's flight path.</summary>
+        private static void Orb(Color main, Color light, Color band)
+        {
+            Box(Vector3.zero, new Vector3(0.62f, 0.44f, 0.44f), main);
+            Box(Vector3.zero, new Vector3(0.44f, 0.62f, 0.44f), light);
+            Box(Vector3.zero, new Vector3(0.44f, 0.44f, 0.62f), main);
+            Box(Vector3.zero, new Vector3(0.66f, 0.1f, 0.66f), band);
         }
 
         /// <summary>Thin legs to either side of the body at the given places along it.</summary>

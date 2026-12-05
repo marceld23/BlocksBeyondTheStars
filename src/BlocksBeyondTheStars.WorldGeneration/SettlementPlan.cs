@@ -59,7 +59,7 @@ public sealed class PlanLot
 public sealed class SettlementPlan
 {
     /// <summary>The plan format a fresh plan is written with.</summary>
-    public const int CurrentRevision = LivelyRevision;
+    public const int CurrentRevision = ApiaryRevision;
 
     /// <summary>The first plan format (terrain generation 41 … 45): a lot is eight fields, the baker dresses the plan with
     /// a well, lamp posts of two glowing blocks and a few flowers.</summary>
@@ -70,9 +70,17 @@ public sealed class SettlementPlan
     /// revision is the baker's only switch — a plan pinned with revision 1 bakes block for block as it always did.</summary>
     public const int LivelyRevision = 2;
 
+    /// <summary>The hives and gems (terrain generation 53, #4273): a lively plan that may carry an apiary
+    /// (<see cref="Apiary"/>, pinned in the options part as <c>a=1</c>) — two or three full hives beside a field and the
+    /// beekeeper's marker, set by the baker after the rest of the dressing. A revision-3 plan without an apiary bakes block
+    /// for block what revision 2 bakes; revisions 1 and 2 never get one.</summary>
+    public const int ApiaryRevision = 3;
+
     /// <summary>The revision a world of <paramref name="terrainGeneration"/> plans its fresh settlements with.</summary>
     public static int RevisionFor(int terrainGeneration)
-        => terrainGeneration >= WorldDescription.LivelyPlacesGeneration ? LivelyRevision : ClassicRevision;
+        => terrainGeneration >= WorldDescription.HivesAndGemsGeneration ? ApiaryRevision
+            : terrainGeneration >= WorldDescription.LivelyPlacesGeneration ? LivelyRevision
+            : ClassicRevision;
 
     // --- column kinds ---
     public const byte Unclaimed = 0;
@@ -123,6 +131,13 @@ public sealed class SettlementPlan
     /// <summary>Plan revision 2: how much street furniture the baker sets out — 1 none, 2 sparse, 3 normal, 4 rich
     /// (<c>StructureKit.DressingLevel</c>, pinned with the plan).</summary>
     public int Dressing { get; set; } = Shared.Definitions.StructureKit.DressingDefault;
+
+    /// <summary>Plan revision 3: whether the planner gave this settlement an apiary (#4273) — decided once from the seed and
+    /// the world (bees need flowers and air) and pinned with the plan, so the baker never asks the world again.</summary>
+    public bool Apiary { get; set; }
+
+    /// <summary>Whether the baker sets an apiary: an <see cref="Apiary"/> plan of <see cref="ApiaryRevision"/> or later.</summary>
+    public bool HasApiary => Apiary && Revision >= ApiaryRevision;
 
     /// <summary>The world height of floor row 0 when the plan was planned into a site's ground (#3589) — the structure's
     /// ground row; null for a plan on flat ground. Not part of the pinned text (the record keeps the ground row).</summary>
@@ -191,7 +206,8 @@ public sealed class SettlementPlan
     /// <summary>The plan's text form: <c>plan|rev|layout|form|w|l|px|pz|lots|columns</c> — a lot is
     /// <c>module,function,x,z,y,turns,w,l</c> and, from revision 2, <c>,flags</c> (lots joined by <c>;</c>), the columns are
     /// the kinds then the heights, deflated and base64-encoded. Revision 2 adds an eleventh part, the plan's options:
-    /// <c>c=&lt;colour as hex&gt;;d=&lt;dressing&gt;</c>.</summary>
+    /// <c>c=&lt;colour as hex&gt;;d=&lt;dressing&gt;</c>; revision 3 appends <c>;a=1</c> to a plan with an apiary (a plan
+    /// without one writes no <c>a</c> — its text differs from revision 2's in the revision number only).</summary>
     public string Serialize()
     {
         var lots = new StringBuilder();
@@ -219,10 +235,12 @@ public sealed class SettlementPlan
             PlazaX.ToString(CultureInfo.InvariantCulture), PlazaZ.ToString(CultureInfo.InvariantCulture), lots.ToString(), PackColumns());
         return IsLively
             ? text + "|c=" + Colour.ToString("X6", CultureInfo.InvariantCulture) + ";d=" + Dressing.ToString(CultureInfo.InvariantCulture)
+                + (HasApiary ? ";a=1" : string.Empty)
             : text;
     }
 
-    /// <summary>Reads a revision-2 plan's options part (<c>c=…;d=…</c>); an unknown key is skipped.</summary>
+    /// <summary>Reads a revision-2 plan's options part (<c>c=…;d=…</c>, revision 3: <c>;a=1</c>); an unknown key is
+    /// skipped.</summary>
     private void ReadOptions(string text)
     {
         foreach (string part in text.Split(';'))
@@ -241,6 +259,9 @@ public sealed class SettlementPlan
                     break;
                 case "d" when TryInt(value, out int dressing):
                     Dressing = System.Math.Clamp(dressing, 1, 4);
+                    break;
+                case "a" when TryInt(value, out int apiary):
+                    Apiary = apiary != 0;
                     break;
             }
         }

@@ -126,7 +126,7 @@ namespace BlocksBeyondTheStars.Client
             _ventId = def != null ? def.NumericId.Value : (ushort)0;
             if (_ventId != 0)
             {
-                _world.SetMarkerBlocks(new[] { _ventId });
+                _world.AddMarkerBlocks(new[] { _ventId }); // #4271: added beside the beehives, never in their place
             }
 
             return _ventId != 0;

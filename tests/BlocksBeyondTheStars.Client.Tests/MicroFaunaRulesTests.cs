@@ -58,6 +58,8 @@ public sealed class MicroFaunaRulesTests
             "fish", "tadpole", "waterbeetle", "strider", "glowworm", "prismwing", "crystalbeetle", "embermite", "ashhopper",
             "frostmite", "gasbag", "sporedrifter", "wisp", "sandskimmer", "glowplankton", "cavemoth",
         };
+        // #4271: the two honey insects came last, after the water kinds of #4149.
+        Assert.Equal(new[] { "honeyorb", "giantbee" }, MicroFaunaKinds.All.Skip(MicroFaunaKinds.All.Count - 2).Select(k => k.Key));
         int[] tiles = { 0, 4, 5, 3, 1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 28, 25, 26, 27 };
         Assert.Equal(MicroFaunaKinds.LegacyCount, legacy.Length);
         Assert.Equal(legacy, MicroFaunaKinds.All.Take(MicroFaunaKinds.LegacyCount).Select(k => k.Key));
@@ -215,6 +217,8 @@ public sealed class MicroFaunaRulesTests
     [Fact]
     public void EveryKind_LivesSomewhere()
     {
+        // #4271: the honey orb and the giant bee live wherever the bee lives — on the worlds whose honey insect they are.
+        int[] honeyKinds = { -1, MicroFaunaKinds.Index("honeyorb"), MicroFaunaKinds.Index("giantbee") };
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var into = new List<int>();
         foreach (var habitat in Living)
@@ -222,10 +226,11 @@ public sealed class MicroFaunaRulesTests
             foreach (bool night in new[] { false, true })
                 foreach (bool wet in new[] { false, true })
                     foreach (bool freezing in new[] { false, true })
-                    {
-                        MicroFaunaRules.SurfaceKinds(habitat, night, wet, freezing, null, into);
-                        seen.UnionWith(into.Select(i => MicroFaunaKinds.All[i].Key));
-                    }
+                        foreach (int honey in honeyKinds)
+                        {
+                            MicroFaunaRules.SurfaceKinds(habitat, night, wet, freezing, null, into, honey);
+                            seen.UnionWith(into.Select(i => MicroFaunaKinds.All[i].Key));
+                        }
 
             MicroFaunaRules.CaveKinds(habitat, into);
             seen.UnionWith(into.Select(i => MicroFaunaKinds.All[i].Key));

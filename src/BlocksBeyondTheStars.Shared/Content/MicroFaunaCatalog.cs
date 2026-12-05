@@ -27,6 +27,8 @@ public static class MicroFaunaCatalog
         // #4149: twelve more kinds of the water
         "jellyfish", "glowjelly", "seahorse", "reeffish", "krill", "shrimp", "eel", "lanternfish",
         "puffer", "ray", "crab", "starfish",
+        // #4271: the two other honey insects — a world's honey insect is the bee, the energy orb or the giant bee
+        "honeyorb", "giantbee",
     };
 
     private static readonly HashSet<string> Known = new(Keys);

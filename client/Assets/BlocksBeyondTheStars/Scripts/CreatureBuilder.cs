@@ -145,6 +145,12 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (c.BodyPlan == "CrystalBiped")
+            {
+                BuildCrystalBiped(root, c); // #4275 the Dignarkdinner (CreatureBuilder.CrystalBiped.cs)
+                return;
+            }
+
             if (BuildCompanionBody(root, c))
             {
                 return; // #3295 the hunter robot (CreatureBuilder.Robot.cs), #3322 Rudolpho (CreatureBuilder.Reindeer.cs)

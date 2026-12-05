@@ -351,6 +351,30 @@
    "peak": -1.0,
    "sha256": "28b0442792817d8b8536f22264274401fa2463cfe041831148495350298acb84"
   },
+  "animal_crystal_alarm_a": {
+   "class": "creature",
+   "level": -10.6,
+   "peak": -1.2,
+   "sha256": "5e388ed5331bc76c00d342090683c067454646b3909b1c4385616e4654f294b7"
+  },
+  "animal_crystal_alarm_b": {
+   "class": "creature",
+   "level": -11.0,
+   "peak": 0.1,
+   "sha256": "d048d8e84214a863c085d60df39f31ffac4c024f5780661dd6245404dbcfe24d"
+  },
+  "animal_crystal_call_a": {
+   "class": "creature",
+   "level": -11.4,
+   "peak": -2.1,
+   "sha256": "3329e241209034705315b7f15a71202b52f346d51a107cdbcb83de3367efd73a"
+  },
+  "animal_crystal_call_b": {
+   "class": "creature",
+   "level": -10.8,
+   "peak": -1.4,
+   "sha256": "3d65962f91396be037a961207e80270a41e2c54802af7283d458d428063ed317"
+  },
   "animal_dog_bark_a": {
    "class": "creature",
    "level": -11.5,
@@ -1911,6 +1935,12 @@
    "peak": -7.9,
    "sha256": "5e37fce7fe26b3f2a34a80c102199dc103ac68ce54ad3b2446e84162e6caca21"
   },
+  "fan_hum": {
+   "class": "bed",
+   "level": -20.4,
+   "peak": -10.8,
+   "sha256": "7c9a230250a23ffc7cf9c4f29a779375b99aefaa1bba69ce0f35aac57b92ca73"
+  },
   "festival_blossoms": {
    "class": "sting",
    "level": -9.5,
@@ -2198,6 +2228,12 @@
    "level": -18.4,
    "peak": -0.6,
    "sha256": "b59ee46549d87141e1f5e1a2518ea01a5e9a7b099730df99e1fedd69c9eba24e"
+  },
+  "hive_buzz": {
+   "class": "bed",
+   "level": -20.4,
+   "peak": -6.9,
+   "sha256": "9dd78bff2f76ca2ed8fe93282a479335ec3bb89403f0b1bedbc31abec84bb542"
   },
   "horn_0": {
    "class": "oneshot",

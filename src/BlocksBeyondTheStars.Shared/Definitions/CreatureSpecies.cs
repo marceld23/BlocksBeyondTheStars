@@ -69,6 +69,7 @@ public enum CreatureBodyPlan
     Quali,     // a giant translucent jellyfish of the other reality (#3359): a sky drifter, never hostile, never attackable — authored only
     Whale,     // the whale of Earth (#3975): a 15–25 block calm swimmer of the deep sea, spawned like any animal, never a hunter — authored only
     Horse,     // the school club's horses (#4123, #4124, generation 50): hooves, a deep chest, an upright neck with a mane, a long hair tail — four or five legs, authored only
+    CrystalBiped, // the Dignarkdinner (#4275, generation 53, Ben from the school club): an upright crystal being — one faceted body that is also the head, a crown of spikes, hexagonal shoulder plates, shard arms — authored only
 }
 
 /// <summary>

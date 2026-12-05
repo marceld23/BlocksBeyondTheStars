@@ -59,7 +59,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>The scan lines of the school club animals' traits (#4123–#4127): five legs, the sparks and their gift, the
-    /// guarded spot, the antennae, the crazy gait. Empty for every other species.</summary>
+    /// guarded spot, the antennae, the crazy gait — and the Dignarkdinner's crystal body (#4275). Empty for every other species.</summary>
     internal static IEnumerable<string> SchoolClubScanTraits(CreatureSpecies sp)
     {
         if (sp.Legs == 5)
@@ -85,6 +85,11 @@ public sealed partial class GameServer
         if (sp.LocoStyle == LocomotionStyle.Crazy)
         {
             yield return "ui.scan.body.crazy";
+        }
+
+        if (CrystalBipedRules.IsCrystalBiped(sp))
+        {
+            yield return "ui.scan.body.crystal"; // #4275: the Dignarkdinner — it attacks, but a walking player gets away
         }
     }
 }
