@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Client.Admin
         private static readonly HashSet<string> KnownKinds = new HashSet<string>(StringComparer.Ordinal)
         {
             AdminReportKinds.Player, AdminReportKinds.Paint, AdminReportKinds.Shape, AdminReportKinds.Texture,
-            AdminReportKinds.Help, AdminReportKinds.Feedback, AdminReportKinds.Poster,
+            AdminReportKinds.Help, AdminReportKinds.Feedback, AdminReportKinds.Poster, AdminReportKinds.Sign,
         };
 
         /// <summary>Every player state the server sends, for the locale guard.</summary>

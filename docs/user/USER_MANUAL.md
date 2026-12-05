@@ -2785,7 +2785,8 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
     the mechanic builds the module into your ship right away — **you need no blueprint and no workshop** for it.
   - The mechanic is paid in **credits**: one and a half times what the materials of building the module yourself are
     worth. The window shows the price beside each module; when your credits do not cover it, the row says so. Your
-    backpack and your ship's hold are not touched.
+    backpack and your ship's hold are not touched. In **Creative** the mechanic works for free (every price reads
+    **0 Cr**).
   - **Each garage offers its own four** out of nine modules (afterburner, manoeuvring thrusters, hull plating,
     shield generator, radar array, point defence, scatter cannon, ion pulse, tractor beam) — if yours is not on the
     list, try the garage of another city. A module your ship already has is marked **Fitted**.
@@ -4313,8 +4314,9 @@ bad happens either way, nothing can be lost, and there is never a time limit.
     says when a good is **cheap today** or **dear today**. Choose how many packs with **−** / **+** or **Max** — the
     sum shows before you buy, in red when your credits do not cover it. Some goods are in stock only on some days, and
     a good can be **sold out**.
-  - **Selling** (the *Sell* side). It lists the goods you carry that this vendor buys, how many you have and the price
-    for the **next piece**. Pick **1**, **10** or **All** — the sum shows before you sell. A mark says when the vendor
+  - **Selling** (the *Sell* side). Its first line says **what this vendor buys** (*"Buys: ores, metals"*), so you know
+    what to bring even while you carry none of it. Below, it lists the goods you carry that this vendor buys, how many
+    you have and the price for the **next piece**. Pick **1**, **10** or **All** — the sum shows before you sell. A mark says when the vendor
     **pays well today**, **pays little today** or when the good is **sought** (below). When the vendor's purse covers
     only part of your goods, the row says how many it can take.
   - **Who buys what.** Every vendor has a **trade** and pays best for the goods of that trade — **70 %** of what they
@@ -4333,8 +4335,10 @@ bad happens either way, nothing can be lost, and there is never a time limit.
     - Sell a lot of the same good and the vendor pays a little **less for every further piece**; buy a lot and it gets
       **dearer** as the vendor's stock runs low. Over the following in-game days stock and prices drift **back to
       normal** (each day a quarter of the way).
-    - Every place **seeks one good a day** and pays its **full value** for it. The screen marks it (*Sought today —
-      pays full price*), and shows it even when you carry none (*Looking for: …*). Carrying goods from where they are
+    - Every place **seeks two goods a day** and pays their **full value**: one from everything it buys, and one
+      **everyday good** from the cheaper half of its list — at a miner often salt, sulfur or silicate, at the general
+      trader berries or wood. Vendors never seek what they sell themselves, so a miner never seeks iron ore. The screen
+      marks both (*Sought today — pays full price*), and shows them even when you carry none (*Looking for: …*). Carrying goods from where they are
       cheap to where they are sought is a small trade route — and that is fine.
   - **The purse.** A vendor's credits are limited. Its **purse** is the most it can pay you: a hut or a wanderer out in
     the wild **150 Cr**, a hamlet **250**, a village **400**, a town **600**, a city **1000**, a station **1200**, a
@@ -4353,7 +4357,9 @@ bad happens either way, nothing can be lost, and there is never a time limit.
     ores for half their value, so you can always turn ore into credits and get your first titanium. The **ore
     exchange** of a mining station and the **data exchange** of a research station keep a large stock of their goods,
     so their prices hardly move.
-  - In **Creative** buying costs nothing, and selling is switched off.
+  - In **Creative** buying costs nothing, and selling is switched off: every price reads **0 Cr**, you can buy with
+    an empty wallet (as many packs as are in stock), the screen shows no purse, and the *Sell* side says that there
+    is nothing to sell in Creative.
 - **Flower discount:** wearing the **flower wreath** (10 %) and/or the **flower bracelets** (15 %; both together 25 %)
   lowers what you **pay** at every vendor, trade machine and the ship's console. What a vendor pays you for your goods
   stays the same. **Your allies** (alliance or crew) get the discount too while they stand within **32 m**
@@ -4855,6 +4861,30 @@ controls line at the bottom leaves out the quick-bar keys.
   posters that already hang stay and can still be taken down.
 - `/reportposter` flags the poster next to you for the admins of the world; admins remove posters with
   `/posterwipe` (see §Commands).
+
+### Signs
+- A **sign** is a small wooden board with **your own text**: "Shop", "Welcome to my base!", "Danger — lava!".
+- Craft a **Sign** (`sign`, **by hand**, no blueprint: 1 wooden planks make **two**). It stacks to 16.
+- **Put up:** hold the sign and press **Place** (right-click) while aiming at a **wall** (it hangs there) or at the
+  **top of a block** (it stands there on a post, its text turned toward you). The sign screen opens: type the text
+  and press *Put up* (or Enter). Signs never go on a ceiling.
+- **The text:** up to **60 characters** in one line. The board breaks it into up to four lines by itself, and the
+  preview shows exactly what the board will show. The text goes through the same filter as the chat: some words are
+  replaced with `***`, and some texts are refused.
+- **Read, change, take down:** aim at a sign and press **Interact** (E). The sign screen shows its text big — handy
+  on a small screen. Whoever put it up (and the world's admins) can also change the text there, or press *Take down*
+  to get the sign back.
+- **Controller and tablet:** Place and Interact are the same buttons as always. On a controller, choose the text
+  field to get the on-screen keyboard; in the browser on a tablet, tapping it opens the tablet's keyboard.
+- A sign takes **one cell**: if a player builds into that cell, or the block that carries it is removed, the sign
+  comes off and drops as an item.
+- Signs work on planets, in bases and **inside your own ship**. Up to 200 signs fit in one world and 32 in one ship
+  (pictures are counted on their own). In creative mode putting one up costs nothing.
+- **Who may put up signs** is a world rule (*Tab → Character → world rules → Signs*): **Auto**, **Off**, **Admins**
+  or **Everyone**. Auto means everyone, on official hosted worlds too. With Off, signs that stand stay and can still
+  be taken down, but nobody can write new ones.
+- `/reportsign` flags the sign next to you (with its text) for the admins of the world; admins remove signs with
+  `/signwipe` (see §Commands).
 
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
@@ -6557,7 +6587,7 @@ with none at all that you need one.
 - `/report` is not the same as `/mute Player`: mute hides someone **for you alone** and tells nobody,
   while a report asks a human to look.
 - Every report also reaches the **admins of this world** — they see it in their admin view (below). The same is true
-  for `/reportpaint`, `/reportshape`, `/reporttexture` and `/reportposter`.
+  for `/reportpaint`, `/reportshape`, `/reporttexture`, `/reportposter` and `/reportsign`.
 - You can report anybody who has played on this world, **online or not**; the answer is the same either way. A name
   nobody ever played under is answered with "Nobody of that name has played on this world."
 
@@ -6616,7 +6646,7 @@ player must be an **admin** (`IsAdmin` — the world creator, or a name in the s
 the server's `CheatsAllowed` rule must be on; otherwise the command is rejected with a message. Every use
 is logged (`[CHEAT] …`). Type **`/help admin`** in chat to see the list in-game — plain `/help` is the
 short player help (`/pos`, `/report`, `/bump`, `/mute`, `/unmute`, `/reportpaint`, `/reportshape`, `/reporttexture`,
-`/reportposter`) so a
+`/reportposter`, `/reportsign`) so a
 normal player is not buried under commands they cannot run. Since #3391 a test keeps the two in step: every admin command
 the server knows can be typed in chat and appears in `/help admin`.
 
@@ -6722,6 +6752,7 @@ and that option is off by default on hosted worlds.
 | `/shapewipe Player` (or `#formId`) | The same for player-designed block shapes (reachable from chat since #3389) |
 | `/texturewipe Key\|Player\|all` | Takes published world textures back — one texture, everything a player published, or all |
 | `/posterwipe Player\|#Id\|all` | Takes posters down in this world and in the ships standing in it — everything a player hung, one poster by its id (from the report), or all. No blank poster comes back |
+| `/signwipe Player\|#Id\|all` | Takes signs down in this world and in the ships standing in it — everything a player put up, one sign by its id (from the report), or all. No sign comes back. `/posterwipe` leaves signs alone |
 | `/festival` · `/festival Key` · `/festival calendar` · `/festival on\|off` | What festival is on · switch one on for the whole world (e.g. `christmas` — it brings the Advent calendar —, `halloween`, `hanami`) · back to the date · festivals on or off. Saved with the world and announced to everyone; see *Festivals* in §5 (reachable from chat since #3389) |
 | `/incident` · `/incident start Key` · `/incident stop` | Lists the open mini events and every key · starts one where you stand, without waiting for its turn (the place must fit: a flight, a planet, a village, a base, a station) · ends the one at your place. See *Mini events (incidents)* in §5 |
 | `/announce Message` · `/restart Minutes [Message]` · `/cancelrestart` | A notice to everyone online · a restart countdown with warnings · call the countdown off |

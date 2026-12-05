@@ -35,8 +35,13 @@ namespace BlocksBeyondTheStars.Client
             Network.PosterListReceived += m => Posters.Apply(m);
             Network.PosterAddedReceived += m =>
             {
+                // #4249: a sign that got new text comes again under its id — no second "hang" sound for that.
+                bool known = m.Poster != null && Posters.TryGet(m.Frame, m.Poster.Id, out _);
                 Posters.Apply(m);
-                PlayPosterCue("poster_hang", m.Frame, m.Poster);
+                if (!known)
+                {
+                    PlayPosterCue("poster_hang", m.Frame, m.Poster);
+                }
             };
             Network.PosterRemovedReceived += m =>
             {
@@ -128,6 +133,22 @@ namespace BlocksBeyondTheStars.Client
             return PosterPlacement.Fit(aimedBacking, face, w, h,
                 c => IsPosterWall(ship.Get(c), ship.Shapes.TryGetValue(c, out int shape) ? shape : 0),
                 c => ship.Get(c).IsAir);
+        }
+
+        /// <summary>#4249: whether a sign fits on face <paramref name="face"/> of <paramref name="anchor"/> — a solid full block
+        /// under it, open air in its cell (in front of the wall or above the block). The client's half of the check, so an
+        /// obvious "no room" is said before the player writes anything. <paramref name="frame"/> as in <see cref="FitPoster"/>.</summary>
+        public bool SignFits(string frame, Vector3i anchor, int face)
+        {
+            var front = BlocksBeyondTheStars.Shared.Posters.SignFormat.Front(anchor, face);
+            if (string.IsNullOrEmpty(frame))
+            {
+                return World != null && WorldPosterWall(anchor) && WorldPosterFrontOpen(front);
+            }
+
+            return LandedShips.TryGetValue(frame, out var ship)
+                   && IsPosterWall(ship.Get(anchor), ship.Shapes.TryGetValue(anchor, out int shape) ? shape : 0)
+                   && ship.Get(front).IsAir;
         }
 
         private bool WorldPosterWall(Vector3i c) => IsPosterWall(World.GetBlock(c.X, c.Y, c.Z), World.GetShape(c.X, c.Y, c.Z));

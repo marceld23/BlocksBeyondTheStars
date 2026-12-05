@@ -102,7 +102,7 @@ public sealed class VendorTradeWiringTests
         Assert.Contains("Game.Network?.SendMarketBuy(_vendorId, CounterTheme, item, lot, row.Lots)", ui);
         Assert.Contains("Game.Network?.SendMarketSell(_vendorId, CounterTheme, item, row.Units)", ui);
         Assert.Contains("Game.Network?.SendMarketBuyBlueprint(_vendorId, CounterTheme, key)", ui);
-        Assert.Contains("MarketScreen.BuyTotal(row.Line, row.Lots, Discount, Rules)", ui);
+        Assert.Contains("MarketScreen.BuyTotal(row.Line, row.Lots, Discount, Rules, Free)", ui); // #4248: free in creative mode
         Assert.Contains("MarketScreen.SellPayout(row.Line, row.Units, Rules)", ui);
         Assert.Contains("ClientAudio.Instance?.Cue(\"ui_coin\")", ui);
         Assert.Contains("L(\"ui.market.your_credits\")", ui);
@@ -118,6 +118,33 @@ public sealed class VendorTradeWiringTests
         {
             Assert.DoesNotContain(barter, ui);
         }
+    }
+
+    /// <summary>#4248: every sum of a buy row asks whether the quote is free (creative mode) — the state, the largest count,
+    /// the sum and the struck-out full price — and the empty Sell list says why it is empty. #4247: the list's content keeps
+    /// its viewport's width (an x of 0), so no row hangs out to the left.</summary>
+    [Fact]
+    public void TheTradeScreen_TradesForFreeInCreativeMode_AndKeepsItsRowsInTheColumn()
+    {
+        string ui = ClientTestPaths.ScriptPartsText("VendorTradeUI");
+        Assert.Contains("private bool Free => _quote != null && _quote.Free;", ui);
+        Assert.Contains("MarketScreen.BuyState(line, credits, Discount, Rules, Free)", ui);
+        Assert.Contains("MarketScreen.MaxLotsAffordable(line, credits, Discount, Rules, Free)", ui);
+        Assert.Contains("MarketScreen.BuyFullTotal(row.Line, row.Lots, Rules, Free)", ui);
+        Assert.Contains("L(MarketScreen.EmptySellKey(_quote))", ui);
+        foreach (string unaware in new[]
+        {
+            "MarketScreen.BuyState(line, credits, Discount, Rules)",
+            "MarketScreen.MaxLotsAffordable(line, credits, Discount, Rules)",
+            "MarketScreen.BuyTotal(row.Line, row.Lots, Discount, Rules)",
+            "MarketScreen.BuyFullTotal(row.Line, row.Lots, Rules)",
+        })
+        {
+            Assert.DoesNotContain(unaware, ui); // a sum that ignores creative mode
+        }
+
+        Assert.Contains("rows.sizeDelta = new Vector2(0f, contentH);", ui);
+        Assert.DoesNotContain("rows.sizeDelta.x", ui);
     }
 
     /// <summary>#4235: the crafting menu's market page lists no barter deals any more — it opens the trade screen. #4240: no

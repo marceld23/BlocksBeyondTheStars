@@ -28,8 +28,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// </summary>
 public sealed partial class GameServer
 {
-    /// <summary>The most lots one purchase may take.</summary>
-    internal const int MarketMaxLots = 64;
+    /// <summary>The most lots one purchase may take (shared with the trade screen).</summary>
+    internal const int MarketMaxLots = MarketMath.MaxLotsPerTrade;
 
     /// <summary>The most units one sale may offer.</summary>
     internal const int MarketMaxSellUnits = 9999;

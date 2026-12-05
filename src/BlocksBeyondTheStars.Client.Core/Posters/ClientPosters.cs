@@ -15,6 +15,8 @@ namespace BlocksBeyondTheStars.Client
     /// structure id of a landed ship whose posters sit in ship-local cells. A mirror of the server's lists — fed by
     /// <c>PosterList</c> pages, <c>PosterAdded</c> and <c>PosterRemoved</c> — that the renderer draws from and the interact
     /// pick asks "is there a poster on the face I aim at?". Unity-free so the paging and the lookup are tested headless.
+    /// #4249: wooden signs travel in the same lists (<see cref="NetPoster.Kind"/>); <see cref="TryFindAt"/> finds pictures
+    /// only, <see cref="TryFindSign"/> the sign that takes a cell.
     /// </summary>
     public sealed class ClientPosters
     {
@@ -122,7 +124,59 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        /// <summary>The poster that lies on face <paramref name="face"/> of <paramref name="backing"/> in this frame. A world
+        /// <summary>Signs held in all frames together — the aim test skips its march when there are none.</summary>
+        public int SignCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var frame in _frames.Values)
+                {
+                    foreach (var poster in frame.Values)
+                    {
+                        if (poster.Kind == PosterKinds.Sign)
+                        {
+                            n++;
+                        }
+                    }
+                }
+
+                return n;
+            }
+        }
+
+        /// <summary>#4249: the sign that takes <paramref name="cell"/> in this frame (hung in front of a wall or standing on a
+        /// post — <see cref="SignFormat.Front"/>). Wrap as in <see cref="TryFindAt"/>.</summary>
+        public bool TryFindSign(string frame, Vector3i cell, int circumference, out NetPoster sign)
+        {
+            sign = null!;
+            if (!_frames.TryGetValue(frame ?? WorldFrame, out var posters))
+            {
+                return false;
+            }
+
+            foreach (var candidate in posters.Values)
+            {
+                if (candidate.Kind != PosterKinds.Sign || !SignFormat.IsSignFace(candidate.Face))
+                {
+                    continue;
+                }
+
+                var front = SignFormat.Front(new Vector3i(candidate.X, candidate.Y, candidate.Z), candidate.Face);
+                bool same = circumference > 0
+                    ? WorldConstants.SameCell(front.X, front.Y, front.Z, cell.X, cell.Y, cell.Z, circumference)
+                    : front == cell;
+                if (same)
+                {
+                    sign = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The picture that lies on face <paramref name="face"/> of <paramref name="backing"/> in this frame. A world
         /// wraps in X (and Z): pass its <paramref name="circumference"/> and a scene cell matches the server's canonical
         /// one the short way round the seam. A ship's grid does not wrap: pass 0.</summary>
         public bool TryFindAt(string frame, Vector3i backing, int face, int circumference, out NetPoster poster)
@@ -135,7 +189,7 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var candidate in posters.Values)
             {
-                if (candidate.Face == face && Covers(candidate, backing, circumference))
+                if (candidate.Kind == PosterKinds.Picture && candidate.Face == face && Covers(candidate, backing, circumference))
                 {
                     poster = candidate;
                     return true;

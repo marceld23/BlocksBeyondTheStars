@@ -182,6 +182,48 @@ public sealed class MarketScreenTests
         Assert.Equal(0.0, MarketScreen.Discount(-3));
     }
 
+    /// <summary>#4248: in creative mode the server charges nothing, but a lot's curve numbers still hold the survival price
+    /// — a preview worked out from them read "not enough credits" for a player with an empty wallet and blocked the free
+    /// purchase. A free quote costs 0 for any number of lots, is never unaffordable, and only the stock limits it.</summary>
+    [Fact]
+    public void AFreeQuote_CostsNothing_ForAnyNumberOfLots_AndIsNeverUnaffordable()
+    {
+        var line = Offer(12, left: 6); // a low stock: dear for a paying player
+        Assert.True(MarketScreen.BuyTotal(line, 1, 0, Rules) > 0);
+        Assert.Equal(MarketBuyState.CannotAfford, MarketScreen.BuyState(line, 0, 0, Rules));
+        Assert.Equal(0, MarketScreen.MaxLotsAffordable(line, 0, 0, Rules));
+
+        for (int lots = 0; lots <= 8; lots++)
+        {
+            Assert.Equal(0, MarketScreen.BuyTotal(line, lots, 0.25, Rules, free: true));
+            Assert.Equal(0, MarketScreen.BuyFullTotal(line, lots, Rules, free: true));
+        }
+
+        Assert.Equal(MarketBuyState.CanBuy, MarketScreen.BuyState(line, 0, 0, Rules, free: true));
+        Assert.Equal(6, MarketScreen.MaxLotsAffordable(line, 0, 0, Rules, free: true)); // the stock still limits it
+        Assert.Equal(MarketScreen.MaxLotsPerTrade, MarketScreen.MaxLotsAffordable(Offer(10_000, lot: 1, left: 500), 0, 0, Rules, free: true));
+
+        Assert.Equal(MarketBuyState.SoldOut, MarketScreen.BuyState(Offer(48, left: 0), 0, 0, Rules, free: true));
+        Assert.Equal(0, MarketScreen.MaxLotsAffordable(Offer(48, left: 0), 0, 0, Rules, free: true));
+    }
+
+    /// <summary>#4248: a free quote sells nothing, so the screen shows no purse and the empty Sell list says why — with the
+    /// text of the server's own refusal. Otherwise the line tells a counter that buys from one that only sells.</summary>
+    [Fact]
+    public void TheEmptySellList_SaysWhy_AndAFreeQuoteShowsNoPurse()
+    {
+        Assert.Equal(MarketScreen.NothingToSellKey, MarketScreen.EmptySellKey(Quote(100)));
+        Assert.Equal(MarketScreen.BuysNothingKey, MarketScreen.EmptySellKey(new MarketQuote()));
+        Assert.Equal(MarketScreen.BuysNothingKey, MarketScreen.EmptySellKey(null));
+
+        var free = Quote(100);
+        free.Free = true;
+        Assert.False(MarketScreen.ShowPurse(free));
+        Assert.Equal(MarketScreen.CreativeSellsNothingKey, MarketScreen.EmptySellKey(free));
+        Assert.Equal("srv.market.creative", MarketScreen.CreativeSellsNothingKey); // the server's refusal token, without the @
+        Assert.Equal(MarketScreen.CreativeSellsNothingKey, MarketScreen.EmptySellKey(new MarketQuote { Free = true }));
+    }
+
     [Fact]
     public void Held_CountsThePlainItem_InBackpackAndHold()
     {
@@ -204,6 +246,9 @@ public sealed class MarketScreenTests
         string mid = MarketScreen.Signature(a);
         a.Purse = 90;
         Assert.NotEqual(mid, MarketScreen.Signature(a));
+        string paid = MarketScreen.Signature(a);
+        a.Free = true; // #4248: the mode changed while the screen was open — the rows must be rebuilt
+        Assert.NotEqual(paid, MarketScreen.Signature(a));
         Assert.Equal(string.Empty, MarketScreen.Signature(null));
     }
 }

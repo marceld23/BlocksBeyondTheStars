@@ -24,23 +24,41 @@ namespace BlocksBeyondTheStars.Client
             public Text Sum;
         }
 
-        /// <summary>Lists what the counter buys. Returns the height used.</summary>
+        /// <summary>Lists what the counter buys: #4250 first a line that names it all ("Buys: ores, metals"), then the goods the
+        /// player carries. Returns the height used.</summary>
         private float BuildSellRows()
         {
             float y = 6f;
+            float listTop = y;
+            if (MarketBuysSummary.Of(Game.Content?.Market, _quote) is { } buys)
+            {
+                y += AddBuysLine(y, buys.Line(L, ItemName));
+                listTop = y;
+            }
+
             foreach (var line in _quote.Buys)
             {
                 int held = Held(line.Item);
                 y += held <= 0 && line.Sought ? AddSoughtHint(y, line) : AddSellRow(y, line, held);
             }
 
-            if (y <= 6f)
+            if (y <= listTop)
             {
-                AddListLine(_sellRows, y, L(MarketScreen.ShowPurse(_quote) ? "ui.market.nothing_to_sell" : "ui.market.buys_nothing"));
+                AddListLine(_sellRows, y, L(MarketScreen.EmptySellKey(_quote)));
                 y += 46f;
             }
 
             return y;
+        }
+
+        /// <summary>#4250: "Buys: ores, metals" — two lines at most, wrapped within the column. Returns the height used.</summary>
+        private float AddBuysLine(float y, string text)
+        {
+            const float h = 50f;
+            var line = UiKit.AddText(_sellRows, 20f, y + 4f, ColW - 50f, h - 6f, text, 16, UiKit.CyanDim, TextAnchor.UpperLeft);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            line.verticalOverflow = VerticalWrapMode.Truncate;
+            return h;
         }
 
         /// <summary>"Looking for: X — pays full price" — the place's sought good, which the player has none of.</summary>

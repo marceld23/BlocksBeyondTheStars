@@ -8,6 +8,7 @@ using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.Posters;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -21,6 +22,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><c>/posterwipe &lt;Player|#id|all&gt;</c> (admins): takes the matching posters down in the current world and in the
 /// ships standing in it, for everyone at once. No item comes back.</item>
 /// </list>
+/// Signs (#4249) have the same two with their own names, <c>/reportsign</c> and <c>/signwipe</c> (<c>GameServerSigns.cs</c>);
+/// each pair touches its own kind only.
 /// </summary>
 public sealed partial class GameServer
 {
@@ -33,7 +36,7 @@ public sealed partial class GameServer
 
     private void HandlePosterReport(PlayerSession session)
     {
-        if (NearestPoster(session) is not { } hit)
+        if (NearestPoster(session, PosterKinds.Picture) is not { } hit)
         {
             Send(session, new ServerMessage { Text = "@srv.poster.report_none" });
             return;
@@ -51,9 +54,9 @@ public sealed partial class GameServer
         Send(session, new ServerMessage { Text = "@srv.poster.report_sent" });
     }
 
-    /// <summary>The poster nearest to the player within <see cref="PosterReportRange"/>, measured to the centres of the
-    /// cells in front of it — the world's own and those aboard the ships parked here.</summary>
-    private PosterHit? NearestPoster(PlayerSession session)
+    /// <summary>The poster (or sign) nearest to the player within <see cref="PosterReportRange"/>, measured to the centres
+    /// of the cells in front of it — the world's own and those aboard the ships parked here.</summary>
+    private PosterHit? NearestPoster(PlayerSession session, int kind)
     {
         var at = session.State.Position;
         var state = _worlds.Active.Posters;
@@ -62,6 +65,11 @@ public sealed partial class GameServer
 
         void Consider(StoredPoster poster, Vector3i front, bool onShip)
         {
+            if (poster.Kind != kind)
+            {
+                return;
+            }
+
             double d = WrapDistSq(at, new Vector3f(front.X + 0.5f, front.Y + 0.5f, front.Z + 0.5f));
             if (d <= bestSq)
             {
@@ -95,16 +103,22 @@ public sealed partial class GameServer
     /// <summary>Admin command <c>/posterwipe &lt;Player|#id|all&gt;</c>: takes down every poster of a player (by name, also
     /// one who is offline, or by player id), one world poster by its id, or all of them — in the current world and in the
     /// ships standing in it. Nothing is returned to anybody.</summary>
-    private void AdminPosterWipe(PlayerSession session, string? arg)
+    private void AdminPosterWipe(PlayerSession session, string? arg) => WipeBoardKind(session, arg, PosterKinds.Picture);
+
+    /// <summary>The wipe of one kind (<c>/posterwipe</c>, <c>/signwipe</c> #4249): its usage, "none" and "wiped" answers are
+    /// <c>@srv.admin.usage_&lt;family&gt;wipe</c>, <c>…&lt;family&gt;_none</c> and <c>…&lt;family&gt;_wiped</c>.</summary>
+    private void WipeBoardKind(PlayerSession session, string? arg, int kind)
     {
+        string family = kind == PosterKinds.Sign ? "sign" : "poster";
         string target = (arg ?? string.Empty).Trim();
         if (target.Length == 0)
         {
-            Reject(session, "admin", "@srv.admin.usage_posterwipe");
+            Reject(session, "admin", "@srv.admin.usage_" + family + "wipe");
             return;
         }
 
-        var match = PosterWipeMatch(target);
+        var byTarget = PosterWipeMatch(target);
+        Func<StoredPoster, bool, bool> match = (p, onShip) => p.Kind == kind && byTarget(p, onShip);
         var world = _worlds.Active;
         int removed = 0;
         foreach (var poster in world.Posters.World.ById.Values.Where(p => match(p, false)).ToList())
@@ -124,12 +138,12 @@ public sealed partial class GameServer
 
         if (removed == 0)
         {
-            Send(session, new ServerMessage { Text = "@srv.admin.poster_none:" + target });
+            Send(session, new ServerMessage { Text = "@srv.admin." + family + "_none:" + target });
             return;
         }
 
-        Send(session, new ServerMessage { Text = "@srv.admin.poster_wiped:" + removed.ToString(CultureInfo.InvariantCulture) });
-        CheatLog(session.State, $"wiped {removed} poster(s) ({target}) in {world.LocationId}");
+        Send(session, new ServerMessage { Text = "@srv.admin." + family + "_wiped:" + removed.ToString(CultureInfo.InvariantCulture) });
+        CheatLog(session.State, $"wiped {removed} {family}(s) ({target}) in {world.LocationId}");
     }
 
     /// <summary>What a wipe target matches: "all"; "#id" (a world poster — ship ids repeat from ship to ship); otherwise a

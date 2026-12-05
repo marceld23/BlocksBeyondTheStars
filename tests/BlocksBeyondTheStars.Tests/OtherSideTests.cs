@@ -330,6 +330,7 @@ public sealed class OtherSideTests
             new SetSeatedIntent { Active = true }, new CrewActionIntent { Kind = "invite" }, new MarkerActionIntent { Kind = "add" },
             new ToggleStealthIntent(), new CarryBlockIntent(), new ThrowFoodIntent(), new PaintBlockIntent(),
             new PlacePosterIntent(), new RemovePosterIntent(), // #4141: nothing is hung over there
+            new EditSignIntent(), // #4249: nor written on
         };
         foreach (object intent in refused)
         {

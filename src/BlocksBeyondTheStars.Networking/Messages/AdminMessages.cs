@@ -40,6 +40,7 @@ public static class AdminReportKinds
     public const string Shape = "shape";
     public const string Texture = "texture";
     public const string Poster = "poster";
+    public const string Sign = "sign"; // #4249
     public const string Help = "help";
     public const string Feedback = "feedback";
 }

@@ -35,6 +35,7 @@ public sealed class MarketBuyServerTests : IDisposable
 
         Assert.Equal(string.Empty, quote.Refusal);
         Assert.Equal(Theme, quote.Theme);
+        Assert.False(quote.Free); // survival: the lots cost credits
         Assert.Equal(vendor, quote.VendorId);
         Assert.Equal(_w.Server.MarketDayForTest, quote.Day);
         Assert.Equal(MarketPurses.Of(_w.Content.Market, MarketPurses.Village), quote.PurseMax);
@@ -199,6 +200,36 @@ public sealed class MarketBuyServerTests : IDisposable
         Assert.Equal(lot.Lot, _w.Holding(p, lot.Item));
         Assert.False(_w.Server.MarketLedgerHasForTest(place.Key, lot.Item));
         Assert.Equal(0, _w.Server.MarketLedgerCountForTest);
+    }
+
+    /// <summary>#4248: the quote itself says that it is free — the screen previews larger amounts from the lots' curve
+    /// numbers, and those still hold the survival price. A free lot carries no "dear today" either.</summary>
+    [Fact]
+    public void CreativeMode_TheQuoteSaysItIsFree_AndCarriesNoTrend()
+    {
+        var builder = _w.Player("Ann", credits: 0);
+        builder.State.ModeOverride = PlayerModeOverride.Creative;
+        var miner = _w.Player("Ben");
+        int vendor = _w.Vendor(Theme);
+        var lot = FirstLot(_w.Quote(miner, vendor));
+        var place = _w.Place(miner, vendor);
+        _w.Server.SetMarketLevelForTest(place.Key, lot.Item, lot.Lot, lot.Normal); // one lot left: dear for a paying player
+
+        var paid = _w.Quote(miner, vendor);
+        var free = _w.Quote(builder, vendor);
+
+        Assert.False(paid.Free);
+        Assert.Equal(1, paid.Offers.First(o => o.Item == lot.Item && o.Lot == lot.Lot).Trend);
+
+        Assert.True(free.Free);
+        Assert.Equal(paid.Offers.Select(o => (o.Item, o.Lot)), free.Offers.Select(o => (o.Item, o.Lot))); // the same lots
+        Assert.All(free.Offers, o =>
+        {
+            Assert.Equal(0, o.Price);
+            Assert.Equal(0, o.FullPrice);
+            Assert.Equal(0, o.Trend);
+        });
+        Assert.True(free.Offers.First(o => o.Item == lot.Item && o.Lot == lot.Lot).UnitBase > 0); // the survival price stays in the curve numbers
     }
 
     public void Dispose() => _w.Dispose();

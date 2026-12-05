@@ -187,7 +187,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!TryTakePosterItem(session))
+        if (!TryTakeBoardItem(session, PosterKinds.Picture))
         {
             return;
         }
@@ -222,7 +222,7 @@ public sealed partial class GameServer
             return "@srv.poster.occupied";
         }
 
-        return frame.Board.Count >= MaxPostersPerShip ? "@srv.poster.cap" : null;
+        return CountOfKind(frame.Board, PosterKinds.Picture) >= MaxPostersPerShip ? "@srv.poster.cap" : null;
     }
 
     private void HandleRemoveShipPoster(PlayerSession session, RemovePosterIntent intent)
@@ -241,11 +241,11 @@ public sealed partial class GameServer
 
         if (!PosterCellsOf(frame.Board, poster).Exists(c => WithinReach(session.State, ShipCellToWorld(frame.Rec, c.Backing))))
         {
-            Reject(session, "poster", "@srv.poster.out_of_reach");
+            Reject(session, BoardCategory(poster.Kind), BoardKey(poster.Kind, "out_of_reach"));
             return;
         }
 
-        if (TryGivePosterBack(session))
+        if (TryGivePosterBack(session, poster.Kind))
         {
             RemoveShipPoster(frame, poster);
         }
@@ -288,7 +288,7 @@ public sealed partial class GameServer
 
             var front = PosterCellsOf(board, poster)[0].Front;
             RemoveShipPoster(frame, poster);
-            HandPosterBack(session, ShipCellToWorld(rec, front));
+            HandPosterBack(session, ShipCellToWorld(rec, front), poster.Kind);
         }
     }
 
@@ -305,18 +305,19 @@ public sealed partial class GameServer
         return true;
     }
 
-    /// <summary>The blank poster of a poster that came off under the player's hands: into the inventory, or spilled at
-    /// <paramref name="worldCell"/> when it is full.</summary>
-    private void HandPosterBack(PlayerSession session, Vector3i worldCell)
+    /// <summary>The blank poster (the sign, #4249) of one that came off under the player's hands: into the inventory, or
+    /// spilled at <paramref name="worldCell"/> when it is full.</summary>
+    private void HandPosterBack(PlayerSession session, Vector3i worldCell, int kind)
     {
         if (!PosterCostsItem(session))
         {
             return;
         }
 
-        if (session.State.Inventory.Add(PosterItem, 1, _content.MaxStackOf(PosterItem)) > 0)
+        string item = ItemOfKind(kind);
+        if (session.State.Inventory.Add(item, 1, _content.MaxStackOf(item)) > 0)
         {
-            SpillToGround(worldCell, PosterItem, 1);
+            SpillToGround(worldCell, item, 1);
             return;
         }
 

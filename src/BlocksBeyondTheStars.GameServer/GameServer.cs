@@ -6655,6 +6655,18 @@ public sealed partial class GameServer
             return;
         }
 
+        // Signs (#4249) — a sign's text passed the chat screen, but a screen misses things; anyone may flag the one nearby.
+        if (text.Equals("/reportsign", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TakeChatSlot(session))
+            {
+                return; // rate limit
+            }
+
+            HandleSignReport(session);
+            return;
+        }
+
         // Reporting a PLAYER (#1222). Intercepted here for the same reason as the two above: a report must
         // not require equipment. On an official world a client with a portal account posts to the portal and
         // never reaches this — this is the path for everyone else, above all an arcade guest, whose only
@@ -7140,6 +7152,8 @@ public sealed partial class GameServer
             WorldTextures = r.WorldTextures ? "Admins" : "Off",
             Posters = r.Posters.ToString(),
             PostersAllowed = MayHangPosters(session), // #4144
+            Signs = r.Signs.ToString(), // #4249
+            SignsAllowed = MayPutUpSigns(session),
             FrontierDanger = r.FrontierDanger,
             BaseVisitors = r.BaseVisitors,
             FriendlyVisitors = r.FriendlyVisitors ? "On" : "Off", // #2602 (empty = a server without the rule)
@@ -7188,6 +7202,7 @@ public sealed partial class GameServer
         ApplyOnOff(intent.KeepShipOnDeath, v => Rules.KeepShipOnDeath = v);
         ApplyPvpRules(intent); // #2972: the PvP mode + friendly fire
         ApplyPosterRule(intent); // #4144: who may hang posters
+        ApplySignRule(intent); // #4249: who may put up signs
 
         // Environmental hazards (#670): the live switch for the temperature hazard — Off disables it
         // on a running world without CLI flags, Light/Hard soften/sharpen it.

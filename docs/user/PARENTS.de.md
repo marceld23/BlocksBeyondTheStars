@@ -49,13 +49,16 @@ Auf einem Mehrspieler-Server kann Ihr Kind anderen Spielern begegnen. Das heißt
   lokalen/LAN-Spiel standardmäßig an und lässt sich unter Einstellungen → Sprache abschalten. Öffentlich
   gehostete Welten starten ohne Sprach-Chat, und jeder Server-Betreiber kann ihn ganz abschalten.
 - **Nutzererzeugte Inhalte:** Spieler tippen Namen (für sich, Basen, Baken, Kreaturen, Crews,
-  Kartenmarker), bauen frei mit Blöcken und können Designs malen. Alles Getippte und Gebaute können
-  andere auf diesem Server sehen.
+  Kartenmarker), schreiben kurze Texte auf Holzschilder, bauen frei mit Blöcken und können Designs
+  malen. Alles Getippte und Gebaute können andere auf diesem Server sehen.
 
 Was Spieler dort schützt — eingebaut, nicht versprochen:
 
 - Ein **Chat- und Namensfilter** ist standardmäßig aktiv (der Betreiber wählt die Stufe; für
-  Familienserver gibt es „streng", und jeder getippte Name läuft durch dieselbe Prüfung).
+  Familienserver gibt es „streng", und jeder getippte Name und jeder Schildtext läuft durch dieselbe
+  Prüfung; in einer strengen Welt wird ein Schild mit einem gefilterten Wort gar nicht erst aufgestellt).
+  Wer Schilder aufstellen darf, ist eine Weltregel, und `/reportsign` meldet ein Schild an die Betreiber
+  wie `/report` eine Nachricht.
 - **`/report`** meldet mit einem Befehl einen Spieler oder eine Nachricht an die Betreiber — auch für
   Kinder in der kostenlosen Browser-Version; auf offiziellen Servern landen Meldungen in einem
   geprüften Posteingang. Niemand wird automatisch bestraft; ein Mensch schaut es an.

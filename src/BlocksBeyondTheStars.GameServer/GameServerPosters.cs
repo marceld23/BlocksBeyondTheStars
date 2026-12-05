@@ -24,6 +24,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// posters, so fluids and fire pay one dictionary miss at most.</para>
 /// <para>The world rule (<see cref="PosterPolicy"/>, #4144) decides who may hang one; taking one down is never blocked by
 /// the rule, so an operator who switches posters off can still clear the walls.</para>
+/// <para>#4249: a wooden sign with text is the board's second kind (<see cref="PosterKinds.Sign"/>, <c>GameServerSigns.cs</c>):
+/// one cell, its own item, rule and caps, the same support, lists and storage. Code here that differs by kind asks
+/// <see cref="StoredPoster.Kind"/>.</para>
 /// </summary>
 public sealed partial class GameServer
 {
@@ -124,7 +127,37 @@ public sealed partial class GameServer
     }
 
     private static List<(Vector3i Backing, Vector3i Front)> PosterCellsOf(PosterBoard board, StoredPoster poster)
-        => PosterCellsOf(board, new Vector3i(poster.X, poster.Y, poster.Z), poster.Face, poster.W, poster.H);
+        => poster.Kind == PosterKinds.Sign
+            ? SignCellsOf(board, new Vector3i(poster.X, poster.Y, poster.Z), poster.Face)
+            : PosterCellsOf(board, new Vector3i(poster.X, poster.Y, poster.Z), poster.Face, poster.W, poster.H);
+
+    /// <summary>#4249: a sign's one (backing, front) pair — the block it hangs on or stands on, and the cell it takes.</summary>
+    private static List<(Vector3i Backing, Vector3i Front)> SignCellsOf(PosterBoard board, Vector3i anchor, int face)
+        => new() { (PosterCanon(board, anchor), PosterCanon(board, SignFormat.Front(anchor, face))) };
+
+    /// <summary>How many things of one kind the board holds (pictures and signs have caps of their own).</summary>
+    private static int CountOfKind(PosterBoard board, int kind)
+    {
+        int n = 0;
+        foreach (var poster in board.ById.Values)
+        {
+            if (poster.Kind == kind)
+            {
+                n++;
+            }
+        }
+
+        return n;
+    }
+
+    /// <summary>The item a thing of the board is made from and turns back into.</summary>
+    private static string ItemOfKind(int kind) => kind == PosterKinds.Sign ? SignItem : PosterItem;
+
+    /// <summary>A refusal key of the kind's family: <c>@srv.poster.&lt;tail&gt;</c> or <c>@srv.sign.&lt;tail&gt;</c>.</summary>
+    private static string BoardKey(int kind, string tail) => (kind == PosterKinds.Sign ? "@srv.sign." : "@srv.poster.") + tail;
+
+    /// <summary>The reject category of a kind.</summary>
+    private static string BoardCategory(int kind) => kind == PosterKinds.Sign ? "sign" : "poster";
 
     private static void AddToBoard(PosterBoard board, StoredPoster poster)
     {
@@ -208,6 +241,9 @@ public sealed partial class GameServer
         Palette = p.Palette,
         Pixels = p.Pixels,
         Owner = p.OwnerName,
+        Kind = p.Kind,
+        Text = p.Text,
+        Dir = p.Dir,
     };
 
     /// <summary>A new poster row for the intent's picture, by this player, with the board's next id.</summary>
@@ -257,7 +293,13 @@ public sealed partial class GameServer
 
     private bool IsLoadablePoster(StoredPoster row)
     {
-        if (PosterFormat.IsValid(row.W, row.H, row.Palette, row.Pixels) && PosterFormat.IsWallFace(row.Face))
+        bool ok = row.Kind switch
+        {
+            PosterKinds.Picture => PosterFormat.IsValid(row.W, row.H, row.Palette, row.Pixels) && PosterFormat.IsWallFace(row.Face),
+            PosterKinds.Sign => IsWellFormedSign(row.Face, row.Dir, row.Text),
+            _ => false,
+        };
+        if (ok)
         {
             return true;
         }
@@ -272,7 +314,13 @@ public sealed partial class GameServer
 
     private void HandlePlacePoster(PlayerSession session, PlacePosterIntent intent)
     {
-        if (!PosterIntakeAccepted(session, intent))
+        if (intent.Kind == PosterKinds.Sign)
+        {
+            HandlePlaceSign(session, intent); // #4249 (GameServerSigns.cs)
+            return;
+        }
+
+        if (intent.Kind != PosterKinds.Picture || !PosterIntakeAccepted(session, intent))
         {
             return;
         }
@@ -293,7 +341,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!TryTakePosterItem(session))
+        if (!TryTakeBoardItem(session, PosterKinds.Picture))
         {
             return;
         }
@@ -360,7 +408,7 @@ public sealed partial class GameServer
             return "@srv.poster.protected";
         }
 
-        return board.Count >= MaxPostersPerWorld ? "@srv.poster.cap" : null;
+        return CountOfKind(board, PosterKinds.Picture) >= MaxPostersPerWorld ? "@srv.poster.cap" : null;
     }
 
     /// <summary>A wall a poster can lie on: a solid block that is a full cube (a facing or painted cube counts), not a
@@ -389,18 +437,19 @@ public sealed partial class GameServer
     private bool PosterCostsItem(PlayerSession session)
         => Rules.CraftingCostsMaterialsFor(session.State.ModeOverride) && !session.State.InstantBuild;
 
-    /// <summary>Takes one blank poster from the player's inventory (refused without one). Checked last, so nothing is
-    /// consumed for a poster that would not hang.</summary>
-    private bool TryTakePosterItem(PlayerSession session)
+    /// <summary>Takes one blank poster (a sign, #4249) from the player's inventory (refused without one). Checked last, so
+    /// nothing is consumed for one that would not go up.</summary>
+    private bool TryTakeBoardItem(PlayerSession session, int kind)
     {
         if (!PosterCostsItem(session))
         {
             return true;
         }
 
-        if (session.State.Inventory.CountOf(PosterItem) < 1 || !session.State.Inventory.Remove(PosterItem, 1))
+        string item = ItemOfKind(kind);
+        if (session.State.Inventory.CountOf(item) < 1 || !session.State.Inventory.Remove(item, 1))
         {
-            Reject(session, "poster", "@srv.poster.no_item");
+            Reject(session, BoardCategory(kind), BoardKey(kind, "no_item"));
             return false;
         }
 
@@ -415,17 +464,19 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Puts the blank poster back into the inventory; a full inventory refuses (nothing is taken down then).</summary>
-    private bool TryGivePosterBack(PlayerSession session)
+    /// <summary>Puts the blank poster (the sign) back into the inventory; a full inventory refuses (nothing is taken down
+    /// then).</summary>
+    private bool TryGivePosterBack(PlayerSession session, int kind)
     {
         if (!PosterCostsItem(session))
         {
             return true;
         }
 
-        if (session.State.Inventory.Add(PosterItem, 1, _content.MaxStackOf(PosterItem)) > 0)
+        string item = ItemOfKind(kind);
+        if (session.State.Inventory.Add(item, 1, _content.MaxStackOf(item)) > 0)
         {
-            Reject(session, "poster", "@inventory_full");
+            Reject(session, BoardCategory(kind), "@inventory_full");
             return false;
         }
 
@@ -453,11 +504,12 @@ public sealed partial class GameServer
             return;
         }
 
+        int kind = poster.Kind;
         var cells = PosterCellsOf(board, poster);
         var p = session.State;
         if (!cells.Exists(c => WithinReach(p, c.Backing)))
         {
-            Reject(session, "poster", "@srv.poster.out_of_reach");
+            Reject(session, BoardCategory(kind), BoardKey(kind, "out_of_reach"));
             return;
         }
 
@@ -466,11 +518,11 @@ public sealed partial class GameServer
                        || !cells.Exists(c => IsFactoryProtected(c.Backing, p.PlayerId, false) || IsBaseProtected(c.Backing, p.PlayerId, false));
         if (!mayTake)
         {
-            Reject(session, "poster", "@srv.poster.not_yours");
+            Reject(session, BoardCategory(kind), BoardKey(kind, "not_yours"));
             return;
         }
 
-        if (TryGivePosterBack(session))
+        if (TryGivePosterBack(session, kind))
         {
             DropWorldPoster(world, poster, spill: false);
         }
@@ -488,7 +540,7 @@ public sealed partial class GameServer
         SendPosterDelta(world, string.Empty, board, new PosterRemoved { Frame = string.Empty, Id = poster.Id });
         if (spill && ReferenceEquals(world, _worlds.Active))
         {
-            SpillToGround(front, PosterItem, 1);
+            SpillToGround(front, ItemOfKind(poster.Kind), 1);
         }
     }
 

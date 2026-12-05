@@ -104,6 +104,8 @@ namespace BlocksBeyondTheStars.Client
                     return CompanionGivePrompt(loc); // #3398/#3399: "Give Laser pistol to Robo (E)"
                 case InteractKind.TakeDownPoster:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.poster.take_down")}"; // #4143
+                case InteractKind.AimedSign:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.sign.interact")}"; // #4249
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:
                 case InteractKind.ParcelStation:

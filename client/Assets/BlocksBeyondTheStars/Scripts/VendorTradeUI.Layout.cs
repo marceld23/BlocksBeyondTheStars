@@ -201,13 +201,14 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Sizes a list's content to its rows (floored at the viewport, so a short list does not scroll) and clamps the
-        /// kept scroll position.</summary>
+        /// kept scroll position. The content stretches across its viewport, so its width stays the viewport's (an x of 0,
+        /// #4247).</summary>
         private static void FitRows(Transform rowsTransform, float rowsH)
         {
             var rows = (RectTransform)rowsTransform;
             float viewportH = ((RectTransform)rows.parent).rect.height;
             float contentH = Mathf.Max(rowsH + 8f, viewportH);
-            rows.sizeDelta = new Vector2(rows.sizeDelta.x, contentH);
+            rows.sizeDelta = new Vector2(0f, contentH);
             rows.anchoredPosition = new Vector2(rows.anchoredPosition.x, Mathf.Clamp(rows.anchoredPosition.y, 0f, contentH - viewportH));
         }
 

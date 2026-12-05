@@ -223,6 +223,7 @@ namespace BlocksBeyondTheStars.Client
             // Photo posters (#4143): the picker the blank poster opens on a wall, and the posters on the walls.
             root.AddComponent<PosterPicker>().Game = boot;
             root.AddComponent<PosterView>().Game = boot;
+            root.AddComponent<SignDialog>().Game = boot; // #4249: the sign screen (signs are drawn by PosterView)
 
             // Block-paint editor host (#818): opens when using the paint tool on a placed block.
             var paintTool = root.AddComponent<PaintToolUi>();

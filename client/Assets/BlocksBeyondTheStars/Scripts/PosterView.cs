@@ -20,8 +20,10 @@ namespace BlocksBeyondTheStars.Client
     /// across the world costs nothing. Ship posters are children of the landed ship's root (<see cref="LandedShipView"/>),
     /// in ship-local cells, and move with it.
     /// </para>
+    /// <para>#4249: wooden signs come in the same lists and are drawn here too (<c>PosterView.Signs.cs</c>): a board with
+    /// the text, on the wall or on a post.</para>
     /// </summary>
-    public sealed class PosterView : MonoBehaviour
+    public sealed partial class PosterView : MonoBehaviour
     {
         public GameBootstrap Game;
 
@@ -201,7 +203,7 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                var hung = new Hung { Frame = frame, Poster = poster, Corner = CornerOf(poster) };
+                var hung = new Hung { Frame = frame, Poster = poster, Corner = poster.Kind == PosterKinds.Sign ? SignCornerOf(poster) : CornerOf(poster) };
                 if (WithinRange(hung, BuildRange) && Build(hung, parent))
                 {
                     _hung[key] = hung;
@@ -311,6 +313,11 @@ namespace BlocksBeyondTheStars.Client
         private bool Build(Hung hung, Transform parent)
         {
             var p = hung.Poster;
+            if (p.Kind != PosterKinds.Picture)
+            {
+                return p.Kind == PosterKinds.Sign && BuildSign(hung, parent); // #4249; a kind this client does not know: nothing
+            }
+
             byte[] rgba = PosterDecoder.ToRgba32(p.Palette, p.Pixels, p.W, p.H);
             if (rgba == null)
             {

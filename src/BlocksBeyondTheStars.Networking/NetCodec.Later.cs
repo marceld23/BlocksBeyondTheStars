@@ -167,6 +167,7 @@ public static partial class NetCodec
 
         RegisterIncidentMessages();
         RegisterMarketMessages();
+        RegisterSignMessages();
     }
 
     /// <summary>The package "random mini events" (epic #4169, ids 370 and up): its messages in the order they were taken.</summary>
@@ -189,5 +190,14 @@ public static partial class NetCodec
 
         // #4237 credits in the player-to-player trade window. The next message after this takes 376.
         Register(375, typeof(TradeCreditsIntent));          // Client -> Server
+    }
+
+    /// <summary>The package "signs" (#4249, ids 376 and up). Signs travel in the poster lists (a <c>NetPoster</c> of kind 1),
+    /// so only the edit is new. No protocol bump: an older server drops it, and the client offers signs only when the
+    /// server's rules name the sign rule.</summary>
+    private static void RegisterSignMessages()
+    {
+        // #4249 a sign's new text. The next message after this takes 377.
+        Register(376, typeof(EditSignIntent));              // Client -> Server
     }
 }

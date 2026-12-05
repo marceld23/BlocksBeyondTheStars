@@ -560,10 +560,11 @@ public sealed partial class GameServer
     /// Same wire shape as <see cref="ForwardBumpSnapshot"/>: no <c>kind</c>, so the inbox keeps it as
     /// category "feedback" with a <c>reportType</c> marker for filtering.</summary>
     private void ForwardContentReport(string kind, PlayerSession session, int designId,
-        string ownerId, string ownerName, string planet, int x, int y, int z)
+        string ownerId, string ownerName, string planet, int x, int y, int z, string detail = "")
     {
         string description = $"Player '{session.State.Name}' reported {kind} #{designId} owned by " +
                              $"'{ownerName}' at {x},{y},{z} on {planet} (world '{_meta.WorldName}'). " +
+                             (detail.Length > 0 ? detail + " " : string.Empty) + // #4249: a sign's text
                              $"Review with /{kind}wipe #{designId} (or by owner name).";
         NotifyOperator($"{kind} report [{_meta.WorldName}]", description, "triangular_flag_on_post");
         FileContentReportRow(kind, session, designId, ownerId, ownerName, planet, x, y, z); // #3508: the world's admins see it too

@@ -238,6 +238,8 @@ public sealed class MaterialEconomyTests
             "song_disc_crossing", "hacking_chip", "echo_memory_core",
             // #4145: a blank poster is used up on a wall (the server takes it, no recipe does) and comes back when taken down.
             "poster",
+            // #4249: a sign likewise — put up on a wall or a block, back in the inventory when taken down.
+            "sign",
         };
         var unconsumedComponents = _c.Items.Values
             .Where(i => i.Category == ItemCategory.Component && !uses.ContainsKey(i.Key))

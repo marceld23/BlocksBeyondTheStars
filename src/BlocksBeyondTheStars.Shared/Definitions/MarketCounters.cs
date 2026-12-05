@@ -17,8 +17,8 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 /// an <see cref="MarketOffer.Exclusive"/> one.</item>
 /// <item><b>Buying.</b> A counter pays its trade's goods at the specialist share, the general trader everything else that
 /// has a value at the general share, nobody the goods of <see cref="MarketDefinition.NeverBought"/>
-/// (<see cref="BuyShare"/>). One good a day is sought and paid at full value — never one the counter sells itself
-/// (<see cref="SoughtGood"/>).</item>
+/// (<see cref="BuyShare"/>). Two goods a day are sought and paid at full value — one from the whole buy list, one
+/// everyday good from its cheaper half (#4251) — never one the counter sells itself (<see cref="SoughtGoods"/>).</item>
 /// <item><b>Stock.</b> A good's normal stock is a budget divided by its value, within bounds, unless the lot names one
 /// (<see cref="NormalStock"/>).</item>
 /// </list>
@@ -181,6 +181,57 @@ public static class MarketCounters
             .ToList();
         int pick = MarketMath.Pick(seed, place, "sought", day, candidates.Count);
         return pick < 0 ? string.Empty : candidates[pick];
+    }
+
+    /// <summary>#4251: the EVERYDAY good a place seeks on <paramref name="day"/> beside <see cref="SoughtGood"/>, or "": a
+    /// stable pick (world seed, place, day) from the cheaper half, by value, of what the counter buys — for a counter that
+    /// buys almost everything (<see cref="MarketCounter.BuysAll"/>) from its buy list plus every hand-valued found good —
+    /// never one the counter sells, never terrain or a free good, never <paramref name="besides"/> (the other sought good).
+    /// The cheaper half is what most players carry: at the miners salt, sulfur or silicate, at the general trader berries
+    /// or wood, where the other pick is often a rare find.</summary>
+    public static string EverydaySoughtGood(MarketDefinition market, MarketValues values, string? theme, long seed, string place, long day,
+        string besides)
+    {
+        if (Of(market, theme) is not { } counter)
+        {
+            return string.Empty;
+        }
+
+        var sold = new HashSet<string>(counter.Sells.Select(o => o.Item), StringComparer.Ordinal);
+        var pool = BuyList(market, counter);
+        if (counter.BuysAll)
+        {
+            pool.UnionWith(market.Values.Keys);
+        }
+
+        var cheap = pool
+            .Where(i => values.Has(i) && !sold.Contains(i) && !market.NeverBought.Contains(i) && !market.Free.Contains(i))
+            .OrderBy(i => values.Of(i))
+            .ThenBy(i => i, StringComparer.Ordinal)
+            .ToList();
+        cheap = cheap.Take((cheap.Count + 1) / 2).Where(i => i != besides).ToList();
+        int pick = MarketMath.Pick(seed, place, "sought_everyday", day, cheap.Count);
+        return pick < 0 ? string.Empty : cheap[pick];
+    }
+
+    /// <summary>The goods a place seeks on <paramref name="day"/> (#4251): <see cref="SoughtGood"/> and
+    /// <see cref="EverydaySoughtGood"/>, in that order — none, one or two distinct goods.</summary>
+    public static List<string> SoughtGoods(MarketDefinition market, MarketValues values, string? theme, long seed, string place, long day)
+    {
+        var goods = new List<string>(2);
+        string sought = SoughtGood(market, values, theme, seed, place, day);
+        if (sought.Length > 0)
+        {
+            goods.Add(sought);
+        }
+
+        string everyday = EverydaySoughtGood(market, values, theme, seed, place, day, sought);
+        if (everyday.Length > 0)
+        {
+            goods.Add(everyday);
+        }
+
+        return goods;
     }
 
     /// <summary>The normal stock of <paramref name="item"/> at a counter, in units: the lot's own

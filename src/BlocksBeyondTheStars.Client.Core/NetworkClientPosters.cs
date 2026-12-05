@@ -43,6 +43,29 @@ namespace BlocksBeyondTheStars.Client
             });
         }
 
+        /// <summary>#4249: puts up a wooden sign with <paramref name="text"/> on face <paramref name="face"/> of the block at the
+        /// anchor — a wall face, or 0 to stand it on top, its text looking along <paramref name="dir"/>. <paramref name="frame"/>
+        /// as for a poster. The server screens the text and checks everything again.</summary>
+        public void SendPlaceSign(string frame, int x, int y, int z, int face, int dir, string text)
+            => Send(new PlacePosterIntent
+            {
+                Frame = frame ?? string.Empty,
+                X = x,
+                Y = y,
+                Z = z,
+                Face = face,
+                W = 1,
+                H = 1,
+                Kind = BlocksBeyondTheStars.Shared.Posters.PosterKinds.Sign,
+                Text = text ?? string.Empty,
+                Dir = dir,
+            });
+
+        /// <summary>#4249: writes <paramref name="text"/> on sign <paramref name="id"/> of <paramref name="frame"/> (its owner
+        /// or an admin).</summary>
+        public void SendEditSign(string frame, int id, string text)
+            => Send(new EditSignIntent { Frame = frame ?? string.Empty, Id = id, Text = text ?? string.Empty });
+
         /// <summary>Takes poster <paramref name="id"/> of <paramref name="frame"/> down (the blank poster comes back).</summary>
         public void SendRemovePoster(string frame, int id)
             => Send(new RemovePosterIntent { Frame = frame ?? string.Empty, Id = id });

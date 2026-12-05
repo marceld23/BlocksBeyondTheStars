@@ -40,14 +40,17 @@ namespace BlocksBeyondTheStars.Client
             public bool PosterAimed;  // #4143: a poster on the face under the crosshair
             public int PosterId;
             public string PosterFrame = string.Empty; // its frame: "" the world, else a landed ship's structure id
+            public bool SignAimed;    // #4249: a sign's cell on the aim ray
+            public int SignId;
+            public string SignFrame = string.Empty;
 
             public void Reset()
             {
                 BlockAimed = false;
                 BlockKey = null;
-                BeaconId = Door = Beam = Cube = Factory = Fragment = Npc = PosterId = 0;
-                BeaconLabel = CubeGame = GiftItem = PosterFrame = string.Empty;
-                PosterAimed = false;
+                BeaconId = Door = Beam = Cube = Factory = Fragment = Npc = PosterId = SignId = 0;
+                BeaconLabel = CubeGame = GiftItem = PosterFrame = SignFrame = string.Empty;
+                PosterAimed = SignAimed = false;
                 Crate = null;
                 Lift = null;
                 Companion = null;
@@ -128,6 +131,7 @@ namespace BlocksBeyondTheStars.Client
             _facts.CrystalDevice = Game.AimedCrystalDevice is { } dev && CrystalWorksOnInteract(dev);
             _facts.MissionBoard = AimedMissionBoardInReach();
             GatherAimedPosterFact(); // #4143 (PlayerController.Posters.cs)
+            GatherAimedSignFact(); // #4249 (PlayerController.Signs.cs)
         }
 
         /// <summary>#3171: the lift platform the player stands on — E there opens the floor picker (the platform is no block, so
@@ -384,6 +388,9 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case InteractKind.TakeDownPoster:
                     TakeDownAimedPoster(); // #4143
+                    break;
+                case InteractKind.AimedSign:
+                    OpenAimedSign(); // #4249
                     break;
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:

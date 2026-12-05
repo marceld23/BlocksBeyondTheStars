@@ -94,6 +94,7 @@ public sealed partial class GameServer
         On<PaintCraftIntent>(map, (gs, s, m) => gs.HandlePaintCraft(s, m));
         On<PlacePosterIntent>(map, (gs, s, m) => gs.HandlePlacePoster(s, m)); // #4141, #4142
         On<RemovePosterIntent>(map, (gs, s, m) => gs.HandleRemovePoster(s, m));
+        On<EditSignIntent>(map, (gs, s, m) => gs.HandleEditSign(s, m)); // #4249
         On<CustomShapeCraftIntent>(map, (gs, s, m) => gs.HandleCustomShapeCraft(s, m));
         On<PublishWorldTextureIntent>(map, (gs, s, m) => gs.HandlePublishWorldTexture(s, m));
         On<RemoveWorldTextureIntent>(map, (gs, s, m) => gs.HandleRemoveWorldTexture(s, m));

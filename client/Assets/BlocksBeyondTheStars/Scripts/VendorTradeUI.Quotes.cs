@@ -24,6 +24,10 @@ namespace BlocksBeyondTheStars.Client
         private readonly Dictionary<string, int> _buyLots = new Dictionary<string, int>();
         private readonly Dictionary<string, int> _sellUnits = new Dictionary<string, int>();
 
+        /// <summary>#4248: the bound counter trades for free with this player (creative mode, <see cref="MarketQuote.Free"/>) —
+        /// every sum is 0 then, and no lot is ever "not affordable".</summary>
+        private bool Free => _quote != null && _quote.Free;
+
         /// <summary>A fresh binding: no quote, no chosen quantities, no trade line.</summary>
         private void ForgetQuote()
         {

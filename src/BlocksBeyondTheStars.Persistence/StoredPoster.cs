@@ -8,7 +8,8 @@ namespace BlocksBeyondTheStars.Persistence;
 /// lives in — a world's location id (world cells) or a ship's structure-edit store id (ship-local cells, so the poster
 /// travels with the ship). <see cref="Id"/> is unique within its scope. The anchor (<see cref="X"/>, <see cref="Y"/>,
 /// <see cref="Z"/>) and <see cref="Face"/> follow <c>PosterGeometry</c>; <see cref="Palette"/> and <see cref="Pixels"/>
-/// follow <c>PosterFormat</c>. Also the row of the in-memory repository's snapshot.
+/// follow <c>PosterFormat</c>. #4249: a sign is a row of <see cref="Kind"/> 1 with its <see cref="Text"/> and, standing, its
+/// <see cref="Dir"/>; its size is 1 × 1 and its picture empty. Also the row of the in-memory repository's snapshot.
 /// </summary>
 public sealed class StoredPoster
 {
@@ -30,6 +31,15 @@ public sealed class StoredPoster
     public string OwnerName { get; set; } = string.Empty;
 
     public long CreatedUnix { get; set; }
+
+    /// <summary>#4249: 0 a picture, 1 a sign (<c>PosterKinds</c>). Rows written before signs read 0.</summary>
+    public int Kind { get; set; }
+
+    /// <summary>#4249: a sign's text (<c>SignFormat.Normalize</c>d); empty for a picture.</summary>
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>#4249: the way a standing sign's text looks (a wall face number, 2..5); 0 otherwise.</summary>
+    public int Dir { get; set; }
 
     /// <summary>A copy, so no caller aliases a repository's state.</summary>
     public StoredPoster Clone() => (StoredPoster)MemberwiseClone();

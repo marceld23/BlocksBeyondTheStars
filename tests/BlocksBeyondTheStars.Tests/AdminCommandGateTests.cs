@@ -317,6 +317,7 @@ public sealed class AdminCommandGateTests : IDisposable
             ["paintwipe"] = SvGameServer.AdminCommandGate.Role,
             ["texturewipe"] = SvGameServer.AdminCommandGate.Role,
             ["posterwipe"] = SvGameServer.AdminCommandGate.Role, // #4144
+            ["signwipe"] = SvGameServer.AdminCommandGate.Role, // #4249
             ["where"] = SvGameServer.AdminCommandGate.Role,
             ["set_mode"] = SvGameServer.AdminCommandGate.Role,
             ["set_world_mode"] = SvGameServer.AdminCommandGate.Role,
@@ -360,8 +361,8 @@ public sealed class AdminCommandGateTests : IDisposable
         };
         var actual = SvGameServer.AdminCommandTableForTest().ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
 
-        Assert.Equal(55, expected.Count); // #4144 posterwipe, #4152 incident, #4227 give_credits
-        Assert.Equal(55, actual.Count);
+        Assert.Equal(56, expected.Count); // #4144 posterwipe, #4152 incident, #4227 give_credits, #4249 signwipe
+        Assert.Equal(56, actual.Count);
         Assert.Equal(expected.Keys.OrderBy(k => k, StringComparer.Ordinal), actual.Keys.OrderBy(k => k, StringComparer.Ordinal));
         foreach (var (verb, gate) in expected)
         {

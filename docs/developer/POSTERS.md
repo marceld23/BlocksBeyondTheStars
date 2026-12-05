@@ -1,8 +1,8 @@
 # Photo posters
 
 How camera photos become posters on a wall (epic #4138, #4140–#4145). The idea comes from the school club: Ben asked
-for camera photos that can be hung up. Player-facing operation is in
-[USER_MANUAL.md](../user/USER_MANUAL.md) § "Posters".
+for camera photos that can be hung up. Wooden signs with a player's text (#4249) are the board's second kind — see
+§ "Wooden signs". Player-facing operation is in [USER_MANUAL.md](../user/USER_MANUAL.md) § "Posters" and § "Signs".
 
 ## What a poster is
 
@@ -99,6 +99,67 @@ world and of the ships standing in it; no item comes back.
   of the chunk mesh.
 - Aiming at a poster offers **Take down** (`InteractKind.TakeDownPoster`, the last entry of the aimed tier, so
   whatever the wall itself offers comes first).
+
+## Wooden signs (#4249)
+
+A sign is the poster board's second kind: `Kind` on `StoredPoster` / `NetPoster` is `PosterKinds.Sign` (1). A picture
+is 0, which is also what every row written before signs reads. A sign shares the board's cell index, support loss,
+paged lists, the `poster` table and the ship frames, so everything above holds unless this section says otherwise. The
+table gained the columns `kind`, `text` and `dir`; an older save gets them by `ALTER TABLE`. `SignFormat` (Shared) is the
+one place that knows a sign's shape.
+
+- **Shape.** Always 1 × 1 and without pixels. On a wall face (2..5) a sign hangs like a poster. On the top face (0) it
+  stands on a post in the cell above, and `dir` is the way its text looks, as a wall face number. The client derives
+  `dir` from the player's offset along the longer axis (`SignFormat.DirToward`).
+- **Its one cell.** The cell a sign takes (`SignFormat.Front`) is its only front cell. A player building there, or the
+  carrying block going away, takes the sign down and drops a `sign` item.
+- **Text — cleaning and wrapping.** At most 60 characters, typed as one line: every input path is single-line (the
+  keyboard, the pad's on-screen keyboard, the browser's touch prompt). Both sides run `SignFormat.Normalize`:
+  - control characters and runs of white space become one space;
+  - the text is cut at 60 characters without splitting a surrogate pair.
+
+  `SignFormat.Wrap` breaks the text into at most four lines for the board. Only the client wraps.
+- **Text — screening.** The server screens the text like chat (`ChatContentScreen` at the world's chat mode):
+  - a blocked text is refused (`@srv.sign.text_refused`);
+  - a masked text is stored masked — on a Safe-chat world it is refused instead;
+  - an open-chat world does not screen.
+- **Putting a sign up** (`PlacePosterIntent` with `Kind`, `Text`, `Dir`) checks, in order:
+  1. the rule and the payload;
+  2. the 2 s pace, shared with pictures;
+  3. reach;
+  4. a solid full cube under the sign that is not a door;
+  5. an open cell in front, not taken by another picture or sign;
+  6. protection;
+  7. the sign cap: 200 per world and 32 per ship, apart from the picture caps.
+
+  Then one `sign` item is taken.
+- **Changing the text** (`EditSignIntent`, codec tag 376) is allowed for the owner, a world admin or the fleet admin.
+  It uses the same pace and screen; an unchanged text does nothing. The new text goes out as a `PosterAdded` for the
+  same id, and the client replaces the sign.
+- **The rule.** `GameRules.Signs` (`SignPolicy`, server switch `signs`): **Auto** (default) / **Off** / **Admins** /
+  **Everyone**.
+  - Unlike posters, Auto means Everyone on an official hosted world too: a sign is a few words through the chat filter,
+    not a picture nobody can check.
+  - Off stops new signs and changes to the text; existing signs stay and can still be taken down.
+  - On the wire the rule is `ServerRules.Signs` plus `SignsAllowed`. Both are empty from a server that predates signs,
+    and the client then refuses with a line instead of sending an intent.
+- **Moderation.**
+  - `/reportsign` reports the nearest sign within six blocks, with its text in the report. In the admin panel it shows
+    as kind `sign`.
+  - `/signwipe Player|#id|all` removes signs; `/posterwipe` removes only pictures.
+- **No protocol bump.**
+  - An old client receives sign `NetPoster`s with an empty palette, fails to decode them as pictures and draws nothing.
+  - An old server never sends `Signs` in its rules.
+- **Client.**
+  - `PosterView.Signs` builds the sign from primitive boxes: a board, plus a post when it stands. The board has a plank
+    texture drawn in code; the text is a `TextMesh` on the world-text material. No collider, no new shader — the same on
+    every graphics tier and in the browser.
+  - `SignDialog` opens with Place while holding a sign, or with E at a sign. It shows a board preview with the board's
+    own line breaks. For the owner or an admin it also offers a text field (`UiKit.AddInput`, so the pad's on-screen
+    keyboard and the browser's touch prompt work) and *Take down*.
+  - `SignAim` marches the aim ray cell by cell, because a standing sign is in open air, which the block aim walks
+    through. Its result is `InteractKind.AimedSign`, just before a picture in the aimed tier. A whole cell is the
+    target, so a thumb on a tablet and a pad's stick find it easily.
 
 ## Paint designs at 64×64 (#4139)
 
