@@ -6886,7 +6886,7 @@
   "srv.mission.need_objective": "Миссия должна иметь как минимум одну цель.",
   "srv.mission.no_rewards": "У тебя нет предметов награды для сдачи.",
   "srv.mission.not_active": "Миссия не активна.",
-  "srv.mission.poster_paid": "Миссия '{title}' выполнена {player} — ты вернул {items}.",
+  "srv.mission.poster_paid": "Миссия '{title}' выполнена игроком {player} — тебе возвращено: {items}.",
   "srv.mission.poster_waiting": "Нет места для {items} из миссии '{title}' — освободи немного места, и ты получишь их, когда в следующий раз зайдёшь в игру.",
   "srv.mission.return_settlement": "Вернись к доске миссий поселения, чтобы сдать её.",
   "srv.mission.return_station": "Вернись к доске миссий станции, чтобы сдать её.",
