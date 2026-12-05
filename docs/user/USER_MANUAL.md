@@ -3937,8 +3937,9 @@ worlds created with a game version that has generation 43 have them; an older wo
   **credits** (*Credits as a reward*; leave it at 0 if you like): at most **200 Cr** per mission and 200 Cr in total
   per in-game day. The credits leave your wallet when you post. Whoever completes the mission gets your items and
   your credits; once **somebody else** has completed it, you get **one and a half times** your stake back — the items
-  as before, the credits too (if you are offline then, the credits wait for your next login; the items come back only
-  while you are online). Completing your own mission brings you nothing extra.
+  as before, the credits too. If you are offline then, both wait for your next login. Items that find no room in your
+  backpack (or the hold, when you are aboard) are not lost: they wait too, and come the next time you join with room for
+  them. Completing your own mission brings you nothing extra.
 - **Starter jobs:** *First Iron* waits in your Missions tab from the start. The repeatable **Cable Supply Run** is a board
   job: it is offered at any mission board — a settlement's, a space station's, your base's or your ship's (stand at the
   board to take it) — and taking it counts as your first job from a board. Being repeatable, it does not move the story.

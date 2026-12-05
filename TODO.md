@@ -61,6 +61,13 @@ How it works and how to tune it: [docs/developer/ECONOMY.md](docs/developer/ECON
 - **Not looked at:** nothing of this was seen or heard in the running game by the author — the trade screen, the wallet
   displays, the trade window's credits row, the mission pages, the credit icon and the coin sound wait for a look. The
   purse sizes, the starting balance and the tier factors are estimates from the data, not measured in play.
+- **Follow-ups (#4252–#4255), ✅ 2026-12-05:** a poster who is offline when the posted mission is completed now gets
+  the items back at the next login as well, not only the credits; a return that finds no room in the backpack (and the
+  hold, when aboard) is no longer destroyed — it waits for a later login, and the poster is told (new line
+  `srv.mission.poster_waiting`, 14 languages). Locale fixes: French no longer calls the trade console and the trade
+  post "troc" (barter); Ukrainian names the medpack "Аптечка" and calls a blueprint "креслення" everywhere (ten texts
+  had the Russian "чертеж"); the Japanese and the Russian poster line no longer say the poster "returned" the
+  items.
 
 ### 🏛️ City buildings: town hall with a mayor, a running clock tower, a pharmacy, a tuning garage — and the Blocks Restaurant — epic #4223 (#4207–#4222) — ✅ released in v2026.12.4, PR #4226 (`885301ce`) (server + world generation + Shared + data + client + Client.Core + assets + 14 locales + docs; **save version 24 → 25, terrain generation 51 → 52**, protocol unchanged) (⚠ visual acceptance open)
 Four buildings and a restaurant from children's sketches: Theo's town hall ("Bürgerhaus") and clock tower, the pharmacy

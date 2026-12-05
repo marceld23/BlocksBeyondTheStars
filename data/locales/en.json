@@ -6887,6 +6887,7 @@
   "srv.mission.no_rewards": "You do not have the reward items to deposit.",
   "srv.mission.not_active": "Mission is not active.",
   "srv.mission.poster_paid": "Mission '{title}' completed by {player} — you got back {items}.",
+  "srv.mission.poster_waiting": "No room for {items} from the mission '{title}' — make some room, and they come back the next time you join.",
   "srv.mission.return_settlement": "Return to the settlement's mission board to turn this in.",
   "srv.mission.return_station": "Return to the station mission board to turn this in.",
   "srv.mission.return_base": "Return to your base's mission board to turn this in.",

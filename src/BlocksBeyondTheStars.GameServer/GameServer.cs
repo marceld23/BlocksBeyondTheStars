@@ -4425,7 +4425,7 @@ public sealed partial class GameServer
         // were added to the data file since this save was made, and send the list with live progress.
         SettleAchievements(session);
         TellOwnerOfStationsCommissionedAway(session); // #2492: a station an ally commissioned while this owner was away
-        PayPendingMissionCredits(session); // #4238: a posted mission completed while its poster was away pays its stake back now
+        PayPendingPosterReturns(session); // #4238/#4252: a posted mission completed while its poster was away pays its return now
         SendBeacons(session);
         QueueWorldPosters(session); // #4141: the join world's posters, in pages
         SendBeams(session); // placed beam blocks (teleporter pads) on the join world
@@ -4767,7 +4767,7 @@ public sealed partial class GameServer
         OnMarkerOwnerJoined(session); // the loaded state is the truth for this player's shared markers (#1293)
         RestoreStationOnJoin(session, savedLocation, savedPosition); // #1925: saved aboard a station → back on it
         TellOwnerOfStationsCommissionedAway(session); // #2492: like the network join
-        PayPendingMissionCredits(session); // #4238: like the network join
+        PayPendingPosterReturns(session); // #4238: like the network join
         OtherSideOnJoin(session); // #3904: like the network join
         EndLocalJoinPlacement(session); // #2465 the join's own placement is over; #3506 the admin view logs the join
         return session;

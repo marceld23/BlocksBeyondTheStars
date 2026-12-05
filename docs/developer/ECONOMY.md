@@ -203,9 +203,11 @@ The mechanic of a city's tuning garage is paid in credits: the value of the modu
 - **Posted missions.** A poster may stake up to `missionStakeMax` credits (200) beside the item reward — per mission, and
   in total per in-game day; a stake beyond what is left today is refused, never cut down. The stake is taken at posting
   and held with the mission. Whoever completes it receives the stake; the poster gets 1.5 times the stake back — the
-  return rule of the staked items — only once somebody else has completed the mission. A poster who is offline then is
-  paid at the next login (the waiting payouts and the day sums are the named document `mission_credits`). The cap keeps
-  two players from printing money for each other without end.
+  return rule of the staked items — only once somebody else has completed the mission. A poster who is offline then gets
+  the whole return, items and credits, at the next login; items that find no room in the backpack (and the hold, when
+  aboard) are not destroyed but wait for a later login, and the poster is told (#4252). The waiting returns and the day
+  sums are the named document `mission_credits` (`GameServerMissionCredits.cs`). The cap keeps two players from
+  printing money for each other without end.
 
 ## Missions that pay credits
 

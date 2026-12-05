@@ -6887,6 +6887,7 @@
   "srv.mission.no_rewards": "Du hast die Belohnungs-Gegenstände nicht zum Hinterlegen.",
   "srv.mission.not_active": "Die Mission ist nicht aktiv.",
   "srv.mission.poster_paid": "Mission '{title}' von {player} erledigt — du bekommst {items} zurück.",
+  "srv.mission.poster_waiting": "Kein Platz für {items} aus der Mission '{title}' — mach etwas Platz, dann bekommst du sie, wenn du das nächste Mal ins Spiel kommst.",
   "srv.mission.return_settlement": "Kehre zur Auftragstafel der Siedlung zurück, um abzugeben.",
   "srv.mission.return_station": "Kehre zur Auftragstafel der Station zurück, um abzugeben.",
   "srv.mission.return_base": "Kehre zur Auftragstafel deiner Basis zurück, um abzugeben.",

@@ -6887,6 +6887,7 @@
   "srv.mission.no_rewards": "Nie masz przedmiotów nagrody do złożenia.",
   "srv.mission.not_active": "Misja nie jest aktywna.",
   "srv.mission.poster_paid": "Misja '{title}' ukończona przez {player} — odzyskałeś {items}.",
+  "srv.mission.poster_waiting": "Brak miejsca na {items} z misji '{title}' — zrób trochę miejsca, a dostaniesz je, gdy następnym razem wejdziesz do gry.",
   "srv.mission.return_settlement": "Wróć do tablicy misji osady, by rozliczyć tę misję.",
   "srv.mission.return_station": "Wróć do tablicy misji stacji, by rozliczyć tę misję.",
   "srv.mission.return_base": "Wróć do tablicy misji w swojej bazie, aby oddać to.",

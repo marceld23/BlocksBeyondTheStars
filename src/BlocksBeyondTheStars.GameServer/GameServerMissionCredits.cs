@@ -19,8 +19,10 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>A player mission may carry a stake (#4238)</b>: the poster's credits, taken at posting and held with the mission
 /// (<see cref="MissionDefinition.CreditStake"/>). Whoever completes it receives the stake; the poster gets
 /// <see cref="MissionPosterReturn"/> times it back — only when somebody ELSE completed it, by the same rule as the staked
-/// items. A poster who is offline then is paid at the next login (<see cref="PayPendingMissionCredits"/>). The stake is
-/// capped per mission and, summed, per poster and in-game day (<c>MarketRules.MissionStakeMax</c>).</item>
+/// items. A poster who is offline then is paid at the next login (<see cref="PayPendingPosterReturns"/>) — #4252: the items
+/// as well as the credits — and what finds no room in the backpack (and the hold, when aboard) waits for a later login
+/// instead of being destroyed. The stake is capped per mission and, summed, per poster and in-game day
+/// (<c>MarketRules.MissionStakeMax</c>).</item>
 /// </list>
 /// The pending payouts and the day budgets live in one small named document (<see cref="MissionCreditsBlob"/>, written only
 /// on change), so a restart loses neither.
@@ -47,19 +49,30 @@ public sealed partial class GameServer
     private sealed class MissionCreditsBook
     {
         /// <summary>Poster returns waiting for their poster's next login.</summary>
-        public List<PendingPosterCredits> Pending { get; set; } = new();
+        public List<PendingPosterReturn> Pending { get; set; } = new();
 
         /// <summary>Per poster: the in-game day of their last stake and the stakes posted on it.</summary>
         public Dictionary<string, PostedStakeDay> Days { get; set; } = new(StringComparer.Ordinal);
     }
 
-    /// <summary>One poster return that waits for its poster (#4238).</summary>
-    private sealed class PendingPosterCredits
+    /// <summary>One poster return that waits for its poster (#4238): for a poster who was offline when the mission was
+    /// completed, or the part of a return that found no room (#4252).</summary>
+    private sealed class PendingPosterReturn
     {
         public string PlayerId { get; set; } = string.Empty;
         public int Credits { get; set; }
         public string Title { get; set; } = string.Empty;
         public string Completer { get; set; } = string.Empty;
+
+        /// <summary>#4252: the items of the return — empty in a document written before (credits only).</summary>
+        public List<PendingPosterItem> Items { get; set; } = new();
+    }
+
+    /// <summary>One item amount of a waiting poster return.</summary>
+    private sealed class PendingPosterItem
+    {
+        public string Item { get; set; } = string.Empty;
+        public int Count { get; set; }
     }
 
     /// <summary>The stakes one poster put on missions on one in-game day.</summary>
@@ -82,7 +95,12 @@ public sealed partial class GameServer
         {
             var book = JsonSerializer.Deserialize<MissionCreditsBook>(json) ?? new MissionCreditsBook();
             book.Days = new Dictionary<string, PostedStakeDay>(book.Days ?? new Dictionary<string, PostedStakeDay>(), StringComparer.Ordinal);
-            book.Pending ??= new List<PendingPosterCredits>();
+            book.Pending ??= new List<PendingPosterReturn>();
+            foreach (var p in book.Pending)
+            {
+                p.Items ??= new List<PendingPosterItem>();
+            }
+
             return book;
         }
         catch (JsonException e)
@@ -217,8 +235,7 @@ public sealed partial class GameServer
     /// <summary>Stake-with-multiplier payout (item 31): when someone ELSE completes a player's posted mission, the poster gets
     /// a multiple of their staked reward back (created — a return on a fulfilled contract) plus an in-game notice.
     /// Self-completion earns no bonus, so you can't mint items off your own mission. #4238: the staked credits come back by
-    /// the same rule; a poster who is offline gets them at the next login. The staked ITEMS are paid to an online poster
-    /// only — an offline poster's item return is not paid (as before the currency).</summary>
+    /// the same rule. #4252: a poster who is offline gets the whole return — items and credits — at the next login.</summary>
     private void RewardMissionPoster(MissionDefinition def, PlayerSession completer)
     {
         if (string.IsNullOrEmpty(def.CreatorId) || def.CreatorId == completer.State.PlayerId)
@@ -226,36 +243,82 @@ public sealed partial class GameServer
             return;
         }
 
-        int creditsBack = MissionStakeReturn(def.CreditStake);
-        var poster = FindSessionByPlayerId(def.CreatorId);
-        if (poster is null)
+        var back = new PendingPosterReturn
         {
-            QueuePosterCredits(def.CreatorId, creditsBack, def.Title, completer.State.Name);
-            return; // offline poster — the items' return is online-only; the credits wait for the next login
+            PlayerId = def.CreatorId,
+            Credits = MissionStakeReturn(def.CreditStake),
+            Title = def.Title,
+            Completer = completer.State.Name,
+            Items = def.Rewards
+                .Select(r => new PendingPosterItem { Item = r.Item, Count = (int)System.Math.Round(r.Count * MissionPosterReturn) })
+                .Where(i => i.Count > 0)
+                .ToList(),
+        };
+        if (FindSessionByPlayerId(def.CreatorId) is not { } poster)
+        {
+            QueuePosterReturn(back); // offline poster — the return waits for the next login
+            return;
         }
 
+        PayPosterReturn(poster, back);
+        _repo.SavePlayer(poster.State);
+        SendInventory(poster);
+    }
+
+    /// <summary>Pays one poster return into the poster's backpack (and hold, when aboard) and wallet, with the "you got back …"
+    /// line. #4252: what finds no room is not destroyed — it goes back into the store, waits for a later login, and the poster
+    /// is told. An item the content no longer knows is dropped. The caller saves the player and sends the inventory.</summary>
+    private void PayPosterReturn(PlayerSession poster, PendingPosterReturn back)
+    {
         var posterShip = poster.Ships.TryGetValue(poster.ActiveShipId, out var ps) ? ps : _noShip;
         var posterPool = new MaterialPool(_content, poster.State, posterShip);
-        var parts = new List<string>();
-        foreach (var r in def.Rewards)
+        var got = new List<string>();
+        var waiting = new List<PendingPosterItem>();
+        foreach (var r in back.Items)
         {
-            int back = (int)System.Math.Round(r.Count * MissionPosterReturn);
-            if (back > 0)
+            if (r.Count <= 0 || _content.GetItem(r.Item) is not { } item)
             {
-                posterPool.Add(r.Item, back);
-                parts.Add($"{back}× {LocalizedName(poster.Locale, _content.GetItem(r.Item)?.NameKey, r.Item)}");
+                continue;
+            }
+
+            int left = posterPool.Add(r.Item, r.Count);
+            if (r.Count - left > 0)
+            {
+                got.Add(ItemCountText(poster.Locale, item, r.Count - left));
+            }
+
+            if (left > 0)
+            {
+                waiting.Add(new PendingPosterItem { Item = r.Item, Count = left });
             }
         }
 
-        if (GrantCredits(poster.State, creditsBack) > 0)
+        if (GrantCredits(poster.State, back.Credits) > 0)
         {
-            parts.Add(CreditsAmountText(poster.Locale, creditsBack));
+            got.Add(CreditsAmountText(poster.Locale, back.Credits));
         }
 
-        _repo.SavePlayer(poster.State);
-        SendInventory(poster);
-        Send(poster, PosterPaidLine(poster.Locale, def.Title, completer.State.Name, string.Join(", ", parts)));
+        if (got.Count > 0)
+        {
+            Send(poster, PosterPaidLine(poster.Locale, back.Title, back.Completer, string.Join(", ", got)));
+        }
+
+        if (waiting.Count == 0)
+        {
+            return;
+        }
+
+        QueuePosterReturn(new PendingPosterReturn { PlayerId = back.PlayerId, Title = back.Title, Completer = back.Completer, Items = waiting });
+        string items = string.Join(", ", waiting.Select(w => ItemCountText(poster.Locale, _content.GetItem(w.Item)!, w.Count)));
+        Send(poster, new ServerMessage
+        {
+            Text = Localize(poster.Locale, "srv.mission.poster_waiting").Replace("{title}", back.Title).Replace("{items}", items),
+        });
     }
+
+    /// <summary>"3× Iron Plate" in the poster's language.</summary>
+    private string ItemCountText(string locale, ItemDefinition item, int count)
+        => $"{count}× {LocalizedName(locale, item.NameKey, item.Key)}";
 
     /// <summary>"Mission '…' completed by … — you got back …".</summary>
     private ServerMessage PosterPaidLine(string locale, string title, string completer, string items) => new()
@@ -270,22 +333,22 @@ public sealed partial class GameServer
     private string CreditsAmountText(string locale, int credits)
         => Localize(locale, "srv.credits.amount").Replace("{credits}", credits.ToString(CultureInfo.InvariantCulture));
 
-    /// <summary>#4238: a poster return for an offline poster, kept until their next login.</summary>
-    private void QueuePosterCredits(string playerId, int credits, string title, string completer)
+    /// <summary>#4238: a poster return kept until its poster's next login (#4252: with its items).</summary>
+    private void QueuePosterReturn(PendingPosterReturn back)
     {
-        if (credits <= 0)
+        if (back.Credits <= 0 && back.Items.Count == 0)
         {
             return;
         }
 
-        MissionCredits.Pending.Add(new PendingPosterCredits { PlayerId = playerId, Credits = credits, Title = title, Completer = completer });
+        MissionCredits.Pending.Add(back);
         SaveMissionCredits();
     }
 
     /// <summary>#4238: pays a joining poster what their missions earned while they were away — with the line the online
-    /// payout shows — exactly once (the entries leave the store as they are paid). Runs in both join paths, after the
-    /// wallet was opened.</summary>
-    private void PayPendingMissionCredits(PlayerSession session)
+    /// payout shows — exactly once (the entries leave the store as they are paid; #4252: what still finds no room goes back
+    /// in). Runs in both join paths, after the wallet was opened.</summary>
+    private void PayPendingPosterReturns(PlayerSession session)
     {
         var book = MissionCredits;
         string id = session.State.PlayerId;
@@ -298,8 +361,7 @@ public sealed partial class GameServer
         book.Pending.RemoveAll(p => p.PlayerId == id);
         foreach (var p in mine)
         {
-            GrantCredits(session.State, p.Credits);
-            Send(session, PosterPaidLine(session.Locale, p.Title, p.Completer, CreditsAmountText(session.Locale, p.Credits)));
+            PayPosterReturn(session, p);
         }
 
         _repo.SavePlayer(session.State);
@@ -310,6 +372,10 @@ public sealed partial class GameServer
     /// <summary>Test seam: the credits waiting for a player's next login.</summary>
     internal int PendingMissionCreditsForTest(string playerId)
         => MissionCredits.Pending.Where(p => p.PlayerId == playerId).Sum(p => p.Credits);
+
+    /// <summary>Test seam: how many of one item wait for a player's next login (#4252).</summary>
+    internal int PendingMissionItemsForTest(string playerId, string item)
+        => MissionCredits.Pending.Where(p => p.PlayerId == playerId).SelectMany(p => p.Items).Where(i => i.Item == item).Sum(i => i.Count);
 
     /// <summary>Test seam: the ids of the player missions this player posted that are still open.</summary>
     internal IReadOnlyList<string> PostedMissionIdsForTest(string creatorId)
