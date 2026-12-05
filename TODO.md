@@ -66,7 +66,8 @@ How it works and how to tune it: [docs/developer/ECONOMY.md](docs/developer/ECON
   hold, when aboard) is no longer destroyed — it waits for a later login, and the poster is told (new line
   `srv.mission.poster_waiting`, 14 languages). Locale fixes: French no longer calls the trade console and the trade
   post "troc" (barter); Ukrainian names the medpack "Аптечка" and calls a blueprint "креслення" everywhere (ten texts
-  had the Russian "чертеж"); the Japanese poster line no longer says the poster "returned" the items.
+  had the Russian "чертеж"); the Japanese and the Russian poster line no longer say the poster "returned" the
+  items.
 
 ### 🏛️ City buildings: town hall with a mayor, a running clock tower, a pharmacy, a tuning garage — and the Blocks Restaurant — epic #4223 (#4207–#4222) — ✅ released in v2026.12.4, PR #4226 (`885301ce`) (server + world generation + Shared + data + client + Client.Core + assets + 14 locales + docs; **save version 24 → 25, terrain generation 51 → 52**, protocol unchanged) (⚠ visual acceptance open)
 Four buildings and a restaurant from children's sketches: Theo's town hall ("Bürgerhaus") and clock tower, the pharmacy
