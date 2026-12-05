@@ -48,8 +48,20 @@ public sealed partial class GameServer
     /// <summary>The plan field of a metropolis record: its cells are one structure overlay.</summary>
     internal const string CityOverlayPin = "storage=overlay";
 
-    /// <summary>The kit a metropolis composes from when its place names none.</summary>
+    /// <summary>The kit a metropolis of a world before the city buildings composes from when its place names none.</summary>
     internal const string EarthCityKit = "city_earth_1";
+
+    /// <summary>The kit a metropolis of a world of the city buildings composes from when its place names none (#4220): the
+    /// first kit's districts plus the civic square (the Bürgerhaus and the clock tower), the pharmacy and the tuning garage,
+    /// each a random draw (tools/gen_earth_city_modules.py).</summary>
+    internal const string EarthCityBuildingsKit = "city_earth_2";
+
+    /// <summary>The kit a metropolis composes from when its place names none (#4220): a world of terrain generation
+    /// <see cref="WorldDescription.CityBuildingsGeneration"/> or later takes <see cref="EarthCityBuildingsKit"/>, an older world
+    /// <see cref="EarthCityKit"/>. The save's generation decides, so a city of an older world that is stamped only now (Sol
+    /// revealed late) is the city it would have been. A stamped city never asks: it replays the kit in its record.</summary>
+    internal static string EarthCityKitFor(int terrainGeneration)
+        => terrainGeneration >= WorldDescription.CityBuildingsGeneration ? EarthCityBuildingsKit : EarthCityKit;
 
     /// <summary>A planned metropolis with what is stamped after it.</summary>
     private sealed class MetroCity
@@ -62,7 +74,10 @@ public sealed partial class GameServer
     }
 
     /// <summary>The metropolises of the active body's place list, as city places (empty without a list).</summary>
-    private List<CityPlace> ListedCityPlaces()
+    private List<CityPlace> ListedCityPlaces() => ListedCityPlaces(_meta.Seed);
+
+    /// <summary>The metropolises of the active body's place list as a world of seed <paramref name="worldSeed"/> lists them.</summary>
+    private List<CityPlace> ListedCityPlaces(long worldSeed)
     {
         var places = new List<CityPlace>();
         if (_content.PlacesFor(_world.Planet.Key) is not { } list)
@@ -75,7 +90,7 @@ public sealed partial class GameServer
         {
             var (x, z) = p.BlockOn(_world.Circumference);
             var pad = _landingPads.FirstOrDefault(l => l.CenterX == x && l.CenterZ == z);
-            long seed = unchecked((long)StableHashing.Mixed("city:" + p.Key + ":" + _world.LocationId, _meta.Seed));
+            long seed = unchecked((long)StableHashing.Mixed("city:" + p.Key + ":" + _world.LocationId, worldSeed));
             var place = new CityPlace(CityPlaceIndexBase + i, new GivenSeat(x, z, 0, pad?.CenterY), p.ThemeOrKey, seed,
                 p.Grid == 0 ? CityGenerator.Modules : p.Grid)
             {
@@ -83,7 +98,7 @@ public sealed partial class GameServer
                 Plaza = p.Plaza.Count == 2 ? (p.Plaza[0], p.Plaza[1]) : null,
                 Stations = p.Stations,
                 Palette = p.Palette,
-                Kit = p.Kit.Length > 0 ? p.Kit : EarthCityKit,
+                Kit = p.Kit.Length > 0 ? p.Kit : EarthCityKitFor(_meta.Description.TerrainGeneration),
                 NameKey = p.NameKey,
                 Name = p.NameKey.Length > 0 ? Localize("en", p.NameKey) : p.Key,
             };
@@ -408,6 +423,14 @@ public sealed partial class GameServer
 
             return list;
         }
+    }
+
+    /// <summary>Test seam (#4220): the district map city <paramref name="city"/> of the active body's list is laid with in a
+    /// world of seed <paramref name="worldSeed"/> (on this world's ground), its place seed (the kit draw's) and its kit.</summary>
+    internal (CityLayoutSpec Layout, long Seed, string Kit) MetroLayoutForTest(int city, long worldSeed)
+    {
+        var place = ListedCityPlaces(worldSeed)[city];
+        return (LayMetropolis(place).Plan.Layout, place.Seed, place.Kit);
     }
 
     /// <summary>The last metropolis stamp's wall time: planning (layout, records, composition, ground), the commit (the cells

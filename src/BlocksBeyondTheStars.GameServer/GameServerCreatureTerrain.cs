@@ -126,12 +126,23 @@ public sealed partial class GameServer
     /// blocks to read there, and the old behaviour is the safe one.</para>
     ///
     /// <para>#2553: a plant standing in the water counts as water (<see cref="SubmergedDepthAt"/>) — a kelp or
-    /// seagrass stalk read as "depth 0" and land animals walked the pond floor between the stalks.</para></summary>
+    /// seagrass stalk read as "depth 0" and land animals walked the pond floor between the stalks.</para>
+    ///
+    /// <para>#4224: the run of water and plants may end at a chunk that is not streamed in — a coral in the top cell of
+    /// its chunk, the sea above it not loaded. That cell reads as air, so the plant read as dry ground and the spawner
+    /// put elephants on the bed of the Caribbean. Where the run is cut like that, the generator answers for the part
+    /// the real blocks cannot: the cells from the feet up to the world's own water surface.</para></summary>
     private int WaterDepthAtFeet(int x, int z, int feetY)
     {
         if (_creatureWaterId != 0 && _world.IsChunkLoaded(WorldConstants.WorldToChunk(new Vector3i(x, feetY, z))))
         {
-            return SubmergedDepthAt(x, z, feetY);
+            int real = SubmergedDepthAt(x, z, feetY, out bool cut);
+            if (!cut || !_generator.TryGetWaterSurface(_world.Planet, x, z, out int surfaceTop, out _))
+            {
+                return real;
+            }
+
+            return System.Math.Max(real, surfaceTop - feetY + 1); // negative when the feet stand above the water: the real count stays
         }
 
         if (!_generator.TryGetWaterSurface(_world.Planet, x, z, out int top, out int bed))
@@ -182,20 +193,26 @@ public sealed partial class GameServer
     /// counted as water (#2553): the cells from the feet up to the topmost water cell of the run of water and plants
     /// that starts there. 0 when the feet cell is neither (dry ground, a floor built over a pond) or when the plants
     /// at the feet have only air above them. No-load reads; <see cref="WaterDepthAtFeet"/> adds the generator's
-    /// answer for an unloaded column.</summary>
-    private int SubmergedDepthAt(int x, int z, int feetY)
+    /// answer for an unloaded column — and for a run that was <paramref name="cut"/>: one of water or plants that ended
+    /// not at a real block but at a cell whose chunk is not loaded (#4224), so what stands above it is not known here.</summary>
+    private int SubmergedDepthAt(int x, int z, int feetY, out bool cut)
     {
+        cut = false;
         int depth = 0;
         for (int d = 0; d < FluidColumnScan; d++)
         {
-            ushort id = _world.GetBlockIfLoaded(new Vector3i(x, feetY + d, z)).Value;
+            var cell = new Vector3i(x, feetY + d, z);
+            ushort id = _world.GetBlockIfLoaded(cell).Value;
             if (id == _creatureWaterId && id != 0)
             {
                 depth = d + 1; // water up to here
             }
             else if (!IsFlora(id))
             {
-                break; // a plant continues the run (it counts once water is found above it); anything else ends it
+                // A plant continues the run (it counts once water is found above it); anything else ends it — unless the
+                // "air" is that of a chunk that is not loaded: then the run did not end, it went out of sight.
+                cut = d > 0 && id == 0 && !_world.IsChunkLoaded(WorldConstants.WorldToChunk(cell));
+                break;
             }
         }
 

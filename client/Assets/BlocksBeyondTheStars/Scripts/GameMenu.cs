@@ -250,6 +250,7 @@ namespace BlocksBeyondTheStars.Client
             if (open)
             {
                 _vendorUi?.Close(); // the vendor trade screen + the crafting menu are mutually exclusive
+                _garageUi?.Close(); // #4215: so are the garage's screen and the menu
             }
 
             bool opening = open && !_open;
@@ -394,6 +395,7 @@ namespace BlocksBeyondTheStars.Client
         private void CloseForTransition()
         {
             _vendorUi?.Close();
+            _garageUi?.Close(); // #4215
             if (_open)
             {
                 SetOpen(false);

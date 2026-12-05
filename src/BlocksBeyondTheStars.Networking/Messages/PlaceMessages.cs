@@ -134,6 +134,10 @@ public static class PlacePointKinds
 
     /// <summary>A bench.</summary>
     public const byte Bench = 9;
+
+    /// <summary>The middle of a clock tower's head (the city buildings, #4211): the client draws a dial on the four faces
+    /// of the head around this cell. Sent first in a place's points, so the point cap never cuts it.</summary>
+    public const byte Clock = 10;
 }
 
 /// <summary>The inhabited places of the client's current world (server → client, on world entry and whenever a place's

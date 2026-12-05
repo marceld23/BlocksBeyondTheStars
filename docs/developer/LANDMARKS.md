@@ -421,6 +421,12 @@ with the far view off it is drawn up to 512 blocks and only as far as the camera
   | `blocks_king` | rolled, air + inhabited | intact, protected; burger keeper inside |
 
   Sizes stay within 256 a side; the largest overlay blob is in the tens of KB.
+- **The Blocks Restaurant** (terrain generation 52, #4216; `BlocksRestaurantLandmarkTests`): `blocks_restaurant` — a
+  giant bag of fries, rolled on worlds with air and an inhabited settlement like `blocks_king` (the same weight),
+  intact and protected, with a fries keeper and three `order_kiosk` trade machines in a closed order room. Its
+  `minTerrainGeneration` is 52, and the generation gate (`GameServer.RemoveYoungerLandmarks`) runs before the weighted
+  pick, so an older world picks among exactly the candidates it always had. The keepers of the two restaurants tease
+  each other's food. Details in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §6.
 - **Earth's twelve** (#3982, the Sol package): `data/landmarks/earth_*.json` — in the top folder with an `earth_` prefix,
   because the content loader reads `data/landmarks/*.json` only (no subfolders). Every one is `pinOnly` (no world rolls
   it; Earth's location list places them), needs an atmosphere and has `landmark.<key>.name` / `.desc`. Earth's cities

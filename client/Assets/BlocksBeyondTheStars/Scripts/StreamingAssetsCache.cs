@@ -85,6 +85,7 @@ namespace BlocksBeyondTheStars.Client
             "incidents.json", // #4152: the random mini events
             "items.json",
             "landmarks/blocks_king.json", // the school club's landmarks (terrain generation 39)
+            "landmarks/blocks_restaurant.json", // #4216: the bag of fries (terrain generation 52)
             "landmarks/earth_berlin_tv_tower.json", // #3982: Earth's place-only landmarks
             "landmarks/earth_brandenburg_gate.json",
             "landmarks/earth_eiffel_tower.json",

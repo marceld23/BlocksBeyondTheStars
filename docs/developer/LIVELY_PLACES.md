@@ -175,7 +175,10 @@ is within 72 blocks of its person and is gone beyond 128.
 keepers are picked the same way — the six plain residents whose person keys hash lowest — so the first two are the ones the
 city had before and nothing is stored: the keepers are derived again whenever the residents are spawned. A pet walks beside
 its person (`CompanionSpotNear`), so it stands where its person stands — in the streets and houses of the city's claimed
-columns, never on a roof (`EarthFaunaSpawnTests`). Many Earth worlds roll no village at all, so the cities are where the
+columns, never on a roof (`EarthFaunaSpawnTests`). A spot more than `PersonPetMaxRise` (3) blocks above its person is
+skipped (#4225): three blocks beside a person at a house wall the column is the wall itself, and the ground probe would
+climb it to the roof. A keeper who lives upstairs may still find its animal on the ground one storey down; a player's
+companions keep their spots as they were. Many Earth worlds roll no village at all, so the cities are where the
 pets of Earth are seen.
 
 **Dogs and cats** (#3976, generation 49): on a world with air to breathe a person's pet — a household's or the tamer's — may

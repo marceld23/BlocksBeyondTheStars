@@ -260,7 +260,10 @@ public sealed class EarthFaunaSpawnTests : IDisposable
                 Assert.Contains(pet.SpeciesId, new[] { "au_dog", "au_cat" });
                 Assert.InRange(WorldConstants.WrapDeltaX((double)pet.Position.X - pos.X, Circumference), -6.0, 6.0);
                 Assert.InRange(pet.Position.Z - pos.Z, -6f, 6f);
-                Assert.InRange(pet.Position.Y - pos.Y, -3f, 3f); // beside its person — never up on a roof
+                // Beside its person — never up on a roof. A keeper who lives upstairs may find its animal on the ground one
+                // storey down (Earth's storeys are 4 high: the spot three blocks out lies outside the wall) — which six
+                // people keep a pet follows from the cast, and with the districts of generation 52 one of London's does.
+                Assert.InRange(pet.Position.Y - pos.Y, -4.25f, 3f);
                 int lx = WorldConstants.WrapDeltaX((int)Math.Floor(pet.Position.X) - london.Min.X, Circumference);
                 int lz = (int)Math.Floor(pet.Position.Z) - london.Min.Z;
                 Assert.True(london.Layout.InBounds(lx, 0, lz) && london.Layout.FloorAt(lx, lz) >= 0, $"London's pet at {lx},{lz} off the city's ground");

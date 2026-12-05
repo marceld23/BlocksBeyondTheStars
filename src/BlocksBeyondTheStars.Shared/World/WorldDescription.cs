@@ -269,8 +269,19 @@ public sealed class WorldDescription
     /// groups: the small surface plants stand in clumps with open ground between them, #3976 the Earth species: dogs and cats
     /// as pets, cows, sheep and chickens in pens, and dogs and cats living wild on other habitable worlds, #4122 the school
     /// club animals: the Fünfbeinpferd, the Glitzerpferd, the Hai-Schwein, the Kuh-Alien and the Verrücktes Huhn, #4201 the
-    /// city services: bigger settlements, a spaceport and a supermarket in every city).</summary>
-    public const int CurrentTerrainGeneration = CityServicesGeneration;
+    /// city services: bigger settlements, a spaceport and a supermarket in every city, #4223 the city buildings: a
+    /// Bürgerhaus with a mayor, a clock tower, a pharmacy and a tuning garage in the cities, and the Blocks Restaurant
+    /// among the landmarks).</summary>
+    public const int CurrentTerrainGeneration = CityBuildingsGeneration;
+
+    /// <summary>The generation of the city buildings (#4223, docs/developer/CITY_BUILDINGS.md): a body stamped for the
+    /// first time in a world of this generation or later draws the fourth city kits (<c>city_grown_4</c> /
+    /// <c>city_grid_4</c>, <c>StructureKit.MinTerrainGeneration</c>), whose random draws may hold a Bürgerhaus (the
+    /// mayor's house), a clock tower, a pharmacy and — only beside a spaceport — a tuning garage; Earth's metropolis
+    /// takes the kit that holds their districts; and the Blocks Restaurant joins the landmarks a planet may roll.
+    /// Server-side stamps only: every chunk of every older generation stays bit-identical, every settlement that
+    /// already stands replays exactly as before (its plan is pinned), and a planet whose landmark was rolled keeps it.</summary>
+    public const int CityBuildingsGeneration = 52;
 
     /// <summary>The generation of the city services (#4201, docs/developer/CITY_SERVICES.md): a body stamped for the first
     /// time in a world of this generation or later draws the third settlement kits (<c>&lt;tier&gt;_grown_3</c> /

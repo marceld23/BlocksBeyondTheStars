@@ -108,6 +108,8 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.ArcadeMachine:
                 case InteractKind.ParcelStation:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {CityMachineUse(loc, kind)}"; // #4194–#4198
+                case InteractKind.TuningConsole:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.garage.interact")}"; // #4215
                 default:
                     return string.Empty;
             }
@@ -161,6 +163,11 @@ namespace BlocksBeyondTheStars.Client
             if (npc == null)
             {
                 return string.Empty;
+            }
+
+            if (MayorOpensFeedback(npc))
+            {
+                return MayorPrompt(loc); // #4209: "Tell the mayor what you think (E)" (HudUi.CityBuildings.cs)
             }
 
             string name = string.IsNullOrEmpty(npc.Name) ? loc.Get(npc.NameKey) : npc.Name;

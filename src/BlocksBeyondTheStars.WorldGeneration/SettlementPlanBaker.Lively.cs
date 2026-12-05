@@ -372,9 +372,11 @@ internal sealed partial class PlanBake
 
     private static (int Dx, int Dz) Outward(int front) => front switch { 0 => (0, -1), 1 => (0, 1), 2 => (-1, 0), _ => (1, 0) };
 
-    /// <summary>The functions whose building gets a sign and an awning (a home has neither; a farm has no door).</summary>
+    /// <summary>The functions whose building gets a sign and an awning (a home has neither; a farm has no door; a clock tower
+    /// shows its dials instead).</summary>
     private static bool HasSign(string function)
-        => function.Length > 0 && function is not (StructureRoles.House or StructureRoles.Field or StructureRoles.Garden or StructureRoles.Pen);
+        => function.Length > 0 && function is not (StructureRoles.House or StructureRoles.Field or StructureRoles.Garden or StructureRoles.Pen
+            or StructureRoles.ClockTower);
 
     /// <summary>
     /// The front of a building: the sign marker at its door and an awning over it for a building that offers something; a
@@ -419,7 +421,7 @@ internal sealed partial class PlanBake
     private void FrontProp(string function, int x, int y, int z, double r)
     {
         bool goods = function is StructureRoles.Market or StructureRoles.Shop or StructureRoles.Workshop or StructureRoles.Depot
-            or StructureRoles.Armory or StructureRoles.Quarry or StructureRoles.Tavern;
+            or StructureRoles.Armory or StructureRoles.Quarry or StructureRoles.Tavern or StructureRoles.Garage;
         if (goods && r < 0.3)
         {
             Set(x, y, z, B("wood_crate", B("crate")));

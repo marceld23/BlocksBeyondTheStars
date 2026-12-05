@@ -229,6 +229,8 @@ public sealed class StationPurposeKitTests
         {
             "workbench", "forge", "detoxifier", "matter_forge", "algae_tank", "campfire", "factory_terminal", "decontaminator",
             "bio_lab", "heal_tank", "clone_tank", "vending_machine", "base_core", "station_core", "ship_core",
+            "tuning_console", // #4214: fits ship modules for whoever stands beside it
+            "order_kiosk", // #4217: sells the fries menu to whoever stands in front of it
         };
         foreach (string tier in Tiers)
         {

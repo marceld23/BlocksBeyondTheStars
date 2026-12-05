@@ -12,6 +12,7 @@ using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -437,6 +438,52 @@ public sealed class CreaturePondTests : IDisposable
             Assert.False(server.TerrainStepBlockedForTest(id, new Vector3f(edgeX + 0.5f, bankFeet, pond.Cz + 0.5f)),
                 "an amphibian swims into the planted pond as before");
         }
+    }
+
+    /// <summary>#4224: a coral in the top cell of its chunk, the water above it in a chunk that is not streamed in. The real
+    /// blocks end at the chunk border — the cell above reads as air — so the plant read as dry ground and the spawner put
+    /// elephants on the bed of Earth's Caribbean. The world's own water answers for what is not loaded; once the chunk
+    /// above is streamed in, the real blocks say the same. The one test here that needs the generator's water: it looks
+    /// for a fitting column itself.</summary>
+    [Fact]
+    public void APlantUnderWaterThatIsNotLoaded_ReadsAsUnderWater()
+    {
+        var server = Started(out var repo);
+        using (repo)
+        {
+            var coral = _content.GetBlock("flora_coral")!.NumericId;
+            var (x, z, top, bed) = FindWaterWhoseFeetCellEndsAChunk(server);
+            int feet = bed + 1;
+            var above = WorldConstants.WorldToChunk(new Vector3i(x, feet + 1, z));
+
+            server.World.GetBlock(new Vector3i(x, feet, z)); // stream in the chunk of the feet cell — and only that one
+            server.World.SetBlock(new Vector3i(x, feet, z), coral);
+            Assert.False(server.World.IsChunkLoaded(above), "the chunk above the coral must not be loaded for this case");
+            Assert.Equal(top - bed, server.WaterDepthAtFeetForTest(x, z, feet));
+
+            server.World.GetBlock(new Vector3i(x, feet + 1, z)); // now the water is there to read
+            Assert.True(server.World.IsChunkLoaded(above));
+            Assert.Equal(top - bed, server.WaterDepthAtFeetForTest(x, z, feet));
+        }
+    }
+
+    /// <summary>A column of the world's own water, far from everything loaded, whose first cell over the bed is the last
+    /// cell of a chunk and whose water ends inside the chunk above (2 to 16 cells deep).</summary>
+    private static (int X, int Z, int Top, int Bed) FindWaterWhoseFeetCellEndsAChunk(SvGameServer server)
+    {
+        for (int z = 2000; z < 4400; z += 3)
+        {
+            for (int x = 2000; x < 4400; x += 3)
+            {
+                if (server.WaterSurfaceForTest(x, z) is { } w && (w.Bed + 1) % WorldConstants.ChunkSize == WorldConstants.ChunkSize - 1
+                    && w.Top - w.Bed is >= 2 and <= WorldConstants.ChunkSize)
+                {
+                    return (x, z, w.Top, w.Bed);
+                }
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException("no water column whose feet cell ends a chunk in the scanned area");
     }
 
     /// <summary>Walkers roaming the banks of a planted pond for two minutes never end up on its floor — on the

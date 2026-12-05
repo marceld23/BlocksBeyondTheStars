@@ -69,6 +69,7 @@ public sealed partial class GameServer
 
         var spots = settlement.Markers.Where(m => m.Type == "npc").Select(m => m.Pos).ToList();
         var beds = SettlementBeds(settlement);
+        var postBeds = ReserveCityPostBeds(settlement, beds); // #4208: a city building's own bed is its keeper's (none without the markers)
         var childBeds = TakeChildBeds(settlement, beds); // the lively places: a child's bed houses no grown-up
         var seats = TavernSeats(settlement);
         int services = posts.Count(p => p.Job is "vendor" or "quartermaster");
@@ -142,6 +143,7 @@ public sealed partial class GameServer
         // their own — a settlement without these posts (every settlement of an older world) spawns exactly the people it
         // always did.
         SpawnProfessionResidents(settlement, freeBeds, seats, ref seatCursor);
+        SpawnCityPostResidents(settlement, postBeds, freeBeds, seats, ref seatCursor); // the city buildings (#4208): the same way, lanes of their own
         SpawnChildren(settlement, childBeds, spots); // … and the children last, from a generator of their own
 
         // The G.D.S. guardians (#1793): machines at their posts, never asleep, no bed.

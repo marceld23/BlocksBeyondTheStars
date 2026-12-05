@@ -227,6 +227,11 @@ The prop markers stay in the layout.
   spaceport and one supermarket (`SettlementPlanner.PickModules`) and seats the spaceport in a corner before anything
   grows (`SettlementPlanBuilder.Spaceport.cs`). A module marker `landing_field` over each of the apron's six fields is
   what the server registers as a landing field. Details in [CITY_SERVICES.md](CITY_SERVICES.md).
+- **City buildings** (generation 52): the fourth city kits (`city_grown_4` / `city_grid_4`) add four weighted draws —
+  town hall, clock tower, pharmacy, tuning garage (`StructureRoles.CityBuildings`). The planner keeps at most one of
+  each (`OneOfEachCityBuilding`) and removes a picked garage when no spaceport was seated. Their module markers
+  `mayor`, `pharmacist` and `mechanic` seat one keeper each (`CityPosts`), and `clock` becomes a place point the client
+  draws four dials at. Details in [CITY_BUILDINGS.md](CITY_BUILDINGS.md).
 - **Protection** (generation 39): every whole template carries `protection` (`auto` / `protected` / `open`, settable in
   the editor's *Use as* form). A protected box rides on the structure's footprint entry (`GuardBox`) and one query,
   `IsProtectedStructureCell` (`GameServerStructureProtection.cs`), sits beside the station check at every protection

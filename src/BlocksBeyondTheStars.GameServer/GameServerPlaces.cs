@@ -56,7 +56,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>The building function a post marker stands for (<see cref="StructureRoles"/>), or null for a marker that
-    /// is no post.</summary>
+    /// is no post. The city buildings' posts (#4208) name their building: the town hall, the pharmacy, the garage.</summary>
     private static string? PlaceTradeOf(string marker) => marker switch
     {
         "vendor" => StructureRoles.Market,
@@ -64,7 +64,7 @@ public sealed partial class GameServer
         SettlementGenerator.TavernMarker => StructureRoles.Tavern,
         SettlementGenerator.WorkshopMarker => StructureRoles.Workshop,
         "greenhouse" => StructureRoles.Greenhouse,
-        _ => NpcProfessions.ByMarker(marker)?.Function,
+        _ => NpcProfessions.ByMarker(marker)?.Function ?? CityPosts.ByMarker(marker)?.Function,
     };
 
     /// <summary>The effect point a marker stands for (<see cref="PlacePointKinds"/>), or 0.</summary>
@@ -77,8 +77,25 @@ public sealed partial class GameServer
         SettlementPlanBaker.BenchMarker => PlacePointKinds.Bench,
         SettlementPlanBaker.ChimneyMarker => PlacePointKinds.Chimney,
         SettlementGenerator.WorkshopMarker => PlacePointKinds.Workbench,
+        CityPosts.Clock => PlacePointKinds.Clock,
         _ => 0,
     };
+
+    /// <summary>Puts a place's clock points (#4211) in front of its other points and keeps the list within
+    /// <see cref="PlacePointCap"/>: the cap cuts lanterns, never a clock. Without a clock the list is left as it is.</summary>
+    private static void PutClocksFirst(List<NetPlacePoint> points, List<NetPlacePoint> clocks)
+    {
+        if (clocks.Count == 0)
+        {
+            return;
+        }
+
+        points.InsertRange(0, clocks.Take(PlacePointCap));
+        if (points.Count > PlacePointCap)
+        {
+            points.RemoveRange(PlacePointCap, points.Count - PlacePointCap);
+        }
+    }
 
     /// <summary>What a settlement's data markers add to its place: the signs beside its doors (returned) and a garden
     /// point in the middle of every field (appended to <paramref name="points"/>).</summary>
@@ -122,6 +139,7 @@ public sealed partial class GameServer
         var plaza = SettlementSquareCentre(s);
         var trades = new List<string>();
         var points = new List<NetPlacePoint>();
+        var clocks = new List<NetPlacePoint>();
         foreach (var (type, pos) in s.Markers)
         {
             if (PlaceTradeOf(type) is { Length: > 0 } trade && !trades.Contains(trade))
@@ -130,7 +148,12 @@ public sealed partial class GameServer
             }
 
             byte kind = PlacePointOf(type);
-            if (kind != 0 && points.Count < PlacePointCap)
+            if (kind == PlacePointKinds.Clock)
+            {
+                var cell = pos.ToBlock(); // the marker's own cell: the middle of the tower's head
+                clocks.Add(new NetPlacePoint { X = cell.X, Y = cell.Y, Z = cell.Z, Kind = kind });
+            }
+            else if (kind != 0 && points.Count < PlacePointCap)
             {
                 var cell = pos.ToBlock();
                 points.Add(new NetPlacePoint { X = cell.X, Y = cell.Y, Z = cell.Z, Kind = kind });
@@ -138,6 +161,7 @@ public sealed partial class GameServer
         }
 
         var signs = SignsAndGardensOf(s, points);
+        PutClocksFirst(points, clocks);
         return new NetPlace
         {
             Key = SettlementPlaceKey(s),

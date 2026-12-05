@@ -293,6 +293,10 @@ TEXTURES = [
     ("poster_machine", "a poster printing kiosk, an amber-yellow metal cabinet with a lit screen showing a tiny landscape picture, a wide paper slot below it with a blank white sheet coming out and three round buttons, front view"),
     ("arcade_machine", "a retro arcade game cabinet, a dark purple cabinet with a glowing screen showing a tiny pixel spaceship among stars, a control panel with a red joystick and two round buttons, a small lit marquee strip on top, front view"),
     ("parcel_station", "a parcel locker station, a cream-white metal wall of twelve small square locker doors in a neat grid, one door with a small lit green lamp, a small dark touch screen in the middle, front view"),
+    # #4221 the city buildings: the order kiosk of the Blocks Restaurant and the console of a city's tuning garage (the
+    # front picture of each block).
+    ("order_kiosk", "a fast-food self-order kiosk, a tall teal-blue metal cabinet with a big brightly lit touch screen showing a tiny paper bag of golden fries and a drink cup, three round order buttons below the screen and a dark pick-up hatch at the bottom, front view"),
+    ("tuning_console", "a spaceship tuning console, a dark graphite metal cabinet with a wide glowing cyan screen showing a tiny spaceship outline beside rising upgrade bars, a row of chunky red, green and blue buttons below it and a coiled cable with a plug hanging at the side, front view"),
     # #1938: the sage's post reads as a COMPUTER now. A lectern drawn on a background looked like a picture
     # glued onto a cube from every side ("einfach nur eine Textur auf Blöcken"); a terminal cabinet is a box.
     ("sage_lectern", "a sage's data terminal, a dark violet armoured console cabinet filling the whole tile edge to edge with no background, a glowing amber screen of scrolling data runes in the middle, engraved circuit lines, small crystal indicator lights, front view"),

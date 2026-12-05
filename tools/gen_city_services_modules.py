@@ -287,6 +287,10 @@ def main():
             kit["maxTerrainGeneration"] = GENERATION - 1
             capped += 1
     for kit in new:
+        # The generation a later tool ended this kit at (gen_city_buildings_modules.py: the city kits at 51) survives a rerun.
+        ended = next((k.get("maxTerrainGeneration") for k in all_kits if k.get("key") == kit["key"]), None)
+        if ended is not None:
+            kit["maxTerrainGeneration"] = ended
         upsert(all_kits, kit)
         print(f"{kit['key']}: {kit['kind']} {kit['tier']}, box {kit['extent']}, {kit['modulesMin']}-{kit['modulesMax']} lots, {len(kit['entries'])} entries")
     dump_lf(KITS, all_kits)

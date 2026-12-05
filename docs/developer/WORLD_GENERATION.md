@@ -592,7 +592,10 @@ of their water body; fliers and hoverers are unaffected. A plant standing in wat
 coral, anything `flora_*` with water above it or above the rest of its stalk — counts as water for the
 depth (`IsWaterOrSubmergedPlant`, #2553): a cell holds one block, so a stalk deletes the water in its cell
 and a planted pond floor used to read as dry ground. The same predicate feeds the floor probes, so a fish
-swims in among the plants, and a land spawn with water on its feet is refused (`HabitatSuitable`). Ground heights come from **real blocks**
+swims in among the plants, and a land spawn with water on its feet is refused (`HabitatSuitable`). Where that run
+of water and plants ends at a chunk that is not streamed in — a coral in the top cell of its chunk, the sea above it not
+loaded yet — the cell above reads as air; the generator's water surface answers for the part the real blocks cannot
+(`WaterDepthAtFeet`, #4224: the spawner used to put elephants on the bed of Earth's Caribbean). Ground heights come from **real blocks**
 (#650 — a nearest-standable-cell probe via `GetBlockIfLoaded`, generator fallback for unloaded
 columns; a cave dweller with no cell near its depth holds that depth), so fauna honours player
 walls, dug pits and built floors; a creature's OWN column probe is species-aware (#1320): a large land
@@ -4379,3 +4382,32 @@ Everything else — the planner's step, the fields on the server, the supermarke
 [CITY_SERVICES.md](CITY_SERVICES.md).
 
 **Tests.** `CityServicesPlanTests`, `CityLandingFieldTests`, `CityServicesWorldTests`.
+
+## 67. Generation 52 — the city buildings: town hall, clock tower, pharmacy, tuning garage, the Blocks Restaurant (#4207–#4223, 2026-12-04)
+
+**Why.** Children's sketches — a town hall with a mayor, a clock tower, a pharmacy, a restaurant in the shape of a bag
+of fries — and Marcel's tuning garage. Marcel's decisions: only in cities and Earth's metropolises, every building a
+random draw, new worlds only.
+
+**The gate.** `WorldDescription.CityBuildingsGeneration` = 52 = `CurrentTerrainGeneration`. Server-side stamps only: no
+chunk of any generation changes, and a settlement that already stands replays its pinned plan. The save version goes to
+25 for a different reason — two new machine blocks (`tuning_console`, `order_kiosk`) shift the numeric block ids.
+
+**What is drawn.** The fourth city kits `city_grown_4` / `city_grid_4` (`minTerrainGeneration` 52; the third city kits:
+`maxTerrainGeneration` 51): the third kits with four more entries — `town_hall`, `clock_tower`, `pharmacy`, `garage` —
+each `min` 0, `max` 1, at a weight that puts each into about six cities out of ten. The planner keeps at most one of
+each and removes a picked garage when no spaceport was seated. Hamlets, villages and towns draw their third kits as
+before; the rare draw of an outgrown kit now also reaches the third city kits.
+
+**The landmark.** `blocks_restaurant` (`minTerrainGeneration` 52) joins the rolled landmarks beside `blocks_king`. The
+generation gate runs before the weighted pick, so an older world picks among exactly the candidates it always had.
+
+**Earth's metropolises.** A metropolis of a generation-52 world composes from the kit `city_earth_2` — `city_earth_1`
+plus three districts as random draws (civic square, pharmacy, tuning garage); an older world keeps `city_earth_1`, also
+for a city it stamps only now (`GameServer.EarthCityKitFor`).
+
+Everything else — the modules, the keepers, the running clock, the garage's trade, the restaurant — is in
+[CITY_BUILDINGS.md](CITY_BUILDINGS.md).
+
+**Tests.** `CityBuildingsPlanTests` (with the generation-51 plan fingerprints), `CityBuildingsModuleTests`,
+`CityPostsTests`, `BlocksRestaurantLandmarkTests`, `EarthCityBuildingsTests`.

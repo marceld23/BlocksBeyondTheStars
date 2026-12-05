@@ -340,6 +340,11 @@ place's landing pad (Earth: London, Paris, Berlin, Cairo, Tokyo, Sydney, Toronto
 `WorldGeneration/MetropolisPlanner.cs` (the ground plan), `CityGenerator` (the composer, `CityLayoutSpec.Metro`),
 `GameServer/GameServerMetropolis.cs` (the stamp), the kit `city_earth_1` (`tools/gen_earth_city_modules.py`).
 
+**Since terrain generation 52 (#4220)** a metropolis whose place names no kit composes from `city_earth_2`
+(`GameServer.EarthCityKitFor`): the first kit plus three districts as random draws — a civic square with the town hall
+and the clock tower, a pharmacy, a tuning garage. A world of an older generation keeps `city_earth_1`, also for a city it
+stamps only now; a stamped city replays the kit in its record. Details in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §7.
+
 **The place** (`ListedCityPlaces`). A `CityPlace` with `Metro` set: centre = the place's block column; the pad listed at the
 same spot lies in the middle of the **plaza district** (`plaza` `[column, row]` of its `grid` of 32-block districts with
 4-block streets), its level is the city's **floor**; the pad ring (radius 11) is an open zone. Record: settlement

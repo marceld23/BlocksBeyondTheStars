@@ -49,6 +49,14 @@ public sealed class MaterialPool
     /// </summary>
     public static MaterialPool Discarding(GameContent content) => new(content, new Inventory(36), cargo: null, equipment: null);
 
+    /// <summary>
+    /// #4214: the pool the tuning garage's mechanic is paid from — the backpack and the hold of the player's ship parked in
+    /// the city (the caller has checked it stands within <see cref="TuningGarage.ShipRange"/>), never the worn gear. The
+    /// player stands on foot in the garage, so the aboard rule of the plain constructor would leave the hold out.
+    /// </summary>
+    public static MaterialPool WithParkedHold(GameContent content, PlayerState player, ShipState ship)
+        => new(content, player.Inventory, ship.Cargo, equipment: null);
+
     public int Count(string item) => _personal.CountOf(item) + (_cargo?.CountOf(item) ?? 0) + (_equipment?.CountOf(item) ?? 0)
         + CountChanged(_personal, item) + CountChanged(_cargo, item) + CountChanged(_equipment, item);
 

@@ -1,0 +1,125 @@
+// Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Geometry;
+
+namespace BlocksBeyondTheStars.GameServer;
+
+/// <summary>
+/// The rivalry of the two restaurant landmarks (#4219): the keeper of the Blocks Restaurant (market theme <c>fries</c>) talks
+/// down Blocks King's burgers, the keeper of Blocks King (<c>burgers</c>) the Blocks Restaurant's fries — five written lines a
+/// side (<c>npc.banter.&lt;side&gt;.1</c> … <c>.5</c>), said in turn, only about the food, never an AI line. Pure: the theme →
+/// side mapping, the line count and the key builder; the server keeps the turn per keeper.
+/// </summary>
+internal static class KeeperBanter
+{
+    /// <summary>How many lines each side has.</summary>
+    public const int LineCount = 5;
+
+    /// <summary>The Blocks Restaurant's side: its keeper's market theme.</summary>
+    public const string Fries = "fries";
+
+    /// <summary>Blocks King's side: its keeper's market theme.</summary>
+    public const string Burgers = "burgers";
+
+    /// <summary>The sides there are (each one a vendor theme).</summary>
+    public static readonly IReadOnlyList<string> Sides = new[] { Fries, Burgers };
+
+    /// <summary>The side a keeper of vendor theme <paramref name="theme"/> banters for, or null for every other theme.</summary>
+    public static string? SideOf(string? theme)
+    {
+        foreach (string side in Sides)
+        {
+            if (string.Equals(side, theme, StringComparison.OrdinalIgnoreCase))
+            {
+                return side;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The locale key of the line a keeper of <paramref name="side"/> says on its <paramref name="turn"/>-th talk
+    /// (0-based; the lines come round again after <see cref="LineCount"/>).</summary>
+    public static string KeyFor(string side, int turn)
+    {
+        int line = (((turn % LineCount) + LineCount) % LineCount) + 1;
+        return "npc.banter." + side + "." + line.ToString(CultureInfo.InvariantCulture);
+    }
+}
+
+/// <summary>
+/// The keepers' banter in the living world (#4219): a landmark keeper (<see cref="ServerNpc.LandmarkKey"/>, role
+/// <c>vendor</c>) whose theme has a side (<see cref="KeeperBanter"/>) says its side's next line wherever it would say its
+/// PLAIN greeting — when the trade window opens and at a Talk. The line stands in the place of the cached, stage or AI line
+/// only (<c>EmitGreeting</c>): the greeting cooldown, a story thread and a treasure hint come first as for everybody, and the
+/// vendor's own talk — its dialogues and the favour chain — stays; at a Talk that opens a dialogue the line is the bubble
+/// beside the panel. The turn is kept per keeper, so every player hears the lines go round; it is not saved (a reload starts
+/// at the first line again). The trade itself is untouched. A Blocks King keeper of an existing world banters too — on purpose.
+/// </summary>
+public sealed partial class GameServer
+{
+    /// <summary>The next turn of each bantering keeper (keyed by its person key).</summary>
+    private readonly Dictionary<string, int> _keeperBanterTurns = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the NPC is a landmark keeper whose theme banters (the Blocks Restaurant's or Blocks King's).</summary>
+    private static bool IsBanterKeeper(ServerNpc npc)
+        => npc.LandmarkKey.Length > 0 && npc.Role == "vendor" && KeeperBanter.SideOf(npc.Theme) is not null;
+
+    /// <summary>A bantering keeper says its next line (true); nothing for everybody else (false) — the caller then says the
+    /// ordinary plain greeting.</summary>
+    private bool TrySayKeeperBanter(PlayerSession session, ServerNpc npc)
+    {
+        if (!IsBanterKeeper(npc))
+        {
+            return false;
+        }
+
+        SayKeeperBanter(session, npc);
+        return true;
+    }
+
+    /// <summary>A Talk (E) that opens the vendor's own dialogue: a bantering keeper says its next line as the bubble beside
+    /// the panel (as the welcome-back bubble does, #2595). Nothing for everybody else. A Talk WITHOUT a dialogue greets
+    /// instead (<c>EmitGreeting</c>), so a Talk never carries two lines.</summary>
+    private void SayKeeperBanterBesideTalk(PlayerSession session, ServerNpc npc)
+        => _ = TrySayKeeperBanter(session, npc);
+
+    private void SayKeeperBanter(PlayerSession session, ServerNpc npc)
+    {
+        string keeper = BanterKeeperKey(npc);
+        _keeperBanterTurns.TryGetValue(keeper, out int turn);
+        _keeperBanterTurns[keeper] = turn == int.MaxValue ? 0 : turn + 1;
+        Send(session, new NpcGreeting
+        {
+            NpcId = npc.Id,
+            Name = npc.Name,
+            Role = npc.Role,
+            Text = Localize(session.Locale, KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn)),
+            GreetingId = NextGreetingId(),
+            Gesture = NpcGestures.HeadShake, // about the rival's food
+        });
+        npc.AttendUntil = _uptime + PassingAttendSeconds;
+        npc.AttendPos = session.State.Position;
+    }
+
+    private static string BanterKeeperKey(ServerNpc npc)
+        => npc.PersonKey.Length > 0 ? npc.PersonKey : "npc#" + npc.Id.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Test seam (#4219): adds a keeper of landmark <paramref name="landmarkKey"/> with vendor theme
+    /// <paramref name="theme"/> at <paramref name="pos"/> (it sells to a customer anywhere in reach). Returns its id.</summary>
+    internal int AddLandmarkKeeperForTest(Vector3f pos, string landmarkKey, string theme)
+    {
+        var npc = MakeNpc("vendor", theme, robotic: false, pos, new Random(_nextNpcId));
+        npc.Theme = theme;
+        npc.LandmarkKey = landmarkKey;
+        npc.PersonKey = "landmark:test:" + landmarkKey + "#" + npc.Id.ToString(CultureInfo.InvariantCulture);
+        npc.Leash = 0f;
+        _npcs.Add(npc);
+        return npc.Id;
+    }
+}

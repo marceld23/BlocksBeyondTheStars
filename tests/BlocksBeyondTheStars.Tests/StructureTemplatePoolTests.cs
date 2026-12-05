@@ -38,6 +38,8 @@ public sealed class StructureTemplatePoolTests : IDisposable
         // side, and a room's own sound (a station's laboratory and observatory)
         "child", "chimney", "bench", "stall", "sound",
         CityLandingFields.Marker, // #4190: a spaceport's landing fields
+        "mayor", "pharmacist", "mechanic", "clock", // #4223: the city buildings' keepers and the clock tower's dials
+        "sign", // #4220: the door sign of a city building in an Earth district (a rolled city's baker adds its own)
     };
 
     private readonly string _root;

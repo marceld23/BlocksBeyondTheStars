@@ -114,6 +114,7 @@ public static class SettlementPlanner
     /// inhabitants — sorted by <see cref="StructureRoles.Ring"/> (the plaza's first, the farms last), each ring in draw order.
     /// Generation 51: a kit's city services (<see cref="StructureRoles.IsCityService"/>) are no draws — exactly one module of
     /// each service the kit names comes first in the order, picked by a hash of the seed (<c>OneOfEachService</c>).
+    /// Generation 52: at most one of each city building (<c>OneOfEachCityBuilding</c>).
     /// </summary>
     internal static List<StructureTemplate> PickModules(SettlementPlanRequest r, bool alien, System.Random rng)
     {
@@ -159,6 +160,8 @@ public static class SettlementPlanner
             OneLandmark(r, entries.ConvertAll(e => e.Module), picked);
         }
 
+        OneOfEachCityBuilding(picked);
+
         var ordered = new List<StructureTemplate>(picked.Count + StructureRoles.CityServices.Length);
         OneOfEachService(r, services, ordered);
         for (int ring = 0; ring <= 2; ring++)
@@ -187,6 +190,19 @@ public static class SettlementPlanner
                 into.Add(candidates[StableHashing.Index("plan:service:" + function, r.Seed, candidates.Count)]);
             }
         }
+    }
+
+    /// <summary>
+    /// The city buildings (terrain generation 52, #4223): a plan holds at most ONE building of each city building function
+    /// (<see cref="StructureRoles.CityBuildings"/>) — a later pick of a function already picked is taken out again. The
+    /// kits name one module per function and style at <c>max</c> 1, and the style filter keeps the other style's twin out
+    /// of the draw, so this only guards a kit someone writes with two modules of one function. No draw at all: a plan
+    /// without such a function (every kit before generation 52) keeps every pick in its order.
+    /// </summary>
+    private static void OneOfEachCityBuilding(List<StructureTemplate> picked)
+    {
+        var seen = new HashSet<string>(System.StringComparer.Ordinal);
+        picked.RemoveAll(m => StructureRoles.IsCityBuilding(m.FunctionOrRole) && !seen.Add(m.FunctionOrRole));
     }
 
     /// <summary>How often a lively settlement whose kit offers landmarks gets one.</summary>

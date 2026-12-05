@@ -26,6 +26,66 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🏛️ City buildings: town hall with a mayor, a running clock tower, a pharmacy, a tuning garage — and the Blocks Restaurant — epic #4223 (#4207–#4222) — ✅ 2026-12-04 (server + world generation + Shared + data + client + Client.Core + assets + 14 locales + docs; **save version 24 → 25, terrain generation 51 → 52**, protocol unchanged) (⚠ visual acceptance open)
+Four buildings and a restaurant from children's sketches: Theo's town hall ("Bürgerhaus") and clock tower, the pharmacy
+of Verena and Marie from the school club, Jafar's restaurant in the shape of a bag of fries — and Marcel's tuning garage.
+Marcel's decisions: only in cities and Earth's metropolises; every building a random draw; new worlds only; the mayor
+opens the feedback form and does nothing else; the clock shows the planet's time of day; the garage only where a
+spaceport is, with a few random modules; the restaurant sells burgers and drinks too, Blocks King gets drinks, and the
+two keepers tease each other's food. Details in [docs/developer/CITY_BUILDINGS.md](docs/developer/CITY_BUILDINGS.md).
+- **Generation 52 (#4207):** the fourth city kits `city_grown_4` / `city_grid_4` — the third ones plus four weighted
+  draws (weight 3 against doubled old weights): each building stands in about six cities out of ten (300 seeds per
+  kit). The third city kits end at generation 51; towns, villages and hamlets are unchanged. The planner keeps at most
+  one of each and removes a picked garage when no spaceport was seated; plans of generation-51 cities and towns are
+  pinned by fingerprint.
+- **Town hall and mayor (#4208, #4209):** a two-storey gabled house on the plaza with two crossed flags in the city's
+  colours and a door sign; the mayor at the desk. **E** at the mayor opens the F1 feedback form with a line from the
+  mayor — client only (the mayor is recognised by the nameplate key); no talk intent goes out.
+- **Clock tower (#4210, #4211):** a tower whose closed 5 × 5 × 5 head carries a dial on each of its four faces. The
+  server sends one place point of the new kind `Clock` (first in the list, so the point cap never cuts it); the client
+  draws the dials and turns the hands by the HUD's local time — two turns a day for the hour hand, one an hour for the
+  minute hand. A ring round the dial has the season's colour, with a progress mark on a world whose year turns. It
+  replaces the town's still clock landmark in the new city kits. No chime.
+- **Pharmacy (#4212):** a shop with a green cross over the door; the pharmacist trades the doctor's goods (`medics`).
+- **Tuning garage (#4213–#4215):** a hall with a gate four wide and 13 coloured roof lights, drawn only into a city
+  whose spaceport was seated. At its `tuning_console` a player on foot has a module fitted to their parked ship (within
+  256 blocks) **without blueprint and workshop for 1.5 × the build cost**, paid from the backpack and the parked ship's
+  hold. Nine modules carry `"tuning": true`; each console offers four, picked by a hash of its cell. It rides
+  `BuildShipModuleIntent`; the screen is a modal of its own. The console drops nothing when mined, so a garage stays
+  in its city.
+- **City posts:** mayor, pharmacist and mechanic are not professions but posts a module marker seats
+  (`CityPosts`) — one person each from a generator of their own, on top of the resident cap, the same after every
+  restart; each lives in the building (its bed is set aside before anybody else picks one); the cast of every
+  settlement without the markers is pinned unchanged.
+- **Earth's metropolises (#4220):** a generation-52 world composes them from the kit `city_earth_2` — the first kit
+  plus three districts as random draws (a civic square with the town hall and the clock tower, a pharmacy, a tuning
+  garage; about two cities in three each; Berlin has room for the garage only). The buildings are the city modules'
+  own, pasted whole. An older world keeps `city_earth_1`, also for a city it stamps only now; the G.D.S. city is
+  untouched. The garage stays within the ship range of the city's landing field (at most 181 of 256 blocks).
+- **Blocks Restaurant (#4216, #4217):** a landmark of 73 × 73 × 45 in teal and white stripes with golden fries out of
+  the top, rolled like Blocks King (generation 52; older worlds pick exactly as before). A fries keeper and three
+  **order kiosks** (a trade machine of the theme `fries`) sell **fries** (new item: hunger 45), a burger and two juices.
+- **Blocks King's drinks (#4218):** iced tea and berry juice for 1 copper ore each — in every world.
+- **Banter (#4219):** five written lines a side, about the rival's food only; a keeper says the next one as its
+  greeting at the trade window and at a Talk (beside the vendor's own talk, which stays). Brand names — "Blocks King",
+  "Blocks Restaurant", "Emsi Diner" — are never translated.
+- **Assets (#4221):** two machine fronts (`gen_textures.py`), the fries icon (`gen_item_icons.py`), three door signs;
+  no new sound. **Texts:** 40 keys in all 14 languages (12 by translators' files, read and corrected by hand).
+- **Graphics tiers:** nothing depends on the tier — High, Potato and the browser build show the same (the dials are
+  plain primitives; their glow needs the LitColor shader every tier has).
+- **Two older bugs the new cast of Earth's cities brought out, fixed here:** land animals on the sea bed (#4224 — a
+  coral in the top cell of its chunk under sea that is not loaded read as dry ground; the generator now answers for
+  the part that is not loaded) and a person's pet on a roof (#4225 — beside a house wall the spot search climbed the
+  wall; a person's pet now appears at most 3 blocks above its person). `EarthFaunaSpawnTests` allows a pet one storey
+  below a keeper who lives upstairs.
+- **Open:** Marcel's look at everything — the four buildings, the dials, the garage screen, the restaurant, the two
+  machine fronts, the fries icon and the three door signs (nothing was looked at by the author). Decisions taken while
+  building, to confirm: the season ring on the dial; the name "Emsi Diner"; the nine tuning modules, four per garage,
+  1.5 × the cost, 256 blocks of ship range, the parked hold pays too, the console drops nothing; the menu and its
+  prices (the restaurant also sells a burger); fries at hunger 45; the banter stands in the place of the greeting line
+  only; the garage in the middle ring instead of the edge; posts on top of the resident cap with a reserved bed; no
+  chime and no new sound.
+
 ### 🛒 City services: bigger settlements, a spaceport with six landing fields, a supermarket with five machines — epic #4201 (#4189–#4200) — ✅ released in v2026.12.3, PR #4204 (`88f28038`) (server + world generation + data + client + Client.Core + assets + 14 locales + docs; **save version 23 → 24, terrain generation 50 → 51**, protocol unchanged)
 A rolled settlement was small (a city: about sixteen buildings, three of them houses) and a city offered nothing a town
 did not. Marcel's decisions: bigger settlements, in new worlds only; a spaceport and a supermarket in every city and in no

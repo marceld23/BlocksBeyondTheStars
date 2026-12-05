@@ -168,6 +168,19 @@ public static partial class CityGenerator
         _ => string.Empty,
     };
 
+    /// <summary>#1876: the module key a kit city of <paramref name="spec"/> puts in each district (index gx * grid + gz, "" = none)
+    /// — every district's kit function from its role, the kit's entries that fit a district (metropolis tier, human style, the
+    /// spec's envelope), required first, then weighted draws (<see cref="SettlementGenerator.AssignKitModules"/>, lane of the
+    /// kit and <paramref name="seed"/>). What <see cref="Generate"/> decides for a fresh kit city.</summary>
+    internal static string[] AssignKitDistricts(CityLayoutSpec spec, StructureKit kit, IReadOnlyList<StructureTemplate>? kitModules, long seed)
+    {
+        int grid = spec.Grid, size = spec.DistrictSize, h = spec.Height;
+        return SettlementGenerator.AssignKitModules(kit, kitModules, grid * grid,
+            d => CityRoleName(RoleAtFor(d / grid, d % grid, grid, spec.RoleMap)),
+            m => m.Tier == StructureRoles.MetropolisTier && !m.IsAlienStyle && m.Width <= size && m.Height <= h - 1 && m.Length <= size,
+            seed);
+    }
+
     /// <summary>Whether a district of <paramref name="role"/> may be filled with a module: never open ground, a landmark square,
     /// the station's square or no district; the plaza only from a kit (#3983).</summary>
     private static bool TakesModule(Role role, bool fromKit)
@@ -309,12 +322,7 @@ public static partial class CityGenerator
 
         // #1876: a kit fills the districts from its entries (required first, then weighted draws) — decided once,
         // replayed from the record afterwards. The plaza and open ground never take a module.
-        string[]? assigned = kit != null && !replay
-            ? SettlementGenerator.AssignKitModules(kit, kitModules, grid * grid,
-                d => CityRoleName(RoleAtFor(d / grid, d % grid, grid, spec.RoleMap)),
-                m => m.Tier == StructureRoles.MetropolisTier && !m.IsAlienStyle && m.Width <= size && m.Height <= h - 1 && m.Length <= size,
-                seed)
-            : null;
+        string[]? assigned = kit != null && !replay ? AssignKitDistricts(spec, kit, kitModules, seed) : null;
 
         // 1) Streets: the grid lanes, dark paving — a grown city's streets only where its districts are (#3599).
         if (spec.Grown)

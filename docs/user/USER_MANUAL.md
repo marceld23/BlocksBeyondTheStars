@@ -1290,12 +1290,12 @@ round.
 
   | Drink | How you get it | Fills | Extra |
   |---|---|---|---|
-  | **Berry juice** | by hand: 2 berries + 1 water → 2 | 22 | heals a little |
-  | **Fruit juice** | by hand: 1 fruit of any kind + 1 water → 2 (never a toxic fruit) | 26 | heals a little |
+  | **Berry juice** | by hand: 2 berries + 1 water → 2 — or buy it at the Blocks King or the Blocks Restaurant | 22 | heals a little |
+  | **Fruit juice** | by hand: 1 fruit of any kind + 1 water → 2 (never a toxic fruit) — or buy it at the Blocks Restaurant | 26 | heals a little |
   | **Milkshake** | workbench: 1 milk + 2 berries → 2 — or buy one at the Blocks King | 35 | heals a little |
   | **Leaf tea** | campfire: 2 leaves of any kind + 1 water → 2 | 10 | **keeps you warm**: *Cold Ward* for 2 minutes |
   | **Hot cocoa** | bought from the shopkeeper at a market (2 copper ore → 2 cups) | 30 | **keeps you warm**: a slightly stronger *Cold Ward* for 3 minutes |
-  | **Iced tea** | by hand: 1 leaf tea + 1 ice | 10 | **cools you**: *Heat Ward* for 2 minutes |
+  | **Iced tea** | by hand: 1 leaf tea + 1 ice — or buy it at the Blocks King | 10 | **cools you**: *Heat Ward* for 2 minutes |
 
   Milk counts as a drink too. The ward of a drink is a weak one — about 15–19 % less strain on the suit, where a
   bio-lab preparation reaches 40 % — and it follows the rules of every status effect: it is listed under your vitals,
@@ -2733,6 +2733,36 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
 - The machines of a city's supermarket belong to the city — use them there. There is still **no money**: every
   machine trades goods for goods.
 
+### Cities: town hall, clock tower, pharmacy and tuning garage (worlds created since generation 52)
+Four more buildings a new city **may** have — each one is a matter of luck, so one city has all four and the next has
+only a pharmacy (each stands in roughly six cities out of ten). Towns, villages and hamlets do not get them, and
+cities in worlds that already exist stay exactly as they are. **Earth's big cities** (London, Paris, Tokyo …) can have
+them too in a new world: the town hall and the clock tower stand together on a square with benches and trees, the
+pharmacy between town houses, the garage with a parts yard — park at the city's landing field for the garage.
+- **The town hall** — a two-storey house on the square with two crossed flags on the roof and a **house sign**
+  beside the door. Inside, behind the desk, stands the **mayor**. Aim at the mayor and press **E**: the **feedback
+  form** opens (the same one as **F1**, see §7 → Player feedback). Tell the mayor what you like, what bothers you or
+  what is missing — the note goes to the people who make the game. The mayor does nothing else.
+- **The clock tower** — a tower with a **clock on all four sides, and the clock runs**: the hands show the time of
+  day where you stand, the same time your HUD shows. The short hand goes round twice a day (it points up at midnight
+  and at noon), the long hand once an hour. The **ring round the dial** has the colour of the season (green spring,
+  yellow summer, orange autumn, pale blue winter), and on a world whose year turns a small mark on the ring shows
+  how far the season has come. The dials glow a little, so you can read them at night. The clock does not strike.
+- **The pharmacy** — a shop with a **green cross** over the door. The **pharmacist** behind the counter trades what
+  a doctor trades: medpacks, field medkits, detoxifiers, beds and stretchers (by barter, like every trade).
+- **The tuning garage** — a workshop hall with a wide gate and a row of **coloured lights on the roof**. It stands
+  only in a city that has a **spaceport**. Inside are the **mechanic** and the **tuning console**:
+  - **Park your ship in the city first** — on one of the spaceport's landing fields, or anywhere near (within 256
+    blocks of the console).
+  - Aim at the console and press **E**. The window lists **four ship modules** this garage fits. Press **Fit**, and
+    the mechanic builds the module into your ship right away — **you need no blueprint and no workshop** for it.
+  - It costs **one and a half times the material** of building the module yourself. The garage takes it from your
+    **backpack and from your ship's hold**. The window counts only your backpack while you stand outside your ship,
+    so a number shown in amber is a hint — if the hold has the rest, the fit still works.
+  - **Each garage offers its own four** out of nine modules (afterburner, manoeuvring thrusters, hull plating,
+    shield generator, radar array, point defence, scatter cannon, ion pulse, tractor beam) — if yours is not on the
+    list, try the garage of another city. A module your ship already has is marked **Fitted**.
+
 ### Bases (Grundstein): your own home on a world
 - Craft a **Base Core** at a workshop (`stone` ×6 + `iron_plate` ×2 — available from the start) and **place**
   it on a planet, moon or asteroid to **found a base**. It's the surface counterpart to a space station: the
@@ -3457,6 +3487,14 @@ with a game version that has generation 35 get them — an older world never cha
   | **Castle of Soaniri** — eight towers, a curtain wall and a huge keep; **Soundis live in it** | **always on Soaniri** | ruin |
   | **Singer Statue** — a light-blue Sounder in a robe on a light-blue pedestal: four arms, one raising a golden microphone, one a tablet with a music note, the lower two spread in welcome; the Sounders' choir grows louder as you come closer (a Soaniri you visited before this statue changed keeps the old green copper figure) | **always on Soaniri** | **intact** |
   | **Blocks King** — a restaurant shaped like a giant burger, with a burger seller inside and a lettuce terrace | planets with at least one inhabited settlement | **intact** |
+  | **Blocks Restaurant** — a restaurant shaped like a giant bag of fries in teal and white stripes, with golden fries taller than a house sticking out of the top (worlds created since generation 52) | planets with at least one inhabited settlement | **intact** |
+
+- **The two restaurants.** At **Blocks King** you get burgers, a milkshake and — new, in every world — **iced tea**
+  and **berry juice** (1 copper ore each). The **Blocks Restaurant** sells **fries** (1 copper ore a portion, or 4
+  portions for 3 — a portion fills 45 of your food bar, a burger 70), a burger and two juices. You order from the
+  keeper at the counter or at one of the three **order kiosks** in the same room — aim at a kiosk and press **E**.
+  And the two do not like each other's food: **go to a keeper** (trade or talk) and you hear what they think of the
+  other restaurant — five different lines each, all in good fun.
 
 - **Intact landmarks are protected:** you cannot mine or build on them (admins can). A ruin is open to everyone. A
   template from the editor says which it is (see the editor's *Protection* setting).
@@ -6312,6 +6350,9 @@ with none at all that you need one.
   key to report something. Under its title, the menu form reminds you that you can also send feedback
   while playing with **F1** (F2 in the browser) — then the picture shows what you are looking at in the
   game. That reminder appears only in the menu's form, not in the one you open during play.
+- **A city's mayor takes feedback too.** In a new world (generation 52 on) a city may have a town hall; press **E**
+  at its **mayor** and the same form opens, with a line from the mayor in it. It is sent exactly like an **F1**
+  report (see *Cities: town hall, clock tower, pharmacy and tuning garage*).
 - **The developers can answer you in the game.** When they reply to one of your reports, a line shows
   on the HUD and a window opens with the conversation — what you reported, their answer, and
   "Fixed in version …" when the fix has shipped. **OK** (or Esc) closes it; you see each answer once.

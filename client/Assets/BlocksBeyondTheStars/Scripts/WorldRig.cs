@@ -196,6 +196,7 @@ namespace BlocksBeyondTheStars.Client
             // Player feedback (F1 or the small HUD button): bug reports + feature wishes from any player →
             // website API + the existing /bump server snapshot.
             var feedback = root.AddComponent<FeedbackUi>();
+            boot.Views.Feedback = feedback; // #4209: the mayor opens it too
             feedback.Game = boot;
             feedback.Settings = shell.Settings;
 
@@ -724,6 +725,7 @@ namespace BlocksBeyondTheStars.Client
             root.AddComponent<PlaceAmbienceView>().Game = boot; // the lively places: the bed of the place the player stands in
             root.AddComponent<PlaceSignView>().Game = boot;     // … and the signs beside its doors
             root.AddComponent<PlaceFarView>().Game = boot;      // … and its smoke and lights from afar
+            root.AddComponent<PlaceClockView>().Game = boot;    // … and the running dials of its clock tower (#4211)
             root.AddComponent<StationScreenView>().Game = boot; // … and, aboard a station, its console screens are on
 
             // #3497: the far silhouette of this world's landmarks, beyond the streamed chunks.

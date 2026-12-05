@@ -763,8 +763,12 @@ public sealed partial class GameServer
     /// #3397 ("when landing my robot is always stuck in the ship's floor"): an owner aboard a landed ship stands inside its
     /// hull, so every three-block spot is hull too, and the fallback put the companion on the ground UNDER the ship — the hull
     /// is a placed object the ground probe cannot see — inside its floor. Then the ring widens until a spot beside the ship
-    /// is free; the old fallback stays for an owner who really is boxed in.</summary>
-    private Vector3f CompanionSpotNear(CreatureSpecies sp, string companionId, Vector3f near)
+    /// is free; the old fallback stays for an owner who really is boxed in.
+    /// #4225: <paramref name="maxRise"/> skips a spot that lies more than that many blocks above <paramref name="near"/> —
+    /// three blocks beside a person who stands at a house wall the column is the wall itself, and the ground probe climbs
+    /// it to the roof (a keeper's dog 16 blocks up on a housing block of Earth's London). A person's pet passes
+    /// <see cref="PersonPetMaxRise"/>; a player's companion keeps its spots as they were.</summary>
+    private Vector3f CompanionSpotNear(CreatureSpecies sp, string companionId, Vector3f near, float maxRise = float.PositiveInfinity)
     {
         float baseAngle = StableHashing.Index(Hash(companionId, "spawn"), 360) * (float)(System.Math.PI / 180.0);
         int rings = EntityBlockedByShip(near) ? CompanionSpotRings.Length : 1;
@@ -776,7 +780,7 @@ public sealed partial class GameServer
                 float radius = CompanionSpotRings[r];
                 var spot = AdjustHabitatHeight(sp, new Vector3f(
                     near.X + (float)System.Math.Cos(ang) * radius, near.Y, near.Z + (float)System.Math.Sin(ang) * radius));
-                if (!CreatureBodyBlocked(sp, spot) && !EntityBlockedByShip(spot) && !InGasSea(spot))
+                if (spot.Y - near.Y <= maxRise && !CreatureBodyBlocked(sp, spot) && !EntityBlockedByShip(spot) && !InGasSea(spot))
                 {
                     return spot;
                 }
@@ -850,7 +854,7 @@ public sealed partial class GameServer
     {
         if (WrapDistSq(c.Position, tamerPos) > CompanionLeashRange * CompanionLeashRange)
         {
-            c.Position = CompanionSpotNear(sp, c.Id, tamerPos);
+            c.Position = CompanionSpotNear(sp, c.Id, tamerPos, PersonPetMaxRise);
             return;
         }
 

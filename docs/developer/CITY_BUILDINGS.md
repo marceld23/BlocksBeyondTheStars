@@ -1,0 +1,379 @@
+# City buildings
+
+Four buildings a city may hold, the people who keep them, and a second giant restaurant (epic #4223, parts
+#4207–#4222) — built from children's sketches: Theo's town hall and clock tower, the pharmacy of Verena and Marie from
+the school club, and Jafar's restaurant in the shape of a bag of fries.
+
+- a **town hall** (German "Bürgerhaus") whose **mayor** opens the feedback form;
+- a **clock tower** with four running dials;
+- a **pharmacy** with a pharmacist who trades the doctor's goods;
+- a **tuning garage** — only beside a spaceport — whose mechanic fits a ship module without its blueprint;
+- the landmark **Blocks Restaurant** with fries, order kiosks, and keepers who tease Blocks King's food (and are
+  teased back).
+
+The world-generation side is **terrain generation 52** (`WorldDescription.CityBuildingsGeneration`; see
+[WORLD_GENERATION.md](WORLD_GENERATION.md) §67): only a body stamped for the first time in a world of that generation
+holds any of it, and every building is a random draw. Two new blocks (`tuning_console`, `order_kiosk`) shift the block
+ids, so the **save version is 25**. The **protocol is unchanged** (13): no new message and no new field — the garage
+rides `BuildShipModuleIntent`, the clock is one new value of `PlacePointKinds`, and the client recognises the mayor by
+the nameplate key.
+
+Related: [CITY_SERVICES.md](CITY_SERVICES.md) (generation 51: the spaceport and the supermarket the garage and the
+kits build on), [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) (kits, modules, the planner and the baker),
+[LIVELY_PLACES.md](LIVELY_PLACES.md) (door signs, the place list, the people of a place),
+[LANDMARKS.md](LANDMARKS.md) (the template body and the stamper), [PLAYER_FEEDBACK.md](PLAYER_FEEDBACK.md) (the form
+the mayor opens), [MAP_PLANETS.md](MAP_PLANETS.md) (Earth's metropolises).
+
+There is no money in the game: every "sale" below is a barter (a market recipe) or a payment in materials.
+
+## 1. Generation 52: the fourth city kits
+
+A body stamped for the first time in a world of generation 52 draws the fourth city kits, `city_grown_4` and
+`city_grid_4` (`minTerrainGeneration` 52); the third city kits `city_grown_3` / `city_grid_3` carry
+`maxTerrainGeneration` 51. Towns, villages and hamlets keep their third kits — nothing changes for them. A standing
+settlement replays its pinned plan, so nothing moves in an existing world.
+
+The fourth kits are the third ones with two changes:
+
+- the town's still clock landmark (`lively_town_landmark_clock`) is no entry — in a city the new clock tower replaces
+  it (a town keeps it);
+- the four city buildings are entries of their own, human and alien, each `min` 0, `max` 1, weight **3**. Every weight
+  copied from the third kit is doubled, so the old entries keep their proportions among themselves and a building
+  weighs 1.5 old units (weight 1 gave about 44 % of the cities, weight 2 gave 66–74 %; the weights must stay whole
+  numbers).
+
+| Function (`StructureRoles`) | Module | Size W × H × L | Ring | Keeper marker | Share of the cities (300 seeds per kit) |
+|---|---|---|---|---|---|
+| `town_hall` | `city_town_hall_1[_alien]` | 12 × 17 × 11 | 0 (plaza) | `mayor` | 61 % |
+| `clock_tower` | `city_clock_tower_1[_alien]` | 7 × 22 × 7 | 0 (plaza) | — (a `clock` marker) | 59 % |
+| `pharmacy` | `city_pharmacy_1[_alien]` | 12 × 11 × 10 | 1 | `pharmacist` | 64–66 % |
+| `garage` | `city_garage_1[_alien]` | 15 × 7 × 12 | 1 | `mechanic` | 61–63 % of the cities with a seated spaceport |
+
+`StructureRoles.CityBuildings` lists the four and `StructureRoles.IsCityBuilding(function)` asks. None is a
+`landmark_` function, so the one-landmark rule never touches them and the clock tower may stand beside a settlement's
+landmark.
+
+The rare draw "from before" (`GameServer.KitsFromBeforeShare`, about one pick in twenty) works unchanged: in a world of
+generation 52 the third city kits are outgrown and join the older kits in that pool, so such a city has a spaceport and
+a supermarket but none of the four buildings.
+
+### The modules
+
+Family `settlement_city_buildings`, tier `city`. `tools/gen_city_buildings_modules.py` writes the eight modules and
+the two kits (upsert by key, idempotent) and caps the third city kits; run it with
+`uv run --no-project python tools/gen_city_buildings_modules.py`. Never edit its output by hand. (It and
+`tools/gen_city_services_modules.py` rewrite the same two data files; the older script keeps a later
+`maxTerrainGeneration` it finds.)
+
+Every module has an `entrance` marker on its −Z edge (the road side), one front door within three rows of it, no
+`room` marker (it is furnished by the script — the room furnisher's pieces include working blocks) and no `npc`
+marker. Only plain blocks, lamps and beds — no workbench, forge, campfire, tank or Crystal Net device; the one working
+block is the garage's console. The alien variant has the same shape with the city's crystal at the corners.
+
+- **Town hall.** Two storeys under a gable roof whose ridge runs along the front; on the ridge two crossed flags in the
+  city's accent and roof colours. A two-wide door between lantern posts. In the hall a desk with the `mayor` marker
+  behind it at (5, 1, 7) and benches before it; a staircase to the mayor's flat with the bed.
+- **Clock tower.** A 5 × 5 base with the door, a 3 × 3 shaft with slit windows, the **head — a closed cube of
+  5 × 5 × 5** (rows 13..17) — then a narrower roof and a spire. The **`clock` marker stands at (3, 15, 3)**, the middle
+  cell of the hollow head. Each side face of the head is flat and solid, its middle 3 × 3 is `travertine` (the dial
+  plate), and its surface lies exactly 2.5 blocks from the marker cell's centre — where the client draws the dial.
+  Nothing stands in front of a face, so the tower looks the same from all four sides however a lot turns it. Nobody
+  lives there, and it has no door sign.
+- **Pharmacy.** A shop behind a paved strip under an awning: the door between two display windows and, right above
+  it, a green cross of `light_green` on a raised front. Inside a counter with the `pharmacist` marker behind it,
+  shelves of pots and crates, and a back room with the bed.
+- **Tuning garage.** A hall behind an apron: a gate four wide and three tall with one `door_slide` marker (one sliding
+  door of width four, so the hall is a closed room). Exactly one `tuning_console` against the back wall at (5, 1, 10),
+  its front looking out of −Z, the `mechanic` marker beside it. Tool shelves, tyre stacks, parts crates; a side room
+  with the bed. On the flat roof a row of 13 lights along the front edge — red, green, blue and white in turn.
+
+### The planner and the baker
+
+Every new rule reacts only to the four new functions, so a kit without them (every kit before generation 52) plans
+exactly as before — pinned by plan fingerprints of generation-51 cities and towns.
+
+- **At most one of each** (`SettlementPlanner.OneOfEachCityBuilding`, after `OneLandmark`).
+- **No spaceport, no garage.** `SettlementPlanBuilder.PlaceSpaceport` returns whether it seated the apron; when the
+  plan holds no seated spaceport, every `garage` pick is removed before the lots grow.
+- **Rings** (`StructureRoles.Ring`): the town hall and the clock tower at the plaza (0), the pharmacy and the garage
+  in between (1). The garage would fit the edge (2), but ring 2 grows last, after every house — measured, a full
+  grown city dropped about every third garage it had picked.
+- **Door signs** (`SettlementPlanBaker`): the town hall, the pharmacy and the garage get a `sign` marker at their
+  front door (`fn=town_hall` / `fn=pharmacy` / `fn=garage`); the clock tower gets none — its dials are its sign. The
+  client hangs the icon `place_sign_<fn>`, and the place banner names a building by `ui.role_short.<function>`.
+- **Who lives here:** the baker adds no extra resident marker for any of the four — the keeper is the building's one
+  resident, and the clock tower has none. The garage's facade corners get crates and barrels like the other goods
+  buildings.
+
+## 2. The people: city posts
+
+`CityPosts` (`src/BlocksBeyondTheStars.Shared/Definitions/CityPosts.cs`) is the table of the three keepers:
+
+| Marker (= job) | Role | Market theme | Building function | Held | Nameplate |
+|---|---|---|---|---|---|
+| `mayor` | settler | — | `town_hall` | `npc_book` | `npc.role.mayor` |
+| `pharmacist` | vendor | `medics` (the doctor's goods) | `pharmacy` | `npc_medkit` | `npc.role.pharmacist` |
+| `mechanic` | settler | — | `garage` | `npc_hammer` | `npc.role.mechanic` |
+
+plus `CityPosts.Clock` = `"clock"` and `CityPosts.MayorNameKey` = `"npc.role.mayor"`.
+
+The three are **not** professions: `NpcProfessions` needs a post block, an item and a recipe per entry and also
+applies to bases and stations. A city post exists only where a settlement module carries its marker.
+
+`SpawnCityPostResidents` (`GameServerCityPosts.cs`) runs inside `SpawnSettlementResidents`, after the profession
+residents and before the children:
+
+- one resident per marker, each from a generator of its own (`seed ^ StableHash("citypost:<settlement>:<index>")`) —
+  never the shared world generator, so no other resident's name, look, bed or post moves, and the same three people
+  come back after every restart (residents are derived at every boot; nothing is stored);
+- standing at the post by day on the tight work leash, a free evening seat;
+- **living in the building:** `ReserveCityPostBeds` sets the bed nearest each post marker (within
+  `CityPostBedReach`, 12 blocks) aside before the resident count is taken and before anybody else picks a bed — so
+  nobody else moves into the mayor's flat, and a place with few beds (an Earth metropolis below its cap) never leaves
+  a keeper without one. A settlement without the markers reserves nothing;
+- **on top of** `ResidentCap(tier)`, like the profession residents: a city at its cap still has its mayor;
+- none in a ruin (a ruined settlement spawns nobody).
+
+They keep their post like the professions: no errand rounds, no night watch, no pet, no rail trip, no base visit, no
+wish. The mayor and the mechanic answer a talk with the ordinary residents' lines. The pharmacist is a vendor: the
+trade window offers the `medics` trades, but it does not take the vendors' favour dialogues (`PickDialog` treats a
+trading city post like a profession).
+
+In the place list (`GameServerPlaces.cs`) a city post marker names its building function (`PlaceTradeOf`), and the
+`clock` marker becomes a place point (§4).
+
+## 3. The mayor opens the feedback form
+
+Client only. `MayorTalk` (`Client.Core/MayorTalk.cs`): a person is the mayor when `NetNpc.NameKey` is
+`CityPosts.MayorNameKey`; `OpensFeedback(nameKey, formCanOpen)` is true only for the mayor while the form can open.
+
+- **E** at the mayor calls `PlayerController.OpenMayorFeedback()` first; no talk intent is sent. When the form cannot
+  open (a menu, chat typing, the respawn question, a cut-scene — `FeedbackUi.CanLaunchInWorld`, the very gate the
+  feedback key uses), the ordinary talk goes out as before.
+- `FeedbackUi.OpenForMayor()` opens the ordinary F1 form and writes the mayor's line `ui.mayor.feedback_intro` into
+  its status row. Everything after that is the form of [PLAYER_FEEDBACK.md](PLAYER_FEEDBACK.md) — same fields, same
+  inbox.
+- The prompt reads `ui.mayor.interact` ("Tell the mayor what you think") in the talk prompt's form.
+
+## 4. The clock tower runs
+
+- **Server.** `PlacePointOf("clock")` = `PlacePointKinds.Clock` (10); the point carries the marker's exact cell.
+  `PutClocksFirst` puts a place's clock points in front of its other points before the list is trimmed to
+  `PlacePointCap` (64), so the cap cuts lanterns, never a clock. A place without a clock is byte for byte the list of
+  before (pinned). An older client ignores the unknown kind.
+- **Rule.** `CityClock` (`Client.Core/Places/CityClock.cs`): four faces (±X, ±Z), each with the viewer's right, so a
+  hand turns clockwise as seen from the street on every face; the dial centre is the marker cell's centre plus the
+  normal × 2.5. `HourAngle` makes two turns per planet day (twelve at midnight and noon), `MinuteAngle` one turn per
+  planet hour (24 hours a day).
+- **Time.** The hands follow the HUD's clock (`GameBootstrap.LocalTimeOfDay`: the server's day fraction shifted by the
+  player's longitude), so tower and HUD always agree.
+- **The season ring.** A ring round the dial takes the colour of the HUD's season label (`SeasonLook.DisplaySeason`);
+  a marker on it shows the progress through the server's own season on a world whose year turns.
+- **View.** `PlaceClockView` looks every 0.7 s for clock points within 96 blocks (at most six towers), builds the four
+  dials of a new tower from primitives on the LitColor shader (no collider, no shadow) and destroys those out of
+  reach. The hands turn every 0.25 s; nothing is allocated per frame. Face and ring glow softly, so the dial reads at
+  night without a light. The same on every graphics tier and in the browser.
+
+There is no chime and no new sound.
+
+## 5. The tuning garage
+
+A player on foot beside a `tuning_console` has a ship module fitted to their parked ship — **without the module's
+blueprint and without a workshop module**, for one and a half times the material of building it. Nine modules can be
+fitted at a garage, and each console offers four of them.
+
+### The shared rules (`Shared/Definitions/TuningGarage.cs`)
+
+Pure functions, so the server, the client screen and the tests agree without a stored value.
+
+| Member | Meaning |
+|---|---|
+| `ConsoleBlock` = `"tuning_console"` | the console's block (and item) key |
+| `OffersPerConsole` = 4 | modules one console offers |
+| `PriceFactor` = 1.5 | the price as a factor on the build cost, every count rounded up |
+| `ShipRange` = 256 | how far (horizontal blocks, the short way round the seams) the parked ship may stand |
+| `Offers(modules, x, y, z)` | the four module keys the console on that canonical cell offers |
+| `Price(module)` | the build cost × 1.5 — same items, same order, item groups kept |
+| `InReach(...)` | the player stands at the console: the trade machines' box (3 cells sideways, 2 up or down) |
+| `ShipInRange(...)` | the ship's footprint centre is within `ShipRange` of the console |
+
+- **The nine modules** carry `"tuning": true` in `data/ship_modules.json` (`ShipModuleDefinition.Tuning`):
+  `afterburner`, `hull_plating`, `ion_pulse`, `maneuvering_thrusters`, `point_defense`, `radar_array`,
+  `scatter_cannon`, `shield_generator`, `tractor_beam`. None is mandatory and none is in an upgrade chain, so fitting
+  one never skips a tier.
+- **The pick.** The tuning modules are sorted by key, then a partial Fisher–Yates shuffle over
+  `StableHashing.Index("tuning_garage_offer|x|y|z|i", …)` takes four. The console's cell alone decides (no world seed):
+  the same console always offers the same four, and over many consoles every module is offered about equally often.
+  The lane string is bit-frozen once shipped.
+- **Why 256.** A city's box is 128 wide with the spaceport in one corner, and a metropolis district can lie further
+  from its landing fields.
+
+### The server (`GameServerTuningGarage.cs`)
+
+`HandleBuildModule` asks `TryFitAtTuningGarage(session, module)` right after the unknown-module check. The garage path
+runs only when the player is **not aboard** and a console stands within the machine box around the player (the nearest
+of several). Aboard — or on foot with no console in reach — the workshop path runs exactly as before, with the same
+refusals in the same order.
+
+The garage's checks, in order:
+
+1. the module is one of that console's offers → else `srv.garage.not_offered`;
+2. the player's active ship is parked on this world (`LandedShips[playerId]`, `Placed`) with its footprint centre
+   within `ShipRange` → else `srv.garage.ship_away`. A ship in flight, in the hangar or on another body is away; a keel
+   under construction never counts;
+3. already fitted → `srv.module.already`; a fitted higher tier → `srv.module.superseded` (the workshop's check,
+   `FittedModuleRefusal`);
+4. the price from the pool → else `srv.craft.missing_materials`, and nothing is taken. Free in creative.
+
+**Who pays** (`MaterialPool.WithParkedHold`): the backpack and the hold of the parked ship, never the worn gear. On
+success the module is fitted by the workshop path's own tail (`FitShipModule`: salvage of a superseded tier, hold
+size, combat stats, the status messages, the `ModuleBuilt` event); the line is `srv.garage.fitted`. The fit is saved
+with the fleet like any built module.
+
+`BuildShipModuleIntent` is not in the paused-dispatch whitelist: while a singleplayer world is held the intent is
+dropped, as before (nothing holds the world while the garage's screen is open).
+
+A request the server cannot match to a console — the console was mined meanwhile, or the player stepped out of its
+box — falls through to the workshop path and gets that path's refusal. Of several consoles in reach the nearest one
+decides, whichever the player aimed at; a city's garage holds one.
+
+### The console and the screen
+
+- **The block.** `tuning_console` is modelled on the vending machine (category `machine`, a picture front, `facing:
+  toward`) but has **no `tradeTheme`** — it is not a trade machine — and it **drops nothing**. Nothing crafts or sells
+  it either, so a garage stays where a city built it: a console carried home would be a garage without a city, and
+  every new cell would roll four new offers. (The server serves any console that stands in the world — one placed in
+  creative mode or by an admin works too.)
+- **Aim.** `TuningConsoleAim` sets `InteractKind.TuningConsole` (appended to the enum, in the aimed tier) when the
+  aimed block is the console and the player stands within the server's box. Prompt: `ui.hud.use` +
+  `ui.garage.interact`.
+- **Screen.** `TuningGarageUI` (opened by `GameMenu.OpenTuningGarage`) is a UiKit modal on its own canvas, like the
+  trade screen: one row per offer with picture, name, description, a "have/need" line per price item (amber when
+  short) and the **Fit** button, which sends `BuildShipModuleIntent`. It closes with Esc, Tab, pad B or Close, and when
+  the player walks out of the console's reach.
+- **What the client knows on foot.** The server sends the ship's hold only while aboard, so on foot the have-count is
+  the backpack alone while the server's price also takes the parked hold: a short count is a hint, never a block (the
+  Fit button is not gated by materials). When no own ship stands within range the screen shows `ui.garage.ship_away`
+  and turns the buttons off.
+
+## 6. The Blocks Restaurant
+
+A landmark like Blocks King ([LANDMARKS.md](LANDMARKS.md)): `data/landmarks/blocks_restaurant.json`, written by
+`tools/landmarks/blocks_restaurant.py` (`uv run --no-project python tools/gen_landmarks.py blocks_restaurant`).
+
+| Header field | Value |
+|---|---|
+| `minTerrainGeneration` | 52 |
+| `weight` | 1 (the same as `blocks_king`) |
+| `ruin` / `protection` | `never` / `protected` |
+| `requires` | `atmosphere`, `inhabited` |
+
+- **Shape.** 73 × 73 × 45: a bag that is narrower at the foot than at the rim, in teal and white stripes four blocks
+  wide, with about sixty hollow golden fries of eighteen heights standing out of the top. On the front a fry mascot in
+  relief and a navy panel with **BLOCKS RESTAURANT** in glowing letters. No red, no arches, no letter "M".
+- **Inside.** A closed order room with a counter, a fryer wall, bench tables and two guests; the vendor marker is
+  `theme=fries;inside=1`. Three `order_kiosk` blocks stand in the room's back wall. Wooden floors above are reached by
+  a spiral stair.
+- **Older worlds stay as they were.** `GameServer.RemoveYoungerLandmarks` (`GameServerLandmarkGate.cs`) drops every
+  candidate younger than the world's generation **before** the weighted pick, so a world of generation 51 or older
+  picks the same landmark for every body as it did.
+
+### Fries, kiosks and the two menus
+
+- **`fries`** (`data/items.json`): a consumable lighter than a burger — health 10, hunger 45.
+- **`order_kiosk`**: modelled on the vending machine, with `tradeTheme: fries` — a trade machine
+  (`GameServerTradeMachines.cs`) whose list is exactly the keeper's themed list.
+- **The rows** (`data/recipes.json`), all `marketExclusive`, so the travelling merchant's daily mix is unchanged:
+
+| Recipe | Theme | Price | Gives |
+|---|---|---|---|
+| `market_fries_single` | fries | 1 copper ore | 1 fries |
+| `market_fries_big` | fries | 3 copper ore | 4 fries |
+| `market_fries_burger` | fries | 2 copper ore | 1 burger (Blocks King's price) |
+| `market_fries_berry_juice` | fries | 2 iron ore | 2 berry juice |
+| `market_fries_fruit_juice` | fries | 1 copper ore | 1 fruit juice |
+| `market_burger_iced_tea` | burgers | 1 copper ore | 1 iced tea |
+| `market_burger_berry_juice` | burgers | 1 copper ore | 1 berry juice |
+
+The last two are Blocks King's new drinks; they work in every world that has a Blocks King.
+
+### The banter
+
+`KeeperBanter` (`GameServerKeeperBanter.cs`): `SideOf(theme)` gives `fries` or `burgers`, `KeyFor(side, turn)` gives
+`npc.banter.<side>.<1..5>`. A **banter keeper** is a `vendor` with a `LandmarkKey` whose theme has a side — the
+keepers of the two restaurants. A burger vendor without a landmark and a keeper of any other theme talk as before.
+
+The line **stands in the place of the plain greeting line only** — the cached, stage or AI line a vendor says over the
+head (`EmitGreeting` → `TrySayKeeperBanter`). Everything round it stays as for every NPC, also for a Blocks King
+keeper of an existing world: the greeting cooldown, a story thread or a treasure hint (they come first), and the
+vendor's own talk with its dialogues and the favour chain.
+
+- **The trade window:** the keeper greets with its next line, paced by the ordinary greeting cooldown; the AI is never
+  asked for a keeper's greeting.
+- **Talk:** when the Talk opens a dialogue, the line is the bubble beside the panel (`SayKeeperBanterBesideTalk`, like
+  the welcome-back bubble); when it opens none, the greeting above says it — a Talk is never silent and never carries
+  two lines.
+- The line goes out as an `NpcGreeting` with the `HeadShake` gesture.
+- The lines are five fixed, written texts a side, about the rival's food only; every line names the rival, and one a
+  side names the "Emsi Diner". The brand names "Blocks King", "Blocks Restaurant" and "Emsi Diner" are never
+  translated. The turn counter lives per keeper in memory and is not saved.
+
+## 7. Earth's metropolises
+
+The nine metropolises of Earth ([MAP_PLANETS.md](MAP_PLANETS.md) §8) of a world of generation 52 may hold the same
+four buildings. An older world's metropolises compose exactly as before, and the G.D.S. city is untouched.
+
+- **The kit by generation.** `GameServer.EarthCityKitFor(terrainGeneration)`: 52 or later → `city_earth_2`, older →
+  `city_earth_1`. The save's generation decides, so a city of an older world that is stamped only now (Sol revealed
+  late) is the city it would have been; a stamped city replays the kit in its record.
+- **`city_earth_2`** (`tools/gen_earth_city_modules.py`): the first kit's fourteen entries unchanged plus three
+  districts of 32 × 32 as random draws — `min` 0, `max` 1, weight 2, on a draw lane of its own.
+
+| District | Role | What stands there | Keeper marker |
+|---|---|---|---|
+| `earth_civic_square_1` | `city_garden` | the town hall at the back of a square with benches and trees, the clock tower on its east side | `mayor` (+ `clock`) |
+| `earth_pharmacy_1` | `city_housing` | the pharmacy at the street, two town houses behind it | `pharmacist` |
+| `earth_garage_1` | `city_tower` | the tuning garage on its apron, a fenced parts yard behind it | `mechanic` |
+
+- **The buildings are the city modules' own.** The script imports the builders of
+  `tools/gen_city_buildings_modules.py` and pastes them whole and unturned — no shape is drawn twice. The `entrance`
+  marker (read only by the settlement planner) is left out, and the front door gets the `sign` marker the rolled
+  city's baker would write (`fn=<function>;side=0` — a metropolis turns no district).
+- **Why these roles.** A city's three `city_hall` districts are taken by the required notice house, inn and workshop,
+  so each district goes to a role with room that suits it. Berlin has neither garden nor housing districts and never
+  holds the civic square or the pharmacy; Tokyo rarely the pharmacy.
+- **Shares** (200 world seeds × nine cities): civic square 67 %, pharmacy 61 %, garage 66 % of the cities.
+- **On the server nothing is special.** A metropolis is a settlement of tier `metropolis`: the same `ToNetPlace`
+  (clock points first, door signs), the same `SpawnSettlementResidents` (the three keepers, their beds set aside).
+- **The garage's reach.** The garage district lands on a tower district next to the plaza. Over 200 seeds the
+  farthest possible console lies 79–181 blocks from the city's landing field (Sydney is the farthest) — inside
+  `TuningGarage.ShipRange` (256).
+
+## 8. Assets and texts
+
+| Asset | File | Made with |
+|---|---|---|
+| the tuning console's front | `client/Assets/Resources/textures/tuning_console.bytes` | `tools/ai-assets/gen_textures.py` |
+| the order kiosk's front | `client/Assets/Resources/textures/order_kiosk.bytes` | `tools/ai-assets/gen_textures.py` |
+| the fries' icon | `client/Assets/Resources/icons/item_fries.png` | `tools/ai-assets/gen_item_icons.py` |
+| three door signs | `client/Assets/Resources/icons/place_sign_{town_hall,pharmacy,garage}.png` | see [NOTICES.md](../../NOTICES.md) |
+
+The buildings themselves are plain blocks, and the dials are drawn by the client — no texture. No new sound.
+
+Forty new texts in all fourteen languages: the role names (`npc.role.*`), the building labels (`ui.role_short.*`),
+the mayor's two lines (`ui.mayor.*`), the garage (`srv.garage.*`, `ui.garage.*`), the two blocks and the fries
+(`block.*`, `item.*`), the landmark and its theme (`landmark.blocks_restaurant.*`, `ui.vendor.theme.fries`) and the
+ten banter lines (`npc.banter.*`).
+
+## 9. Tests
+
+| Suite | What it pins |
+|---|---|
+| `EarthCityBuildingsTests` | the three districts by numbers, the kit by generation, **the planned districts of a generation-51 Earth and the G.D.S. city unchanged** (pinned), a generation-52 Earth end to end (keepers in their own beds, clock points, door signs, the garage in ship range, the same after a restart) |
+| `CityBuildingsModuleTests` | the eight modules by numbers: doors, markers, beds reachable on foot, the closed head and free dial plates, the green cross, the console and the roof lights |
+| `CityBuildingsPlanTests` | kits from 52, the shares, one of each, no garage without a seated spaceport, signs and keepers of a baked city, and the **generation-51 plan fingerprints** |
+| `CityPostsTests` | the table, **the cast of older worlds unchanged** (pinned), the three people in a marked settlement, the same after a restart, a real generation-52 world end to end |
+| `CityClockPlaceTests` | places without a clock byte for byte as before, the clock point first and past the cap |
+| `TuningGarageRulesTests`, `TuningGarageServerTests` | the offers, the price, the ranges; every refusal and the fit through the real dispatch |
+| `BlocksRestaurantLandmarkTests`, `FriesMenuTests`, `KeeperBanterTests` | the template, the generation gate over 2000 bodies, both menus, kiosk = keeper list, the banter's order and cooldown |
+| `MayorTalkTests`, `CityClockTests`, `TuningGarageClientTests`, `InteractResolverTests` (client) | the mayor rule, the hands on all four faces, the aim rule and the screen rules |
