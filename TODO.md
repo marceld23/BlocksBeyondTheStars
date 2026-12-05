@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💳 Credits: one currency, vendors that buy and sell, rates that move — epic #4243 (#4227–#4242) — ✅ 2026-12-05 (server + Shared + data + client + Client.Core + assets + 14 locales + docs; **protocol 13 → 14**, save version and terrain generation unchanged) (⚠ visual and audio acceptance open)
+### 💳 Credits: one currency, vendors that buy and sell, rates that move — epic #4243 (#4227–#4242) — ✅ released in v2026.12.4, PR #4244 (`955e2e5d`) (server + Shared + data + client + Client.Core + assets + 14 locales + docs; **protocol 13 → 14**, save version and terrain generation unchanged) (⚠ visual and audio acceptance open)
 The barter is gone: vendors, trade machines and the ship's console sell and buy for **credits** (Cr). Marcel's
 decisions: every barter trade is replaced (no mixed mode); iron ore is worth 10 Cr; one market per world, shared by all
 players; small trade routes between places are fine; bandits keep demanding items and the wallet is safe; a posted
@@ -62,7 +62,7 @@ How it works and how to tune it: [docs/developer/ECONOMY.md](docs/developer/ECON
   displays, the trade window's credits row, the mission pages, the credit icon and the coin sound wait for a look. The
   purse sizes, the starting balance and the tier factors are estimates from the data, not measured in play.
 
-### 🏛️ City buildings: town hall with a mayor, a running clock tower, a pharmacy, a tuning garage — and the Blocks Restaurant — epic #4223 (#4207–#4222) — ✅ 2026-12-04 (server + world generation + Shared + data + client + Client.Core + assets + 14 locales + docs; **save version 24 → 25, terrain generation 51 → 52**, protocol unchanged) (⚠ visual acceptance open)
+### 🏛️ City buildings: town hall with a mayor, a running clock tower, a pharmacy, a tuning garage — and the Blocks Restaurant — epic #4223 (#4207–#4222) — ✅ released in v2026.12.4, PR #4226 (`885301ce`) (server + world generation + Shared + data + client + Client.Core + assets + 14 locales + docs; **save version 24 → 25, terrain generation 51 → 52**, protocol unchanged) (⚠ visual acceptance open)
 Four buildings and a restaurant from children's sketches: Theo's town hall ("Bürgerhaus") and clock tower, the pharmacy
 of Verena and Marie from the school club, Jafar's restaurant in the shape of a bag of fries — and Marcel's tuning garage.
 Marcel's decisions: only in cities and Earth's metropolises; every building a random draw; new worlds only; the mayor
