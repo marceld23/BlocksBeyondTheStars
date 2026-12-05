@@ -26,6 +26,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔤 Ukrainian: the Circuit Board was called "platinum" — nine locale lines corrected (#4265) — ✅ 2026-12-05 (locale files only: `uk.json` 6 lines, `ru.json` 3 lines; no code, no new keys)
+- **Ukrainian:** the item *Circuit Board* was named "Платина схеми" — "платина" is the metal platinum, which the game
+  has as well, so a recipe read as if it asked for platinum. It is "Друкована плата" now, the word its own description
+  already used. The same wrong word is gone from the server rack's description; the vendor's third favour asks for
+  "титанові пластини" (titanium plates, the item's name) instead of "titanium platinums"; silicate no longer smelts
+  into "circulation boards"; the two platinum block descriptions say "очищеної платини" (the noun is feminine).
+- **Russian, found by the same search:** "очищенной платины" in the two platinum block descriptions; silicate smelts
+  into "платы" instead of "платки плат".
+- **Left open:** the Ukrainian "What's new?" text of v2026.7.24 (`data-online/whatsnew/uk.json`) still says "платину
+  схеми". That file is written by the devblog translation export and is not edited by hand; it follows when the
+  translated blog post is corrected.
+
 ### 🚤 Vehicle workshop: your own speeder or boat from blocks (#4260) — ✅ released in v2026.12.5, PR #4261 (`cd98d83d`) (server + Shared + Persistence + Networking + client + Client.Core + data + 14 locales + docs; **save version 25 → 26**, protocol and terrain generation unchanged) (⚠ visual acceptance open)
 - The **Vehicle Workshop** block (`vehicle_workshop`, workshop: iron_plate ×4, cable ×2, glass ×1, no blueprint) marks
   a build box behind it — 3 wide, 3 high, 5 long. E at the block opens a window: *Build from the box* for the speeder
