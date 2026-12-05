@@ -24,6 +24,19 @@ frames, a light set into every ceiling (the windows glow at night), roof gardens
 
 The rail halls are not here: every city keeps a free square (`S` in its district map) where the rail network will build one.
 
+The city buildings (terrain generation 52, #4220) — three more districts and the kit `city_earth_2` (`city_earth_1` plus
+the three as random draws, at most one each, none required; the server composes a metropolis of a generation-52 world
+from it, an older world's from `city_earth_1`):
+
+  earth_civic_square_1     city_garden    the Buergerhaus (mayor) and the clock tower on a square with benches and trees
+  earth_pharmacy_1         city_housing   the pharmacy (pharmacist, green cross) with two town houses
+  earth_garage_1           city_tower     the tuning garage (tuning console, mechanic, roof lights) with a parts yard
+
+The buildings are the city modules' own (tools/gen_city_buildings_modules.py, human style), pasted whole: their beds are
+blocks and they carry no `room` marker (the furnisher's pieces include working blocks), their `entrance` marker (the
+rolled city's road side) is left out, and their front door gets a `sign` marker (`fn=<function>;side=0`, the rolled
+city's door sign — a metropolis turns no district, so the door stays on -Z); the clock tower gets none.
+
 Conventions (tools/settlement_module_shapes.py): the entrance faces -Z, doorways 2 wide and 3 tall with a door marker,
 storeys 4 high, flights of stairs (never ladders — NPCs walk steps), a `room` marker in every room (the furnisher brings the
 beds and the rest). Modules carry `pinOnly` and `planetTypes: [sol_earth]`: no pool offers them; only the kit names them.
@@ -40,7 +53,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from merge_structure import DATA, _load  # noqa: E402
 import settlement_module_shapes as shapes  # noqa: E402
 from settlement_module_shapes import Module  # noqa: E402
-from gen_lively_settlement_modules import compact_body, dump_lf, upsert  # noqa: E402
+from gen_lively_settlement_modules import CYLINDER, compact_body, dump_lf, upsert  # noqa: E402
+import gen_city_buildings_modules as buildings  # noqa: E402
 
 POOL = DATA / "settlement_templates.json"
 KITS = DATA / "structure_kits.json"
@@ -48,6 +62,16 @@ SIZE = 32
 HEIGHT = 47  # the metropolis's height (48) minus the floor row
 FAMILY = "city_earth"
 KIT = "city_earth_1"
+KIT_BUILDINGS = "city_earth_2"
+
+# The draw weight of each city building district in `city_earth_2` (at most one each, none required). Measured with the
+# real planner and kit draw over 200 world seeds x the nine cities (EarthCityBuildingsTests) for a share of roughly half
+# to three quarters of the cities each; see the kit's doc in the module docstring for the roles.
+BUILDING_WEIGHTS = {
+    "earth_civic_square_1": 2,
+    "earth_pharmacy_1": 2,
+    "earth_garage_1": 2,
+}
 
 STAIRS = 6 << 2
 CHAIR = 15 << 2
@@ -369,6 +393,110 @@ def quay():
     return m
 
 
+# ------------------------------------------------------------------ the city buildings (#4220)
+
+def paste_building(m, b, ox, oz, sign_fn=None):
+    """Pastes a city building (tools/gen_city_buildings_modules.py) into a district at (ox, 0, oz), whole and unturned —
+    but for its `entrance` marker, which only the rolled city's planner reads. With `sign_fn` its front door (the door
+    marker nearest the street) gets a `sign` marker of that function on the -Z wall: kept apart in `m.signs` because the
+    sign shares the door marker's cell, and written into the marker list by `module_entry`."""
+    for (x, y, z), c in b.cells.items():
+        if c.get("kind") == "marker" and c["id"] == "entrance":
+            continue
+        n = dict(c)
+        n["x"], n["y"], n["z"] = x + ox, y, z + oz
+        if not (0 <= n["x"] < m.w and 0 <= n["y"] < m.h and 0 <= n["z"] < m.l):
+            raise ValueError(f"building cell outside the district at ({n['x']},{n['y']},{n['z']})")
+        m.cells[(n["x"], n["y"], n["z"])] = n
+    if sign_fn:
+        doors = sorted((z, x, y) for (x, y, z), c in b.cells.items() if c.get("kind") == "marker" and c["id"].startswith("door_"))
+        z, x, y = doors[0]
+        if not hasattr(m, "signs"):
+            m.signs = []
+        m.signs.append({"x": x + ox, "y": y, "z": z + oz, "kind": "marker", "id": "sign", "config": f"fn={sign_fn};side=0"})
+
+
+def civic_square():
+    """The civic square: the Buergerhaus at the back (its door on a free lane to the street, the `mayor` marker at his
+    desk, his bed upstairs) and the clock tower on the square's east side. The tower's head (rows 13..17) stands clear: the
+    nearest things in front of its faces are benches, lamps and trees far below it, and the Buergerhaus (ridge 13) stands
+    behind the square, out of every face's way."""
+    m = district()
+    for x in range(2, 30):
+        for z in range(2, 18):
+            m.block(x, 0, z, "@floor")
+    paste_building(m, buildings.town_hall(False), 4, 19, sign_fn="town_hall")
+    paste_building(m, buildings.clock_tower(False), 19, 6)
+    # The lane from the Buergerhaus door (x 9..10) to the street stays free; lamps and benches line it.
+    for z in (5, 13):
+        lamp(m, 7, z)
+        lamp(m, 12, z)
+    for z in (8, 10):
+        bench(m, 7, z, 3)   # facing the lane (+X)
+        bench(m, 12, z, 1)  # facing the lane (-X)
+    # Benches before the tower (their backs to the lane), flower planters and trees on the west side.
+    for z in (8, 10):
+        bench(m, 16, z, 3)
+    planter(m, 2, 3, 4, 15)
+    tree(m, 3, 6)
+    tree(m, 3, 12)
+    tree(m, 27, 20)
+    tree(m, 21, 27)
+    for x, z in ((1, 1), (30, 1), (1, 30), (30, 30), (27, 15)):
+        lamp(m, x, z)
+    for x, z in ((14, 16), (22, 15)):
+        m.marker(x, 1, z, "npc")
+    return m
+
+
+def pharmacy_district():
+    """The pharmacy on the square (its green cross toward the street) with two town houses behind it, as `service` lays a
+    town building."""
+    m = district()
+    paste_building(m, buildings.pharmacy(False), 10, 3, sign_fn="pharmacy")
+    for n, (x, z) in enumerate(((2, 22), (22, 22))):
+        m.paste(town_house("house", n % 2, storeys=3), x, 0, z)
+    for x, z, yaw in ((6, 16, 0), (25, 16, 0)):
+        bench(m, x, z, yaw)
+    planter(m, 12, 15, 19, 18, "flora_flower")
+    for x, z in ((1, 1), (30, 1), (1, 30), (30, 30), (16, 21)):
+        lamp(m, x, z)
+    tree(m, 5, 5)
+    tree(m, 26, 5)
+    m.marker(16, 1, 14, "npc")
+    return m
+
+
+def garage_district():
+    """The tuning garage on its apron by the street and its parts yard behind it: a fence round the yard (a gap toward the
+    garage), stacks of tyres, crates and cargo, a light mast."""
+    m = district()
+    paste_building(m, buildings.garage(False), 8, 3, sign_fn="garage")
+    x0, x1, z0, z1 = 3, 28, 18, 28
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            m.block(x, 0, z, "concrete")
+            if (x in (x0, x1) or z in (z0, z1)) and not (z == z0 and 14 <= x <= 17):
+                m.block(x, 1, z, "@wall", shape=FENCE)
+    for x, z, high in ((6, 21, 3), (7, 21, 2), (6, 22, 2), (24, 25, 3), (25, 25, 1)):
+        for y in range(1, high + 1):
+            m.block(x, y, z, "blackened_sandstone", shape=CYLINDER)  # stacks of tyres
+    for x, z in ((10, 25), (11, 25), (10, 26), (20, 21), (21, 21)):
+        m.block(x, 1, z, "transport_crate")
+    for x, z in ((25, 20), (26, 20), (26, 21)):
+        m.block(x, 1, z, "wood_crate")
+    for y in range(1, 7):
+        m.block(16, y, 25, "steel_wall")
+    m.block(16, 7, 25, LIGHT)
+    for x, z in ((1, 1), (30, 1), (1, 30), (30, 30), (4, 16), (27, 16)):
+        lamp(m, x, z)
+    tree(m, 3, 9)
+    tree(m, 28, 9)
+    for x, z in ((15, 16), (20, 24)):
+        m.marker(x, 1, z, "npc")
+    return m
+
+
 MODULES = (
     ("earth_plaza_1", "Earth Plaza 1", "city_plaza", plaza),
     ("earth_market_hall_1", "Earth Market Hall 1", "city_market", lambda: market_hall(0)),
@@ -386,9 +514,22 @@ MODULES = (
     ("earth_quay_1", "Earth Quay 1", "city_quay", quay),
 )
 
+# The city buildings' districts (#4220). None of the roles is the building's own: a city's three `city_hall` districts are
+# all taken by the notice house, the inn and the workshop (required), so each district goes to the role that has room in
+# (nearly) every city and suits it — the civic square is a square with trees (a garden), the pharmacy a shop among the
+# homes (housing), the garage stands in the ring of towers next to the plaza, within the garage's ship range of the
+# landing field.
+BUILDING_MODULES = (
+    ("earth_civic_square_1", "Earth Civic Square 1", "city_garden", civic_square),
+    ("earth_pharmacy_1", "Earth Pharmacy 1", "city_housing", pharmacy_district),
+    ("earth_garage_1", "Earth Tuning Garage 1", "city_tower", garage_district),
+)
+
 
 def module_entry(key, name, function, m):
     palette, rows, markers = compact_body(m)
+    if getattr(m, "signs", None):
+        markers = sorted(markers + m.signs, key=lambda c: (c["x"], c["y"], c["z"]))  # stable: the door marker before its sign
     return {
         "key": key,
         "name": name,
@@ -447,18 +588,31 @@ def earth_kit():
     }
 
 
+def earth_buildings_kit():
+    """`city_earth_2` (#4220): the first kit's entries unchanged plus the three city building districts as random draws —
+    at most one each, none required. Only the server names it, for a metropolis of a world of terrain generation 52 or later
+    (GameServer.EarthCityKitFor); its own draw lane (`kitslots:city_earth_2:<seed>`) leaves every older city alone."""
+    kit = earth_kit()
+    kit["key"] = KIT_BUILDINGS
+    kit["name"] = "Earth City 2 (city buildings)"
+    kit["minTerrainGeneration"] = buildings.GENERATION
+    kit["entries"] += [entry(key, weight=BUILDING_WEIGHTS[key]) for key, _name, _function, _build in BUILDING_MODULES]
+    return kit
+
+
 def main():
     pool = _load(POOL)
-    for key, name, function, build in MODULES:
+    for key, name, function, build in MODULES + BUILDING_MODULES:
         new = module_entry(key, name, function, build())
         upsert(pool, new)
         print(f"{key}: {new['width']}x{new['height']}x{new['length']}, {function}, {len(new['rows'])} rows, {len(new['cells'])} markers")
     dump_lf(POOL, pool)
 
     kits = _load(KITS)
-    upsert(kits, earth_kit())
+    for kit in (earth_kit(), earth_buildings_kit()):
+        upsert(kits, kit)
+        print(f"{kit['key']}: {len(kit['entries'])} entries")
     dump_lf(KITS, kits)
-    print(f"{KIT}: {len(earth_kit()['entries'])} entries")
 
 
 if __name__ == "__main__":

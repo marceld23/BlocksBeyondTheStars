@@ -59,6 +59,10 @@ public sealed partial class GameServer
     /// <summary>The smallest size factor a pet is drawn at (the client's builders clamp a tiny body anyway).</summary>
     private const float PetMinScale = 0.1f;
 
+    /// <summary>#4225: how far above its person a person's pet — a household's, the animal tamer's — may appear or be put
+    /// back (<see cref="CompanionSpotNear"/>): a doorstep or a porch, never a roof.</summary>
+    internal const float PersonPetMaxRise = 3f;
+
     /// <summary>#3879: the species a person's pet may be — a peaceful land animal of the world, never a giant (the pens'
     /// rule; a giant moves by its own rules and is never anybody's pet).</summary>
     private static bool IsPersonPetSpecies(CreatureSpecies sp)
@@ -198,7 +202,7 @@ public sealed partial class GameServer
         Hostile = false,
         Hull = species.MaxHealth,
         HullMax = species.MaxHealth,
-        Position = CompanionSpotNear(species, owner, keeperPos),
+        Position = CompanionSpotNear(species, owner, keeperPos, PersonPetMaxRise), // #4225: never on the roof beside its person
         DamagePerSecond = 0f,
         SizeScale = PetScaleFor(species, PreferredPetScale(species, HouseholdPetScale)), // #3879: never wider than a house allows
         AnimalSeed = CoatVariants.AnimalSeedOf(owner), // #3972: always the same cat for its keeper

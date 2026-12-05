@@ -269,12 +269,13 @@ internal sealed partial class PlanBake
         return false;
     }
 
-    /// <summary>A few planted cells in the yard behind every lived-in building (the side away from its road).</summary>
+    /// <summary>A few planted cells in the yard behind every lived-in building (the side away from its road) — not behind a
+    /// clock tower, where nobody lives.</summary>
     private void PlaceGardens()
     {
         foreach (var lot in _plan.Lots)
         {
-            if (lot.Module.Length == 0 || StructureRoles.Ring(lot.Function) == 2)
+            if (lot.Module.Length == 0 || StructureRoles.Ring(lot.Function) == 2 || lot.Function == StructureRoles.ClockTower)
             {
                 continue;
             }

@@ -121,9 +121,9 @@ public sealed class SettlementNpcTests : IDisposable
                 // settlers' spot nearest to home.
                 string[] markerTypes = npc.Role switch
                 {
-                    "vendor" => new[] { "vendor", "doctor", "grocer", "arms_dealer", "sage", "tamer", "blockfarmer", "rail_dealer" }, // 2026-09: trading professions; #2113 the rail dealer
+                    "vendor" => new[] { "vendor", "doctor", "grocer", "arms_dealer", "sage", "tamer", "blockfarmer", "rail_dealer", CityPosts.Pharmacist }, // 2026-09: trading professions; #2113 the rail dealer; #4212 the pharmacist
                     "quartermaster" => new[] { "mission_board" },
-                    "settler" => new[] { "npc", "greenhouse", "workshop", "tavern", "vendor", "mission_board", "streamer", "reporter" },
+                    "settler" => new[] { "npc", "greenhouse", "workshop", "tavern", "vendor", "mission_board", "streamer", "reporter", CityPosts.Mayor, CityPosts.Mechanic }, // #4208, #4213: the city posts
                     "guardian" => new[] { "guard_post" },
                     "child" => new[] { "npc" }, // the lively places: a child starts at the settlers' spot nearest to its bed
                     _ => throw new Xunit.Sdk.XunitException($"Unexpected NPC role '{npc.Role}'."),

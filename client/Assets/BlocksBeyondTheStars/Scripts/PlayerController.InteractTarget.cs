@@ -116,6 +116,7 @@ namespace BlocksBeyondTheStars.Client
                     && FurnitureShapes.IsSeat(ShapeCode.ShapeOf(Game.World.GetShape(aimHit.x, aimHit.y, aimHit.z)));
                 _facts.UsableBlock = key != null && Game.Content?.GetBlock(key)?.Usable == true; // #3345: a rune stone sings
                 GatherAimedCityMachineFacts(key, aimHit); // #4194–#4198 (PlayerController.CityMachines.cs)
+                GatherAimedTuningConsoleFact(key, aimHit); // #4215 (PlayerController.CityBuildings.cs)
             }
 
             // #3474: aboard, a wagon seat in reach shows the same "sit down" prompt (a person under the crosshair still wins).
@@ -145,7 +146,7 @@ namespace BlocksBeyondTheStars.Client
             if (_aim.BlockAimed && LiftRiding.HidesCell(_aim.Lift, _aim.Cell.x, _aim.Cell.y, _aim.Cell.z, Game.Circumference))
             {
                 _facts.OwnBeacon = _facts.StationCore = _facts.Crate = _facts.BioLab = _facts.SpawnBed = _facts.Seat = _facts.UsableBlock = false;
-                _facts.TradeMachine = _facts.ArcadeMachine = _facts.ParcelStation = false; // #4194–#4198
+                _facts.TradeMachine = _facts.ArcadeMachine = _facts.ParcelStation = _facts.TuningConsole = false; // #4194–#4198, #4215
             }
 
             if (_targetAimed && LiftRiding.HidesCell(_aim.Lift, _targetHit.x, _targetHit.y, _targetHit.z, Game.Circumference))
@@ -316,7 +317,11 @@ namespace BlocksBeyondTheStars.Client
             {
                 case InteractKind.AimedTalk:
                 case InteractKind.Talk:
-                    Game.Network?.SendTalkToNpc(Game.InteractNpcId); // #1127
+                    if (!OpenMayorFeedback()) // #4209: the mayor opens the feedback form (PlayerController.CityBuildings.cs)
+                    {
+                        Game.Network?.SendTalkToNpc(Game.InteractNpcId); // #1127
+                    }
+
                     break;
                 case InteractKind.AimedTrade:
                 case InteractKind.Trade:
@@ -384,6 +389,9 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.ArcadeMachine:
                 case InteractKind.ParcelStation:
                     UseAimedCityMachine(kind); // #4194–#4198 (PlayerController.CityMachines.cs)
+                    break;
+                case InteractKind.TuningConsole:
+                    OpenAimedTuningConsole(); // #4215 (PlayerController.CityBuildings.cs)
                     break;
                 case InteractKind.LiftRide:
                     OpenLiftFloors(_aim.Lift); // #3171

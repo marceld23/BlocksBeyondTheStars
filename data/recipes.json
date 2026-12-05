@@ -307,6 +307,16 @@
   { "key": "market_burger_meal", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "iron_ore", "count": 5 } ], "outputs": [ { "item": "burger", "count": 3 } ] },
   { "key": "market_burger_for_meat", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "creature_meat", "count": 2 } ], "outputs": [ { "item": "burger", "count": 2 } ] },
   { "key": "market_burger_shake", "station": "market", "marketTheme": "burgers", "inputs": [ { "item": "copper_ore", "count": 2 } ], "outputs": [ { "item": "milkshake", "count": 1 } ] },
+  // #4218: two more drinks at Blocks King. #4217: the Blocks Restaurant's menu (theme "fries" — its keeper and its three
+  // order kiosks sell it). All "marketExclusive": a restaurant's own deals never travel with the merchant, so the merchant's
+  // daily mix stays exactly what it was before these rows.
+  { "key": "market_burger_iced_tea", "station": "market", "marketTheme": "burgers", "marketExclusive": true, "inputs": [ { "item": "copper_ore", "count": 1 } ], "outputs": [ { "item": "iced_tea", "count": 1 } ] },
+  { "key": "market_burger_berry_juice", "station": "market", "marketTheme": "burgers", "marketExclusive": true, "inputs": [ { "item": "copper_ore", "count": 1 } ], "outputs": [ { "item": "berry_juice", "count": 1 } ] },
+  { "key": "market_fries_single", "station": "market", "marketTheme": "fries", "marketExclusive": true, "inputs": [ { "item": "copper_ore", "count": 1 } ], "outputs": [ { "item": "fries", "count": 1 } ] },
+  { "key": "market_fries_big", "station": "market", "marketTheme": "fries", "marketExclusive": true, "inputs": [ { "item": "copper_ore", "count": 3 } ], "outputs": [ { "item": "fries", "count": 4 } ] },
+  { "key": "market_fries_burger", "station": "market", "marketTheme": "fries", "marketExclusive": true, "inputs": [ { "item": "copper_ore", "count": 2 } ], "outputs": [ { "item": "burger", "count": 1 } ] },
+  { "key": "market_fries_berry_juice", "station": "market", "marketTheme": "fries", "marketExclusive": true, "inputs": [ { "item": "iron_ore", "count": 2 } ], "outputs": [ { "item": "berry_juice", "count": 2 } ] },
+  { "key": "market_fries_fruit_juice", "station": "market", "marketTheme": "fries", "marketExclusive": true, "inputs": [ { "item": "copper_ore", "count": 1 } ], "outputs": [ { "item": "fruit_juice", "count": 1 } ] },
   { "key": "market_arms_cable", "station": "market", "marketTheme": "arms", "inputs": [ { "item": "copper_ore", "count": 4 } ], "outputs": [ { "item": "cable", "count": 3 } ] },
   { "key": "market_arms_titanium_plate", "station": "market", "marketTheme": "arms", "inputs": [ { "item": "iron_ore", "count": 6 }, { "item": "carbon", "count": 2 } ], "outputs": [ { "item": "titanium_plate", "count": 1 } ] },
   { "key": "market_arms_energy_cell", "station": "market", "marketTheme": "arms", "inputs": [ { "item": "crystal", "count": 2 } ], "outputs": [ { "item": "energy_cell_1", "count": 1 } ] },

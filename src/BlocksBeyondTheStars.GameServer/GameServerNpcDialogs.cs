@@ -155,7 +155,8 @@ public sealed partial class GameServer
         foreach (var d in AllDialogs(session))
         {
             bool profession = guest || NpcProfessions.ByJob(npc.Job) != null // #2602: a guest_* job talks like a profession
-                || IsLodgeJob(npc.Job); // #2641: so do the wilderness folk (their own lodge_<job> talk, never the vendor's)
+                || IsLodgeJob(npc.Job) // #2641: so do the wilderness folk (their own lodge_<job> talk, never the vendor's)
+                || CityPosts.ByJob(npc.Job) is { Trades: true }; // #4212: the pharmacist trades, but never takes the vendor's favour chain
             bool matches = !string.IsNullOrEmpty(d.Character)
                 ? string.Equals(d.Character, npc.CharacterId, StringComparison.OrdinalIgnoreCase)
                 : !string.IsNullOrEmpty(d.Job)
@@ -304,6 +305,10 @@ public sealed partial class GameServer
         if (welcomeBack)
         {
             SendPassingGreeting(session, npc, npcKey, welcomeBack: true); // #2595: the welcome bubble alongside the panel
+        }
+        else
+        {
+            SayKeeperBanterBesideTalk(session, npc); // #4219: a restaurant keeper's line about the rival, beside the panel
         }
 
         var node = dialog.Nodes[0];

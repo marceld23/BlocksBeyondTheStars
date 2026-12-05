@@ -1022,6 +1022,7 @@ public sealed class SaveCompatibilityTests : IDisposable
         [22] = "ebb9b17913572013", // the school club's bricks (#4031): bricks
         [23] = "5ee817b3bb326fe5", // the Blast Cube (#4096): blast_cube
         [24] = "579a0dc5d2ab82a9", // the city services (#4194–#4198): vending_machine, return_machine, poster_machine, arcade_machine, parcel_station
+        [25] = "3360f03bab93d708", // the city buildings (#4214, #4217): tuning_console, order_kiosk
     };
 
     [Fact]

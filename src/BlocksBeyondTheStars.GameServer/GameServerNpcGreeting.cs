@@ -235,7 +235,7 @@ public sealed partial class GameServer
         string coolKey = session.State.PlayerId + "|" + npcKey;
         if (_lastGreetAt.TryGetValue(coolKey, out var last) && _uptime - last < GreetCooldownSeconds)
         {
-            if (explicitTalk)
+            if (explicitTalk && !TrySayKeeperBanter(session, npc)) // #4219: a restaurant keeper's plain line is its banter
             {
                 SendPlainGreeting(session, npc, npcKey, cacheKey);
             }
@@ -264,6 +264,13 @@ public sealed partial class GameServer
         if (hint.Length > 0)
         {
             Send(session, new NpcGreeting { NpcId = npc.Id, Name = npc.Name, Role = npc.Role, Text = hint, GreetingId = NextGreetingId() });
+            return;
+        }
+
+        // #4219: a restaurant keeper's plain line is its next written line about the rival's food — in the place of the
+        // cached, stage or AI line below (no AI request). The cooldown, the story thread and the treasure hint above stay.
+        if (TrySayKeeperBanter(session, npc))
+        {
             return;
         }
 

@@ -50,8 +50,9 @@ internal sealed partial class SettlementPlanBuilder
         return module;
     }
 
-    /// <summary>Seats the spaceport: picks its corner, clears the corner of roads, claims the apron, lays the gate lane.</summary>
-    private void PlaceSpaceport(StructureTemplate module)
+    /// <summary>Seats the spaceport: picks its corner, clears the corner of roads, claims the apron, lays the gate lane. False
+    /// when no corner takes the apron (the city then has none).</summary>
+    private bool PlaceSpaceport(StructureTemplate module)
     {
         int best = BestSpaceportWay(module, mainRoadsStay: true);
         if (best < 0)
@@ -61,7 +62,7 @@ internal sealed partial class SettlementPlanBuilder
 
         if (best < 0)
         {
-            return; // a box too small for the apron: the city simply has none
+            return false; // a box too small for the apron: the city simply has none
         }
 
         var (shape, ox, oz, front) = SpaceportSeat(module, best);
@@ -92,6 +93,7 @@ internal sealed partial class SettlementPlanBuilder
         var gate = GateLane(ox + shape.DoorX, oz + shape.DoorZ, front, own);
         AddLot(ox, oz, shape, module.Key, StructureRoles.Spaceport, mirrored: false);
         _frontage.Add(gate);
+        return true;
     }
 
     /// <summary>

@@ -92,10 +92,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Geometry did not change (15838 / 12876 verts, 7580 + 306 / 6148 + 140 tris); sky unchanged.
         // Re-pinned 2026-12-03 (the city services' five machines, #4194–#4198): five more blocks shifted the block ids and
         // atlas slots. Geometry did not change (15838 / 12876 verts, 7580 + 306 / 6148 + 140 tris); sky unchanged.
+        // Re-pinned 2026-12-04 (the city buildings' two machines: the tuning console #4214, the order kiosk #4217): two more
+        // blocks shifted the block ids and atlas slots. Geometry did not change (15838 / 12876 verts, 7580 + 306 /
+        // 6148 + 140 tris); sky unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x3381e571cd742369UL,
-            ["surface (5,2,7)"] = 0x73956e9bed4ad661UL,
+            ["deep (5,1,7)"] = 0xb89831dc4568d969UL,
+            ["surface (5,2,7)"] = 0xbe1e30ceff62d7d1UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 

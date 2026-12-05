@@ -77,6 +77,8 @@ ITEMS = [
     ("nutrient_paste", "a small soft metal squeeze tube of purple-red berry nutrient paste with a white screw cap, "
                        "a little dab of paste at the open tip, a tidy sci-fi travel ration"),
     ("burger", "a big juicy hamburger: golden sesame bun, a dark grilled patty, a slice of melted yellow cheese and a green lettuce leaf"),
+    # #4217: the Blocks Restaurant's fries — the bag is teal with a white band, never a real chain's red and yellow.
+    ("fries", "a small teal-blue paper bag with a white band, filled with crispy golden-yellow french fries standing up out of the open top, no logo and no letters"),
     # #4187: drinks — every one a glass or a mug, so a drink reads apart from a meal at a glance.
     ("berry_juice", "a small clear drinking glass filled with deep red-purple berry juice, two red berries and a green leaf resting at its base"),
     ("fruit_juice", "a small clear drinking glass of bright orange-yellow fruit juice with a slice of round fruit on the rim and a short straw"),

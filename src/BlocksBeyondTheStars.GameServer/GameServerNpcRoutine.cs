@@ -299,7 +299,7 @@ public sealed partial class GameServer
         BaseLumberjackJob => "npc.activity.chopping", // #3038
         "guard" => "npc.activity.patrolling",
         NightWatchJob => NightWatchActivityKey,
-        _ => NpcProfessions.ByJob(job)?.ActivityKey ?? string.Empty,
+        _ => NpcProfessions.ByJob(job)?.ActivityKey ?? CityPosts.ByJob(job)?.ActivityKey ?? string.Empty,
     };
 
     /// <summary>Gets up from a chair or out of bed: back onto the spot it came from.</summary>

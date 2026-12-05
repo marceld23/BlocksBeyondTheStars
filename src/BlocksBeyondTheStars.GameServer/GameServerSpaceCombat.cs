@@ -581,16 +581,16 @@ public sealed partial class GameServer
             return;
         }
 
-        if (_ship.HasModule(module.Key))
+        // #4214: on foot at a tuning console the garage's mechanic fits it (GameServerTuningGarage.cs); everywhere else —
+        // aboard, or on foot with no console in reach — the path below runs exactly as before.
+        if (TryFitAtTuningGarage(session, module))
         {
-            Reject(session, "build_module", "@srv.module.already");
             return;
         }
 
-        // A fitted higher tier already does this module's job (#2240): building the lower one would sit beside it.
-        if (_ship.Modules.Any(m => _content.GetShipModule(m)?.Replaces.Contains(module.Key) == true))
+        if (FittedModuleRefusal(module) is { } fitted)
         {
-            Reject(session, "build_module", "@srv.module.superseded");
+            Reject(session, "build_module", fitted);
             return;
         }
 
@@ -626,6 +626,30 @@ public sealed partial class GameServer
             pool.Remove(module.BuildCost);
         }
 
+        FitShipModule(session, module, pool, free, "srv.module.built");
+    }
+
+    /// <summary>Why <paramref name="module"/> cannot go into the served ship because of what is fitted already — the
+    /// module itself, or a higher tier that does its job (#2240: building the lower one would sit beside it) — else null.
+    /// Shared by the workshop path and the tuning garage (#4214).</summary>
+    private string? FittedModuleRefusal(ShipModuleDefinition module)
+    {
+        if (_ship.HasModule(module.Key))
+        {
+            return "@srv.module.already";
+        }
+
+        return _ship.Modules.Any(m => _content.GetShipModule(m)?.Replaces.Contains(module.Key) == true)
+            ? "@srv.module.superseded"
+            : null;
+    }
+
+    /// <summary>Fits a paid-for <paramref name="module"/> into the served ship and tells everyone who needs to know — the
+    /// tail of every module build (the workshop path and the tuning garage, #4214). <paramref name="pool"/> receives the
+    /// salvage of the tiers it replaces; <paramref name="free"/> skips that salvage; <paramref name="textKey"/> is the
+    /// confirmation line (with <c>{name}</c>).</summary>
+    private void FitShipModule(PlayerSession session, ShipModuleDefinition module, MaterialPool pool, bool free, string textKey)
+    {
         // A higher tier REPLACES the lower ones it names (#799 for the AI core, data-driven since #2240 — the Quantum
         // scanner replaces the Deep scanner): the old module comes out of the rack and is salvaged at the disassembly
         // rate. Without this the obsolete module sat in ship.Modules forever, fully paid. Salvage is skipped in free
@@ -659,7 +683,7 @@ public sealed partial class GameServer
 
         Send(session, new ServerMessage
         {
-            Text = Localize(session.Locale, "srv.module.built")
+            Text = Localize(session.Locale, textKey)
                 .Replace("{name}", LocalizedName(session.Locale, module.NameKey, module.Key)),
         });
         SendInventory(session);

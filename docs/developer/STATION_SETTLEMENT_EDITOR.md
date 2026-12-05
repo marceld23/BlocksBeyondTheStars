@@ -408,7 +408,10 @@ a light in every ceiling, roof gardens and masts — the large ones `city_tower`
 district functions are new — `city_plaza` (map letter `P`: only a kit with a plaza module fills it, so every G.D.S. city keeps
 its procedural plaza) and `city_quay` (`Q`) — and a metropolis's district map knows `L` (a landmark square: paving only) and
 `S` (the rail hall's free square: paving and lamps), see [MAP_PLANETS.md](MAP_PLANETS.md) §8. The cities differ by their
-palettes (the place's token → block and dye), not by kits.
+palettes (the place's token → block and dye), not by kits. A world of terrain generation 52 composes them from
+`city_earth_2` instead (#4220): the same fourteen entries plus three districts as random draws — the civic square
+(`city_garden`), the pharmacy (`city_housing`) and the tuning garage (`city_tower`), see
+[CITY_BUILDINGS.md](CITY_BUILDINGS.md) §7.
 
 **Planned kits (#3602, generation 41).** A settlement kit's `layout` picks the composer: `""` the plot grid above, `grid`
 a grown grid, `grown` road first (`forms`: street, green, round, cluster, cross, bank). `mainStreet`, `spacing` (largest

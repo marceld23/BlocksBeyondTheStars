@@ -145,7 +145,8 @@ Pillow, not AI-generated) — too; and the eighteen pictures of the lively place
 `place_station_trade`, `_mining`, `_research` (a round metal emblem, its white paper cut away) —
 `tools/ai-assets/gen_image.py`, 2026-11-20, scaled to 128 px and reduced to 96 colours with Pillow) — and a sixteenth
 door sign, the supermarket's `place_sign_supermarket` (#4199, 2026-12-03, the same way with
-`gpt-image-2.6-sunburst`); they are
+`gpt-image-2.6-sunburst`) — and the three door signs of the city buildings, `place_sign_pharmacy`,
+`place_sign_town_hall` and `place_sign_garage` (#4221, 2026-12-04, the same way, one take each); they are
 AI-synthesised images, use governed by the OpenAI usage terms for the generating account.
 
 **Item / module icons:** `client/Assets/Resources/icons/item_*.png` (content-styled inventory icons for
@@ -171,7 +172,7 @@ crossing disc `item_song_disc_crossing`: the ninth colour variant of `item_song_
 **AI-generated** with the same **OpenAI** image API
 (`gpt-image-1-mini`, full-colour transparent object icons — see `tools/ai-assets/gen_item_icons.py`);
 same OpenAI usage terms. The food pair `item_bread` and `item_nutrient_paste` (#4121, 2026-12-01) came from the same
-script with `gpt-image-2.6-sunburst` (quality low, transparent), the model that replaced the retired `gpt-image-1-mini`; so did the six drinks `item_berry_juice`, `item_fruit_juice`, `item_milkshake`, `item_leaf_tea`, `item_hot_cocoa` and `item_iced_tea` (#4187, 2026-12-03, one take each). Block-backed materials reuse their in-game block atlas tile instead — except the energy
+script with `gpt-image-2.6-sunburst` (quality low, transparent), the model that replaced the retired `gpt-image-1-mini`; so did the six drinks `item_berry_juice`, `item_fruit_juice`, `item_milkshake`, `item_leaf_tea`, `item_hot_cocoa` and `item_iced_tea` (#4187, 2026-12-03, one take each) and the Blocks Restaurant's `item_fries` (#4221, 2026-12-04, `gen_item_icons.py --only fries`, one take). Block-backed materials reuse their in-game block atlas tile instead — except the energy
 fence, whose former block tile (the AI-generated pylon picture of `gen_textures.py`, same OpenAI usage terms) stays its
 inventory icon as `client/Assets/Resources/icons/block_energy_fence.png` (#3085, 2026-11-01).
 
@@ -253,7 +254,9 @@ turned into pure greys by a post-process step of `gen_textures.py`), and the fou
 2026-11-24: the ancient server rack's front `server_rack` and its still-blinking twin `server_rack_lit`, the `cable_tray`
 and the dead `core_pillar`), and the fronts of the city services' five machines (#4199, 2026-12-03: `vending_machine`,
 `return_machine`, `poster_machine`, `arcade_machine`, `parcel_station` — made with `gpt-image-2.6-sunburst`, the model
-`gen_textures.py` uses since `gpt-image-1-mini` was retired)) are
+`gen_textures.py` uses since `gpt-image-1-mini` was retired), and the fronts of the city buildings' two machines (#4221,
+2026-12-04, the same model, one take each: the Blocks Restaurant's `order_kiosk` and the tuning garage's
+`tuning_console`)) are
 **AI-generated** with the same **OpenAI** image API (`gpt-image-1-mini`, 64px pixel-art tiles — see
 `tools/ai-assets/gen_textures.py`, bundled as raw bytes by `bundle_textures.py`), loaded into the
 block atlas at runtime via `Texture2D.LoadRawTextureData`; same OpenAI usage terms.

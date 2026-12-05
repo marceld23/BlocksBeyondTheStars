@@ -391,6 +391,8 @@
   { "key": "algae_soup", "nameKey": "item.algae_soup.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.algae_soup.desc", "consumeHealth": 10, "consumeHunger": 60 },
   { "key": "mushroom_skewer", "nameKey": "item.mushroom_skewer.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.mushroom_skewer.desc", "consumeHealth": 15, "consumeHunger": 45 },
   { "key": "burger", "nameKey": "item.burger.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.burger.desc", "consumeHealth": 20, "consumeHunger": 70 },
+  // #4217: the Blocks Restaurant's fries (market theme "fries") — lighter than a burger.
+  { "key": "fries", "nameKey": "item.fries.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.fries.desc", "consumeHealth": 10, "consumeHunger": 45 },
   // #4121: bread baked over the campfire (grain + water) and nutrient paste pressed at the workbench (berries + water) — food
   // you make, and travel food the suit's ration dispenser takes.
   { "key": "bread", "nameKey": "item.bread.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.bread.desc", "consumeHealth": 5, "consumeHunger": 40 },
@@ -451,10 +453,15 @@
   // #4194–#4198: the city services — they come out of a city's supermarket hall when mined; the parcel station can also be
   // bought at the vending machine (and the grocer) to put up at home.
   { "key": "vending_machine", "craftTab": "machines", "nameKey": "item.vending_machine.name", "category": "block", "maxStack": 16, "placesBlock": "vending_machine", "descriptionKey": "item.vending_machine.desc" },
+  // #4217: the Blocks Restaurant's order kiosk (it sells the "fries" menu like a vending machine; no crafting recipe).
+  { "key": "order_kiosk", "craftTab": "machines", "nameKey": "item.order_kiosk.name", "category": "block", "maxStack": 16, "placesBlock": "order_kiosk", "descriptionKey": "item.order_kiosk.desc" },
   { "key": "return_machine", "craftTab": "machines", "nameKey": "item.return_machine.name", "category": "block", "maxStack": 16, "placesBlock": "return_machine", "descriptionKey": "item.return_machine.desc" },
   { "key": "poster_machine", "craftTab": "machines", "nameKey": "item.poster_machine.name", "category": "block", "maxStack": 16, "placesBlock": "poster_machine", "descriptionKey": "item.poster_machine.desc" },
   { "key": "arcade_machine", "craftTab": "machines", "nameKey": "item.arcade_machine.name", "category": "block", "maxStack": 16, "placesBlock": "arcade_machine", "descriptionKey": "item.arcade_machine.desc" },
   { "key": "parcel_station", "craftTab": "machines", "nameKey": "item.parcel_station.name", "category": "block", "maxStack": 16, "placesBlock": "parcel_station", "descriptionKey": "item.parcel_station.desc" },
+  // #4214: the tuning garage's console — nothing sells, crafts or drops it (the block drops nothing); the item is there for
+  // creative building and for admins.
+  { "key": "tuning_console", "craftTab": "machines", "nameKey": "item.tuning_console.name", "category": "block", "maxStack": 16, "placesBlock": "tuning_console", "descriptionKey": "item.tuning_console.desc" },
   { "key": "rail_pylon",  "craftTab": "machines", "nameKey": "item.rail_pylon.name",  "category": "block", "maxStack": 64, "placesBlock": "rail_pylon",  "descriptionKey": "item.rail_pylon.desc" },
   { "key": "rail_stop",   "craftTab": "machines", "nameKey": "item.rail_stop.name",   "category": "block", "maxStack": 16, "placesBlock": "rail_stop",   "descriptionKey": "item.rail_stop.desc" },
   { "key": "rail_post",   "craftTab": "machines", "nameKey": "item.rail_post.name",   "category": "block", "maxStack": 16, "placesBlock": "rail_post",   "descriptionKey": "item.rail_post.desc" },

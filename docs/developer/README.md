@@ -162,6 +162,11 @@ refreshed 2026-10-23.
   server (registry, storage, found per player, protection, the trader's field, the wire), the supermarket, and the five
   machines — vending, return and poster machine (trade by theme), the arcade machine (one game per machine) and the
   parcel station (a personal locker that opens at every station).
+- [CITY_BUILDINGS.md](CITY_BUILDINGS.md) — four buildings a city may hold (epic #4223, generation 52): the town hall
+  whose mayor opens the feedback form, the clock tower with four running dials (a place point of kind `Clock`), the
+  pharmacy, and the tuning garage beside a spaceport where a ship module is fitted without its blueprint (shared rules,
+  the server's checks, the screen) — the city posts that keep them, the fourth city kits, and the landmark Blocks
+  Restaurant with fries, order kiosks and the keepers' banter with Blocks King.
 - [INCIDENTS.md](INCIDENTS.md) — the random mini events (epic #4169): short optional missions that come at random but
   never while the player is busy — the director (schedule, quiet check, one per place, shared, not saved), what a handler
   uses (VEGA lines with buttons, markers, voxel objects, minigames, client effects), the fourteen incidents, the world

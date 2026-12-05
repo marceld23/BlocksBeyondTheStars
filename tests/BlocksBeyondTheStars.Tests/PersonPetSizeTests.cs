@@ -75,6 +75,42 @@ public sealed class PersonPetSizeTests
         Assert.InRange(RadiusOf(w.Server, PetOf(w.Server, keeper)), 0.1f, SvGameServer.PetMaxRadius + 1e-3f);
     }
 
+    /// <summary>#4225: three blocks beside a person who stands at a house wall the column is the wall itself, and the ground
+    /// probe climbs it to the roof — a keeper's dog stood 16 blocks up on a housing block of Earth's London. Here the
+    /// keeper stands in a small yard walled in on every side, eight blocks high: whichever bearing the pet's own angle
+    /// starts at, every spot is on the wall. The pet appears beside its person, not on top of the wall.</summary>
+    [Fact]
+    public void AHouseholdPet_OfAPersonAtAWall_AppearsBesideItsPerson_NotOnTheRoof()
+    {
+        using var w = World("pet_wall");
+        const int wallHeight = 8;
+        for (int dx = -4; dx <= 4; dx++)
+        {
+            for (int dz = -4; dz <= 4; dz++)
+            {
+                if (Math.Max(Math.Abs(dx), Math.Abs(dz)) < 2)
+                {
+                    continue; // the yard the keeper stands in
+                }
+
+                for (int y = w.Feet; y < w.Feet + wallHeight; y++)
+                {
+                    w.Set(NpcLifeWorld.Cx + 5 + dx, y, NpcLifeWorld.Cz + dz, "stone");
+                }
+            }
+        }
+
+        int keeper = w.Server.SpawnVillagerForTest(Village, At(w, 5, 0));
+        w.Server.MakePetKeeperForTest(keeper);
+        w.Player.State.Position = At(w, 0, 0);
+
+        w.Server.TickProfessionsForTest();
+        var pet = PetOf(w.Server, keeper);
+        Assert.InRange(pet.Position.Y - w.Feet, -0.01f, SvGameServer.PersonPetMaxRise);
+        Assert.InRange(pet.Position.X - (NpcLifeWorld.Cx + 5.5f), -1.5f, 1.5f); // in the yard: its person's own cell is the fallback
+        Assert.InRange(pet.Position.Z - (NpcLifeWorld.Cz + 0.5f), -1.5f, 1.5f);
+    }
+
     [Fact]
     public void ASmallSpeciesPet_KeepsItsUsualSize()
     {

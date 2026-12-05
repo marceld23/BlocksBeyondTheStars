@@ -111,6 +111,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4198: a parcel station under the crosshair — the player's own locker. Of the AIMED tier, after the arcade
         /// machine.</summary>
         ParcelStation,
+
+        /// <summary>#4215: the tuning console of a city's garage under the crosshair, the player within its reach — the garage's
+        /// screen (a module fitted to the parked ship). Of the AIMED tier, after the parcel station (appended so no stored value
+        /// moves).</summary>
+        TuningConsole,
     }
 
     /// <summary>
@@ -179,13 +184,17 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4198: a parcel station is under the crosshair, in aim reach.</summary>
         public bool ParcelStation { get; set; }
 
+        /// <summary>#4215: a garage's tuning console is under the crosshair and the player stands within its reach
+        /// (<see cref="TuningConsoleAim"/>).</summary>
+        public bool TuningConsole { get; set; }
+
         /// <summary>Forgets every fact (the next frame gathers them anew).</summary>
         public void Clear()
         {
             AimedNpc = AimedNpcTrades = OwnBeacon = OwnBase = BasePad = StationCore = Crate = CrystalDevice = false;
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
-            AimedPoster = TradeMachine = ArcadeMachine = ParcelStation = false;
+            AimedPoster = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -215,7 +224,8 @@ namespace BlocksBeyondTheStars.Client
         public static bool IsAimed(InteractKind kind)
             => (kind >= InteractKind.AimedTalk && kind <= InteractKind.AimedDoor) || kind == InteractKind.UseBlock
                 || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster
-                || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation;
+                || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation
+                    or InteractKind.TuningConsole;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -246,6 +256,7 @@ namespace BlocksBeyondTheStars.Client
                 : f.TradeMachine ? InteractKind.TradeMachine // #4194–#4196
                 : f.ArcadeMachine ? InteractKind.ArcadeMachine // #4197
                 : f.ParcelStation ? InteractKind.ParcelStation // #4198
+                : f.TuningConsole ? InteractKind.TuningConsole // #4215
                 : f.CrystalDevice ? InteractKind.CrystalDevice
                 : f.BioLab ? InteractKind.BioLab
                 : f.SpawnBed ? InteractKind.SpawnBed

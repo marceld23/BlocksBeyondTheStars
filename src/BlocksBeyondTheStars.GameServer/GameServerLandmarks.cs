@@ -219,7 +219,7 @@ public sealed partial class GameServer
 
         // The school club's landmarks name minTerrainGeneration 39: an older world never rolls them (none of its candidates
         // moves — a template without the field is offered as before).
-        candidates.RemoveAll(t => t.MinTerrainGeneration > _generator.TerrainGeneration);
+        RemoveYoungerLandmarks(candidates, _generator.TerrainGeneration); // GameServerLandmarkGate.cs (#4216: the restaurant is 52)
         if (candidates.Count == 0)
         {
             return null;

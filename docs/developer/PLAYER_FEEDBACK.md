@@ -27,6 +27,13 @@ This is deliberately **player-facing** and separate from the developer `/bump` c
 exists and produces the rich local diagnostic snapshot — see [BUG_REPORTS](BUG_REPORTS.md) if present, or
 `GameServerBump.cs`).
 
+**A second way in: the mayor (#4209).** In a city of a world of terrain generation 52 the town hall's mayor opens
+this very form: **E** at the mayor calls `FeedbackUi.OpenForMayor()`, which runs the ordinary `Open()` (the same hold,
+the same screenshot, the same send) and writes the mayor's line `ui.mayor.feedback_intro` into the status row. It
+opens only where the feedback key would (`FeedbackUi.CanLaunchInWorld`); otherwise the mayor answers like any
+resident. The mayor is recognised on the client by the nameplate key (`MayorTalk`, Client.Core) — the server knows
+nothing of it. See [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §3.
+
 ## Flow
 
 ```

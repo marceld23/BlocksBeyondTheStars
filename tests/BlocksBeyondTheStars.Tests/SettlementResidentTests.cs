@@ -55,12 +55,15 @@ public sealed class SettlementResidentTests : IDisposable
             var server = Start(seed, "jungle", out var repo);
             using (repo)
             {
-                foreach (var (name, tier, beds, all) in server.SettlementResidentsForTest)
+                foreach (var (name, tier, allBeds, all) in server.SettlementResidentsForTest)
                 {
-                    // 2026-09: a profession post brings one extra resident on top of the bed-bound people below.
-                    var residents = all.Where(r => NpcProfessions.ByJob(r.Job) == null && r.Role != SvGameServer.ChildRole).ToList();
+                    int beds = allBeds;
+                    // 2026-09: a profession post brings one extra resident on top of the bed-bound people below. #4208: so
+                    // does a city post (mayor, pharmacist, mechanic) — and its bed is set aside before the others count theirs.
+                    var residents = all.Where(r => NpcProfessions.ByJob(r.Job) == null && !CityPosts.IsPost(r.Job) && r.Role != SvGameServer.ChildRole).ToList();
                     int cap = SvGameServer.ResidentCapForTest(tier);
                     int services = residents.Count(r => r.Job is "vendor" or "quartermaster");
+                    beds -= all.Count(r => CityPosts.IsPost(r.Job) && r.Bed.HasValue);
                     Assert.Equal(Math.Max(Math.Min(beds, cap), services), residents.Count);
                     Assert.True(residents.Count <= Math.Max(cap, services), $"{name}: {residents.Count} residents over the cap {cap}");
 
@@ -96,14 +99,16 @@ public sealed class SettlementResidentTests : IDisposable
             var server = Start(seed, "jungle", out var repo);
             using (repo)
             {
-                foreach (var (name, tier, beds, all) in server.SettlementResidentsForTest)
+                foreach (var (name, tier, allBeds, all) in server.SettlementResidentsForTest)
                 {
-                    var residents = all.Where(r => NpcProfessions.ByJob(r.Job) == null && r.Role != SvGameServer.ChildRole).ToList(); // professions are extra (2026-09)
+                    // Professions are extra (2026-09), and so are the city posts, whose beds are set aside (#4208).
+                    var residents = all.Where(r => NpcProfessions.ByJob(r.Job) == null && !CityPosts.IsPost(r.Job) && r.Role != SvGameServer.ChildRole).ToList();
                     if (!residents.Any(r => r.Job == "innkeeper"))
                     {
                         continue;
                     }
 
+                    int beds = allBeds - all.Count(r => CityPosts.IsPost(r.Job) && r.Bed.HasValue);
                     Assert.Equal(Math.Min(beds, SvGameServer.ResidentCapForTest(tier)), residents.Count);
                     Assert.All(residents, r => Assert.True(r.Bed.HasValue, $"{name}: a resident without a bed"));
                     Assert.Contains(residents, r => r.Role == "vendor");

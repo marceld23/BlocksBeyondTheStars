@@ -71,9 +71,12 @@ internal sealed partial class SettlementPlanBuilder
             FormSkeleton(Plan.Form);
         }
 
-        if (spaceport != null)
+        bool seated = spaceport != null && PlaceSpaceport(spaceport);
+        if (!seated)
         {
-            PlaceSpaceport(spaceport);
+            // Generation 52: the tuning garage serves the ships of the city's spaceport — no apron, no garage. A plan of an
+            // older kit holds no garage, so nothing is removed and every index below stays what it was.
+            modules.RemoveAll(m => m.FunctionOrRole == StructureRoles.Garage);
         }
 
         PlaceCentre();

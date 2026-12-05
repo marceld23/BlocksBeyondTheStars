@@ -37,8 +37,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>A profession that works standing at its post (the tight work leash) — not the blockfarmer, who is out
-    /// in the field.</summary>
-    private static bool IsStandingProfession(string job) => NpcProfessions.ByJob(job) is { WorksOutside: false };
+    /// in the field — or a city post (the mayor, the pharmacist, the mechanic: <see cref="CityPosts"/>).</summary>
+    private static bool IsStandingProfession(string job) => NpcProfessions.ByJob(job) is { WorksOutside: false } || CityPosts.IsPost(job);
 
     /// <summary>
     /// One resident per profession post of a settlement, spawned after its regular residents with a generator seeded
@@ -460,7 +460,7 @@ public sealed partial class GameServer
                 Hostile = false,
                 Hull = sp.MaxHealth,
                 HullMax = sp.MaxHealth,
-                Position = CompanionSpotNear(sp, owner, npc.Pos),
+                Position = CompanionSpotNear(sp, owner, npc.Pos, PersonPetMaxRise), // #4225: never on the roof beside its person
                 DamagePerSecond = 0f,
                 SizeScale = PetScaleFor(sp, PreferredPetScale(sp, TamerPetScale)),
                 AnimalSeed = CoatVariants.AnimalSeedOf(owner), // #3972: always the same pet

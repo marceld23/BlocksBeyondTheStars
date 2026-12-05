@@ -290,7 +290,7 @@ namespace BlocksBeyondTheStars.Client
             // The hotkey opens feedback during normal play — on foot AND in space flight (both HUDs advertise
             // it); not while a menu/chat modal or the death prompt already owns the screen — nor under a cutscene,
             // whose frame would cover the dialog (#2461; skipping it is one key away).
-            bool canLaunch = !Game.MenuOpen && !Game.ChatTyping && !Game.AwaitingRespawnConfirm && !GameBootstrap.CutsceneActive;
+            bool canLaunch = CanLaunchInWorld;
 
             if (!_open && canLaunch && Input.GetKeyDown(Hotkey))
             {
@@ -410,6 +410,46 @@ namespace BlocksBeyondTheStars.Client
             StartCoroutine(OpenRoutine());
         }
 
+        /// <summary>Whether the in-world form may open right now: a world is loaded and no menu or chat modal, death prompt or
+        /// cutscene owns the screen — the hotkey's own gate, shared with the mayor (#4209).</summary>
+        public bool CanLaunchInWorld
+            => Game != null && !Game.MenuOpen && !Game.ChatTyping && !Game.AwaitingRespawnConfirm && !GameBootstrap.CutsceneActive;
+
+        /// <summary>#4209: the form was opened by talking to a city's mayor — it shows the mayor's line until the player sends.</summary>
+        private bool _viaMayor;
+
+        /// <summary>
+        /// #4209: E at a city's mayor (<see cref="MayorTalk"/>) — the same form the hotkey opens, with the same screenshot, hold
+        /// and cursor handling (<see cref="Open"/>), plus the mayor's friendly line in the status row. Returns false — and opens
+        /// nothing — when the form cannot open right now (see <see cref="CanLaunchInWorld"/>, or it is already up); E then falls
+        /// back to the ordinary talk.
+        /// </summary>
+        public bool OpenForMayor()
+        {
+            if (_open || _replyOpen || !CanLaunchInWorld)
+            {
+                return false;
+            }
+
+            _viaMayor = true;
+            Open();
+            return _open;
+        }
+
+        /// <summary>#4209: the mayor's line in the status row of a form the mayor opened (empty otherwise) — the row the send
+        /// result replaces later.</summary>
+        private void ShowMayorIntro()
+        {
+            if (!_viaMayor || _status == null)
+            {
+                return;
+            }
+
+            _status.text = L("ui.mayor.feedback_intro");
+            _status.color = UiKit.Ok;
+            UiKit.FitLabel(_status, 11, 15); // one line in every language: it shrinks before it would run out of the row
+        }
+
         /// <summary>#2622: the screenshot holds the frame the player saw — now the dialog becomes a screen-level menu owner
         /// (the HUD steps aside, the blur comes on) instead of the HUD-level one <see cref="Open"/> registered.</summary>
         private void TakeOverScreen()
@@ -456,6 +496,7 @@ namespace BlocksBeyondTheStars.Client
 
             EnsureDialog();
             ResetFields();
+            ShowMayorIntro(); // #4209: opened by the mayor — the mayor's line in the status row
             _dialog.SetActive(true);
             UiKit.OpenModal(_dialog); // #2302: the scrim fades in place, the form (the scrim's first child) rises
 
@@ -488,6 +529,7 @@ namespace BlocksBeyondTheStars.Client
             CancelInvoke(nameof(Close));
             _open = false;
             _sending = false;
+            _viaMayor = false; // #4209: the next form is the hotkey's again
             _shotJpg = null;
             ReleaseInputFocus(_titleInput, _descInput, _emailInput);
             if (_dialog != null) _dialog.SetActive(false);

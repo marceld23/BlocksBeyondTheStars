@@ -33,6 +33,7 @@ namespace BlocksBeyondTheStars.Client
         private MiningFx _mining;
         private TransitionDirector _transitions;
         private LandedShipView _landedShips;
+        private FeedbackUi _feedback;
 
         /// <summary>Set while a HUD exists so world-side FX (MiningFx) can hand off pickup fly-ins.</summary>
         public HudUi Hud { get => Live(_hud); set => _hud = value; }
@@ -99,6 +100,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The parked ship objects of the world rig (#3140: the own touchdown flies a stand-in of one).</summary>
         public LandedShipView LandedShips { get => Live(_landedShips); set => _landedShips = value; }
+
+        /// <summary>#4209: the world's feedback form (the F1 / F2 one) — the mayor of a city opens it too.</summary>
+        public FeedbackUi Feedback { get => Live(_feedback); set => _feedback = value; }
 
         // UnityEngine.Object's overloaded != reads a destroyed component as null, so a getter hands back null once its
         // component is gone — exactly what the former static Instance did after OnDestroy.

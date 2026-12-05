@@ -20,6 +20,12 @@ public sealed class ShipModuleDefinition
     /// <summary>Whether this module is mandatory and cannot be removed (cockpit, power, life support).</summary>
     public bool Mandatory { get; set; }
 
+    /// <summary>Whether a city's tuning garage may fit this module (#4214, the <c>"tuning"</c> flag in
+    /// <c>data/ship_modules.json</c>): a player on foot at a <see cref="TuningGarage.ConsoleBlock"/> has it fitted to their
+    /// parked ship without the blueprint and without a workshop, for <see cref="TuningGarage.Price"/>. Each console offers
+    /// <see cref="TuningGarage.OffersPerConsole"/> of these (<see cref="TuningGarage.Offers"/>). Default false.</summary>
+    public bool Tuning { get; set; }
+
     /// <summary>Share of a removed module's build cost that comes back as parts (per item, rounded down) —
     /// the same rate as disassembling an item (#1269).</summary>
     public const float SalvageRate = 0.5f;

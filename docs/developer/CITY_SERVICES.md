@@ -33,6 +33,10 @@ replays its pinned plan, so nothing moves in an existing world.
   small old-style city — without a spaceport or a supermarket.
 - The kits, the modules and the three supermarket variants are written by `tools/gen_city_services_modules.py`
   (deterministic; it appends or replaces by key).
+- **Since generation 52** a new city draws the fourth kits, `city_grown_4` / `city_grid_4`: the third city kits with
+  four more buildings as random draws (town hall, clock tower, pharmacy, tuning garage). The third city kits carry
+  `maxTerrainGeneration` 51 since then; hamlets, villages and towns still draw their third kits. See
+  [CITY_BUILDINGS.md](CITY_BUILDINGS.md).
 
 ## 2. The planner's part
 
