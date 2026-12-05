@@ -80,8 +80,11 @@ public sealed class GiantShipLootTests
             if (block is { Category: "machine" } || def.Category == ItemCategory.Component)
             {
                 // Worn gear and machines come from blueprints; story items (discs, logs, the robot core) have no recipe.
+                // What a vendor sells for credits is as free to get as what a blueprint-free recipe makes (until
+                // v2026.12.3 those sales were blueprint-free market recipes and counted through the first test).
                 bool freelyMade = content.Recipes.Values.Any(r => string.IsNullOrEmpty(r.RequiredBlueprint)
-                                                                  && r.Outputs.Any(o => o.Item == item));
+                                                                  && r.Outputs.Any(o => o.Item == item))
+                                  || content.Market.Counters.Values.Any(c => c.Sells.Any(o => o.Item == item));
                 Assert.True(freelyMade || FoundComponents.Contains(item),
                     $"{key}: {item} needs a blueprint or is a story item — a wreck must not hand it out");
             }
