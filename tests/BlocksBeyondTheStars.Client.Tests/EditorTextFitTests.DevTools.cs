@@ -29,7 +29,7 @@ public sealed partial class EditorTextFitTests
             "ui.content.mining_radius", "ui.content.damage", "ui.content.range", "ui.content.cooldown", "ui.content.energy",
             "ui.content.consume_health", "ui.content.consume_hunger", "ui.content.armor", "ui.content.oxygen", "ui.content.scan"),
         Lines("ContentEditor recipe rows (RecipeLabelW 200)", 200f, 44f, 18, 14, 13, "ui.content.station", "ui.content.output_count",
-            "ui.content.market_theme", "ui.content.needs_blueprint", "ui.content.knowledge"),
+            "ui.content.needs_blueprint", "ui.content.knowledge"),
         Lines("ContentEditor list titles (380 beside Add)", 380f, 44f, 18, 14, 13, "ui.content.inputs", "ui.content.unlock_cost"),
         IconButton("ContentEditor Add (200×44, btn_new)", 200f, 44f, "ui.content.add"),
         Input("ContentEditor ingredient key field (RowFieldW 300)", 300f, 18, "ui.content.item_key"),

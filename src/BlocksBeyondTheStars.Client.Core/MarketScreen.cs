@@ -162,7 +162,7 @@ namespace BlocksBeyondTheStars.Client
         public static int Step(int current, int delta, int max) => Clamp(current + delta, max);
 
         /// <summary>How many plain <paramref name="item"/> the player holds in the backpack and the ship's hold (the hold only
-        /// when the client knows it — aboard) — exact keys only, like the barter screen counted its inputs.</summary>
+        /// when the client knows it — aboard) — exact keys only.</summary>
         public static int Held(NetItemStack[]? personal, NetItemStack[]? cargo, string item)
             => CountIn(personal, item) + CountIn(cargo, item);
 

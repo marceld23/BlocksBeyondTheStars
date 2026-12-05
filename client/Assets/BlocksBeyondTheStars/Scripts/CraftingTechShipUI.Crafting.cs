@@ -71,8 +71,7 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                // Market (barter) recipes are never listed: buying and selling is the trade screen's (#4235).
-                if (r.Station == CraftingStation.Market || !CraftItemInCategory(outItem.Item)
+                if (!CraftItemInCategory(outItem.Item)
                     || !MatchesSearchIn(RecipeTitle(r, outItem.Item), Cats.OfItem(outItem.Item))) // #3107: or its category
                 {
                     continue;
@@ -97,7 +96,7 @@ namespace BlocksBeyondTheStars.Client
             // a title and the bench card still comes first — a factory "Eisenplatte" above the workbench one sent a
             // pilot repairing at the cockpit looking for a factory (2026-10-09).
             entries = entries
-                .OrderBy(e => ReachTier(e.r.RequiredBlueprint, CraftGate.Cost(e.r, Gate), stationInReach: !IsFactoryRecipeAway(e.r)))
+                .OrderBy(e => ReachTier(e.r.RequiredBlueprint, e.r.Inputs, stationInReach: !IsFactoryRecipeAway(e.r)))
                 .ThenBy(e => RecipeTitle(e.r, e.outItem), NameOrder)
                 .ThenBy(e => e.r.Station == CraftingStation.Factory ? 1 : 0)
                 .ToList();
@@ -483,18 +482,18 @@ namespace BlocksBeyondTheStars.Client
 
             UiKit.AddText(_detail, 8, y, 620, 28, L("ui.craft.needs"), 22, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
             y += 34f;
-            foreach (var inp in CraftGate.Cost(r, Gate)) // #3292: a market trade at the flower discount, as the server takes it
+            foreach (var inp in r.Inputs)
             {
                 y = IngredientRow(inp, y, 20);
             }
 
             y += 8f;
             // "Station: [icon] Workbench ✓/✗" — the BLOCK's name and tile (#1071), ticked when the server says
-            // it is in reach right now (hand/market/factory keep their own wording). #2585: aboard, a station a module
+            // it is in reach right now (hand/factory keep their own wording). #2585: aboard, a station a module
             // provides is that MODULE ("Refinery module ✗", with the module's icon) — a forge in the ship is decoration.
             {
                 string stKey = StationKeyOf(r.Station);
-                bool gated = r.Station != CraftingStation.Hand && r.Station != CraftingStation.Market && r.Station != CraftingStation.Factory;
+                bool gated = r.Station != CraftingStation.Hand && r.Station != CraftingStation.Factory;
                 string stModule = gated && AboardShipNow() ? CraftStationText.ModuleKey(stKey) : null;
                 var stSprite = !gated ? null : stModule != null ? IconResolver.Resolve(stModule, Game) : StationSprite(stKey);
                 float sx = 8f;
@@ -551,7 +550,7 @@ namespace BlocksBeyondTheStars.Client
             y += 66f;
 
             int n = _craftCount;
-            string verb = r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market ? L("ui.vendor.trade") : L("ui.action.craft");
+            string verb = L("ui.action.craft");
             var btn = UiKit.AddButton(_detail, 8, y, 280, 56, verb + (maxCraft > 1 ? " ×" + n : string.Empty), () => { Game.Network.SendCraft(r.Key, n); });
             SetInteractable(btn, can);
             AddPinButton(r.Key, y); // beside the craft button: keep this recipe on the HUD (CraftingTechShipUI.Feel.cs)

@@ -132,7 +132,7 @@ public sealed partial class GameServer
         return StandableSpot(x, y, z) ?? new Vector3f(x + 0.5f, y, z + 0.5f);
     }
 
-    /// <summary>The in-game day index the rotating market offers go by (<see cref="RecipeDefinition.MarketRotation"/>) —
+    /// <summary>The in-game day index the rotating market offers go by (<see cref="MarketOffer.Rotation"/>) —
     /// the same system clock the client receives in <c>WorldEnvironment.SystemTimeDays</c>.</summary>
     private long MarketDay => (long)System.Math.Floor(_systemTimeDays);
 

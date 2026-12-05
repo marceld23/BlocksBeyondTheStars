@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The item and the recipe card of the item &amp; recipe editor (#3694): opaque cards in the shell's work area, as the
     /// mock draws them — the item on the left (key, name, description, category, then the tool and effect values in two
-    /// columns), the recipe in the middle (station, output, vendor theme, the ingredients, the blueprint gating). Every
+    /// columns), the recipe in the middle (station, output, the ingredients, the blueprint gating). Every
     /// control changes the definition through <see cref="Change"/>, so each one is an undo step.
     /// </summary>
     public sealed partial class ContentEditor
@@ -138,9 +138,6 @@ namespace BlocksBeyondTheStars.Client
             float y = 56f;
             OptionRow(card, RecipeRow, ref y, "ui.content.station", "station", Stations, () => _b.station, v => _b.station = v);
             StepperRow(card, RecipeRow, ref y, "ui.content.output_count", () => _b.outputCount, v => _b.outputCount = (int)v, 1, 64, 1, "0");
-            // Market barters are posted by a vendor THEME (miners/traders/researchers/settlers); empty = every
-            // vendor offers it. Ignored for the other stations.
-            FieldRow(card, RecipeRow, ref y, "ui.content.market_theme", () => _b.marketTheme, v => _b.marketTheme = v, KeyLimit, "theme");
 
             y += 8f;
             ListHeader(card, y, "ui.content.inputs", () => _b.inputs);

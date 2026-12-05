@@ -458,6 +458,12 @@ public sealed partial class GameContent
                 }
             }
 
+            if (recipe.Station == CraftingStation.Market)
+            {
+                // Epic #4243: vendors sell and buy for credits; what a counter trades is data/market.json.
+                problems.Add($"Recipe '{recipe.Key}' has the station 'market': nothing is bartered through a recipe any more — add the good to a counter in market.json.");
+            }
+
             if (recipe.Outputs.Count == 0)
             {
                 problems.Add($"Recipe '{recipe.Key}' has no outputs.");

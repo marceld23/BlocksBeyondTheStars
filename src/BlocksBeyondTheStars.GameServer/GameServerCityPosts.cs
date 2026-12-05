@@ -144,14 +144,6 @@ public sealed partial class GameServer
     /// a world generator seeded with <paramref name="seed"/> (so two calls with one seed spawn the same people).</summary>
     internal void RespawnSettlementNpcsForTest(int seed) => SpawnSettlementNpcs(new System.Random(seed));
 
-    /// <summary>Test seam: why the market recipe <paramref name="recipeKey"/> is refused to a player standing at
-    /// <paramref name="at"/>, or "" when a vendor in reach deals in it (the craft path's vendor check).</summary>
-    internal string ThemedMarketRefusalForTest(BlocksBeyondTheStars.Shared.State.PlayerState player, Vector3f at, string recipeKey)
-    {
-        player.Position = at;
-        return ThemedMarketRefusal(player, _content.Recipes[recipeKey]);
-    }
-
     /// <summary>Test seam: the settlements of the active world — name, tier, whether ruined, and their markers.</summary>
     internal IReadOnlyList<(string Name, string Tier, bool Ruined, IReadOnlyList<(string Type, Vector3f Pos)> Markers)> SettlementInstancesForTest
         => _settlements.Select(s => (s.Name, s.Tier, s.Ruined, (IReadOnlyList<(string, Vector3f)>)s.Markers.ToList())).ToList();

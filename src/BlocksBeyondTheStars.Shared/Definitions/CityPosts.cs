@@ -33,7 +33,7 @@ public sealed class CityPost
     /// <summary>"vendor" for a post where someone trades (market + trade-or-talk), "settler" otherwise.</summary>
     public string Role { get; }
 
-    /// <summary>The market theme a trading post sells (<c>marketTheme</c> in recipes.json), "" otherwise.</summary>
+    /// <summary>The market theme a trading post sells (its counter in market.json), "" otherwise.</summary>
     public string Theme { get; }
 
     /// <summary>The building function (<c>StructureRoles</c>) whose module carries the marker.</summary>

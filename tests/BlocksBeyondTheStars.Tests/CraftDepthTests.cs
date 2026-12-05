@@ -58,16 +58,6 @@ public class CraftDepthTests
     }
 
     [Fact]
-    public void MarketBarter_DoesNotCountAsProduction()
-    {
-        var market = Recipe("barter", "plate", "ore");
-        market.Station = CraftingStation.Market;
-        var content = Build(market);
-
-        Assert.Equal(0, content.CraftDepth("plate"));
-    }
-
-    [Fact]
     public void RecipeCycle_StaysFiniteAndDeterministic()
     {
         var content = Build(
@@ -95,7 +85,7 @@ public class CraftDepthTests
     {
         var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
 
-        foreach (var recipe in content.Recipes.Values.Where(r => r.Station != CraftingStation.Market))
+        foreach (var recipe in content.Recipes.Values)
         {
             foreach (var output in recipe.Outputs)
             {

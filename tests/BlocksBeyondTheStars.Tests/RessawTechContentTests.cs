@@ -117,10 +117,8 @@ public sealed class RessawTechContentTests
         Assert.Contains("ressaw", consumed);
 
         // An ore drop feeds two stations (MaterialEconomyTests): the researchers buy the crystal too — and nothing sells it.
-        var sell = Content.GetRecipe("market_sell_ressaw_crystal")!;
-        Assert.Equal(CraftingStation.Market, sell.Station);
-        Assert.Equal("researchers", sell.MarketTheme);
-        Assert.DoesNotContain(Content.Recipes.Values, r => r.Station == CraftingStation.Market && r.Outputs.Any(o => o.Item == "ressaw_crystal"));
+        Assert.True(MarketCounters.BuyShare(Content.Market, Content.MarketValues, "researchers", "ressaw_crystal") > 0, "the researchers buy the crystal");
+        Assert.DoesNotContain(Content.Market.Counters.Values.SelectMany(c => c.Sells), o => o.Item == "ressaw_crystal");
     }
 
     /// <summary>The keys of one locale file as written (no English fallback).</summary>

@@ -272,6 +272,7 @@ Tier · kind: **M** = must, **C** = core · **do** / **read** / **react**. Event
 (`GameEventKeys`); variants swap the whole line. `trade:barter` keeps its old spelling: it was the barter's event
 (barter until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)) and is now raised by every purchase and sale at
 a counter off the ship (arg: the good's or the blueprint's key, × the units), never at the ship's own trade console.
+`market:bought` and `market:sold` are raised at every counter, the ship's console included (same arg and count).
 
 | Step | Teaches | Event (arg × required) | Tier · kind | World rules / feasibility | Legacy |
 |---|---|---|---|---|---|
@@ -468,7 +469,7 @@ room and the wall ring all accept own or allied bases — `AreAllied` answers bo
 | Step | Teaches | Event (arg × required) | Kind | World rules / feasibility, evidence, absorbed hints |
 |---|---|---|---|---|
 | c1.1 | titanium ore is too hard for the drill, and the Titanium Drill needs titanium plates itself — the way round | — | read | `creative` → "crafting is free here, but this is still the way"; absorbs `tier_gate` |
-| c1.2 | the ship's trade console sells titanium ore for credits — buy 2 (short of credits: mine iron ore and sell it at the console; marker `nearest_ore:iron_ore`) | `craft:any` `market_iron_to_titanium` × 2 (still the old barter recipe's key in the data — see below) | do | — |
+| c1.2 | the ship's trade console sells titanium ore for credits — buy 2 (short of credits: mine iron ore and sell it at the console; marker `nearest_ore:iron_ore`) | `market:bought` `titanium_ore` × 2 | do | — |
 | c1.3 | a forge (6 stone, 4 iron plates, no blueprint) | `craft:any` `forge` | do | `alreadyDoneIf world:forge_ready` |
 | c1.4 | placed on a world, the forge smelts 2 titanium ore into a plate | `craft:any` `titanium_plate` | do | — |
 | c1.5 | titanium plates open bigger blueprints | — | read | — |
@@ -492,10 +493,9 @@ room and the wall ring all accept own or allied bases — `AreAllied` answers bo
 | c17.2 | a hull of a dozen blocks and a door as the airlock commission it | `station:commissioned` | do | `alreadyDoneIf world:station_owned` |
 | c17.3 | zero-g building aboard `{key:ToggleStationZeroG}` | `station:zero_g` `on` | do | — |
 
-**c1.2 and the credits (pending):** the lines of c1.2 already speak of credits (buy 2 titanium ore at the console), but
-its objective in `data/stories/tutorial/story.json` is still the barter recipe `market_iron_to_titanium` (barter until
-v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)). A purchase at the ship's own console raises no
-`trade:barter`, so the objective needs an event the console raises before the market recipes leave `data/recipes.json`.
+**c1.2 and the credits:** the step waits for `market:bought` with the arg `titanium_ore`, twice. `trade:barter` would
+not do: a purchase at the ship's own console never raises it (it feeds the people's memory of the player, and a console
+is no person). Until v2026.12.3 the step was the barter recipe `market_iron_to_titanium`; see [ECONOMY.md](ECONOMY.md).
 
 `base:sealed` and `base:walled` are state checks: the 1 Hz `TutorialStateEvents` pass runs them only while one of the
 player's own active steps waits for them (`StepWaitsFor`), on the player's own world — the air model (`RefreshBaseAir`, a

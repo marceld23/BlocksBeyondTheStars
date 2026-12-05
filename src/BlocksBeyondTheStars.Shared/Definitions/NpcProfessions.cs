@@ -39,7 +39,7 @@ public sealed class NpcProfession
     /// <summary>"vendor" for a trading profession (market + trade-or-talk), "settler" otherwise.</summary>
     public string Role { get; }
 
-    /// <summary>The market theme of a trading profession (<c>marketTheme</c> in recipes.json), "" otherwise.</summary>
+    /// <summary>The market theme of a trading profession (its counter in market.json), "" otherwise.</summary>
     public string Theme { get; }
 
     /// <summary>The block a player places at a base or on a station to open this post.</summary>

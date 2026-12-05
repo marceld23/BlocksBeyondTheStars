@@ -148,21 +148,22 @@ public sealed class NpcProfessionTests : IDisposable
     {
         foreach (var p in NpcProfessions.All.Where(p => p.Trades))
         {
-            var offers = Content.Recipes.Values.Where(r => r.Station == CraftingStation.Market && r.MarketTheme == p.Theme).ToList();
+            var offers = MarketCounters.Of(Content.Market, p.Theme)?.Sells ?? new System.Collections.Generic.List<MarketOffer>();
             Assert.True(offers.Count >= 2, $"{p.Job}: {offers.Count} offers");
-            Assert.All(offers, r => Assert.All(r.Inputs.Concat(r.Outputs), i => Assert.NotNull(Content.GetItem(i.Item))));
+            Assert.All(offers, o => Assert.NotNull(Content.GetItem(o.Item)));
         }
 
-        foreach (string key in new[] { "market_doctor_bed", "market_doctor_stretcher" })
+        var medics = Content.Market.Counters[NpcProfessions.ByJob("doctor")!.Theme];
+        foreach (string item in new[] { "bed", "stretcher" })
         {
-            var r = Content.Recipes[key];
-            Assert.Equal(2, r.MarketRotation);
-            int offered = Enumerable.Range(0, 20).Count(day => r.OfferedOnDay(day));
+            var lot = medics.Sells.Single(o => o.Item == item);
+            Assert.Equal(2, lot.Rotation);
+            int offered = Enumerable.Range(0, 20).Count(day => MarketCounters.OfferedOnDay("medics", lot, day));
             Assert.Equal(10, offered);
-            Assert.NotEqual(r.OfferedOnDay(7), r.OfferedOnDay(8)); // every other day, not a random pick
+            Assert.NotEqual(MarketCounters.OfferedOnDay("medics", lot, 7), MarketCounters.OfferedOnDay("medics", lot, 8)); // every other day, not a random pick
         }
 
-        Assert.True(Content.Recipes["market_doctor_medpack"].OfferedOnDay(3)); // no rotation → always in stock
+        Assert.True(MarketCounters.OfferedOnDay("medics", medics.Sells.Single(o => o.Item == "medpack"), 3)); // no rotation → always in stock
     }
 
     [Fact]

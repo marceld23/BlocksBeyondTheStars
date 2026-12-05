@@ -2,56 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using BlocksBeyondTheStars.Networking.Transport;
-using BlocksBeyondTheStars.Persistence;
-using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using Xunit;
-using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
 namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
-/// The Blocks Restaurant's menu (#4217) and Blocks King's two new drinks (#4218): the <c>fries</c> theme sells fries
-/// (a single portion and a big one, cheaper per piece), a burger and two juices for ore — the game has no money — at the keeper
-/// and at the order kiosk alike; the kiosk is a trade machine like the vending machine; fries are a lighter meal than a burger;
-/// Blocks King now also pours iced tea and berry juice. None of the new rows travels with the merchant, so the merchant's daily
-/// mix stays what it was.
+/// The Blocks Restaurant's menu (#4217) and Blocks King's two new drinks (#4218): the <c>fries</c> counter sells fries
+/// (a single portion and a big one, cheaper per piece), a burger and two juices for credits, at the keeper and at the order
+/// kiosk alike; the kiosk is a trade machine like the vending machine; fries are a lighter meal than a burger; Blocks King
+/// also pours iced tea and berry juice. None of the new lots travels with the merchant, so the merchant's daily mix never
+/// carries them.
 /// </summary>
-public sealed class FriesMenuTests : IDisposable
+public sealed class FriesMenuTests
 {
     private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
-    private static IEnumerable<RecipeDefinition> Recipes => Content.Recipes.Values;
+    private static MarketDefinition Market => Content.Market;
 
-    private static readonly string[] NewRows =
-    {
-        "market_fries_single", "market_fries_big", "market_fries_burger", "market_fries_berry_juice", "market_fries_fruit_juice",
-        "market_burger_iced_tea", "market_burger_berry_juice",
-    };
+    private static MarketCounter Counter(string theme) => Assert.IsType<MarketCounter>(MarketCounters.Of(Market, theme));
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_fries_menu_" + Guid.NewGuid().ToString("N"));
-    private readonly List<SqliteWorldRepository> _repos = new();
-
-    public void Dispose()
-    {
-        _repos.ForEach(r => r.Dispose());
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-        catch (IOException)
-        {
-            // best effort — a still-open SQLite handle on Windows
-        }
-    }
-
-    private static List<RecipeDefinition> Theme(string theme) => Recipes.Where(r => MarketStock.IsTrade(r) && r.MarketTheme == theme).ToList();
+    private static double LotBase(MarketOffer offer) => MarketCounters.LotBase(offer, Content.MarketValues);
 
     [Fact]
     public void Fries_AreALighterMealThanABurger_NamedInEnglishAndGerman()
@@ -67,62 +40,61 @@ public sealed class FriesMenuTests : IDisposable
     }
 
     [Fact]
-    public void TheFriesMenu_SellsFries_ABigPortion_ABurger_AndTwoJuices_ForOre()
+    public void TheFriesMenu_SellsFries_ABigPortion_ABurger_AndTwoJuices()
     {
-        var menu = Theme("fries");
+        var menu = Counter("fries").Sells;
         Assert.Equal(5, menu.Count);
-        Assert.All(menu, r =>
+        Assert.All(menu, o =>
         {
-            Assert.All(r.Inputs.Concat(r.Outputs), a => Assert.NotNull(Content.GetItem(a.Item)));
-            Assert.All(r.Inputs, i => Assert.Contains(i.Item, new[] { "copper_ore", "iron_ore" })); // the burger shop's own prices
-            Assert.True(r.MarketExclusive, r.Key + " must not travel with the merchant");
+            Assert.NotNull(Content.GetItem(o.Item));
+            Assert.True(Content.MarketValues.Has(o.Item), o.Item + " has no value");
+            Assert.True(o.Exclusive, o.Item + " must not travel with the merchant");
         });
-        var got = menu.SelectMany(r => r.Outputs.Select(o => o.Item)).ToHashSet(StringComparer.Ordinal);
-        Assert.Equal(new[] { "berry_juice", "burger", "fries", "fruit_juice" }, got.OrderBy(i => i, StringComparer.Ordinal));
+        Assert.Equal(new[] { "berry_juice", "burger", "fries", "fruit_juice" },
+            menu.Select(o => o.Item).ToHashSet(StringComparer.Ordinal).OrderBy(i => i, StringComparer.Ordinal));
 
-        var single = Content.Recipes["market_fries_single"];
-        var big = Content.Recipes["market_fries_big"];
-        Assert.Equal(single.Inputs[0].Item, big.Inputs[0].Item);
-        double PerFry(RecipeDefinition r) => r.Inputs[0].Count / (double)r.Outputs.Single(o => o.Item == "fries").Count;
-        Assert.True(PerFry(big) < PerFry(single), "the big portion is cheaper per piece");
+        var portions = menu.Where(o => o.Item == "fries").OrderBy(o => o.Count).ToList();
+        Assert.Equal(2, portions.Count);
+        Assert.True(portions[1].Count > portions[0].Count);
+        Assert.True(LotBase(portions[1]) / portions[1].Count < LotBase(portions[0]) / portions[0].Count, "the big portion is cheaper per piece");
 
-        var king = Content.Recipes["market_burger_single"];
-        Assert.Equal(king.Inputs.Select(i => (i.Item, i.Count)), Content.Recipes["market_fries_burger"].Inputs.Select(i => (i.Item, i.Count)));
+        var kingsBurger = Counter("burgers").Sells.First(o => o.Item == "burger" && o.Count == 1);
+        Assert.Equal(LotBase(kingsBurger), LotBase(menu.Single(o => o.Item == "burger")));
         Assert.True(TestLocales.Load("en").ContainsKey("ui.vendor.theme.fries") && TestLocales.Load("de").ContainsKey("ui.vendor.theme.fries"));
     }
 
     [Fact]
-    public void BlocksKing_NowAlsoPoursIcedTeaAndBerryJuice_PricedLikeItsShake()
+    public void BlocksKing_AlsoPoursIcedTeaAndBerryJuice_NoDearerThanItsShake()
     {
-        var shake = Content.Recipes["market_burger_shake"];
-        foreach (var (key, drink) in new[] { ("market_burger_iced_tea", "iced_tea"), ("market_burger_berry_juice", "berry_juice") })
+        var king = Counter("burgers").Sells;
+        var shake = king.Single(o => o.Item == "milkshake");
+        foreach (string drink in new[] { "iced_tea", "berry_juice" })
         {
-            var r = Content.Recipes[key];
-            Assert.Equal("burgers", r.MarketTheme);
-            Assert.Equal(drink, Assert.Single(r.Outputs).Item);
-            Assert.Equal(shake.Inputs[0].Item, Assert.Single(r.Inputs).Item);
-            Assert.True(r.Inputs[0].Count <= shake.Inputs[0].Count);
+            var lot = king.Single(o => o.Item == drink);
+            Assert.Equal(1, lot.Count);
+            Assert.True(LotBase(lot) <= LotBase(shake));
             Assert.True(Content.GetItem(drink)!.Drink);
         }
 
         for (long day = 0; day < 7; day++)
         {
-            var list = MarketStock.ListFor(Recipes, "burgers", day).SelectMany(r => r.Outputs.Select(o => o.Item)).ToList();
+            var list = MarketCounters.OffersFor(Market, "burgers", day).Select(o => o.Offer.Item).ToList();
             Assert.Contains("iced_tea", list);
             Assert.Contains("berry_juice", list);
             Assert.Contains("burger", list);
         }
     }
 
-    /// <summary>Both sell the same menu: the kiosk's list is exactly the keeper's own goods (the keeper also has the deals
-    /// every vendor posts, which a machine never has).</summary>
+    /// <summary>Both sell the same menu: the kiosk's theme is the keeper's, so both serve the one <c>fries</c> counter.</summary>
     [Fact]
     public void TheKiosk_SellsExactlyTheKeepersMenu()
     {
+        string kioskTheme = Content.GetBlock("order_kiosk")!.TradeTheme!;
+        Assert.Same(Counter("fries"), MarketCounters.Of(Market, kioskTheme));
         for (long day = 0; day < 7; day++)
         {
-            var keeper = MarketStock.ListFor(Recipes, "fries", day).Where(r => r.MarketTheme.Length > 0).Select(r => r.Key).ToList();
-            var kiosk = MarketStock.MachineListFor(Recipes, Content.GetBlock("order_kiosk")!.TradeTheme, day).Select(r => r.Key).ToList();
+            var keeper = MarketCounters.OffersFor(Market, "fries", day).Select(o => (o.Offer.Item, o.Offer.Count)).ToList();
+            var kiosk = MarketCounters.OffersFor(Market, kioskTheme, day).Select(o => (o.Offer.Item, o.Offer.Count)).ToList();
             Assert.Equal(keeper, kiosk);
             Assert.Equal(5, kiosk.Count);
         }
@@ -140,7 +112,8 @@ public sealed class FriesMenuTests : IDisposable
         Assert.NotEqual(model.Color, kiosk.Color);
         Assert.Contains(kiosk.Drops, d => d.Item == "order_kiosk" && d.Count == 1);
         Assert.Equal("order_kiosk", Content.GetItem("order_kiosk")!.PlacesBlock);
-        Assert.DoesNotContain(Recipes, r => r.Outputs.Any(o => o.Item == "order_kiosk"));
+        Assert.DoesNotContain(Content.Recipes.Values, r => r.Outputs.Any(o => o.Item == "order_kiosk"));
+        Assert.DoesNotContain(Market.Counters.Values.SelectMany(c => c.Sells), o => o.Item == "order_kiosk");
         foreach (string code in new[] { "en", "de" })
         {
             var table = TestLocales.Load(code);
@@ -151,58 +124,46 @@ public sealed class FriesMenuTests : IDisposable
         }
     }
 
-    /// <summary>The travelling merchant's mix of every day is what it was before the seven new rows: they are all
-    /// <c>marketExclusive</c>, so neither the burger shop's draw nor the order of the themes moves.</summary>
+    /// <summary>The travelling merchant never carries the new lots: the whole <c>fries</c> menu and Blocks King's two juices
+    /// are exclusive, so no day's mix holds one.</summary>
     [Fact]
-    public void TheMerchantsDailyMix_IsUnchangedByTheNewRows()
+    public void TheMerchantsDailyMix_NeverCarriesTheNewLots()
     {
-        Assert.All(NewRows, k => Assert.True(Content.Recipes[k].MarketExclusive, k));
-        var before = Recipes.Where(r => !NewRows.Contains(r.Key)).ToList();
+        var kingsJuices = Counter("burgers").Sells.Where(o => o.Item is "iced_tea" or "berry_juice").ToList();
+        Assert.Equal(2, kingsJuices.Count);
+        Assert.All(kingsJuices, o => Assert.True(o.Exclusive, o.Item));
         for (long day = 0; day < 120; day++)
         {
-            Assert.Equal(MarketStock.MixedOffers(before, day).Select(r => r.Key), MarketStock.MixedOffers(Recipes, day).Select(r => r.Key));
+            var mix = MarketCounters.MixedOffers(Market, day);
+            Assert.DoesNotContain(mix, m => m.Theme == "fries");
+            Assert.DoesNotContain(mix, m => kingsJuices.Contains(m.Offer));
         }
     }
 
     [Fact]
     public void AnOrderKiosk_SellsFries_WithoutTheKeeper_AndNothingOfAnotherTheme()
     {
-        var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "kiosk"));
-        _repos.Add(repo);
-        var server = new SvGameServer(new ServerConfig
-        {
-            WorldName = "kiosk",
-            Seed = 77,
-            AutoSaveIntervalMinutes = 9999,
-            PlaceStarterShip = false,
-            PlaceSettlements = false,
-            PlaceLodges = false,
-        }, Content, new LoopbackServerTransport(new LoopbackLink()), repo);
-        server.Start();
-        var p = server.AddLocalPlayer("Hungry");
-        p.State.AboardShip = false;
-        p.State.Position = new Vector3f(0.5f, 200, 0.5f);
-        for (int i = 0; i < p.State.Inventory.SlotCount; i++)
-        {
-            p.State.Inventory.SetSlot(i, null);
-        }
+        using var w = new MarketTestWorld("kiosk");
+        var p = w.Player("Hungry");
 
-        p.State.Inventory.Add("copper_ore", 6, 999);
-        p.State.Inventory.Add("iron_ore", 4, 999);
+        Assert.Equal("@need_station:market", w.Quote(p, machine: "fries").Refusal); // nothing around
 
-        server.Craft("Hungry", "market_fries_single"); // nothing around
-        Assert.Equal(0, p.State.Inventory.CountOf("fries"));
+        var spot = MarketTestWorld.Spot;
+        w.Server.World.SetBlock(new Vector3i((int)spot.X + 2, (int)spot.Y, (int)spot.Z), Content.GetBlock("order_kiosk")!.NumericId);
+        var quote = w.Quote(p, machine: "fries");
+        Assert.Equal(string.Empty, quote.Refusal);
+        Assert.Equal("fries", quote.Theme);
+        var big = quote.Offers.Single(o => o.Item == "fries" && o.Lot == 4);
 
-        server.World.SetBlock(new Vector3i(2, 200, 0), Content.GetBlock("order_kiosk")!.NumericId);
-        Assert.True(server.TradeMachineServesForTest("Hungry", "market_fries_big"));
-        server.Craft("Hungry", "market_fries_big");
-        Assert.Equal(4, p.State.Inventory.CountOf("fries"));
-        Assert.Equal(3, p.State.Inventory.CountOf("copper_ore"));
+        var bought = w.Buy(p, 0, "fries", 4, machine: "fries");
+        Assert.True(bought.Success, bought.Reason);
+        Assert.Equal(4, w.Holding(p, "fries"));
+        Assert.Equal(1000 - big.Price, w.Credits(p));
 
-        server.Craft("Hungry", "market_grocer_berries"); // the grocer's goods: not at a fries kiosk
-        Assert.Equal(0, p.State.Inventory.CountOf("berries"));
-        server.Craft("Hungry", "market_burger_iced_tea"); // nor Blocks King's
-        Assert.Equal(0, p.State.Inventory.CountOf("iced_tea"));
-        server.Stop();
+        Assert.Equal("@srv.market.not_offered", w.Buy(p, 0, "berries", 6, machine: "fries").Reason); // the grocer's goods
+        Assert.Equal("@srv.market.not_offered", w.Buy(p, 0, "iced_tea", 1, machine: "fries").Reason); // nor Blocks King's
+        Assert.Equal(0, w.Holding(p, "berries"));
+        Assert.Equal(0, w.Holding(p, "iced_tea"));
+        Assert.NotEqual(string.Empty, w.Quote(p, machine: "grocer").Refusal); // a fries kiosk is no vending machine
     }
 }

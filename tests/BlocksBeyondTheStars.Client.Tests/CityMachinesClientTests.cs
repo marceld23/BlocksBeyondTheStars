@@ -80,14 +80,16 @@ public sealed class CityMachinesClientTests
         Assert.Equal(InteractKind.ParcelStation, InteractResolver.Resolve(f));
     }
 
+    /// <summary>#4240: a machine's screen is its theme's counter (data/market.json) — the vending machine's is the grocer's,
+    /// which also sells the parcel station; a machine without a theme has no counter.</summary>
     [Fact]
-    public void AMachineScreen_ListsOnlyItsThemesTrades()
+    public void AMachineScreen_ListsOnlyItsThemesCounter()
     {
-        var rows = MarketStock.MachineListFor(Content.Recipes.Values, "grocer", 0);
+        var rows = MarketCounters.OffersFor(Content.Market, "grocer", 0);
         Assert.NotEmpty(rows);
-        Assert.All(rows, r => Assert.Equal("grocer", r.MarketTheme));
-        Assert.Contains(rows, r => r.Outputs.Exists(o => o.Item == "parcel_station"));
-        Assert.Empty(MarketStock.MachineListFor(Content.Recipes.Values, string.Empty, 0));
+        Assert.All(rows, r => Assert.Equal("grocer", r.Theme));
+        Assert.Contains(rows, r => r.Offer.Item == "parcel_station");
+        Assert.Empty(MarketCounters.OffersFor(Content.Market, string.Empty, 0));
         Assert.Equal("ui.vendor.theme.returns", VendorReach.ThemeHeaderKey("returns"));
     }
 

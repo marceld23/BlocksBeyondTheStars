@@ -121,7 +121,7 @@ amount.
 | `craft:any` | A recipe was crafted (by hand, at a station, in a factory). Arg: the recipe key; amount: the batch count. |
 | `craft:paint` | A building material was painted with a design. Arg: the base item key. |
 | `craft:shape` | A building material was re-formed (built-in or player-designed form). Arg: the base item key. |
-| `craft:station` | A recipe crafted, by the station it needs (raised next to `craft:any`, also for a free Creative craft). Arg: the station — `CraftingStation`'s name in lower case (`hand`, `workshop`, `refinery`, `factory`, `campfire`, `market`, `algaetank` …); amount = the batch count. A factory terminal's craft is `factory`. |
+| `craft:station` | A recipe crafted, by the station it needs (raised next to `craft:any`, also for a free Creative craft). Arg: the station — `CraftingStation`'s name in lower case (`hand`, `workshop`, `refinery`, `factory`, `campfire`, `algaetank` …); amount = the batch count. A factory terminal's craft is `factory`. Never `market`: a trade at a counter is no craft (`market:bought`, `market:sold`). |
 | `craft:tint` | A building material was dyed or made to glow. Arg: the base item key. |
 | `creature:fed` | The Feed action threw a piece of food to a begging animal. Arg: the food's item key. |
 | `cruiser:boarded` | The player boarded the wreck of a defeated escort cruiser (every boarding). Arg: `echo` for the story's cruiser that carries ECHO, else `plain`. |

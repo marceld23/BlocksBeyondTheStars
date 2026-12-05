@@ -94,7 +94,7 @@ public sealed class MarketValues
 
         // A stable order, so the result never depends on how the data happened to be enumerated.
         var crafting = recipes
-            .Where(r => r.Station != CraftingStation.Market && r.Station != CraftingStation.Transmuter && r.Inputs.Count > 0 && r.Outputs.Count > 0)
+            .Where(r => r.Station != CraftingStation.Transmuter && r.Inputs.Count > 0 && r.Outputs.Count > 0)
             .OrderBy(r => r.Key, StringComparer.Ordinal)
             .ToList();
 

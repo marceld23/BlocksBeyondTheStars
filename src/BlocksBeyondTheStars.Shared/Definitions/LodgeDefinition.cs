@@ -25,7 +25,7 @@ public sealed class LodgeProfessionDefinition
     /// "npc_bow").</summary>
     public string Held { get; set; } = string.Empty;
 
-    /// <summary>The market theme they trade (<c>marketTheme</c> in recipes.json).</summary>
+    /// <summary>The market theme they trade (their counter in market.json).</summary>
     public string Theme { get; set; } = string.Empty;
 
     /// <summary>The nameplate activity while working (<c>npc.activity.&lt;activity&gt;</c>).</summary>

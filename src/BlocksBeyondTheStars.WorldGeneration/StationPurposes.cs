@@ -33,8 +33,8 @@ public static class StationPurposes
         _ => "traders",
     };
 
-    /// <summary>The market theme of a mining station's own exchange: the miners' goods at the station's rates
-    /// (<c>data/recipes.json</c>, <c>marketTheme</c>).</summary>
+    /// <summary>The market theme of a mining station's own exchange: the miners' goods from a large stock, so its rates
+    /// hardly move (a counter of <c>data/market.json</c>).</summary>
     public const string OreExchange = "ore_exchange";
 
     /// <summary>The market theme of a research station's own exchange: data fragments at the station's rates.</summary>

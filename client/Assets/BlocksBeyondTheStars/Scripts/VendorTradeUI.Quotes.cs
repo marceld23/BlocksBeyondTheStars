@@ -67,8 +67,8 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>How a purchase or sale went: the coin and a line on success, the server's reason (the way the barter
-        /// screen's failed trade read, a toast — and here the trade line too) on failure. Asks for a fresh quote either way
+        /// <summary>How a purchase or sale went: the coin and a line on success, the server's reason (as a toast,
+        /// and in the trade line too) on failure. Asks for a fresh quote either way
         /// (the server pushes one as well).</summary>
         private void OnTradeResult(MarketTradeResult r)
         {

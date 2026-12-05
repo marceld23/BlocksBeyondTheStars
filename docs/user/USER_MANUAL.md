@@ -2651,8 +2651,8 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   goes home. The **evening is longer**: people
   sit together from late afternoon and go to bed one by one — in a new village, when the tavern is full, some spend a
   dry evening on the **benches of the plaza**. A town has a **night watch** who walks the streets with a
-  lantern. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — nothing
-  runs out, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
+  lantern. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
+  miss nothing for good, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
   have no wishes and nothing to trade. One or two households keep a **small tame animal** that walks along with its
   person.
@@ -6331,7 +6331,7 @@ the next time you start the game.
 | **Station Editor** | Space stations or station kit modules (hull/glass/light + hangar/vendor/mission/heal/quarters/console/cabin/lounge markers, docking ports) and station kits | `structure.json` + `layout.json` (+ `kit.json`) → `tools/merge_structure.py` |
 | **Village Editor** | Settlements/villages or their modules (walls, windows, ladders/stairs, lamps + vendor/mission/NPC markers) and settlement / city kits | `structure.json` + `layout.json` (+ `kit.json`) → `tools/merge_structure.py` |
 | **Avatar Editor** | Player skin (per-part colours, pixel face, body paintings + gear preview) and up to eight saved **outfits** | `skin.json` (the whole look) → `tools/gen_pioneer_skins.py --from-skin` — an adopted skin becomes a pioneer's look (Apply also saves locally) |
-| **Item & Recipe Editor** | Items (stats, tool/weapon properties, worn + eaten effects) + recipes (station, inputs, market vendor theme) + optional blueprint gating | `content.json` → `tools/merge_recipe.py` |
+| **Item & Recipe Editor** | Items (stats, tool/weapon properties, worn + eaten effects) + recipes (station, inputs) + optional blueprint gating | `content.json` → `tools/merge_recipe.py` |
 | **Material Editor** | Block materials: paint a 64×64 tile, set mining (hardness/tool/drops), palette section, dyeable/shapeable, look (gloss/metal/glow/colour), world spawn (frequency/depth/world-type) | `material.json` + `texture.bytes` → `tools/merge_material.py` |
 
 **Your ships in your worlds:** every ship you save in the Ship Editor also goes to your user-content folder. The next

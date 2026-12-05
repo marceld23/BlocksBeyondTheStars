@@ -136,7 +136,7 @@ queue, a short hold, a soft chime); `PlaceSignView` hangs the signs; `PlaceAmbie
   stranger hears them too).
 - **Market day** (`GameServerPlaceEvents.cs`): every third in-game day per settlement with a vendor (not a hamlet), one
   to three travelling merchants walk in from a road exit and stand at the stalls from morning to 0.60; the place's state
-  is `market`. Nothing runs out: the next one is three days away.
+  is `market`. Nothing is missed for good: the next one is three days away.
 - **Calendar gathering**: when a calendar festival is on for a nearby player, the village gathers in a ring in the early
   evening for two minutes, dances and claps — once per day and place, no present, no condition.
 - **Trader pilot** (`GameServerTraderPilot.cs`): the pilot of a landed trader walks to a stall or the market within 56

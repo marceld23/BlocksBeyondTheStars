@@ -501,7 +501,6 @@ public sealed class EarthCityBuildingsTests : IDisposable
         var beds = BedsOf(metro, markers);
         var taken = TakenBeds(server, metro.Name);
         _output.WriteLine($"  {beds.Count} beds, {taken.Count} taken; post people with a bed: {people.Count(p => p.Bed != null)} of {people.Count}");
-        var medics = Content.Recipes.Values.First(r => r.MarketTheme == CityPosts.PharmacyTheme && r.MarketRotation == 0);
         foreach (var person in people)
         {
             var post = CityPosts.ByJob(person.Job)!;
@@ -515,8 +514,13 @@ public sealed class EarthCityBuildingsTests : IDisposable
             if (post.Trades)
             {
                 Assert.Equal(CityPosts.PharmacyTheme, person.Theme);
-                var counter = new Vector3f(person.Work.X + 1f, person.Work.Y, person.Work.Z);
-                Assert.Equal(string.Empty, server.ThemedMarketRefusalForTest(visitor, counter, medics.Key));
+                // A customer at the counter is served the doctor's goods (the visitor stands on Earth for the look).
+                string home = visitor.CurrentLocationId;
+                visitor.CurrentLocationId = EarthBody;
+                visitor.Position = new Vector3f(person.Work.X + 1f, person.Work.Y, person.Work.Z);
+                var place = server.MarketPlaceForTest(visitor.PlayerId, person.Id);
+                visitor.CurrentLocationId = home;
+                Assert.Equal((string.Empty, CityPosts.PharmacyTheme), (place.Refusal, place.Theme));
             }
         }
     }

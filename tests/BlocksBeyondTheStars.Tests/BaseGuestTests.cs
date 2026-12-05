@@ -373,9 +373,9 @@ public sealed class BaseGuestTests
         Assert.Equal("Leaving", w.Server.BaseGuestsForTest.Single().Phase);
     }
 
-    /// <summary>#2630: "A bit of everything!" for real — the merchant's goods are one offer from each of several trades,
-    /// new every day, and the server takes exactly the rows the client's vendor screen lists for it (both read
-    /// <see cref="MarketStock"/>; the merchant's theme travels on the wire as <see cref="MarketStock.MixedTheme"/>).</summary>
+    /// <summary>#2630: "A bit of everything!" for real — the merchant's goods are one lot from each of several trades,
+    /// new every day (<see cref="MarketCounters.MixedOffers"/>), and the server sells exactly the lots its quote lists (the
+    /// merchant's theme travels on the wire as <see cref="MarketStock.MixedTheme"/>).</summary>
     [Fact]
     public void TheTravellingMerchant_SellsABitOfEverything_ExactlyWhatTheScreenLists()
     {
@@ -383,36 +383,30 @@ public sealed class BaseGuestTests
         int merchant = Assert.IsType<int>(w.Server.SpawnBaseGuestForTest(w.BaseId, "merchant"));
         Assert.Equal(MarketStock.MixedTheme, w.Server.NpcJobsForTest.Single(n => n.Role == "vendor").Theme);
         StandBeside(w, merchant);
+        string pid = w.Player.State.PlayerId;
+        w.Server.SetCreditsForTest(pid, 100_000);
 
-        string Craft(string recipe)
+        var market = Content.Value.Market;
+        var quote = w.Server.MarketQuoteForTest(pid, merchant);
+        Assert.Equal(string.Empty, quote.Refusal);
+        Assert.Equal(MarketStock.MixedTheme, quote.Theme);
+        long day = quote.Day;
+        var mix = MarketCounters.MixedOffers(market, day);
+        Assert.Equal(MarketTestWorld.Lots(mix), MarketTestWorld.Lots(quote));
+        Assert.True(mix.Select(m => m.Theme).Distinct().Count() >= 3, "offers from at least three trades");
+        foreach (var lot in quote.Offers)
         {
-            int mark = w.Transport.Sent.Count;
-            w.Server.Craft(w.Player.State.PlayerId, recipe);
-            var res = w.Transport.Sent.Skip(mark).Select(s => s.Msg).OfType<CraftResult>().LastOrDefault();
-            return res is null ? "(no result)" : res.Success ? "ok" : res.Reason ?? string.Empty;
+            var bought = MarketTestWorld.BuyOn(w.Server, pid, merchant, lot.Item, lot.Lot);
+            Assert.True(bought.Success, lot.Item + ": " + bought.Reason); // every listed lot sells
         }
 
-        var recipes = Content.Value.Recipes.Values;
-        long day = w.Server.MarketDayForTest;
-        var rows = MarketStock.ListFor(recipes, MarketStock.MixedTheme, day);
-        var goods = rows.Where(r => r.MarketTheme.Length > 0).ToList();
-        Assert.True(goods.Select(r => r.MarketTheme).Distinct().Count() >= 3, "offers from at least three trades");
-        foreach (var r in rows)
-        {
-            foreach (var input in r.Inputs)
-            {
-                w.Player.State.Inventory.Add(input.Item, input.Count, 999);
-            }
-
-            Assert.Equal("ok", Craft(r.Key)); // every listed row trades
-        }
-
-        var notToday = recipes.First(r => MarketStock.IsTrade(r) && r.MarketTheme.Length > 0 && r.OfferedOnDay(day) && !goods.Contains(r));
-        Assert.Equal("@srv.craft.wrong_vendor", Craft(notToday.Key)); // and nothing it does not list
+        var listed = mix.Select(m => m.Offer.Item).ToHashSet(StringComparer.Ordinal);
+        var notToday = market.Counters.Where(c => c.Key != MarketCounters.ConsoleTheme).SelectMany(c => c.Value.Sells)
+            .First(o => !o.Exclusive && !listed.Contains(o.Item));
+        Assert.Equal("@srv.market.not_offered", MarketTestWorld.BuyOn(w.Server, pid, merchant, notToday.Item, Math.Max(1, notToday.Count)).Reason); // and nothing it does not list
 
         // Tomorrow it has other goods.
-        var tomorrow = MarketStock.MixedOffers(recipes, day + 1);
-        Assert.NotEqual(goods.Select(r => r.Key).OrderBy(k => k, StringComparer.Ordinal), tomorrow.Select(r => r.Key).OrderBy(k => k, StringComparer.Ordinal));
+        Assert.NotEqual(MarketTestWorld.Lots(mix), MarketTestWorld.Lots(MarketCounters.MixedOffers(market, day + 1)));
     }
 
     [Fact]

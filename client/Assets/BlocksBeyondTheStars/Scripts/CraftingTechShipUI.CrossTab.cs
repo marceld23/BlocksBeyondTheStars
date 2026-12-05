@@ -40,7 +40,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#3182: with a search typed, what it finds in the OTHER tabs of Crafting / Blueprints / Ship, below the
         /// list — so also right at the top when this tab found nothing. Each find is a button that opens its tab on it, the
-        /// search kept (the market's barter page searches its own deals only). Returns the next y.</summary>
+        /// search kept (the market page only opens the trade screen, so it shows none). Returns the next y.</summary>
         private float CrossTabSection(float y)
         {
             if (string.IsNullOrEmpty(_search) || (_mode == Mode.Crafting && _category == "market"))
@@ -107,7 +107,7 @@ namespace BlocksBeyondTheStars.Client
             switch (tab)
             {
                 case Mode.Crafting:
-                    foreach (var r in Game.Content.Recipes.Values.Where(r => r.Station != CraftingStation.Market && r.Outputs.Count > 0))
+                    foreach (var r in Game.Content.Recipes.Values.Where(r => r.Outputs.Count > 0))
                     {
                         Consider(RecipeTitle(r, r.Outputs[0].Item), Cats.OfItem(r.Outputs[0].Item), "all", r.Key);
                     }

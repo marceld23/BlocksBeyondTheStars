@@ -44,11 +44,6 @@ public sealed class CraftingGraph
         var byOutput = new Dictionary<string, List<RecipeDefinition>>(StringComparer.Ordinal);
         foreach (var r in recipes)
         {
-            if (r.Station == CraftingStation.Market)
-            {
-                continue;
-            }
-
             foreach (var o in r.Outputs)
             {
                 if (!byOutput.TryGetValue(o.Item, out var list))

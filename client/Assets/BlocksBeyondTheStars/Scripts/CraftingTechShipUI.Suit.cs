@@ -505,7 +505,7 @@ namespace BlocksBeyondTheStars.Client
             foreach (var r in Game.Content.Recipes.Values)
             {
                 var output = r.Outputs.FirstOrDefault();
-                if (output == null || r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market)
+                if (output == null)
                 {
                     continue;
                 }

@@ -39,7 +39,7 @@ components, a category sidebar and blueprint state.
   the factory suffix), then bench before factory twin. The **Market** page under Extras lists no deals any more
   (#4235): a line and an **Open the trade screen** button (`MarketPage` → `GameMenu.OpenMarket(0)`) where trading works
   today (`GameBootstrap.MarketAvailable`) — buying and selling for credits is the trade screen's (barter until
-  v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)); market recipes are never listed as cards. The Blueprints
+  v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)); no recipe has the station `market` any more. The Blueprints
   tab sorts by tree tier, then A–Z; the Sandbox catalog by its first build category, then A–Z. Every A–Z uses
   `LocaleCollation.Comparer(game locale)` (Client.Core) — the game language's collation, never the OS culture —
   which probes the platform's culture comparer once and falls back to an accent-folding comparer where collation
@@ -87,7 +87,7 @@ components, a category sidebar and blueprint state.
   blueprint status without round-tripping.
 - **Shared build categories (#3102–#3111).** One category set for every list, in `data/categories.json`: groups
   (sidebar headings) and categories with explicit item / blueprint / module / ship lists plus named rules — `weapon`,
-  `vehicle`, `suitGear`, `consumable`, `materials` (item rules), `fromBlueprints` (every item a non-market recipe
+  `vehicle`, `suitGear`, `consumable`, `materials` (item rules), `fromBlueprints` (every item a recipe
   makes behind one of the category's own blueprints: the whole Crystal Net from its 18 nodes), `allModules`,
   `allShips`. **A thing may sit in several categories.** An item no list or rule names falls back by its item category
   (`fallbackFor`), a blueprint no list names inherits the categories of what it unlocks — so new content is never
@@ -105,7 +105,7 @@ components, a category sidebar and blueprint state.
   card (`AddCard` records the selected card's row). A blueprint's **Unlocks** (`BlueprintUnlocks.For`, now with the
   ships whose `requiredBlueprint` it is) is a set of buttons without the old six-name cut; a recipe's, module's or
   ship's blueprint line (`BlueprintLine`) carries **Go to blueprint**; an item's detail shows **Needed for**
-  (`ItemUses.For`, Shared: the non-market recipes that take it — group ingredients count —, the blueprints whose
+  (`ItemUses.For`, Shared: the recipes that take it — group ingredients count —, the blueprints whose
   research costs it, the modules and ships built from it), eight buttons per kind and "… and N more".
 - **Inventory search and filter (#3110, #3111)** — `CraftingTechShipUI.InventoryFilter.cs`: the backpack, cargo
   hold and Sandbox catalogue pages get a search box and a "◀ category ▶" selector stepping through "All" and the
@@ -131,14 +131,15 @@ components, a category sidebar and blueprint state.
   "Needed for", and the inventory search/filter.
 - `src/BlocksBeyondTheStars.Client.Core/CraftGate.cs` — the crafting rules, engine-free (#2932). `Check` names the
   first gate that blocks an order of N crafts as a `CraftBlock`, in the order of the reason line: in Creative only the
-  room for the result; otherwise blueprint, materials, then the market (vendor, then today's offer), the factory
-  terminal or the recipe's station, and last the room for the result. Materials and room are checked for the whole
+  room for the result; otherwise blueprint, materials, then the factory terminal or the recipe's station, and last
+  the room for the result (the market gates left with the barter recipes, epic #4243). Materials and room are checked for the whole
   ×N order, as the server's `HandleCraft` does (#2937): the detail page asks for the stepper's count, the list cards
   for one craft. The menu maps each value to its `ui.craft.*` line. Beside it: `ResultFits` (the client's dry-run of
   the server's `MaterialPool.CanFit` over the scaled outputs), `Owned` / `HasAll` (what `MaterialPool.Count` / `Has`
   count: backpack, hold while aboard and the worn gear, each with the pieces the bio lab changed — the variant rule is
   the shared `ItemMods.IsChangedVariant`, #2937), `MaxCraftable`, `ReachTier` and `DisassembleRecipe`. The menu hands
-  it a `CraftGateInput` (plain values plus four answers only Unity can give, as delegates bound once).
+  it a `CraftGateInput` (plain values plus two answers only Unity can give — the factory terminal and the station —
+  as delegates bound once).
   `CraftGateTests` (Client.Tests) pins the order and checks `ResultFits`, `Owned` and `HasAll` against the server's
   `MaterialPool`.
 - **Item groups (#2958).** An ingredient or a research cost may name an item group —
@@ -230,7 +231,7 @@ components, a category sidebar and blueprint state.
   hold — icon, name, an effect summary from the item definition (`EffectSummary`, `ui.equip.effect.*`) and a
   Backpack / Cargo hold badge; a module already worn in another module slot is left out. The piece worn there now sits
   on top, marked Worn, with Take off (`UnequipItemIntent`). A row sends `EquipItemIntent { FromSlot, Slot, FromCargo }`
-  (the server validates slot and hold). With nothing to wear the picker offers **Show recipe** (the first non-market
+  (the server validates slot and hold). With nothing to wear the picker offers **Show recipe** (the first
   recipe for the slot whose blueprint is known → `JumpToRecipe`) or names where to research it; on foot a line says more
   may wait in the hold. `JumpToRecipe` switches the page itself (`ShowMode(Crafting)`) so a jump from another tab keeps
   its selection.

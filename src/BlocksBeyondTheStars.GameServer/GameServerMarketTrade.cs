@@ -252,4 +252,18 @@ public sealed partial class GameServer
 
         RaiseGameEvent(session, GameEventKeys.TradeBarter, item, Math.Max(1, units));
     }
+
+    // ---------------- Test seams ----------------
+
+    /// <summary>Test seam (#4240): a market trade run as the dispatch runs it (the player's world under the cursor, the
+    /// inventory sent afterwards) — for tests whose server has no recording transport to read the answer from.</summary>
+    internal MarketTradeResult MarketTradeForTest(string playerId, MarketTradeIntent intent)
+    {
+        var session = FindSessionByPlayerId(playerId) ?? throw new InvalidOperationException("no player " + playerId);
+        Serve(session);
+        var result = RunMarketTrade(session, intent);
+        SendInventory(session);
+        FlushMarketLedger(force: false);
+        return result;
+    }
 }

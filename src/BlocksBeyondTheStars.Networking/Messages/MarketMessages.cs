@@ -8,9 +8,8 @@ namespace BlocksBeyondTheStars.Networking.Messages;
 /// <summary>
 /// Server → client (#3292, the flower set): the trader discount this player trades with right now — the best of their
 /// own worn discount and that of an ally wearing flowers near them on the same world. Pushed when it changes (looked at
-/// once a second), so the vendor screen and the crafting menu price a market trade exactly as the server will
-/// (<c>MarketPricing.Discounted</c>). A new tag with no protocol bump: an older client drops it and shows the full price
-/// (the server still charges the discounted one — never more than shown).
+/// once a second), so the trade screen shows the badge and whose flowers give it. The prices themselves come with the
+/// quote, already discounted by the server (<c>MarketMath</c>).
 /// </summary>
 public sealed class TraderDiscountInfo
 {

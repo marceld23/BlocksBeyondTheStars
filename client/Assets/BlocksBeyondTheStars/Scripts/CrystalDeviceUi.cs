@@ -605,7 +605,7 @@ namespace BlocksBeyondTheStars.Client
             if (Game?.Content == null) return result;
             foreach (var r in Game.Content.Recipes.Values)
             {
-                if (r.Station is not (CraftingStation.Workshop or CraftingStation.Hand) || r.MarketTheme.Length > 0 || r.Outputs.Count == 0) continue;
+                if (r.Station is not (CraftingStation.Workshop or CraftingStation.Hand) || r.Outputs.Count == 0) continue;
                 if (r.RequiredBlueprint is { Length: > 0 } bp && !Game.UnlockedBlueprints.Contains(bp)) continue;
                 var item = Game.Content.GetItem(r.Outputs[0].Item);
                 string text = item != null ? L(item.NameKey) : r.Outputs[0].Item;

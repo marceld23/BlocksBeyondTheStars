@@ -96,14 +96,14 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>The Crafting tab's category entries: the grouped categories with at least one (non-market) recipe, then
-        /// the special pages under "Extras".</summary>
+        /// <summary>The Crafting tab's category entries: the grouped categories with at least one recipe, then the special
+        /// pages under "Extras".</summary>
         private IEnumerable<(string key, string label, string icon)> CraftCategoryEntries()
         {
             var crafted = new HashSet<string>(System.StringComparer.Ordinal);
             foreach (var r in Game.Content.Recipes.Values)
             {
-                if (r.Station != CraftingStation.Market && r.Outputs.Count > 0)
+                if (r.Outputs.Count > 0)
                 {
                     crafted.Add(r.Outputs[0].Item);
                 }

@@ -227,9 +227,8 @@ namespace BlocksBeyondTheStars.Client
                 : loc.Get("ui.shiprepair.key_press").Replace("{glyph}", InputMap.Glyph(action));
 
         /// <summary>The bench a repair material is made at, named as the crafting menu names stations ("Werkbank"):
-        /// the station of the item's shallowest everyday recipe. Factory and vendor recipes don't count — a factory is
-        /// a rare find and a barter deal is not a way to MAKE the item. Empty for a raw item (mined or looted) or a
-        /// station without a name key.</summary>
+        /// the station of the item's shallowest everyday recipe. Factory recipes don't count — a factory is a rare find.
+        /// Empty for a raw item (mined, looted or bought) or a station without a name key.</summary>
         private string RepairMaterialBench(string itemKey, BlocksBeyondTheStars.Shared.Localization.Localizer loc)
         {
             var content = Game.Content;
@@ -242,8 +241,7 @@ namespace BlocksBeyondTheStars.Client
             int bestDepth = int.MaxValue;
             foreach (var r in content.Recipes.Values)
             {
-                if (r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Factory
-                    || r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market)
+                if (r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Factory)
                 {
                     continue;
                 }

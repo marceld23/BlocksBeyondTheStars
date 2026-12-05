@@ -27,11 +27,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>An input is missing.</summary>
         NeedMaterials = 3,
 
-        /// <summary>A market (barter) recipe with no vendor in reach and the player not aboard.</summary>
-        NeedMarket = 4,
-
-        /// <summary>A market recipe that is not on offer here, today.</summary>
-        MarketElsewhere = 5,
+        // 4 and 5 were the vendor gates of the old market recipes (no vendor in reach, not on offer today) — trading moved
+        // to the credit market (#4240), so no recipe is gated by a vendor any more.
 
         /// <summary>A factory recipe with no factory terminal in reach that has it on its roster.</summary>
         GoToFactory = 6,
@@ -41,18 +38,16 @@ namespace BlocksBeyondTheStars.Client
     }
 
     /// <summary>
-    /// What the crafting gate reads about the player right now: plain values from the last server updates, plus four
-    /// answers only the Unity side can give (vendor reach, today's market stock, the factory terminal in reach, the
-    /// station set). The menu passes those as delegates it binds once, so building an input costs no allocation.
+    /// What the crafting gate reads about the player right now: plain values from the last server updates, plus two
+    /// answers only the Unity side can give (the factory terminal in reach, the station set). The menu passes those as
+    /// delegates it binds once, so building an input costs no allocation.
     /// </summary>
     public readonly struct CraftGateInput
     {
         public CraftGateInput(GameContent content, bool creative, ICollection<string> unlockedBlueprints,
             NetItemStack[]? personal, NetItemStack[]? cargo, NetItemStack[]? equipment, bool aboard, int personalSlots, int cargoSlots,
-            Func<bool> marketAvailable, Func<RecipeDefinition, bool> marketOfferedHere,
-            Func<RecipeDefinition, bool> factoryAway, Func<CraftingStation, bool> stationAvailable, float traderDiscount = 0f)
+            Func<RecipeDefinition, bool> factoryAway, Func<CraftingStation, bool> stationAvailable)
         {
-            TraderDiscount = traderDiscount;
             Content = content;
             Creative = creative;
             UnlockedBlueprints = unlockedBlueprints;
@@ -62,8 +57,6 @@ namespace BlocksBeyondTheStars.Client
             Aboard = aboard;
             PersonalSlots = personalSlots;
             CargoSlots = cargoSlots;
-            MarketAvailable = marketAvailable;
-            MarketOfferedHere = marketOfferedHere;
             FactoryAway = factoryAway;
             StationAvailable = stationAvailable;
         }
@@ -96,21 +89,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How many slots the cargo hold has.</summary>
         public int CargoSlots { get; }
 
-        /// <summary>Whether the player can barter at a market right now (aboard, or at a vendor).</summary>
-        public Func<bool> MarketAvailable { get; }
-
-        /// <summary>Whether a market recipe is on offer right here, today.</summary>
-        public Func<RecipeDefinition, bool> MarketOfferedHere { get; }
-
         /// <summary>True for a factory recipe while no factory terminal in reach has it on its roster.</summary>
         public Func<RecipeDefinition, bool> FactoryAway { get; }
 
         /// <summary>True when the server says a crafting station is usable right now (hand: always).</summary>
         public Func<CraftingStation, bool> StationAvailable { get; }
-
-        /// <summary>#3292: the trader discount the server last pushed (0..1, <c>NetworkClient.TraderDiscount</c>) — a market
-        /// trade's inputs are priced with it (<see cref="MarketPricing"/>), exactly as the server's barter takes them.</summary>
-        public float TraderDiscount { get; }
     }
 
     /// <summary>
@@ -123,8 +106,8 @@ namespace BlocksBeyondTheStars.Client
     public static class CraftGate
     {
         /// <summary>The first gate that blocks an order of <paramref name="count"/> × <paramref name="r"/>, in the order the
-        /// reason line names them: in Creative only the room for the result; otherwise blueprint, materials, then the market
-        /// (vendor, then today's offer), the factory terminal or the recipe's station, and last the room for the result.
+        /// reason line names them: in Creative only the room for the result; otherwise blueprint, materials, then the
+        /// factory terminal or the recipe's station, and last the room for the result.
         /// Materials and room are checked for the whole order, as the server does (#2937): a batch that only partly fits is
         /// refused as a whole.</summary>
         public static CraftBlock Check(RecipeDefinition r, in CraftGateInput input, int count = 1)
@@ -142,26 +125,13 @@ namespace BlocksBeyondTheStars.Client
                 return CraftBlock.NeedBlueprint;
             }
 
-            if (!HasAll(Cost(r, input), input, count))
+            if (!HasAll(r.Inputs, input, count))
             {
                 return CraftBlock.NeedMaterials;
             }
 
-            // Market (barter) trades need a vendor (or your ship's trade console); everything else needs
-            // the mode's crafting station.
-            if (r.Station == CraftingStation.Market)
-            {
-                if (!input.MarketAvailable())
-                {
-                    return CraftBlock.NeedMarket;
-                }
-
-                if (!input.MarketOfferedHere(r))
-                {
-                    return CraftBlock.MarketElsewhere;
-                }
-            }
-            else if (r.Station == CraftingStation.Factory)
+            // Every recipe needs its crafting station (trading is the credit market's, not a recipe's — #4240).
+            if (r.Station == CraftingStation.Factory)
             {
                 // A factory recipe is craftable only while standing at a factory terminal that offers it on
                 // its roster (the server enforces the same). Factory terminals only exist in spawned factories.
@@ -231,7 +201,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int m = cap;
-            foreach (var inp in Cost(r, input))
+            foreach (var inp in r.Inputs)
             {
                 if (inp.Count <= 0)
                 {
@@ -270,12 +240,6 @@ namespace BlocksBeyondTheStars.Client
 
             return HasAll(cost, input) ? 0 : 1;
         }
-
-        /// <summary>The inputs of ONE <paramref name="r"/> as the player pays them (#3292): a market trade at the trader
-        /// discount (<see cref="MarketPricing.Inputs"/>, the server's own rule), everything else at its recipe's numbers.
-        /// The crafting page and the vendor screen list these.</summary>
-        public static IReadOnlyList<ItemAmount> Cost(RecipeDefinition r, in CraftGateInput input)
-            => MarketPricing.Inputs(r, input.TraderDiscount);
 
         /// <summary>True when no blueprint is required or the player has researched it.</summary>
         public static bool BlueprintOk(string? bp, in CraftGateInput input)
@@ -340,13 +304,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The server's bound on one craft order (<c>HandleCraft</c>): at least one, at most a full stack.</summary>
         private static int BatchOf(int count) => Math.Clamp(count, 1, ItemDefinition.DefaultMaxStack);
 
-        /// <summary>The non-market crafting recipe among <paramref name="recipes"/> that produces <paramref name="item"/> (so
+        /// <summary>The crafting recipe among <paramref name="recipes"/> that produces <paramref name="item"/> from inputs (so
         /// it can be disassembled), plus its per-craft output count; (null, 1) when the item isn't craftable.</summary>
         public static (RecipeDefinition?, int) DisassembleRecipe(string item, IEnumerable<RecipeDefinition> recipes)
         {
             foreach (var r in recipes)
             {
-                if (r.Station == CraftingStation.Market || r.Inputs.Count == 0)
+                if (r.Inputs.Count == 0)
                 {
                     continue;
                 }

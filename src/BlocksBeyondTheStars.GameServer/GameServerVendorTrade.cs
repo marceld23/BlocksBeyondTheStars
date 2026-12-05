@@ -15,9 +15,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <summary>
 /// Trading with the vendor you chose (Screelit 2026-10-15, "the doctor doesn't sell what he should"):
 /// <list type="bullet">
-/// <item><b>One reach rule (#2626).</b> A barter is accepted within <see cref="MarketStock.TradeReach"/> of a trading post
-/// or within <see cref="MarketStock.VendorReach"/> of a vendor (<see cref="NearVendorNpc"/>); a themed deal needs a vendor
-/// within <see cref="MarketStock.VendorReach"/> that sells it (<see cref="ThemedMarketRefusal"/>) — ANY such vendor, not
+/// <item><b>One reach rule (#2626).</b> A counter is in reach within <see cref="MarketStock.TradeReach"/> of a trading post
+/// or within <see cref="MarketStock.VendorReach"/> of a vendor (<see cref="NearVendorNpc"/>); a trade names its vendor, and
+/// that vendor must stand within <see cref="MarketStock.VendorReach"/> (GameServerMarketPlaces.cs) — ANY such vendor, not
 /// just the nearest one. The client binds its trade screen to the vendor the player picked and keeps it while that vendor
 /// stands within the same reach (Client.Core <c>VendorReach</c>), so a docked pilot beside the station's keeper, or two
 /// stalls side by side, trade their own goods no matter who happens to stand a step closer.</item>
@@ -70,32 +70,6 @@ public sealed partial class GameServer
         }
 
         return false;
-    }
-
-    /// <summary>Why a themed market recipe is refused here, or "" when a vendor within <see cref="MarketStock.VendorReach"/>
-    /// deals in it today (<see cref="MarketStock.SellsKind"/>) — any of them, nearest first, so the vendor the client's screen
-    /// is bound to counts even when another one stands a step closer. The grocer (2026-09) only sells inside the shop: the
-    /// customer must stand in the keeper's closed room. The rotation ("not today") is checked by the caller.</summary>
-    private string ThemedMarketRefusal(PlayerState player, RecipeDefinition recipe)
-    {
-        bool sells = false;
-        foreach (var vendor in VendorsInReach(player))
-        {
-            if (!MarketStock.SellsKind(_content.Recipes.Values, vendor.Theme, recipe, MarketDay))
-            {
-                continue;
-            }
-
-            sells = true;
-            if ((NpcProfessions.ByJob(vendor.Job) is { ShopOnly: true } || vendor.SellsOnlyInside) && !InSameClosedRoom(player.Position, vendor.Pos))
-            {
-                continue;
-            }
-
-            return string.Empty;
-        }
-
-        return sells ? "@srv.craft.shop_only" : "@srv.craft.wrong_vendor";
     }
 
     // ---------------- keepers hold the counter (#2627) ----------------

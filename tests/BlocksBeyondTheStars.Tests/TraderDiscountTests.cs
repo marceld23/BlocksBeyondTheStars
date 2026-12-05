@@ -10,6 +10,7 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 using Xunit;
@@ -24,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class TraderDiscountTests : IDisposable
 {
-    private const string Trade = "market_iron_to_titanium"; // a themeless trade at the ship's console: 5 iron → 1 titanium
+    private const string Good = "titanium_ore"; // a lot of one at the ship's console
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_discount_" + Guid.NewGuid().ToString("N"));
     private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
@@ -87,6 +88,10 @@ public sealed class TraderDiscountTests : IDisposable
         Assert.True(server.AreAllied(a, b));
     }
 
+    /// <summary>The ship console's titanium lot as this player is quoted it.</summary>
+    private static MarketOfferLine Titanium(SvGameServer server, string player)
+        => server.MarketQuoteForTest(player).Offers.Single(o => o.Item == Good && o.Lot == 1);
+
     [Fact]
     public void TheWearer_PaysLess_SoATradeOnlyTheDiscountAffords_GoesThrough()
     {
@@ -94,30 +99,41 @@ public sealed class TraderDiscountTests : IDisposable
         var flowers = Player(server, "Justus", 8f);
         var plain = Player(server, "Marcel", 9f);
         Wear(flowers, "flower_wreath", "flower_bracelets");
-        flowers.State.Inventory.Add("iron_ore", 4, 1024);
-        plain.State.Inventory.Add("iron_ore", 4, 1024);
+        var discounted = Titanium(server, "Justus");
+        var full = Titanium(server, "Marcel");
+        Assert.True(discounted.Price < full.Price, $"{discounted.Price} Cr with flowers, {full.Price} without");
+        Assert.Equal(full.Price, discounted.FullPrice);
+        server.SetCreditsForTest("Justus", discounted.Price);
+        server.SetCreditsForTest("Marcel", discounted.Price);
+        int before = flowers.State.Inventory.CountOf(Good);
 
-        server.Craft("Justus", Trade); // 5 iron at 25 % off = 4
-        server.Craft("Marcel", Trade);
+        var bought = MarketTestWorld.BuyOn(server, "Justus", 0, Good, 1);
+        var refused = MarketTestWorld.BuyOn(server, "Marcel", 0, Good, 1);
 
-        Assert.Equal(1, flowers.State.Inventory.CountOf("titanium_ore"));
-        Assert.Equal(0, flowers.State.Inventory.CountOf("iron_ore"));
-        Assert.Equal(0, plain.State.Inventory.CountOf("titanium_ore")); // 4 is not enough at the full price
-        Assert.Equal(4, plain.State.Inventory.CountOf("iron_ore"));
+        Assert.True(bought.Success, bought.Reason);
+        Assert.Equal(before + 1, flowers.State.Inventory.CountOf(Good));
+        Assert.Equal(0, server.CreditsForTest("Justus"));
+        Assert.Equal("@srv.market.no_credits", refused.Reason); // that much is not enough at the full price
+        Assert.Equal(discounted.Price, server.CreditsForTest("Marcel"));
     }
 
     [Fact]
-    public void ABatch_PaysTheDiscountedTradeEveryTime()
+    public void ABatch_PaysTheDiscountedPrice_OverTheWholeBatch()
     {
         var server = Started("batch");
         var p = Player(server, "Justus", 8f);
         Wear(p, "flower_wreath", "flower_bracelets");
-        p.State.Inventory.Add("iron_ore", 9, 1024);
+        server.SetCreditsForTest("Justus", 10_000);
+        var lot = Titanium(server, "Justus");
+        var rules = _content.Market.Rules;
+        int batch = MarketMath.BuyPrice(lot.UnitBase, lot.Level, lot.Normal, 2, SuitEquipment.MaxTraderDiscount, rules);
 
-        server.Craft("Justus", Trade, count: 2);
+        var bought = MarketTestWorld.BuyOn(server, "Justus", 0, Good, 1, count: 2);
 
-        Assert.Equal(2, p.State.Inventory.CountOf("titanium_ore"));
-        Assert.Equal(1, p.State.Inventory.CountOf("iron_ore")); // 2 × 4, not 2 × 5 and not round(10 × 0.75)
+        Assert.True(bought.Success, bought.Reason);
+        Assert.Equal(2, bought.Units);
+        Assert.Equal(-batch, bought.Credits);
+        Assert.True(batch < MarketMath.BuyPrice(lot.UnitBase, lot.Level, lot.Normal, 2, 0, rules), "the discount holds for the whole batch");
     }
 
     [Fact]
@@ -137,9 +153,12 @@ public sealed class TraderDiscountTests : IDisposable
         Wear(buyer, "flower_wreath"); // her own 10 % does not add to the ally's 25 %
         Assert.Equal((25, "Justus"), server.TraderDiscountForTest("Marcel"));
 
-        buyer.State.Inventory.Add("iron_ore", 4, 1024);
-        server.Craft("Marcel", Trade);
-        Assert.Equal(1, buyer.State.Inventory.CountOf("titanium_ore"));
+        var lot = Titanium(server, "Marcel");
+        Assert.True(lot.Price < lot.FullPrice, "the ally's flowers lower the price");
+        server.SetCreditsForTest("Marcel", lot.Price);
+        var bought = MarketTestWorld.BuyOn(server, "Marcel", 0, Good, 1);
+        Assert.True(bought.Success, bought.Reason);
+        Assert.Equal(-lot.Price, bought.Credits);
 
         Wear(buyer, "flower_wreath", "flower_bracelets"); // as good as the ally's — her own counts
         Assert.Equal((25, string.Empty), server.TraderDiscountForTest("Marcel"));

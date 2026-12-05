@@ -2005,8 +2005,8 @@ public sealed partial class GameServer
 
     /// <summary>The trade theme of the nearest vendor in reach of the player (<see cref="MarketStock.VendorReach"/>), or
     /// empty when none is (B55) — an inspection view. Themed goods are per actual vendor, not one theme per location, so
-    /// different vendors at one place trade different goods; the barter check itself accepts ANY vendor in reach that
-    /// sells a deal (#2626, <see cref="ThemedMarketRefusal"/>). The reach keeps a far vendor out: before it, the nearest
+    /// different vendors at one place trade different goods; a trade itself names its vendor, ANY one in reach (#2626,
+    /// GameServerMarketPlaces.cs). The reach keeps a far vendor out: before it, the nearest
     /// vendor ANYWHERE on the world decided the theme — a player at one stall could trade another village's goods while
     /// its vendor slept at home.</summary>
     private string VendorThemeAt(Shared.State.PlayerState player)

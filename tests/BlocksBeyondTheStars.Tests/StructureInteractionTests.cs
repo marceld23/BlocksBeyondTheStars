@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Linq;
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
@@ -15,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>
 /// Interactions on stamped structures: wreck/ruin loot markers become scavengeable containers
 /// (looted via the normal container flow, and never respawning on reload), and a settlement vendor
-/// enables market barter while standing next to it.
+/// lets the player buy and sell for credits while standing next to it.
 /// </summary>
 public sealed class StructureInteractionTests : IDisposable
 {
@@ -142,11 +143,14 @@ public sealed class StructureInteractionTests : IDisposable
                 var p = server.AddLocalPlayer("Trader");
                 p.State.AboardShip = false;                 // not on the ship — must rely on the vendor
                 p.State.Position = vendor.Pos;              // standing at the vendor
-                p.State.Inventory.Add("iron_ore", 5, 99);
+                server.SetCreditsForTest(p.State.PlayerId, 1000);
 
-                server.Craft("Trader", "market_iron_to_titanium"); // market recipe at the vendor
+                // the themeless counter (the console's goods) serves beside any trader
+                var bought = server.MarketTradeForTest(p.State.PlayerId, new MarketTradeIntent { Item = "titanium_ore", Lot = 1 });
 
+                Assert.True(bought.Success, bought.Reason);
                 Assert.Equal(1, p.State.Inventory.CountOf("titanium_ore"));
+                Assert.Equal(1000 + bought.Credits, server.CreditsForTest(p.State.PlayerId));
                 return;
             }
         }
@@ -163,12 +167,13 @@ public sealed class StructureInteractionTests : IDisposable
             var p = server.AddLocalPlayer("Trader");
             p.State.AboardShip = false;
             p.State.Position = new Vector3f(500, 64, 500); // nowhere near ship or a vendor
-            p.State.Inventory.Add("iron_ore", 5, 99);
+            server.SetCreditsForTest(p.State.PlayerId, 1000);
 
-            server.Craft("Trader", "market_iron_to_titanium");
+            var refused = server.MarketTradeForTest(p.State.PlayerId, new MarketTradeIntent { Item = "titanium_ore", Lot = 1 });
 
-            Assert.Equal(0, p.State.Inventory.CountOf("titanium_ore")); // no market here
-            Assert.Equal(5, p.State.Inventory.CountOf("iron_ore"));
+            Assert.Equal("@need_station:market", refused.Reason); // no market here
+            Assert.Equal(0, p.State.Inventory.CountOf("titanium_ore"));
+            Assert.Equal(1000, server.CreditsForTest(p.State.PlayerId));
         }
     }
 

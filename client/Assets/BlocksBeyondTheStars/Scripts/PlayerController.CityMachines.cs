@@ -8,8 +8,8 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// The city services on foot (#4194–#4198): E at a machine of a city's supermarket hall. What the aimed block is decides it
-    /// (<see cref="CityMachineAim"/>): a trade machine opens the barter screen bound to the machine (<see cref="VendorTradeUI"/>
-    /// in machine mode — its theme's trades only), the arcade machine plays the one game its cell holds in the Arcade
+    /// (<see cref="CityMachineAim"/>): a trade machine opens the trade screen bound to the machine (<see cref="VendorTradeUI"/>
+    /// in machine mode — its theme's counter only, bought and sold for credits), the arcade machine plays the one game its cell holds in the Arcade
     /// (<see cref="ArcadeUI"/>, the cube games' host — keyboard, pad and touch alike), the parcel station opens the player's own
     /// locker on the crate screen (<see cref="CrateUi"/>, addressed by <see cref="ParcelLockers.IdForSceneCell"/>). The server
     /// checks every trade, star and locker move itself.

@@ -310,8 +310,9 @@ public static class GameEventKeys
 
     /// <summary>A recipe crafted, by the station it needs (raised next to <see cref="CraftAny"/>, also for a free Creative
     /// craft). Arg: the station — <c>CraftingStation</c>'s name in lower case (<c>hand</c>, <c>workshop</c>, <c>refinery</c>,
-    /// <c>factory</c>, <c>campfire</c>, <c>market</c>, <c>algaetank</c> …); amount = the batch count. A factory terminal's craft
-    /// is <c>factory</c>.</summary>
+    /// <c>factory</c>, <c>campfire</c>, <c>algaetank</c> …); amount = the batch count. A factory terminal's craft is
+    /// <c>factory</c>. Never <c>market</c>: a trade at a counter is no craft (<see cref="MarketBought"/>,
+    /// <see cref="MarketSold"/>).</summary>
     public const string CraftStation = "craft:station";
 
     /// <summary>A spawned factory claimed with an access (SPS) code — it became the player's base. Arg: the factory's name.</summary>

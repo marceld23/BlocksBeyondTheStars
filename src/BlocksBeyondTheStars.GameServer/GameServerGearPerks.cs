@@ -92,21 +92,6 @@ public sealed partial class GameServer
         return (best, from);
     }
 
-    /// <summary>The inputs of ONE <paramref name="recipe"/> as <paramref name="session"/> pays them: discounted for a
-    /// market trade (<see cref="MarketPricing.Inputs"/>), the recipe's own for everything else. Also brings the client's
-    /// shown discount up to date when a trade finds it stale.</summary>
-    private IReadOnlyList<ItemAmount> PricedInputs(PlayerSession session, RecipeDefinition recipe)
-    {
-        if (recipe.Station != CraftingStation.Market)
-        {
-            return recipe.Inputs;
-        }
-
-        var (percent, from) = TraderDiscountFor(session);
-        PushTraderDiscount(session, percent, from);
-        return MarketPricing.Inputs(recipe, MarketPricing.FromPercent(percent));
-    }
-
     /// <summary>Per world, once a second per player: push the discount when it changed (gear put on or taken off, an ally
     /// walking up or away, an alliance formed or ended).</summary>
     private void TickTraderDiscounts(double dt)

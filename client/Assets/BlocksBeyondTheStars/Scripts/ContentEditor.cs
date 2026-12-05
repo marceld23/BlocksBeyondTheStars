@@ -42,10 +42,11 @@ namespace BlocksBeyondTheStars.Client
 
         // The pickers are derived from the real enums (in their JSON camelCase spelling), so the editor can
         // never again offer a value the game refuses to load — it used to list "lab"/"machineRoom", which do
-        // not exist, and to omit transmuter/factory/algaeTank, which do (#508).
+        // not exist, and to omit transmuter/factory/algaeTank, which do (#508). "market" is the trade post's station, not a
+        // recipe's: trading is the credit market's (#4240), and a recipe at the market fails the content check.
         private static readonly string[] Categories = EnumOptions<ItemCategory>();
         private static readonly string[] ToolKinds = EnumOptions<ToolKind>();
-        private static readonly string[] Stations = EnumOptions<CraftingStation>();
+        private static readonly string[] Stations = Array.FindAll(EnumOptions<CraftingStation>(), s => s != "market");
 
         private readonly UndoHistory<string> _history = new UndoHistory<string>();
         private readonly HashSet<string> _exportedKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -151,7 +152,6 @@ namespace BlocksBeyondTheStars.Client
             toolKind = ToolKinds[0],
             station = Array.IndexOf(Stations, "workshop") >= 0 ? "workshop" : Stations[0],
             placesBlock = string.Empty,
-            marketTheme = string.Empty,
             maxStack = ItemDefinition.DefaultMaxStack,
             tier = 1,
             outputCount = 1,
@@ -186,7 +186,6 @@ namespace BlocksBeyondTheStars.Client
             b.name ??= string.Empty;
             b.desc ??= string.Empty;
             b.placesBlock ??= string.Empty;
-            b.marketTheme ??= string.Empty;
             b.inputs ??= new List<AmountJson>();
             b.unlockCost ??= new List<AmountJson>();
             return b;
@@ -345,7 +344,6 @@ namespace BlocksBeyondTheStars.Client
             var b = Parse(Snapshot());
             b.key = key;
             b.placesBlock = string.IsNullOrWhiteSpace(_b.placesBlock) ? null : _b.placesBlock.Trim();
-            b.marketTheme = string.IsNullOrWhiteSpace(_b.marketTheme) ? null : _b.marketTheme.Trim();
             b.inputs = CleanAmounts(_b.inputs);
             b.unlockCost = CleanAmounts(_b.unlockCost);
             return b;
@@ -378,7 +376,7 @@ namespace BlocksBeyondTheStars.Client
         [Serializable]
         private sealed class ContentBundle
         {
-            public string key, name, desc, category, placesBlock, toolKind, station, marketTheme;
+            public string key, name, desc, category, placesBlock, toolKind, station;
             public int maxStack, tier, outputCount, knowledgeCost, miningRadius;
             public float miningPower, damage, range, energy, cooldownSeconds;
             public float consumeHealth, consumeHunger, armor, oxygen, scan;

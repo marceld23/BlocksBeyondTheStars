@@ -460,7 +460,9 @@ public sealed class BlocksRestaurantLandmarkTests : IDisposable
             var stand = new Vector3f(at.X + 0.5f, at.Y, at.Z + 0.5f);
             Assert.True(server.InSameClosedRoomForTest(stand, keeperAt), $"the kiosk at {k} is outside the keeper's room");
             shopper.State.Position = stand;
-            Assert.True(server.TradeMachineServesForTest("Shopper", "market_fries_single"), $"the kiosk at {k} does not serve");
+            var counter = server.MarketPlaceForTest(shopper.State.PlayerId, 0, "fries");
+            Assert.True(counter.Refusal.Length == 0, $"the kiosk at {k} does not serve: {counter.Refusal}");
+            Assert.Equal("fries", counter.Theme);
         }
 
         var street = World(server, lm, new Vector3i(1, lm.Layout.GroundRow + 1, 1));

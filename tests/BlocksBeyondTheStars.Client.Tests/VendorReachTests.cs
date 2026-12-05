@@ -7,9 +7,9 @@ using BlocksBeyondTheStars.Shared.Definitions;
 namespace BlocksBeyondTheStars.Client.Tests;
 
 /// <summary>
-/// #2626 — the client's ONE vendor reach rule (<see cref="VendorReach"/>), mirroring the server's barter check: "Trade"
-/// (the prompt, E, opening the screen) needs a vendor within <see cref="MarketStock.TradeReach"/> — the server accepts
-/// every barter within <see cref="MarketStock.VendorReach"/> of a vendor, so it never refuses what the prompt offers —
+/// #2626 — the client's ONE vendor reach rule (<see cref="VendorReach"/>), mirroring the server's market reach: "Trade"
+/// (the prompt, E, opening the screen) needs a vendor within <see cref="MarketStock.TradeReach"/> — the server serves a
+/// vendor's counter within <see cref="MarketStock.VendorReach"/> of it, so it never refuses what the prompt offers —
 /// and an open screen stays bound to the chosen vendor while it stands within <see cref="MarketStock.VendorReach"/>,
 /// exactly the server's reach. Screelit's doctor drifted up to 1.4 blocks from his post; the old 3.6-block pick lost him
 /// 42 % of the time at 3.2 blocks while the server would have traded. All measured the short way round the seam.
@@ -83,6 +83,6 @@ public sealed class VendorReachTests
 
         Assert.Equal("ui.vendor.theme.medics", VendorReach.ThemeHeaderKey("medics"));
         Assert.Equal("ui.vendor.theme.mixed", VendorReach.ThemeHeaderKey(MarketStock.MixedTheme));
-        Assert.Equal(string.Empty, VendorReach.ThemeHeaderKey(""));   // the ship's console: the generic barter line
+        Assert.Equal(string.Empty, VendorReach.ThemeHeaderKey(""));   // the ship's console: the generic trade line
     }
 }

@@ -117,9 +117,9 @@ namespace BlocksBeyondTheStars.Client
         private int OwnedForPin(ItemAmount need) => CraftGate.Owned(need, PinGate());
 
         /// <summary>The craft gate's view of what the player holds (a struct — no allocation). Counting reads the content
-        /// and the three stack lists only, so the answers the menu binds for the gate's other checks (the market, the
-        /// factory terminal, the stations) stay empty here.</summary>
+        /// and the three stack lists only, so the answers the menu binds for the gate's other checks (the factory
+        /// terminal, the stations) stay empty here.</summary>
         private CraftGateInput PinGate() => new CraftGateInput(Game.Content, false, Game.UnlockedBlueprints,
-            Game.Personal, Game.Cargo, Game.Equipment, Game.Aboard, 0, 0, null, null, null, null);
+            Game.Personal, Game.Cargo, Game.Equipment, Game.Aboard, 0, 0, null, null);
     }
 }

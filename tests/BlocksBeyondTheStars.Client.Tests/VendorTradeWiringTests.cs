@@ -51,7 +51,11 @@ public sealed class VendorTradeWiringTests
         Assert.Contains("VendorReach.NearestVendor(Npcs, PlayerPosition.x, PlayerPosition.y, PlayerPosition.z, Circumference)", boot);
         Assert.Contains("public bool NearVendor => NearestTradingVendor() != null;", boot);
         Assert.Contains("NearestTradingVendor()?.Theme", Body(boot, "public string NearestVendorTheme"));
-        Assert.Contains("MarketStock.Offers(", Body(boot, "public bool MarketOfferedBy("));
+        // #4240: no market recipe is left, so the bootstrap no longer asks which one a vendor has in stock.
+        foreach (string barter in new[] { "MarketOfferedBy(", "MarketOfferedHere(", "MarketRecipes()", "MarketStock.Offers(" })
+        {
+            Assert.DoesNotContain(barter, boot);
+        }
 
         string player = ClientTestPaths.PlayerControllerSources();
         string offer = Body(player, "private bool OfferVendorChoice()");
@@ -116,7 +120,8 @@ public sealed class VendorTradeWiringTests
         }
     }
 
-    /// <summary>#4235: the crafting menu's market page lists no barter deals any more — it opens the trade screen.</summary>
+    /// <summary>#4235: the crafting menu's market page lists no barter deals any more — it opens the trade screen. #4240: no
+    /// tab of the menu filters or gates a recipe by the market station any more (no recipe has it).</summary>
     [Fact]
     public void TheMarketPage_OpensTheTradeScreen()
     {
@@ -125,6 +130,10 @@ public sealed class VendorTradeWiringTests
         Assert.Contains("() => Menu?.OpenMarket(0)", crafting);
         Assert.Contains("Game.MarketAvailable", crafting);
         Assert.DoesNotContain("Game.MarketOfferedHere(", crafting);
+
+        string menu = ClientTestPaths.ScriptPartsText("CraftingTechShipUI");
+        Assert.DoesNotContain("CraftingStation.Market", menu);
+        Assert.DoesNotContain("TraderDiscount", menu);
     }
 
     [Fact]

@@ -706,7 +706,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            // Disassembly: if a (non-market) recipe builds this item, offer to break one back down into a
+            // Disassembly: if a recipe builds this item from inputs, offer to break one back down into a
             // portion of its components at a workshop. Mirrors GameServer.Disassemble.
             var (recipe, perCraft) = DisassembleRecipe(item);
             if (recipe != null)

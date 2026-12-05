@@ -277,13 +277,14 @@ public sealed class StationPurposeTests : IDisposable
         }
     }
 
-    /// <summary>The station's own exchange: a mining station's first trader deals in the miners' goods at the station's
-    /// rates (and no longer in the plain miners' rows), a research station's in data fragments at better rates.</summary>
+    /// <summary>The station's own exchange: a mining station's first trader sells the ore exchange's lots (and no longer the
+    /// plain miners' lots), a research station's the data exchange's — with the exchange's bigger stock, so the prices hold
+    /// steadier than at the plain trade (#4240: the exchange's "better rates" are its stock now).</summary>
     [Theory]
-    [InlineData(StationPurposes.Mining, StationPurposes.OreExchange, "station_ore_iron", "silicate", 4, "iron_ore", 8, "market_buy_iron")]
-    [InlineData(StationPurposes.Research, StationPurposes.DataExchange, "station_data_circuit", "data_fragment", 1, "circuit_board", 3, "market_data_to_circuit")]
-    public void TheFirstTraderOfAMiningOrAResearchStation_RunsTheStationsOwnExchange(string purpose, string theme, string deal,
-        string give, int giveCount, string get, int getCount, string plainDeal)
+    [InlineData(StationPurposes.Mining, StationPurposes.OreExchange, "miners", "iron_ore", 8, 6)]
+    [InlineData(StationPurposes.Research, StationPurposes.DataExchange, "researchers", "circuit_board", 1, 0)]
+    public void TheFirstTraderOfAMiningOrAResearchStation_RunsTheStationsOwnExchange(string purpose, string theme, string plainTheme,
+        string get, int getLot, int plainLot)
     {
         var content = Content(purposeKits: false);
         string world = "exchange_" + purpose;
@@ -308,25 +309,28 @@ public sealed class StationPurposeTests : IDisposable
             Assert.Equal(stationId, BoardFirstStation(again, "Pilot"));
             Assert.Equal(theme, again.NpcCrewForTest().First(n => n.Role == "vendor").Theme);
 
-            // At its counter: the station's deal goes through at the station's rate, the plain row of the trade does not.
+            // At its counter: the exchange's lots, with the exchange's bigger stock; the plain trade's own lot does not go.
             var trader = again.NpcSnapshots.First(n => n.Role == "vendor");
             pilot.State.Position = new Vector3f(trader.Pos.X + 1f, trader.Pos.Y, trader.Pos.Z);
-            pilot.State.Inventory.Add(give, giveCount * 2, 99);
+            again.SetCreditsForTest("Pilot", 100_000);
             int before = pilot.State.Inventory.CountOf(get);
+            var market = content.Market;
+            var quote = again.MarketQuoteForTest("Pilot", trader.Id);
+            Assert.Equal(theme, quote.Theme);
+            Assert.Equal(MarketTestWorld.Lots(MarketCounters.OffersFor(market, theme, quote.Day)), MarketTestWorld.Lots(quote));
+            var line = quote.Offers.Single(o => o.Item == get && o.Lot == getLot);
+            Assert.True(line.Normal > MarketCounters.NormalStock(market, content.MarketValues, market.Counters[plainTheme], get),
+                $"the exchange holds no more {get} than the plain {plainTheme}");
 
-            string Trade(string recipe)
+            var bought = MarketTestWorld.BuyOn(again, "Pilot", trader.Id, get, getLot);
+            Assert.True(bought.Success, bought.Reason);
+            Assert.Equal(before + getLot, pilot.State.Inventory.CountOf(get));
+            if (plainLot > 0)
             {
-                int mark = transport.Sent.Count;
-                again.Craft("Pilot", recipe);
-                var res = transport.Sent.Skip(mark).Select(x => x.Msg).OfType<CraftResult>().LastOrDefault();
-                return res is null ? "(no result)" : res.Success ? "ok" : res.Reason ?? string.Empty;
+                Assert.Equal("@srv.market.not_offered", MarketTestWorld.BuyOn(again, "Pilot", trader.Id, get, plainLot).Reason);
+                Assert.Equal(before + getLot, pilot.State.Inventory.CountOf(get));
             }
 
-            Assert.Equal("ok", Trade(deal));
-            Assert.Equal(before + getCount, pilot.State.Inventory.CountOf(get));
-            Assert.Equal(giveCount, pilot.State.Inventory.CountOf(give));
-            Assert.Equal("@srv.craft.wrong_vendor", Trade(plainDeal));
-            Assert.Equal(before + getCount, pilot.State.Inventory.CountOf(get));
             again.Stop();
         }
     }
@@ -334,37 +338,43 @@ public sealed class StationPurposeTests : IDisposable
     [Fact]
     public void TheStationExchanges_AreNeverWorseThanThePlainTrade_AndNeverTravelWithTheMerchant()
     {
-        var recipes = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).Recipes.Values.ToList();
-        var ore = recipes.Where(r => r.MarketTheme == StationPurposes.OreExchange).ToList();
-        var data = recipes.Where(r => r.MarketTheme == StationPurposes.DataExchange).ToList();
-        Assert.Equal(5, ore.Count);
-        Assert.Equal(5, data.Count);
-        Assert.All(ore.Concat(data), r => Assert.True(r.MarketExclusive && MarketStock.IsTrade(r), r.Key));
+        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var market = content.Market;
+        var values = content.MarketValues;
+        var ore = market.Counters[StationPurposes.OreExchange];
+        var data = market.Counters[StationPurposes.DataExchange];
+        Assert.True(ore.Sells.Count >= 3);
+        Assert.True(data.Sells.Count >= 2);
+        Assert.All(ore.Sells.Concat(data.Sells), o => Assert.True(o.Exclusive, o.Item));
 
-        // What one unit of the goods costs: every plain row of the trade that sells the same thing for the same payment
-        // costs at least as much as the station's row — and at least one row of each exchange is really better.
-        static double Price(RecipeDefinition r) => r.Inputs.Sum(i => i.Count) / (double)r.Outputs.Sum(o => o.Count);
-        static string Shape(RecipeDefinition r)
-            => string.Join("+", r.Inputs.Select(i => i.Item).OrderBy(i => i, StringComparer.Ordinal)) + ">"
-               + string.Join("+", r.Outputs.Select(o => o.Item).OrderBy(o => o, StringComparer.Ordinal));
-        foreach (var (station, plainTheme) in new[] { (ore, "miners"), (data, "researchers") })
+        // A good the exchange shares with the plain trade costs no more per unit there, and the exchange holds more of it
+        // (its prices move less when somebody buys or sells a lot) — at least two goods of each exchange are shared.
+        foreach (var (station, stationTheme, plainTheme) in new[] { (ore, StationPurposes.OreExchange, "miners"), (data, StationPurposes.DataExchange, "researchers") })
         {
-            int better = 0;
-            foreach (var plain in recipes.Where(r => r.MarketTheme == plainTheme))
+            var plain = market.Counters[plainTheme];
+            int shared = 0;
+            foreach (var plainLot in plain.Sells)
             {
-                var twin = station.SingleOrDefault(s => Shape(s) == Shape(plain));
-                Assert.True(twin != null, $"the station exchange lacks the {plainTheme}' deal '{plain.Key}'");
-                Assert.True(Price(twin!) <= Price(plain) + 1e-9, $"'{twin!.Key}' is worse than '{plain.Key}'");
-                better += Price(twin) < Price(plain) - 1e-9 ? 1 : 0;
+                if (station.Sells.FirstOrDefault(o => o.Item == plainLot.Item) is not { } twin)
+                {
+                    continue;
+                }
+
+                shared++;
+                double atStation = MarketCounters.ChargeUnitBase(market, values, stationTheme, twin, 1.0);
+                double atPlain = MarketCounters.ChargeUnitBase(market, values, plainTheme, plainLot, 1.0);
+                Assert.True(atStation <= atPlain + 1e-9, $"{plainLot.Item}: {atStation:0.##} Cr at the {stationTheme}, {atPlain:0.##} at the {plainTheme}");
+                Assert.True(MarketCounters.NormalStock(market, values, station, twin.Item) > MarketCounters.NormalStock(market, values, plain, plainLot.Item),
+                    $"{plainLot.Item}: the {stationTheme} holds no more than the {plainTheme}");
             }
 
-            Assert.True(better >= 2, $"the exchange of the {plainTheme} is hardly better than the plain trade");
+            Assert.True(shared >= 2, $"the {stationTheme} shares hardly a good with the {plainTheme}");
         }
 
-        // The travelling merchant's mixed stock never carries a station's deal, on no day.
+        // The travelling merchant's mixed stock never carries a station exchange's lot, on no day.
         for (long day = 0; day < 400; day++)
         {
-            Assert.DoesNotContain(MarketStock.MixedOffers(recipes, day), r => r.MarketExclusive);
+            Assert.DoesNotContain(MarketCounters.MixedOffers(market, day), o => o.Theme is StationPurposes.OreExchange or StationPurposes.DataExchange);
         }
 
         // A station exchange dresses as its trade; everything else is its own look.

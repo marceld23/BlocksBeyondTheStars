@@ -228,12 +228,12 @@ public sealed class GardenPlantsTests : IDisposable
     }
 
     [Theory]
+    [InlineData("marigold_seed")]
     [InlineData("flower_seed")]
     [InlineData("bush_cutting")]
     [InlineData("sapling_bush")]
     public void TheGatherersMarket_SellsTheGardenPlants(string item)
     {
-        Assert.Contains(_content.Recipes.Values, r => r.Station == CraftingStation.Market && r.MarketTheme == "gatherers"
-            && r.Outputs.Any(o => o.Item == item));
+        Assert.Contains(MarketCounters.Of(_content.Market, "gatherers")!.Sells, o => o.Item == item);
     }
 }

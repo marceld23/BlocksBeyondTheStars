@@ -11,8 +11,8 @@ using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
-/// Market trading is pure resource barter (no currency): "market" recipes are give→get trade
-/// offers executed through the crafting path, available at the ship's trade console (aboard).
+/// The ship's own trade console (aboard): a small counter that sells a few ores and buys ore for credits (#4240 — before
+/// the credits it bartered goods for goods through "market" recipes).
 /// </summary>
 public sealed class MarketTests : IDisposable
 {
@@ -36,68 +36,70 @@ public sealed class MarketTests : IDisposable
     }
 
     [Fact]
-    public void Market_BartersResources_WhenAboard()
+    public void Console_SellsTitanium_AndBuysIron_WhenAboard()
     {
         var server = Started(out var repo);
         using (repo)
         {
             var p = server.AddLocalPlayer("Trader"); // aboard by default
+            server.SetCreditsForTest("Trader", 1000);
+            int titanium = p.State.Inventory.CountOf("titanium_ore");
+
+            var bought = MarketTestWorld.BuyOn(server, "Trader", 0, "titanium_ore", 1);
+
+            Assert.True(bought.Success, bought.Reason);
+            Assert.Equal(titanium + 1, p.State.Inventory.CountOf("titanium_ore"));
+            Assert.True(bought.Credits < 0);
+            Assert.Equal(1000 + bought.Credits, server.CreditsForTest("Trader"));
+
+            int iron = p.State.Inventory.CountOf("iron_ore");
             p.State.Inventory.Add("iron_ore", 5, 99);
+            var sold = MarketTestWorld.SellOn(server, "Trader", 0, "iron_ore", 5);
 
-            server.Craft("Trader", "market_iron_to_titanium"); // give 5 iron -> get 1 titanium
-
-            Assert.Equal(0, p.State.Inventory.CountOf("iron_ore"));
-            Assert.Equal(1, p.State.Inventory.CountOf("titanium_ore"));
+            Assert.True(sold.Success, sold.Reason);
+            Assert.Equal(5, sold.Units);
+            Assert.True(sold.Credits > 0);
+            Assert.Equal(iron, p.State.Inventory.CountOf("iron_ore"));
         }
     }
 
     /// <summary>#2987 (Lyxette: "Blei? Woher, wenn ich es nicht abbauen kann?"): lead is the gate to reactor fuel and so to
-    /// the jump generator, but only four planet types and the miners' vendors carry it — the ship's own console trades iron
-    /// for it in every world.</summary>
+    /// the jump generator, but only four planet types and the miners' vendors carry it — the ship's own console sells it
+    /// in every world.</summary>
     [Fact]
-    public void Market_TradesIronForLead_AtTheShipConsole()
+    public void Console_SellsLead_InEveryWorld()
     {
         var server = Started(out var repo);
         using (repo)
         {
             var p = server.AddLocalPlayer("Trader"); // aboard by default
-            p.State.Inventory.Add("iron_ore", 5, 99);
+            server.SetCreditsForTest("Trader", 1000);
+            int lead = p.State.Inventory.CountOf("lead_ore");
 
-            server.Craft("Trader", "market_iron_to_lead");
+            var bought = MarketTestWorld.BuyOn(server, "Trader", 0, "lead_ore", 1);
 
-            Assert.Equal(0, p.State.Inventory.CountOf("iron_ore"));
-            Assert.Equal(1, p.State.Inventory.CountOf("lead_ore"));
+            Assert.True(bought.Success, bought.Reason);
+            Assert.Equal(lead + 1, p.State.Inventory.CountOf("lead_ore"));
         }
     }
 
     [Fact]
-    public void Market_RequiresBeingAboard()
+    public void Console_RequiresBeingAboard()
     {
         var server = Started(out var repo);
         using (repo)
         {
             var p = server.AddLocalPlayer("Trader");
             p.State.AboardShip = false; // away from the trade console
+            server.SetCreditsForTest("Trader", 1000);
             p.State.Inventory.Add("iron_ore", 5, 99);
+            int iron = p.State.Inventory.CountOf("iron_ore");
 
-            server.Craft("Trader", "market_iron_to_titanium");
+            Assert.Equal("@need_station:market", MarketTestWorld.BuyOn(server, "Trader", 0, "titanium_ore", 1).Reason);
+            Assert.Equal("@need_station:market", MarketTestWorld.SellOn(server, "Trader", 0, "iron_ore", 5).Reason);
 
-            Assert.Equal(5, p.State.Inventory.CountOf("iron_ore")); // nothing traded
-            Assert.Equal(0, p.State.Inventory.CountOf("titanium_ore"));
-        }
-    }
-
-    [Fact]
-    public void Market_Fails_WithoutTheResources()
-    {
-        var server = Started(out var repo);
-        using (repo)
-        {
-            var p = server.AddLocalPlayer("Trader"); // aboard, but without the trade goods
-
-            server.Craft("Trader", "market_iron_to_titanium"); // needs 5 iron_ore (has none)
-
-            Assert.Equal(0, p.State.Inventory.CountOf("titanium_ore")); // no trade happened
+            Assert.Equal(iron, p.State.Inventory.CountOf("iron_ore")); // nothing traded
+            Assert.Equal(1000, server.CreditsForTest("Trader"));
         }
     }
 

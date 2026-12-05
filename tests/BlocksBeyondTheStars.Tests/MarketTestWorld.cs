@@ -11,6 +11,7 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 using Xunit;
@@ -142,6 +143,25 @@ internal sealed class MarketTestWorld : IDisposable
             // a locked file on Windows — the temp folder is cleaned up later
         }
     }
+
+    // ---- for tests on a server of their own (the barter tests moved to credits, #4240) ----
+
+    /// <summary>Buys <paramref name="count"/> lots of <paramref name="item"/> (lots of <paramref name="lot"/>) for
+    /// <paramref name="playerId"/> on any server, through <c>MarketTradeForTest</c>.</summary>
+    public static MarketTradeResult BuyOn(SvGameServer server, string playerId, int vendorId, string item, int lot, int count = 1, string machine = "")
+        => server.MarketTradeForTest(playerId, new MarketTradeIntent { VendorId = vendorId, MachineTheme = machine, Item = item, Lot = lot, Count = count });
+
+    /// <summary>Sells <paramref name="count"/> units of <paramref name="item"/> for <paramref name="playerId"/> on any
+    /// server, through <c>MarketTradeForTest</c>.</summary>
+    public static MarketTradeResult SellOn(SvGameServer server, string playerId, int vendorId, string item, int count, string machine = "")
+        => server.MarketTradeForTest(playerId, new MarketTradeIntent { VendorId = vendorId, MachineTheme = machine, Sell = true, Item = item, Count = count });
+
+    /// <summary>A quote's lots as (good, lot size), in its order.</summary>
+    public static List<(string Item, int Lot)> Lots(MarketQuote quote) => quote.Offers.Select(o => (o.Item, o.Lot)).ToList();
+
+    /// <summary>A counter's lots of the data (<c>MarketCounters.OffersFor</c>) as (good, lot size), in their order.</summary>
+    public static List<(string Item, int Lot)> Lots(IEnumerable<(string Theme, MarketOffer Offer)> offers)
+        => offers.Select(o => (o.Offer.Item, Math.Max(1, o.Offer.Count))).ToList();
 
     /// <summary>Records every <c>trade:*</c> event raised.</summary>
     public sealed class TradeEvents : IGameEventListener

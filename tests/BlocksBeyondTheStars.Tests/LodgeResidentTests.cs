@@ -118,47 +118,43 @@ public sealed class LodgeResidentTests
 
     // ---- trade ---------------------------------------------------------------------------------------------------
 
-    private static string Craft(NpcLifeWorld w, string recipe)
-    {
-        int mark = w.Transport.Sent.Count;
-        w.Server.Craft(w.Player.State.PlayerId, recipe);
-        var res = w.Transport.Sent.Skip(mark).Select(x => x.Msg).OfType<CraftResult>().LastOrDefault();
-        return res is null ? "(no result)" : res.Success ? "ok" : res.Reason ?? string.Empty;
-    }
-
     [Fact]
     public void EachResident_TradesTheirOwnGoods_NearThem_AndNowhereElse()
     {
         using var w = new NpcLifeWorld(Content, "lodge_trade");
         var spots = new[] { (-22, -22), (2, -22), (-22, 2), (2, 2) };
         var lodges = Content.Lodges.Select((l, i) => (Profession: l, Key: Lodge(w, l.Key, beds: 1, dx: spots[i].Item1, dz: spots[i].Item2))).ToList();
-        foreach (var (item, n) in new[] { ("iron_ore", 200), ("copper_ore", 200), ("silicate", 200), ("carbon", 200) })
-        {
-            w.Player.State.Inventory.Add(item, n, 999);
-        }
+        string pid = w.Player.State.PlayerId;
+        w.Server.SetCreditsForTest(pid, 100_000);
 
-        long day = w.Server.MarketDayForTest;
-        var recipes = Content.Recipes.Values.ToList();
+        var market = Content.Market;
+        int gatherer = 0;
         foreach (var (prof, key) in lodges)
         {
             var r = Resident(w, key);
+            gatherer = prof.Theme == "gatherers" ? r.Id : gatherer;
             StandBeside(w, r.Id);
-            var own = MarketStock.ListFor(recipes, prof.Theme, day).Where(x => x.MarketTheme == prof.Theme).ToList();
-            Assert.NotEmpty(own);
-            foreach (var recipe in own.Where(x => x.Inputs.All(i => w.Player.State.Inventory.CountOf(i.Item) >= i.Count)).Take(2))
+            var quote = w.Server.MarketQuoteForTest(pid, r.Id);
+            Assert.Equal(string.Empty, quote.Refusal);
+            Assert.Equal(prof.Theme, quote.Theme);
+            Assert.Equal(MarketTestWorld.Lots(MarketCounters.OffersFor(market, prof.Theme, quote.Day)), MarketTestWorld.Lots(quote));
+            Assert.NotEmpty(quote.Offers);
+            foreach (var lot in quote.Offers.Take(2))
             {
-                Assert.Equal("ok", Craft(w, recipe.Key));
+                var bought = MarketTestWorld.BuyOn(w.Server, pid, r.Id, lot.Item, lot.Lot);
+                Assert.True(bought.Success, prof.Theme + " " + lot.Item + ": " + bought.Reason);
             }
 
-            var foreign = recipes.First(x => MarketStock.IsTrade(x) && x.MarketTheme.Length > 0 && x.MarketTheme != prof.Theme
-                && Content.Lodges.Any(l => l.Theme == x.MarketTheme) && x.OfferedOnDay(day));
-            Assert.Equal("@srv.craft.wrong_vendor", Craft(w, foreign.Key));
+            // Another lodge trade's good, which this one never sells: not on offer here.
+            var sold = market.Counters[prof.Theme].Sells.Select(o => o.Item).ToHashSet(StringComparer.Ordinal);
+            var foreign = Content.Lodges.Where(l => l.Theme != prof.Theme).SelectMany(l => market.Counters[l.Theme].Sells).First(o => !sold.Contains(o.Item));
+            Assert.Equal("@srv.market.not_offered", MarketTestWorld.BuyOn(w.Server, pid, r.Id, foreign.Item, Math.Max(1, foreign.Count)).Reason);
         }
 
         // Far from every resident: no lodge goods at all.
         w.Player.State.Position = new Vector3f(NpcLifeWorld.Cx - 10.5f, w.Feet, NpcLifeWorld.Cz - 10.5f);
-        var gatherers = recipes.First(x => x.MarketTheme == "gatherers");
-        Assert.NotEqual("ok", Craft(w, gatherers.Key));
+        var berries = market.Counters["gatherers"].Sells[0];
+        Assert.False(MarketTestWorld.BuyOn(w.Server, pid, gatherer, berries.Item, Math.Max(1, berries.Count)).Success);
     }
 
     // ---- talk ----------------------------------------------------------------------------------------------------

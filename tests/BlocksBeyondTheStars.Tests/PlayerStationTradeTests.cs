@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// The doctor's goods always traded on the server; the client's screen re-picked "the nearest vendor within 3.6" on every
 /// rebuild while the doctor strolled about his post, and listed only the two themeless swaps. Now (#2626, #2627, #2630):
 /// <list type="bullet">
-/// <item>the vendor screen lists the vendor's own goods first (<see cref="MarketStock.ListFor"/>), and the server accepts
+/// <item>the vendor screen lists the vendor's own goods (the server's quote of its counter, #4240), and the server accepts
 /// every row of it — from anywhere within <see cref="MarketStock.VendorReach"/> of that vendor, which is how long the
 /// client keeps the screen bound to him (Client.Core <c>VendorReach</c>, tested in the client suite);</item>
 /// <item>a trader docked beside the station's shop keeper brings goods of its own and sells them even with the keeper a
@@ -128,13 +128,9 @@ public sealed class PlayerStationTradeTests : IDisposable
 
     private static NetNpc[] LastNpcList(Station s) => s.Transport.Sent.Select(x => x.Msg).OfType<NpcList>().LastOrDefault()?.Npcs ?? Array.Empty<NetNpc>();
 
-    private static string Craft(Station s, string recipe)
-    {
-        int mark = s.Transport.Sent.Count;
-        s.Server.Craft(Pilot, recipe);
-        var res = s.Transport.Sent.Skip(mark).Select(x => x.Msg).OfType<CraftResult>().LastOrDefault();
-        return res is null ? "(no result)" : res.Success ? "ok" : res.Reason ?? string.Empty;
-    }
+    /// <summary>Buys one lot at a vendor (0 = the ship's console counter) for credits.</summary>
+    private static MarketTradeResult Buy(Station s, int vendorId, string item, int lot)
+        => MarketTestWorld.BuyOn(s.Server, Pilot, vendorId, item, lot);
 
     private static void Stock(PlayerSession p)
     {
@@ -147,8 +143,6 @@ public sealed class PlayerStationTradeTests : IDisposable
             p.State.Inventory.Add(item, n, 999);
         }
     }
-
-    private static bool Affordable(PlayerSession p, RecipeDefinition r) => r.Inputs.All(i => p.State.Inventory.CountOf(i.Item) >= i.Count);
 
     private static float FlatDist(Vector3f a, Vector3f b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
 
@@ -180,30 +174,34 @@ public sealed class PlayerStationTradeTests : IDisposable
         Assert.Equal("vendor", doctor.Role);
         Assert.Equal("medics", doctor.Theme);
 
-        // The screen's rows (the client lists MarketStock.ListFor of the vendor it is bound to): his medicine first, then
-        // the swaps every vendor has (#2987: iron for lead too, so every world can fuel a jump generator).
-        long day = s.Server.MarketDayForTest;
-        var rows = MarketStock.ListFor(Content.Recipes.Values, doctor.Theme, day);
-        int common = rows.FindIndex(r => r.MarketTheme.Length == 0);
-        Assert.True(common >= 3, $"the doctor's own goods come first ({string.Join(", ", rows.Select(r => r.Key))})");
-        Assert.All(rows.Take(common), r => Assert.Equal("medics", r.MarketTheme));
-        Assert.All(rows.Skip(common), r => Assert.Equal(string.Empty, r.MarketTheme));
-        Assert.Equal(new[] { "market_iron_to_titanium", "market_titanium_to_iron", "market_iron_to_lead" }, rows.Skip(common).Select(r => r.Key));
-
-        // Beside him the server takes every row of it.
-        Stock(s.Player);
+        // The screen's rows (the server's quote of the vendor it is bound to): his medicine, exactly the medics' counter of
+        // today. Beside him the ship's console counter is served too (#2987: lead ore among it, so every world can fuel a
+        // jump generator).
+        s.Server.SetCreditsForTest(Pilot, 100_000);
         var at = s.Server.NpcStateForTest(doctor.Id)!.Value.Pos;
         s.Player.State.Position = new Vector3f(at.X + 1.2f, FeetY, at.Z);
-        foreach (var r in rows)
+        var quote = s.Server.MarketQuoteForTest(Pilot, doctor.Id);
+        Assert.Equal(string.Empty, quote.Refusal);
+        Assert.Equal("medics", quote.Theme);
+        long day = quote.Day;
+        var medics = Content.Market.Counters["medics"];
+        Assert.Equal(MarketTestWorld.Lots(MarketCounters.OffersFor(Content.Market, "medics", day)), MarketTestWorld.Lots(quote));
+        Assert.True(quote.Offers.Count >= 3, $"the doctor's own goods ({string.Join(", ", quote.Offers.Select(o => o.Item))})");
+        var console = s.Server.MarketQuoteForTest(Pilot);
+        Assert.Equal(MarketCounters.ConsoleTheme, console.Theme);
+        Assert.Contains(console.Offers, o => o.Item == "lead_ore");
+
+        // Beside him the server takes every row of it.
+        foreach (var row in quote.Offers)
         {
-            Assert.True(Affordable(s.Player, r), $"{r.Key}: the test stock should cover it");
-            Assert.Equal("ok", Craft(s, r.Key));
+            var bought = Buy(s, doctor.Id, row.Item, row.Lot);
+            Assert.True(bought.Success, row.Item + ": " + bought.Reason);
         }
 
-        // A medics offer off today's rotation is not on the list — and the server says "not today", never "wrong vendor".
-        var offToday = Content.Recipes.Values.First(r => r.MarketTheme == "medics" && !r.OfferedOnDay(day));
-        Assert.DoesNotContain(offToday, rows);
-        Assert.Equal("@srv.craft.not_today", Craft(s, offToday.Key));
+        // A medics lot off today's rotation is not on the list — and the server says "not today", never "not offered".
+        var offToday = medics.Sells.First(o => !MarketCounters.OfferedOnDay("medics", o, day));
+        Assert.DoesNotContain(quote.Offers, o => o.Item == offToday.Item && o.Lot == offToday.Count);
+        Assert.Equal("@srv.craft.not_today", Buy(s, doctor.Id, offToday.Item, offToday.Count).Reason);
 
         // The bound screen keeps listing his goods while he stands within the vendor reach — the server agrees even with
         // every post more than the 4-block trade reach away.
@@ -211,15 +209,15 @@ public sealed class PlayerStationTradeTests : IDisposable
         var docNow = s.Server.NpcStateForTest(doctor.Id)!.Value.Pos;
         var stillServed = SpotAt(docNow, MarketStock.VendorReach - 0.6f, MarketStock.TradeReach + 0.3f, markers);
         s.Player.State.Position = stillServed;
-        Assert.Equal("ok", Craft(s, "market_doctor_medpack"));
-        Assert.Equal("ok", Craft(s, "market_iron_to_titanium"));
+        Assert.True(Buy(s, doctor.Id, "medpack", 2).Success);
+        Assert.True(Buy(s, 0, "iron_ore", 4).Success); // the console beside him
 
         // Out of his reach (and of every post and the shop's keeper): the screen says "step closer", the server refuses.
         var others = LastNpcList(s).Where(n => n.Role == "vendor").Select(n => s.Server.NpcStateForTest(n.Id)!.Value.Pos);
         var tooFar = SpotAt(docNow, MarketStock.VendorReach + 1.5f, MarketStock.VendorReach + 0.3f, markers.Concat(others));
         s.Player.State.Position = tooFar;
-        Assert.NotEqual("ok", Craft(s, "market_doctor_medpack"));
-        Assert.NotEqual("ok", Craft(s, "market_iron_to_titanium"));
+        Assert.False(Buy(s, doctor.Id, "medpack", 2).Success);
+        Assert.False(Buy(s, 0, "iron_ore", 4).Success);
     }
 
     [Fact]
@@ -249,10 +247,12 @@ public sealed class PlayerStationTradeTests : IDisposable
         Assert.True(FlatDist(between, v) <= MarketStock.TradeReach, "the visitor is in the trade reach");
         Assert.True(FlatDist(between, k) < FlatDist(between, v), "the keeper stands a step closer");
 
-        var own = MarketStock.ListFor(Content.Recipes.Values, theme, s.Server.MarketDayForTest)
-            .First(r => r.MarketTheme == theme && Affordable(s.Player, r));
-        Assert.Equal("ok", Craft(s, own.Key));
-        Assert.Equal("ok", Craft(s, "market_sell_gold")); // and the keeper's own goods, both in reach
+        s.Server.SetCreditsForTest(Pilot, 100_000);
+        var own = s.Server.MarketQuoteForTest(Pilot, visitor.Id).Offers.First(o => o.Left > 0);
+        var bought = Buy(s, visitor.Id, own.Item, own.Lot);
+        Assert.True(bought.Success, bought.Reason);
+        var sold = MarketTestWorld.SellOn(s.Server, Pilot, keeper.Id, "gold_ingot", 1); // and the keeper takes gold, both in reach
+        Assert.True(sold.Success, sold.Reason);
     }
 
     [Fact]

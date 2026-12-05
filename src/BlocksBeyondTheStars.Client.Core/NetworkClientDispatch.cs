@@ -79,14 +79,14 @@ namespace BlocksBeyondTheStars.Client
         public event Action<TraderDiscountInfo>? TraderDiscountReceived;
 
         /// <summary>#3292: the trader discount in whole percent as the server last said (0 = none, and on every join);
-        /// the vendor screen, the crafting page and <see cref="CraftGate"/> price a market trade with it
-        /// (<c>MarketPricing</c>), so they show what the server takes.</summary>
+        /// the trade screen shows it as the flower badge. The prices themselves come with the server's quote
+        /// (<c>MarketQuote</c>), the discount already taken off.</summary>
         public int TraderDiscountPercent { get; private set; }
 
         /// <summary>#3292: the ally whose flowers give the discount, or empty (the player's own gear, or none).</summary>
         public string TraderDiscountFrom { get; private set; } = string.Empty;
 
-        /// <summary>#3292: <see cref="TraderDiscountPercent"/> as the fraction <c>MarketPricing</c> takes.</summary>
+        /// <summary>#3292: <see cref="TraderDiscountPercent"/> as a fraction (0..1, <c>MarketPricing.FromPercent</c>).</summary>
         public float TraderDiscount => BlocksBeyondTheStars.Shared.Definitions.MarketPricing.FromPercent(TraderDiscountPercent);
 
         /// <summary>

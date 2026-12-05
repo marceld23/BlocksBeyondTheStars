@@ -5681,7 +5681,11 @@ public sealed partial class GameServer
     private void HandleCraft(PlayerSession session, CraftIntent craft)
     {
         var recipe = _content.GetRecipe(craft.RecipeKey);
-        if (recipe is null)
+
+        // Epic #4243: nothing is bartered through a recipe any more — vendors sell and buy for credits
+        // (GameServerMarketTrade.cs). The content check refuses a recipe with the station "market"; this keeps a hand-made
+        // data pack from trading through the craft path all the same.
+        if (recipe is null || recipe.Station == CraftingStation.Market)
         {
             Reject(session, "craft", "@srv.craft.unknown_recipe");
             return;
@@ -5723,10 +5727,7 @@ public sealed partial class GameServer
             return;
         }
 
-        // #4194–#4196: a trade machine of the recipe's theme in reach serves the trade itself — no vendor, no shop rule. A
-        // vendor in reach who sells it comes first (the supermarket's grocer stands beside the machines).
-        bool atMachine = TradeGoesOverAMachine(session.State, recipe);
-        if (!atMachine && !StationAvailable(session.State, recipe.Station))
+        if (!StationAvailable(session.State, recipe.Station))
         {
             // Send a machine-readable token so the client can localize it AND name the exact station
             // the recipe needs (Severin playtest #2: "crafting station not available" while standing at
@@ -5749,28 +5750,9 @@ public sealed partial class GameServer
             }
         }
 
-        // Market barter is themed per VENDOR (B55): each vendor posts the goods of its own profession, so different
-        // vendors at one settlement/station offer different deals (and station vendors can post themed goods, not
-        // just the themeless ones). Themeless market recipes trade anywhere (every vendor + the ship's own console).
-        // #2626: any vendor in reach that sells it counts — the one the client's trade screen is bound to, even when
-        // another vendor stands a step closer (GameServerVendorTrade.cs; the grocer's shop rule lives there too).
-        if (!atMachine && recipe.Station == CraftingStation.Market && !string.IsNullOrEmpty(recipe.MarketTheme)
-            && ThemedMarketRefusal(session.State, recipe) is { Length: > 0 } refusal)
-        {
-            CraftFail(session, recipe.Key, refusal);
-            return;
-        }
-
-        // "Sometimes a bed and a stretcher" (2026-09): a rotating offer is only in stock on its days.
-        if (recipe.Station == CraftingStation.Market && !recipe.OfferedOnDay(MarketDay))
-        {
-            CraftFail(session, recipe.Key, "@srv.craft.not_today");
-            return;
-        }
-
         var pool = new MaterialPool(_content, session.State, _ship);
-        // #2958: keep the group. #3292: a market trade costs its inputs at the trader discount (GameServerGearPerks.cs).
-        var scaledInputs = PricedInputs(session, recipe).Select(i => new ItemAmount(i.Item, i.Count * count) { Group = i.Group }).ToList();
+        // #2958: keep the group.
+        var scaledInputs = recipe.Inputs.Select(i => new ItemAmount(i.Item, i.Count * count) { Group = i.Group }).ToList();
         if (!pool.Has(scaledInputs))
         {
             // #2585: name what is missing ("Titanium Ore (0/2)") — "Missing materials." left the player guessing.
@@ -5795,18 +5777,6 @@ public sealed partial class GameServer
         foreach (var output in scaledOutputs)
         {
             pool.Add(output.Item, output.Count);
-        }
-
-        // Bartering at a settlement/station market stall is a trade with that vendor NPC — remembered (item 14).
-        if (recipe.Station == Shared.Definitions.CraftingStation.Market && !session.State.AboardShip)
-        {
-            if (!atMachine) // #4194: a machine is no person — nobody remembers the trade
-            {
-                RecordVendorTrade(session.State);
-                SendNpcStandings(session); // #1118: the vendor's nameplate stage may just have risen
-            }
-
-            RaiseGameEvent(session, GameEventKeys.TradeBarter, recipe.Key, count); // #2465
         }
 
         Send(session, new CraftResult { Success = true, RecipeKey = recipe.Key });
@@ -6162,8 +6132,7 @@ public sealed partial class GameServer
         int perCraft = 1;
         foreach (var r in _content.Recipes.Values)
         {
-            if (r.Station is CraftingStation.Market or CraftingStation.Transmuter or CraftingStation.Factory
-                or CraftingStation.Campfire)
+            if (r.Station is CraftingStation.Transmuter or CraftingStation.Factory or CraftingStation.Campfire)
             {
                 continue;
             }
@@ -6498,7 +6467,7 @@ public sealed partial class GameServer
 
         if (station == CraftingStation.Market)
         {
-            return MarketAvailable(player); // barter trade console — no module needed
+            return MarketAvailable(player); // a counter in reach (vendor, trading post, the ship's console) — no recipe uses it; the client's menu reads it from StationsInReach
         }
 
         // Off the ship, a placed workbench/forge enables crafting on a world — base-building (Task 5 Stage 3).

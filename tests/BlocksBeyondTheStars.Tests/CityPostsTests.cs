@@ -127,7 +127,7 @@ public sealed class CityPostsTests : IDisposable
         Assert.True(pharmacist.Trades);
         Assert.Equal(doctor.Theme, pharmacist.Theme); // the same goods as the doctor
         Assert.Equal("npc_medkit", pharmacist.Held);
-        Assert.Contains(Content.Recipes.Values, r => r.MarketTheme == pharmacist.Theme);
+        Assert.NotEmpty(MarketCounters.Of(Content.Market, pharmacist.Theme)!.Sells);
         Assert.False(CityPosts.ByMarker(CityPosts.Mayor)!.Trades);
         Assert.Equal("npc_hammer", CityPosts.ByMarker(CityPosts.Mechanic)!.Held);
 
@@ -167,6 +167,14 @@ public sealed class CityPostsTests : IDisposable
 
     private static string SettlementOf(string line) => line.Split('|')[1];
 
+    /// <summary>Whether the vendor <paramref name="vendorId"/> serves the visitor where they stand, with the doctor's goods
+    /// (the pharmacy's counter).</summary>
+    private static bool MedicsServe(SvGameServer server, int vendorId)
+    {
+        var place = server.MarketPlaceForTest("Visitor", vendorId);
+        return place.Refusal.Length == 0 && place.Theme == CityPosts.PharmacyTheme;
+    }
+
     [Fact]
     public void ASettlementWithTheMarkers_GetsItsMayorPharmacistAndMechanic_AndEverybodyElseStaysWhoTheyWere()
     {
@@ -176,13 +184,14 @@ public sealed class CityPostsTests : IDisposable
             string target = RoomySettlement(server);
             var spots = PostSpots(server, target);
             Assert.Equal(3, spots.Length);
-            var medics = Content.Recipes.Values.First(r => r.MarketTheme == CityPosts.PharmacyTheme && r.MarketRotation == 0);
             var visitor = server.AddLocalPlayer("Visitor");
+            server.SetCreditsForTest("Visitor", 1000);
 
             server.RespawnSettlementNpcsForTest(7);
             var before = server.NpcFingerprintForTest();
             Assert.Empty(server.CityPostResidentsForTest);
-            Assert.NotEqual(string.Empty, server.ThemedMarketRefusalForTest(visitor.State, spots[1], medics.Key)); // nobody sells it here yet
+            visitor.State.Position = spots[1];
+            Assert.DoesNotContain(server.NpcSnapshots.Where(n => n.Role == "vendor"), n => MedicsServe(server, n.Id)); // nobody sells it here yet
 
             server.AddSettlementMarkerForTest(target, CityPosts.Mayor, spots[0]);
             server.AddSettlementMarkerForTest(target, CityPosts.Pharmacist, spots[1]);
@@ -220,8 +229,11 @@ public sealed class CityPostsTests : IDisposable
             Assert.DoesNotContain(people, k => k.Bed is { } b && otherBeds.Contains(FormattableString.Invariant($"{b.X},{b.Y},{b.Z}"))); // nobody shares a keeper's bed
 
             // The pharmacist sells the doctor's goods to a customer beside them.
-            var counter = new Vector3f(spots[1].X + 1f, spots[1].Y, spots[1].Z);
-            Assert.Equal(string.Empty, server.ThemedMarketRefusalForTest(visitor.State, counter, medics.Key));
+            visitor.State.Position = new Vector3f(spots[1].X + 1f, spots[1].Y, spots[1].Z);
+            Assert.True(MedicsServe(server, people[1].Id));
+            var medpack = server.MarketQuoteForTest("Visitor", people[1].Id).Offers.Single(o => o.Item == "medpack");
+            var bought = MarketTestWorld.BuyOn(server, "Visitor", people[1].Id, medpack.Item, medpack.Lot);
+            Assert.True(bought.Success, bought.Reason);
 
             // The same three again from another world generator (a restart re-derives them): their own lanes.
             server.RespawnSettlementNpcsForTest(991);

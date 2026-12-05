@@ -54,7 +54,7 @@
           "explain": { "startKey": "story.runtime_test.b1.start", "chipKey": "story.runtime_test.b1.chip" }
         },
         {
-          "id": "b.2", "objective": { "event": "trade:barter" },
+          "id": "b.2", "objective": { "event": "market:bought" },
           "explain": { "startKey": "story.runtime_test.b2.start", "chipKey": "story.runtime_test.b2.chip" }
         },
         {
