@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🍯 Hives, gems and a crystal creature: fan, honey, honey insects, quartz and lapis lazuli, the Dignarkdinner (#4267–#4276) — ✅ 2026-12-05 (server + Shared + WorldGeneration + client + Client.Core + data + 14 locales + docs; **save version 26 → 27**, **terrain generation 52 → 53**, protocol unchanged) (⚠ visual and audio acceptance open — no tile, icon, sound or creature of this package has been seen or heard by the maintainer yet)
+### 🍯 Hives, gems and a crystal creature: fan, honey, honey insects, quartz and lapis lazuli, the Dignarkdinner (#4267–#4276) — ✅ released in v2026.12.6, PR #4279 (`af2efe5a`) (server + Shared + WorldGeneration + client + Client.Core + data + 14 locales + docs; **save version 26 → 27**, **terrain generation 52 → 53**, protocol unchanged) (⚠ visual and audio acceptance open — no tile, icon, sound or creature of this package has been seen or heard by the maintainer yet)
 - **Block atlas (#4268):** the block band grew from 400 to 512 slots (`AtlasBands`); 400 of 511 block slots are taken
   now, so the next blocks no longer wait for room.
 - **Fan (#4269):** a decoration block — a metal casing whose front carries a turning fan (the first shipped animated
@@ -62,7 +62,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - Docs: [HIVES_AND_HONEY.md](docs/developer/HIVES_AND_HONEY.md) (new), WORLD_GENERATION §68, MICRO_FAUNA,
   CREATURE_RIG, NPC_ROUTINES §11, LIVELY_PLACES §2.4, SOUND_DESIGN §48, CREATOR_SUITE, the manual.
 
-### 🚦 CI: translation PRs take the full matrix again — the `locales` lane is gone (#4277) — ✅ 2026-12-05 (workflows + scripts + docs; no game code)
+### 🚦 CI: translation PRs take the full matrix again — the `locales` lane is gone (#4277) — ✅ 2026-12-05, PR #4278 (`06a3c846`), in v2026.12.6 (workflows + scripts + docs; no game code)
 - The `locales` lane (#922) ran the classes of `scripts/locale-test-filter.py` instead of the sharded matrix. Its
   marker scan had grown to **124 classes**: the locale-only PR #3953 needed 25 min on 2026-11-23, and PR #4266
   (#4265) was **cancelled at the job's 30-minute limit**. The matrix takes about 11 minutes.
@@ -73,7 +73,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   `Tests passed`) and the `verify` call in `tests.yml` are gone, `scripts/locale-test-filter.py` is deleted. The
   `whatsnew` and `client` lanes are unchanged; so are the required checks. Docs: `DEVELOPER.md` § CI, `SERVER_TESTING.md`.
 
-### 🔤 Ukrainian: the Circuit Board was called "platinum" — nine locale lines corrected (#4265) — ✅ 2026-12-05, PR #4266 (`60e944e4`) (locale files only: `uk.json` 6 lines, `ru.json` 3 lines; no code, no new keys)
+### 🔤 Ukrainian: the Circuit Board was called "platinum" — nine locale lines corrected (#4265) — ✅ released in v2026.12.6, PR #4266 (`60e944e4`) (locale files only: `uk.json` 6 lines, `ru.json` 3 lines; no code, no new keys)
 - **Ukrainian:** the item *Circuit Board* was named "Платина схеми" — "платина" is the metal platinum, which the game
   has as well, so a recipe read as if it asked for platinum. It is "Друкована плата" now, the word its own description
   already used. The same wrong word is gone from the server rack's description; the vendor's third favour asks for

@@ -11,6 +11,112 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.6] — 2026-12-06
+
+**Honey, gems and a crystal creature.** You can build **beehives** now: put one down near flowers and it fills with
+**honey** by itself — and on every world a **honey insect of its own** gathers it: a bee, a softly glowing honey orb or
+a giant bee, in that world's colour. New worlds have **wild hives**, **village beekeepers** and two new ores, **quartz**
+and **lapis lazuli**, for polished gem blocks. A **fan** block turns on your walls. And on some crystal, mountain and desert
+worlds lives the **Dignarkdinner** — a hostile creature of blue crystal, designed by Ben of our school club.
+
+ℹ️ **Compatibility:** seven new blocks shift the block list — the **save version rises from 26 to 27**: a world is
+converted the first time you open it (the game makes a backup first), and the previous version of the game can no
+longer open it afterwards. The **terrain generation rises from 52 to 53**: **wild hives, village beekeepers, the quartz
+and lapis lazuli veins and the Dignarkdinner** are in **worlds you create from now on**, while a world you already have
+keeps its landscape exactly as it is. **The beehive, honey, the honey insects, the fan and the gem blocks come to every
+world, old and new.** The **network protocol stays at version 14**, but because the list of blocks changed, game and
+server must both be on 2026.12.6: an older game is asked to update when it joins.
+
+### 🍯 Beehives and honey (#4270)
+
+- **The beehive** is a hollow log with two bands of plaited fibre and a flight hole. You build it **by hand**, without
+  a blueprint: **3 logs, 2 plant fibre and 1 nectar lure**.
+- **It fills by itself — if flowers are near.** Put it down with **flowers within 6 blocks**: wild ones, ones you
+  planted (marigolds count), flowers in a pot or on a hydroponic tray. Out in the open it gathers **by day**, as long as
+  it does not rain, snow or freeze. In a **sealed room of your base** — a greenhouse — it gathers at any hour and in
+  any weather, even on a moon without air. About **five minutes** fill a hive.
+- If no flowers are in reach, **VEGA tells you** — the hive still goes down, and starts as soon as you plant some.
+- **Harvest:** a full hive shows comb in the flight hole and honey running down the board. **Break it** (by hand is
+  enough) and you get **2 honey** — the hive stays and fills again. Hit the empty hive once more to take it with you.
+- **Honey** is food and an ingredient: **Honey Bread** (campfire: bread + honey — the most filling bread there is),
+  **Honey Milk** (campfire: milk + honey — a warm drink that keeps the cold away for a while) and **nectar lures**
+  (by hand: honey + salt → 2 lures, so one hive pays for the next).
+- **Poisonous honey:** on about three worlds in ten the honey insects make **Toxic Honey** (a green jar), and eating it
+  hurts. You cannot tell from the hive — look at the jar. The **detoxifier** washes it (2 toxic honey + 1 carbon → 2
+  honey). Earth's honey is always good.
+- **Your base gardener** now also empties the full hives you placed around your base and puts the honey into a base
+  crate, like crops and pumpkins.
+
+### 🐝 Honey insects (#4271)
+
+- **Every world has its own honey gatherer.** On Earth it is the bee. Everywhere else the world decides: a **bee**, a
+  wingless, softly glowing **honey orb** or a **giant bee** — in yellow, green, blue, violet, orange or white.
+- You see them over the meadows by day, and a few of them circle every hive near you; a hive also buzzes softly. At
+  night, in the rain and in frost they stay home.
+- **They never sting.** The scanner knows the two new ones as *Honey Orb* and *Giant Bee*.
+
+### 🌼 Wild hives and village beekeepers (#4272, #4273)
+
+- On new worlds with plant life, **a full hive sometimes stands near trees or flowers**. Harvest it where it stands —
+  it fills again — or take the empty hive home.
+- **About every second village, town or city** on a new world with air, plant life and good honey keeps bees: two or
+  three hives in a row beside a field, and a **beekeeper** who works there by day. The beekeeper sells **honey, Honey
+  Bread, Honey Milk** and a few **beehives**, and buys honey, blossoms and flower seeds.
+- The village's hives belong to the village: in a guarded village, leave their honey alone and put your own hive near
+  some flowers instead.
+
+### 💎 Quartz and lapis lazuli (#4274)
+
+- **Two new ores** on new worlds. **Quartz Ore** — white crystals in grey stone — lies from about 6 blocks under the
+  surface on many rocky, desert, icy, highland and crystal worlds — and on Earth, Mars and the Moon. **Lapis Lazuli Ore** — deep blue with golden specks — is much
+  rarer and lies deeper, from about 22 blocks down.
+- **Any drill** mines them, and they drop the gem itself — **Quartz** or **Lapis Lazuli** — with nothing to smelt. The
+  ore scanner shows quartz in white and lapis lazuli in deep blue.
+- **Two gem blocks** for fine buildings, made at the **workshop** without a blueprint: **4 quartz → 4 Quartz Blocks**
+  (white with faint grey veins) and **4 lapis lazuli → 4 Lapis Lazuli Blocks** (deep blue with golden specks). Both
+  can be cut into shapes and dyed.
+- **Quartz melts into glass** at the workshop (2 quartz → 1 glass). And vendors who deal in ores buy both gems —
+  lapis lazuli is worth about three times as much as quartz.
+
+### 🌀 The fan (#4269)
+
+- **A decoration block** for walls, workshops and ship corridors. One side shows a **fan that turns** behind a guard —
+  the side that faces you when you put it down.
+- It hums softly when you stand near it and does nothing else: no air, no power.
+- **Workshop: 2 iron plates + 1 cable → 1 Fan**, no blueprint.
+
+### 💠 The Dignarkdinner (#4275)
+
+- **Invented by Ben of our school club:** an upright creature of **blue crystal**. Its faceted body is also its head,
+  with two small dark eyes, a crown of crystal spikes, a crystal plate on each shoulder and arms of hanging shards. It
+  glows faintly, and its voice rings like glass.
+- It lives alone or in pairs on about three in ten of the crystal, mountain, tundra and desert worlds you create
+  from now on — never on Earth and never on a peaceful world.
+- **It is hostile:** come close and it attacks. But it is **slower than you walk**, so walking away is enough. With
+  planet enemies switched off it never attacks.
+- **Defeat it and it leaves 2 diamonds.** Its name is the same in every language, and the scanner tells you what it is.
+
+### 🌍 Languages (#4276, #4265)
+
+- All new texts of this version are in all 14 languages.
+- **Ukrainian:** the circuit board is "Друкована плата" now — it used to be called "platinum". **Polish:** the nectar
+  lure is "Wabik Nektarowy" (it had a made-up word).
+
+### 🔧 Under the hood
+
+- **Room for more blocks:** the block band of the texture atlas grew from 400 to 512 slots (#4268). The next blocks no
+  longer wait for space.
+- **The fan is the first block with an animated tile.**
+- **A hive's honey clock runs on the server** while a player is on its world, and the list of gathering hives is saved
+  with the world, so a hive keeps filling across a restart. Which honey insect a world has, and whether its honey is
+  poisonous, follows from the world's seed — server and game work it out the same way.
+- **Settlement plans move to revision 3** for the apiary beside a field; the beekeeper is the tenth village profession.
+- New: nine block textures drawn by script, six item icons and six sounds (the fan's hum, the hive's buzz and four
+  calls of the Dignarkdinner).
+- Pull requests that only change translations run the full test matrix again (#4277).
+
+Have fun with your bees — and watch out for blue crystals!
+
 ## [2026.12.5] — 2026-12-05
 
 **Signs you write on, grey masonry, and a speeder you build yourself.** You can put up **signs with your own text**
@@ -13007,7 +13113,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.5...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.6...HEAD
+[2026.12.6]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.5...v2026.12.6
 [2026.12.5]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.4...v2026.12.5
 [2026.12.4]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.3...v2026.12.4
 [2026.12.3]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.2...v2026.12.3
