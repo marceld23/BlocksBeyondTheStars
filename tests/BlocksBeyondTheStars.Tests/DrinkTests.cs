@@ -18,11 +18,12 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>
 /// Drinks (#4187, #4188): berry juice, fruit juice, milkshake, leaf tea, hot cocoa and iced tea fill the food bar like any
 /// food, carry the <c>drink</c> flag (the drinking sound, VEGA's wording), and the warm ones start a short, weak cold ward —
-/// iced tea a heat ward. A drink is food first: it always feeds, whether its effect could start or not.
+/// iced tea a heat ward. A drink is food first: it always feeds, whether its effect could start or not. Honey milk
+/// (#4270) is the seventh: warm milk with honey, a warm drink like the tea.
 /// </summary>
 public sealed class DrinkTests : IDisposable
 {
-    private static readonly string[] Drinks = { "berry_juice", "fruit_juice", "milkshake", "leaf_tea", "hot_cocoa", "iced_tea" };
+    private static readonly string[] Drinks = { "berry_juice", "fruit_juice", "milkshake", "leaf_tea", "hot_cocoa", "iced_tea", "honey_milk" };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_drinks_" + Guid.NewGuid().ToString("N"));
     private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
@@ -170,6 +171,7 @@ public sealed class DrinkTests : IDisposable
     [InlineData("leaf_tea", BioEffect.ColdWard, 3, 120f)]
     [InlineData("hot_cocoa", BioEffect.ColdWard, 4, 180f)]
     [InlineData("iced_tea", BioEffect.HeatWard, 3, 120f)]
+    [InlineData("honey_milk", BioEffect.ColdWard, 3, 150f)]
     public void AWarmDrinkCarriesAColdWard_IcedTeaAHeatWard(string item, BioEffect effect, int level, float seconds)
     {
         var started = ConsumableRules.EffectOf(_content.GetItem(item));
@@ -191,7 +193,7 @@ public sealed class DrinkTests : IDisposable
         Assert.Null(ConsumableRules.EffectOf(_content.GetItem("fruit_juice")));
         Assert.Null(ConsumableRules.EffectOf(_content.GetItem("milkshake")));
         Assert.Null(ConsumableRules.EffectOf(null));
-        Assert.Equal(new[] { "hot_cocoa", "iced_tea", "leaf_tea" },
+        Assert.Equal(new[] { "honey_milk", "hot_cocoa", "iced_tea", "leaf_tea" },
             _content.Items.Values.Where(i => ConsumableRules.EffectOf(i) is not null).Select(i => i.Key).OrderBy(k => k, StringComparer.Ordinal));
     }
 
