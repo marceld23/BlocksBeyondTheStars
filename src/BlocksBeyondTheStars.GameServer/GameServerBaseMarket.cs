@@ -41,10 +41,12 @@ public sealed partial class GameServer
             return;
         }
 
-        var themes = MarketStock.Themes(_content.Recipes.Values);
-        if (themes.Count > 0)
+        // One trade's goods, beside the first one's bit of everything — a trade a visitor may carry (never a machine's or
+        // an exchange's counter).
+        var themes = VisitingTraderThemes.Where(t => MarketCounters.Of(_content.Market, t) is { Sells.Count: > 0 }).ToArray();
+        if (themes.Length > 0)
         {
-            npc.Theme = themes[_guestRng.Next(themes.Count)]; // one trade's goods, beside the first one's bit of everything
+            npc.Theme = themes[_guestRng.Next(themes.Length)];
         }
     }
 

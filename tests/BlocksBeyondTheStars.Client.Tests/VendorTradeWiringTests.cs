@@ -6,9 +6,10 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>
 /// #2626 / #2628 / #2629 — the Unity half of the trade-screen fixes, guarded as source text (the Unity scripts cannot load
 /// headless — the <see cref="SeamWiringTests"/> pattern): the "Trade" prompt, E's trade-or-talk and the crafting menu's
-/// market page ask ONE picker (<see cref="VendorReach"/>), "Trade" binds the screen to the chosen vendor, the screen lists
-/// that vendor's stock by the server's own rule (<c>MarketStock.ListFor</c>) and gives way to "step closer" when it walks
-/// off, and the doctor's treatment plays the heal sound. No private 3.6-block vendor reach is left anywhere.
+/// market page ask ONE picker (<see cref="VendorReach"/>), "Trade" binds the screen to the chosen vendor, the screen shows
+/// that counter's quote of the credit market (#4235 — buy and sell for credits, no barter recipes) and gives way to "step
+/// closer" when it walks off, the crafting menu's market page opens it, and the doctor's treatment plays the heal sound. No
+/// private 3.6-block vendor reach is left anywhere.
 /// </summary>
 public sealed class VendorTradeWiringTests
 {
@@ -65,20 +66,65 @@ public sealed class VendorTradeWiringTests
     }
 
     [Fact]
-    public void TheTradeScreen_IsBoundToItsVendor_ListsItsStock_AndAsksToStepCloser()
+    public void TheTradeScreen_IsBoundToItsVendor_AndAsksToStepCloser()
     {
         Assert.Contains("public void OpenMarket(int vendorId = 0)", Script("GameMenu.cs"));
         Assert.Contains("_vendorUi.Open(vendorId);", Script("GameMenu.cs"));
 
-        string ui = Script("VendorTradeUI.cs");
-        Assert.Contains("public void Open(int vendorId = 0)", ui);
-        Assert.Contains("VendorReach.ById(Game.Npcs, _vendorId)", ui);
-        Assert.Contains("VendorReach.StillServes(vendor, p.x, p.y, p.z, Game.Circumference)", ui);
-        Assert.Contains("MarketStock.ListFor(Game.MarketRecipes(), theme, day)", ui);
-        Assert.Contains("VendorReach.ThemeHeaderKey(vendor.Theme)", ui);
+        string main = Script("VendorTradeUI.cs");
+        Assert.Contains("public void Open(int vendorId = 0)", main);
+        Assert.Contains("VendorReach.ById(Game.Npcs, _vendorId)", main);
+        Assert.Contains("VendorReach.StillServes(vendor, p.x, p.y, p.z, Game.Circumference)", main);
+
+        string ui = ClientTestPaths.ScriptPartsText("VendorTradeUI");
+        Assert.Contains("VendorReach.ThemeHeaderKey(theme)", ui);
         Assert.Contains("L(\"ui.vendor.step_closer\")", ui);
         Assert.DoesNotContain("NearestVendorName", ui); // the title used to name the nearest vendor at any distance
         Assert.DoesNotContain("Game.MarketOfferedHere(", ui); // the screen no longer re-picks the vendor on every rebuild
+    }
+
+    /// <summary>#4235: the screen trades for credits — it asks the server for the bound counter's quote (and keeps only
+    /// that counter's), previews quantities with the shared rules, buys and sells through the market intents, plays the coin
+    /// on a success, and no longer reads the barter recipes at all.</summary>
+    [Fact]
+    public void TheTradeScreen_TradesForCredits_ThroughTheQuote()
+    {
+        string ui = ClientTestPaths.ScriptPartsText("VendorTradeUI");
+        Assert.Contains("Game?.Network?.SendMarketQuote(_vendorId, CounterTheme)", ui);
+        Assert.Contains("MarketScreen.BelongsTo(q, _vendorId, CounterTheme)", ui);
+        Assert.Contains("MarketScreen.ShouldAsk(_quote, day, _quoteAt, _lastAsk, Time.unscaledTime)", ui);
+        Assert.Contains("Game.Network.MarketQuoteReceived += OnQuote;", ui);
+        Assert.Contains("Game.Network.MarketTradeResultReceived += OnTradeResult;", ui);
+        Assert.Contains("Game.Network?.SendMarketBuy(_vendorId, CounterTheme, item, lot, row.Lots)", ui);
+        Assert.Contains("Game.Network?.SendMarketSell(_vendorId, CounterTheme, item, row.Units)", ui);
+        Assert.Contains("Game.Network?.SendMarketBuyBlueprint(_vendorId, CounterTheme, key)", ui);
+        Assert.Contains("MarketScreen.BuyTotal(row.Line, row.Lots, Discount, Rules)", ui);
+        Assert.Contains("MarketScreen.SellPayout(row.Line, row.Units, Rules)", ui);
+        Assert.Contains("ClientAudio.Instance?.Cue(\"ui_coin\")", ui);
+        Assert.Contains("L(\"ui.market.your_credits\")", ui);
+        Assert.Contains("Cr(Game.Credits)", ui);
+        Assert.Contains("MarketScreen.ShowPurse(_quote)", ui);
+        Assert.Contains("Game.ServerTokenText(_quote.Refusal)", ui);
+        Assert.Contains("DiscountBadge()", ui); // #3292: the flower badge stays
+        Assert.Contains("Game.Network.WorldResetReceived += OnWorldReset;", ui);
+        Assert.Contains("Game?.MarkMenuInputHandled();", ui);
+        Assert.Contains("UiNav.Enable(_canvas.gameObject);", ui);
+        Assert.Contains("UiKit.AddModalOverlay(_canvas.transform", ui);
+        foreach (string barter in new[] { "MarketRecipes()", "SendCraft(", "MarketPricing", "MarketStock.ListFor", "MarketStock.MachineListFor" })
+        {
+            Assert.DoesNotContain(barter, ui);
+        }
+    }
+
+    /// <summary>#4235: the crafting menu's market page lists no barter deals any more — it opens the trade screen.</summary>
+    [Fact]
+    public void TheMarketPage_OpensTheTradeScreen()
+    {
+        string crafting = Script("CraftingTechShipUI.Crafting.cs");
+        Assert.Contains("return MarketPage();", crafting);
+        Assert.Contains("() => Menu?.OpenMarket(0)", crafting);
+        Assert.Contains("Game.MarketAvailable", crafting);
+        Assert.DoesNotContain("Game.MarketOfferedHere(", crafting);
     }
 
     [Fact]

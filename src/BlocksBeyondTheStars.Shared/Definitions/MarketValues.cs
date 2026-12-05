@@ -105,36 +105,18 @@ public sealed class MarketValues
             changed = false;
             foreach (var recipe in crafting)
             {
-                double sum = 0;
-                bool known = true;
-                foreach (var input in recipe.Inputs)
-                {
-                    double v = IngredientValue(input, raw, free, groupMembers);
-                    if (v < 0)
-                    {
-                        known = false;
-                        break;
-                    }
-
-                    sum += v * input.Count;
-                }
-
-                if (!known || sum <= 0)
+                double sum = InputsValue(recipe, raw, free, groupMembers);
+                if (sum <= 0)
                 {
                     continue; // an unvalued ingredient, or made of free things only: no value from nothing
                 }
 
                 int depth = Depth(recipe.RequiredBlueprint, blueprints, depths);
-                int units = recipe.Outputs.Sum(o => o.Count);
-                double each = sum * TierFactor(market, depth) / units;
+                double each = sum * TierFactor(market, depth) / recipe.Outputs.Sum(o => o.Count);
                 foreach (var output in recipe.Outputs)
                 {
-                    if (set.Contains(output.Item) || free.Contains(output.Item))
-                    {
-                        continue; // hand-set values stand
-                    }
-
-                    if (!raw.TryGetValue(output.Item, out double had) || each < had - 1e-9)
+                    bool handSet = set.Contains(output.Item) || free.Contains(output.Item); // hand-set values stand
+                    if (!handSet && (!raw.TryGetValue(output.Item, out double had) || each < had - 1e-9))
                     {
                         raw[output.Item] = each;
                         tiers[output.Item] = depth;
@@ -144,13 +126,30 @@ public sealed class MarketValues
             }
         }
 
-        var values = new Dictionary<string, double>(StringComparer.Ordinal);
-        foreach (var kv in raw)
+        // Hand-set values stand as written; worked-out ones are rounded to a price people can read.
+        return new MarketValues(raw.ToDictionary(kv => kv.Key, kv => set.Contains(kv.Key) ? kv.Value : Nice(kv.Value), StringComparer.Ordinal), tiers);
+    }
+
+    /// <summary>What a recipe's ingredients are worth together, or -1 while one of them has no value yet.</summary>
+    private static double InputsValue(
+        RecipeDefinition recipe,
+        Dictionary<string, double> raw,
+        HashSet<string> free,
+        Func<ItemAmount, IEnumerable<string>> groupMembers)
+    {
+        double sum = 0;
+        foreach (var input in recipe.Inputs)
         {
-            values[kv.Key] = set.Contains(kv.Key) ? kv.Value : Nice(kv.Value);
+            double v = IngredientValue(input, raw, free, groupMembers);
+            if (v < 0)
+            {
+                return -1;
+            }
+
+            sum += v * input.Count;
         }
 
-        return new MarketValues(values, tiers);
+        return sum;
     }
 
     /// <summary>A worked-out value as a price people can read: tenths below 3, whole credits below 20, steps of 5 below

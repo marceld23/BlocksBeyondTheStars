@@ -625,7 +625,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 Knowledge = m.KnowledgePoints;
-                Credits = m.Credits; // #4227 the wallet
+                ObserveCredits(m.Credits); // #4227 the wallet; #4236 a change after the join's baseline raises CreditsChanged
             };
             Network.ShipPlacementReceived += m => ShipPosition = new Vector3(m.X, m.Y, m.Z);
             Network.BioBookReceived += Bio.OnBook; // #2203: the research book

@@ -191,10 +191,9 @@ public sealed partial class GameContent
                 problems.Add($"{ctx} needs a held tool and an activity.");
             }
 
-            if (string.IsNullOrWhiteSpace(l.Theme)
-                || !_recipes.Values.Any(r => r.Station == CraftingStation.Market && string.Equals(r.MarketTheme, l.Theme, StringComparison.OrdinalIgnoreCase)))
+            if (string.IsNullOrWhiteSpace(l.Theme) || MarketCounters.Of(_market, l.Theme) is not { Sells.Count: > 0 })
             {
-                problems.Add($"{ctx} trades theme '{l.Theme}', which has no market deals.");
+                problems.Add($"{ctx} trades theme '{l.Theme}', which has no counter with goods in market.json.");
             }
 
             double total = 0.0;

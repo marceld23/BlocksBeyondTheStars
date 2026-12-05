@@ -151,6 +151,7 @@ namespace BlocksBeyondTheStars.Client
             S.UiScale = d.UiScale;
             S.ControlsHint = d.ControlsHint;
             S.ShowCoordinates = d.ShowCoordinates;
+            S.ShowCreditsTile = d.ShowCreditsTile; // #4236
             S.ShowEnemyHealthBars = d.ShowEnemyHealthBars;
             S.ShowAllObjectives = d.ShowAllObjectives;
             S.ChatVisibility = d.ChatVisibility;

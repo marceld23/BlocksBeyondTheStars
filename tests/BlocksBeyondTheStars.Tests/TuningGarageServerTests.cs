@@ -20,10 +20,11 @@ using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
-/// The tuning garage on the server (#4214): a player on foot beside a <see cref="TuningGarage.ConsoleBlock"/> sends the
-/// ordinary <see cref="BuildShipModuleIntent"/> (through the real dispatch) and has one of the console's offered modules
-/// fitted to their parked ship — no blueprint, no workshop, for <see cref="TuningGarage.Price"/>, paid from the backpack and
-/// the ship's hold. Aboard, or on foot without a console, the workshop path answers exactly as before.
+/// The tuning garage on the server (#4214, paid in credits since #4233): a player on foot beside a
+/// <see cref="TuningGarage.ConsoleBlock"/> sends the ordinary <see cref="BuildShipModuleIntent"/> (through the real dispatch)
+/// and has one of the console's offered modules fitted to their parked ship — no blueprint, no workshop, for
+/// <see cref="TuningGarage.CreditPrice"/> credits from the wallet; the backpack and the hold keep every material. Aboard, or
+/// on foot without a console, the workshop path answers exactly as before.
 /// </summary>
 public sealed class TuningGarageServerTests : IDisposable
 {
@@ -47,17 +48,25 @@ public sealed class TuningGarageServerTests : IDisposable
 
         public List<string> Refusals => Transport.To<ActionRejected>(Pilot).Where(r => r.Action == "build_module").Select(r => r.Reason).ToList();
 
+        public int Credits
+        {
+            get => Server.CreditsForTest(Pilot.State.PlayerId);
+            set => Server.SetCreditsForTest(Pilot.State.PlayerId, value);
+        }
+
+        public int PriceOf(string module) => TuningGarage.CreditPrice(Content.GetShipModule(module)!, Content.MarketValues);
+
         public void Ask(string moduleKey)
         {
             Transport.Sent.Clear();
             Server.HandlePayloadForTest(Pilot.ConnectionId, NetCodec.Encode(new BuildShipModuleIntent { ModuleKey = moduleKey }));
         }
 
-        public void Give(IEnumerable<ItemAmount> items, int less = 0)
+        public void Give(IEnumerable<ItemAmount> items)
         {
             foreach (var part in items)
             {
-                Assert.Equal(0, Pilot.State.Inventory.Add(part.Item, part.Count - less, Content.MaxStackOf(part.Item)));
+                Assert.Equal(0, Pilot.State.Inventory.Add(part.Item, part.Count, Content.MaxStackOf(part.Item)));
             }
         }
     }
@@ -82,7 +91,7 @@ public sealed class TuningGarageServerTests : IDisposable
         var pilot = server.AddLocalPlayer("Pilot");
 
         // A ship without its workshop and without any tuning module (the starter may come with one), with an empty hold; a
-        // pilot without blueprints and with an empty backpack.
+        // pilot without blueprints, with an empty backpack and an empty wallet.
         server.Ship.Modules.Remove("workshop");
         server.Ship.Modules.RemoveAll(m => content.GetShipModule(m)?.Tuning == true);
         EmptyOut(server.Ship.Cargo);
@@ -98,6 +107,7 @@ public sealed class TuningGarageServerTests : IDisposable
 
         var garage = new Garage { Server = server, Transport = transport, Pilot = pilot, Content = content };
         garage.Console = server.TuningConsoleForTest("Pilot") ?? throw new InvalidOperationException("no console in reach");
+        garage.Credits = 0;
         return garage;
     }
 
@@ -114,14 +124,16 @@ public sealed class TuningGarageServerTests : IDisposable
     // ---------------- the garage path ----------------
 
     [Fact]
-    public void OnFoot_AtTheConsole_AnOfferedModule_IsFitted_WithoutBlueprintOrWorkshop_ForTheGaragePrice()
+    public void OnFoot_AtTheConsole_AnOfferedModule_IsFitted_WithoutBlueprintOrWorkshop_ForTheCreditPrice()
     {
         var g = NewGarage("fit");
         string module = g.Offers[0];
         var def = g.Content.GetShipModule(module)!;
-        var price = TuningGarage.Price(def);
-        g.Give(price);
-        g.Give(new[] { new ItemAmount("stone", 5) }); // something the mechanic must not touch
+        int price = g.PriceOf(module);
+        Assert.True(price > 0);
+        g.Credits = price + 7;
+        g.Give(def.BuildCost); // the materials stay: the mechanic is paid in credits
+        g.Give(new[] { new ItemAmount("stone", 5) });
 
         g.Ask(module);
 
@@ -129,26 +141,25 @@ public sealed class TuningGarageServerTests : IDisposable
         Assert.Contains(module, g.Server.Ship.Modules);
         Assert.False(g.Server.Ship.HasModule("workshop"));
         Assert.DoesNotContain(def.RequiredBlueprint!, g.Pilot.State.UnlockedBlueprints);
-        Assert.All(price, part => Assert.Equal(0, Holding(g, part.Item))); // exactly the 1.5 price, all of it
+        Assert.Equal(7, g.Credits); // exactly the price
+        Assert.All(def.BuildCost, part => Assert.Equal(part.Count, Holding(g, part.Item)));
         Assert.Equal(5, g.Pilot.State.Inventory.CountOf("stone"));
         Assert.Contains(g.Transport.TextsTo(g.Pilot), text => text.StartsWith("The mechanic fitted your ship with:", StringComparison.Ordinal));
+        Assert.Equal(7, g.Transport.To<InventoryUpdate>(g.Pilot).Last().Credits); // the wallet rides in the inventory update
     }
 
     [Fact]
-    public void TheShipsHold_PaysToo_WhenTheBackpackIsEmpty()
+    public void TheCreditPrice_IsHalfAgainTheValueOfTheBuildCost()
     {
-        var g = NewGarage("hold");
-        string module = g.Offers[1];
-        foreach (var part in TuningGarage.Price(g.Content.GetShipModule(module)!))
+        var g = NewGarage("price");
+        foreach (string module in g.Offers)
         {
-            Assert.Equal(0, g.Server.Ship.Cargo.Add(part.Item, part.Count, g.Content.MaxStackOf(part.Item)));
+            var def = g.Content.GetShipModule(module)!;
+            double worth = g.Content.MarketValues.Of(def.BuildCost);
+            Assert.True(worth > 0, module);
+            int expected = Math.Max(1, (int)Math.Round(MarketValues.Nice(worth * TuningGarage.PriceFactor), MidpointRounding.AwayFromZero));
+            Assert.Equal(expected, g.PriceOf(module));
         }
-
-        g.Ask(module);
-
-        Assert.Empty(g.Refusals);
-        Assert.Contains(module, g.Server.Ship.Modules);
-        Assert.All(TuningGarage.Price(g.Content.GetShipModule(module)!), part => Assert.Equal(0, Holding(g, part.Item)));
     }
 
     [Fact]
@@ -156,8 +167,7 @@ public sealed class TuningGarageServerTests : IDisposable
     {
         var g = NewGarage("not_offered");
         string module = g.NotOffered;
-        var price = TuningGarage.Price(g.Content.GetShipModule(module)!);
-        g.Give(price);
+        g.Credits = g.PriceOf(module);
 
         g.Ask(module);
         Assert.Equal(new[] { "@srv.garage.not_offered" }, g.Refusals);
@@ -166,7 +176,7 @@ public sealed class TuningGarageServerTests : IDisposable
         Assert.Equal(new[] { "@srv.garage.not_offered" }, g.Refusals);
 
         Assert.DoesNotContain(module, g.Server.Ship.Modules);
-        Assert.All(price, part => Assert.Equal(part.Count, Holding(g, part.Item)));
+        Assert.Equal(g.PriceOf(module), g.Credits);
     }
 
     [Fact]
@@ -176,21 +186,22 @@ public sealed class TuningGarageServerTests : IDisposable
         var centre = far.Server.ParkedShipCentreForTest("Pilot")!.Value;
         Assert.False(TuningGarage.ShipInRange(far.Console.X, far.Console.Z, centre.X, centre.Z, far.Server.World.Circumference));
         string module = far.Offers[0];
-        far.Give(TuningGarage.Price(far.Content.GetShipModule(module)!));
+        far.Credits = far.PriceOf(module);
         far.Ask(module);
         Assert.Equal(new[] { "@srv.garage.ship_away" }, far.Refusals);
         Assert.DoesNotContain(module, far.Server.Ship.Modules);
+        Assert.Equal(far.PriceOf(module), far.Credits);
 
         var near = NewGarage("near", consoleOffsetX: 200); // well inside the 256 blocks
         var nearCentre = near.Server.ParkedShipCentreForTest("Pilot")!.Value;
         Assert.True(TuningGarage.ShipInRange(near.Console.X, near.Console.Z, nearCentre.X, nearCentre.Z, near.Server.World.Circumference));
-        near.Give(TuningGarage.Price(near.Content.GetShipModule(near.Offers[0])!));
+        near.Credits = near.PriceOf(near.Offers[0]);
         near.Ask(near.Offers[0]);
         Assert.Empty(near.Refusals);
 
         var away = NewGarage("away", parkShip: false); // the ship is in no landed record of this world
         Assert.Null(away.Server.ParkedShipCentreForTest("Pilot"));
-        away.Give(TuningGarage.Price(away.Content.GetShipModule(away.Offers[0])!));
+        away.Credits = away.PriceOf(away.Offers[0]);
         away.Ask(away.Offers[0]);
         Assert.Equal(new[] { "@srv.garage.ship_away" }, away.Refusals);
         Assert.DoesNotContain(away.Offers[0], away.Server.Ship.Modules);
@@ -202,31 +213,44 @@ public sealed class TuningGarageServerTests : IDisposable
         var g = NewGarage("already");
         string module = g.Offers[2];
         g.Server.Ship.Modules.Add(module);
-        var price = TuningGarage.Price(g.Content.GetShipModule(module)!);
-        g.Give(price);
+        g.Credits = g.PriceOf(module);
 
         g.Ask(module);
 
         Assert.Equal(new[] { "@srv.module.already" }, g.Refusals);
         Assert.Equal(1, g.Server.Ship.Modules.Count(m => m == module));
-        Assert.All(price, part => Assert.Equal(part.Count, Holding(g, part.Item)));
+        Assert.Equal(g.PriceOf(module), g.Credits);
     }
 
     [Fact]
-    public void TooLittleMaterial_IsRefused_AndNothingIsTaken()
+    public void TooFewCredits_IsRefused_AndNothingIsTaken_EvenWithTheMaterialsInTheBackpack()
     {
         var g = NewGarage("poor");
         string module = g.Offers[3];
         var def = g.Content.GetShipModule(module)!;
-        var price = TuningGarage.Price(def);
-        g.Give(def.BuildCost); // the workshop cost is not enough at the garage
+        g.Credits = g.PriceOf(module) - 1;
+        g.Give(def.BuildCost); // materials never pay the mechanic
 
         g.Ask(module);
 
-        Assert.Equal(new[] { "@srv.craft.missing_materials" }, g.Refusals);
+        Assert.Equal(new[] { "@srv.garage.no_credits" }, g.Refusals);
         Assert.DoesNotContain(module, g.Server.Ship.Modules);
+        Assert.Equal(g.PriceOf(module) - 1, g.Credits);
         Assert.All(def.BuildCost, part => Assert.Equal(part.Count, Holding(g, part.Item)));
-        Assert.All(price, part => Assert.True(part.Count > def.BuildCost.First(c => c.Item == part.Item).Count));
+    }
+
+    [Fact]
+    public void InstantBuild_FitsForFree()
+    {
+        var g = NewGarage("instant");
+        g.Pilot.State.InstantBuild = true;
+        string module = g.Offers[0];
+
+        g.Ask(module);
+
+        Assert.Empty(g.Refusals);
+        Assert.Contains(module, g.Server.Ship.Modules);
+        Assert.Equal(0, g.Credits);
     }
 
     [Fact]
@@ -243,15 +267,15 @@ public sealed class TuningGarageServerTests : IDisposable
         Assert.Equal(probe.Offers, g.Offers);
 
         var lowerDef = content.GetShipModule(lower)!;
-        g.Give(TuningGarage.Price(lowerDef));
+        g.Credits = g.PriceOf(lower) + g.PriceOf(higher);
         g.Ask(lower);
         Assert.Contains(lower, g.Server.Ship.Modules);
 
-        g.Give(TuningGarage.Price(content.GetShipModule(higher)!));
         g.Ask(higher);
         Assert.Empty(g.Refusals);
         Assert.Contains(higher, g.Server.Ship.Modules);
         Assert.DoesNotContain(lower, g.Server.Ship.Modules);
+        Assert.Equal(0, g.Credits);
         foreach (var part in lowerDef.BuildCost) // half of the lower tier's BUILD cost comes back, rounded down
         {
             Assert.Equal((int)Math.Floor(part.Count * 0.5), Holding(g, part.Item));
@@ -282,12 +306,14 @@ public sealed class TuningGarageServerTests : IDisposable
         string module = g.Offers[0];
         g.Server.Ship.Modules.Add("workshop");
         g.Pilot.State.AboardShip = true;
-        g.Give(TuningGarage.Price(g.Content.GetShipModule(module)!));
+        g.Credits = g.PriceOf(module);
+        g.Give(g.Content.GetShipModule(module)!.BuildCost);
 
         g.Ask(module);
 
         Assert.Equal(new[] { "@srv.craft.blueprint_locked" }, g.Refusals);
         Assert.DoesNotContain(module, g.Server.Ship.Modules);
+        Assert.Equal(g.PriceOf(module), g.Credits);
     }
 
     [Fact]
@@ -297,7 +323,7 @@ public sealed class TuningGarageServerTests : IDisposable
         g.Server.World.SetBlock(g.Console, BlocksBeyondTheStars.Shared.Primitives.BlockId.Air);
         Assert.Null(g.Server.TuningConsoleForTest("Pilot"));
         string module = g.Offers[0];
-        g.Give(TuningGarage.Price(g.Content.GetShipModule(module)!));
+        g.Credits = g.PriceOf(module);
 
         g.Ask(module);
         Assert.Equal(new[] { "@srv.module.aboard" }, g.Refusals);

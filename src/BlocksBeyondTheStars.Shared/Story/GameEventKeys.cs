@@ -27,7 +27,7 @@ public static class GameEventKeys
     /// <summary>A form or prop block was placed with an explicit turn of the rotate key. Arg: the block key.</summary>
     public const string BuildRotated = "build:rotated";
 
-    /// <summary>A recipe was crafted (stations, markets, the ship console). Arg: the recipe key; amount: the batch count.</summary>
+    /// <summary>A recipe was crafted (by hand, at a station, in a factory). Arg: the recipe key; amount: the batch count.</summary>
     public const string CraftAny = "craft:any";
 
     /// <summary>A building material was re-formed (built-in or player-designed form). Arg: the base item key.</summary>
@@ -73,8 +73,18 @@ public static class GameEventKeys
     /// <summary>A space station was boarded. Arg: the station id.</summary>
     public const string StationBoarded = "station:boarded";
 
-    /// <summary>A barter at a settlement or station market stall. Arg: the recipe key.</summary>
+    /// <summary>A purchase or a sale at a counter off the ship (a vendor, a stall, a trade machine — never the ship's own
+    /// trade console). Arg: the good's or the blueprint's key; amount: the units. The key keeps its spelling from the time
+    /// of barter (credits since #4243).</summary>
     public const string TradeBarter = "trade:barter";
+
+    /// <summary>#4240: something was bought for credits at any counter — a vendor, a trade machine or the ship's own trade
+    /// console. Arg: the good's or the blueprint's key; amount: the units.</summary>
+    public const string MarketBought = "market:bought";
+
+    /// <summary>#4240: something was sold for credits at any counter — a vendor, the return machine or the ship's own
+    /// trade console. Arg: the good's key; amount: the units.</summary>
+    public const string MarketSold = "market:sold";
 
     /// <summary>A completed trade with another player. Arg: the other player's id.</summary>
     public const string TradePlayer = "trade:player";
@@ -673,7 +683,7 @@ public static class GameEventKeys
         {
             MineAny, BuildAny, BuildRotated, CraftAny, CraftShape, CraftTint, CraftPaint, EatAny, ScanPerformed, ScanAny, ScanBlock,
             ScanTree, HarvestAny,
-            ResearchAny, SpaceEnter, StationBoarded, TradeBarter, TradePlayer, MissionAccepted, MissionTurnedIn,
+            ResearchAny, SpaceEnter, StationBoarded, TradeBarter, MarketBought, MarketSold, TradePlayer, MissionAccepted, MissionTurnedIn,
             TravelLanded, VisitBody, VisitSystem, HyperjumpAny, ModuleBuilt, ShipCommissioned, StationCommissioned,
             BaseFounded, TameAny, LootAny, DefeatAny, GuardianGiantDefeated, GuardianGiantFound, WormholeAny, RelayCommissioned, LaneLinked, StoryFragment,
             LoreRead,

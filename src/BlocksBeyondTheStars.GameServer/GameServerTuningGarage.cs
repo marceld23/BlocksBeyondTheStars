@@ -11,8 +11,8 @@ namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
 /// The tuning garage of a city (#4214): a player ON FOOT beside a <see cref="TuningGarage.ConsoleBlock"/> has a ship module
-/// fitted by the garage's mechanic — no blueprint, no workshop module, for <see cref="TuningGarage.Price"/> (the build cost
-/// × 1.5, rounded up). It rides the ordinary <c>BuildShipModuleIntent</c> (no protocol change): <c>HandleBuildModule</c>
+/// fitted by the garage's mechanic — no blueprint, no workshop module, for <see cref="TuningGarage.CreditPrice"/> credits
+/// (the value of the build cost × 1.5, #4233; creative mode and instant build pay nothing). It rides the ordinary <c>BuildShipModuleIntent</c> (no protocol change): <c>HandleBuildModule</c>
 /// asks <see cref="TryFitAtTuningGarage"/> first, and only a player off the ship with a console in reach takes this path —
 /// aboard, or on foot with no console around, the workshop path runs unchanged.
 /// <para>
@@ -62,19 +62,21 @@ public sealed partial class GameServer
 
         var p = session.State;
         bool free = !Rules.CraftingCostsMaterialsFor(p.ModeOverride) || p.InstantBuild;
-        var pool = MaterialPool.WithParkedHold(_content, p, _ship);
-        if (!free)
+        int price = TuningGarage.CreditPrice(module, _content.MarketValues);
+        if (!free && price <= 0)
         {
-            var price = TuningGarage.Price(module);
-            if (!pool.Has(price))
-            {
-                Reject(session, "build_module", "@srv.craft.missing_materials");
-                return;
-            }
-
-            pool.Remove(price);
+            Reject(session, "build_module", "@srv.garage.not_offered"); // a module without a value has no price: not on sale
+            return;
         }
 
+        if (!free && !TrySpendCredits(p, price))
+        {
+            Reject(session, "build_module", "@srv.garage.no_credits");
+            return;
+        }
+
+        // The pool still takes what a replaced lower tier salvages (FitShipModule) — the parked hold included.
+        var pool = MaterialPool.WithParkedHold(_content, p, _ship);
         FitShipModule(session, module, pool, free, "srv.garage.fitted");
         _log.Info($"Tuning garage at ({console.X},{console.Y},{console.Z}) fitted '{module.Key}' for {p.Name}.");
     }

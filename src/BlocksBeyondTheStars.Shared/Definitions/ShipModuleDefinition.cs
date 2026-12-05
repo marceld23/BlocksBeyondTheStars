@@ -22,7 +22,7 @@ public sealed class ShipModuleDefinition
 
     /// <summary>Whether a city's tuning garage may fit this module (#4214, the <c>"tuning"</c> flag in
     /// <c>data/ship_modules.json</c>): a player on foot at a <see cref="TuningGarage.ConsoleBlock"/> has it fitted to their
-    /// parked ship without the blueprint and without a workshop, for <see cref="TuningGarage.Price"/>. Each console offers
+    /// parked ship without the blueprint and without a workshop, for <see cref="TuningGarage.CreditPrice"/> credits. Each console offers
     /// <see cref="TuningGarage.OffersPerConsole"/> of these (<see cref="TuningGarage.Offers"/>). Default false.</summary>
     public bool Tuning { get; set; }
 

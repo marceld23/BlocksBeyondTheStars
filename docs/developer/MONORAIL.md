@@ -118,8 +118,9 @@ clears it), `NetNpc.FrameId/LocalX/Y/Z/LocalYaw` (#3445: an NPC passenger, see *
 - **Dealer.** `NpcProfessions`: `rail_dealer` (vendor, theme `rails`, post `rail_post`, building function `depot` —
   a new `StructureRoles` plot role); its building `village_depot_1` / `town_depot_1` (+ `_alien`) is a copy of the
   blockfarmer's quarry with the post marker swapped, optional in every modular settlement kit like every profession's;
-  the dialogue `profession_rail_dealer`; market recipes `market_rails_*`; blueprint `monorail` (after the speeder and
-  the pump); the wagons need polymer and lubricant (#2107).
+  the dialogue `profession_rail_dealer`; the `rails` counter of `data/market.json` (sells rail parts and wagons for
+  credits, buys rail parts and plates — barter until v2026.12.3; credits since, see [ECONOMY.md](ECONOMY.md));
+  blueprint `monorail` (after the speeder and the pump); the wagons need polymer and lubricant (#2107).
 
 ## Client
 

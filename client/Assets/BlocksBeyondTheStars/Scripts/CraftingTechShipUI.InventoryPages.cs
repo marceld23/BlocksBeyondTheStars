@@ -77,6 +77,7 @@ namespace BlocksBeyondTheStars.Client
             int samples = SampleCaseView.Entries(Game.Bio).Sum(e => e.Count);
             y = AddOverviewRow(y, "samples", "cat_medicine", L("ui.inventory.samples"),
                 L("ui.inventory.overview_samples").Replace("{n}", samples.ToString()));
+            y = AddOverviewCredits(y); // #4236: the wallet beside the slot counts (CraftingTechShipUI.Credits.cs)
 
             var hint = UiKit.AddText(_detail, 8, y + 8f, 612, 60, L("ui.inventory.overview_pick"), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;

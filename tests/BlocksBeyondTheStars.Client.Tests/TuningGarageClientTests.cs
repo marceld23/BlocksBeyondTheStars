@@ -1,7 +1,6 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
-using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using Xunit;
@@ -11,8 +10,9 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>
 /// #4215 — the tuning garage on the client: E at the console is a thing under the crosshair (<see cref="TuningConsoleAim"/>,
 /// <see cref="InteractResolver"/>), and the garage's screen (<see cref="TuningGarageScreen"/>) lists what the server will
-/// accept — the console's own four offers at the garage's price, "Fitted" where the ship carries the module or a higher tier,
-/// and the buttons off while the ship is not parked near. The Unity half is guarded as source text.
+/// accept — the console's own four offers at the garage's price in credits (#4233), "Fitted" where the ship carries the module
+/// or a higher tier, and the buttons off while the ship is not parked near or the wallet does not cover the price. The Unity
+/// half is guarded as source text.
 /// </summary>
 public sealed class TuningGarageClientTests
 {
@@ -66,8 +66,8 @@ public sealed class TuningGarageClientTests
             foreach (var offer in offers)
             {
                 Assert.False(offer.Fitted);
-                var price = TuningGarage.Price(offer.Module);
-                Assert.Equal(price.Select(p => (p.Item, p.Count, p.Group)), offer.Price.Select(p => (p.Item, p.Count, p.Group)));
+                Assert.Equal(TuningGarage.CreditPrice(offer.Module, Content.MarketValues), offer.Price);
+                Assert.True(offer.Price > 0, offer.Key);
             }
         }
 
@@ -102,33 +102,21 @@ public sealed class TuningGarageClientTests
     }
 
     [Fact]
-    public void Fit_IsOffOnlyForAFittedModuleOrAShipAway()
+    public void Fit_IsOffForAFittedModule_AShipAway_OrAShortWallet()
     {
         var offer = TuningGarageScreen.Offers(Content, 5, 64, 5, 0, null)[0];
-        Assert.True(TuningGarageScreen.CanFit(offer, GarageShip.InRange));
-        Assert.True(TuningGarageScreen.CanFit(offer, GarageShip.Unknown)); // the server answers
-        Assert.False(TuningGarageScreen.CanFit(offer, GarageShip.Away));
+        int price = offer.Price;
+        Assert.True(TuningGarageScreen.CanFit(offer, GarageShip.InRange, price));
+        Assert.True(TuningGarageScreen.CanFit(offer, GarageShip.Unknown, price)); // the server answers
+        Assert.False(TuningGarageScreen.CanFit(offer, GarageShip.Away, price));
+        Assert.False(TuningGarageScreen.CanFit(offer, GarageShip.InRange, price - 1)); // not enough credits
+        Assert.True(TuningGarageScreen.CanAfford(offer, price));
+        Assert.False(TuningGarageScreen.CanAfford(offer, price - 1));
 
         var fitted = TuningGarageScreen.Offers(Content, 5, 64, 5, 0, new[] { offer.Key })[0];
-        Assert.False(TuningGarageScreen.CanFit(fitted, GarageShip.InRange));
-        Assert.False(TuningGarageScreen.CanFit(null!, GarageShip.InRange));
-    }
-
-    [Fact]
-    public void Have_CountsBackpackAndHold_AndEveryGroupMember()
-    {
-        var personal = new[] { new NetItemStack { Item = "iron_ingot", Count = 3 }, new NetItemStack { Item = "glass", Count = 9 } };
-        var cargo = new[] { new NetItemStack { Item = "iron_ingot", Count = 2 } };
-        Assert.Equal(5, TuningGarageScreen.Have(Content, new ItemAmount("iron_ingot", 6), personal, cargo));
-        Assert.Equal(3, TuningGarageScreen.Have(Content, new ItemAmount("iron_ingot", 6), personal, null)); // on foot: no hold
-        Assert.Equal(0, TuningGarageScreen.Have(Content, new ItemAmount("cable", 1), null, null));
-
-        var group = Content.Items.Values.Select(i => i.Group).First(g => !string.IsNullOrEmpty(g) && Content.ItemGroupMembers(g).Count >= 2);
-        var members = Content.ItemGroupMembers(group);
-        var need = new ItemAmount(members[0], 4) { Group = group };
-        var mixed = new[] { new NetItemStack { Item = members[0], Count = 1 }, new NetItemStack { Item = members[1], Count = 2 } };
-        Assert.Equal(3, TuningGarageScreen.Have(Content, need, mixed, null));
-        Assert.Equal(1, TuningGarageScreen.Have(Content, new ItemAmount(members[0], 4), mixed, null)); // no group: the item only
+        Assert.False(TuningGarageScreen.CanFit(fitted, GarageShip.InRange, int.MaxValue));
+        Assert.False(TuningGarageScreen.CanFit(null!, GarageShip.InRange, int.MaxValue));
+        Assert.False(TuningGarageScreen.CanAfford(null!, int.MaxValue));
     }
 
     [Fact]
@@ -155,15 +143,17 @@ public sealed class TuningGarageClientTests
         string ui = Script("TuningGarageUI.cs");
         Assert.Contains("TuningGarageScreen.Offers(Game.Content, _x, _y, _z, Game.Circumference, Game.ShipCombat?.Modules)", ui);
         Assert.Contains("Game.Network?.SendBuildModule(key)", ui);
-        Assert.Contains("TuningGarageScreen.CanFit(offer, _shownShip)", ui);
-        Assert.Contains("TuningGarageScreen.Have(Game.Content, need, Game.Personal, Game.Cargo)", ui);
+        Assert.Contains("TuningGarageScreen.CanFit(offer, _shownShip, Game.Credits)", ui);
+        Assert.Contains("TuningGarageScreen.CanAfford(offer, Game.Credits)", ui);
+        Assert.Contains("CreditsText.Amount(offer.Price", ui);
+        Assert.DoesNotContain("TuningGarageScreen.Have(", ui); // the price is no list of materials any more (#4233)
         Assert.Contains("ship.OwnerId != pid", ui);
         Assert.Contains("if (!ConsoleServes())", ui);
         Assert.Contains("UiKit.AddModalOverlay(_canvas.transform", ui);
         Assert.Contains("Game?.SetMenuOwner(this, true);", ui);
         Assert.Contains("Game?.SetMenuOwner(this, false);", ui);
         Assert.Contains("Game?.MarkMenuInputHandled();", ui);
-        foreach (string key in new[] { "ui.garage.title", "ui.garage.hint", "ui.garage.materials", "ui.garage.fit", "ui.garage.fitted", "ui.garage.ship_away" })
+        foreach (string key in new[] { "ui.garage.title", "ui.garage.hint", "ui.garage.materials", "ui.garage.fit", "ui.garage.fitted", "ui.garage.ship_away", "ui.market.no_credits" })
         {
             Assert.Contains($"\"{key}\"", ui);
         }

@@ -110,6 +110,7 @@ namespace BlocksBeyondTheStars.Client
             if (_hotbarRoot == null || !_hotbarRoot.activeSelf)
             {
                 Game.PickupGains.Clear();
+                _creditGains.Clear(); // #4236: wallet changes follow the same rule
                 if (_pickupRows.Count > 0)
                 {
                     foreach (var row in _pickupRows)
@@ -156,6 +157,8 @@ namespace BlocksBeyondTheStars.Client
                 changed = true;
             }
 
+            changed |= DrainCreditFeed(); // #4236: "+35 Cr" / "−60 Cr" rows (HudUi.Credits.cs)
+
             for (int i = _pickupRows.Count - 1; i >= 0; i--)
             {
                 var row = _pickupRows[i];
@@ -197,7 +200,14 @@ namespace BlocksBeyondTheStars.Client
             UiKit.Place(iconGo, PickupRowW - 24f, 3f, 20f, 20f);
             var raw = iconGo.AddComponent<RawImage>();
             raw.raycastTarget = false;
-            SetItemIcon(raw, item);
+            if (WalletFeed.IsWalletKey(item))
+            {
+                SetCreditsIcon(raw); // #4236: the credit token
+            }
+            else
+            {
+                SetItemIcon(raw, item);
+            }
 
             var label = UiText.Add(go.transform, 0f, 3f, PickupRowW - 30f, 20f, string.Empty, 15,
                 UiKit.TextCol, TextAnchor.MiddleRight, FontStyle.Bold);

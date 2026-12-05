@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
-using BlocksBeyondTheStars.Networking.Messages;
-using BlocksBeyondTheStars.Shared.Bio;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 
@@ -45,10 +43,11 @@ namespace BlocksBeyondTheStars.Client
         Away,
     }
 
-    /// <summary>One offer of the garage's screen: the module, what it costs here, and whether the ship already has it.</summary>
+    /// <summary>One offer of the garage's screen: the module, what it costs here in credits, and whether the ship already has
+    /// it.</summary>
     public sealed class GarageOffer
     {
-        public GarageOffer(ShipModuleDefinition module, List<ItemAmount> price, bool fitted)
+        public GarageOffer(ShipModuleDefinition module, int price, bool fitted)
         {
             Module = module;
             Price = price;
@@ -61,8 +60,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The module's key.</summary>
         public string Key => Module.Key;
 
-        /// <summary>The garage's price (<see cref="TuningGarage.Price"/>: the build cost × 1.5, rounded up).</summary>
-        public List<ItemAmount> Price { get; }
+        /// <summary>The garage's price in credits (#4233, <see cref="TuningGarage.CreditPrice"/>: the value of the build cost
+        /// times the garage's surcharge).</summary>
+        public int Price { get; }
 
         /// <summary>The ship carries the module already, or a higher tier that does its job — the row says "Fitted" instead
         /// of offering the button (the server would refuse it).</summary>
@@ -70,14 +70,15 @@ namespace BlocksBeyondTheStars.Client
     }
 
     /// <summary>
-    /// The garage's screen (#4215), Unity-free: the console's four offers with their price and fitted state, where the ship
-    /// stands, and how many of a price item the player holds. Everything comes from the shared rules the server decides by
+    /// The garage's screen (#4215), Unity-free: the console's four offers with their price in credits (#4233) and fitted state,
+    /// where the ship stands, and whether the wallet covers a price. Everything comes from the shared rules the server decides by
     /// (<see cref="TuningGarage"/>) — the screen shows what the server will accept, and the server still checks every fit.
     /// </summary>
     public static class TuningGarageScreen
     {
         /// <summary>The console's offers on the scene cell (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) in
-        /// key order (<see cref="TuningGarage.OffersForSceneCell"/>), each priced (<see cref="TuningGarage.Price"/>) and marked
+        /// key order (<see cref="TuningGarage.OffersForSceneCell"/>), each priced in credits (<see cref="TuningGarage.CreditPrice"/>
+        /// over the content's market values) and marked
         /// fitted by the ship's module list <paramref name="fittedModules"/> (null: nothing known, nothing marked).</summary>
         public static List<GarageOffer> Offers(GameContent content, int x, int y, int z, int circumference, string[]? fittedModules)
         {
@@ -87,7 +88,7 @@ namespace BlocksBeyondTheStars.Client
                 var module = content.GetShipModule(key);
                 if (module != null)
                 {
-                    offers.Add(new GarageOffer(module, TuningGarage.Price(module), IsFitted(content, key, fittedModules)));
+                    offers.Add(new GarageOffer(module, TuningGarage.CreditPrice(module, content.MarketValues), IsFitted(content, key, fittedModules)));
                 }
             }
 
@@ -136,44 +137,14 @@ namespace BlocksBeyondTheStars.Client
             return shipFound && TuningGarage.ShipInRange(consoleX, consoleZ, shipX, shipZ, circumference) ? GarageShip.InRange : GarageShip.Away;
         }
 
-        /// <summary>Whether a row's Fit button works: the module is not fitted yet and the ship is not known to be away. The
-        /// materials are not asked — on foot the client does not see the ship's hold, which pays too; the server decides.</summary>
-        public static bool CanFit(GarageOffer offer, GarageShip ship) => offer != null && !offer.Fitted && ship != GarageShip.Away;
+        /// <summary>Whether the wallet (<paramref name="credits"/>) covers the offer's price — the row reads "not enough
+        /// credits" otherwise.</summary>
+        public static bool CanAfford(GarageOffer offer, int credits) => offer != null && credits >= offer.Price;
 
-        /// <summary>How many of a price item the player holds in <paramref name="personal"/> (the backpack) and
-        /// <paramref name="cargo"/> (the ship's hold, when the client knows it — aboard; on foot the server sends none) — a group
-        /// ingredient counts every member of its group. Worn gear never pays (the server's pool leaves it out).</summary>
-        public static int Have(GameContent content, ItemAmount need, NetItemStack[]? personal, NetItemStack[]? cargo)
-        {
-            int n = CountIn(personal, need.Item) + CountIn(cargo, need.Item);
-            foreach (string member in content.GroupMembersOf(need))
-            {
-                if (member != need.Item)
-                {
-                    n += CountIn(personal, member) + CountIn(cargo, member);
-                }
-            }
-
-            return n;
-        }
-
-        private static int CountIn(NetItemStack[]? stacks, string item)
-        {
-            int n = 0;
-            if (stacks == null)
-            {
-                return n;
-            }
-
-            foreach (var s in stacks)
-            {
-                if (s != null && (s.Item == item || ItemMods.IsChangedVariant(s.Item, item)))
-                {
-                    n += s.Count;
-                }
-            }
-
-            return n;
-        }
+        /// <summary>Whether a row's Fit button works: the module is not fitted yet, the ship is not known to be away, and the
+        /// wallet covers the price (the client knows the wallet exactly — every inventory update carries it). The server still
+        /// decides every fit.</summary>
+        public static bool CanFit(GarageOffer offer, GarageShip ship, int credits)
+            => offer != null && !offer.Fitted && ship != GarageShip.Away && CanAfford(offer, credits);
     }
 }

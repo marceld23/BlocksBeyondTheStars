@@ -649,7 +649,7 @@ drifts from the code), and the authors' path is [STORY_PACK_AUTHORING.md](STORY_
 | `research:any` | blueprint key | a blueprint researched | `GameServer.cs` (`HandleUnlock`) |
 | `space:enter` | `launch` \| `hyperjump` \| `wormhole` \| `resume` | every entry into flight (`resume` = back at the helm without a take-off) | `GameServerSpaceCombat.cs` (`EnterSpace`) |
 | `station:boarded` | station id | a station boarded | `GameServerSpaceStations.cs` (`EnterBoardedStation`) |
-| `trade:barter` | recipe key (batch count) | a market barter off the ship | `GameServer.cs` (`HandleCraft`) |
+| `trade:barter` | the good's or the blueprint's key (units) | a purchase or a sale at a counter off the ship — a vendor, a stall, a trade machine; never at the ship's own trade console. The key keeps its old spelling (barter until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)) | `GameServerMarketTrade.cs` (`OnMarketTraded`) |
 | `trade:player` | the partner's player id | a completed player trade (both sides) | `GameServerTrade.cs` (`CloseTrade`) |
 | `mission:accepted` | mission id | a board job or a chain step taken (board or conversation) | `GameServerMissions.cs`, `GameServerMissionChains.cs` |
 | `mission:turned_in` | mission id | a mission turned in | `GameServerMissions.cs` (`HandleTurnInMission`) |

@@ -11,7 +11,8 @@ namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
 /// The shared rules of the tuning garage (#4214, <see cref="TuningGarage"/>): which nine modules a garage may fit, the four a
-/// console offers (stable per cell, spread evenly over the cells), the price (build cost × 1.5, rounded up), the reach box and
+/// console offers (stable per cell, spread evenly over the cells), the credit price (the value of the build cost × 1.5, #4233 —
+/// every part valued), the reach box and
 /// the ship's distance — plus the console block and its texts.
 /// </summary>
 public sealed class TuningGarageRulesTests
@@ -105,24 +106,34 @@ public sealed class TuningGarageRulesTests
     }
 
     [Fact]
-    public void ThePrice_IsTheBuildCostTimesOneAndAHalf_RoundedUp_SameItemsSameOrder()
+    public void EveryTuningModulesBuildCost_IsFullyValued_SoTheCreditPriceCoversEveryPart()
     {
-        Assert.Equal(new[] { 0, 2, 3, 5, 6, 15, 18 }, new[] { 0, 1, 2, 3, 4, 10, 12 }.Select(TuningGarage.PriceOf).ToArray());
+        // #4233: the garage charges the VALUE of the build cost × 1.5 — a part without a market value would count 0 and make
+        // the module cheaper than building it. Every part of every tuning module must carry a value.
+        var unvalued = NineModules
+            .SelectMany(key => Content.GetShipModule(key)!.BuildCost.Select(part => (key, part.Item)))
+            .Where(p => !Content.MarketValues.Has(p.Item))
+            .Select(p => p.key + ": " + p.Item)
+            .ToList();
+        Assert.Empty(unvalued);
+    }
+
+    [Fact]
+    public void TheCreditPrice_IsTheValueOfTheBuildCostTimesOneAndAHalf_AboveTheValueOfBuildingIt()
+    {
         foreach (string key in NineModules)
         {
             var m = Content.GetShipModule(key)!;
-            var price = TuningGarage.Price(m);
-            Assert.Equal(m.BuildCost.Select(c => c.Item), price.Select(c => c.Item));
-            for (int i = 0; i < price.Count; i++)
-            {
-                Assert.Equal((m.BuildCost[i].Count * 3 + 1) / 2, price[i].Count);
-                Assert.True(price[i].Count > m.BuildCost[i].Count, $"{key}: the garage must cost more than building it");
-            }
+            double worth = Content.MarketValues.Of(m.BuildCost);
+            int price = TuningGarage.CreditPrice(m, Content.MarketValues);
+            Assert.Equal(System.Math.Max(1, (int)System.Math.Round(MarketValues.Nice(worth * TuningGarage.PriceFactor), System.MidpointRounding.AwayFromZero)), price);
+            Assert.True(price > worth, $"{key}: the garage must cost more than the value of building it ({price} vs {worth})");
         }
 
-        // afterburner: 18 titanium plates, 10 cables, 2 reactor fuel, 2 lubricant → 27, 15, 3, 3
-        Assert.Equal(new[] { 27, 15, 3, 3 }, TuningGarage.Price(Content.GetShipModule("afterburner")!).Select(c => c.Count).ToArray());
-        // the module's own cost is untouched
+        // a module whose build cost has no value has no price; the module's own cost is untouched by pricing
+        var bare = new ShipModuleDefinition { Key = "bare", BuildCost = new List<ItemAmount> { new("no_such_item", 3) } };
+        Assert.Equal(0, TuningGarage.CreditPrice(bare, Content.MarketValues));
+        Assert.Equal(0, TuningGarage.CreditPrice(Content.GetShipModule("afterburner")!, MarketValues.Empty));
         Assert.Equal(18, Content.GetShipModule("afterburner")!.BuildCost[0].Count);
     }
 

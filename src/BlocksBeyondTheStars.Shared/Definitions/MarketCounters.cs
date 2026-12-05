@@ -285,39 +285,52 @@ public static class MarketCounters
 
         foreach (var kv in market.Counters)
         {
-            foreach (string entry in kv.Value.Buys)
-            {
-                if (entry.StartsWith("@", StringComparison.Ordinal) ? !market.Groups.ContainsKey(entry.Substring(1)) : !values.Has(entry))
-                {
-                    problems.Add($"counter '{kv.Key}': buys '{entry}', which is no group and has no value");
-                }
-            }
-
-            foreach (var offer in kv.Value.Sells)
-            {
-                if (!itemExists(offer.Item) || !values.Has(offer.Item))
-                {
-                    problems.Add($"counter '{kv.Key}': sells '{offer.Item}', which is unknown or has no value");
-                    continue;
-                }
-
-                double worth = values.Of(offer.Item) * Math.Max(1, offer.Count);
-                if (offer.Price > 0 && offer.Price < worth - 0.5)
-                {
-                    problems.Add($"counter '{kv.Key}': '{offer.Item}' x{offer.Count} is priced {offer.Price}, below its value {worth}");
-                }
-
-                // Bought with the full discount and sold straight back: must never pay.
-                double paid = (1.0 - maxDiscount) * LotBase(offer, values) * kv.Value.PriceFactor;
-                double got = BuyShare(market, values, kv.Key, offer.Item) * worth * PayFactor(kv.Value);
-                if (got > paid + 1e-9)
-                {
-                    problems.Add($"counter '{kv.Key}': '{offer.Item}' can be bought for {paid:0.##} and sold back for {got:0.##}");
-                }
-            }
+            CounterProblems(market, values, kv.Key, kv.Value, itemExists, maxDiscount, problems);
         }
 
         return problems;
+    }
+
+    /// <summary>The problems of one counter (see <see cref="Problems"/>).</summary>
+    private static void CounterProblems(
+        MarketDefinition market,
+        MarketValues values,
+        string theme,
+        MarketCounter counter,
+        Func<string, bool> itemExists,
+        double maxDiscount,
+        List<string> problems)
+    {
+        foreach (string entry in counter.Buys)
+        {
+            if (entry.StartsWith("@", StringComparison.Ordinal) ? !market.Groups.ContainsKey(entry.Substring(1)) : !values.Has(entry))
+            {
+                problems.Add($"counter '{theme}': buys '{entry}', which is no group and has no value");
+            }
+        }
+
+        foreach (var offer in counter.Sells)
+        {
+            if (!itemExists(offer.Item) || !values.Has(offer.Item))
+            {
+                problems.Add($"counter '{theme}': sells '{offer.Item}', which is unknown or has no value");
+                continue;
+            }
+
+            double worth = values.Of(offer.Item) * Math.Max(1, offer.Count);
+            if (offer.Price > 0 && offer.Price < worth - 0.5)
+            {
+                problems.Add($"counter '{theme}': '{offer.Item}' x{offer.Count} is priced {offer.Price}, below its value {worth}");
+            }
+
+            // Bought with the full discount and sold straight back: must never pay.
+            double paid = (1.0 - maxDiscount) * LotBase(offer, values) * counter.PriceFactor;
+            double got = BuyShare(market, values, theme, offer.Item) * worth * PayFactor(counter);
+            if (got > paid + 1e-9)
+            {
+                problems.Add($"counter '{theme}': '{offer.Item}' can be bought for {paid:0.##} and sold back for {got:0.##}");
+            }
+        }
     }
 
     private static uint Hash(string text)

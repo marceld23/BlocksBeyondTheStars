@@ -86,6 +86,7 @@ public sealed class AdminChatCoverageTests
     {
         var words = Captures(CommandSwitch(), "case \"(/[a-z_]+)\"").Distinct(StringComparer.Ordinal).ToList();
         Assert.Contains("/festival", words); // the guard reads the switch it means to read
+        Assert.Contains("/credits", words); // #4227: give_credits is typed as /credits
         var help = HelpLines();
 
         var missing = words

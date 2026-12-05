@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -39,12 +40,17 @@ public sealed partial class GameServer
     /// <summary>Whether a trade machine of <paramref name="theme"/> stands within the machine reach of the player — the box of
     /// <see cref="MarketStock.MachineReach"/> cells sideways and <see cref="MarketStock.MachineReachUp"/> up and down around the
     /// player's cell (the crafting stations' box).</summary>
-    private bool TradeMachineNear(PlayerState player, string theme)
+    private bool TradeMachineNear(PlayerState player, string theme) => TradeMachineCellNear(player, theme) is not null;
+
+    /// <summary>The first trade machine of <paramref name="theme"/> (case ignored) in the machine box around the player
+    /// (scan order x, y, z ascending) — its CANONICAL cell (the credit market's place key, #4233) and its theme as the data
+    /// spells it — or null.</summary>
+    private (Vector3i Cell, string Theme)? TradeMachineCellNear(PlayerState player, string theme)
     {
         var themes = TradeMachineThemes();
         if (themes.Count == 0)
         {
-            return false;
+            return null;
         }
 
         int px = (int)Math.Floor(player.Position.X);
@@ -56,16 +62,18 @@ public sealed partial class GameServer
             {
                 for (int dz = -MarketStock.MachineReach; dz <= MarketStock.MachineReach; dz++)
                 {
-                    ushort id = _world.GetBlock(new Vector3i(px + dx, py + dy, pz + dz)).Value;
+                    var cell = new Vector3i(px + dx, py + dy, pz + dz);
+                    ushort id = _world.GetBlock(cell).Value;
                     if (id != 0 && themes.TryGetValue(id, out var t) && string.Equals(t, theme, StringComparison.OrdinalIgnoreCase))
                     {
-                        return true;
+                        int circumference = _world.Circumference;
+                        return (circumference > 0 ? WorldConstants.CanonicalBlock(cell, circumference) : cell, t);
                     }
                 }
             }
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>The trade machines of the block table, id → theme.</summary>

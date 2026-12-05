@@ -144,6 +144,11 @@ public sealed class MissionDefinition
     /// (survey) missions, so research-minded players get research currency for research work. 0 = none.</summary>
     public int KnowledgeReward { get; set; }
 
+    /// <summary>#4238: the credits the poster of a player mission staked beside its item reward — taken from their wallet at
+    /// posting and held here (saved with the mission, so a restart loses nothing) until somebody completes it. 0 = none; only
+    /// player missions carry a stake (board and bounty credits are worked out from the mission, never stored).</summary>
+    public int CreditStake { get; set; }
+
     /// <summary>#3180: locale key of the thank-you the hand-in is answered with — what came of the delivery ("thanks to
     /// your copper the radio works again"), shown with the "complete" message. Empty = none. A board delivery takes it
     /// from its <see cref="BoardStory"/>.</summary>

@@ -36,7 +36,10 @@ components, a category sidebar and blueprint state.
   search and the category sidebar narrow the list.
 - **List order and filters (#826, #2563, #2566).** Crafting sorts by reach tier (`ReachTier`: craftable, materials
   missing, factory terminal out of reach, blueprint locked), then **A–Z by the card title** (`RecipeTitle`, before
-  the factory suffix), then bench before factory twin; the market category keeps its authored order. The Blueprints
+  the factory suffix), then bench before factory twin. The **Market** page under Extras lists no deals any more
+  (#4235): a line and an **Open the trade screen** button (`MarketPage` → `GameMenu.OpenMarket(0)`) where trading works
+  today (`GameBootstrap.MarketAvailable`) — buying and selling for credits is the trade screen's (barter until
+  v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)); market recipes are never listed as cards. The Blueprints
   tab sorts by tree tier, then A–Z; the Sandbox catalog by its first build category, then A–Z. Every A–Z uses
   `LocaleCollation.Comparer(game locale)` (Client.Core) — the game language's collation, never the OS culture —
   which probes the platform's culture comparer once and falls back to an accent-folding comparer where collation

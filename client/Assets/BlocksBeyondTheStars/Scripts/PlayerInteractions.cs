@@ -191,7 +191,7 @@ namespace BlocksBeyondTheStars.Client
         // are proper modal dialogs — UiKit.AddModalOverlay (scrim + opaque dialog, #588), fade-in, the
         // same title/subtitle/typography and ≥44 px controls as the rest of the game, item icons via
         // IconResolver, and Esc / pad B as the cancel verb. Layout is in 1920×1080 reference units.
-        private const float DialogW = 900f, DialogH = 640f;
+        private const float DialogW = 900f, DialogH = 700f; // #4237: 60 taller for the credits row and the partner's credits line
         private const float DialogX = (1920f - DialogW) * 0.5f, DialogY = (1080f - DialogH) * 0.5f;
         private const float AskW = 540f, AskH = 236f;
         private const float AskX = (1920f - AskW) * 0.5f, AskY = (1080f - AskH) * 0.5f;
@@ -538,13 +538,18 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddButton(_knowControls.transform, 96f, 0f, 56f, 40f, loc.Get("ui.trade.max"), () => SetKnowledgeMax());
             _knowHint = UiKit.AddText(panel, ColRightX, 286f, ColRightW, 40f, loc.Get("ui.trade.nothing_to_teach"), 14, UiKit.CyanDim, TextAnchor.MiddleLeft);
 
-            // Right column, bottom: what I get from the partner with their ready state.
-            _getTitle = UiKit.AddText(panel, ColRightX, 336f, ColRightW - 140f, 24f, string.Empty, 18, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _getPillBg = UiKit.AddPanel(panel, ColRightX + ColRightW - 132f, 334f, 132f, 28f, UiKit.SlotIdle);
-            _getPill = UiKit.AddText(panel, ColRightX + ColRightW - 132f, 334f, 132f, 28f, string.Empty, 14, UiKit.CyanDim, TextAnchor.MiddleCenter, FontStyle.Bold);
-            _getContent = UiKit.ScrollList(panel, ColRightX, 366f, ColRightW, 148f, 3f);
-            _getEmpty = UiKit.AddText(panel, ColRightX + 12f, 374f, ColRightW - 24f, 40f, loc.Get("ui.trade.get_empty"), 16, UiKit.CyanDim, TextAnchor.UpperLeft);
-            _theirKnow = UiKit.AddText(panel, ColRightX, 518f, ColRightW, 24f, string.Empty, 16, UiKit.Cyan, TextAnchor.MiddleLeft);
+            // Credits row (#4237): what I offer, −10 / −1 / +1 / +10 / All (PlayerInteractions.TradeCredits.cs).
+            BuildTradeCredits(panel, loc, 332f);
+
+            // Right column, bottom: what I get from the partner with their ready state — first the credits they offer, in
+            // bold, so they are seen before Confirm (#4237).
+            _getTitle = UiKit.AddText(panel, ColRightX, 384f, ColRightW - 140f, 24f, string.Empty, 18, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _getPillBg = UiKit.AddPanel(panel, ColRightX + ColRightW - 132f, 382f, 132f, 28f, UiKit.SlotIdle);
+            _getPill = UiKit.AddText(panel, ColRightX + ColRightW - 132f, 382f, 132f, 28f, string.Empty, 14, UiKit.CyanDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+            BuildTheirCredits(panel, 414f);
+            _getContent = UiKit.ScrollList(panel, ColRightX, 444f, ColRightW, 120f, 3f);
+            _getEmpty = UiKit.AddText(panel, ColRightX + 12f, 452f, ColRightW - 24f, 40f, loc.Get("ui.trade.get_empty"), 16, UiKit.CyanDim, TextAnchor.UpperLeft);
+            _theirKnow = UiKit.AddText(panel, ColRightX, 568f, ColRightW, 24f, string.Empty, 16, UiKit.Cyan, TextAnchor.MiddleLeft);
 
             // Footer: Confirm (turns green once I confirmed) · input hint · Cancel.
             _confirmBtn = UiKit.AddButton(panel, ColLeftX, DialogH - 76f, 320f, 48f, loc.Get("ui.action.confirm"), () => Game.Network.SendTradeConfirm());
@@ -599,6 +604,7 @@ namespace BlocksBeyondTheStars.Client
             _theirKnow.text = trade.TheirKnowledgeOffered > 0
                 ? loc.Get("ui.trade.taught").Replace("{0}", trade.Partner).Replace("{1}", trade.TheirKnowledgeOffered.ToString())
                 : string.Empty;
+            RefreshTradeCredits(trade, loc); // #4237
 
             // Left: every owned item as an icon card with its offer count.
             var offered = new Dictionary<string, int>();
@@ -640,8 +646,9 @@ namespace BlocksBeyondTheStars.Client
             // Right: my offer and theirs, read-only.
             FillOffer(_giveRows, _giveContent, trade.MyOffer, loc);
             FillOffer(_getRows, _getContent, trade.TheirOffer, loc);
-            _giveEmpty.gameObject.SetActive(trade.MyOffer.Length == 0);
-            _getEmpty.gameObject.SetActive(trade.TheirOffer.Length == 0);
+            // "Nothing offered yet" only while neither items nor credits are on that side (#4237).
+            _giveEmpty.gameObject.SetActive(trade.MyOffer.Length == 0 && trade.MyCreditsOffered <= 0);
+            _getEmpty.gameObject.SetActive(trade.TheirOffer.Length == 0 && trade.TheirCreditsOffered <= 0);
             RefreshFootHint(loc);
         }
 

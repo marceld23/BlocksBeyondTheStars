@@ -110,6 +110,11 @@ public sealed class MissionResult
     /// the player's language (authored, or written by the AI backend); empty when the mission has none. Additive — an
     /// older client simply shows the plain "complete" toast.</summary>
     public string Thanks { get; set; } = string.Empty;
+
+    /// <summary>#4238/#4239: on a turn-in (<see cref="MissionOutcomes.Completed"/>), the credits this turn-in paid into the
+    /// wallet (a board mission's or a bounty's credits, a player mission's stake) — so the "complete" toast can name them.
+    /// 0 = none. Additive.</summary>
+    public int Credits { get; set; }
 }
 
 /// <summary>The values of <see cref="MissionResult.Outcome"/> (#2462).</summary>

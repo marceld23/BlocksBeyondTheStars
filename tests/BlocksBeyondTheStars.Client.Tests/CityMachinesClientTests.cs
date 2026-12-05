@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>
 /// #4194–#4198 — the city machines on the client: E at a trade machine, an arcade machine or a parcel station is a thing under
 /// the crosshair (<see cref="CityMachineAim"/>, <see cref="InteractResolver"/>), and the Unity half — guarded as source text,
-/// the wiring guards' pattern — opens the barter screen bound to the machine, the Arcade on the machine's game and the crate
+/// the wiring guards' pattern — opens the trade screen bound to the machine, the Arcade on the machine's game and the crate
 /// screen on the player's own locker.
 /// </summary>
 public sealed class CityMachinesClientTests
@@ -111,7 +111,7 @@ public sealed class CityMachinesClientTests
     public void TheScreens_BindToTheMachine()
     {
         string vendor = ClientTestPaths.ScriptPartsText("VendorTradeUI");
-        Assert.Contains("MarketStock.MachineListFor(", vendor);
+        Assert.Contains("private string CounterTheme => _machine ? _machineTheme : string.Empty;", vendor); // #4233: the quote by the machine's theme
         Assert.Contains("MarketStock.MachineInReach(", vendor);
         Assert.Contains("return MachineServes();", vendor);
 

@@ -1268,9 +1268,10 @@ namespace BlocksBeyondTheStars.Client
 
         public void SendTurnInMission(string missionId) => Send(new TurnInMissionIntent { MissionId = missionId });
 
-        /// <summary>Posts a player-created mission (item 31): objectives others can complete + a staked reward.</summary>
-        public void SendCreateMission(string title, string description, NetMissionObjective[] objectives, NetReward[] rewards)
-            => Send(new CreateMissionIntent { Title = title, Description = description, Objectives = objectives, Rewards = rewards });
+        /// <summary>Posts a player-created mission (item 31): objectives others can complete + a staked reward, and (#4238)
+        /// the credits staked beside it — 0 = none; the server caps the stake and takes it from the wallet.</summary>
+        public void SendCreateMission(string title, string description, NetMissionObjective[] objectives, NetReward[] rewards, int credits = 0)
+            => Send(new CreateMissionIntent { Title = title, Description = description, Objectives = objectives, Rewards = rewards, Credits = credits });
 
         public void SendAppearance(int skin, int torso, int arms, int legs, int hull = 0, int voice = 0)
             => Send(new SetAppearanceIntent { Skin = skin, Torso = torso, Arms = arms, Legs = legs, Hull = hull, Voice = voice }); // voice: #3767

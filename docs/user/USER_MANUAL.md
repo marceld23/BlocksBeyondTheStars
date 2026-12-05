@@ -158,6 +158,9 @@ Last updated: 2026-11-22.
   see §5 → VEGA; right after the welcome card she asks whether you want it — **I know the game — skip** if you do,
   and on a world set to *Short courses only* or *Off* there is no training at the start) — her opening narration is staged like a scene (letterbox, an orbit shot of your landed ship, scaled
   to your ship's size). Veteran saves get a one-line "systems online" instead.
+- **Your first credits.** Every new character starts with **100 credits** (Cr), the in-game currency for buying and
+  selling at vendors; a character from before credits existed gets the same 100 Cr once. See §5 → Trade → *Vendors /
+  market*.
 - **Skipping a cutscene works on every device:** **Esc** on the keyboard, the pad's back button **(B)** (or
   whatever you bound to *Close / back*), or a click / tap on the **Skip** button in the corner — this goes for
   the intro, VEGA's opening narration and the story's ending. The Skip label names the control for the device
@@ -178,7 +181,9 @@ Last updated: 2026-11-22.
   **"needs a server update"** in amber; **Play** still works and tells you the same) — it opens
   again once the server is updated. And a server whose game
   version has a different set of blocks refuses the join with "This server runs a different version of the
-  game" — update the game (or the server).
+  game" — update the game (or the server). The **credits update** (network protocol 14) changed how game and server
+  talk to each other: a game from before it cannot join a server that has it, nor the other way round — the join is
+  refused with *Protocol mismatch* until both run the same version.
 - **Portable data folder** (portable zip, USB stick, several profiles): by default the game keeps its
   settings, singleplayer saves, photos and exports in your user profile (Windows:
   `%USERPROFILE%\AppData\LocalLow\JuMaVe Games\Blocks Beyond the Stars\`). To keep them next to the game
@@ -590,11 +595,12 @@ separate unlock; admins can still disable it through server world rules.
 - **On-board console (Tab)** — eight tabs along the top: **Inventory**, **Crafting**, **Blueprints** (research),
   **Ship** (modules/build), **Map**, **Logbook** (*Missions · Journal · Achievements*), **Knowledge** (*Codex · Creatures ·
   DataQubes*) and **Me** (*Character · Photos · Alliances*); a tab with several pages shows them as a bar under the
-  tabs. On a gamepad **LB/RB** switch tabs. **Pause** and **Close** are the two buttons at the top right. The console
+  tabs. On a gamepad **LB/RB** switch tabs. **Pause** and **Close** are the two buttons at the top right; just left of
+  them, on every tab, stand your **credits** (see §5 → Trade → *Vendors / market*). The console
   covers the game completely; VEGA's objective line steps aside while it is open, and a line VEGA says meanwhile
   shows above the console. The **Inventory** shows its pages (*Backpack · Suit · Cargo hold · Samples*) as a bar at the
-  top; while no item is picked, the right column shows an **overview** (backpack and cargo fill, what you wear, your
-  samples). Inside the tabs: Missions,
+  top; while no item is picked, the right column shows an **overview** (backpack and cargo fill, your credits, what
+  you wear, your samples). Inside the tabs: Missions,
   plus **Journal** (your **stories** — the basic training, VEGA's story and any other story of the world, see
   "The Journal" in §5 — then **VEGA's notes**, and a **Notes** category: up to 20 titled notes of your own,
   saved with your character — the buttons above the text make it **bold** (B), give it one of **eight colours** or
@@ -624,7 +630,7 @@ separate unlock; admins can still disable it through server world rules.
   **Crafting** list puts what you can craft right now on top, then the recipes that only lack materials, then the
   factory recipes with no terminal in reach, then the locked ones — each group **A–Z in your game language** (Ä next
   to A in German, not after Z); its **"Craftable now"** toggle (*Jetzt baubar*) keeps only the top group, which is
-  then simply alphabetical. The market's barter offers keep the trader's own order. Crafting/Blueprints/Ship are **location-bound**: Crafting to a station **block**
+  then simply alphabetical. Crafting/Blueprints/Ship are **location-bound**: Crafting to a station **block**
   (workbench, forge, …), Blueprints to your ship's **cockpit**, Ship to the **workshop module** aboard. The **gate row**
   above the list names the block you need (with its icon), how far away the nearest one is and in which
   direction; **Show** marks it on your compass, **Craft one →** jumps to its recipe when you don't own one yet.
@@ -634,6 +640,9 @@ separate unlock; admins can still disable it through server world rules.
   **Building & Base** (*Blocks & Walls*, *Lights & Decor*, *Crystal Net*, *Workshop & Production*, *Base &
   Settlement*, *Garden & Animals*, *Storage & Cargo*, *Ship parts* — *Schiffsbauteile*, "Ship" before) and **Supplies**
   (*Food & Medicine*, *Parts & Raw Materials*); the Crafting tab keeps *Dye*, *Shape* and *Market* under **Extras**.
+  The *Market* page lists no deals any more: buying and selling happen on the trade screen (see §5 → Trade), and where
+  you can trade right now the page holds one button, **Open the trade screen** (aboard: your ship's console; beside a
+  vendor: that vendor).
   *Ship parts* in the Crafting tab holds the blocks a ship is built from (core, helm, engine …); **ship modules** such
   as the jump generator are built in the **Ship** tab — the category says so at the top, with a **Go to the Ship tab**
   button. **A thing can be in several
@@ -1072,6 +1081,9 @@ round.
 - **HUD** — health/oxygen/food/energy, hotbar, location, compass, scan readout (bottom-left), and the
   wreck panel (right) when near a repairable wreck. With **Settings → Display & HUD → Show coordinates** a line
   **X · Y · Z** sits right under the health/oxygen/energy/food bars and changes with every block you step (#3033).
+  **Settings → Display & HUD → Show credits** (off by default) adds a small tile under those bars with your
+  **credits**; the Tab menu shows them either way. Every change of your credits — a sale, a purchase, a mission
+  reward — shows for a moment in the pickup row above the hotbar (*"+35 Cr"*, *"−60 Cr"*).
 - **Compass** (bottom-right, on foot) — a heading-up dial: the top is the way you look, and the **N** that
   moves around the dial marks north (the map is north-up, so the two agree). A blue **arrow on the rim** points
   the way to your ship and stays readable however far off it is; the blue square inside the dial is the ship
@@ -1294,7 +1306,7 @@ round.
   | **Fruit juice** | by hand: 1 fruit of any kind + 1 water → 2 (never a toxic fruit) — or buy it at the Blocks Restaurant | 26 | heals a little |
   | **Milkshake** | workbench: 1 milk + 2 berries → 2 — or buy one at the Blocks King | 35 | heals a little |
   | **Leaf tea** | campfire: 2 leaves of any kind + 1 water → 2 | 10 | **keeps you warm**: *Cold Ward* for 2 minutes |
-  | **Hot cocoa** | bought from the shopkeeper at a market (2 copper ore → 2 cups) | 30 | **keeps you warm**: a slightly stronger *Cold Ward* for 3 minutes |
+  | **Hot cocoa** | bought from the shopkeeper at a market, for credits | 30 | **keeps you warm**: a slightly stronger *Cold Ward* for 3 minutes |
   | **Iced tea** | by hand: 1 leaf tea + 1 ice — or buy it at the Blocks King | 10 | **cools you**: *Heat Ward* for 2 minutes |
 
   Milk counts as a drink too. The ward of a drink is a weak one — about 15–19 % less strain on the suit, where a
@@ -1306,7 +1318,7 @@ round.
   **biofuel**, **plant fibre** and **polymer** from water and rations; the detoxifier **washes toxic berries and toxic fruit**
   back into safe ones (with carbon), filters **mud to water** and turns giant-mushroom parts into **forage
   bait**. **Archaeology** (after *Terrain Scanner*) reworks **ancient bricks** into concrete and **obsidian**
-  into glass; researchers at any market buy **rune stones** for data fragments.
+  into glass; researchers at any market buy **rune stones** (and sell data fragments).
 - **Wood box** (hand-crafted from logs): early-game storage sharing the crate's keys and screen, but it
   only holds a few kinds of item (8 stacks) — the workshop's iron crate stores everything.
 - **Storage crates — the crate screen:** aim at a placed crate or wood box and press **E** (the stash line at the
@@ -1585,7 +1597,8 @@ players.
   Tier-2 blocks (machine housings, factory terminals, titanium/platinum/tungsten and the rare ores) will not
   budge for the starter drill — and since titanium ore is itself tier 2, your first titanium comes from a
   wreck, from loot or from **trade**, never from digging. The reliable road is open from the start: the **trade
-  console** aboard your ship (or any vendor) swaps **5 iron ore for 1 titanium ore**, and a **forge** — a
+  console** aboard your ship sells **titanium ore** for credits (short of credits? sell it some iron ore first; a
+  general trader and a mining station's ore exchange sell titanium ore too), and a **forge** — a
   workbench craft that needs no blueprint — smelts **2 titanium ore into a titanium plate** on a world (aboard, the
   ship's **refinery module** does it; a forge built into the ship is only decoration). Six plates (plus
   cable, energy cells and steel) and the cheap **Titanium Drill** blueprint, researched at the cockpit, get you the
@@ -1753,6 +1766,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   hotbar does not change, even with a free quick-bar slot. The pickup row above the hotbar then reads
   **"+1 Pale wood log · in your backpack"**, and the first time it happens VEGA tells you once where your find went
   (2026-10). Put a backpack item on the quick-bar by clicking it and then a quick-bar slot.
+- **Your credits are not in the backpack.** Credits (the in-game currency, short **Cr**) are a number that belongs to
+  you, not an item: they take no slot, cannot be dropped and are never lost. The Inventory's overview shows them.
+  How you earn and spend them: §5 → Trade → *Vendors / market*.
 - **More room in one slot — the storage bag** (2026-11): a bag in your backpack holds up to **1000 items** of any kinds
   and takes one slot. Pick it on the **Backpack** tab and press *Open the bag*, or hold it and right-click. See §5 →
   Survival → *Storage bag* for the details (and the **transport crate**, the crate you can carry with its contents).
@@ -1793,8 +1809,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     (chest), sewn by hand from **robber cloth** that robbers drop. They protect you not at all, but wearing **both**,
     a robber who walks up takes you for one of his own and walks on (see §5 → Bandits).
   - **Flower wreath** (head) and **flower bracelets** (chest, instead of a chest plate), woven by hand from **blue
-    blossoms** — every bellflower you pick gives one. Traders give you **10 %** off for the wreath, **15 %** for the
-    bracelets, **25 %** for both — and your allies near you get it too (see §5 → Vendors / market).
+    blossoms** — every bellflower you pick gives one. Vendors take **10 %** off what you buy for the wreath, **15 %**
+    for the bracelets, **25 %** for both — and your allies near you get it too (see §5 → Vendors / market). What a
+    vendor pays you for your goods stays the same.
   - **Spring boots** (feet; blueprint after the boots): jump about 60 % higher and land 50 % softer — the coils
     under the boots stretch when you jump and squash when you land.
   - **Glider** (back, instead of the jetpack; blueprint after the jetpack): while falling, hold Jump — the
@@ -1919,8 +1936,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   does — and the controls hint line at the bottom appends *MMB slot actions*. Both follow your rebinding.
 
 ### Crafting, blueprints, tech
-- Recipes are made at **stations**: hand (free, anywhere), workshop, refinery, detoxifier, transmuter, market
-  (barter). Inputs are consumed, outputs produced (free in Creative). Each station is a **block** you stand
+- Recipes are made at **stations**: hand (free, anywhere), workshop, refinery, detoxifier, transmuter. Inputs are
+  consumed, outputs produced (free in Creative). Each station is a **block** you stand
   next to — **workbench** (workshop), **forge** (refinery), **detoxifier**, **matter forge** (transmuter),
   **algae tank**, **campfire** — or the matching **ship module** while you're aboard. The menu names the block
   a recipe needs and where the nearest one is; aiming at a placed station block shows on the HUD which
@@ -1993,7 +2010,10 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   bio lab's Change tab; each entry is a button to its page.
 - **Blueprints** gate advanced recipes — research them at your ship's **cockpit** (Blueprints tab; the helm counts
   while flying) with **knowledge points** (earned by scanning) plus
-  research materials; some require prerequisite blueprints.
+  research materials; some require prerequisite blueprints. Now and then a vendor has **one blueprint for sale**
+  (the sage every third day, a visiting trader ship on some visits): buying it with credits takes the place of the
+  research materials only — you still need the knowledge and the blueprints before it. Knowledge itself can never be
+  bought (see §5 → Trade → *Vendors / market*).
 - **Tiered upgrades consume their predecessor:** where an item is a straight upgrade of another —
   oxygen tanks II/III, the advanced scanner (it takes your hand scanner), weapon upgrade chains, the AI cores — the recipe **requires
   and consumes the previous tier**, so you never end up carrying a redundant Mk1 after building the Mk2.
@@ -2067,8 +2087,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   capital ships (Thunderbolt 2, Hammerhead 3, Deathblock 4), the heavy laser cannon, the missile launcher, the
   afterburner and the jump generator ignite
   their reactors with it once. Nothing burns fuel while running — every device carries its own energy cell.
-  **Lead** grows on rocky, swamp, fungal and badlands worlds (and, in newly created worlds, in metallic asteroids); any vendor and your ship's trade console also sell it for iron ore (**5 iron ore → 1 lead ore**). A new
-  world's home system always holds lead and uranium on one of its bodies.
+  **Lead** grows on rocky, swamp, fungal and badlands worlds (and, in newly created worlds, in metallic asteroids);
+  miners and your ship's trade console also sell it, for credits. A new world's home system always holds lead and
+  uranium on one of its bodies.
 
 ### Building your own ship (keel → commissioning)
 - Unlock the **Shipwright** blueprint (Blueprints tab), craft a **Ship Keel** at a workshop and place it on open,
@@ -2131,8 +2152,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
      blocks, a campfire.
   5. **Scanning and research** — scanning, knowledge from new things, your first blueprint at **your** cockpit, data
      fragments for the bigger ones.
-  6. **Lift-off** — launching from the cockpit, flying and the chart, the ship scanner, docking at a station, trading,
-     a first job from a mission board, landing on a new world, and travelling home via the map.
+  6. **Lift-off** — launching from the cockpit, flying and the chart, the ship scanner, docking at a station, buying or
+     selling one thing at a vendor (vendors trade for credits), a first job from a mission board, landing on a new
+     world, and travelling home via the map.
   At the end VEGA congratulates you and you earn the achievement **Graduate**. There are no items or knowledge for the
   lessons — they teach, they don't pay. Three **short courses** (below) then wait in your Journal.
   - **"Want me to show you the basics?"** Right after the welcome card on your very first start, VEGA asks whether you
@@ -2204,8 +2226,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   Net first and then offer the course too; and while you take a course, the quick explanations it gives itself (the planet
   card, climbing, wormholes, the bio lab's tabs, the flight chart …) do not pop up a second time.
   - **Workshop and titanium** (suggested when you finish the training, and offered when your drill bounces off rock that is
-    too hard): why titanium ore is out of reach at first, swapping iron ore for titanium ore at your ship's trade console
-    (5 for 1), a forge (6 stone, 4 iron plates — no blueprint needed) and your first titanium plate smelted at it.
+    too hard): why titanium ore is out of reach at first, buying two titanium ore at your ship's trade console (short of
+    credits? sell it some iron ore first — the console buys ore), a forge (6 stone, 4 iron plates — no blueprint
+    needed) and your first titanium plate smelted at it.
   - **Knowledge and research** (offered when a data cache is close by, or when you dig a lot without a terrain scanner):
     scanning three new things, mining a data cache (two data fragments), what a blueprint costs, a DataQube game, reading
     a rune stone, the terrain scanner (or, before you have its blueprint, what it needs) and the Achievements tab.
@@ -2213,7 +2236,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     planet before you land, breaking an asteroid with the ship's laser, walking around inside your flying ship and a
     spacewalk through the hatch — plus target lock where enemies fly, and what to do when you float above a world's air.
   - **Stations, trade and jobs** (suggested when you finish or skip the training): docking at a station, the vendors and their
-    trades (researchers sell data fragments), taking a job from the mission board, undocking, and handing the job in
+    trades — buying or selling something for credits (each vendor pays best for the goods of its own trade; researchers
+    even sell data fragments), taking a job from the mission board, undocking, and handing the job in
     where you took it. Without a reachable station the course runs at a settlement.
   - **Navigator** (offered once the pilot course is done): markers and pings on the planet map, map travel between worlds,
     a forge (no blueprint needed) and lubricant, researching the Radar Array and the Jump Generator, fitting the jump
@@ -2466,11 +2490,13 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   the world: *"Trader … is landing on … — watch the ship dive in!"* A trader that finds no free pad flies on and
   warps out with the usual flash.
 - A trader that **docks at a station** becomes a **visiting merchant** for **7–12 minutes**: board that station
-  and you'll find its pilot as an extra **vendor** beside the trade post — barter with them like any other
-  vendor (press **E**).
+  and you'll find its pilot as an extra **vendor** beside the trade post — buy and sell with them for credits like
+  with any other vendor (press **E**).
 - A trader that **lands on a world** parks its ship on a pad with the **pilot standing in front** as a merchant
-  you can trade with — it barters from the same **traders** list as a traders-themed vendor (see *Vendors /
-  market* below). It stays **10–15 minutes**, and it **never lifts off while a player is near it**
+  you can trade with — every visit it brings the goods of one trade (ore, data, food, weapons, medicine or building
+  blocks — or it comes as a general trader who buys almost anything) and buys what fits that trade, with its own purse
+  of credits for the visit and now and then a blueprint for sale (see *Vendors / market* below). It stays
+  **10–15 minutes**, and it **never lifts off while a player is near it**
   (within about 32 blocks of the pilot or ship) or trading: it leaves only after nobody has been close for
   about half a minute. One landed trader per body at a time; they re-appear when you return to that world.
   While it waits the pilot does not just stand there: beside a settlement it walks to the market and back once; out
@@ -2529,10 +2555,11 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   bay, a smelter and an assay office, a research station a laboratory, an observatory with a telescope under a glass
   roof and an archive (the bigger the station, the more of them). The **smelter's furnaces work**: stand beside one
   and you can smelt there as at a forge of your own. The first trader of a mining or a research station
-  runs the **station's own exchange** — the same goods at better rates: at a mining station 4 silicate buy 8 iron ore
-  (elsewhere 6), 3 silicate 5 lead ore (4), 6 carbon a crystal (8), and 5 silicate 2 titanium ore; at a research
-  station a data fragment costs 2 titanium ore and a crystal (elsewhere 3 and one), a fragment buys 3 circuit boards
-  (2), and 3 rune stones 2 fragments (2 for one). The travelling merchant never carries these deals. A research
+  runs the **station's own exchange** — a counter with a **large stock** of its goods, so its prices hold steady even
+  when you buy or sell a lot: the **ore exchange** of a mining station sells iron, copper, lead and titanium ore and
+  crystal and buys ores and metals; the **data exchange** of a research station sells data fragments and circuit
+  boards and buys data and rare finds (rune stones, Ressaw crystals …). The travelling merchant never carries these
+  goods. A research
   station also keeps an **archive of samples**: aboard one, open a sample's card (Tab → Inventory → Samples) and choose
   **Give one to the station archive** — it collects every species once and pays 1 to 5 data fragments, more for rarer
   ones (a species it already has is politely declined). You can tell the stations apart from outside too: a trade
@@ -2716,22 +2743,22 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
 - **The supermarket.** Every new city has one: a hall with a glass front, a **shopping-cart sign** beside the door,
   shelves, a **grocer** at the till — and three, four or five **machines** along the back wall. Aim at a machine
   and press **E**:
-  - **Vending machine** — sells what a grocer sells (snacks and fresh food, by barter like every trade), **also at
-    night** when the grocer sleeps. You must stand close (within three blocks).
-  - **Return machine** — takes junk back: scrap piles, scrap metal, rusted panels, broken machines and bones, for
-    iron ore, copper ore or carbon.
-  - **Poster machine** — blank **posters** for plant fibre and berries or for a piece of ore (never cheaper than
-    making them by hand — it saves the walk to the plants, not the material).
+  - **Vending machine** — sells what a grocer sells (snacks and fresh food) for credits, **also at night** when the
+    grocer sleeps. You must stand close (within three blocks).
+  - **Return machine** — takes junk back and **pays credits** for it: scrap piles, scrap metal, rusted panels, broken
+    machines and bones. Its purse is small (100 Cr) and fills up again over the next in-game days.
+  - **Poster machine** — sells blank **posters** for credits.
   - **Arcade machine** — holds **one** minigame and lets you play it **without owning its data cube**; the prompt
     names the game. Stars count as always. Different machines hold different games (which one depends on where the
     machine stands).
   - **Parcel station** — opens **your own locker** with **12 slots**. Put something in at one parcel station and
-    take it out at **any other** — in another city, or at home: the grocer and the vending machine trade a parcel
-    station for 4 iron plates and 1 circuit board, and you can place it wherever you like. Nobody else sees your
+    take it out at **any other** — in another city, or at home: the grocer and the vending machine sell a parcel
+    station for credits, and you can place it wherever you like. Nobody else sees your
     locker, two players at one station each open their own, and mining a station loses nothing. It is not part of
     the Crystal Net, and it does not open aboard a ship.
-- The machines of a city's supermarket belong to the city — use them there. There is still **no money**: every
-  machine trades goods for goods.
+- The machines of a city's supermarket belong to the city — use them there. The vending, return and poster machines
+  open the same **trade screen** as a vendor and work with **credits** (see §5 → Trade → *Vendors / market*); the
+  arcade machine and the parcel station cost nothing.
 
 ### Cities: town hall, clock tower, pharmacy and tuning garage (worlds created since generation 52)
 Four more buildings a new city **may** have — each one is a matter of luck, so one city has all four and the next has
@@ -2748,17 +2775,17 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   and at noon), the long hand once an hour. The **ring round the dial** has the colour of the season (green spring,
   yellow summer, orange autumn, pale blue winter), and on a world whose year turns a small mark on the ring shows
   how far the season has come. The dials glow a little, so you can read them at night. The clock does not strike.
-- **The pharmacy** — a shop with a **green cross** over the door. The **pharmacist** behind the counter trades what
-  a doctor trades: medpacks, field medkits, detoxifiers, beds and stretchers (by barter, like every trade).
+- **The pharmacy** — a shop with a **green cross** over the door. The **pharmacist** behind the counter sells what
+  a doctor sells — medpacks, field medkits, detoxifiers, beds and stretchers — for credits, and buys medical goods.
 - **The tuning garage** — a workshop hall with a wide gate and a row of **coloured lights on the roof**. It stands
   only in a city that has a **spaceport**. Inside are the **mechanic** and the **tuning console**:
   - **Park your ship in the city first** — on one of the spaceport's landing fields, or anywhere near (within 256
     blocks of the console).
   - Aim at the console and press **E**. The window lists **four ship modules** this garage fits. Press **Fit**, and
     the mechanic builds the module into your ship right away — **you need no blueprint and no workshop** for it.
-  - It costs **one and a half times the material** of building the module yourself. The garage takes it from your
-    **backpack and from your ship's hold**. The window counts only your backpack while you stand outside your ship,
-    so a number shown in amber is a hint — if the hold has the rest, the fit still works.
+  - The mechanic is paid in **credits**: one and a half times what the materials of building the module yourself are
+    worth. The window shows the price beside each module; when your credits do not cover it, the row says so. Your
+    backpack and your ship's hold are not touched.
   - **Each garage offers its own four** out of nine modules (afterburner, manoeuvring thrusters, hull plating,
     shield generator, radar array, point defence, scatter cannon, ion pulse, tractor beam) — if yours is not on the
     list, try the garage of another city. A module your ship already has is marked **Fitted**.
@@ -3341,11 +3368,11 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
     around it (it grows its trunk into whichever corner has room) and about eleven free blocks above, and it takes
     longer. It grows into a young giant tree of **mahogany trunks**, the same wood as the old giants, so you can grow
     matching wood for repairs.
-  - **Bush sapling** — buy it at the **gatherers' market** (2 iron ore → 2). Plant it on soil, grass or mud and after
+  - **Bush sapling** — buy it at the **gatherers' market**, for credits. Plant it on soil, grass or mud and after
     a couple of minutes it becomes a small **leafy bush without a trunk**: the sapling's own cell turns into leaves with
     a ring of leaves around it, one or two blocks high and three wide. Plant a row of them for a hedge along a path.
 - **Garden flowers and bushes (for beds and paths).** The **gatherers' market** also sells:
-  - **Flower seeds** (4 berries → 4). Every seed you plant on grass grows into one of the meadow flowers — flower,
+  - **Flower seeds**. Every seed you plant on grass grows into one of the meadow flowers — flower,
     daisy, tulip, bellflower, sunblossom, orchid or lupine — each in its own form and in this world's colours, so a bed
     sown from one bag comes out **mixed and colourful**. Which flower comes up belongs to the spot: pick it and sow
     again, and the same flower returns. On soil only the flowers that root on soil come up; on stone nothing grows.
@@ -3355,7 +3382,7 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
     stem and leaves stay green, and neither the planet's colours nor the seasons change it. Dye several stacks and plant
     whole **pictures out of flowers**. Picking a dyed flower gives you its dyed seed back and nothing grows in its place,
     so you can rearrange a picture freely.
-  - **Bush cuttings** (4 plant fibre → 2). A cutting plants this world's **wild bush** on grass at once.
+  - **Bush cuttings**. A cutting plants this world's **wild bush** on grass at once.
 - **Plants and lamps need something to stand on.** Dig away the block under a plant, a sapling, a torch or a
   lantern — or the block a hanging plant or a fruit hangs from — and it falls: a wild plant is simply gone, while a
   fruit, a sapling, a bred plant (as its seedling), a torch or a lantern lies on the ground for you to pick up. A torch or
@@ -3402,8 +3429,9 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   never on the seabed under it. A **crashed wreck** near your landing spot lies on dry land too, or on top of the ice
   (or floating at the water line) when there is no dry ground close by. Your ship may still land on thick sea ice.
 - **SPS access codes** (`access_code`) are the rare item used to claim a factory as your base. You get them
-  two ways, both uncommon: as loot from a **treasure chest**, or by **buying** one from a trader's **Market**
-  (a steep barter recipe, in stock only every third day). Keep one if you find it — it's your key to turning a factory into a home.
+  two ways, both uncommon: as loot from a **treasure chest**, or by **buying** one from a general trader (it costs a
+  lot of credits and is in stock only every third day). Keep one if you find it — it's your key to turning a factory
+  into a home.
 
 ### Buried G.D.S. ruins & Ressaw (worlds created since generation 35)
 *Justus' idea (player report, 2026-11-01).* The guardians of the G.D.S. desert city say *"Go. Don't dig."* — and now
@@ -3440,7 +3468,7 @@ with a game version that has generation 35 get them — an older world never cha
   data fragments, titanium plates and two Ressaw crystals). Then the **workbench** makes the four diving suit pieces
   (Ressaw crystal, titanium plate, cable, polymer — the helmet also glass), the **Ressaw drill** (tier 3, faster than the
   diamond drill), the **Ressaw lamp** (two pumped Ressaw, a crystal, glass, cable) and **Ressaw conduits** (four at a
-  time). Researcher traders buy spare Ressaw crystals for data fragments. Ressaw blocks cannot be crafted — they would
+  time). Researchers buy spare Ressaw crystals for credits. Ressaw blocks cannot be crafted — they would
   crack in your base.
 - **Ressaw lamp:** wear it in a suit module slot and switch your lamp on (**L**) — it shines like the suit lamp, and
   the world around you looks like day (night sight; it uses one of your three effect places while it is on): the
@@ -3468,8 +3496,8 @@ with a game version that has generation 35 get them — an older world never cha
 - **Animals** may have moved in: they live there, stay there and come back after a while when you chased them off.
   Some landmarks have a **sound** of their own that gets louder as you walk up.
 - A few landmarks are **inhabited** — somebody keeps the house. Those are protected like a village, and the keeper
-  trades: at a burger restaurant you get **burgers** (a filling meal) for ore or meat, and only while you stand
-  inside.
+  trades: at a burger restaurant you buy **burgers** (a filling meal) for credits — the keeper also buys meat — and
+  only while you stand inside.
 - From far away a landmark shows as a **silhouette** on the horizon, well beyond the blocks around you.
 - **The giant buildings (worlds created since generation 39).** Worlds made with an older version keep what they
   have; only new worlds roll these.
@@ -3489,10 +3517,11 @@ with a game version that has generation 35 get them — an older world never cha
   | **Blocks King** — a restaurant shaped like a giant burger, with a burger seller inside and a lettuce terrace | planets with at least one inhabited settlement | **intact** |
   | **Blocks Restaurant** — a restaurant shaped like a giant bag of fries in teal and white stripes, with golden fries taller than a house sticking out of the top (worlds created since generation 52) | planets with at least one inhabited settlement | **intact** |
 
-- **The two restaurants.** At **Blocks King** you get burgers, a milkshake and — new, in every world — **iced tea**
-  and **berry juice** (1 copper ore each). The **Blocks Restaurant** sells **fries** (1 copper ore a portion, or 4
-  portions for 3 — a portion fills 45 of your food bar, a burger 70), a burger and two juices. You order from the
-  keeper at the counter or at one of the three **order kiosks** in the same room — aim at a kiosk and press **E**.
+- **The two restaurants.** At **Blocks King** you buy burgers, a milkshake and — new, in every world — **iced tea**
+  and **berry juice**, all for credits. The **Blocks Restaurant** sells **fries** (one portion, or a bag of 4 that is
+  cheaper per portion — a portion fills 45 of your food bar, a burger 70), a burger and two juices. You order from the
+  keeper at the counter or at one of the three **order kiosks** in the same room — aim at a kiosk and press **E**; it
+  opens the trade screen and you pay in credits.
   And the two do not like each other's food: **go to a keeper** (trade or talk) and you hear what they think of the
   other restaurant — five different lines each, all in good fun.
 
@@ -3861,7 +3890,8 @@ worlds created with a game version that has generation 43 have them; an older wo
   **[1] Hand it over** — the robber keeps its word, leaves, and won't bother you again for a long
   while — or **[2] Refuse** (attacking or just ignoring it counts as refusing) and it fights.
   Players with empty pockets are simply left alone. Kill a bandit and its loot is yours — including
-  anything you paid it earlier. Robbers also drop **robber cloth**.
+  anything you paid it earlier. Robbers also drop **robber cloth**. Bandits (robbers and raiders alike) only ever
+  ask for goods — **never for your credits**.
 - **The robber disguise:** wear the **robber mask AND the robber jacket** (sewn from robber cloth, see §5 → Inventory)
   and a lone robber who walks up looks you over, takes you for one of his own ("Oh — you're one of us!") and walks
   on without asking for anything; after that you are left in peace for as long as if you had paid. The mask alone or
@@ -3898,6 +3928,17 @@ worlds created with a game version that has generation 43 have them; an older wo
   "complete" message says **what came of it** ("Thanks to your copper the station's radio works again — two freighters
   have already docked!"). A job keeps its story, even after a restart. On worlds with the optional AI backend the
   quartermaster tells the same story in their own words.
+- **Board jobs and bounties pay credits.** The jobs a mission board hands out (deliveries, build and survey jobs, big
+  orders) and the camp and raider bounties pay some **credits** on top of their item reward — the job's card and its
+  page show how much (*"0/3 · 35 Cr"*), and the "complete" message names it. Story jobs, the courses' jobs and
+  villagers' wishes pay no credits.
+- **Post a mission yourself:** the Missions tab's **Post a mission** form sets a job for other players — a title, a
+  description, what has to be done, and a **reward** you stake from your own pockets. Beside the items you can add
+  **credits** (*Credits as a reward*; leave it at 0 if you like): at most **200 Cr** per mission and 200 Cr in total
+  per in-game day. The credits leave your wallet when you post. Whoever completes the mission gets your items and
+  your credits; once **somebody else** has completed it, you get **one and a half times** your stake back — the items
+  as before, the credits too (if you are offline then, the credits wait for your next login; the items come back only
+  while you are online). Completing your own mission brings you nothing extra.
 - **Starter jobs:** *First Iron* waits in your Missions tab from the start. The repeatable **Cable Supply Run** is a board
   job: it is offered at any mission board — a settlement's, a space station's, your base's or your ship's (stand at the
   board to take it) — and taking it counts as your first job from a board. Being repeatable, it does not move the story.
@@ -3938,15 +3979,23 @@ worlds created with a game version that has generation 43 have them; an older wo
   same six. You can also get them at home: research **Profession posts** (Station tree)
   and build a **clinic post, shop counter, arms rack, sage's terminal, tamer's post, quarry post, streamer set or press desk**
   inside your base or on your own station — a resident takes the job (like the trading post).
+- **What they trade:** each one sells its goods for credits and buys the goods of its own trade (see §5 → Trade →
+  *Vendors / market*).
 - **Doctor:** medpacks, field medkits and — expensive — a detoxifier; a bed and a stretcher only **every other day**.
+  Buys medical goods.
   Hurt? **Talk** to the doctor and ask *"Can you treat me?"* — they heal you to full health, **free, once per in-game
   day** (ask again the same day and they tell you to come back tomorrow; if you are already healthy, the visit is not
   used up).
-- **Shopkeeper:** food — but only while you stand **inside the shop** with them.
-- **Arms dealer:** cables, plates, energy cells, and finished laser pistols or plasma blasters for diamonds and gold.
-- **Sage:** data fragments and AI memory fragments at a very high price.
-- **Animal tamer:** baits and the creature translator; a tame animal of the planet walks at their side.
-- **Blockfarmer:** quarries outside the settlement by day and sells stone, sand, dirt and basalt.
+- **Shopkeeper:** food — but only while you stand **inside the shop** with them. Buys farm goods (meat, eggs, milk,
+  grain, fruit, wool …).
+- **Arms dealer:** cables, plates, energy cells, and finished laser pistols or plasma blasters — those cost a lot of
+  credits. Buys weapons, armour and parts.
+- **Sage:** data fragments and AI memory fragments at a very high price — and **every third day one blueprint** (see
+  *Blueprints for sale* under §5 → Trade). Buys data and rare finds.
+- **Animal tamer:** baits and the creature translator; a tame animal of the planet walks at their side. Buys baits
+  and wool.
+- **Blockfarmer:** quarries outside the settlement by day and sells stone, sand, dirt and basalt. Nobody buys those
+  back.
 - **Streamer:** a huge fan — walks by once a day asking for a **photo together**; say yes and a photo is taken, say
   "never" and they stop asking.
 - **Reporter:** gives you an **interview** — write what you have been up to (at most 300 characters; in Safe chat mode
@@ -3974,8 +4023,9 @@ worlds created with a game version that has generation 43 have them; an older wo
     animal you are taming, giants, animals in a base, a village, a pen or next to you.
 - **Their crate.** What they gather lands in the crate in their hut. You may **look** inside, but not take, put in or sort
   anything — *"That's Tilda's — ask them!"*.
-- **Talk and trade.** Press **E**: they trade their own goods (gatherer: berries, fruit, grain, fibre, seeds; miner: the
-  miners' ore deals; woodcutter: logs and saplings; hunter: cooked meat and baits), tell you what they do, and share a tip —
+- **Talk and trade.** Press **E**: they sell their own goods for credits and buy what fits their work (gatherer:
+  berries, fruit, grain, fibre, seeds; miner: ore, like the miners of a village; woodcutter: logs and saplings; hunter:
+  cooked meat and baits — and they buy meat, bones and wool), tell you what they do, and share a tip —
   a wreck or a bandit camp not on your map yet, the way to the next village, and, once they know you, a hidden cache. The
   gatherer warns you about this world's poisonous plants. Once you are **friends**, they give you a small present from their
   crate — once per in-game day, never anything poisonous.
@@ -4057,10 +4107,11 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   door, a crate or a ship station. Without looking at anyone, **E** talks to the nearest person when nothing else is
   close by (a door, a beam pad or a station keeps its own E then, and the prompt says *Look at … to talk*). Someone just
   out of reach gets you a short *Too far away to talk* instead of silence. At a
-  **vendor**, E asks *Trade or talk?* — **E** once more opens the Market, **Talk** the conversation.
+  **vendor**, E asks *Trade or talk?* — **E** once more opens the **trade screen**, **Talk** the conversation.
   A **quartermaster** answers *Show me the jobs!* by opening the **Missions** tab on their board's jobs.
   The trade screen belongs to **the vendor you picked**: it shows their name, what they deal in (*Medicine and first
-  aid*, *Monorail parts*, …), **their own goods first** and the two ore swaps every trader has at the end. While a
+  aid*, *Monorail parts*, …), what they sell and what they buy from you — for credits (see *Vendors / market* under
+  §5 → Trade). While a
   customer stands near, a trader stays at the counter; if they still walk too far away the screen says *Step closer
   to … to trade* until you do. Traders who **visit** bring goods of their own: a trader ship docked at a station or
   landed on a pad sells something different each visit, and the **travelling merchant** at your base has a bit of
@@ -4192,7 +4243,8 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   **nobody can see it** do they turn up at the other side: someone close by who could see them or the spot they are
   going to makes them wait (glass hides nothing); a floor, a ceiling or a wall between you does not.
 - **Jobs come from what your base holds** — one job per resident, in this order:
-  - **Trading post** (the *Trade Post* block): a resident becomes your **trader** — barter right at home.
+  - **Trading post** (the *Trade Post* block): a resident becomes your **trader** — buy and sell for credits right at
+    home (its purse holds 200 Cr).
   - **Mission board**: a resident becomes your **quartermaster** — board jobs at home (aim at the board and press
     **E**, or ask the quartermaster *Show me the jobs!*; take them and hand them in at the board). The board also
     offers the jobs every board has (the *Cable Supply Run*, *Guard the homestead*).
@@ -4227,8 +4279,12 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   `waiting…` badge. Both **Confirm**; the swap executes atomically once both sides are ready (changing an
   offer resets both confirmations, and your Confirm button turns green while you wait). **Esc** / pad **B**
   or **Cancel** aborts. If you know more than your partner you can also *teach knowledge* here (`−` / `+` /
-  Max in the "You give" box). If one of you has no room for what they would receive, the swap is refused with
-  *not enough room* — nothing moves, the window stays open and you both confirm again after making space. Only what
+  Max in the "You give" box). **Credits** can go into a trade too: the credits row under it sets how many you give
+  (`−10` / `−1` / `+1` / `+10` / **All** — never more than you have), and what your partner offers stands in bold
+  green above their items (*"Ana gives you 120 Cr"*), so you see it before you confirm. The credits change hands
+  together with the items — or nothing moves at all. If one of you has no room for what they would receive, the
+  swap is refused with *not enough room* — nothing moves, the window stays open and you both confirm again after
+  making space. Only what
   is in your backpack (and, aboard, your cargo hold) can be traded — the gear you wear never is. You can have one
   trade and one open trade request at a time; a second request to someone who already has one is refused as busy.
   **Samples** can be traded too: under your inventory the window lists **Your samples** — every kind in your sample
@@ -4237,22 +4293,72 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   case is full. What you found out about a species in the bio lab is not traded — your partner analyses the sample
   for themselves. A deposit whose mineral sample you traded away stays known to you: its next block is not a
   "first block" with a guaranteed sample again.
-- **Vendors / market:** press **E** next to a settlement or space-station **vendor** and pick **Trade** (or press **E**
-  again) to open that vendor's **trade screen** (*you give → you get*; every item on its own line with its picture —
-  an ingredient you are short of reads red). A vendor's themed goods only trade while that
-  vendor stands right beside you (the grocer only inside his shop). Barter trades there swap your raw resources for
-  goods. **Aboard your ship** the Crafting tab's **Market** page lists what the ship's trade console itself trades
-  (iron ↔ titanium, iron → lead) — the vendors' themed goods are not offered there; its cards read *Can trade* and the button
-  *Trade*. Vendors have **themes**: miners sell iron,
-  copper and lead ore for silicate, traders buy crystal, gold and silver, researchers buy refined uranium and
-  sell data fragments and circuit boards, settlers trade food. No two trades make goods out of nothing: copper and
-  silicate swap **4 → 3** either way, and settlers buy meat back at **4 → 1** iron ore.
+- **Vendors / market — trading for credits.** The game has one currency: **credits** (short **Cr**). Every vendor, the
+  trade machines and your ship's trade console **sell** goods for credits and **buy** goods from you for credits.
+  Credits are only ever earned and spent inside the game — there is nothing to buy with real money. (Until
+  v2026.12.3 vendors swapped goods for goods; every one of those swaps is gone.)
+  - **Your wallet.** Your credits are a number that belongs to you, not an item: they take no slot, cannot be dropped,
+    are **never lost when you die**, and bandits never ask for them. A **new character starts with 100 Cr**; a
+    character from before credits existed got 100 Cr once. You see your credits at the top of the Tab menu (and in the
+    Inventory's overview), on the HUD if you switch on *Settings → Display & HUD → Show credits*, and every change
+    shows for a moment above the hotbar (*"+35 Cr"*).
+  - **Opening the trade screen.** Press **E** next to a **vendor** — in a settlement, aboard a station, in a hut or a
+    wanderer out in the wild, a visiting trader, the travelling merchant at your base, the trader of your base's
+    trading post — and pick **Trade** (or press **E** again). A **trade machine** (vending machine, order kiosk,
+    poster machine, return machine) opens it with **E** too, and **aboard your ship** so does the **trade console**:
+    stand at the console and press **E**. A vendor's goods only trade while that vendor stands right beside you (the
+    grocer only inside his shop). The top of the screen shows **your credits** and the **vendor's purse**.
+  - **Buying** (the *Buy* side). Every row is a **pack** of one good (*"6 per pack · 18 left"*) with its price. A mark
+    says when a good is **cheap today** or **dear today**. Choose how many packs with **−** / **+** or **Max** — the
+    sum shows before you buy, in red when your credits do not cover it. Some goods are in stock only on some days, and
+    a good can be **sold out**.
+  - **Selling** (the *Sell* side). It lists the goods you carry that this vendor buys, how many you have and the price
+    for the **next piece**. Pick **1**, **10** or **All** — the sum shows before you sell. A mark says when the vendor
+    **pays well today**, **pays little today** or when the good is **sought** (below). When the vendor's purse covers
+    only part of your goods, the row says how many it can take.
+  - **Who buys what.** Every vendor has a **trade** and pays best for the goods of that trade — **70 %** of what they
+    are worth: **miners** buy ores and metals; **researchers** and the **sage** data and rare finds; **settlers** and
+    the **grocer** farm goods; the **arms dealer** weapons, armour and parts; the **doctor** and the **pharmacist**
+    medical goods; the **tamer** baits and wool; the **rail dealer** rail parts and plates; **hunters**,
+    **gatherers** and **woodcutters** their own goods. The **general trader** and the **travelling merchant** buy
+    almost everything, but only at **50 %**. **Nobody buys** stone, sand, dirt or basalt, and water and ice are worth
+    nothing — digging alone does not make you rich.
+  - **What things are worth.** Everything you find has a set value — **iron ore is worth 10 Cr**, and that is the
+    yardstick for the rest. Something you **craft** is worth more than what went into it, and the deeper its blueprint
+    sits in the tech tree, the bigger the step. So building things to sell pays off — the higher the tech, the more.
+  - **Prices move.**
+    - Every place has its own price for each good, and it **drifts slowly** over the in-game days (up to 15 % up or
+      down) — what is cheap at one stall may be dear at the next.
+    - Sell a lot of the same good and the vendor pays a little **less for every further piece**; buy a lot and it gets
+      **dearer** as the vendor's stock runs low. Over the following in-game days stock and prices drift **back to
+      normal** (each day a quarter of the way).
+    - Every place **seeks one good a day** and pays its **full value** for it. The screen marks it (*Sought today —
+      pays full price*), and shows it even when you carry none (*Looking for: …*). Carrying goods from where they are
+      cheap to where they are sought is a small trade route — and that is fine.
+  - **The purse.** A vendor's credits are limited. Its **purse** is the most it can pay you: a hut or a wanderer out in
+    the wild **150 Cr**, a hamlet **250**, a village **400**, a town **600**, a city **1000**, a station **1200**, a
+    trade station **2500**, a visiting trader ship **500**, the travelling merchant at your base **150**, your base's
+    trading post **200**, the return machine **100** and your ship's console **150**. An empty purse buys nothing
+    (*Purse empty*) — the vendor still sells. It **fills up again** over the next in-game days, and half of what
+    players spend there goes into it.
+  - **One market for everyone.** A place's stock and purse are **shared by all players** of the world: if a friend
+    just sold the miner a big pile of iron ore, you get less for yours there today. Only your ship's console is yours
+    alone.
+  - **Blueprints for sale.** Now and then a vendor has **one blueprint** for credits — the **sage** every third day, a
+    **visiting trader ship** on some visits. Buying it takes the place of the research **materials** only: you still
+    need enough **knowledge** and the **blueprints before it** (until then the row says *Not yet*), but not your
+    cockpit — the blueprint is yours right there. Knowledge itself can never be bought.
+  - **Your ship's trade console** sells a little iron, titanium and lead ore — a bit dearer than a vendor — and buys
+    ores for half their value, so you can always turn ore into credits and get your first titanium. The **ore
+    exchange** of a mining station and the **data exchange** of a research station keep a large stock of their goods,
+    so their prices hardly move.
+  - In **Creative** buying costs nothing, and selling is switched off.
 - **Flower discount:** wearing the **flower wreath** (10 %) and/or the **flower bracelets** (15 %; both together 25 %)
-  makes every trade cheaper — you give fewer of the goods (rounded per trade, never less than one, so a one-piece
-  trade stays one piece). **Your allies** (alliance or crew) get the discount too while they stand within **32 m**
+  lowers what you **pay** at every vendor, trade machine and the ship's console. What a vendor pays you for your goods
+  stays the same. **Your allies** (alliance or crew) get the discount too while they stand within **32 m**
   of you on the same world; only the best discount counts, they never add up. The trade screen shows it: a green
-  badge (*Flower discount: 25 % off*, or *… from* and the ally's name when their flowers give it) and each changed
-  price as **4→3×**.
+  badge (*Flower discount: 25 % off*, or *… from* and the ally's name when their flowers give it) and the old price
+  struck out beside the new one.
 
 ### The Journal: your stories and the objective display
 The Tab menu's **Journal** (it grew out of the old Story tab) keeps every story you follow — in the game they are
@@ -5897,7 +6003,8 @@ look up: what a mix does follows from what goes in, and the same things always g
 
 ### Death & respawn
 - At 0 health you respawn at the ship's **Medbay heal-tank** (vitals restored); a salvage capsule may drop
-  at the death site to recover cargo, per the active rules.
+  at the death site to recover cargo, per the active rules. Your **credits** are never lost on death: they are not
+  an item, so they stay with you (in Hard Survival too).
 - Alive but stuck? You never have to wait to suffocate — see *Back to my ship (stuck on foot)* above.
 
 #### Hard Survival: falling and being brought back (an idea of Justus)
@@ -6522,6 +6629,7 @@ confirmation is the brief HUD toast.
 | Command | Effect |
 |---|---|
 | `/give Item [Count] [Player]` | Give an item to yourself or a target player; the answer says what was given and what did not fit. A sample, seedling or preparation needs its content in the key (a plain one is refused) |
+| `/credits Player Amount` · `/credits Player =Amount` | Give a player **credits** — a negative amount takes them away (never below 0) · `=` sets the wallet to that amount. The amount comes last, so names with spaces work; the answer names the change and the new balance |
 | `/tp X Y Z` | Teleport to coordinates on the body you stand on (not while flying in space; `NaN`/`Infinity` are refused) |
 | `/tp Target` | Teleport to a landmark **on the body you are standing on** — see *Named teleport targets* below |
 | `/tp` | List every named target here, with the exact word to type and its distance |

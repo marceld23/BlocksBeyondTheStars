@@ -181,6 +181,7 @@ namespace BlocksBeyondTheStars.Client
                 Menu?.CloseFromUi();
                 FindAnyObjectByType<AppShell>()?.OpenPauseMenu();
             }, ButtonTier.Quiet, "btn_pause");
+            AddCreditsBalance(p, closeX - 12f - pauseW); // #4236: the wallet on every tab (CraftingTechShipUI.Credits.cs)
         }
 
         /// <summary>The eight main tabs: the selected one primary, the rest quiet. A tab whose station is out of reach is

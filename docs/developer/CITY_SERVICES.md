@@ -10,7 +10,8 @@ Related: [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) (kits, modules, the plan
 [BASES_AND_TELEPORTS.md](BASES_AND_TELEPORTS.md) §8 (a base's landing pads, addressed by their cell — the machinery
 the landing fields reuse), [NPC_TRADER_SHIPS.md](NPC_TRADER_SHIPS.md) (the planet's trader).
 
-There is no money in the game: every "sale" below is a barter (a market recipe), like every other trade.
+Every sale below is for credits, like every other trade (barter until v2026.12.3; credits since — see
+[ECONOMY.md](ECONOMY.md)).
 
 ## 1. Bigger settlements (generation 51)
 
@@ -119,32 +120,39 @@ An intact city protects its buildings, so the machines of a supermarket stay whe
 ## 6. The five machines
 
 All five are ordinary blocks (`category` machine, a picture tile on the front, `facing: toward`) with an item that
-places them. Only the parcel station has a trade that sells it (at the grocer and the vending machine); the other four
-exist where a city put them — or where an admin places one.
+places them. Only the parcel station is for sale (a lot of the `grocer` counter in `data/market.json`: at the grocer
+and the vending machine); the other four exist where a city put them — or where an admin places one.
 
 ### 6.1 Trade machines: vending, return, poster
 
-A block with a `tradeTheme` (`BlockDefinition.TradeTheme`) sells the market trades of that theme to a player standing
-in the machine box: three cells sideways and two up or down around the player's cell (`MarketStock.MachineReach`,
-`MachineReachUp` — the crafting stations' box, shared by server and client, wrapped at the seam).
+A block with a `tradeTheme` (`BlockDefinition.TradeTheme`) is a counter of that theme (`counters.<theme>` in
+`data/market.json`, [ECONOMY.md](ECONOMY.md)) for a player standing in the machine box: three cells sideways and two
+up or down around the player's cell (`MarketStock.MachineReach`, `MachineReachUp` — the crafting stations' box, shared
+by server and client, wrapped at the seam).
 
-| Block | Theme | What it trades |
+| Block | Theme | What it does |
 |---|---|---|
-| `vending_machine` | `grocer` | everything a grocer sells — also at night, when the grocer sleeps |
-| `return_machine` | `returns` | scrap piles, scrap metal, rusted panels, broken machines and bones for iron ore, copper ore and carbon |
-| `poster_machine` | `posters` | blank posters for plant fibre and berries, or for a piece of ore |
+| `vending_machine` | `grocer` | sells everything a grocer sells — also at night, when the grocer sleeps |
+| `return_machine` | `returns` | buys scrap piles, scrap metal, rusted panels, broken machines and bones (the `@salvage` group) for credits, out of a machine purse; sells nothing |
+| `poster_machine` | `posters` | sells blank posters |
 
-- `HandleCraft` asks `TradeGoesOverAMachine`: a machine of the recipe's theme is in reach **and no vendor in reach
-  would serve the trade**. A vendor comes first — a trade at the till is a trade with the grocer (remembered, counted
-  for the standing) whatever stands beside it. At a machine there is no shop rule and no time of day, nobody remembers
-  the trade, and the rotation (`OfferedOnDay`), the materials and the room for the result are checked as always.
-- A machine never sells the themeless swaps and never another theme's goods (`MarketStock.MachineSells`).
-- The new trades are `marketExclusive`, so the travelling merchant's mixed stock is unchanged. The poster trades are
-  never cheaper than the hand recipe, not even with the full flower discount (a test holds this).
+(The order kiosk of the Blocks Restaurant, theme `fries`, is a trade machine of the same kind —
+[CITY_BUILDINGS.md](CITY_BUILDINGS.md).)
+
+- The trade screen bound to a machine sends the market intents with the machine's theme (`MachineTheme`), and
+  `ResolveMarketPlace` (GameServerMarketPlaces.cs) accepts them while a machine of that theme stands in the box around a
+  player who is not aboard a ship (`TradeMachineCellNear`). Every machine is a market place of its own (keyed by its
+  cell, purse kind `machine`). There is no shop rule and no time of day, and nobody remembers the trade.
+- Only the return machine buys (`ReturnsMachineTheme`, GameServerMarket.cs); the vending, poster and kiosk machines
+  only sell. A machine never offers another theme's goods.
+- The poster machine's lots are `exclusive`, so the travelling merchant's mixed stock never carries them.
 - Aboard a ship no machine serves (the ship's own console trades).
 - Client: E on the aimed machine (`InteractKind.TradeMachine`) opens the vendor trade screen bound to the machine's
   cell (`VendorTradeUI.Machine.cs`): the block's name as the title, `ui.vendor.theme.<theme>` as the header, the rows
-  from `MarketStock.MachineListFor`. Outside the box the screen says "step closer".
+  of the machine's quote. Outside the box the screen says "step closer".
+- Until v2026.12.3 the machines bartered market recipes: `HandleCraft` asked `TradeGoesOverAMachine` (a vendor in
+  reach served first), the return machine paid in iron ore, copper ore and carbon, and the poster trades were held
+  above the hand recipe's cost.
 
 ### 6.2 Arcade machine
 

@@ -378,34 +378,40 @@ the furnished room (`RoomFurnisher.RoomRole` name).
   3, so a fresh city practically always has all six; residents come from the shared settlement path. A pinned city keeps
   its districts.
 - **Trade gates.** `NpcProfessions.IsTradeMarker` (settlement `NearTradeMarker`, `NearSpaceStationVendor`,
-  `NearBaseVendor`), plus — #2626 — any vendor within `MarketStock.VendorReach` (6) of the player (`NearVendorNpc`). A
-  themed deal needs a vendor within that reach that sells it (`ThemedMarketRefusal`, GameServerVendorTrade.cs) — ANY such
-  vendor, nearest first, not just the nearest one, so the vendor the client's trade screen is bound to counts even with
-  another one a step closer. The grocer's offers need `InSameClosedRoom(player, keeper)` (`srv.craft.shop_only`); a recipe
-  with `marketRotation` N is in stock on every N-th in-game day (`RecipeDefinition.OfferedOnDay(floor(SystemTimeDays))`,
-  `srv.craft.not_today`). The stock rule is `MarketStock` (Shared): the client's vendor screen lists
-  `MarketStock.ListFor(theme, day)` — the vendor's own goods first, then the themeless deals — and the server checks
-  `MarketStock.SellsKind`, so both read one rule.
+  `NearBaseVendor`), plus — #2626 — any vendor within `MarketStock.VendorReach` (6) of the player (`NearVendorNpc`).
+  Vendors trade for credits (barter until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)): a market intent
+  names its counter — the vendor's NPC id, a trade machine's theme, or neither for the ship's console — and
+  `ResolveMarketPlace` (GameServerMarketPlaces.cs) keeps the barter's reach rules: the named vendor must stand within
+  `VendorReach` (`VendorsInReach`, nearest first, so the vendor the client's trade screen is bound to counts even with
+  another one a step closer); the grocer and a keeper that sells only inside serve only a customer in their closed room
+  (`InSameClosedRoom`, `srv.craft.shop_only`); the console trades where the old themeless barter did
+  (`MarketAvailable`). What a vendor sells and buys is its theme's counter in `data/market.json`; a lot with `rotation`
+  N is in stock on every N-th in-game day (`MarketCounters.OfferedOnDay`). Prices, stock and purse are the market's —
+  ECONOMY.md.
 - **The trader discount (#3292, the flower set).** A worn piece's `traderDiscount` (items.json) adds up per player under
   `SuitEquipment.MaxTraderDiscount` (0.25). A player trades with the best of their own and every ally's
   (`AreAllied`: alliance or crew) within `GameServer.TraderDiscountAllyRange` (32) on the same world — never a sum
-  (GameServerGearPerks.cs). `HandleCraft` prices a market recipe's inputs with `MarketPricing.Inputs` (Shared: per trade
-  `max(1, n − round(n·d))`, half up; a batch pays N × that); the vendor screen, the crafting page and `CraftGate` call the
-  same rule with the value of the `TraderDiscountInfo` push (tag 319, whole percent + the ally's name), which the per-world
-  `TickTraderDiscounts` sends on change (1 Hz) and a trade sends when it finds the client stale. `GearSetsTests` keeps
-  every pair of market trades loss-making or even at the full discount (#3293).
-- **The client's reach (#2626, `VendorReach` in Client.Core).** The "Trade" prompt, E's trade-or-talk and the crafting
-  menu's market page pick the nearest vendor within `MarketStock.TradeReach` (4) — the server always accepts that. "Trade"
-  binds the screen to that vendor (its NPC id): title "Name · Role", a header line `ui.vendor.theme.<theme>` (#2629), and
-  the list stays while the vendor is within `MarketStock.VendorReach` (6) — exactly the server's vendor reach — else
-  "Step closer to … to trade" (`ui.vendor.step_closer`). The client knows no post positions, so it measures to the vendor
-  alone; where the server would also take a trade from a post (vendor 4–6 away, player at the post) the screen still
-  lists it.
+  (GameServerGearPerks.cs). The discount lowers what the player **pays** at a counter (`MarketMath.BuyPrice`; the quote
+  carries the discounted `Price` beside the `FullPrice`) and never raises what a vendor pays. The client learns it from
+  the `TraderDiscountInfo` push (tag 319, whole percent + the ally's name), which the per-world `TickTraderDiscounts`
+  sends on change (1 Hz) and a market quote sends when it finds the client stale. That no counter can be bought from
+  and sold back to at a gain, even at the full discount, is checked at load (`MarketCounters.Problems`) — ECONOMY.md
+  § "Why no loop prints money". (Until v2026.12.3 `HandleCraft` priced a market recipe's inputs with
+  `MarketPricing.Inputs`, and `GearSetsTests` held every pair of barter trades loss-making, #3293.)
+- **The client's reach (#2626, `VendorReach` in Client.Core).** The "Trade" prompt and E's trade-or-talk pick the
+  nearest vendor within `MarketStock.TradeReach` (4) — the server always accepts that. "Trade" binds the trade screen
+  (`VendorTradeUI`) to that vendor (its NPC id): title "Name · Role", a header line `ui.vendor.theme.<theme>` (#2629),
+  and the screen stays while the vendor is within `MarketStock.VendorReach` (6) — exactly the server's vendor reach —
+  else "Step closer to … to trade" (`ui.vendor.step_closer`). The client knows no post positions, so it measures to the
+  vendor alone. (The crafting menu's *Market* page lists no barter deals any more — only a button that opens the trade
+  screen, #4235.)
 - **Visitors bring their own goods (#2630).** A docked trader draws its theme per visit from `VisitingTraderThemes`
   (traders, miners, researchers, settlers, arms, medics, blocks — never the station shop's `traders`); a landed pilot the
-  same per landing (any of them, no shop beside a pad). The travelling merchant at a base has theme `mixed`
-  (`MarketStock.MixedTheme`): one offer from each of 4 trades, drawn per in-game day by a stable hash
-  (`MarketStock.MixedOffers`) — the same pick on both sides, no protocol change (`NetNpc.Theme` carries `mixed`).
+  same per landing (any of them, no shop beside a pad). Each visit is a place of its own in the market ledger, with a
+  fresh visitor purse and, on some visits, a blueprint on offer (ECONOMY.md). The travelling merchant at a base has
+  theme `mixed` (`MarketStock.MixedTheme`): one lot from each of 4 counters, drawn per in-game day by a stable hash
+  (`MarketCounters.MixedOffers`) — the same pick on both sides, no protocol change (`NetNpc.Theme` carries `mixed`) —
+  and it buys like a general trader.
 - **Dialogues.** `DialogDefinition.Job`: a job dialogue matches only that job; a profession NPC never takes a plain role
   dialogue. Consequences `photo` (the streamer poses — `npc.activity.posing` — and `NpcDialogState.Action = "photo"` makes
   the client take a HUD-free photo), `photo_never` (milestone `streamer:never`), `interview` (`Action = "interview"`, the

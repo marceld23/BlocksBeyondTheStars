@@ -4425,6 +4425,7 @@ public sealed partial class GameServer
         // were added to the data file since this save was made, and send the list with live progress.
         SettleAchievements(session);
         TellOwnerOfStationsCommissionedAway(session); // #2492: a station an ally commissioned while this owner was away
+        PayPendingMissionCredits(session); // #4238: a posted mission completed while its poster was away pays its stake back now
         SendBeacons(session);
         QueueWorldPosters(session); // #4141: the join world's posters, in pages
         SendBeams(session); // placed beam blocks (teleporter pads) on the join world
@@ -4766,6 +4767,7 @@ public sealed partial class GameServer
         OnMarkerOwnerJoined(session); // the loaded state is the truth for this player's shared markers (#1293)
         RestoreStationOnJoin(session, savedLocation, savedPosition); // #1925: saved aboard a station → back on it
         TellOwnerOfStationsCommissionedAway(session); // #2492: like the network join
+        PayPendingMissionCredits(session); // #4238: like the network join
         OtherSideOnJoin(session); // #3904: like the network join
         EndLocalJoinPlacement(session); // #2465 the join's own placement is over; #3506 the admin view logs the join
         return session;
@@ -6281,28 +6283,7 @@ public sealed partial class GameServer
         // Knowledge is a permanent threshold (item 11): it gates the unlock but is never spent — only the
         // research materials are consumed. (Knowledge can also be taught to others without losing any.)
         pool.Remove(bp.UnlockCost);
-        session.State.UnlockedBlueprints.Add(bp.Key);
-        OnAchievementResearch(session); // "Researcher" ladder (#1102)
-
-        // Localized frame + the blueprint's own localized display name (falls back to the raw key).
-        Send(session, new ServerMessage
-        {
-            Text = Localize(session.Locale, "srv.unlock.done")
-                .Replace("{name}", LocalizedName(session.Locale, bp.NameKey, bp.Key)),
-        });
-        SendInventory(session);
-        RaiseGameEvent(session, GameEventKeys.ResearchAny, bp.Key); // #2465
-        OnCrystalBlueprintUnlockedHint(session, bp.Key); // #2257: the comm radio opens the Crystal Net tab, the conduit the net
-
-        // #2249: the bio lab's blueprints open things no recipe list shows — where the lab is built, and the Change tab.
-        if (bp.Key == Shared.Bio.BioItems.LabBlueprint)
-        {
-            ShipAiHintOnce(session, "bio_lab_unlocked");
-        }
-        else if (bp.Key == Shared.Bio.BioItems.TuningBlueprint)
-        {
-            ShipAiHintOnce(session, "bio_tuning_unlocked");
-        }
+        CompleteBlueprintUnlock(session, bp); // GameServerMarketBlueprints.cs — shared with a purchase at a counter (#4234)
     }
 
     /// <summary>The joined session playing under <paramref name="name"/>. Matched case-insensitively and
@@ -6618,6 +6599,7 @@ public sealed partial class GameServer
             FlushBioRegister(force: true); // #2201: the species register rides with every save
             FlushFloatingSalvage();        // #2748: floating space salvage, atomic with the cargo saved above
             FlushDerivedStations();        // #3613: the giant wrecks' coalesced changes — never lost on a clean stop
+            FlushMarketLedger(force: true); // #4230: the shared market's stock and purses, atomic with the wallets above
             _repo.SaveMetadata(_meta);
         });
     }
