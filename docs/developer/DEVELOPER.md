@@ -164,7 +164,6 @@ These are the same two suites `run-tests.ps1` / `run-tests.sh` run by default. T
 
   | Lane | The diff is nothing but | Runs | `format` |
   |---|---|---|---|
-  | `locales` | `data/locales/*.json` | the classes of `scripts/locale-test-filter.py` | skipped |
   | `whatsnew` | `data/whatsnew.json`, `data-online/whatsnew/*.json` (the two PRs of every release) | the classes of `scripts/lane-test-filter.py whatsnew` | skipped |
   | `client` | `client/**`, `src/BlocksBeyondTheStars.Client.Core/**`, `tests/BlocksBeyondTheStars.Client.Tests/**`, the code-health baseline | the classes of `scripts/lane-test-filter.py client`, and beside them the **whole** Client.Tests suite (`lane-client-tests`) | runs |
 
@@ -182,7 +181,10 @@ These are the same two suites `run-tests.ps1` / `run-tests.sh` run by default. T
   local `build-client` run stays mandatory for `client/Assets/**` changes.
 
   Everything else — including a diff that mixes two of these groups, and a file renamed into or out of a
-  lane's folder (a rename counts under both its paths) — is lane `full`. Each filter script is a marker scan
+  lane's folder (a rename counts under both its paths) — is lane `full`. So is a translation PR (nothing but
+  `data/locales/*.json`): it had a `locales` lane of its own until #4277, but the marker scan over the locale
+  readers had grown to 124 classes, which no longer fit the job's 30-minute limit (the sharded matrix takes about
+  11), and the lane skipped Client.Tests, dozens of whose classes read the locale tables. Each filter script is a marker scan
   over the test sources (the path fragment or call a reader normally writes) plus a hand list for consumers a
   scan cannot see, e.g. a class that reaches the files through a shared helper. Its `verify` mode runs first in
   the lane job **and** on shard 1 of every PR's matrix, so the PR that breaks a filter is the one that goes

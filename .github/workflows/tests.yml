@@ -173,13 +173,12 @@ jobs:
       # on a PR that touches nothing except its own files, while whatever breaks a filter (a guarding
       # class renamed, a Client.Tests file that starts reading a lane's files, a new test helper that
       # reads repository files, a project reference to Client.Core) arrives in an ordinary code PR.
-      # Checked there, it would merge green and turn the NEXT translation, release or client PR red
+      # Checked there, it would merge green and turn the NEXT release or client PR red
       # for a reason outside its diff. So the same `verify` runs here, on the PR that causes it. Needs
       # no build (a source scan), shard 1 only, PR gate only.
       - name: Verify the narrow-lane test filters
         if: matrix.shard == 1 && inputs.lane-filter-guard
         run: |
-          python3 scripts/locale-test-filter.py verify
           python3 scripts/lane-test-filter.py whatsnew verify
           python3 scripts/lane-test-filter.py client verify
 

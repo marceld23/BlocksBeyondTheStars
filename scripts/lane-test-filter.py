@@ -7,8 +7,8 @@
 A pull request whose whole non-doc diff stays inside a small, well-understood set of files does
 not need the sharded test matrix: only the test classes that can observe those files can change
 their result. .github/workflows/detect-doc-only.yml decides which lane a PR is on; this script
-owns the class set of each lane defined here. (The `locales` lane predates it and keeps its own
-script, scripts/locale-test-filter.py.)
+owns the class set of each lane. (A `locales` lane with its own script predated it; it was removed
+in #4277 and translation PRs take the full matrix.)
 
 Lanes:
   whatsnew — the diff is data/whatsnew.json and/or data-online/whatsnew/*.json, the in-game
@@ -61,7 +61,7 @@ then either build the lane's second run or word the guard differently.
 matrix (tests.yml, `lane-filter-guard`) — so the PR that breaks a lane's filter is the one that
 goes red, not the next PR that would have taken the lane.
 
-Safety framing (same as the locale lane): an over-broad set costs seconds; an under-broad set is
+Safety framing: an over-broad set costs seconds; an under-broad set is
 caught downstream — a push to main runs the COMPLETE suite and release.yml re-runs it on the
 tagged commit. A miss can redden main after the merge but cannot reach a release.
 

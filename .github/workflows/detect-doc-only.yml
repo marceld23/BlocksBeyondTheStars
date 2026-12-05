@@ -18,12 +18,14 @@
 #
 # Second output `lane` (#922, widened for the What's-new feed): which test gate the PR needs.
 #   docs     — nothing but documentation/images (`nondocs` is false)
-#   locales  — every non-doc file is under data/locales/
 #   whatsnew — every non-doc file is data/whatsnew.json or under data-online/whatsnew/
 #   client   — every non-doc file is on the client side: client/, src/…Client.Core/,
 #              tests/…Client.Tests/ or the code-health baseline
-#   full     — anything else, INCLUDING a diff that mixes two of the narrow groups
-# On a narrow lane (`locales`, `whatsnew`, `client`) ci.yml replaces the sharded matrix with the
+#   full     — anything else, INCLUDING a diff that mixes two of the narrow groups. A translation PR
+#              (nothing but data/locales/) is `full` too: its own `locales` lane (#922) was removed
+#              in #4277 — its class set had outgrown the job's 30-minute limit, slower than the
+#              sharded matrix, and it skipped Client.Tests, dozens of whose classes read the tables.
+# On a narrow lane (`whatsnew`, `client`) ci.yml replaces the sharded matrix with the
 # `lane-tests` job, because only a known set of test classes can observe such a change (see ci.yml's
 # NARROW LANES header for why that is safe). `nondocs` stays true on all of them — lint.yml and
 # codeql.yml are unaffected and keep running. A new narrow lane is one more `case` arm and one more value here,
@@ -38,7 +40,7 @@ on:
         description: "true if the PR diff contains any non-doc, non-image file"
         value: ${{ jobs.detect.outputs.nondocs }}
       lane:
-        description: "docs | locales | whatsnew | client | full — the test gate this PR diff needs (empty outside pull requests)"
+        description: "docs | whatsnew | client | full — the test gate this PR diff needs (empty outside pull requests)"
         value: ${{ jobs.detect.outputs.lane }}
 
 permissions:
@@ -65,7 +67,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           files="$(gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --jq '.[] | .filename, (.previous_filename // empty)')"
-          haslocales=false
           haswhatsnew=false
           hasclient=false
           hascode=false
@@ -82,9 +83,6 @@ jobs:
               # and not imported by any test. Push-to-main runs (ruff, CodeQL) still cover them
               # because detection only applies to pull_request events.
               tools/devblog/*|tools/wix-i18n/*|tools/glitch-media/*) ;;
-              # Locale tables: non-doc (they feed the headless tests), but when the WHOLE diff
-              # stays inside data/locales/ the caller may narrow the test matrix (see header).
-              data/locales/*) haslocales=true ;;
               # The in-game "What's new?" feed and its per-language files: non-doc as well (a
               # content test guards their shape), but nothing else reads them — the game server
               # never loads either. Deliberately narrow — the feed itself and the JSON files
@@ -108,14 +106,12 @@ jobs:
           # A diff that mixes two narrow groups takes the full matrix: the lanes are not
           # combined (a union of filters is one more path that can under-select).
           narrow=0
-          for has in "$haslocales" "$haswhatsnew" "$hasclient"; do
+          for has in "$haswhatsnew" "$hasclient"; do
             if [ "$has" = true ]; then narrow=$((narrow + 1)); fi
           done
           nondocs=true
           if [ "$hascode" = true ] || [ "$narrow" -gt 1 ]; then
             lane=full
-          elif [ "$haslocales" = true ]; then
-            lane=locales
           elif [ "$haswhatsnew" = true ]; then
             lane=whatsnew
           elif [ "$hasclient" = true ]; then
