@@ -1599,7 +1599,8 @@ moved the hotspot cells from 2 400 blocks at 60 % to **720 blocks at 90 %** — 
 world — added the tower row and the house-sized `pc-tower` prop, and cut the type's flora to 0.03 / trees
 to 0.0015. The atlas is **32 × 32** tiles (`AtlasBands.Cols/Rows` in `Client.Core`, mirrored by
 `BlockTextureAtlas.Cols/Rows`); since #1952 only the first band belongs to blocks — block ids stay below
-`GameContent.AtlasTileCapacity = 400` (= `AtlasBands.BlockEnd`), the rest holds extra, animation and derived tiles.
+`GameContent.AtlasTileCapacity` (= `AtlasBands.BlockEnd`; 400 then, 512 since #4268), the rest holds extra,
+animation and derived tiles.
 
 
 ## 16. Generation 6 — the new kinds wave (#1778–#1783, 2026-09-11)

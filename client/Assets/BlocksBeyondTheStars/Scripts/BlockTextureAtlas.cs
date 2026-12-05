@@ -26,7 +26,8 @@ namespace BlocksBeyondTheStars.Client
         // slots silently left every block with id >= 64 (the newer flora + doors) untextured — a grey, alpha-
         // less tile, which also broke their cutout leaves. Keep this comfortably above the block count.
         // School club wave 3 (#1765): 32x32 = 1024 slots (2048x2048 atlas) — the wave adds ~15 blocks to 173 and the
-        // variants fill 33 slots from the top; GameContent.AtlasTileCapacity mirrors this number.
+        // variants fill 33 slots from the top. Since #1952 the slots are shared out in bands (AtlasBands): only the
+        // first band belongs to blocks, and GameContent.AtlasTileCapacity mirrors that band's end (512 since #4268).
         public const int Cols = AtlasBands.Cols;
         public const int Rows = AtlasBands.Rows;
 

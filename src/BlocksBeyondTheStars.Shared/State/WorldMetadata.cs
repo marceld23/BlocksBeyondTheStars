@@ -67,9 +67,11 @@ public sealed class WorldMetadata
     /// <c>blast_cube</c>). 24 = the city services of the supermarket hall (#4194–#4198: <c>vending_machine</c>,
     /// <c>return_machine</c>, <c>poster_machine</c>, <c>arcade_machine</c>, <c>parcel_station</c>). 25 = the city buildings
     /// (#4214, #4217: the tuning garage's <c>tuning_console</c> and the Blocks Restaurant's <c>order_kiosk</c>). 26 = the grey
-    /// masonry and the vehicle workshop (#4259: <c>cut_stone</c>, <c>stone_bricks</c>; #4260: <c>vehicle_workshop</c>).</para>
+    /// masonry and the vehicle workshop (#4259: <c>cut_stone</c>, <c>stone_bricks</c>; #4260: <c>vehicle_workshop</c>). 27 = the
+    /// hives and gems (#4267: the <c>fan</c>, the hive's two states <c>beehive</c> and <c>beehive_full</c>, the ores
+    /// <c>quartz_ore</c> and <c>lapis_ore</c> and the building blocks <c>quartz_block</c> and <c>lapis_block</c>).</para>
     /// </summary>
-    public const int CurrentSaveVersion = 26;
+    public const int CurrentSaveVersion = 27;
 
     /// <summary>The save version of the build that last opened this world — see <see cref="CurrentSaveVersion"/>.
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>

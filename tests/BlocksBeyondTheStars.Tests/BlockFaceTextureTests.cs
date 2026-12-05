@@ -32,7 +32,7 @@ public sealed class BlockFaceTextureTests
     private static readonly string[] OtherObjectBlocks =
     {
         "crate", "wood_crate", "beam_block", "gaming_pc", "gaming_monitor", "gaming_keyboard", "gaming_mouse",
-        "broken_machine", "geyser_vent", "crystal_conduit", "engine_nozzle",
+        "broken_machine", "geyser_vent", "crystal_conduit", "engine_nozzle", "fan", "beehive", "beehive_full",
     };
 
     private static IEnumerable<BlockDefinition> ObjectBlocks()

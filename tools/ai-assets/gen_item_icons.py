@@ -85,6 +85,11 @@ ITEMS = [
     ("milkshake", "a tall clear glass of creamy pink berry milkshake with a swirl of white foam on top, a red berry and a striped straw"),
     ("leaf_tea", "a rustic clay mug of steaming green leaf tea with two fresh green leaves floating on top, thin wisps of steam"),
     ("hot_cocoa", "a round white enamel mug of dark brown hot cocoa with a swirl of cream on top and rising wisps of steam"),
+    # #4270 honey: the jar of the poisonous twin is the same picture without a colour — the client tints it green.
+    ("honey", "a small round glass jar full of golden honey with a wooden honey dipper resting in it, a drop of honey running down the side"),
+    ("toxic_honey", "a small round glass jar full of thick honey with a wooden honey dipper resting in it, a drop running down the side"),
+    ("honey_bread", "a thick slice of rustic bread spread with glistening golden honey, one drop running over the crust"),
+    ("honey_milk", "a round white enamel mug of warm creamy milk with a golden swirl of honey on top and rising wisps of steam"),
     ("iced_tea", "a tall clear glass of amber iced tea with clear ice cubes and a green leaf, drops of condensation on the glass"),
     ("algae_soup", "a steaming bowl of smooth bright green algae soup with a sprinkle of salt flakes"),
     ("mushroom_skewer", "three grilled tan mushroom caps on a wooden skewer stick, lightly charred"),
@@ -249,6 +254,8 @@ ITEMS = [
     ("boat", "a small sturdy open motorboat seen at a three-quarter angle, warm wooden plank hull with a rounded bow, a low metal rail, a single seat and a compact grey outboard motor at the stern, sitting on calm water"),
     # Materialvielfalt — new tiers + functional alloy sinks (non-block items only).
     ("diamond", "a brilliant cut clear pale-blue diamond gemstone with sparkling facets"),
+    ("quartz", "a small cluster of clear white quartz crystal points with sharp facets"),  # #4274
+    ("lapis_lazuli", "a rough deep ultramarine-blue lapis lazuli gemstone with small golden pyrite specks"),  # #4274
     ("diamond_drill", "a heavy-duty sci-fi mining drill tipped with a glittering blue industrial diamond bit"),
     ("polymer", "a coil of glossy dark synthetic polymer sheet, like industrial plastic"),
     ("biofuel", "a small glass flask of glowing green-amber biofuel liquid with a cork stopper"),

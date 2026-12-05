@@ -45,9 +45,11 @@ themselves an X-ray view), plants/leaves/fire/torch and the energy fence's gaps 
 creature/avatar/microfauna tiles are
 **free**. Tiles are 64×64 RGBA32, rows bottom-up, up to 8 frames at 2/4/8/12 fps.
 
-**Atlas bands** (`Client.Core/Textures/AtlasBands.cs`): slots 0–399 = blocks by numeric id
-(`GameContent.AtlasTileCapacity`), 400–511 extras, 512–983 a dynamic band handed out in row-contiguous runs
-by `AtlasSlotAllocator`, 984+ derived tiles (990+ before #2851 added the pale bark's end grain).
+**Atlas bands** (`Client.Core/Textures/AtlasBands.cs`): slots 0–511 = blocks by numeric id
+(`GameContent.AtlasTileCapacity`), 512–623 extras, 624–983 a dynamic band handed out in row-contiguous runs
+by `AtlasSlotAllocator`, 984+ derived tiles (990+ before #2851 added the pale bark's end grain). Until #4268
+the block band ended at 399; the room for 112 more blocks came out of the dynamic band, which still holds
+45 eight-frame strips (world textures may use 40).
 
 ## 2. Texture Editor (#1955, icon mode #1962)
 

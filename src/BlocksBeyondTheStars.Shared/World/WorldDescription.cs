@@ -271,8 +271,18 @@ public sealed class WorldDescription
     /// club animals: the Fünfbeinpferd, the Glitzerpferd, the Hai-Schwein, the Kuh-Alien and the Verrücktes Huhn, #4201 the
     /// city services: bigger settlements, a spaceport and a supermarket in every city, #4223 the city buildings: a
     /// Bürgerhaus with a mayor, a clock tower, a pharmacy and a tuning garage in the cities, and the Blocks Restaurant
-    /// among the landmarks).</summary>
-    public const int CurrentTerrainGeneration = CityBuildingsGeneration;
+    /// among the landmarks, #4267 the hives and gems: wild hives where flowers and trees grow, veins of quartz and lapis
+    /// lazuli, hives and a beekeeper beside a village's fields, and the Dignarkdinner).</summary>
+    public const int CurrentTerrainGeneration = HivesAndGemsGeneration;
+
+    /// <summary>The generation of the hives and gems (#4267, docs/developer/HIVES_AND_HONEY.md): a world of this
+    /// generation or later has wild hives — full <c>beehive_full</c> blocks set by a set-dressing row where flowers and
+    /// trees grow (#4272) —, veins of <c>quartz_ore</c> and <c>lapis_ore</c> at the END of its planet types' ore lists
+    /// (<c>OreVein.MinTerrainGeneration</c>, #4274), two or three hives and a beekeeper beside one field of a grown
+    /// settlement (#4273), and may host the Dignarkdinner, the school club's hostile crystal creature (a stray record
+    /// with <c>minGeneration</c> 53, #4275). Every chunk, every roster and every settlement of an older generation stays
+    /// bit-identical: the row and the veins are gated, the roster appends last, the settlement plan pins its revision.</summary>
+    public const int HivesAndGemsGeneration = 53;
 
     /// <summary>The generation of the city buildings (#4223, docs/developer/CITY_BUILDINGS.md): a body stamped for the
     /// first time in a world of this generation or later draws the fourth city kits (<c>city_grown_4</c> /

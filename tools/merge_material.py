@@ -35,8 +35,8 @@ DATA = REPO / "data"
 RES_TEX = REPO / "client" / "Assets" / "Resources" / "textures"
 TILE = 64
 # The block atlas has 32x32 = 1024 slots, but only the first band belongs to blocks: numeric block ids must stay
-# below 400 (GameContent.AtlasTileCapacity / the client's AtlasBands.BlockEnd). Slot 0 is air.
-BLOCK_SLOTS = 399
+# below 512 (GameContent.AtlasTileCapacity / the client's AtlasBands.BlockEnd). Slot 0 is air.
+BLOCK_SLOTS = 511
 
 
 def _planet_matches(planet, world_type):

@@ -575,5 +575,16 @@
   { "key": "signal_receiver", "station": "workshop", "requiredBlueprint": "crystal_signals", "inputs": [ { "item": "crystal", "count": 2 }, { "item": "circuit_board", "count": 1 }, { "item": "copper_wire", "count": 2 } ], "outputs": [ { "item": "signal_receiver", "count": 1 } ] },
   { "key": "remote_control", "station": "workshop", "requiredBlueprint": "crystal_signals", "inputs": [ { "item": "crystal", "count": 1 }, { "item": "circuit_board", "count": 1 }, { "item": "iron_plate", "count": 1 } ], "outputs": [ { "item": "remote_control", "count": 1 } ] },
   { "key": "environment_sensor", "station": "workshop", "requiredBlueprint": "crystal_sensors", "inputs": [ { "item": "crystal", "count": 1 }, { "item": "glass", "count": 1 }, { "item": "circuit_board", "count": 1 } ], "outputs": [ { "item": "environment_sensor", "count": 1 } ] },
-  { "key": "ship_sensor", "station": "workshop", "requiredBlueprint": "ship_sensor", "inputs": [ { "item": "crystal", "count": 2 }, { "item": "circuit_board", "count": 1 }, { "item": "titanium_plate", "count": 1 } ], "outputs": [ { "item": "ship_sensor", "count": 1 } ] }
+  { "key": "ship_sensor", "station": "workshop", "requiredBlueprint": "ship_sensor", "inputs": [ { "item": "crystal", "count": 2 }, { "item": "circuit_board", "count": 1 }, { "item": "titanium_plate", "count": 1 } ], "outputs": [ { "item": "ship_sensor", "count": 1 } ] },
+  // #4267 the hives & gems package. The hive is built by hand from any logs; the detoxifier washes poisonous honey like
+  // poisonous berries; the gems make their blocks one for one, and quartz melts to glass.
+  { "key": "fan", "station": "workshop", "inputs": [ { "item": "iron_plate", "count": 2 }, { "item": "cable", "count": 1 } ], "outputs": [ { "item": "fan", "count": 1 } ] },
+  { "key": "beehive", "station": "hand", "inputs": [ { "item": "wood_log", "group": "logs", "count": 3 }, { "item": "plant_fiber", "count": 2 }, { "item": "nectar_lure", "count": 1 } ], "outputs": [ { "item": "beehive", "count": 1 } ] },
+  { "key": "honey_bread", "station": "campfire", "inputs": [ { "item": "bread", "count": 1 }, { "item": "honey", "count": 1 } ], "outputs": [ { "item": "honey_bread", "count": 1 } ] },
+  { "key": "honey_milk", "station": "campfire", "inputs": [ { "item": "milk", "count": 1 }, { "item": "honey", "count": 1 } ], "outputs": [ { "item": "honey_milk", "count": 1 } ] },
+  { "key": "nectar_lure_honey", "station": "hand", "inputs": [ { "item": "honey", "count": 1 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "nectar_lure", "count": 2 } ] },
+  { "key": "wash_honey", "station": "detoxifier", "requiredBlueprint": "bio_refining", "inputs": [ { "item": "toxic_honey", "count": 2 }, { "item": "carbon", "count": 1 } ], "outputs": [ { "item": "honey", "count": 2 } ] },
+  { "key": "quartz_block", "station": "workshop", "inputs": [ { "item": "quartz", "count": 4 } ], "outputs": [ { "item": "quartz_block", "count": 4 } ] },
+  { "key": "lapis_block", "station": "workshop", "inputs": [ { "item": "lapis_lazuli", "count": 4 } ], "outputs": [ { "item": "lapis_block", "count": 4 } ] },
+  { "key": "glass_quartz", "station": "workshop", "inputs": [ { "item": "quartz", "count": 2 } ], "outputs": [ { "item": "glass", "count": 1 } ] }
 ]

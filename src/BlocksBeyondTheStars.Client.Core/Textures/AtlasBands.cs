@@ -10,17 +10,22 @@ namespace BlocksBeyondTheStars.Client
     /// How the 32×32 slots of the block texture atlas are shared out (#1952). A block's tile sits in the slot of its
     /// numeric id, so everything else needs room the ids can never grow into:
     /// <list type="bullet">
-    /// <item><b>Blocks</b> 1..399 — one slot per block id (content validation caps the ids here).</item>
-    /// <item><b>Official extras</b> 400..511 — tiles that are not blocks (door panels, machine parts) and the
+    /// <item><b>Blocks</b> 1..511 — one slot per block id (content validation caps the ids here).</item>
+    /// <item><b>Official extras</b> 512..623 — tiles that are not blocks (door panels, machine parts) and the
     /// animation strips of official textures.</item>
-    /// <item><b>Dynamic</b> 512..983 — animation strips of the local pack and of world textures; cleared and
+    /// <item><b>Dynamic</b> 624..983 — animation strips of the local pack and of world textures; cleared and
     /// re-dealt whenever those layers change.</item>
     /// <item><b>Derived</b> 984..1023 — the variant and end-grain tiles, dealt from the top slot downward as before.
     /// #2851 moved its start down from 990: the 34 slots there were exactly full (16 ground + 16 flora variants + 2 log
     /// caps), and the pale bark (<c>wood_log_b</c>) needs a cap of its own. Slots are dealt from the top, so every tile
-    /// already in the band keeps its slot; the dynamic band (no official texture is animated, and world textures may use
-    /// at most <c>WorldTextureCodec.AnimSlotBudget</c> = 320 strip slots) gives up six of its 478.</item>
+    /// already in the band keeps its slot.</item>
     /// </list>
+    /// #4268 moved the block band's end from 400 to 512: 393 of the 399 block slots were taken. The extras band keeps
+    /// its 112 slots and moved up behind the blocks; the room comes out of the dynamic band, which shrank from 472 to
+    /// 360 slots. That is still more than it can ever be asked for — world textures may use at most
+    /// <c>WorldTextureCodec.AnimSlotBudget</c> = 320 strip slots, and the band holds 45 strips of eight. No slot number
+    /// is stored in a save, sent over the wire or baked into an asset, so the move needs no migration; server and
+    /// client only have to ship the same block limit (<c>GameContent.AtlasTileCapacity</c>).
     /// Unity-free, so the headless suite pins it.
     /// </summary>
     public static class AtlasBands
@@ -29,12 +34,12 @@ namespace BlocksBeyondTheStars.Client
         public const int Rows = 32;
 
         /// <summary>First slot that is NOT a block slot (block ids must stay below it).</summary>
-        public const int BlockEnd = 400;
+        public const int BlockEnd = 512;
 
-        public const int ExtraStart = 400;
-        public const int ExtraEnd = 512;
+        public const int ExtraStart = 512;
+        public const int ExtraEnd = 624;
 
-        public const int DynamicStart = 512;
+        public const int DynamicStart = 624;
         public const int DynamicEnd = 984;
 
         /// <summary>The derived tiles (variants, log end grain) live from here to the last slot.</summary>
