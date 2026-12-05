@@ -22,13 +22,20 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The sign's item key.</summary>
         private const string SignItem = "sign";
 
+        /// <summary>#4258: the holo sign's item key — the same sign in light, its colour picked on the sign screen.</summary>
+        private const string HoloSignItem = "holo_sign";
+
         private Func<Vector3i, SignAimStep> _signAimStep;
         private NetPoster _signUnderAim;
         private string _signUnderAimFrame = string.Empty;
 
-        /// <summary>Place with a sign in hand: on a wall face or the top of a block the player may build on, the sign screen
-        /// opens; anywhere else one line says why not.</summary>
-        private void UseSign()
+        /// <summary>True for an item that puts up a sign: the wooden sign or the holo sign (#4258).</summary>
+        private static bool IsSignItem(string item) => item == SignItem || item == HoloSignItem;
+
+        /// <summary>Place with a sign in hand (<paramref name="held"/>: a wooden or a holo sign): on a wall face or the top of a
+        /// block the player may build on, the sign screen opens — for a holo sign starting cyan; anywhere else one line says
+        /// why not.</summary>
+        private void UseSign(string held)
         {
             if (!AimTarget(out var hit, out var place, out var ship))
             {
@@ -63,7 +70,8 @@ namespace BlocksBeyondTheStars.Client
             // A standing sign looks at whoever put it up, along the longer axis between them.
             var feet = transform.position;
             int dir = SignFormat.IsStanding(face) ? SignFormat.DirToward(feet.x - (hit.x + 0.5f), feet.z - (hit.z + 0.5f)) : 0;
-            Game.Context.Panel<SignDialog>()?.OpenNew(frame, anchor, face, dir);
+            int style = held == HoloSignItem ? SignStyles.DefaultHolo : SignStyles.Wood;
+            Game.Context.Panel<SignDialog>()?.OpenNew(frame, anchor, face, dir, style);
         }
 
         /// <summary>Why the rule stops this player from putting up a sign here, or null.</summary>

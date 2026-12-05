@@ -161,6 +161,35 @@ one place that knows a sign's shape.
     through. Its result is `InteractKind.AimedSign`, just before a picture in the aimed tier. A whole cell is the
     target, so a thumb on a tablet and a pad's stick find it easily.
 
+## Holo signs (#4258)
+
+A holo sign is a wooden sign in another look: the same kind (`PosterKinds.Sign`), shape, text, pace, screen, rule,
+report and wipe. What differs is one number and the item.
+
+- **The style.** `Style` on `StoredPoster`, `NetPoster`, `PlacePosterIntent` and `EditSignIntent` (column `style` of
+  `poster`, added by `ALTER TABLE` like `dir`). `SignStyles` (Shared) holds the table: 0 = wood, 1..5 = a holo colour
+  (cyan, green, amber, magenta, white), `HoloRgb` gives the colour for the renderer, the dialog and the tests. A row or
+  message without the field reads 0, so every older sign stays wooden; an unknown number is normalised to wood on
+  placement and on load. No protocol or save-version bump: the fields are additive.
+- **The item.** A holo sign takes one `holo_sign` (crafted at the workshop) and gives one back on take-down, on support loss
+  and when an edit on foot aboard the own ship takes it down. `GameServer.ItemOf(kind, style)` in `GameServerPosters.cs` is the one place that maps kind and
+  style to `poster` / `sign` / `holo_sign`; every take, give-back and spill goes through it. A placement whose item is
+  missing is refused (`@srv.sign.no_item` or `@srv.sign.no_holo_item`) and takes nothing. Creative mode and instant
+  build need no item.
+- **Caps.** Wooden and holo signs count together against the sign caps (200 per world, 32 per ship).
+- **The colour edit.** Whoever may change the text may change a holo sign's colour, with the text or alone.
+  `GameServer.EditedSignStyle` keeps the material: a wooden sign never starts to glow and a holo sign never turns wooden
+  (the 0 that an older client sends included), so the item it gives back never changes.
+- **Client.**
+  - `PosterView.HoloSigns` builds a near-black unlit plate where the planks were; around it, a slightly larger box with
+    the `FxHolo` material (its face edges are the glowing frame). The text is in the glow colour on the unlit
+    world-text material. Standing, it floats over a small projector (a low dark box with a thin glowing strip) instead
+    of the post. Materials are cached per colour; without the effect shader the frame is four bars of an unlit colour.
+  - It is **render-only**: the glow is the shader's own brightness, with `_Behind` 0 so nothing shines through walls.
+    It adds no light source and nothing in the voxel light, and no other world system knows it glows.
+  - Holding `holo_sign`, Place opens `SignDialog` for a new holo sign (starting cyan). For a holo sign the dialog shows
+    the preview as a dark plate in the glow colour and, to whoever may write on it, a column of the five colours.
+
 ## Paint designs at 64×64 (#4139)
 
 Shipped with the posters: a block design is 64×64 (4096 symbols); 32×32 designs stay valid and show doubled as

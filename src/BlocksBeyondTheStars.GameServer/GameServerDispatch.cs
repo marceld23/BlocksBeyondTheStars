@@ -124,6 +124,7 @@ public sealed partial class GameServer
         On<RefuelSpeederIntent>(map, (gs, s, m) => gs.HandleRefuelSpeeder(s, m));
         On<SpeederImpactIntent>(map, (gs, s, m) => gs.HandleSpeederImpact(s, m));
         On<RecallVehicleIntent>(map, (gs, s, m) => gs.HandleRecallVehicle(s, m));
+        On<BuildVehicleDesignIntent>(map, (gs, s, m) => gs.HandleBuildVehicleDesign(s, m)); // #4260
         On<EnterTrainIntent>(map, (gs, s, m) => gs.HandleEnterTrain(s, m)); // #2113
         On<ExitTrainIntent>(map, (gs, s, _) => gs.HandleExitTrain(s));
         On<SetTrainIntent>(map, (gs, s, m) => gs.HandleSetTrain(s, m));

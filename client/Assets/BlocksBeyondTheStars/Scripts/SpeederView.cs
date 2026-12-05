@@ -36,6 +36,8 @@ namespace BlocksBeyondTheStars.Client
             public float DustTimer;
             public bool HasPos;
             public bool Boat;                    // built from the boat's HullCells(): wake instead of dust, no engine glow (#1215)
+            public string Design;                // the owner's own design the mesh was built from (#4260); null forces the first build
+            public float Height = VehicleHull.Height; // the hull box's height: one layer more for a built design (#4260)
         }
 
         private readonly Dictionary<string, Obj> _objs = new();
@@ -122,9 +124,11 @@ namespace BlocksBeyondTheStars.Client
                     _objs[s.Id] = obj;
                 }
 
-                if (obj.HullColor != s.HullColor)
+                string design = s.Design ?? string.Empty;
+                if (obj.HullColor != s.HullColor || obj.Design != design)
                 {
                     obj.HullColor = s.HullColor;
+                    obj.Design = design; // #4260: a design built or reset at a vehicle workshop re-meshes the hull
                     BuildMesh(s, obj);
                 }
 
@@ -176,7 +180,7 @@ namespace BlocksBeyondTheStars.Client
                 bool driven = !string.IsNullOrEmpty(s.DriverId);
                 Vector3 local = t.InverseTransformPoint(Game.PlayerPosition);
                 Vector3 off = obj.Boat ? BoatMeshOffset : MeshOffset;
-                bool localInside = !driven && VehicleHull.Encloses(local.x, local.y, local.z, off.x, off.y, off.z);
+                bool localInside = !driven && VehicleHull.Encloses(local.x, local.y, local.z, off.x, off.y, off.z, height: obj.Height);
                 bool solid = !driven && !localInside;
                 if (obj.Collider.enabled != solid)
                 {
@@ -210,7 +214,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Meshes the speeder hull (one small voxel grid → one ChunkMesher pass) painted in the hull
-        /// colour, plus two cyan engine-glow cubes at the rear. No collider (render-only).</summary>
+        /// colour, plus two cyan engine-glow cubes at the rear. A design the owner built at a vehicle workshop (#4260)
+        /// replaces the standard cells: its blocks keep their own look and dye (no hull paint), in a box one layer higher.</summary>
         private void BuildMesh(NetSpeeder s, Obj obj)
         {
             var root = obj.Root;
@@ -228,7 +233,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             obj.Boat = s.Kind == "boat";
-            var cells = HullCells(Game.Content, obj.Boat);
+            BlockId? Block(string key) => Game.Content.GetBlock(key) is { } def ? def.NumericId : (BlockId?)null;
+            bool custom = VehicleVoxels.TryDesignCells(s.Design, Block, out var cells, out var dyes);
+            if (!custom)
+            {
+                cells = HullCells(Game.Content, obj.Boat);
+            }
+
+            obj.Height = custom ? VehicleHull.DesignHeight : VehicleHull.Height;
             if (cells.Count == 0)
             {
                 return;
@@ -238,10 +250,12 @@ namespace BlocksBeyondTheStars.Client
                 ? new[] { Game.ChunkMaterial, Game.ChunkMaterialTransparent }
                 : new[] { Game.ChunkMaterial };
 
-            // Unpainted default: the speeder's silver-blue, the boat's warm wood.
+            // Unpainted default: the speeder's silver-blue, the boat's warm wood. A built design is not painted at all.
             int hull = s.HullColor != 0 ? s.HullColor : DefaultHullColor(obj.Boat);
-            var paint = ShipMeshBuilder.HullPaint(Game.Content,
-                new Color(((hull >> 16) & 0xFF) / 255f, ((hull >> 8) & 0xFF) / 255f, (hull & 0xFF) / 255f));
+            var paint = custom
+                ? null
+                : ShipMeshBuilder.HullPaint(Game.Content,
+                    new Color(((hull >> 16) & 0xFF) / 255f, ((hull >> 8) & 0xFF) / 255f, (hull & 0xFF) / 255f));
 
             BlockId CellAt(int x, int y, int z) => cells.TryGetValue(new Vector3i(x, y, z), out var b) ? b : BlockId.Air;
 
@@ -250,11 +264,15 @@ namespace BlocksBeyondTheStars.Client
             foreach (var kv in cells)
             {
                 chunk.Set(kv.Key.X, kv.Key.Y, kv.Key.Z, kv.Value);
+                if (custom && dyes.TryGetValue(kv.Key, out var dye))
+                {
+                    chunk.SetModifier(kv.Key.X, kv.Key.Y, kv.Key.Z, dye.Tint, dye.Glow); // a dyed block keeps its dye (#4260)
+                }
             }
 
-            // No worldShape delegate (unlike the ship paths in #420 M12): the speeder hull is a fixed procedural
-            // cube grid built by HullCells() with no shaped (slab/ramp/…) cells, so no cube face can border a
-            // shaped neighbour and there are no see-through holes to rescue.
+            // No worldShape delegate (unlike the ship paths in #420 M12): the hull is a grid of whole cubes — the
+            // standard designs of HullCells() and a built design alike (the workshop refuses shaped blocks) — so no
+            // cube face can border a shaped neighbour and there are no see-through holes to rescue.
             var (mesh, collider) = ChunkMesher.Build(chunk, Game.Content, CellAt, Game.Atlas, paintTint: paint);
 
             if (mesh.vertexCount > 0)
@@ -293,9 +311,17 @@ namespace BlocksBeyondTheStars.Client
                 return; // no engine glow on a boat — the wake is its motion cue
             }
 
-            // Engine glow at the rear (design z=0 → root-local z = -2 after centring).
-            obj.Glow0 = MakeGlow(root.transform, EngineGlows[0]);
-            obj.Glow1 = MakeGlow(root.transform, EngineGlows[1]);
+            // Engine glow at the rear (design z=0 → root-local z = -2 after centring). On a built design each glow sits on
+            // its stern corner block of the floor only when the player put a block there (#4260).
+            if (!custom || cells.ContainsKey(new Vector3i(0, 0, 0)))
+            {
+                obj.Glow0 = MakeGlow(root.transform, EngineGlows[0]);
+            }
+
+            if (!custom || cells.ContainsKey(new Vector3i(2, 0, 0)))
+            {
+                obj.Glow1 = MakeGlow(root.transform, EngineGlows[1]);
+            }
         }
 
         private Transform MakeGlow(Transform parent, Vector3 localPos)

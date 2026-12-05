@@ -13,6 +13,7 @@ using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.Tests.Helpers;
@@ -327,7 +328,8 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal(0x497579C0C6444C36UL, Fnv(plan)); // pinned from the code before #4220: kits, district maps, modules
     }
 
-    /// <summary>A G.D.S. city composed from its kits (and from the old module roll): blocks, shapes and markers.</summary>
+    /// <summary>A G.D.S. city composed from its kits (and from the old module roll): blocks (by key, so a block added to
+    /// the content does not change the text), shapes and markers.</summary>
     private static string GdsCity(string? kitKey, long seed)
     {
         var pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
@@ -344,7 +346,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
             for (int y = 0; y < s.Height; y++)
                 for (int z = 0; z < s.Length; z++)
                 {
-                    h = (h ^ s.Get(x, y, z)) * 1099511628211UL;
+                    h = (h ^ BlockKeyHash(s.Get(x, y, z))) * 1099511628211UL;
                     h = (h ^ (ulong)(uint)s.GetShape(x, y, z)) * 1099511628211UL;
                     h = (h ^ (ulong)(uint)s.GetModifier(x, y, z).Tint) * 1099511628211UL;
                 }
@@ -358,12 +360,39 @@ public sealed class EarthCityBuildingsTests : IDisposable
         return sb.ToString();
     }
 
+    private static readonly Dictionary<ushort, ulong> BlockKeyHashes = new();
+
+    /// <summary>A number for a block that does not move when the block set grows: the hash of its key (0 for air). The
+    /// numeric ids follow the key order, so every block added to the content shifts them.</summary>
+    private static ulong BlockKeyHash(ushort id)
+    {
+        if (id == BlockId.AirValue)
+        {
+            return 0UL;
+        }
+
+        lock (BlockKeyHashes)
+        {
+            if (!BlockKeyHashes.TryGetValue(id, out ulong h))
+            {
+                h = Fnv(Content.BlockById(new BlockId(id))?.Key ?? "?");
+                BlockKeyHashes[id] = h;
+            }
+
+            return h;
+        }
+    }
+
     [Fact]
     public void TheGdsCity_ComposesExactlyAsBefore()
     {
         var hashes = new[] { ("city_gds_modular_1", 11L), ("city_gds_grown_1", 23L), (null, 5L) }
             .Select(c => Fnv(GdsCity(c.Item1, c.Item2)).ToString("X16", CultureInfo.InvariantCulture)).ToList();
-        Assert.Equal(new[] { "EEA3F47DEEDB9D11", "3F1511A5025A249E", "5480085080DB60ED" }, hashes); // pinned from the code before #4220
+        // The cities as the code before #4220 composed them. Re-pinned 2026-12-05 (#4259, #4260) without a change to the
+        // cities: the hash ran over the numeric block ids, which three new blocks shifted; it now runs over the block keys
+        // (BlockKeyHash). Checked on that change: with the ids mapped back to the old numbering the old pins
+        // (EEA3F47DEEDB9D11, 3F1511A5025A249E, 5480085080DB60ED) still held.
+        Assert.Equal(new[] { "6DB2A2A1663504C8", "BA7E67C9D373CE52", "B00CDC4E0518D0A7" }, hashes);
     }
 
     [Fact]

@@ -19,7 +19,7 @@
     {
       "key": "movement", "nameKey": "category.movement.name", "group": "gear", "icon": "cat_fleet", "iconItem": "speeder",
       "derive": [ "vehicle", "allShips" ],
-      "items": [ "boat", "speeder", "rail_pylon", "rail_stop", "rail_linker", "rail_cab", "wagon_seats", "wagon_sleeper", "wagon_bar",
+      "items": [ "boat", "speeder", "vehicle_workshop", "rail_pylon", "rail_stop", "rail_linker", "rail_cab", "wagon_seats", "wagon_sleeper", "wagon_bar",
                  "jetpack", "glider", "spring_boots", "climbing_gloves", "climbing_claws", "energy_rope_gun",
                  "suit_teleporter", "quantum_teleporter", "beam_block", "radio_beacon", "lift_motor", "lift_stop", "lift_gate", "bridge_motor",
                  "ladder", "stairs", "base_pad", "matter_sender", "matter_receiver", "ship_core", "ship_helm", "ship_engine" ],
@@ -78,7 +78,7 @@
       "items": [ "stone", "dirt", "grass", "wood_log", "wood_planks", "wood_planks_light", "wood_planks_mahogany", "concrete", "glass", "glass_clear", "metal_panel", "iron_wall", "steel_wall", "steel_floor",
                  "insulated_wall", "iron_block", "copper_block", "gold_block", "silver_block", "aluminium_block", "tin_block", "nickel_block",
                  "cobalt_block", "platinum_block", "lead_block", "zinc_block", "tungsten_block", "titanium_block", "bronze_block", "brass_block",
-                 "travertine", "blackened_sandstone", "verdigris_copper", "bricks",
+                 "travertine", "blackened_sandstone", "verdigris_copper", "bricks", "cut_stone", "stone_bricks",
                  "ladder", "stairs", "door_wood", "door_hinge", "door_slide", "door_energy", "trapdoor", "energy_gate", "phase_block",
                  "crystal_conduit", "machine_block", "tree_leaves", "tree_leaves_b", "tree_leaves_c", "blossom_leaves", "pine_needles",
                  "palm_frond", "mushroom_stem", "mushroom_cap" ],
@@ -87,7 +87,7 @@
     {
       "key": "deco", "nameKey": "category.deco.name", "group": "building", "icon": "cat_blocks", "iconItem": "lantern",
       "items": [ "torch", "lantern", "light_white", "light_red", "light_green", "light_blue", "strip_light_cyan", "strip_light_warm", "paper_lantern",
-                 "diya_lamp", "pumpkin_lantern", "rug", "flower_pot", "gift_box", "bed", "name_tag", "poster", "sign", "signal_display", "melody_block",
+                 "diya_lamp", "pumpkin_lantern", "rug", "flower_pot", "gift_box", "bed", "name_tag", "poster", "sign", "holo_sign", "signal_display", "melody_block",
                  "chime", "dice_block", "gaming_pc", "gaming_monitor", "gaming_keyboard", "gaming_mouse",
                  "mine_track", "mine_cart", "dripstone", "burger_bun", "burger_patty", "burger_cheese", "burger_lettuce", "burger_tomato",
                  "burger_bun_sesame" ],

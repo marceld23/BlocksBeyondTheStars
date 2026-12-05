@@ -26,6 +26,40 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🚤 Vehicle workshop: your own speeder or boat from blocks (#4260) — ✅ 2026-12-05 (server + Shared + Persistence + Networking + client + Client.Core + data + 14 locales + docs; **save version 25 → 26**, protocol and terrain generation unchanged) (⚠ visual acceptance open)
+- The **Vehicle Workshop** block (`vehicle_workshop`, workshop: iron_plate ×4, cable ×2, glass ×1, no blueprint) marks
+  a build box behind it — 3 wide, 3 high, 5 long. E at the block opens a window: *Build from the box* for the speeder
+  or the boat, and *Reset*. The design is cosmetic; the seat (two cells) stays free and needs a floor; at least 6 blocks.
+- **The blocks are used up** and become the vehicle; a rebuild or a reset hands the previous design's blocks back
+  (overflow lands on the ground). Refused as a whole or carried out as a whole.
+- **Only player-placed, whole, unpainted building and terrain blocks** go into a vehicle: natural ground, generated
+  buildings, protected areas, shapes, painted blocks and every block that registers with a world system are refused,
+  with the block named. Dye is kept.
+- The design lives in the player record per vehicle kind (`PlayerState.VehicleDesigns`, a text code of block keys) and
+  on the deployed vehicles (`NetSpeeder.Design`). Messages `BuildVehicleDesignIntent` (tag 377) and
+  `VehicleDesignList` (378). Design notes in [docs/developer/VEHICLE_WORKSHOP.md](docs/developer/VEHICLE_WORKSHOP.md).
+- **Client:** `SpeederView` meshes the design (no hull paint), `VehicleWorkshopFrameView` outlines the box (bow end
+  and seat marked), `VehicleWorkshopUI` is the window. The held miniature keeps the standard look.
+- **Assets:** none — the block reuses the tech machine tiles.
+
+### 🧱 Cut Stone and Stone Bricks (#4259) — ✅ 2026-12-05 (data + Shared + 2 textures + 14 locales + docs; **save version 25 → 26** together with #4260) (⚠ visual acceptance open)
+- Two grey masonry blocks: **Cut Stone** (`cut_stone`, workshop: 4 stone → 4) and **Stone Bricks** (`stone_bricks`,
+  workshop: 4 cut stone → 4), no blueprint, both dyeable (`TintableDefaults`) and in the build category.
+- **Assets:** the tiles `cut_stone` and `stone_bricks` from the new `tools/ai-assets/calm_tiles/make_masonry_tiles.py`
+  (one image call per tile, joints snapped to the shape raster; provenance and NOTICES entries).
+- The block atlas now holds 393 of 399 block tiles.
+
+### 💡 Holo sign: the sign in light, five glow colours (#4258) — ✅ 2026-12-05 (server + Shared + Persistence + Networking + client + Client.Core + data + icon + 14 locales + docs; no protocol bump, terrain generation unchanged) (⚠ visual acceptance open)
+- A **Holo Sign** (`holo_sign`, workshop: 1 glass + 1 crystal + 1 circuit board → 2, no blueprint) is the wooden
+  sign's board in light: a dark plate, a glowing frame and glowing text; standing, it floats over a small projector.
+  Same rules, limits, text screening and commands as the wooden sign.
+- **Five fixed colours** (cyan, green, amber, magenta, white) picked on the sign screen, when putting it up and later.
+  `Style` on `StoredPoster` / `NetPoster` / `PlacePosterIntent` / `EditSignIntent` (0 wood, 1–5 holo; column `style`,
+  added to older saves). Taken down or knocked off it comes back as a holo sign.
+- **Render-only glow:** the hologram shader on the frame and unlit text — no light source, nothing in the block light.
+  Design notes in [docs/developer/POSTERS.md](docs/developer/POSTERS.md) § "Holo signs".
+- **Assets:** the item icon `item_holo_sign` (`gen_item_icons.py --only holo_sign`, one take).
+
 ### 🧾 Trade screen fixes and what vendors buy: rows cut off, creative mode blocked, a "Buys: …" line, an everyday sought good (#4247, #4248, #4250, #4251) — ✅ 2026-12-05 (client + Client.Core + server + Shared + Networking + 14 locales + docs; protocol, save version and terrain generation unchanged) (⚠ visual acceptance open)
 - **Rows cut off (#4247, regression of v2026.12.4):** `UiKit.AddScrollViewport` left its content at a new
   `RectTransform`'s 100 × 100; on the stretch anchors that made the content 100 units wider than the viewport, and the

@@ -44,4 +44,9 @@ public sealed class DeployedSpeeder
     /// ground) or <c>"boat"</c> (floats on water, #1215). Empty in pre-#1215 saves and read as a speeder, so an
     /// old record needs no migration. It decides which item packing up returns and how the client drives it.</summary>
     public string Kind { get; set; } = string.Empty;
+
+    /// <summary>The owner's own design for this kind (#4260, a <see cref="Definitions.VehicleDesign"/> code), copied
+    /// here when the vehicle is deployed and whenever the owner builds or resets the design — so the live vehicle can
+    /// be sent to every client without looking the owner up. Empty = the standard design; absent in older saves ⇒ empty.</summary>
+    public string Design { get; set; } = string.Empty;
 }

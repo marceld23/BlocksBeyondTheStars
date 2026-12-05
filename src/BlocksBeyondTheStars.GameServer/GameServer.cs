@@ -2966,6 +2966,7 @@ public sealed partial class GameServer
         SendRails(session);      // #2113: the rail lines and trains of this world
         SendBases(session);
         SendSpeeders(session);
+        SendVehicleDesigns(session); // #4260: the player's own speeder / boat designs (the held miniature, the workshop window)
         BroadcastLandingPads(session); // #2740: the arrival body's pads — and a ship re-parked on one shows for the others
         SendStarMap(session);          // #2740: "you are here" — the world map reads the pads of the star map's active body
     }

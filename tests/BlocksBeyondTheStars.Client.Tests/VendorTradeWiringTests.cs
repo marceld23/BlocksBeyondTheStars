@@ -26,6 +26,7 @@ public sealed class VendorTradeWiringTests
         "GameBootstrap.PlayerState.cs", "GameBootstrap.Posters.cs", "GameBootstrap.Pvp.cs", "GameBootstrap.SoundersItems.cs", "GameBootstrap.Space.cs", "GameBootstrap.Stations.cs",
         "GameBootstrap.Story.cs",
         "GameBootstrap.Structures.cs",
+        "GameBootstrap.VehicleWorkshop.cs", // #4260
     };
 
     /// <summary>The <c>GameBootstrap*.cs</c> file names actually present in the client's Scripts folder, sorted.</summary>

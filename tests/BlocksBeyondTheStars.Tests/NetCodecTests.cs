@@ -421,6 +421,8 @@ public sealed class NetCodecTests
         [374] = typeof(MarketTradeResult),       // … how a trade went
         [375] = typeof(TradeCreditsIntent),      // #4237: credits in the player-to-player trade
         [376] = typeof(EditSignIntent),          // #4249: a sign's new text
+        [377] = typeof(BuildVehicleDesignIntent), // #4260 the vehicle workshop: build the box into my speeder/boat, or reset
+        [378] = typeof(VehicleDesignList),       // … the player's own designs
 
     };
 

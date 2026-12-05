@@ -20,6 +20,7 @@
   { "key": "speeder",          "station": "workshop", "requiredBlueprint": "speeder", "inputs": [ { "item": "titanium_plate", "count": 8 }, { "item": "cable", "count": 10 }, { "item": "energy_cell_1", "count": 4 }, { "item": "circuit_board", "count": 2 }, { "item": "crystal", "count": 2 }, { "item": "light_alloy", "count": 2 }, { "item": "lubricant", "count": 2 } ], "outputs": [ { "item": "speeder", "count": 1 } ] },
   // The boat (#1215) is the early-game water vehicle: no blueprint, wood + a little iron — a river or a shore
   // should not wait for the speeder tech.
+  { "key": "vehicle_workshop", "station": "workshop", "inputs": [ { "item": "iron_plate", "count": 4 }, { "item": "cable", "count": 2 }, { "item": "glass", "count": 1 } ], "outputs": [ { "item": "vehicle_workshop", "count": 1 } ] },
   { "key": "boat",             "station": "workshop", "inputs": [ { "item": "wood_log", "group": "logs", "count": 8 }, { "item": "iron_plate", "count": 2 }, { "item": "cable", "count": 1 } ], "outputs": [ { "item": "boat", "count": 1 } ] },
   // The friendly hunter robot (#3295): the finale's reward crate holds the robot core; titanium ore builds the body. A
   // knocked-out robot leaves a crate with exactly these inputs (read from this recipe), so one craft rebuilds it.
@@ -145,6 +146,7 @@
   { "key": "name_tag", "station": "hand", "inputs": [ { "item": "polymer", "count": 1 }, { "item": "crystal", "count": 1 } ], "outputs": [ { "item": "name_tag", "count": 1 } ] },
   { "key": "poster", "station": "hand", "inputs": [ { "item": "plant_fiber", "count": 3 }, { "item": "berries", "count": 1 } ], "outputs": [ { "item": "poster", "count": 2 } ] },
   { "key": "sign", "station": "hand", "inputs": [ { "item": "wood_planks", "count": 1 } ], "outputs": [ { "item": "sign", "count": 2 } ] },
+  { "key": "holo_sign", "station": "workshop", "inputs": [ { "item": "glass", "count": 1 }, { "item": "crystal", "count": 1 }, { "item": "circuit_board", "count": 1 } ], "outputs": [ { "item": "holo_sign", "count": 2 } ] },
 
   { "key": "suit_teleporter", "station": "workshop", "requiredBlueprint": "suit_teleporter", "inputs": [ { "item": "titanium_plate", "count": 4 }, { "item": "cable", "count": 6 }, { "item": "energy_cell_1", "count": 3 }, { "item": "data_fragment", "count": 2 } ], "outputs": [ { "item": "suit_teleporter", "count": 1 } ] },
   { "key": "quantum_teleporter", "station": "workshop", "requiredBlueprint": "quantum_teleporter", "inputs": [ { "item": "suit_teleporter", "count": 1 }, { "item": "quantum_sensor", "count": 2 }, { "item": "energy_cell_1", "count": 4 }, { "item": "crystal", "count": 4 } ], "outputs": [ { "item": "quantum_teleporter", "count": 1 } ] },
@@ -279,6 +281,8 @@
   // #4031: the school club's bricks — stone and a handful of earth fired into a red brick wall, as cheap as the travertine.
   { "key": "bricks",              "station": "workshop", "inputs": [ { "item": "stone", "count": 4 }, { "item": "dirt", "count": 1 } ],                            "outputs": [ { "item": "bricks", "count": 4 } ] },
   { "key": "travertine",          "station": "workshop", "inputs": [ { "item": "stone", "count": 3 }, { "item": "sand", "count": 1 } ],                            "outputs": [ { "item": "travertine", "count": 4 } ] },
+  { "key": "cut_stone",           "station": "workshop", "inputs": [ { "item": "stone", "count": 4 } ],                                                              "outputs": [ { "item": "cut_stone", "count": 4 } ] },
+  { "key": "stone_bricks",        "station": "workshop", "inputs": [ { "item": "cut_stone", "count": 4 } ],                                                          "outputs": [ { "item": "stone_bricks", "count": 4 } ] },
   { "key": "blackened_sandstone", "station": "workshop", "inputs": [ { "item": "sandstone", "count": 2 }, { "item": "carbon", "count": 1 } ],                       "outputs": [ { "item": "blackened_sandstone", "count": 2 } ] },
   { "key": "verdigris_copper",    "station": "workshop", "inputs": [ { "item": "copper_block", "count": 1 }, { "item": "water", "count": 1 } ],                    "outputs": [ { "item": "verdigris_copper", "count": 1 } ] },
   { "key": "mine_track",          "station": "workshop", "inputs": [ { "item": "iron_ingot", "count": 1 }, { "item": "wood_log", "group": "logs", "count": 1 } ], "outputs": [ { "item": "mine_track", "count": 4 } ] },

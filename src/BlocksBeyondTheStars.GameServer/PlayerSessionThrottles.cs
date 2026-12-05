@@ -49,6 +49,10 @@ public sealed class PlayerSessionThrottles
     /// placements in one intent, so it gets a real cooldown.</summary>
     public double NextBlueprintPasteAt { get; set; }
 
+    /// <summary>Earliest uptime the next vehicle workshop build or reset is looked at (#4260) — a build reads its whole
+    /// box and asks the save about every filled cell.</summary>
+    public double NextVehicleWorkshopAt { get; set; }
+
     /// <summary>Server uptime (seconds) before which the "backpack full" toast is suppressed (#600). Area
     /// mining can overflow on every block of a burst; one warning per few seconds says it just as well.</summary>
     public double NextInventoryFullHintAt { get; set; }

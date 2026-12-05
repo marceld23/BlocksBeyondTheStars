@@ -168,6 +168,7 @@ public static partial class NetCodec
         RegisterIncidentMessages();
         RegisterMarketMessages();
         RegisterSignMessages();
+        RegisterVehicleDesignMessages();
     }
 
     /// <summary>The package "random mini events" (epic #4169, ids 370 and up): its messages in the order they were taken.</summary>
@@ -197,7 +198,17 @@ public static partial class NetCodec
     /// server's rules name the sign rule.</summary>
     private static void RegisterSignMessages()
     {
-        // #4249 a sign's new text. The next message after this takes 377.
+        // #4249 a sign's new text.
         Register(376, typeof(EditSignIntent));              // Client -> Server
+    }
+
+    /// <summary>The package "vehicle workshop" (#4260, ids 377 and up): a player's own speeder or boat design, built from
+    /// blocks. The design itself rides the vehicle list (<c>NetSpeeder.Design</c>, additive). No protocol bump: an older
+    /// server drops the intent, an older client drops the list and draws the standard vehicles.</summary>
+    private static void RegisterVehicleDesignMessages()
+    {
+        // #4260 build / reset the own design, and the player's own designs. The next message after this takes 379.
+        Register(377, typeof(BuildVehicleDesignIntent));    // Client -> Server
+        Register(378, typeof(VehicleDesignList));           // Server -> Client
     }
 }

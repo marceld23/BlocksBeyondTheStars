@@ -20,6 +20,9 @@ namespace BlocksBeyondTheStars.Client
         /// <c>BoatCells</c> in the view fill exactly this box.</summary>
         public const float Width = 3f, Height = 2f, Length = 5f;
 
+        /// <summary>The height of a design built at a vehicle workshop (#4260): one layer more than the standard hulls.</summary>
+        public const float DesignHeight = 3f;
+
         /// <summary>The player capsule's radius (<c>WorldRig</c>). The enclosed box shrinks by it on every side,
         /// so the capsule's centre is inside only when the capsule itself is — a capsule touching the hull from
         /// outside sits exactly one radius past the face and must still be blocked.</summary>
@@ -36,13 +39,15 @@ namespace BlocksBeyondTheStars.Client
         /// Whether feet at the root-local point (<paramref name="lx"/>, <paramref name="ly"/>, <paramref name="lz"/>)
         /// are enclosed by a hull whose min corner sits at (<paramref name="offX"/>, <paramref name="offY"/>,
         /// <paramref name="offZ"/>) from the root: strictly inside the footprint shrunk by
-        /// <paramref name="radius"/>, and lower than the hull top by <see cref="TopMargin"/>.
+        /// <paramref name="radius"/>, and lower than the hull top by <see cref="TopMargin"/>. <paramref name="height"/>
+        /// is the hull's own: <see cref="Height"/> for the standard designs, <see cref="DesignHeight"/> for a built one.
         /// </summary>
-        public static bool Encloses(float lx, float ly, float lz, float offX, float offY, float offZ, float radius = PlayerRadius)
+        public static bool Encloses(float lx, float ly, float lz, float offX, float offY, float offZ, float radius = PlayerRadius,
+            float height = Height)
         {
             return lx > offX + radius && lx < offX + Width - radius
                 && lz > offZ + radius && lz < offZ + Length - radius
-                && ly > offY - BottomSlack && ly < offY + Height - TopMargin;
+                && ly > offY - BottomSlack && ly < offY + height - TopMargin;
         }
     }
 }

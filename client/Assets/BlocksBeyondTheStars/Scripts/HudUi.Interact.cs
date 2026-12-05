@@ -112,6 +112,8 @@ namespace BlocksBeyondTheStars.Client
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {CityMachineUse(loc, kind)}"; // #4194–#4198
                 case InteractKind.TuningConsole:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.garage.interact")}"; // #4215
+                case InteractKind.VehicleWorkshop:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.vehicle_workshop.interact")}"; // #4260
                 default:
                     return string.Empty;
             }

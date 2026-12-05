@@ -45,8 +45,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#4249: puts up a wooden sign with <paramref name="text"/> on face <paramref name="face"/> of the block at the
         /// anchor — a wall face, or 0 to stand it on top, its text looking along <paramref name="dir"/>. <paramref name="frame"/>
-        /// as for a poster. The server screens the text and checks everything again.</summary>
-        public void SendPlaceSign(string frame, int x, int y, int z, int face, int dir, string text)
+        /// as for a poster. <paramref name="style"/> is its look (#4258, <c>SignStyles</c>): 0 a wooden sign, 1..5 a holo sign
+        /// in that colour (it takes a holo sign item). The server screens the text and checks everything again.</summary>
+        public void SendPlaceSign(string frame, int x, int y, int z, int face, int dir, string text, int style)
             => Send(new PlacePosterIntent
             {
                 Frame = frame ?? string.Empty,
@@ -59,12 +60,14 @@ namespace BlocksBeyondTheStars.Client
                 Kind = BlocksBeyondTheStars.Shared.Posters.PosterKinds.Sign,
                 Text = text ?? string.Empty,
                 Dir = dir,
+                Style = style,
             });
 
         /// <summary>#4249: writes <paramref name="text"/> on sign <paramref name="id"/> of <paramref name="frame"/> (its owner
-        /// or an admin).</summary>
-        public void SendEditSign(string frame, int id, string text)
-            => Send(new EditSignIntent { Frame = frame ?? string.Empty, Id = id, Text = text ?? string.Empty });
+        /// or an admin). #4258: <paramref name="style"/> is a holo sign's new colour (1..5); the server keeps the sign's own
+        /// look for anything that would turn wood into holo or back, so a wooden sign sends 0.</summary>
+        public void SendEditSign(string frame, int id, string text, int style)
+            => Send(new EditSignIntent { Frame = frame ?? string.Empty, Id = id, Text = text ?? string.Empty, Style = style });
 
         /// <summary>Takes poster <paramref name="id"/> of <paramref name="frame"/> down (the blank poster comes back).</summary>
         public void SendRemovePoster(string frame, int id)

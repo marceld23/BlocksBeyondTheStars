@@ -46,6 +46,10 @@ public sealed class NetPoster
 
     /// <summary>#4249: the way a standing sign's text looks (2 = +X, 3 = −X, 4 = +Z, 5 = −Z); 0 for anything else.</summary>
     public int Dir { get; set; }
+
+    /// <summary>#4258: a sign's look (<c>SignStyles</c>): 0 the wooden board, 1..5 a holo colour. A client from before holo
+    /// signs never reads it and draws a wooden board.</summary>
+    public int Style { get; set; }
 }
 
 /// <summary>
@@ -107,6 +111,10 @@ public sealed class PlacePosterIntent
 
     public string Text { get; set; } = string.Empty;
     public int Dir { get; set; }
+
+    /// <summary>#4258: 0 a wooden sign (takes a <c>sign</c>), 1..5 a holo sign in that colour (takes a <c>holo_sign</c>) —
+    /// <c>SignStyles</c>.</summary>
+    public int Style { get; set; }
 }
 
 /// <summary>"Write this on my sign" (client → server, #4249): the sign's new text. The owner and the world's admins may;
@@ -118,6 +126,10 @@ public sealed class EditSignIntent
 
     public int Id { get; set; }
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>#4258: a holo sign's new colour (1..5). The server keeps a wooden sign wooden and a holo sign holo: a style
+    /// that would turn one into the other (0 from a client from before holo signs, too) leaves the look as it is.</summary>
+    public int Style { get; set; }
 }
 
 /// <summary>"Take this poster down" (client → server). The blank poster goes back into the inventory — for a sign, the

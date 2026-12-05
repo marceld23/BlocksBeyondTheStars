@@ -331,6 +331,7 @@ public sealed class OtherSideTests
             new ToggleStealthIntent(), new CarryBlockIntent(), new ThrowFoodIntent(), new PaintBlockIntent(),
             new PlacePosterIntent(), new RemovePosterIntent(), // #4141: nothing is hung over there
             new EditSignIntent(), // #4249: nor written on
+            new BuildVehicleDesignIntent(), // #4260: no vehicle is built over there
         };
         foreach (object intent in refused)
         {
