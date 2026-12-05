@@ -32,7 +32,10 @@ namespace BlocksBeyondTheStars.Client
 
         private const int SignFontSize = 64;
 
-        private static readonly Color SignTextColour = new Color(0.16f, 0.09f, 0.04f, 1f);
+        /// <summary>The ink on wood as it should look (sRGB): almost black with a trace of brown. A TextMesh's colour goes
+        /// into the mesh as it is, so the sign converts it for the Linear pipeline (<see cref="ShaderColor.Srgb"/>). Before,
+        /// a dark brown went in unconverted and came out nearly as light as the board's darker plank.</summary>
+        private static readonly Color SignTextColour = new Color(0.08f, 0.05f, 0.03f, 1f);
         private static readonly Color PostColour = new Color(0.36f, 0.24f, 0.13f, 1f);
 
         private static Material _boardMaterial, _postMaterial;
@@ -85,7 +88,8 @@ namespace BlocksBeyondTheStars.Client
                 AddBox(hung.Go.transform, "Post", new Vector3(0f, postH * 0.5f, 0f), new Vector3(PostW, postH, PostW), PostMaterial());
             }
 
-            AddSignText(hung.Go.transform, p.Text, new Vector3(0f, mid, boardZ - (BoardD * 0.5f) - 0.004f), SignTextColour);
+            var textAt = new Vector3(0f, mid, boardZ - (BoardD * 0.5f) - 0.004f);
+            AddSignText(hung.Go.transform, p.Text, textAt, ShaderColor.Srgb(SignTextColour));
             return true;
         }
 
@@ -108,7 +112,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The text, broken into the board's lines (<see cref="SignFormat.Wrap"/>) and scaled so the longest line and
         /// all lines together fit the board — a short word is big, sixty letters still fit. <paramref name="colour"/> is the
-        /// ink: dark brown on wood, the glow colour on a holo sign (#4258; the world-text material is unlit, so it shines).</summary>
+        /// ink as the mesh takes it: almost black on wood (converted by the caller), the glow colour on a holo sign (#4258;
+        /// the world-text material is unlit, so it shines).</summary>
         private static void AddSignText(Transform parent, string text, Vector3 at, Color colour)
         {
             var go = new GameObject("Text");

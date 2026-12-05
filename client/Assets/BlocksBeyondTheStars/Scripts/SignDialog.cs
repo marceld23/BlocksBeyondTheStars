@@ -36,7 +36,7 @@ namespace BlocksBeyondTheStars.Client
 
         private static readonly Color BoardColour = new Color(0.69f, 0.5f, 0.31f, 1f);
         private static readonly Color BoardFrameColour = new Color(0.38f, 0.25f, 0.13f, 1f);
-        private static readonly Color BoardTextColour = new Color(0.16f, 0.09f, 0.04f, 1f);
+        private static readonly Color BoardTextColour = new Color(0.08f, 0.05f, 0.03f, 1f); // the sign's own ink
         private static readonly Color HoloBoardColour = new Color(0.025f, 0.03f, 0.045f, 1f);
 
         private string _frame = string.Empty;

@@ -101,6 +101,9 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **Compatibility:** an old client draws nothing for a sign (empty palette); an old server sends no `Signs` rule, and
   the client then refuses with a line. Edit intent `EditSignIntent` at codec tag 376.
 - **Assets:** the item icon `item_sign` (`gen_item_icons.py --only sign`, one take). The board's planks are drawn in code.
+- **Fix 2026-12-05 — the text was hard to read:** the sign's dark brown went into the text mesh unconverted (a
+  `TextMesh` colour is not converted for the Linear pipeline) and came out almost as light as the board. The ink is now
+  almost black and converted with `ShaderColor.Srgb`; the sign screen's preview uses the same ink.
 
 ### 💳 Credits: one currency, vendors that buy and sell, rates that move — epic #4243 (#4227–#4242) — ✅ released in v2026.12.4, PR #4244 (`955e2e5d`) (server + Shared + data + client + Client.Core + assets + 14 locales + docs; **protocol 13 → 14**, save version and terrain generation unchanged) (⚠ visual and audio acceptance open)
 The barter is gone: vendors, trade machines and the ship's console sell and buy for **credits** (Cr). Marcel's
