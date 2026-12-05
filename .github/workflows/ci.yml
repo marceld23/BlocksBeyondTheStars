@@ -45,9 +45,6 @@
 # a known set of test classes can observe, the sharded matrix is skipped and the `lane-tests` job runs
 # exactly those classes (`format` is skipped too where the diff cannot hold C# of the solution).
 # detect-doc-only.yml names the lane:
-#   * locales  — nothing but data/locales/*.json (a translation PR). The classes come from
-#     scripts/locale-test-filter.py: a marker scan for direct locale-table readers plus hand-listed
-#     indirect consumers, found by mutating every locale value and collecting the failing classes.
 #   * whatsnew — nothing but data/whatsnew.json and data-online/whatsnew/*.json (the release PR's
 #     "What's new?" entry and the release notes in the community languages — two PRs per release).
 #     The game server loads neither file (the content loader reads named files and sub-folders of
@@ -62,6 +59,9 @@
 #     root, a rule for helper files, and a check of the project graph), `lane-client-tests` runs the
 #     WHOLE Client.Tests suite beside it, and `format` runs as usual (the diff can hold C# of the
 #     solution). Not checked by a corruption run. Unity itself is not built here, as on every PR.
+# A translation PR (nothing but data/locales/*.json) takes the full matrix: its own `locales` lane was
+# removed in #4277 — 124 classes no longer fit the 30-minute job, the matrix is faster, and the lane
+# skipped Client.Tests, dozens of whose classes read the locale tables.
 # `tests-passed` requires the lane jobs' success on such a PR, and they fail rather than pass on an
 # unknown lane or on a filter that matched no test. Safety: an under-selected filter cannot reach
 # a release — the push to main after merge runs the COMPLETE suite, and release.yml re-runs it on
@@ -158,10 +158,6 @@ jobs:
           LANE: ${{ needs.changes.outputs.lane }}
         run: |
           case "$LANE" in
-            locales)
-              python3 scripts/locale-test-filter.py verify
-              FILTER="$(python3 scripts/locale-test-filter.py)"
-              ;;
             whatsnew|client)
               python3 scripts/lane-test-filter.py "$LANE" verify
               FILTER="$(python3 scripts/lane-test-filter.py "$LANE")"
@@ -235,7 +231,7 @@ jobs:
   # combination, so nothing passes vacuously (e.g. with every test job skipped):
   #   * full, or no lane at all (a push to main) → build-test == success: every shard green.
   #   * docs (the `changes` job said nondocs=false) → every test job skipped.
-  #   * locales, whatsnew → lane-tests == success AND the matrix skipped.
+  #   * whatsnew → lane-tests == success AND the matrix skipped.
   #   * client → lane-tests AND lane-client-tests == success AND the matrix skipped.
   #   * any other value fails: a lane detect-doc-only.yml learned without this job is not a pass.
   tests-passed:
@@ -261,7 +257,7 @@ jobs:
             docs)
               if [ "$MATRIX" != "skipped" ] || [ "$LANE_TESTS" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
               ;;
-            locales|whatsnew)
+            whatsnew)
               if [ "$LANE_TESTS" != "success" ] || [ "$MATRIX" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
               ;;
             client)
@@ -281,7 +277,7 @@ jobs:
   format:
     name: Format (dotnet format)
     needs: changes
-    # PRs on a data-only lane (locales, whatsnew) skip this too: dotnet format checks the C# projects
+    # PRs on the data-only lane (whatsnew) skip this too: dotnet format checks the C# projects
     # in CI.slnf, which cannot be affected by a diff of JSON data files (and a skipped required job
     # counts as a pass). The `client` lane keeps it: Client.Core and Client.Tests are in the solution.
     if: github.event_name != 'pull_request' || (needs.changes.outputs.nondocs == 'true' && (needs.changes.outputs.lane == 'full' || needs.changes.outputs.lane == 'client'))

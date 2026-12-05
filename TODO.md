@@ -26,7 +26,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🔤 Ukrainian: the Circuit Board was called "platinum" — nine locale lines corrected (#4265) — ✅ 2026-12-05 (locale files only: `uk.json` 6 lines, `ru.json` 3 lines; no code, no new keys)
+### 🚦 CI: translation PRs take the full matrix again — the `locales` lane is gone (#4277) — ✅ 2026-12-05 (workflows + scripts + docs; no game code)
+- The `locales` lane (#922) ran the classes of `scripts/locale-test-filter.py` instead of the sharded matrix. Its
+  marker scan had grown to **124 classes**: the locale-only PR #3953 needed 25 min on 2026-11-23, and PR #4266
+  (#4265) was **cancelled at the job's 30-minute limit**. The matrix takes about 11 minutes.
+- It also tested too little: it ran only the server suite, on the strength of an August mutation run in which
+  Client.Tests (195 tests then) ignored the locale tables. Dozens of Client.Tests classes read them today
+  (`EditorTextFitTests`, `AdminPanelTextTests`, `BootStageTextTests`, …).
+- Now `data/locales/*` is lane `full` in `detect-doc-only.yml`; the `locales` arms in `ci.yml` (`lane-tests`,
+  `Tests passed`) and the `verify` call in `tests.yml` are gone, `scripts/locale-test-filter.py` is deleted. The
+  `whatsnew` and `client` lanes are unchanged; so are the required checks. Docs: `DEVELOPER.md` § CI, `SERVER_TESTING.md`.
+
+### 🔤 Ukrainian: the Circuit Board was called "platinum" — nine locale lines corrected (#4265) — ✅ 2026-12-05, PR #4266 (`60e944e4`) (locale files only: `uk.json` 6 lines, `ru.json` 3 lines; no code, no new keys)
 - **Ukrainian:** the item *Circuit Board* was named "Платина схеми" — "платина" is the metal platinum, which the game
   has as well, so a recipe read as if it asked for platinum. It is "Друкована плата" now, the word its own description
   already used. The same wrong word is gone from the server rack's description; the vendor's third favour asks for
