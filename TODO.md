@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🚤 Vehicle workshop: your own speeder or boat from blocks (#4260) — ✅ 2026-12-05 (server + Shared + Persistence + Networking + client + Client.Core + data + 14 locales + docs; **save version 25 → 26**, protocol and terrain generation unchanged) (⚠ visual acceptance open)
+### 🚤 Vehicle workshop: your own speeder or boat from blocks (#4260) — ✅ released in v2026.12.5, PR #4261 (`cd98d83d`) (server + Shared + Persistence + Networking + client + Client.Core + data + 14 locales + docs; **save version 25 → 26**, protocol and terrain generation unchanged) (⚠ visual acceptance open)
 - The **Vehicle Workshop** block (`vehicle_workshop`, workshop: iron_plate ×4, cable ×2, glass ×1, no blueprint) marks
   a build box behind it — 3 wide, 3 high, 5 long. E at the block opens a window: *Build from the box* for the speeder
   or the boat, and *Reset*. The design is cosmetic; the seat (two cells) stays free and needs a floor; at least 6 blocks.
@@ -42,14 +42,14 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   and seat marked), `VehicleWorkshopUI` is the window. The held miniature keeps the standard look.
 - **Assets:** none — the block reuses the tech machine tiles.
 
-### 🧱 Cut Stone and Stone Bricks (#4259) — ✅ 2026-12-05 (data + Shared + 2 textures + 14 locales + docs; **save version 25 → 26** together with #4260) (⚠ visual acceptance open)
+### 🧱 Cut Stone and Stone Bricks (#4259) — ✅ released in v2026.12.5, PR #4261 (`cd98d83d`) (data + Shared + 2 textures + 14 locales + docs; **save version 25 → 26** together with #4260) (⚠ visual acceptance open)
 - Two grey masonry blocks: **Cut Stone** (`cut_stone`, workshop: 4 stone → 4) and **Stone Bricks** (`stone_bricks`,
   workshop: 4 cut stone → 4), no blueprint, both dyeable (`TintableDefaults`) and in the build category.
 - **Assets:** the tiles `cut_stone` and `stone_bricks` from the new `tools/ai-assets/calm_tiles/make_masonry_tiles.py`
   (one image call per tile, joints snapped to the shape raster; provenance and NOTICES entries).
 - The block atlas now holds 393 of 399 block tiles.
 
-### 💡 Holo sign: the sign in light, five glow colours (#4258) — ✅ 2026-12-05 (server + Shared + Persistence + Networking + client + Client.Core + data + icon + 14 locales + docs; no protocol bump, terrain generation unchanged) (⚠ visual acceptance open)
+### 💡 Holo sign: the sign in light, five glow colours (#4258) — ✅ released in v2026.12.5, PR #4261 (`cd98d83d`) (server + Shared + Persistence + Networking + client + Client.Core + data + icon + 14 locales + docs; no protocol bump, terrain generation unchanged) (⚠ visual acceptance open)
 - A **Holo Sign** (`holo_sign`, workshop: 1 glass + 1 crystal + 1 circuit board → 2, no blueprint) is the wooden
   sign's board in light: a dark plate, a glowing frame and glowing text; standing, it floats over a small projector.
   Same rules, limits, text screening and commands as the wooden sign.
@@ -60,7 +60,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   Design notes in [docs/developer/POSTERS.md](docs/developer/POSTERS.md) § "Holo signs".
 - **Assets:** the item icon `item_holo_sign` (`gen_item_icons.py --only holo_sign`, one take).
 
-### 🧾 Trade screen fixes and what vendors buy: rows cut off, creative mode blocked, a "Buys: …" line, an everyday sought good (#4247, #4248, #4250, #4251) — ✅ 2026-12-05 (client + Client.Core + server + Shared + Networking + 14 locales + docs; protocol, save version and terrain generation unchanged) (⚠ visual acceptance open)
+### 🧾 Trade screen fixes and what vendors buy: rows cut off, creative mode blocked, a "Buys: …" line, an everyday sought good (#4247, #4248, #4250, #4251) — ✅ released in v2026.12.5, PR #4257 (`958cd45d`) (client + Client.Core + server + Shared + Networking + 14 locales + docs; protocol, save version and terrain generation unchanged) (⚠ visual acceptance open)
 - **Rows cut off (#4247, regression of v2026.12.4):** `UiKit.AddScrollViewport` left its content at a new
   `RectTransform`'s 100 × 100; on the stretch anchors that made the content 100 units wider than the viewport, and the
   trade screen (`VendorTradeUI.FitRows`) and the tuning garage kept that width when they set the height — every row hung
@@ -86,7 +86,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - Found on the way and fixed: the screen's `MaxLotsPerTrade` was 99 against the server's 64 — "Max" above 64 showed a
   sum the server never charged (it clamps). Both now read `MarketMath.MaxLotsPerTrade` (64).
 
-### 🪧 Wooden signs with a player's text (#4249) — ✅ 2026-12-05 (server + Shared + Persistence + Networking + client + Client.Core + data + icon + 14 locales + docs; no protocol bump, save version and terrain generation unchanged) (⚠ visual acceptance open)
+### 🪧 Wooden signs with a player's text (#4249) — ✅ released in v2026.12.5, PR #4257 (`958cd45d`) (server + Shared + Persistence + Networking + client + Client.Core + data + icon + 14 locales + docs; no protocol bump, save version and terrain generation unchanged) (⚠ visual acceptance open)
 - A **sign** (`sign`, by hand: 1 wooden planks → 2) hangs on a wall or stands on top of a block on a post, with up to 60
   characters of text the board wraps into four lines. It is the poster board's second kind (`PosterKinds.Sign`): same
   cell index, support loss, lists, `poster` table (new columns `kind`, `text`, `dir`, added to older saves) and ship
