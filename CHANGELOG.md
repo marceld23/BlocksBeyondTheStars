@@ -11,6 +11,129 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.4] — 2026-12-05
+
+**Credits — and new buildings in the cities.** The game has a currency now: **credits**. Every vendor, every trade
+machine and your ship's trade console **sell** for credits and **buy** what you bring — at prices that move with the
+day and with what was traded there. Swapping goods for goods at a vendor is gone. And the cities of new worlds get a
+**town hall with a mayor**, a **clock tower** whose clock really runs, a **pharmacy**, a **tuning garage** that fits
+modules to your ship, and — out in the open — the **Blocks Restaurant**, a house shaped like a bag of fries.
+
+ℹ️ **Compatibility:** credits change how game and server talk — the **network protocol rises from 13 to 14**. An older
+game cannot join a 2026.12.4 server and the other way round, so **everybody updates together** (whoever runs a server
+of their own updates it with the game). Two new blocks shift the block list — the **save version rises from 24 to
+25**: a world is converted the first time you open it (the game makes a backup first), and the previous version of the
+game can no longer open it afterwards. The **terrain generation rises from 51 to 52**: the new buildings and the Blocks
+Restaurant are in **worlds you create from now on**, while a world you already have keeps its cities exactly as they
+are. **Credits come to every world, old and new** — every character you already have gets 100 credits once.
+
+### 💳 Credits (#4227–#4243)
+
+- **One currency.** Credits (short **Cr**) are a number that belongs to you. They are not an item: they take no slot,
+  you cannot drop them, you **never lose them when you die**, and bandits never ask for them.
+- **Every character starts with 100 Cr** — a new one, and once every character from before this update.
+- **There is nothing to buy with real money.** Credits are earned and spent inside the game only.
+- You see your credits at the top of the Tab menu and in the inventory's overview. *Settings → Display & HUD → Show
+  credits* puts a small tile on the HUD (off by default). Every change shows for a moment above the hotbar
+  (*"+35 Cr"*), and a purchase or a sale rings like a coin.
+
+### 🛒 Buying and selling (#4230–#4235)
+
+- **The trade screen is new.** Press **E** at a vendor and pick **Trade**: one side sells, the other buys. The top
+  shows your credits and the **vendor's purse**.
+- **Buying:** every row is a pack of one good with its price. Choose how many — the sum shows before you buy.
+- **Selling:** the screen lists what you carry that this vendor buys, and the price for the next piece. Sell 1, 10 or
+  all of it.
+- **Every vendor has a trade** and pays best for its own goods — **70 %** of what they are worth: miners buy ores and
+  metals, researchers and the sage buy data and rare finds, settlers and the shopkeeper farm goods, the arms dealer
+  weapons and armour, the doctor and the pharmacist medical goods, and so on. The general trader and the travelling
+  merchant buy almost everything, but at **50 %**.
+- **Nobody buys** stone, sand, dirt or basalt — digging alone does not make you rich.
+- **The machines work with credits too:** the vending machine, the order kiosk and the poster machine sell, and the
+  **return machine pays credits** for junk.
+- **Your ship's trade console** sells a little iron, titanium and lead ore and buys ores for half their value, so you
+  can always turn ore into credits.
+- The **flower discount** (wreath and bracelets) lowers what you pay, as before.
+- In **Creative** buying costs nothing, and selling is switched off.
+
+### 📈 What things are worth, and why prices move (#4228, #4229, #4231)
+
+- **Iron ore is worth 10 Cr** — that is the yardstick. Everything you find has a set value.
+- **What you craft is worth more than what went into it**, and the deeper its blueprint sits in the tech tree, the
+  bigger the step: 15 % more for simple things, up to 2.6 times for the most advanced ones. Building things to sell
+  pays off — the higher the tech, the more.
+- **Every place has its own prices**, and they drift slowly over the in-game days, up to 15 % up or down.
+- **Sell a lot of one good and every further piece earns a little less.** Buy a lot and it gets dearer as the stock
+  runs low. Over the following in-game days stock and prices drift back to normal.
+- **A vendor's money is limited.** Its purse is the most it can pay you: a hut in the wild 150 Cr, a village 400, a
+  city 1000, a trade station 2500. An empty purse buys nothing; it fills up again over the next days.
+- **Every place seeks one good a day** and pays its **full value** for it. Carrying goods from where they are cheap to
+  where they are sought is a small trade route — and that is fine.
+- **One market for everyone.** A place's stock and purse are shared by all players of the world. Only your ship's
+  console is yours alone.
+
+### 📘 Blueprints for credits (#4236)
+
+- Now and then a vendor has **one blueprint** for sale — the **sage** every third day, a **visiting trader ship** on
+  some visits.
+- Buying it takes the place of the research **materials** only. You still need enough **knowledge** and the blueprints
+  before it. Knowledge itself can never be bought.
+
+### 🤝 Credits between players and in missions (#4237, #4238)
+
+- **Trading with another player** can include credits: a row under your items sets how many you give.
+- **Board jobs and bounties pay credits** on top of their item reward.
+- **A mission you post** can carry credits as a reward beside your items — at most 200 Cr per mission and per in-game
+  day. Once **somebody else** has completed it, you get one and a half times your stake back.
+
+### 🏛️ New buildings in the cities (#4207–#4215, #4220)
+
+Four buildings from sketches — three of them drawn by children. Each one stands in about six new cities out of ten,
+and in Earth's big cities too.
+
+- **Town hall:** a two-storey house on the plaza with two crossed flags in the city's colours. Inside sits the
+  **mayor**. Press **E** to tell the mayor what you like, what bothers you and what is missing — it opens the feedback
+  form, and your message goes straight to the people who make the game.
+- **Clock tower:** a tower with a dial on each of its four faces. **The clock runs**: it shows the planet's time of
+  day, and a ring round the dial has the colour of the season.
+- **Pharmacy:** a shop with a green cross over the door. The **pharmacist** sells what a doctor sells — medpacks,
+  field medkits, detoxifiers, beds and stretchers.
+- **Tuning garage:** a hall with a wide gate and coloured roof lights, only in a city with a spaceport. At its
+  **tuning console** the **mechanic** fits a module to your parked ship — **without blueprint and without a
+  workshop**. Each garage offers four modules. It costs credits: one and a half times what the materials of building
+  it yourself are worth.
+
+### 🍟 The Blocks Restaurant (#4216–#4219)
+
+- A new landmark in new worlds: a house in teal and white stripes with **golden fries** sticking out of the top.
+- A keeper and three **order kiosks** sell **Fries** (a new food), a burger and two juices.
+- **Blocks King** sells iced tea and berry juice now, in every world.
+- The two restaurants do not like each other's food — and their keepers say so.
+
+### 🔧 Under the hood
+
+- **The wallet** is one number on the player, saved with the player and sent only to its owner. Every change goes
+  through one grant and one spend function on the server; nothing a game sends ever carries a price.
+- **Values** live in `data/market.json`: hand-set for what is found, grown or looted, worked out from the recipes for
+  everything crafted (the cheapest recipe counts). A good without a value is not traded at all. A new vendor is one
+  entry in that file.
+- **No market simulation runs.** A place's stock and purse are worked out when somebody looks, from the last stored
+  level and the time passed; only what differs from normal is stored.
+- **The hundred barter trades are gone** — no recipe with the station "market" is left, and the content check refuses
+  one.
+- **No loop prints money:** a vendor never pays more than 70 % of what it charges while the discount is at most 25 %,
+  buying and selling back cross the same price steps, and every payout comes out of a purse that refills slowly. Tests
+  hold each of these.
+- **Mayor, pharmacist and mechanic** are posts of their building, not professions: one person each, the same after
+  every restart, with a bed in the house.
+- **The clock** is drawn by the game from one point the server sends; the hands follow the HUD's time.
+- **Two older bugs fixed on the way:** land animals standing on the sea bed (#4224), and a person's pet waiting on a
+  roof (#4225).
+- New: one HUD icon and one sound for credits, two machine fronts, the fries icon and three door signs. All new texts
+  are in all 14 languages.
+
+Have fun trading — and say hello to the mayor!
+
 ## [2026.12.3] — 2026-12-04
 
 **Cities worth flying to, a bow of light, and something to drink.** In new worlds the settlements are bigger, and every
@@ -12768,7 +12891,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.3...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.4...HEAD
+[2026.12.4]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.3...v2026.12.4
 [2026.12.3]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.2...v2026.12.3
 [2026.12.2]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.11.37...v2026.12.1
