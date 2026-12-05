@@ -21,6 +21,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// mission (saved with it); whoever completes the mission receives it; the poster gets 1.5 times it back — only when
 /// somebody else completed it, and when offline at the next login, exactly once. The stake is capped per mission and,
 /// summed, per poster and in-game day; a stake the wallet or the day's budget cannot carry is refused with nothing taken.
+/// #4252: the staked items come back by the same way — an offline poster gets them at the next login, and what finds no
+/// room waits for a later login instead of being destroyed.
 /// </summary>
 public sealed class MissionStakeTests : IDisposable
 {
@@ -293,9 +295,84 @@ public sealed class MissionStakeTests : IDisposable
 
         var restarted = Started("restartpay", new RecordingTransport(), repo);
         Assert.Equal(60, restarted.PendingMissionCreditsForTest("Alice"));
+        Assert.Equal(2, restarted.PendingMissionItemsForTest("Alice", "carbon")); // #4252: the items wait as well
         var alice = restarted.AddLocalPlayer("Alice");
         Assert.Equal(160 + 60, alice.State.Credits);
+        Assert.Equal(2, alice.State.Inventory.CountOf("carbon"));
         restarted.Stop();
+    }
+
+    [Fact]
+    public void AnOfflinePoster_GetsTheItemsBack_AtTheNextLogin_ExactlyOnce()
+    {
+        var t = new RecordingTransport();
+        using var repo = Repo("offlineitems");
+        var server = Started("offlineitems", t, repo);
+        Player(server, "Alice", 200);
+        var bob = Player(server, "Bob", 0);
+        string id = Post(server, 40);
+        server.DisconnectLocalPlayerForTest("Alice");
+
+        Complete(server, bob, id);
+
+        Assert.Equal(1, bob.State.Inventory.CountOf("carbon"));                 // the completer gets the staked item
+        Assert.Equal(2, server.PendingMissionItemsForTest("Alice", "carbon"));  // 1.5 × 1, rounded — it waits with the credits
+        Assert.Equal(0, repo.LoadPlayer("Alice")!.Inventory.CountOf("carbon")); // not paid while away
+
+        var back = server.AddLocalPlayer("Alice");
+        Assert.Equal(2, back.State.Inventory.CountOf("carbon"));
+        Assert.Equal(160 + 60, back.State.Credits);
+        Assert.Equal(0, server.PendingMissionItemsForTest("Alice", "carbon"));
+        Assert.Contains(t.To<ServerMessage>(back), m => m.Text.Contains("Ore please", StringComparison.Ordinal) && m.Text.Contains("2×", StringComparison.Ordinal));
+
+        server.DisconnectLocalPlayerForTest("Alice");
+        var again = server.AddLocalPlayer("Alice");
+        Assert.Equal(2, again.State.Inventory.CountOf("carbon")); // only once
+        server.Stop();
+    }
+
+    [Fact]
+    public void AReturnWithoutRoom_Waits_AndComesAtTheNextLoginWithRoom()
+    {
+        var t = new RecordingTransport();
+        using var repo = Repo("noroom");
+        var server = Started("noroom", t, repo);
+        var alice = Player(server, "Alice", 200);
+        var bob = Player(server, "Bob", 0);
+        string id = Post(server, 40);
+        alice.State.Inventory.Add("iron_ore", 100_000, 99); // every slot of the backpack full, and not aboard: no hold
+
+        Complete(server, bob, id);
+
+        Assert.Equal(0, alice.State.Inventory.CountOf("carbon"));
+        Assert.Equal(160 + 60, alice.State.Credits);                            // credits need no room
+        Assert.Equal(2, server.PendingMissionItemsForTest("Alice", "carbon"));  // the items are kept, not destroyed
+        Assert.Equal(0, server.PendingMissionCreditsForTest("Alice"));          // …and the credits are not paid twice
+        Assert.Contains(t.To<ServerMessage>(alice), m => m.Text.StartsWith("No room for 2×", StringComparison.Ordinal));
+
+        Assert.True(alice.State.Inventory.Remove("iron_ore", 2 * 99)); // make room
+        server.DisconnectLocalPlayerForTest("Alice");
+        var back = server.AddLocalPlayer("Alice");
+        Assert.Equal(2, back.State.Inventory.CountOf("carbon"));
+        Assert.Equal(160 + 60, back.State.Credits);
+        Assert.Equal(0, server.PendingMissionItemsForTest("Alice", "carbon"));
+        server.Stop();
+    }
+
+    [Fact]
+    public void APayoutStoredBeforeTheItemsWereKept_IsStillPaid()
+    {
+        using var repo = Repo("oldbook");
+        Started("oldbook", new RecordingTransport(), repo).Stop(); // creates the save
+        repo.SaveNamedBlob("mission_credits",
+            "{\"Pending\":[{\"PlayerId\":\"Alice\",\"Credits\":30,\"Title\":\"Old job\",\"Completer\":\"Bob\"}],\"Days\":{}}");
+        var server = Started("oldbook", new RecordingTransport(), repo);
+        Assert.Equal(30, server.PendingMissionCreditsForTest("Alice"));
+
+        var alice = server.AddLocalPlayer("Alice"); // a new character: the starting balance, then the waiting payout
+        Assert.Equal(0, server.PendingMissionCreditsForTest("Alice"));
+        Assert.Equal(_content.Market.Rules.StartingCredits + 30, alice.State.Credits);
+        server.Stop();
     }
 
     [Fact]

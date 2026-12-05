@@ -6887,6 +6887,7 @@
   "srv.mission.no_rewards": "Teslim etmek için gerekli ödül eşyaların yok.",
   "srv.mission.not_active": "Görev aktif değil.",
   "srv.mission.poster_paid": "Görev '{title}' {player} tarafından tamamlandı — geri aldın {items}.",
+  "srv.mission.poster_waiting": "'{title}' görevinden gelen {items} için yer yok — biraz yer aç, oyuna bir dahaki girişinde onları alırsın.",
   "srv.mission.return_settlement": "Teslim etmek için yerleşim görev panosuna dön.",
   "srv.mission.return_station": "Teslim etmek için istasyon görev panosuna dön.",
   "srv.mission.return_base": "Bunu teslim etmek için üssündeki görev panosuna dön.",

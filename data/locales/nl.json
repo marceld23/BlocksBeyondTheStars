@@ -6887,6 +6887,7 @@
   "srv.mission.no_rewards": "Je hebt de beloningsitems niet om in te leveren.",
   "srv.mission.not_active": "Missie is niet actief.",
   "srv.mission.poster_paid": "Missie '{title}' voltooid door {player} — je kreeg {items} terug.",
+  "srv.mission.poster_waiting": "Geen ruimte voor {items} uit de missie '{title}' — maak wat ruimte vrij, dan krijg je ze de volgende keer dat je in het spel komt.",
   "srv.mission.return_settlement": "Keer terug naar het missiebord van de nederzetting om dit in te leveren.",
   "srv.mission.return_station": "Keer terug naar het missiebord van het station om dit in te leveren.",
   "srv.mission.return_base": "Keer terug naar het missiebord van je basis om dit in te leveren.",

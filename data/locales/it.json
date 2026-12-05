@@ -6887,6 +6887,7 @@
   "srv.mission.no_rewards": "Non hai gli oggetti ricompensa da consegnare.",
   "srv.mission.not_active": "La missione non è attiva.",
   "srv.mission.poster_paid": "Missione '{title}' completata da {player} — hai recuperato {items}.",
+  "srv.mission.poster_waiting": "Non c'è posto per {items} della missione '{title}' — fai un po' di spazio e li riceverai la prossima volta che entri in gioco.",
   "srv.mission.return_settlement": "Ritorna alla bacheca missioni dell'insediamento per consegnarla.",
   "srv.mission.return_station": "Ritorna alla bacheca missioni della stazione per consegnarla.",
   "srv.mission.return_base": "Torna alla bacheca missioni della tua base per consegnare questo obiettivo.",

@@ -6887,6 +6887,7 @@
   "srv.mission.no_rewards": "你没有要交付的奖励物品。",
   "srv.mission.not_active": "任务未激活。",
   "srv.mission.poster_paid": "任务“{title}”由 {player} 完成 — 你收到返还：{items}。",
+  "srv.mission.poster_waiting": "没有空间放下任务“{title}”的 {items} — 腾出一些空间，下次进入游戏时就会收到。",
   "srv.mission.return_settlement": "返回定居点的任务栏提交此任务。",
   "srv.mission.return_station": "返回空间站的任务栏提交此任务。",
   "srv.mission.return_base": "返回基地的任务板提交此任务。",
