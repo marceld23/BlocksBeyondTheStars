@@ -99,8 +99,13 @@ value × counter factor × day rate × stock factor
   for both directions.
 - **The normal stock** of a good is `stockBudget` (480) divided by its value, at least `stockMin` and three lots, at
   most `stockMax`, unless the lot names one. Iron ore: 48. A diamond: 4.
-- **Sought goods.** Every place seeks one good a day — a stable pick from its buy list, never one it sells — and pays its
-  full value for it. This is what makes a small trade route pay.
+- **Sought goods.** Every place seeks two goods a day and pays their full value — what makes a small trade route pay.
+  Both are stable picks (world seed, place, day) and never a good the counter sells (`MarketCounters.SoughtGoods`):
+  - the **sought good** comes from the whole buy list, so it is often a rare find;
+  - the **everyday good** (#4251) comes from the cheaper half, by value, of that list — for a counter that buys almost
+    everything, of its list plus every hand-valued found good. Terrain and free goods never count, and it is never the
+    other pick. It is what most players carry: salt, sulfur or silicate at the miners, berries or wood at the general
+    trader.
 
 What the player pays is rounded to the nearest credit and is never below 1; what the player gets is rounded down.
 
@@ -141,8 +146,10 @@ A **place** is a counter at a location. Each has a key in the ledger and a kind 
 
 The client asks for a quote (`MarketQuoteIntent`: a vendor, a trade machine in reach, or the ship's console) and gets a
 `MarketQuote`: the purse, the lots on offer with the price of the next lot and what a preview of more lots needs, the
-goods the player holds that this counter buys (the sought good first) with the rate of the next piece, and at most one
-blueprint. While the trade screen is open the client asks again every three seconds, because other players move the same
+goods the player holds that this counter buys (the sought goods first, even when not carried) with the rate of the next
+piece, and at most one blueprint. The Sell side's first line, *"Buys: ores, metals"* (#4250, `MarketBuysSummary`), is
+worked out on the client from the market data it loads anyway — the counter's buy list with its `@groups`, and whether
+it buys almost everything — so it needs no wire. While the trade screen is open the client asks again every three seconds, because other players move the same
 stock and purse. A trade is a `MarketTradeIntent`; the server answers with the inventory, a `MarketTradeResult` and a
 fresh quote. Nothing a client sends carries a price.
 
@@ -155,7 +162,12 @@ fresh quote. Nothing a client sends carries a price.
   counter does not buy, a good the player does not hold, and an empty purse. A purse that covers only part buys that
   part and says so; the rest stays with the player. Goods are taken from the backpack first, aboard the ship then from
   the hold; worn gear is never sold.
-- **Creative mode:** buying costs nothing and moves neither stock nor purse; selling is switched off.
+- **Creative mode:** buying costs nothing and moves neither stock nor purse; selling is switched off. The quote says so
+  itself (`MarketQuote.Free`, #4248): every price is 0, no lot carries a trend, and it lists no goods to sell. The
+  screen must not work out a sum from a lot's curve numbers then — `UnitBase` still holds the survival price — so
+  `MarketScreen` takes the flag: every sum is 0, no lot is "not affordable" (only the stock and `MaxLotsPerTrade` limit
+  the count), the purse is hidden and the empty Sell list reads the server's own refusal text (`srv.market.creative`).
+  The flag is contractless-additive: an older server never sets it, an older client ignores it.
 - **Afterwards** every purchase raises the game event `market:bought` and every sale `market:sold` (the good's or the
   blueprint's key, the units) — the ship's console included. Off the ship the event `trade:barter` is raised as well (it
   keeps its spelling; the tutorial's "trade with a vendor" steps wait for it), and a vendor remembers the customer. A
@@ -195,7 +207,9 @@ knowledge, a prerequisite, too few credits).
 ## The tuning garage
 
 The mechanic of a city's tuning garage is paid in credits: the value of the module's build cost times 1.5
-(`TuningGarage.CreditPrice`). A module whose build cost has no value is not fitted.
+(`TuningGarage.CreditPrice`). A module whose build cost has no value is not fitted. In creative mode the fit is free;
+the garage has no quote, so its screen reads the player's effective mode from the rules the server sends
+(`ServerRules.GameMode == "Creative"`) and prices every offer at 0 (`TuningGarageScreen.Offers(…, free)`, #4248).
 
 ## Players among themselves
 

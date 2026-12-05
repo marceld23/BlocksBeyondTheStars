@@ -26,6 +26,48 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧾 Trade screen fixes and what vendors buy: rows cut off, creative mode blocked, a "Buys: …" line, an everyday sought good (#4247, #4248, #4250, #4251) — ✅ 2026-12-05 (client + Client.Core + server + Shared + Networking + 14 locales + docs; protocol, save version and terrain generation unchanged) (⚠ visual acceptance open)
+- **Rows cut off (#4247, regression of v2026.12.4):** `UiKit.AddScrollViewport` left its content at a new
+  `RectTransform`'s 100 × 100; on the stretch anchors that made the content 100 units wider than the viewport, and the
+  trade screen (`VendorTradeUI.FitRows`) and the tuning garage kept that width when they set the height — every row hung
+  50 units out to the left (the pictures and the start of the names were clipped). The helper now zeroes the content's
+  size and both screens set the height with an x of 0. Guarded by `ScrollViewportWidthGuardTests` (source text, every
+  `AddScrollViewport` user) and the EditMode test `ScrollViewportEditModeTests` (the real rects).
+- **Creative mode (#4248):** the server charged nothing, but the screen worked out its sums from the survival curve
+  numbers and blocked the free lot with "not enough credits". The quote now carries `MarketQuote.Free`
+  (contractless-additive), no trend and no goods to sell when free; `MarketScreen` takes the flag (sum 0, never
+  unaffordable, no purse, the empty Sell list reads `srv.market.creative`). The tuning garage prices every offer at 0
+  in creative mode (`ServerRules.GameMode`). Not covered: an admin's instant-build flag, which also makes the garage
+  free on the server, is not known to the client.
+- **"Buys: …" line (#4250):** the Sell side used to list only the goods a counter buys that the player already carries.
+  Its first line now names the counter's whole trade (*"Buys: ores, metals"*; *"… — and almost anything else for 50 %"*
+  at a general counter), worked out on the client from the market data (`MarketBuysSummary`, the buy list's `@groups`
+  with a name each in `ui.market.group.*`) — no wire.
+- **An everyday sought good (#4251):** the one sought good a day was a pick from the whole buy list and so often a rare
+  find. Every place now seeks a second, **everyday** good from the cheaper half of its list (`MarketCounters.SoughtGoods`
+  / `EverydaySoughtGood`) — at the miners salt, sulfur or silicate (they sell iron ore themselves, so they never seek
+  it). Both pay full value and both show as *Looking for: …* when not carried. The quote's per-line `Sought` flag is
+  unchanged on the wire.
+- Not done (option c of the proposal, not chosen): extending what a counter buys.
+- Found on the way and fixed: the screen's `MaxLotsPerTrade` was 99 against the server's 64 — "Max" above 64 showed a
+  sum the server never charged (it clamps). Both now read `MarketMath.MaxLotsPerTrade` (64).
+
+### 🪧 Wooden signs with a player's text (#4249) — ✅ 2026-12-05 (server + Shared + Persistence + Networking + client + Client.Core + data + icon + 14 locales + docs; no protocol bump, save version and terrain generation unchanged) (⚠ visual acceptance open)
+- A **sign** (`sign`, by hand: 1 wooden planks → 2) hangs on a wall or stands on top of a block on a post, with up to 60
+  characters of text the board wraps into four lines. It is the poster board's second kind (`PosterKinds.Sign`): same
+  cell index, support loss, lists, `poster` table (new columns `kind`, `text`, `dir`, added to older saves) and ship
+  frames. Design notes in [docs/developer/POSTERS.md](docs/developer/POSTERS.md) § "Wooden signs".
+- **Text safety:** screened like chat at the world's chat mode — refused when blocked, masked words stored masked, and
+  refused on a Safe-chat world. `/reportsign` (with the text) and `/signwipe`; admin panel kind `sign`.
+- **Rule** `GameRules.Signs` / server switch `signs`: Auto (default, = Everyone, also on official hosted worlds), Off,
+  Admins, Everyone. Off keeps existing signs and lets them be taken down.
+- **Every input path:** Place with a sign opens `SignDialog` (`UiKit.AddInput`: on-screen keyboard on a pad, the
+  browser's prompt on a tablet); E at a sign (`SignAim`, whole-cell target) reads it, and lets its owner or an admin
+  change it or take it down.
+- **Compatibility:** an old client draws nothing for a sign (empty palette); an old server sends no `Signs` rule, and
+  the client then refuses with a line. Edit intent `EditSignIntent` at codec tag 376.
+- **Assets:** the item icon `item_sign` (`gen_item_icons.py --only sign`, one take). The board's planks are drawn in code.
+
 ### 💳 Credits: one currency, vendors that buy and sell, rates that move — epic #4243 (#4227–#4242) — ✅ released in v2026.12.4, PR #4244 (`955e2e5d`) (server + Shared + data + client + Client.Core + assets + 14 locales + docs; **protocol 13 → 14**, save version and terrain generation unchanged) (⚠ visual and audio acceptance open)
 The barter is gone: vendors, trade machines and the ship's console sell and buy for **credits** (Cr). Marcel's
 decisions: every barter trade is replaced (no mixed mode); iron ore is worth 10 Cr; one market per world, shared by all

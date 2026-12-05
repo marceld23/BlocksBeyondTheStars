@@ -26,6 +26,10 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 /// </summary>
 public static class MarketMath
 {
+    /// <summary>The most lots one purchase may take. The server clamps every buy intent to it, and the trade screen's
+    /// "Max" and preview stop there, so the sum it shows is the sum the server charges.</summary>
+    public const int MaxLotsPerTrade = 64;
+
     /// <summary>The factor a stock at <paramref name="level"/> puts on the price, around the <paramref name="normal"/>
     /// level: 1 at normal, falling linearly to <paramref name="full"/> at twice normal and rising linearly to
     /// <paramref name="low"/> at half normal; capped beyond both ends. A place without a normal level (0 or less) has no

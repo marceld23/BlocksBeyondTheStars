@@ -134,6 +134,34 @@ public sealed class MarketSellServerTests : IDisposable
         Assert.True(sought.UnitBase >= full * MarketCounters.PayFactor(MarketCounters.Of(_w.Content.Market, Theme)) * (1 - _w.Content.Market.Rules.DayRateSwing) - 1e-9);
     }
 
+    /// <summary>#4251: the place seeks two goods today — both listed first (also when the player holds neither), both marked,
+    /// in the order of <see cref="MarketCounters.SoughtGoods"/>, and selling the everyday one pays its full value.</summary>
+    [Fact]
+    public void BothSoughtGoods_AreListedFirst_AndTheEverydayOnePaysFull()
+    {
+        var p = _w.Player("Ann", credits: 0);
+        int vendor = _w.Vendor(Theme);
+        var place = _w.Place(p, vendor);
+        var expected = MarketCounters.SoughtGoods(_w.Content.Market, _w.Content.MarketValues, Theme, _w.Server.MarketSeedForTest, place.Key,
+            _w.Server.MarketDayForTest);
+        Assert.Equal(2, expected.Count);
+
+        var quote = _w.Quote(p, vendor);
+        Assert.Equal(expected, quote.Buys.Take(2).Select(b => b.Item));
+        Assert.All(quote.Buys.Take(2), b => Assert.True(b.Sought));
+        Assert.All(quote.Buys.Skip(2), b => Assert.False(b.Sought));
+
+        string everyday = expected[1];
+        _w.Give(p, everyday, 2);
+        var line = _w.Quote(p, vendor).Buys.Single(b => b.Item == everyday);
+        var market = _w.Content.Market;
+        double full = _w.Content.MarketValues.Of(everyday) * market.Rules.SoughtShare * MarketCounters.PayFactor(MarketCounters.Of(market, Theme));
+        Assert.True(line.UnitBase >= full * (1 - market.Rules.DayRateSwing) - 1e-9);
+        var sold = _w.Sell(p, vendor, everyday, 2);
+        Assert.True(sold.Success, sold.Reason);
+        Assert.Equal(MarketMath.SellPayout(line.UnitBase, line.Level, line.Normal, 2, market.Rules), sold.Credits);
+    }
+
     [Fact]
     public void BuyingAndSellingBack_NeverGainsAnything()
     {
@@ -153,15 +181,22 @@ public sealed class MarketSellServerTests : IDisposable
         }
     }
 
+    /// <summary>Creative mode sells nothing: the server refuses the sale, and (#4248) the quote offers none — neither the
+    /// good in the backpack nor the place's sought good — where a paying player's quote lists it.</summary>
     [Fact]
     public void CreativeMode_SellingIsRefused()
     {
         var p = _w.Player("Ann", credits: 0);
         p.State.ModeOverride = PlayerModeOverride.Creative;
+        var paying = _w.Player("Ben");
         int vendor = _w.Vendor(Theme);
         string good = Good();
         _w.Give(p, good, 3);
-        Assert.All(_w.Quote(p, vendor).Buys, b => Assert.Equal(0, b.Price));
+        _w.Give(paying, good, 3);
+        Assert.Contains(_w.Quote(paying, vendor).Buys, b => b.Item == good);
+        var quote = _w.Quote(p, vendor);
+        Assert.True(quote.Free);
+        Assert.Empty(quote.Buys);
 
         Assert.Equal("@srv.market.creative", _w.Sell(p, vendor, good, 3).Reason);
         Assert.Equal(3, _w.Holding(p, good));

@@ -21,7 +21,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>A trade</b> (<see cref="HandleMarketTrade"/>, GameServerMarketTrade.cs) is answered with the inventory update
 /// (the wallet rides in it), the result and a fresh quote.</item>
 /// <item><b>Creative mode</b> (no material cost): every price is 0; buying is free and moves neither stock nor purse;
-/// selling is refused — it would pay nothing.</item>
+/// selling is refused — it would pay nothing. The quote says so (<see cref="MarketQuote.Free"/>, #4248) and lists no
+/// goods to sell and no trend, so the screen neither blocks a free lot nor offers a sale the server refuses.</item>
 /// </list>
 /// </summary>
 public sealed partial class GameServer
@@ -52,8 +53,11 @@ public sealed partial class GameServer
         /// <summary>Today's lots (with each lot's home theme).</summary>
         public List<(string Theme, MarketOffer Offer)> Offers { get; init; } = new();
 
-        /// <summary>The good the place seeks today, or empty.</summary>
-        public string Sought { get; init; } = string.Empty;
+        /// <summary>The goods the place seeks today (#4251: the pick from the whole buy list, then the everyday one), or none.</summary>
+        public List<string> Sought { get; init; } = new();
+
+        /// <summary>Whether the place seeks <paramref name="item"/> today.</summary>
+        public bool Seeks(string item) => Sought.Contains(item);
     }
 
     /// <summary>"Show me this counter" — answered with a <see cref="MarketQuote"/>.</summary>
@@ -73,6 +77,7 @@ public sealed partial class GameServer
 
         var view = MarketViewOf(session, place);
         quote.Theme = place.Theme;
+        quote.Free = view.Free;
         quote.PurseMax = MarketPurses.Of(_content.Market, place.Kind);
         quote.Purse = (int)Math.Floor(MarketPurse(place.Key, place.Kind) + 1e-9);
         foreach (var (lotTheme, offer) in view.Offers)
@@ -114,12 +119,13 @@ public sealed partial class GameServer
             Free = !Rules.CraftingCostsMaterialsFor(session.State.ModeOverride),
             Buys = !place.Machine || string.Equals(place.Theme, ReturnsMachineTheme, StringComparison.OrdinalIgnoreCase),
             Offers = MarketCounters.OffersFor(market, place.Theme, day),
-            Sought = mixed ? string.Empty : MarketCounters.SoughtGood(market, _content.MarketValues, place.Theme, _meta.Seed, place.Key, day),
+            Sought = mixed ? new List<string>() : MarketCounters.SoughtGoods(market, _content.MarketValues, place.Theme, _meta.Seed, place.Key, day),
         };
     }
 
     /// <summary>One lot of the quote: what the next lot costs this player and without the discount, what is left, the
-    /// trend of today's rate, and the curve numbers the screen previews larger amounts with.</summary>
+    /// trend of today's rate (none in creative mode — a free lot is neither dear nor cheap), and the curve numbers the
+    /// screen previews larger amounts with.</summary>
     private MarketOfferLine MarketOfferLineOf(MarketView view, string lotTheme, MarketOffer offer)
     {
         var rules = _content.Market.Rules;
@@ -138,7 +144,7 @@ public sealed partial class GameServer
             Left = (int)Math.Floor((level + 1e-9) / lot),
             Price = view.Free ? 0 : MarketMath.BuyPrice(unitBase, level, normal, lot, view.Discount, rules),
             FullPrice = view.Free ? 0 : MarketMath.BuyPrice(unitBase, level, normal, lot, 0, rules),
-            Trend = MarketMath.Trend(dayRate * MarketMath.StepFactor(level - 1, normal, rules)),
+            Trend = view.Free ? 0 : MarketMath.Trend(dayRate * MarketMath.StepFactor(level - 1, normal, rules)),
         };
     }
 
@@ -164,29 +170,33 @@ public sealed partial class GameServer
             Normal = normal,
             Price = view.Free ? 0 : MarketMath.SellPayout(unitBase, level, normal, 1, rules),
             Trend = MarketMath.Trend(dayRate * MarketMath.StepFactor(level, normal, rules)),
-            Sought = item == view.Sought,
+            Sought = view.Seeks(item),
         };
     }
 
-    /// <summary>The goods a buy list is shown for: today's sought good first, then every distinct plain good of the
-    /// backpack (and the hold, aboard) in key order. Equipped pieces and individual variants are never offered.</summary>
+    /// <summary>The goods a buy list is shown for: today's sought goods first (#4251: two), then every distinct plain good of the
+    /// backpack (and the hold, aboard) in key order. Equipped pieces and individual variants are never offered. None at
+    /// all for a counter that takes nothing in, and none in creative mode (#4248) — every sale is refused there, so the
+    /// quote offers none.</summary>
     private List<string> MarketBuyCandidates(PlayerState p, MarketView view)
     {
-        var items = new SortedSet<string>(StringComparer.Ordinal);
-        if (view.Buys)
+        var list = new List<string>();
+        if (!view.Buys || view.Free)
         {
-            AddPlainGoods(items, p.Inventory);
-            if (p.AboardShip)
-            {
-                AddPlainGoods(items, _ship.Cargo);
-            }
+            return list;
         }
 
-        var list = new List<string>();
-        if (view.Buys && view.Sought.Length > 0)
+        var items = new SortedSet<string>(StringComparer.Ordinal);
+        AddPlainGoods(items, p.Inventory);
+        if (p.AboardShip)
         {
-            list.Add(view.Sought);
-            items.Remove(view.Sought);
+            AddPlainGoods(items, _ship.Cargo);
+        }
+
+        foreach (string sought in view.Sought)
+        {
+            list.Add(sought);
+            items.Remove(sought);
         }
 
         list.AddRange(items);
@@ -231,9 +241,12 @@ public sealed partial class GameServer
     /// <summary>What the counter pays for one unit of <paramref name="item"/> at a normal stock today (0: it takes none).</summary>
     private double MarketPayBase(MarketView view, string item)
         => !view.Buys || !IsPlainGood(item) ? 0
-            : MarketCounters.PayUnitBase(_content.Market, _content.MarketValues, view.Place.Theme, item, item == view.Sought, MarketDayRate(view, item));
+            : MarketCounters.PayUnitBase(_content.Market, _content.MarketValues, view.Place.Theme, item, view.Seeks(item), MarketDayRate(view, item));
 
     // ---------------- Test seams ----------------
+
+    /// <summary>Test seam (#4251): the world seed the market's daily picks hash.</summary>
+    internal long MarketSeedForTest => _meta.Seed;
 
     /// <summary>Test seam (#4231): the quote a player would get for a counter, built with their world under the cursor.</summary>
     internal MarketQuote MarketQuoteForTest(string playerId, int vendorId = 0, string machineTheme = "")

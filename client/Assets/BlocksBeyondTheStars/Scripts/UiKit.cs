@@ -783,8 +783,11 @@ namespace BlocksBeyondTheStars.Client
         /// menu page shares: a clamped <see cref="ScrollRect"/> (wheel step 28), a <see cref="RectMask2D"/>, a
         /// near-transparent hit <see cref="Image"/> so the wheel/drag also works over empty areas (clicks on the rows
         /// still go through), and a top-anchored "Content" rect the rows are placed on absolutely. Returns that content.
-        /// Its height (<c>sizeDelta</c>) and any scrollbar are the caller's; <paramref name="hitSprite"/> is assigned to
-        /// the hit image only when given.</summary>
+        /// The content stretches across the viewport: it is exactly as wide as the viewport and starts with no height
+        /// (#4247 — a new <see cref="RectTransform"/> is 100 × 100, which on stretch anchors made the content 100 units
+        /// wider than the viewport and hung every row 50 units out to the left). Its height (<c>sizeDelta.y</c>, with an x
+        /// of 0) and any scrollbar are the caller's; <paramref name="hitSprite"/> is assigned to the hit image only when
+        /// given.</summary>
         public static RectTransform AddScrollViewport(Transform parent, string name, float x, float y, float w, float h,
             out ScrollRect scroll, Sprite hitSprite = null)
         {
@@ -813,6 +816,7 @@ namespace BlocksBeyondTheStars.Client
             content.anchorMin = new Vector2(0f, 1f);
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero; // #4247: not the new rect's 100 × 100 — as wide as the viewport, no height yet
             content.anchoredPosition = Vector2.zero;
 
             scroll.viewport = (RectTransform)viewGo.transform;

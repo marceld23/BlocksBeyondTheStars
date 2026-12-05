@@ -456,6 +456,7 @@ namespace BlocksBeyondTheStars.Client
                     LocalLine(L("ui.chat.help_player"));
                     LocalLine(L("ui.chat.help_player_more")); // #3390: mute and the report helpers
                     LocalLine(L("ui.chat.help_posters")); // #4144: /reportposter (the line above is full)
+                    LocalLine(L("ui.chat.help_signs")); // #4249: /reportsign
                     if (net.AdminCallSupported)
                     {
                         LocalLine(L("ui.admin.help_contact")); // #3507/#3508: /admin Text calls an admin, /r answers one
@@ -812,6 +813,19 @@ namespace BlocksBeyondTheStars.Client
                         return true;
                     }
 
+                // ---- Signs (#4249): the same for signs ("/reportsign" travels as chat). ----
+                case "/signwipe":
+                    {
+                        if (p.Length < 2)
+                        {
+                            LocalLine(L("ui.cmd.usage_signwipe"));
+                            return true;
+                        }
+
+                        net.SendAdminCommand("signwipe", stringArg: AdminChatCommand.PlayerArgument(t));
+                        return true;
+                    }
+
                 // ---- Custom shapes: take a player's published shapes back (or one by "#id"). #3389: the server verb had no
                 // chat case, so the line went out as plain chat. ----
                 case "/shapewipe":
@@ -874,6 +888,7 @@ namespace BlocksBeyondTheStars.Client
             LocalLine(L("ui.admin.help_maintenance"));
             LocalLine(L("ui.admin.help_content")); // #3390: the wipe commands for published paint, textures and shapes
             LocalLine(L("ui.admin.help_posters")); // #4144: /posterwipe
+            LocalLine(L("ui.admin.help_signs")); // #4249: /signwipe
             LocalLine(L("ui.admin.help_moderation"));
             if (Game?.Network != null && Game.Network.HasAdminView)
             {

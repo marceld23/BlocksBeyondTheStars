@@ -140,6 +140,13 @@ public enum ChatMode { Open, Filtered, Safe }
 /// store the number, and a save without the field reads Auto.</summary>
 public enum PosterPolicy { Auto = 0, Off = 1, Admins = 2, Everyone = 3 }
 
+/// <summary>Who may put up wooden signs with text (#4249). Unlike a photo, a sign's text goes through the chat screen like
+/// every other line a player writes, so <see cref="Auto"/> (default) means <see cref="Everyone"/> everywhere — on the
+/// hosted-worlds fleet too. <see cref="Off"/> stops new signs and edits but keeps the standing ones and lets them be taken
+/// down; <see cref="Admins"/> lets only the world's admins put them up. Appended values only: saves store the number, and
+/// a save without the field reads Auto.</summary>
+public enum SignPolicy { Auto = 0, Off = 1, Admins = 2, Everyone = 3 }
+
 /// <summary>
 /// Authoritative world rules (technical requirements / `anf_admin_einstellungen.md`).
 /// The admin sets these; the server enforces them; clients are told the active set on join.
@@ -361,6 +368,11 @@ public sealed class GameRules
     /// (<c>SetWorldRulesIntent.Posters</c>) and settable by the operator (<c>posters</c> switch). Old saves deserialize
     /// without the field and read <see cref="PosterPolicy.Auto"/>.</summary>
     public PosterPolicy Posters { get; set; } = PosterPolicy.Auto;
+
+    /// <summary>Signs (world option, #4249): who may put up wooden signs with text. Live-editable by the world admin
+    /// (<c>SetWorldRulesIntent.Signs</c>) and settable by the operator (<c>signs</c> switch). Old saves deserialize without
+    /// the field and read <see cref="SignPolicy.Auto"/>.</summary>
+    public SignPolicy Signs { get; set; } = SignPolicy.Auto;
 
     /// <summary>The mode a player effectively plays (#1121): the world's <see cref="GameMode"/> unless the
     /// world admin gave them a per-player override. Every mode-derived rule below has a <c>…For</c> twin

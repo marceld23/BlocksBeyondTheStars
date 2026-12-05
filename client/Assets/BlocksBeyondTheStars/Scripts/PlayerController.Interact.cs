@@ -622,6 +622,12 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
+                if (held == SignItem)
+                {
+                    UseSign(); // #4249: the sign screen for the aimed wall or block top (PlayerController.Signs.cs)
+                    return;
+                }
+
                 if (BlocksBeyondTheStars.Shared.State.CarriedContents.IsBag(held))
                 {
                     Game?.Context.Panel<BagUi>()?.Open(Game.SelectedHotbarSlot); // #3099: the bag in hand opens

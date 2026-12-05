@@ -56,13 +56,15 @@ When playing on a multiplayer server, your child can meet other players. That me
   be switched off in Settings → Voice. Public hosted worlds ship with voice off, and any server host can
   disable it entirely.
 - **User-generated content:** players type names (for themselves, bases, beacons, creatures, crews, map
-  markers), build freely with blocks, and can paint designs. Anything typed or built can be seen by
-  others on that server.
+  markers), write short texts on wooden signs, build freely with blocks, and can paint designs. Anything
+  typed or built can be seen by others on that server.
 
 What protects players there — these are built into the game, not promises:
 
 - A **chat and name filter** is on by default (server operators choose the level; "strict" is available
-  for family servers, and every player-typed name goes through the same screen).
+  for family servers, and every player-typed name and sign text goes through the same screen; on a
+  strict world a sign with a filtered word is not put up at all). Who may put up signs is a world rule,
+  and `/reportsign` flags a sign for the operators like `/report` does a message.
 - **`/report`** lets any player — including kids on the free browser version — flag a player or message
   to the server operators with one command; on official servers reports land in a reviewed inbox.
   Nobody is auto-punished; a human looks at it.

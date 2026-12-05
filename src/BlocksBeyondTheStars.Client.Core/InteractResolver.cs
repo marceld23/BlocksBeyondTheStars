@@ -116,6 +116,11 @@ namespace BlocksBeyondTheStars.Client
         /// screen (a module fitted to the parked ship). Of the AIMED tier, after the parcel station (appended so no stored value
         /// moves).</summary>
         TuningConsole,
+
+        /// <summary>#4249: a wooden sign under the crosshair (its cell on the aim ray, before anything solid) — its screen: the
+        /// text big, writing on it, taking it down. Of the AIMED tier, right before a poster: a hung sign is on a wall like a
+        /// poster, and whatever the wall is keeps its own E (appended so no stored value moves).</summary>
+        AimedSign,
     }
 
     /// <summary>
@@ -175,6 +180,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4143: a photo poster lies on the face under the crosshair (in reach).</summary>
         public bool AimedPoster { get; set; }
 
+        /// <summary>#4249: a wooden sign's cell lies on the aim ray, in reach and before anything solid.</summary>
+        public bool AimedSign { get; set; }
+
         /// <summary>#4194–#4196: a trade machine (a block with a trade theme) is under the crosshair, in aim reach.</summary>
         public bool TradeMachine { get; set; }
 
@@ -194,7 +202,7 @@ namespace BlocksBeyondTheStars.Client
             AimedNpc = AimedNpcTrades = OwnBeacon = OwnBase = BasePad = StationCore = Crate = CrystalDevice = false;
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
-            AimedPoster = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = false;
+            AimedPoster = AimedSign = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -225,7 +233,7 @@ namespace BlocksBeyondTheStars.Client
             => (kind >= InteractKind.AimedTalk && kind <= InteractKind.AimedDoor) || kind == InteractKind.UseBlock
                 || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster
                 || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation
-                    or InteractKind.TuningConsole;
+                    or InteractKind.TuningConsole or InteractKind.AimedSign;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -265,6 +273,7 @@ namespace BlocksBeyondTheStars.Client
                 : !string.IsNullOrEmpty(f.LookedStation) ? InteractKind.LookedStation
                 : f.AimedDoor ? InteractKind.AimedDoor
                 : f.UsableBlock ? InteractKind.UseBlock // #3345: after every older use of the aimed cell
+                : f.AimedSign ? InteractKind.AimedSign // #4249: like a poster, never over the block it hangs on
                 : f.AimedPoster ? InteractKind.TakeDownPoster // #4143: never over the thing the poster hangs on
                 : InteractKind.None;
 

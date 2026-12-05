@@ -143,6 +143,10 @@ namespace BlocksBeyondTheStars.Client
 
         private string L(string key) => Game?.Localizer?.Get(key) ?? key;
 
+        /// <summary>#4248: the mechanic works for free in creative mode — the player's own effective mode, which the server
+        /// sends with the rules (the server's fit charges nothing then).</summary>
+        private bool Free => Game?.Rules != null && Game.Rules.GameMode == "Creative";
+
         /// <summary>Whether the bound console still serves the player: it still stands on its cell, and the player is within
         /// the server's reach of it (<see cref="TuningConsoleAim.Works"/>).</summary>
         private bool ConsoleServes()
@@ -239,7 +243,7 @@ namespace BlocksBeyondTheStars.Client
             _shipLine.text = _shownShip == GarageShip.Away ? L("ui.garage.ship_away") : string.Empty;
             UiKit.FitLabelSingleLine(_shipLine, PanelW - 80f, 12, 16);
 
-            List<GarageOffer> offers = TuningGarageScreen.Offers(Game.Content, _x, _y, _z, Game.Circumference, Game.ShipCombat?.Modules);
+            List<GarageOffer> offers = TuningGarageScreen.Offers(Game.Content, _x, _y, _z, Game.Circumference, Game.ShipCombat?.Modules, Free);
             float y = 6f;
             foreach (var offer in offers)
             {
@@ -247,11 +251,12 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // Size the scroll content to the rows (floored at the viewport so a short list doesn't scroll) and clamp the kept
-            // scroll position — an inventory-update rebuild mid-browse must not jump to the top.
+            // scroll position — an inventory-update rebuild mid-browse must not jump to the top. The content stretches across
+            // its viewport, so its width stays the viewport's (an x of 0, #4247).
             var rows = (RectTransform)_rows;
             float viewportH = ((RectTransform)rows.parent).rect.height;
             float contentH = Mathf.Max(y + 8f, viewportH);
-            rows.sizeDelta = new Vector2(rows.sizeDelta.x, contentH);
+            rows.sizeDelta = new Vector2(0f, contentH);
             rows.anchoredPosition = new Vector2(rows.anchoredPosition.x, Mathf.Clamp(rows.anchoredPosition.y, 0f, contentH - viewportH));
         }
 

@@ -172,7 +172,7 @@ crossing disc `item_song_disc_crossing`: the ninth colour variant of `item_song_
 **AI-generated** with the same **OpenAI** image API
 (`gpt-image-1-mini`, full-colour transparent object icons — see `tools/ai-assets/gen_item_icons.py`);
 same OpenAI usage terms. The food pair `item_bread` and `item_nutrient_paste` (#4121, 2026-12-01) came from the same
-script with `gpt-image-2.6-sunburst` (quality low, transparent), the model that replaced the retired `gpt-image-1-mini`; so did the six drinks `item_berry_juice`, `item_fruit_juice`, `item_milkshake`, `item_leaf_tea`, `item_hot_cocoa` and `item_iced_tea` (#4187, 2026-12-03, one take each) and the Blocks Restaurant's `item_fries` (#4221, 2026-12-04, `gen_item_icons.py --only fries`, one take). Block-backed materials reuse their in-game block atlas tile instead — except the energy
+script with `gpt-image-2.6-sunburst` (quality low, transparent), the model that replaced the retired `gpt-image-1-mini`; so did the six drinks `item_berry_juice`, `item_fruit_juice`, `item_milkshake`, `item_leaf_tea`, `item_hot_cocoa` and `item_iced_tea` (#4187, 2026-12-03, one take each) and the Blocks Restaurant's `item_fries` (#4221, 2026-12-04, `gen_item_icons.py --only fries`, one take) and the wooden sign's `item_sign` (#4249, 2026-12-05, `gen_item_icons.py --only sign`, one take). Block-backed materials reuse their in-game block atlas tile instead — except the energy
 fence, whose former block tile (the AI-generated pylon picture of `gen_textures.py`, same OpenAI usage terms) stays its
 inventory icon as `client/Assets/Resources/icons/block_energy_fence.png` (#3085, 2026-11-01).
 

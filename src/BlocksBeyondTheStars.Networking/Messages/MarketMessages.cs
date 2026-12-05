@@ -94,6 +94,12 @@ public sealed class MarketQuote
     /// <summary>The most the place ever holds.</summary>
     public int PurseMax { get; set; }
 
+    /// <summary>#4248: this player trades for free here (creative mode). Every price of the quote is 0 and the server
+    /// charges nothing, so the screen must not work out a price from the lots' curve numbers
+    /// (<see cref="MarketOfferLine.UnitBase"/> still holds the survival price); the counter buys nothing, so
+    /// <see cref="Buys"/> is empty. Contractless-additive: an older server never sets it, an older client ignores it.</summary>
+    public bool Free { get; set; }
+
     /// <summary>The lots on offer today, in the counter's order.</summary>
     public List<MarketOfferLine> Offers { get; set; } = new();
 

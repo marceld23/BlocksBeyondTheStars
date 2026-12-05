@@ -79,8 +79,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The console's offers on the scene cell (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) in
         /// key order (<see cref="TuningGarage.OffersForSceneCell"/>), each priced in credits (<see cref="TuningGarage.CreditPrice"/>
         /// over the content's market values) and marked
-        /// fitted by the ship's module list <paramref name="fittedModules"/> (null: nothing known, nothing marked).</summary>
-        public static List<GarageOffer> Offers(GameContent content, int x, int y, int z, int circumference, string[]? fittedModules)
+        /// fitted by the ship's module list <paramref name="fittedModules"/> (null: nothing known, nothing marked).
+        /// With <paramref name="free"/> (#4248 — the player is in creative mode, where the server's fit charges nothing)
+        /// every offer costs 0, so no wallet is ever too small for it.</summary>
+        public static List<GarageOffer> Offers(GameContent content, int x, int y, int z, int circumference, string[]? fittedModules,
+            bool free = false)
         {
             var offers = new List<GarageOffer>(TuningGarage.OffersPerConsole);
             foreach (string key in TuningGarage.OffersForSceneCell(content.ShipModules.Values, x, y, z, circumference))
@@ -88,7 +91,8 @@ namespace BlocksBeyondTheStars.Client
                 var module = content.GetShipModule(key);
                 if (module != null)
                 {
-                    offers.Add(new GarageOffer(module, TuningGarage.CreditPrice(module, content.MarketValues), IsFitted(content, key, fittedModules)));
+                    int price = free ? 0 : TuningGarage.CreditPrice(module, content.MarketValues);
+                    offers.Add(new GarageOffer(module, price, IsFitted(content, key, fittedModules)));
                 }
             }
 

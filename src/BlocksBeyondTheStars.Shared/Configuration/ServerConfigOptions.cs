@@ -286,6 +286,7 @@ public static class ServerConfigOptions
         Switch("auto-aim", Bool((c, v) => c.Rules.AutoAim = v), "Auto-aim (#693); off = weapons only hit what is under the crosshair."),
         Switch("world-textures", Bool((c, v) => c.Rules.WorldTextures = v), "Allow the world's admins to publish textures for everyone in the save (#1958)."),
         Switch("posters", Choice<PosterPolicy>((c, v) => c.Rules.Posters = v), "Who may hang photo posters (#4144): Auto (everyone, off on hosted worlds), Off, Admins or Everyone."),
+        Switch("signs", Choice<SignPolicy>((c, v) => c.Rules.Signs = v), "Who may put up wooden signs with text (#4249): Auto (everyone, also on hosted worlds), Off, Admins or Everyone."),
         Switch("starter-teleporter", Bool((c, v) => c.Rules.StarterTeleporter = v), "Hand every joining player a suit teleporter (#1056)."),
         Switch("return-to-ship", Bool((c, v) => c.Rules.ReturnToShip = v), "The pause menu's \"Back to my ship\" rescue teleport (#2286; default on)."),
         Switch("friendly-visitors", Bool((c, v) => c.Rules.FriendlyVisitors = v), "A neighbour, a travelling merchant or a lost traveller now and then visits a base (#2602; default on)."),

@@ -35,6 +35,17 @@ public sealed class NetPoster
 
     /// <summary>Display name of whoever hung it.</summary>
     public string Owner { get; set; } = string.Empty;
+
+    /// <summary>#4249: 0 a picture, 1 a wooden sign (<c>PosterKinds</c>). A sign is 1 × 1 with no picture: it hangs on the
+    /// wall face <see cref="Face"/> of the anchor block or, with <see cref="Face"/> 0, stands on top of it. A client from
+    /// before signs reads 0 and fails to decode the empty picture, so it draws nothing.</summary>
+    public int Kind { get; set; }
+
+    /// <summary>#4249: a sign's text, one line as typed (<c>SignFormat</c> breaks it for the board).</summary>
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>#4249: the way a standing sign's text looks (2 = +X, 3 = −X, 4 = +Z, 5 = −Z); 0 for anything else.</summary>
+    public int Dir { get; set; }
 }
 
 /// <summary>
@@ -88,9 +99,29 @@ public sealed class PlacePosterIntent
     public int H { get; set; }
     public string Palette { get; set; } = string.Empty;
     public string Pixels { get; set; } = string.Empty;
+
+    /// <summary>#4249: 1 puts up a wooden sign instead of a picture — 1 × 1, no picture, <see cref="Text"/> as its text, on a
+    /// wall face or (<see cref="Face"/> 0) standing on top of the anchor block, looking along <see cref="Dir"/>. The server
+    /// screens the text like chat and takes a sign item, not a blank poster.</summary>
+    public int Kind { get; set; }
+
+    public string Text { get; set; } = string.Empty;
+    public int Dir { get; set; }
 }
 
-/// <summary>"Take this poster down" (client → server). The blank poster goes back into the inventory.</summary>
+/// <summary>"Write this on my sign" (client → server, #4249): the sign's new text. The owner and the world's admins may;
+/// the server screens the text like chat and every client of the frame gets the sign again.</summary>
+public sealed class EditSignIntent
+{
+    /// <summary>Empty for the world; otherwise the structure id of the player's landed ship.</summary>
+    public string Frame { get; set; } = string.Empty;
+
+    public int Id { get; set; }
+    public string Text { get; set; } = string.Empty;
+}
+
+/// <summary>"Take this poster down" (client → server). The blank poster goes back into the inventory — for a sign, the
+/// sign (#4249).</summary>
 public sealed class RemovePosterIntent
 {
     public string Frame { get; set; } = string.Empty;

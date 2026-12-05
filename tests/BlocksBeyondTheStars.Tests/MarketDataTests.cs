@@ -226,6 +226,70 @@ public sealed class MarketDataTests
         }
     }
 
+    /// <summary>#4251: a place seeks a second, everyday good — from the cheaper half (by value) of what it buys, for the
+    /// general trader of every found good — never one it sells, never terrain or a free good, never the same as the first
+    /// pick, and stable for a place and a day.</summary>
+    [Fact]
+    public void TheEverydaySoughtGood_IsACheapGoodThePlaceBuys_AndNeverItsOwn()
+    {
+        int seen = 0;
+        foreach (var (theme, counter) in Market.Counters)
+        {
+            var sold = counter.Sells.Select(o => o.Item).ToHashSet();
+            var pool = MarketCounters.BuyList(Market, counter);
+            if (counter.BuysAll)
+            {
+                pool.UnionWith(Market.Values.Keys);
+            }
+
+            var priced = pool.Where(i => Values.Has(i) && !sold.Contains(i) && !Market.NeverBought.Contains(i) && !Market.Free.Contains(i))
+                .Select(i => Values.Of(i)).OrderBy(v => v).ToList();
+            for (long day = 0; day < 60; day++)
+            {
+                var goods = MarketCounters.SoughtGoods(Market, Values, theme, 4711, "place:" + theme, day);
+                Assert.InRange(goods.Count, 0, 2);
+                Assert.Equal(goods.Count, goods.Distinct().Count());
+                Assert.Equal(goods, MarketCounters.SoughtGoods(Market, Values, theme, 4711, "place:" + theme, day)); // stable
+                if (goods.Count < 2)
+                {
+                    continue;
+                }
+
+                seen++;
+                string everyday = goods[1];
+                Assert.Equal(MarketCounters.SoughtGood(Market, Values, theme, 4711, "place:" + theme, day), goods[0]);
+                Assert.DoesNotContain(everyday, sold);
+                Assert.DoesNotContain(everyday, Market.NeverBought);
+                Assert.DoesNotContain(everyday, Market.Free);
+                Assert.True(MarketCounters.BuyShare(Market, Values, theme, everyday) > 0, $"{theme} does not buy {everyday}");
+                Assert.True(Values.Of(everyday) <= priced[(priced.Count - 1) / 2] + 1e-9,
+                    $"{theme}: {everyday} ({Values.Of(everyday)}) is not in the cheaper half");
+                double pay = MarketCounters.PayUnitBase(Market, Values, theme, everyday, sought: true, 1.0);
+                Assert.Equal(Values.Of(everyday) * Market.Rules.SoughtShare * MarketCounters.PayFactor(counter), pay, 9);
+            }
+        }
+
+        Assert.True(seen > 100, "most counters seek two goods a day");
+        Assert.Empty(MarketCounters.SoughtGoods(Market, Values, MarketStock.MixedTheme, 4711, "merchant", 3)); // the merchant seeks nothing
+    }
+
+    /// <summary>#4251: the general trader's everyday good comes from every found good, so it is an everyday one — berries,
+    /// wood, an ore — and not one of the five valuables of its buy list.</summary>
+    [Fact]
+    public void TheGeneralTrader_SeeksEverydayGoods_NotOnlyValuables()
+    {
+        var valuables = Market.Groups["valuables"].ToHashSet();
+        var picks = new HashSet<string>();
+        for (long day = 0; day < 60; day++)
+        {
+            picks.Add(MarketCounters.EverydaySoughtGood(Market, Values, "traders", 4711, "village", day, besides: string.Empty));
+        }
+
+        Assert.True(picks.Count > 10, string.Join(", ", picks));
+        Assert.True(picks.Count(p => !valuables.Contains(p)) > picks.Count / 2, string.Join(", ", picks));
+        Assert.All(picks, p => Assert.True(Values.Of(p) <= 30, $"{p} is worth {Values.Of(p)}"));
+    }
+
     [Fact]
     public void NormalStock_FollowsTheBudget_WithinItsBounds()
     {

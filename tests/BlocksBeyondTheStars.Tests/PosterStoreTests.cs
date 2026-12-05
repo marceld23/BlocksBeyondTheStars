@@ -5,13 +5,16 @@ using System;
 using System.IO;
 using System.Linq;
 using BlocksBeyondTheStars.Persistence;
+using BlocksBeyondTheStars.Shared.Posters;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
 /// #4141/#4142: the poster table (<c>poster</c>, keyed by scope + id) in the SQLite save and in the in-memory save's
-/// snapshot — the same script against both: insert, replace, delete, scopes kept apart, rows never aliased.
+/// snapshot — the same script against both: insert, replace, delete, scopes kept apart, rows never aliased. A sign
+/// (#4249) is a row of the same table with its kind, text and direction.
 /// </summary>
 public sealed class PosterStoreTests : IDisposable
 {
@@ -48,14 +51,28 @@ public sealed class PosterStoreTests : IDisposable
         repo.SavePoster(Row("sys0-p1", 3, 30, "Kamo"));
         repo.DeletePoster("sys0-p1", 3);
         repo.DeletePoster("sys0-p1", 99); // nothing there: no error
+        repo.SavePoster(Sign("sys0-p1", 4, "Welcome to my base!"));
+        repo.SavePoster(Sign("sys0-p1", 4, "Back in five minutes")); // a new text: an upsert
+    }
+
+    private static StoredPoster Sign(string scope, int id, string text)
+    {
+        var sign = Row(scope, id, 40, "Kamo");
+        (sign.Kind, sign.Text, sign.Dir, sign.Face, sign.W, sign.H, sign.Palette, sign.Pixels) =
+            (PosterKinds.Sign, text, 5, SignFormat.TopFace, 1, 1, string.Empty, string.Empty);
+        return sign;
     }
 
     private static void Check(IWorldRepository repo)
     {
         var world = repo.ListPosters("sys0-p1");
-        Assert.Equal(new[] { 1, 2 }, world.Select(p => p.Id));
-        Assert.Equal(new[] { 10, 21 }, world.Select(p => p.X));
+        Assert.Equal(new[] { 1, 2, 4 }, world.Select(p => p.Id));
+        Assert.Equal(new[] { 10, 21, 40 }, world.Select(p => p.X));
         var first = world[0];
+        Assert.Equal((PosterKinds.Picture, string.Empty, 0), (first.Kind, first.Text, first.Dir));
+        var sign = world[2];
+        Assert.Equal((PosterKinds.Sign, "Back in five minutes", 5, SignFormat.TopFace, string.Empty),
+            (sign.Kind, sign.Text, sign.Dir, sign.Face, sign.Pixels));
         Assert.Equal(("sys0-p1", 64, -7, 3, 2, 1, "elora", "Elora", 1_800_000_001L),
             (first.Scope, first.Y, first.Z, first.Face, first.W, first.H, first.OwnerId, first.OwnerName, first.CreatedUnix));
         Assert.Equal(PosterFormatTests.Pixels(2, 1), first.Pixels);
@@ -78,6 +95,33 @@ public sealed class PosterStoreTests : IDisposable
         using var reopened = new SqliteWorldRepository(paths);
         reopened.Initialize();
         Check(reopened);
+    }
+
+    [Fact]
+    public void AnOldSqliteSave_WithoutTheSignColumns_GetsThem_AndItsPostersStayPictures()
+    {
+        var paths = new SaveGamePaths(_root, "poster_old");
+        using (var repo = new SqliteWorldRepository(paths))
+        {
+            repo.Initialize();
+            repo.SavePoster(Row("sys0-p1", 1, 10, "Elora"));
+        }
+
+        // Turn the table back into the shape a save had before #4249.
+        using (var connection = new SqliteConnection($"Data Source={paths.DatabaseFile};Pooling=False"))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "ALTER TABLE poster DROP COLUMN kind; ALTER TABLE poster DROP COLUMN text; ALTER TABLE poster DROP COLUMN dir;";
+            cmd.ExecuteNonQuery();
+        }
+
+        using var reopened = new SqliteWorldRepository(paths);
+        reopened.Initialize();
+        var old = Assert.Single(reopened.ListPosters("sys0-p1"));
+        Assert.Equal((PosterKinds.Picture, string.Empty, 0, PosterFormatTests.Pixels(2, 1)), (old.Kind, old.Text, old.Dir, old.Pixels));
+        reopened.SavePoster(Sign("sys0-p1", 2, "New"));
+        Assert.Equal("New", reopened.ListPosters("sys0-p1").Single(p => p.Id == 2).Text);
     }
 
     [Fact]

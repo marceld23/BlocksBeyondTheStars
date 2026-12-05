@@ -69,6 +69,7 @@ public sealed partial class GameServer
         // #1958: world texture moderation — the role is the gate, like the two above
         ["texturewipe"] = new(AdminCommandGate.Role, static (s, session, cmd) => s.AdminWorldTextureWipe(session, cmd.StringArg)),
         ["posterwipe"] = new(AdminCommandGate.Role, static (s, session, cmd) => s.AdminPosterWipe(session, cmd.StringArg)), // #4144
+        ["signwipe"] = new(AdminCommandGate.Role, static (s, session, cmd) => s.AdminSignWipe(session, cmd.StringArg)), // #4249
         ["where"] = new(AdminCommandGate.Role, static (s, session, cmd) => s.AdminWhere(session, cmd.StringArg ?? cmd.TargetPlayer)),
 
         // Per-player mode override (#1121) — world management, not a cheat: family worlds keep

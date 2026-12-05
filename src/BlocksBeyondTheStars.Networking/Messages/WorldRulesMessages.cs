@@ -74,6 +74,15 @@ public sealed class ServerRules
     /// player's admin right applied): true when a poster they hang would be accepted by the rule.</summary>
     public bool PostersAllowed { get; set; }
 
+    /// <summary>Signs (#4249): who may put up wooden signs with text — "Auto", "Off", "Admins" or "Everyone" (the values of
+    /// <c>SignPolicy</c>). EMPTY from a server that predates signs — the client then hides the rule row and does not offer
+    /// putting one up.</summary>
+    public string Signs { get; set; } = string.Empty;
+
+    /// <summary>What <see cref="Signs"/> comes to for THIS player right now: true when a sign they put up (or write on) would
+    /// be accepted by the rule.</summary>
+    public bool SignsAllowed { get; set; }
+
     /// <summary>Frontier-danger world option (#1122): when true, machines in the outermost frontier tier
     /// spawn as the tougher variant. Opt-in risk dial; the frontier's richness is unconditional.</summary>
     public bool FrontierDanger { get; set; }
@@ -194,6 +203,9 @@ public sealed class SetWorldRulesIntent
 
     /// <summary>Poster rule (#4144): "Auto", "Off", "Admins" or "Everyone" to set it, empty to leave unchanged.</summary>
     public string Posters { get; set; } = string.Empty;
+
+    /// <summary>Sign rule (#4249): "Auto", "Off", "Admins" or "Everyone" to set it, empty to leave unchanged.</summary>
+    public string Signs { get; set; } = string.Empty;
 
     /// <summary>Frontier-danger toggle (#1122): "On"/"Off" to set it, empty to leave unchanged.</summary>
     public string FrontierDanger { get; set; } = string.Empty;

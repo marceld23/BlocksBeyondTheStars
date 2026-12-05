@@ -119,6 +119,28 @@ public sealed class TuningGarageClientTests
         Assert.False(TuningGarageScreen.CanAfford(null!, int.MaxValue));
     }
 
+    /// <summary>#4248: in creative mode the server fits a module for nothing — the screen priced it in credits anyway and
+    /// read "not enough credits" for an empty wallet. Free offers cost 0, so the wallet never stops a fit.</summary>
+    [Fact]
+    public void InCreativeMode_EveryOfferIsFree_AndAnEmptyWalletFits()
+    {
+        var paid = TuningGarageScreen.Offers(Content, 5, 64, 5, 0, null);
+        var free = TuningGarageScreen.Offers(Content, 5, 64, 5, 0, null, free: true);
+
+        Assert.Equal(paid.Select(o => o.Key), free.Select(o => o.Key));
+        Assert.All(paid, o => Assert.False(TuningGarageScreen.CanFit(o, GarageShip.InRange, 0)));
+        Assert.All(free, o =>
+        {
+            Assert.Equal(0, o.Price);
+            Assert.True(TuningGarageScreen.CanAfford(o, 0));
+            Assert.True(TuningGarageScreen.CanFit(o, GarageShip.InRange, 0));
+            Assert.False(TuningGarageScreen.CanFit(o, GarageShip.Away, 0)); // the ship still has to be near
+        });
+
+        var fitted = TuningGarageScreen.Offers(Content, 5, 64, 5, 0, new[] { free[0].Key }, free: true)[0];
+        Assert.False(TuningGarageScreen.CanFit(fitted, GarageShip.InRange, 0));
+    }
+
     [Fact]
     public void TheKey_OpensTheGaragesScreen()
     {
@@ -141,7 +163,10 @@ public sealed class TuningGarageClientTests
     public void TheScreen_ShowsWhatTheServerAccepts()
     {
         string ui = Script("TuningGarageUI.cs");
-        Assert.Contains("TuningGarageScreen.Offers(Game.Content, _x, _y, _z, Game.Circumference, Game.ShipCombat?.Modules)", ui);
+        Assert.Contains("TuningGarageScreen.Offers(Game.Content, _x, _y, _z, Game.Circumference, Game.ShipCombat?.Modules, Free)", ui);
+        Assert.Contains("private bool Free => Game?.Rules != null && Game.Rules.GameMode == \"Creative\";", ui); // #4248
+        Assert.Contains("rows.sizeDelta = new Vector2(0f, contentH);", ui); // #4247: the rows keep the viewport's width
+        Assert.DoesNotContain("rows.sizeDelta.x", ui);
         Assert.Contains("Game.Network?.SendBuildModule(key)", ui);
         Assert.Contains("TuningGarageScreen.CanFit(offer, _shownShip, Game.Credits)", ui);
         Assert.Contains("TuningGarageScreen.CanAfford(offer, Game.Credits)", ui);

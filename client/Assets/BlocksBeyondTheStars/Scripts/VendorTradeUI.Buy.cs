@@ -55,9 +55,9 @@ namespace BlocksBeyondTheStars.Client
         private float AddBuyRow(float y, MarketOfferLine line)
         {
             int credits = Game.Credits;
-            var state = MarketScreen.BuyState(line, credits, Discount, Rules);
+            var state = MarketScreen.BuyState(line, credits, Discount, Rules, Free);
             var row = new BuyRow { Line = line, Key = line.Item + "#" + Num(line.Lot) };
-            row.Max = MarketScreen.MaxLotsAffordable(line, credits, Discount, Rules);
+            row.Max = MarketScreen.MaxLotsAffordable(line, credits, Discount, Rules, Free);
             row.Lots = MarketScreen.Clamp(_buyLots.TryGetValue(row.Key, out int chosen) ? chosen : 1, row.Max);
             _buyLots[row.Key] = row.Lots;
 
@@ -110,11 +110,12 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The sum for the chosen lots ("Sum: 104 Cr" from two lots on), red when the wallet does not cover it, and the
-        /// full price struck out while the flower discount lowers it. One lot reads the quote's own prices.</summary>
+        /// full price struck out while the flower discount lowers it. One lot reads the quote's own prices; a free quote
+        /// (creative mode, #4248) stays at 0 for any number of lots.</summary>
         private void RefreshBuyRow(BuyRow row)
         {
-            int total = row.Lots <= 1 ? row.Line.Price : MarketScreen.BuyTotal(row.Line, row.Lots, Discount, Rules);
-            int full = row.Lots <= 1 ? row.Line.FullPrice : MarketScreen.BuyFullTotal(row.Line, row.Lots, Rules);
+            int total = row.Lots <= 1 ? row.Line.Price : MarketScreen.BuyTotal(row.Line, row.Lots, Discount, Rules, Free);
+            int full = row.Lots <= 1 ? row.Line.FullPrice : MarketScreen.BuyFullTotal(row.Line, row.Lots, Rules, Free);
             SetMidText(row.Price, row.Lots > 1 ? L("ui.market.sum").Replace("{0}", Cr(total)) : Cr(total), 22);
             row.Price.color = total <= Game.Credits ? UiKit.TextCol : ShortCol;
             SetStruck(row.Full, row.Strike, full > total ? Cr(full) : string.Empty);

@@ -7,15 +7,24 @@ namespace BlocksBeyondTheStars.Persistence;
 /// rules.</summary>
 public sealed partial class PostgreSqlWorldRepository
 {
-    /// <summary>Creates the table on a save that has none (every save written before posters).</summary>
+    /// <summary>Creates the table on a save that has none (every save written before posters) and adds the sign columns
+    /// (#4249) to one written before signs.</summary>
     private void EnsurePosterSchema()
-        => Execute(@"
+    {
+        Execute(@"
             CREATE TABLE IF NOT EXISTS poster (
                 scope TEXT NOT NULL, id INTEGER NOT NULL,
                 x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, face INTEGER NOT NULL,
                 w INTEGER NOT NULL, h INTEGER NOT NULL, palette TEXT NOT NULL, pixels TEXT NOT NULL,
                 owner_id TEXT NOT NULL DEFAULT '', owner_name TEXT NOT NULL DEFAULT '', created_unix BIGINT NOT NULL DEFAULT 0,
+                kind INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', dir INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (scope, id));");
+        // #4249: signs share the table. A save written before them gets the three columns; on a fresh one the CREATE
+        // above already made them (IF NOT EXISTS).
+        TryExecute("ALTER TABLE poster ADD COLUMN IF NOT EXISTS kind INTEGER NOT NULL DEFAULT 0;");
+        TryExecute("ALTER TABLE poster ADD COLUMN IF NOT EXISTS text TEXT NOT NULL DEFAULT '';");
+        TryExecute("ALTER TABLE poster ADD COLUMN IF NOT EXISTS dir INTEGER NOT NULL DEFAULT 0;");
+    }
 
     public void SavePoster(StoredPoster poster)
     {
@@ -23,11 +32,12 @@ public sealed partial class PostgreSqlWorldRepository
         {
             using var cmd = Connection.CreateCommand();
             cmd.CommandText =
-                "INSERT INTO poster (scope, id, x, y, z, face, w, h, palette, pixels, owner_id, owner_name, created_unix) " +
-                "VALUES (@s, @i, @x, @y, @z, @f, @w, @h, @pa, @px, @oi, @on, @c) " +
+                "INSERT INTO poster (scope, id, x, y, z, face, w, h, palette, pixels, owner_id, owner_name, created_unix, kind, text, dir) " +
+                "VALUES (@s, @i, @x, @y, @z, @f, @w, @h, @pa, @px, @oi, @on, @c, @k, @t, @d) " +
                 "ON CONFLICT (scope, id) DO UPDATE SET x = excluded.x, y = excluded.y, z = excluded.z, face = excluded.face, " +
                 "w = excluded.w, h = excluded.h, palette = excluded.palette, pixels = excluded.pixels, " +
-                "owner_id = excluded.owner_id, owner_name = excluded.owner_name, created_unix = excluded.created_unix;";
+                "owner_id = excluded.owner_id, owner_name = excluded.owner_name, created_unix = excluded.created_unix, " +
+                "kind = excluded.kind, text = excluded.text, dir = excluded.dir;";
             cmd.Parameters.AddWithValue("@s", poster.Scope);
             cmd.Parameters.AddWithValue("@i", poster.Id);
             cmd.Parameters.AddWithValue("@x", poster.X);
@@ -41,6 +51,9 @@ public sealed partial class PostgreSqlWorldRepository
             cmd.Parameters.AddWithValue("@oi", poster.OwnerId ?? string.Empty);
             cmd.Parameters.AddWithValue("@on", poster.OwnerName ?? string.Empty);
             cmd.Parameters.AddWithValue("@c", poster.CreatedUnix);
+            cmd.Parameters.AddWithValue("@k", poster.Kind);
+            cmd.Parameters.AddWithValue("@t", poster.Text ?? string.Empty);
+            cmd.Parameters.AddWithValue("@d", poster.Dir);
             cmd.ExecuteNonQuery();
         }
     }
@@ -51,7 +64,7 @@ public sealed partial class PostgreSqlWorldRepository
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "SELECT id, x, y, z, face, w, h, palette, pixels, owner_id, owner_name, created_unix " +
+            cmd.CommandText = "SELECT id, x, y, z, face, w, h, palette, pixels, owner_id, owner_name, created_unix, kind, text, dir " +
                               "FROM poster WHERE scope = @s ORDER BY id;";
             cmd.Parameters.AddWithValue("@s", scope);
             using var reader = cmd.ExecuteReader();
@@ -72,6 +85,9 @@ public sealed partial class PostgreSqlWorldRepository
                     OwnerId = reader.GetString(9),
                     OwnerName = reader.GetString(10),
                     CreatedUnix = reader.GetInt64(11),
+                    Kind = reader.GetInt32(12),
+                    Text = reader.GetString(13),
+                    Dir = reader.GetInt32(14),
                 });
             }
         }
