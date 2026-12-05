@@ -128,6 +128,15 @@ public static class TuningGarage
         return price;
     }
 
+    /// <summary>What the garage charges in credits for fitting <paramref name="module"/> (#4233): the value of its build
+    /// cost times <see cref="PriceFactor"/>, as a readable price (<see cref="MarketValues.Nice"/>) and never below 1 —
+    /// 0 only for a module whose build cost has no value at all.</summary>
+    public static int CreditPrice(ShipModuleDefinition module, MarketValues values)
+    {
+        double worth = values.Of(module.BuildCost) * PriceFactor;
+        return worth <= 0 ? 0 : Math.Max(1, (int)Math.Round(MarketValues.Nice(worth), MidpointRounding.AwayFromZero));
+    }
+
     /// <summary>One count of the price: <paramref name="count"/> × <see cref="PriceFactor"/>, rounded up (1 → 2, 3 → 5,
     /// 4 → 6). The factor 1.5 is exact in binary, so the ceiling never rounds a whole number up by mistake.</summary>
     public static int PriceOf(int count) => count <= 0 ? 0 : (int)Math.Ceiling(count * PriceFactor);

@@ -60,6 +60,10 @@ public sealed class PlayerSnapshot
     public Dictionary<string, int> AchievementCounters { get; set; } = new();
     public List<string> Achievements { get; set; } = new();
     public int KnowledgePoints { get; set; }
+
+    /// <summary>The wallet (epic #4243). Null in a save from before the currency: the character then loads with
+    /// <see cref="PlayerState.NoWallet"/> and the server hands it the starting balance once.</summary>
+    public int? Credits { get; set; }
     public Dictionary<string, int> KnowledgeGivenTo { get; set; } = new();
     public Dictionary<string, NpcRelationship> NpcMemory { get; set; } = new();
     public List<string> Scanned { get; set; } = new();
@@ -299,6 +303,7 @@ public static class StateMapper
         AchievementCounters = new Dictionary<string, int>(p.AchievementCounters),
         Achievements = p.Achievements.ToList(),
         KnowledgePoints = p.KnowledgePoints,
+        Credits = p.Credits < 0 ? null : p.Credits,
         KnowledgeGivenTo = new Dictionary<string, int>(p.KnowledgeGivenTo),
         NpcMemory = CloneNpcMemory(p.NpcMemory),
         NpcCallsMode = (int)p.NpcCallsMode,
@@ -633,6 +638,7 @@ public static class StateMapper
         AchievementCounters = new Dictionary<string, int>(s.AchievementCounters ?? new Dictionary<string, int>()),
         Achievements = new HashSet<string>(s.Achievements ?? new List<string>()),
         KnowledgePoints = s.KnowledgePoints,
+        Credits = s.Credits is { } credits && credits >= 0 ? credits : PlayerState.NoWallet,
         KnowledgeGivenTo = new Dictionary<string, int>(s.KnowledgeGivenTo ?? new Dictionary<string, int>()),
         NpcMemory = CloneNpcMemory(s.NpcMemory),
         NpcCallsMode = System.Enum.IsDefined(typeof(NpcCallsMode), s.NpcCallsMode) ? (NpcCallsMode)s.NpcCallsMode : NpcCallsMode.All,

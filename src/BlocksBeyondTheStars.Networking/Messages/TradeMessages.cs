@@ -44,6 +44,13 @@ public sealed class TradeKnowledgeIntent
     public int Amount { get; set; }
 }
 
+/// <summary>Client sets the credits it offers on its side of the open trade (#4237). Unlike knowledge, credits change hands:
+/// the server caps the offer at the wallet and moves it with the items on commit, or nothing moves.</summary>
+public sealed class TradeCreditsIntent
+{
+    public int Amount { get; set; }
+}
+
 /// <summary>Client confirms ("ready") the current trade; the swap happens when both sides confirm.</summary>
 public sealed class TradeConfirmIntent { }
 
@@ -67,6 +74,13 @@ public sealed class TradeUpdate
     /// can't raise them above my own level) — drives the trade panel's knowledge control.</summary>
     public int MyKnowledge { get; set; }
     public int MyKnowledgeMax { get; set; }
+
+    /// <summary>Credits each side offers in this trade (#4237); they move with the items when both confirm.</summary>
+    public int MyCreditsOffered { get; set; }
+    public int TheirCreditsOffered { get; set; }
+
+    /// <summary>My wallet right now — the most I can offer; drives the trade panel's credits control.</summary>
+    public int MyCredits { get; set; }
 }
 
 /// <summary>A trade ended — completed (items swapped) or cancelled.</summary>

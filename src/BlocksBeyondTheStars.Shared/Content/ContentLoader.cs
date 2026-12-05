@@ -241,6 +241,9 @@ public static partial class ContentLoader
             ? JsonSerializer.Deserialize<CategoryCatalog>(File.ReadAllText(categoriesFile), JsonOptions)
             : null);
 
+        // The credit market (epic #4243) is optional the same way: no market.json → nothing has a value and no counter trades.
+        content.SetMarket(LoadOptional<MarketDefinition>(Path.Combine(dataDir, "market.json")));
+
         content.Validate();
         content.WarnAuthoredCreatureHomes(warn); // #3973: a home on a type this content does not have
         SetPlanetMaps(content, Path.Combine(dataDir, PlanetMapCodec.DataFolder), warn);

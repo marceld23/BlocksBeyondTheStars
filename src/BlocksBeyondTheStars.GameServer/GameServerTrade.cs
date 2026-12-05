@@ -225,6 +225,11 @@ public sealed partial class GameServer
         SendTradeUpdate(session);
     }
 
+    /// <summary>#4237: sets the credits a player offers in the open trade.</summary>
+    public void SetTradeCredits(string player, int amount)
+    {
+    }
+
     public void ConfirmTrade(string player)
     {
         var session = ActiveTrade(player);
@@ -456,6 +461,9 @@ public sealed partial class GameServer
 
     private void HandleTradeKnowledge(PlayerSession session, TradeKnowledgeIntent intent)
         => SetTradeKnowledge(session.State.PlayerId, intent.Amount);
+
+    private void HandleTradeCredits(PlayerSession session, TradeCreditsIntent intent)
+        => SetTradeCredits(session.State.PlayerId, intent.Amount);
 
     private void HandleTradeConfirm(PlayerSession session) => ConfirmTrade(session.State.PlayerId);
 

@@ -134,6 +134,7 @@ namespace BlocksBeyondTheStars.Client
             "locales/zh.json",
             "lodges.json",
             "loot_tables.json", // #3488
+            "market.json", // #4228: the credit market
             "minigames/catalog.json",
             "missions.json",
             "pioneer_skins.json",

@@ -625,6 +625,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 Knowledge = m.KnowledgePoints;
+                Credits = m.Credits; // #4227 the wallet
             };
             Network.ShipPlacementReceived += m => ShipPosition = new Vector3(m.X, m.Y, m.Z);
             Network.BioBookReceived += Bio.OnBook; // #2203: the research book

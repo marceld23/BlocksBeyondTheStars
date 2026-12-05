@@ -4554,6 +4554,7 @@ public sealed partial class GameServer
             // only anchor that is truly theirs here; SetupPlayerShip re-anchors to their own heal tank.
             RespawnPoint = spawn,
             AboardShip = true,
+            Credits = _content.Market.Rules.StartingCredits, // #4227: a new character's wallet
             // The very first player to join becomes the world admin (world creator) — unless the world has a
             // control-plane owner or no player admins at all (#2486, see FirstJoinerBecomesWorldAdmin).
             Role = FirstJoinerBecomesWorldAdmin()
@@ -7498,6 +7499,7 @@ public sealed partial class GameServer
             UnlockedBlueprints = unchanged ? Array.Empty<string>() : unlocked.ToArray(),
             BlueprintsUnchanged = unchanged,
             KnowledgePoints = session.State.KnowledgePoints,
+            Credits = Math.Max(0, session.State.Credits),
         });
     }
 

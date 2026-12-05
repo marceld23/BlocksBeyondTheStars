@@ -1176,6 +1176,9 @@ namespace BlocksBeyondTheStars.Client
 
         public void SendTradeKnowledge(int amount) => Send(new TradeKnowledgeIntent { Amount = amount });
 
+        /// <summary>#4237: sets the credits offered on this side of the open trade (the server caps it at the wallet).</summary>
+        public void SendTradeCredits(int amount) => Send(new TradeCreditsIntent { Amount = amount });
+
         public void SendTradeConfirm() => Send(new TradeConfirmIntent());
 
         public void SendTradeCancel() => Send(new TradeCancelIntent());

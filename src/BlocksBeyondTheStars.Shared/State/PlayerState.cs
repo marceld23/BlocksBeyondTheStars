@@ -106,6 +106,14 @@ public sealed class PlayerState
     /// taught to other players without losing any.</summary>
     public int KnowledgePoints { get; set; }
 
+    /// <summary>The value of <see cref="Credits"/> for a character that never had a wallet (a save from before the currency):
+    /// the server hands such a character the starting balance once, when it loads.</summary>
+    public const int NoWallet = -1;
+
+    /// <summary>The wallet (epic #4243): the game's one currency, a number on the player — never an item, never lost on death,
+    /// never demanded by bandits, never part of what other players are sent. Earned and spent inside the game only.</summary>
+    public int Credits { get; set; }
+
     /// <summary>Per-recipient cumulative knowledge this player has already taught (receiverId → points given),
     /// so the same knowledge can't be handed back and forth to inflate totals (item 11). Persisted.</summary>
     public Dictionary<string, int> KnowledgeGivenTo { get; set; } = new();

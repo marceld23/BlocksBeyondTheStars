@@ -36,6 +36,10 @@ public sealed class CreateMissionIntent
     public string Description { get; set; } = string.Empty;
     public NetMissionObjective[] Objectives { get; set; } = System.Array.Empty<NetMissionObjective>();
     public NetReward[] Rewards { get; set; } = System.Array.Empty<NetReward>();
+
+    /// <summary>Credits the poster stakes beside the item reward (#4238): taken from the wallet when the mission is
+    /// posted, paid to whoever completes it. 0 = none; the server caps it (<c>MarketRules.MissionStakeMax</c>).</summary>
+    public int Credits { get; set; }
 }
 
 public sealed class NetMission
@@ -50,6 +54,10 @@ public sealed class NetMission
 
     /// <summary>Knowledge points paid on turn-in besides the item rewards (#1205 scan missions); 0 = none.</summary>
     public int KnowledgeReward { get; set; }
+
+    /// <summary>Credits paid on turn-in besides the item rewards (#4238 a player's stake, #4239 boards and bounties);
+    /// 0 = none.</summary>
+    public int CreditReward { get; set; }
 
     /// <summary>Mission chains (#1212): 1-based step of this mission inside its chain and the chain's length
     /// ("Part 2 of 4"); both 0 for a stand-alone mission.</summary>

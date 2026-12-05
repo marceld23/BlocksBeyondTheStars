@@ -269,6 +269,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Current knowledge total, kept in sync via inventory updates (item 11 — shown in the trade UI).</summary>
         public int Knowledge { get; private set; }
 
+        /// <summary>The wallet (epic #4243): the credits the player holds, kept in sync via inventory updates. Only the
+        /// server changes it.</summary>
+        public int Credits { get; private set; }
+
         /// <summary>Rebuilds <see cref="WikiStateJson"/> from the current star map for the wiki's discovery-gated
         /// Systems &amp; Worlds chapters: only systems the player has entered and bodies they have landed on are
         /// included. Cheap; called on the main thread when the map/language/unlocks change.</summary>
