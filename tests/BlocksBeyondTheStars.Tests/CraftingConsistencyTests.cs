@@ -225,6 +225,10 @@ public sealed class CraftingConsistencyTests
             "song_disc_great_song", "song_disc_voices",
             // #3894: ECHO's memory core is taken from the bridge of an escort cruiser's wreck — by the story, in code.
             "echo_memory_core",
+            // #4214: the tuning garage's console has no source in survival ON PURPOSE. A city builds it, and the block drops
+            // nothing: a console carried home would be a garage without a city, and setting it down again would roll its
+            // four offers anew. The item is there for creative building and for admins.
+            "tuning_console",
         };
 
         var obtainable = Obtainable();
