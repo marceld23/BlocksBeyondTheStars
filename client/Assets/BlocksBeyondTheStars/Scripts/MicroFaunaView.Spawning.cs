@@ -15,8 +15,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Whether this planet hosts a species: its roll in <see cref="RefreshPlanetSeed"/>, or it is the
         /// habitat's signature species (#2582, #4147 — the gas giant always has its gas-bags, a crystal world its prism
-        /// wings).</summary>
-        private bool IsKeptOnPlanet(int kindIdx) => _planetKeep[kindIdx] || kindIdx == _signatureKind;
+        /// wings). #4271: a honey insect follows the bee's roll (<see cref="MicroFaunaHoney.HostingKind"/>) — it stands in
+        /// the bee's place.</summary>
+        private bool IsKeptOnPlanet(int kindIdx) => _planetKeep[MicroFaunaHoney.HostingKind(kindIdx)] || kindIdx == _signatureKind;
 
         /// <summary>One kind of <paramref name="roster"/> (weighted by repetition), after dropping the species this
         /// planet doesn't host — unless that empties the list. -1 for an empty roster. The signature exemption lives
@@ -47,11 +48,9 @@ namespace BlocksBeyondTheStars.Client
                 return SpawnWater(night, enclosed: false);
             }
 
-            var env = Game.Environment;
-            bool wet = env != null && (env.Precipitation == "rain" || env.Weather == "storm" || env.Weather == "rain");
-            // #4147: frost follows the seasons, the night and the weather — the local temperature says it all.
-            bool freezing = env != null && env.Temperature < MicroFaunaRules.FrostBelowTemperature;
-            MicroFaunaRules.SurfaceKinds(_habitat, night, wet, freezing, env?.Season, _roster);
+            Weather(out bool wet, out bool freezing);
+            // #4271: the world's honey insect takes the bee's places (the same weights, the same hosting roll).
+            MicroFaunaRules.SurfaceKinds(_habitat, night, wet, freezing, Game.Environment?.Season, _roster, _honeyKind);
             int kindIdx = PickHosted(_roster);
             if (kindIdx < 0)
             {

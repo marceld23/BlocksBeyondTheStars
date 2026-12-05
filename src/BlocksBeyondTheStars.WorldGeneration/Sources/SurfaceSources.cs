@@ -93,7 +93,8 @@ internal sealed class LodgeSource : StructureSourceBase
         return BuiltConvert.FromSettlement(Key, s);
     }
 
-    /// <summary>The planet's own tier-1 ore blocks, as <c>GameServer.Tier1OresOf</c> lists them.</summary>
+    /// <summary>The planet's own tier-1 ore blocks, as <c>GameServer.Tier1OresOf</c> lists them — only the veins a world of
+    /// the request's generation grows (#4274).</summary>
     internal static List<string> Tier1Ores(StructureBuildRequest r)
     {
         var ores = new List<string>();
@@ -104,7 +105,8 @@ internal sealed class LodgeSource : StructureSourceBase
 
         foreach (var o in planet.Ores)
         {
-            if (!o.RareTier && r.Content.GetBlock(o.Block) is { Category: "ore", MinToolTier: <= 1 } && !ores.Contains(o.Block))
+            if (o.GrowsAt(r.Generation) && !o.RareTier && r.Content.GetBlock(o.Block) is { Category: "ore", MinToolTier: <= 1 }
+                && !ores.Contains(o.Block))
             {
                 ores.Add(o.Block);
             }

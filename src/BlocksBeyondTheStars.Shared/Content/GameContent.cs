@@ -699,6 +699,7 @@ public sealed partial class GameContent
         "red_sand", "red_rock", // #4018: Mars's ground
         "bricks", // #4031: the school club's craftable brick wall
         "cut_stone", "stone_bricks", // #4259: grey ashlar and grey masonry
+        "quartz_block", "lapis_block", // #4274: the two gem blocks
     };
 
     /// <summary>
@@ -989,9 +990,9 @@ public sealed partial class GameContent
     /// <summary>
     /// The number of block slots in the client's texture atlas — numeric block ids must stay BELOW it. The atlas
     /// has 32×32 = 1024 slots, but only the first band belongs to blocks (#1952): the client's <c>AtlasBands</c>
-    /// deals the rest to official extra tiles (400..511), animation strips of the local pack and of world
-    /// textures (512..983) and the derived variant / end-grain tiles (984..1023, since #2851). Mirrors
-    /// <c>AtlasBands.BlockEnd</c>.
+    /// deals the rest to official extra tiles (512..623), animation strips of the local pack and of world
+    /// textures (624..983) and the derived variant / end-grain tiles (984..1023, since #2851). Mirrors
+    /// <c>AtlasBands.BlockEnd</c>; #4268 raised it from 400 when 393 of the 399 block slots were taken.
     /// </summary>
-    public const int AtlasTileCapacity = 400;
+    public const int AtlasTileCapacity = 512;
 }

@@ -27,6 +27,7 @@ public enum BodyFootprint
     Soaniri,  // each body of Soaniri by its own rule
     Giant,    // a rough envelope: half the height or length
     Whale,    // #3975: half the whale's length (WhaleRules)
+    Crystal,  // #4275: the Dignarkdinner's shoulder plates (CrystalBipedRules)
 }
 
 /// <summary>How far a body's head reaches ahead of its position (<see cref="CreatureFootprint.HeadReach"/>).</summary>
@@ -199,5 +200,8 @@ public static class CreatureBodyPlans
         // #4123/#4124: the school club's horses — a box chest and rump the back overlays fit on; mane, hair tail and hooves are
         // its own parts (CreatureBuilder.Horse.cs), so no rings, socks or eye mask.
         [CreatureBodyPlan.Horse] = new() { Plan = CreatureBodyPlan.Horse, BoxTorso = true },
+        // #4275: the Dignarkdinner — a faceted crystal body built from its own parts (CreatureBuilder.CrystalBiped.cs): no box torso,
+        // box head, socks, tail or belly slab a placed pattern could use; upright, so its head never walks into a wall first.
+        [CreatureBodyPlan.CrystalBiped] = new() { Plan = CreatureBodyPlan.CrystalBiped, BellySlab = false, Footprint = BodyFootprint.Crystal, HeadReach = BodyHeadReach.None },
     };
 }

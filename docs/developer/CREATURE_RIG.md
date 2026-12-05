@@ -615,6 +615,47 @@ a moment). No shadows, no allocation per frame; it honours the creature's level 
 | **Browser** (WebGL/WebGPU), phone, tablet | 4 on every preset | the same (no extra light) |
 | Reduced effects on | 4 | the same |
 
+### The Dignarkdinner (#4275, `CreatureBodyPlan.CrystalBiped`)
+
+A hostile blue crystal being designed by Ben from the school club (terrain generation 53). The plan is appended after `Horse`
+(persisted number 22) and travels as its name on `NetCreature.BodyPlan`; an older client that does not know the name draws
+the standard body (`CreatureBodyPlans.Unknown`). Its profile row: no box torso, box head, socks, tail or belly slab (no placed
+pattern fits), footprint `Crystal`, head reach none (upright), neither solid nor a long leash, the habitat voice.
+
+`CreatureBuilder.CrystalBiped.cs` → `BuildCrystalBiped`, dispatched in `Build` after the horse. Every share is a constant of
+`CrystalBipedRules` (Shared), which the server's body height and footprint read too. With the drawn size
+`s = clamp(size, 0.6, 3)` the standing height — feet to the tip of the middle crown spike — is `s` blocks:
+`LegShare 0.26 + BodyShare 0.52 + CrownShare 0.22`.
+
+- **Body = head:** one faceted body (core plus two crossing slabs, which read as an octagon from above; 0.40s wide, 0.30s
+  deep) with a dark blue step into the hips, a narrower brow under the crown and a dark facet down the front and on the back.
+  There is no neck and no separate head: two small dark eyes (0.07s, very dark blue, never pure black) sit on its front at
+  0.72 of the body height, on a `Face` pivot with blinking lids. The pivot is **not** handed to the animator as a head
+  (`_headPivot = null` before `Describe`), so the eyes never turn away from the body — `PoseHead` skips a missing head.
+- **Crown:** five spikes in a row across the top (0.08s, 0.14s, 0.22s, 0.14s, 0.08s — the middle one tallest), each a wide
+  foot in the crystal colour under a narrow bright tip.
+- **Shoulder plates:** a large hexagonal crystal plate on each shoulder (centre 0.33s out, corner radius 0.13s): three
+  stacked bands — full width, two thirds, one third, each taller — with a dark facet in the middle, tilted 16° so the top
+  leans out. They sit on the body, not the arm, so they stay put while the arms swing. Their outer edge is the widest part
+  of the body: the ground radius is `0.46s` (`CrystalBipedRules.FootprintRadius`, `BodyFootprint.Crystal`).
+- **Arms:** two hanging arms of tapering shards (0.40s long: a dark upper shard, an elbow, a light lower shard, a bright
+  narrow tip) on shoulder pivots 0.27s out, hanging 5° away from the body. They are `ArmRig`s, so `PoseArms` swings them
+  against the legs while it walks (`NetCreature.Arms` = 2).
+- **Legs:** two jointed legs (hips ±0.11s, length 0.26s) on the biped's rig — a dark thigh, a light shin, a dark block
+  foot; the knee folds the shin back (`KneeSign = 1`). The animator uses the existing two-legged gait and the foot planner.
+- **Colours:** the species colour (light blue) on the crystal parts, the belly colour (dark blue) on hips, facets, thighs,
+  upper arm shards and feet, a brighter shade (35 % toward white, the `crystalline` hide) on the spike and arm tips. The
+  hostile red cast is only 0.12 (the usual 0.25 would turn the blue purple); the sleep dim and the companions' cast apply as
+  on every body. `Glows` adds a soft blue point light in front of the body (range 2.5s, intensity 0.6, no shadows).
+
+**On the server.** The collision body is `ceil(height − 0.05)` cells (a size of 1.7: two cells). Everything it does is an
+existing rule its record switches on — `Aggressive` (the classic aggro range, bites only while planet enemies are active,
+`AttackDamage` 5 a second), a `Strider` of speed 3 (its charge, 1.3 × speed, stays below a walking player's 6 blocks a
+second, so walking away always escapes it), 60 health, two diamonds as a `Material` drop. Its own rule is a cap: at most
+`CrystalBipedRules.MaxWildAtOnce` (2) wild ones of the species at a time (`GameServerCreatureDignarkdinner.cs`, checked
+for the leader and for every group member). Its scan line `ui.scan.body.crystal` comes from `SchoolClubScanTraits`. Its
+two recorded calls are `animal_crystal_call` (calm and friendly) and `animal_crystal_alarm`.
+
 ## The bodies of Soaniri (#3355, #3359, #3366)
 
 The Sounders story pack (epic #3368) brings five body plans, appended after `Reindeer` (`Sounder` 15, `Soundi` 16, `Soundrak`

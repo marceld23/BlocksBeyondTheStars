@@ -25,7 +25,7 @@ public sealed partial class GameServer
     private const int KnowledgeBlock = 1;
     private const int KnowledgeAsteroid = 4;
     private const int KnowledgeMonument = 8; // the richest find: a whole culture's writing, not one material
-    private const int KnowledgeMicroFauna = 2; // small per find, but 55 kinds add up across worlds (#757, #4148, #4149)
+    private const int KnowledgeMicroFauna = 2; // small per find, but 57 kinds add up across worlds (#757, #4148, #4149, #4271)
 
     /// <summary>Block keys whose inscriptions the scanner can read. Scanning one AT a monument identifies the
     /// relic (worth <see cref="KnowledgeMonument"/>); scanning one the player mined and carried home is just

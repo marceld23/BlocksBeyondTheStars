@@ -75,6 +75,10 @@ namespace BlocksBeyondTheStars.Client
         Ray,
         Crab,
         Star,
+
+        /// <summary>#4271: the honey orb — a small faceted ball of light with a band round it, no wings. A body, not a
+        /// light: it carries its glow in its colours.</summary>
+        Orb,
     }
 
     /// <summary>
@@ -190,6 +194,7 @@ namespace BlocksBeyondTheStars.Client
             AddAlien(list);
             AddSurface(list);
             AddWater(list);
+            AddHoney(list);
             return list.ToArray();
         }
 
@@ -323,6 +328,17 @@ namespace BlocksBeyondTheStars.Client
                 new[] { 0xD2553C, 0xE8943C, 0x4C7AC8, 0xC8A878 }));
             l.Add(new CritterSpec("starfish", 56, CritterMotion.BedCrawl, CritterTime.Any, false, 0.16f, 0.05f, false, CritterBuild.Star,
                 new[] { 0xF2944C, 0xE0553C, 0x9A6AC8, 0x4C8CD8 }));
+        }
+
+        // #4271: the two other honey insects. Neither stands on a roster of its own: a world whose honey insect
+        // (Shared's HoneyInsects) is one of them shows it wherever the bee would be (MicroFaunaRules.SurfaceKinds) and
+        // round its hives. Their colour is the world's honey colour; the palettes here are only a fallback.
+        private static void AddHoney(List<CritterSpec> l)
+        {
+            l.Add(new CritterSpec("honeyorb", 57, CritterMotion.Fly, CritterTime.Day, true, 0.12f, 1.8f, true, CritterBuild.Orb,
+                new[] { 0xF2C541, 0xF2D86A }));
+            l.Add(new CritterSpec("giantbee", 58, CritterMotion.Fly, CritterTime.Day, false, 0.24f, 1.9f, true, CritterBuild.Buzzer,
+                new[] { 0xF2C541, 0xE8A93C }));
         }
     }
 }

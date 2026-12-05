@@ -42,13 +42,17 @@ public sealed class NpcProfession
     /// <summary>The market theme of a trading profession (its counter in market.json), "" otherwise.</summary>
     public string Theme { get; }
 
-    /// <summary>The block a player places at a base or on a station to open this post.</summary>
+    /// <summary>The block a player places at a base or on a station to open this post; "" for a profession without one
+    /// (the beekeeper, #4273: only a settlement's apiary has one — <see cref="HasPostBlock"/>).</summary>
     public string PostBlock { get; }
 
-    /// <summary>The settlement building function (<see cref="StructureRoles"/>) whose module carries this post.</summary>
+    /// <summary>The settlement building function (<see cref="StructureRoles"/>) whose module carries this post — for a
+    /// profession that works in the open (<see cref="HasBuilding"/> false) the name of its place in a settlement's list of
+    /// trades (<c>ui.role.&lt;function&gt;</c>), which no module carries.</summary>
     public string Function { get; }
 
-    /// <summary>How the room holding the post marker is furnished: a <c>RoomFurnisher.RoomRole</c> name.</summary>
+    /// <summary>How the room holding the post marker is furnished: a <c>RoomFurnisher.RoomRole</c> name; "" for a
+    /// profession that works in the open (no room, nothing furnished).</summary>
     public string Room { get; }
 
     /// <summary>What the NPC carries (a render hint for the client), "" = empty-handed.</summary>
@@ -74,6 +78,15 @@ public sealed class NpcProfession
 
     public string Marker => Job;
 
+    /// <summary>Whether a player can build this profession's post at a base or on a station (#4273: the beekeeper cannot —
+    /// a placed hive is the base gardener's to tend and never hires anybody).</summary>
+    public bool HasPostBlock => PostBlock.Length > 0;
+
+    /// <summary>Whether a settlement building (a module of <see cref="Function"/> with a <see cref="Room"/>) houses this
+    /// profession. False for one that works in the open — the beekeeper stands at the hives the settlement plan's baker
+    /// sets beside the fields (#4273) and has neither a building nor a room.</summary>
+    public bool HasBuilding => Room.Length > 0;
+
     public string NameKey => "npc.role." + Job;
 
     public string GreetKey => "npc.greet." + Job;
@@ -96,16 +109,43 @@ public static class NpcProfessions
         new NpcProfession("reporter", "settler", string.Empty, "press_desk", "newsroom", "Board", "npc_microphone", "writing", interviews: true),
         // #2113: the rail dealer — pylons, the linker, stops, the cab and the wagons of the monorail, at a base's rail post.
         new NpcProfession("rail_dealer", "vendor", "rails", "rail_post", "depot", "Workshop", "npc_hammer", "railing"),
+        // #4273: the beekeeper — tends the hives of a settlement's apiary (terrain generation 53, the plan's baker sets them
+        // beside the fields with this marker) and sells honey. No post block (a hive at a base hires nobody), no building.
+        new NpcProfession(BeekeeperJob, "vendor", "honey", string.Empty, "apiary", string.Empty, "npc_basket", "beekeeping"),
     };
 
-    private static readonly Dictionary<string, NpcProfession> ByJobMap = Build(p => p.Job);
-    private static readonly Dictionary<string, NpcProfession> ByPostBlockMap = Build(p => p.PostBlock);
-    private static readonly Dictionary<string, NpcProfession> ByFunctionMap = Build(p => p.Function);
+    /// <summary>The beekeeper's job key, also the marker of an apiary (#4273).</summary>
+    public const string BeekeeperJob = "beekeeper";
 
-    private static Dictionary<string, NpcProfession> Build(Func<NpcProfession, string> key)
+    /// <summary>The professions a player can build a post for (<see cref="NpcProfession.HasPostBlock"/>) — the ones a base
+    /// or a station staffs.</summary>
+    public static readonly IReadOnlyList<NpcProfession> WithPostBlock = Filter(p => p.HasPostBlock);
+
+    /// <summary>The professions a settlement building houses (<see cref="NpcProfession.HasBuilding"/>).</summary>
+    public static readonly IReadOnlyList<NpcProfession> WithBuilding = Filter(p => p.HasBuilding);
+
+    private static readonly Dictionary<string, NpcProfession> ByJobMap = Build(All, p => p.Job);
+    private static readonly Dictionary<string, NpcProfession> ByPostBlockMap = Build(WithPostBlock, p => p.PostBlock);
+    private static readonly Dictionary<string, NpcProfession> ByFunctionMap = Build(All, p => p.Function);
+
+    private static List<NpcProfession> Filter(Func<NpcProfession, bool> keep)
+    {
+        var list = new List<NpcProfession>();
+        foreach (var p in All)
+        {
+            if (keep(p))
+            {
+                list.Add(p);
+            }
+        }
+
+        return list;
+    }
+
+    private static Dictionary<string, NpcProfession> Build(IReadOnlyList<NpcProfession> professions, Func<NpcProfession, string> key)
     {
         var map = new Dictionary<string, NpcProfession>(StringComparer.Ordinal);
-        foreach (var p in All)
+        foreach (var p in professions)
         {
             map[key(p)] = p;
         }

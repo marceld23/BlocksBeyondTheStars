@@ -1024,6 +1024,7 @@ public sealed class SaveCompatibilityTests : IDisposable
         [24] = "579a0dc5d2ab82a9", // the city services (#4194–#4198): vending_machine, return_machine, poster_machine, arcade_machine, parcel_station
         [25] = "3360f03bab93d708", // the city buildings (#4214, #4217): tuning_console, order_kiosk
         [26] = "af1c4a1d07721b6e", // the grey masonry and the vehicle workshop (#4259, #4260): cut_stone, stone_bricks, vehicle_workshop
+        [27] = "462ce0760cf6de11", // the hives and gems (#4267): fan, beehive, beehive_full, quartz_ore, lapis_ore, quartz_block, lapis_block
     };
 
     [Fact]

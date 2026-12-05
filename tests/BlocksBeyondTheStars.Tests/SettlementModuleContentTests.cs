@@ -120,7 +120,7 @@ public sealed class SettlementModuleContentTests
             }
 
             // 2026-09: one building per profession, human and alien, carrying exactly that profession's post.
-            foreach (var profession in NpcProfessions.All)
+            foreach (var profession in NpcProfessions.WithBuilding) // the beekeeper works in the open, has no building (#4273)
             {
                 var set = modules.Where(m => m.Tier == style && m.Function == profession.Function).ToList();
                 Assert.Equal(1, set.Count(m => !m.IsAlienStyle));

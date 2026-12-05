@@ -612,7 +612,7 @@ silently misbehaves*. Check them in this order:
    the name first and falling back to the index.
 5. **Block id beyond the atlas's block band.** `BlockTextureAtlas` (client) has `Cols × Rows`
    tile slots (32×32 = 1024, from `AtlasBands` in `Client.Core`), shared out in bands (#1952):
-   one slot per block id below `AtlasBands.BlockEnd` (400), then the official extra tiles, the
+   one slot per block id below `AtlasBands.BlockEnd` (512 since #4268), then the official extra tiles, the
    animation strips and the derived tiles. A block id at or above `GameContent.AtlasTileCapacity`
    (= `BlockEnd`, held equal by `AtlasSlotAllocatorTests`) fails content validation, so the content
    is refused instead of drawing a grey tile; when adding many blocks, move the band boundaries. The

@@ -45,9 +45,11 @@ themselves an X-ray view), plants/leaves/fire/torch and the energy fence's gaps 
 creature/avatar/microfauna tiles are
 **free**. Tiles are 64×64 RGBA32, rows bottom-up, up to 8 frames at 2/4/8/12 fps.
 
-**Atlas bands** (`Client.Core/Textures/AtlasBands.cs`): slots 0–399 = blocks by numeric id
-(`GameContent.AtlasTileCapacity`), 400–511 extras, 512–983 a dynamic band handed out in row-contiguous runs
-by `AtlasSlotAllocator`, 984+ derived tiles (990+ before #2851 added the pale bark's end grain).
+**Atlas bands** (`Client.Core/Textures/AtlasBands.cs`): slots 0–511 = blocks by numeric id
+(`GameContent.AtlasTileCapacity`), 512–623 extras, 624–983 a dynamic band handed out in row-contiguous runs
+by `AtlasSlotAllocator`, 984+ derived tiles (990+ before #2851 added the pale bark's end grain). Until #4268
+the block band ended at 399; the room for 112 more blocks came out of the dynamic band, which still holds
+45 eight-frame strips (world textures may use 40).
 
 ## 2. Texture Editor (#1955, icon mode #1962)
 
@@ -98,7 +100,9 @@ every term an exact float, the tint mode stays in the low four bits), and the **
 a furniture part dressed with another block's tile, a painted design and a variant tile do not carry the code.
 A tile that becomes (or stops being) animated bumps `AnimationVersion` and the loaded chunks re-mesh once;
 a plain repaint never needs a re-mesh. `BlockDefinition.Anim { fps }` is the speed of officially bundled
-frames (`<key>__anim.bytes`). The build ships no animated tile yet — that is an asset decision.
+frames (`<key>__anim.bytes`). The first tile the build ships this way is the turning rotor of the `fan` block (#4269):
+eight frames at 12 fps, drawn by `tools/ai-assets/calm_tiles/make_hives_gems_tiles.py`. The fan's sides, top and bottom
+are dressed with other tiles, so only its front carries the code and only the front turns.
 
 **Props (#1956).** Doors, factory machines and the station terminal are primitives with a hard-coded colour.
 `PropTextures` gives each part a texture key (`prop_door_{slide,hinge,wood}_{panel,trim}`,

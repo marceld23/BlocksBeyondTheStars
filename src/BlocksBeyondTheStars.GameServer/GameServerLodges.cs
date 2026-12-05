@@ -376,10 +376,13 @@ public sealed partial class GameServer
         return lodge;
     }
 
-    /// <summary>The planet's own tier-1 ores: its veins whose block is an ore a tier-1 tool breaks (never a rare-tier vein).</summary>
+    /// <summary>The planet's own tier-1 ores: its veins whose block is an ore a tier-1 tool breaks (never a rare-tier vein),
+    /// and only the veins this world's terrain generation grows (#4274: a world older than generation 53 never sees quartz
+    /// or lapis on a miner's rock face, and its profession weights keep the ore count they always had).</summary>
     private List<string> Tier1OresOf(PlanetType planet)
         => planet.Ores
-            .Where(o => !o.RareTier && _content.GetBlock(o.Block) is { Category: "ore", MinToolTier: <= 1 })
+            .Where(o => o.GrowsAt(_generator.TerrainGeneration) && !o.RareTier
+                        && _content.GetBlock(o.Block) is { Category: "ore", MinToolTier: <= 1 })
             .Select(o => o.Block)
             .Distinct()
             .ToList();
@@ -736,6 +739,9 @@ public sealed partial class GameServer
 
     /// <summary>Test seam (#2640): whether a cell is part of a lodge's protected house or yard.</summary>
     public bool IsLodgeBlockForTest(Vector3i pos) => IsLodgeBlock(pos);
+
+    /// <summary>Test seam (#4274): the tier-1 ores a lodge of the active world may show on its rock face.</summary>
+    public List<string> LodgeOresForTest() => Tier1OresOf(_world.Planet);
 
     /// <summary>Test seam (#2640): runs the lodge reveal pass now (skips the 1 Hz throttle).</summary>
     public void TickLodgesForTest()

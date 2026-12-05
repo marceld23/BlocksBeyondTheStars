@@ -19,6 +19,7 @@ internal sealed partial class PlanBake
         if (Lively)
         {
             DressLively(); // plan revision 2: stalls, benches, awnings and signs, crates and flower pots
+            PlaceApiary(); // plan revision 3 (#4273): a few hives beside a field and the beekeeper's place, when the plan has one
         }
     }
 

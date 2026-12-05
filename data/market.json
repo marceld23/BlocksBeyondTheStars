@@ -38,12 +38,13 @@
     "tin_ore": 22, "zinc_ore": 22, "aluminium_ore": 24, "nickel_ore": 28, "lithium_ore": 30, "crystal": 35,
     "titanium_ore": 45, "cobalt_ore": 50, "tungsten_ore": 60, "resonance_crystal": 60, "uranium_ore": 70,
     "neodymium_ore": 70, "platinum_ore": 90, "silver_ore": 100, "diamond_ore": 150, "gold_ore": 230,
+    "quartz": 14, "lapis_lazuli": 40,
     "obsidian": 8, "oil": 12, "ressaw": 20, "salt": 2,
     "ressaw_crystal": 160, "rune_stone": 80, "data_fragment": 170, "ai_memory_fragment": 700,
     "access_code": 1500, "guardian_plate": 150, "parcel_station": 250,
     "creature_meat": 5, "berries": 3, "plant_fiber": 4, "wood_log": 2.5, "wood_log_b": 2.5, "giant_log": 2.5, "grain": 6, "egg": 6, "milk": 10,
     "wool": 7, "bone": 3, "mushroom_cap": 4, "mushroom_stem": 3, "fruit_round": 4, "fruit_long": 4,
-    "fruit_grape": 4, "fruit_banana": 4, "pumpkin": 8, "blue_blossom": 6, "leaf_tea": 4,
+    "fruit_grape": 4, "fruit_banana": 4, "pumpkin": 8, "blue_blossom": 6, "leaf_tea": 4, "honey": 12,
     "marigold_seed": 4, "flower_seed": 3, "bush_cutting": 8, "sapling_bush": 10,
     "burger": 16, "fries": 8, "hot_cocoa": 10,
     "stone": 0.6, "sand": 0.6, "dirt": 0.6, "basalt": 1.7,
@@ -55,7 +56,7 @@
     "ores": ["iron_ore", "copper_ore", "silicate", "carbon", "lead_ore", "sulfur_ore", "tin_ore", "zinc_ore",
              "aluminium_ore", "nickel_ore", "lithium_ore", "titanium_ore", "cobalt_ore", "tungsten_ore",
              "uranium_ore", "neodymium_ore", "platinum_ore", "silver_ore", "gold_ore", "diamond_ore", "crystal",
-             "resonance_crystal", "obsidian", "oil", "salt"],
+             "resonance_crystal", "obsidian", "oil", "salt", "quartz", "lapis_lazuli"],
     "valuables": ["gold_ingot", "silver_ingot", "platinum_ingot", "diamond", "crystal"],
     "metals": ["iron_ingot", "copper_wire", "lead_ingot", "tin_ingot", "zinc_ingot", "aluminium_ingot",
                "nickel_ingot", "cobalt_ingot", "tungsten_ingot", "steel", "bronze", "brass", "light_alloy",
@@ -66,7 +67,7 @@
              "ai_memory_fragment", "sensor_lens"],
     "farm": ["creature_meat", "berries", "grain", "egg", "milk", "wool", "wood_log", "wood_log_b", "giant_log", "plant_fiber", "mushroom_cap",
              "mushroom_stem", "fruit_round", "fruit_long", "fruit_grape", "fruit_banana", "pumpkin", "blue_blossom",
-             "leaf_tea", "bone"],
+             "leaf_tea", "bone", "honey"],
     "weapons": ["wood_club", "wood_spear", "machete", "vibro_knife", "plasma_sword", "gauss_pistol", "laser_pistol",
                 "plasma_blaster", "energy_bow", "shock_gloves", "energy_gloves", "flare_gun"],
     "armour": ["helmet", "armor_chest", "armor_legs", "boots", "titan_helmet", "titan_chest", "titan_legs",
@@ -150,6 +151,7 @@
         { "item": "mushroom_skewer", "count": 3, "price": 30 },
         { "item": "emergency_ration", "count": 2, "price": 30 },
         { "item": "bread", "count": 3 },
+        { "item": "honey", "count": 2 },
         { "item": "hot_cocoa", "count": 2, "price": 30 },
         { "item": "parcel_station", "exclusive": true, "stock": 2 }
       ],
@@ -172,6 +174,15 @@
         { "item": "wool", "count": 3 }
       ],
       "buys": ["@baits", "wool", "creature_meat", "plant_fiber", "berries"]
+    },
+    "honey": {
+      "sells": [
+        { "item": "honey", "count": 3 },
+        { "item": "honey_bread", "count": 2 },
+        { "item": "honey_milk", "count": 2 },
+        { "item": "beehive", "stock": 2 }
+      ],
+      "buys": ["honey", "blue_blossom", "flower_seed", "marigold_seed"]
     },
     "rails": {
       "sells": [

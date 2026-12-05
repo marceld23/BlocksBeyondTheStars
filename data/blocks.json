@@ -507,5 +507,23 @@
   // fuseSeconds it carves a crater of radius cells (protected cells and blocks above maxToolTier stay), every lootShare-th
   // removed cell yields its drop into one pile, a cube in the crater goes off chainSeconds later, and hostile creatures,
   // machines and bandits within shoveRadius are shoved and dazed — never hurt. Fire, torches and lava never set it off.
-  { "key": "blast_cube", "nameKey": "block.blast_cube.name", "category": "machine", "usable": true, "hardness": 0.6, "requiredTool": "none", "minToolTier": 0, "metal": 0.4, "color": 8089430, "tileKind": "picture", "faces": [ { "side": "bottom", "tile": "metal_panel" } ], "blast": { "radius": 4, "fuseSeconds": 3.0, "chainSeconds": 0.5, "lootShare": 0.34, "maxToolTier": 1, "shoveRadius": 6.0, "shove": 2.5, "dazeSeconds": 2.0 }, "drops": [ { "item": "blast_cube", "count": 1 } ] }
+  { "key": "blast_cube", "nameKey": "block.blast_cube.name", "category": "machine", "usable": true, "hardness": 0.6, "requiredTool": "none", "minToolTier": 0, "metal": 0.4, "color": 8089430, "tileKind": "picture", "faces": [ { "side": "bottom", "tile": "metal_panel" } ], "blast": { "radius": 4, "fuseSeconds": 3.0, "chainSeconds": 0.5, "lootShare": 0.34, "maxToolTier": 1, "shoveRadius": 6.0, "shove": 2.5, "dazeSeconds": 2.0 }, "drops": [ { "item": "blast_cube", "count": 1 } ] },
+  // #4267 the hives & gems package (save version 27, terrain generation 53).
+  // #4269 the fan: decoration only, no rule reads it. Its OWN tile is the rotor — eight frames (fan.bytes +
+  // fan__anim.bytes) at "anim".fps — and only the front shows it. The front has no "faces" entry on purpose: only a
+  // face that shows the block's own tile is animated (a "tile": "fan" entry would count as another tile and stand
+  // still). Category "building", not "machine": a machine counts for a base's settlers.
+  { "key": "fan", "nameKey": "block.fan.name", "category": "building", "hardness": 1.5, "requiredTool": "none", "minToolTier": 0, "metal": 0.4, "color": 4670792, "tileKind": "picture", "facing": "toward", "anim": { "fps": 12 }, "faces": [ { "side": "side", "tile": "face_industrial_side" }, { "side": "top", "tile": "face_industrial_top" }, { "side": "bottom", "tile": "metal_panel" } ], "drops": [ { "item": "fan", "count": 1 } ] },
+  // #4270 the hive in its two states. Breaking a FULL hive is the harvest: the honey of "drops" is banked (the world's
+  // honey insect decides between honey and toxic_honey, HoneyInsects) and the EMPTY hive is left standing, where it
+  // fills again near flowers (GameServerHives). Breaking the empty hive gives the hive. #4272: terrain generation 53
+  // sets full hives wild. Neither state is flora, terrain or a container.
+  { "key": "beehive", "nameKey": "block.beehive.name", "category": "building", "hardness": 1.0, "requiredTool": "none", "minToolTier": 0, "color": 7161902, "tileKind": "picture", "faces": [ { "side": "top", "tile": "face_beehive_top" }, { "side": "bottom", "tile": "face_beehive_top" } ], "drops": [ { "item": "beehive", "count": 1 } ] },
+  { "key": "beehive_full", "nameKey": "block.beehive_full.name", "category": "building", "hardness": 1.0, "requiredTool": "none", "minToolTier": 0, "color": 7490606, "tileKind": "picture", "faces": [ { "side": "top", "tile": "face_beehive_top" }, { "side": "bottom", "tile": "face_beehive_top" } ], "drops": [ { "item": "honey", "count": 2 } ] },
+  // #4274 quartz and lapis lazuli: two ores that drop their gem directly, and the building blocks made of the gems.
+  // Tool tier 1 on purpose — a tier-2 ore would join the rare-tier picks that OLDER worlds make among a type's veins.
+  { "key": "quartz_ore", "nameKey": "block.quartz_ore.name", "category": "ore", "hardness": 4.0, "requiredTool": "drill", "minToolTier": 1, "color": 6513505, "drops": [ { "item": "quartz", "count": 1 } ] },
+  { "key": "lapis_ore", "nameKey": "block.lapis_ore.name", "category": "ore", "hardness": 5.0, "requiredTool": "drill", "minToolTier": 1, "color": 4672601, "drops": [ { "item": "lapis_lazuli", "count": 1 } ] },
+  { "key": "quartz_block", "nameKey": "block.quartz_block.name", "category": "building", "hardness": 3.4, "requiredTool": "drill", "minToolTier": 1, "gloss": 0.35, "color": 15592421, "drops": [ { "item": "quartz_block", "count": 1 } ] },
+  { "key": "lapis_block", "nameKey": "block.lapis_block.name", "category": "building", "hardness": 3.4, "requiredTool": "drill", "minToolTier": 1, "gloss": 0.3, "color": 2838185, "drops": [ { "item": "lapis_block", "count": 1 } ] }
 ]

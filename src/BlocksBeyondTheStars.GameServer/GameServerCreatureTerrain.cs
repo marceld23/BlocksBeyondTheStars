@@ -635,6 +635,7 @@ public sealed partial class GameServer
             => BipedRules.BodyHeightCells(sp.Size, sp.HeadRatio, CreatureBodyMinHeight, CreatureBodyMaxHeight), // #2081: its real height
         CreatureBodyPlan.Sounder => Shared.Sounders.SounderRules.BodyHeightCells(sp.Size, CreatureBodyMinHeight, CreatureBodyMaxHeight), // #3355
         CreatureBodyPlan.Whale => WhaleRules.BodyHeightCells(sp.Size, CreatureBodyMinHeight, CreatureBodyMaxHeight), // #3975: its girth
+        CreatureBodyPlan.CrystalBiped => CrystalBipedRules.BodyHeightCells(sp.Size, CreatureBodyMinHeight, CreatureBodyMaxHeight), // #4275: feet to crown
         _ => System.Math.Clamp((int)System.Math.Ceiling(sp.Size * 1.8f), CreatureBodyMinHeight, CreatureBodyMaxHeight),
     };
 

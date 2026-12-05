@@ -744,6 +744,10 @@ public sealed partial class GameServer
         {
             OnBaseBedPlaced(session, r.Pos); // #2679: a bed at the base says whether it counts (both halves stand by now)
         }
+        else if (r.BlockDef.Key == HiveRules.EmptyKey)
+        {
+            OnHivePlaced(session, r.Pos); // #4270: no flower in reach — VEGA says so (the hive is placed anyway)
+        }
     }
 
     /// <summary>Effect step 5: the block joins the Crystal Net (with the client's device direction) and the rail graph.</summary>

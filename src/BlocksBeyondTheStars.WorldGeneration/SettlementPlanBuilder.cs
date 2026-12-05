@@ -48,6 +48,8 @@ internal sealed partial class SettlementPlanBuilder
             Plan.Colour = SettlementPalette.ColourFor(request.Seed, request.Kit.Palette);
             Plan.Dressing = request.Kit.DressingLevel;
         }
+
+        Plan.Apiary = SettlementPlanner.WantsApiary(request, Plan.Revision); // revision 3 (#4273): a hash, no stream draw
         _level = new bool[_e * _e];
         _px = _pz = _e / 2;
     }

@@ -67,9 +67,11 @@ public sealed class WorldMetadata
     /// <c>blast_cube</c>). 24 = the city services of the supermarket hall (#4194–#4198: <c>vending_machine</c>,
     /// <c>return_machine</c>, <c>poster_machine</c>, <c>arcade_machine</c>, <c>parcel_station</c>). 25 = the city buildings
     /// (#4214, #4217: the tuning garage's <c>tuning_console</c> and the Blocks Restaurant's <c>order_kiosk</c>). 26 = the grey
-    /// masonry and the vehicle workshop (#4259: <c>cut_stone</c>, <c>stone_bricks</c>; #4260: <c>vehicle_workshop</c>).</para>
+    /// masonry and the vehicle workshop (#4259: <c>cut_stone</c>, <c>stone_bricks</c>; #4260: <c>vehicle_workshop</c>). 27 = the
+    /// hives and gems (#4267: the <c>fan</c>, the hive's two states <c>beehive</c> and <c>beehive_full</c>, the ores
+    /// <c>quartz_ore</c> and <c>lapis_ore</c> and the building blocks <c>quartz_block</c> and <c>lapis_block</c>).</para>
     /// </summary>
-    public const int CurrentSaveVersion = 26;
+    public const int CurrentSaveVersion = 27;
 
     /// <summary>The save version of the build that last opened this world — see <see cref="CurrentSaveVersion"/>.
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>
@@ -363,6 +365,11 @@ public sealed class WorldMetadata
     /// "nothing to refill".</summary>
     public System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<NpcRefillRecord>> NpcRefills { get; set; } = new();
 
+    /// <summary>#4270: the empty beehives that are gathering honey — per world (location id) → the hives with the gathering
+    /// time each still needs, at most <see cref="World.HiveRules.MaxPerWorld"/>. Persisted so an empty hive standing at a
+    /// restart goes on filling. Additive: an older build drops it, a missing entry means "no hive is gathering".</summary>
+    public System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<HiveRecord>> Hives { get; set; } = new();
+
     /// <summary>#2656: who lives at each founded base and where they sleep — the base key (its core cell,
     /// <c>base:&lt;body&gt;:&lt;x&gt;:&lt;y&gt;:&lt;z&gt;</c>, never the load-order base id) → its residents by slot with their bed and
     /// job. Read when the base's residents (re)appear, so a reload or a return to the planet brings back the same people in
@@ -492,6 +499,20 @@ public sealed class NpcRefillRecord
     /// <summary>The world's playtime (<see cref="WorldMetadata.CumulativePlaytimeSeconds"/>) from which on the cell may fill
     /// up again.</summary>
     public long DueAt { get; set; }
+}
+
+/// <summary>#4270: one empty beehive on a world's gathering list (<see cref="WorldMetadata.Hives"/>): its cell and the
+/// gathering time it still needs before it turns full.</summary>
+public sealed class HiveRecord
+{
+    public int X { get; set; }
+
+    public int Y { get; set; }
+
+    public int Z { get; set; }
+
+    /// <summary>Seconds of gathering still needed (0 = full as soon as its chunk is loaded).</summary>
+    public int Remaining { get; set; }
 }
 
 /// <summary>One interview a player gave a reporter (2026-09).</summary>

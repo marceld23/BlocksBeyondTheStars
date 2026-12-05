@@ -28,19 +28,27 @@ public sealed class NpcProfessionTests : IDisposable
     [Fact]
     public void TheTable_IsUnique_AndEveryProfessionHasItsRoomItsBuildingAndItsKeys()
     {
-        Assert.Equal(9, NpcProfessions.All.Count); // #2113: the rail dealer joined the table
+        Assert.Equal(10, NpcProfessions.All.Count); // #2113: the rail dealer joined the table; #4273 the beekeeper
         Assert.Equal(NpcProfessions.All.Count, NpcProfessions.All.Select(p => p.Job).Distinct().Count());
-        Assert.Equal(NpcProfessions.All.Count, NpcProfessions.All.Select(p => p.PostBlock).Distinct().Count());
+        Assert.Equal(NpcProfessions.WithPostBlock.Count, NpcProfessions.WithPostBlock.Select(p => p.PostBlock).Distinct().Count());
         Assert.Equal(NpcProfessions.All.Count, NpcProfessions.All.Select(p => p.Function).Distinct().Count());
+
+        // #4273: the beekeeper works in the open — no post block, no building, no room (BeekeeperTests).
+        Assert.Equal(new[] { NpcProfessions.BeekeeperJob }, NpcProfessions.All.Where(p => !p.HasPostBlock).Select(p => p.Job));
+        Assert.Equal(new[] { NpcProfessions.BeekeeperJob }, NpcProfessions.All.Where(p => !p.HasBuilding).Select(p => p.Job));
 
         foreach (var p in NpcProfessions.All)
         {
             Assert.Contains(p.Role, new[] { "vendor", "settler" });
             Assert.Equal(p.Trades, p.Theme.Length > 0);
-            Assert.True(Enum.TryParse<RoomFurnisher.RoomRole>(p.Room, out _), $"{p.Job}: unknown room '{p.Room}'");
-            Assert.True(StructureRoles.IsPlotRole(p.Function), $"{p.Job}: '{p.Function}' is not a plot role");
+            if (p.HasBuilding)
+            {
+                Assert.True(Enum.TryParse<RoomFurnisher.RoomRole>(p.Room, out _), $"{p.Job}: unknown room '{p.Room}'");
+                Assert.True(StructureRoles.IsPlotRole(p.Function), $"{p.Job}: '{p.Function}' is not a plot role");
+            }
+
             Assert.Same(p, NpcProfessions.ByMarker(p.Marker));
-            Assert.Same(p, NpcProfessions.ByPostBlock(p.PostBlock));
+            Assert.Same(p.HasPostBlock ? p : null, NpcProfessions.ByPostBlock(p.PostBlock));
             Assert.Same(p, NpcProfessions.ByFunction(p.Function));
             Assert.Equal(p.Trades, NpcProfessions.IsTradeMarker(p.Marker));
             Assert.True(NpcProfessions.IsStaffedPostMarker(p.Marker));
@@ -59,7 +67,7 @@ public sealed class NpcProfessionTests : IDisposable
         foreach (var kit in Content.StructureKits.Where(k => k.Key.Contains("_modular_", StringComparison.Ordinal) && k.Kind == StructureKit.KindSettlement))
         {
             string style = kit.Tier is "hamlet" or "village" ? "village" : "town";
-            foreach (var p in NpcProfessions.All)
+            foreach (var p in NpcProfessions.WithBuilding) // the beekeeper works in the open, beside the fields: no building
             {
                 foreach (string key in new[] { $"{style}_{p.Function}_1", $"{style}_{p.Function}_1_alien" })
                 {
@@ -129,7 +137,7 @@ public sealed class NpcProfessionTests : IDisposable
     public void EveryPostBlock_IsABlock_AnItem_ACraftedRecipe_BehindOneBlueprint()
     {
         Assert.NotNull(Content.GetBlueprint("station_profession_posts"));
-        foreach (var p in NpcProfessions.All)
+        foreach (var p in NpcProfessions.WithPostBlock) // the beekeeper has none: a hive at a base hires nobody (#4273)
         {
             Assert.NotNull(Content.GetBlock(p.PostBlock));
             var item = Content.GetItem(p.PostBlock);

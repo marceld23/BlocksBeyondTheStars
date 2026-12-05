@@ -1308,6 +1308,7 @@ round.
   | **Leaf tea** | campfire: 2 leaves of any kind + 1 water → 2 | 10 | **keeps you warm**: *Cold Ward* for 2 minutes |
   | **Hot cocoa** | bought from the shopkeeper at a market, for credits | 30 | **keeps you warm**: a slightly stronger *Cold Ward* for 3 minutes |
   | **Iced tea** | by hand: 1 leaf tea + 1 ice — or buy it at the Blocks King | 10 | **cools you**: *Heat Ward* for 2 minutes |
+  | **Honey milk** | campfire: 1 milk + 1 honey — or buy it from a village beekeeper | 25 | heals; **keeps you warm**: *Cold Ward* for 2½ minutes |
 
   Milk counts as a drink too. The ward of a drink is a weak one — about 15–19 % less strain on the suit, where a
   bio-lab preparation reaches 40 % — and it follows the rules of every status effect: it is listed under your vitals,
@@ -1316,7 +1317,7 @@ round.
   fills you). Handed out by the ration dispenser, a warm or iced drink works the same.
 - **Algae tank & detoxifier packs** (the **Bio-Refining** blueprint, after *Detoxifier*): the tank grows
   **biofuel**, **plant fibre** and **polymer** from water and rations; the detoxifier **washes toxic berries and toxic fruit**
-  back into safe ones (with carbon), filters **mud to water** and turns giant-mushroom parts into **forage
+  back into safe ones (with carbon) — **toxic honey** too (2 toxic honey + 1 carbon → 2 honey) —, filters **mud to water** and turns giant-mushroom parts into **forage
   bait**. **Archaeology** (after *Terrain Scanner*) reworks **ancient bricks** into concrete and **obsidian**
   into glass; researchers at any market buy **rune stones** (and sell data fragments).
 - **Wood box** (hand-crafted from logs): early-game storage sharing the crate's keys and screen, but it
@@ -1693,6 +1694,14 @@ players.
   An extension counts as ship and has **air only when it is sealed** — airtight walls (glass counts) and a door in
   every opening; step into an open one and your helmet goes on. Walking through your hatch into a sealed extension
   keeps you inside the ship; a spacewalk starts only when you leave the ship's blocks.
+
+- **Quartz and lapis lazuli** (worlds created since generation 53; an older world keeps exactly the ores it had):
+  **quartz ore** — white crystals in grey stone — lies from about **6 blocks** under the surface on rocky, desert, icy
+  and highland worlds, on crystal worlds, on Earth, Mars and the Moon; **lapis lazuli ore** — deep blue with golden
+  specks — is much rarer and lies from about **22 blocks** down, mostly on rocky, highland and ocean worlds. Both open
+  to any drill (tier 1) and drop the gem itself — **quartz** or **lapis lazuli** — with nothing to smelt. The ore
+  scanner shows quartz in white and lapis lazuli in deep blue. Build with them (see *Craftable block shapes*) or
+  sell them: vendors who deal in ores take both, and lapis lazuli is worth about three times as much as quartz.
 
 ### Blast Cube (Sprengwürfel)
 
@@ -3402,6 +3411,38 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   It only works one way: drones, robots, animals, bandits and sentries **can't** see you through foliage, so a bush
   or a crown is still cover against them. Your drill still hits the leaves you aim at.
 
+### Beehives, honey and honey insects
+- **The beehive** is a hollow log with two bands of plaited fibre and a flight hole. Build one **by hand** from
+  **3 logs + 2 plant fibre + 1 nectar lure** (no blueprint) and put it down wherever you like.
+- **It fills by itself — if flowers are near.** A hive needs **flowers within 6 blocks** (and at most 3 blocks above or
+  below it): wild flowers, flowers you planted (marigolds count), flowers in a flower pot or on a hydroponic tray.
+  Out in the open it gathers **by day**, as long as it does **not rain or snow** and does **not freeze**. In a **sealed
+  room of your base** — a greenhouse — it gathers at any hour and in any weather, even on a moon without air: there only
+  the flowers count. About **5 minutes** of gathering fill a hive. The time runs on while you are somewhere else on
+  the same world; it stands still while nobody is on that world.
+- **VEGA tells you** when you put a hive down where no flowers are in reach. The hive is never refused: plant flowers
+  next to it and it starts.
+- **Harvest:** a full hive shows **comb in the flight hole and honey running over the board**. **Break it** (by hand
+  is enough) and you get **2 honey** — the hive **stays**, empty, and fills again. Holding the button does nothing
+  more; **let go and hit the empty hive again** to pick the hive itself up and carry it away.
+- **Honey** is food (fills 22 and heals a little) and an ingredient: **honey bread** (campfire: 1 bread + 1 honey; fills
+  55, the best bread there is), **honey milk** (campfire: 1 milk + 1 honey; a warm drink, see the drinks table) and
+  **nectar lures** (by hand: 1 honey + 1 salt → 2 lures — so one hive pays for the next ones).
+- **Every world has its own honey insect.** On Earth it is the bee. Everywhere else the world decides: a **bee**, a
+  wingless, softly glowing **honey orb** or a **giant bee** — in yellow, green, blue, violet, orange or white. You see
+  them over the meadows by day, and a few of them circle every hive near you (a hive also buzzes softly). At night, in
+  the rain and in frost they stay home. They never sting; the scanner reads the two new ones as *Honey Orb* and
+  *Giant Bee*.
+- **Poisonous honey.** On about three worlds in ten the honey insects make **toxic honey** (a green jar): eating it
+  **hurts** (18 health). You cannot tell from the hive — look at the jar you got. The **detoxifier** washes it (2 toxic
+  honey + 1 carbon → 2 honey, *Bio-Refining* blueprint). Earth's honey is always good.
+- **Wild hives** (worlds created since generation 53): on worlds with plant life, a full hive sometimes stands near
+  trees or flowers. Harvest it where it stands — it fills again — or take the empty hive home.
+- **Your base gardener** harvests the full hives **you** placed around your base on the usual garden round and puts the
+  honey into a base crate (or the core's store), like crops and pumpkins. A stranger's hive is left alone.
+- **Village beekeepers** (worlds created since generation 53) keep a few hives beside the fields and sell honey — see
+  *NPC professions*.
+
 ### Ruins & treasure chests
 - **Ruins** are the collapsed remains of fallen settlements — mostly surviving ground walls, one
   half-standing tower, and rubble overgrown by flora. Unlike bases and stations they are **not protected**:
@@ -4007,6 +4048,12 @@ worlds created with a game version that has generation 43 have them; an older wo
   time, a village helped with everything and the festival it threw. The newest four stories come first.
 - **Innkeeper:** every tavern's innkeeper knows the same news — ask *"What's the news?"*, even in a village without a
   newsroom.
+- **Beekeeper** (worlds created since generation 53): about every second village, town or city on a world with air to
+  breathe, plant life and good honey keeps bees — **two or three beehives in a row beside a field**, and a beekeeper who
+  works there by day. The beekeeper has no building and no post: you cannot hire one at your base (your own hives are
+  your gardener's job). Sells **honey, honey bread, honey milk** and a few **beehives**; buys honey, blossoms and flower
+  seeds. The village's hives belong to the village — in a guarded village you cannot take their honey; put your own
+  hive near flowers instead. A world whose honey is poisonous has no village hives.
 
 ### People out in the wild: huts and wanderers
 *(new worlds only — created with version 2026.10.17 or later)*
@@ -4322,7 +4369,8 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   - **Who buys what.** Every vendor has a **trade** and pays best for the goods of that trade — **70 %** of what they
     are worth: **miners** buy ores and metals; **researchers** and the **sage** data and rare finds; **settlers** and
     the **grocer** farm goods; the **arms dealer** weapons, armour and parts; the **doctor** and the **pharmacist**
-    medical goods; the **tamer** baits and wool; the **rail dealer** rail parts and plates; **hunters**,
+    medical goods; the **tamer** baits and wool; the **rail dealer** rail parts and plates; the **beekeeper** honey,
+    blossoms and flower seeds; **hunters**,
     **gatherers** and **woodcutters** their own goods. The **general trader** and the **travelling merchant** buy
     almost everything, but only at **50 %**. **Nobody buys** stone, sand, dirt or basalt, and water and ice are worth
     nothing — digging alone does not make you rich.
@@ -5313,6 +5361,14 @@ controls line at the bottom leaves out the quick-bar keys.
     **eggs**.
   The **scanner** names what is special ("Walks on five legs", "Glitters …", "Guards its spot …", "Antennae …",
   "Completely crazy …").
+- **The Dignarkdinner** — invented by **Ben** of the school club: an upright **blue crystal creature**. Its faceted body
+  is also its head, with two small dark eyes, a crown of crystal spikes on top, a crystal plate on each shoulder and arms
+  of hanging shards; it glows faintly and its voice rings like glass. It lives alone or in pairs on worlds created from
+  terrain generation 53 on — on about three in ten of the cold, mountain, savanna and desert worlds it likes, never on
+  Earth and never on a peaceful world (Valuma, Soaniri) — and there are never more than two about at a time. **It is
+  hostile:** come close and it attacks (5 health a hit). But it is **slower than you walk**, so walking away is enough.
+  With **planet enemies off** it never attacks. Defeat it and it leaves **2 diamonds**. Its name is the same in every
+  language, and the **scanner** says what it is ("Made of crystal — it attacks, but it is slow …").
 
 ### Giants (the colossus, the sandworm, the leviathan and the sky giant)
 - **A colossus** is a 40–60 block tall four-legged giant. It only lives on **very flat, very light worlds** (the lighter
@@ -5842,6 +5898,13 @@ look up: what a mix does follows from what goes in, and the same things always g
 - **Cut Stone** and **Stone Bricks** (#4259): grey masonry for walls, towers and castles. At the **workshop**,
   **4 stone → 4 Cut Stone** (big, even blocks) and **4 Cut Stone → 4 Stone Bricks** (small bricks in the bond of the
   red Bricks). No blueprint. Their joints sit on the grid the shapes are cut on, and both can be dyed.
+- **Quartz Block** and **Lapis Lazuli Block** (#4274): polished gem blocks for fine buildings — white with faint grey
+  veins, and deep blue with golden specks. At the **workshop**, **4 quartz → 4 Quartz Blocks** and **4 lapis lazuli →
+  4 Lapis Lazuli Blocks**. No blueprint; both can be cut into shapes and dyed. Quartz also melts into glass at the
+  workshop (**2 quartz → 1 glass**).
+- **Fan** (#4269): a decoration block for walls, workshops and ship corridors. One side shows a **fan that turns**
+  behind a guard — the side that faces you when you put it down; the other sides are plain metal. It hums softly when
+  you stand near it and does nothing else (no air, no power). **Workshop: 2 iron plates + 1 cable → 1 Fan**, no blueprint.
 - **Sitting:** press **E** on any **chair**- or **bench**-shaped cell to sit down — you turn to face away from the
   backrest, the camera settles to seat height and other players see you sitting (in your own third-person view, too,
   you sit on the seat). **One seat, one sitter:** a seat somebody already sits on — another player or a

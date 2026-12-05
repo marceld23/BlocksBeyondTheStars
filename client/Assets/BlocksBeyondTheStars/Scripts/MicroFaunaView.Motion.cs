@@ -20,6 +20,13 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var c in _alive)
             {
+                if (c.HiveBound)
+                {
+                    MoveHive(c, dt); // #4271: round its beehive (the Hives part)
+                    Render(c, camPos, camUp, camRight);
+                    continue;
+                }
+
                 switch (c.Kind.Motion)
                 {
                     case CritterMotion.Fly: MoveFly(c, dt); break;

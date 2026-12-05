@@ -8,7 +8,7 @@ using BlocksBeyondTheStars.Shared.World;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The marker-block index (#3275): the cells of a few registered block kinds (the geyser vents) kept per chunk, like
+    /// The marker-block index (#3275): the cells of a few registered block kinds (the geyser vents, the beehives) kept per chunk, like
     /// the light sources — filled when a chunk is stored, kept in step by every block change, dropped with the chunk. A
     /// view asks <see cref="MarkersNear"/> instead of walking the block grid around the player (the old geyser view read
     /// ~2 000 cells every 0.75 s and still saw vents only within 7 blocks).
@@ -57,6 +57,32 @@ namespace BlocksBeyondTheStars.Client
             foreach (var kv in _chunks)
             {
                 ScanChunkMarkers(kv.Key, kv.Value);
+            }
+        }
+
+        /// <summary>Adds block ids to the ones already registered (#4271: the geyser vents and the beehives share the index)
+        /// and indexes the stored chunks for them. Ids already registered change nothing, so every view may call it each
+        /// time it finds a new world; only <see cref="SetMarkerBlocks"/> takes ids away.</summary>
+        public void AddMarkerBlocks(IReadOnlyCollection<ushort>? ids)
+        {
+            if (ids == null || ids.Count == 0)
+            {
+                return;
+            }
+
+            var union = _markerList == null ? new List<ushort>() : new List<ushort>(_markerList);
+            int before = union.Count;
+            foreach (ushort id in ids)
+            {
+                if (id != 0 && !union.Contains(id))
+                {
+                    union.Add(id);
+                }
+            }
+
+            if (union.Count != before)
+            {
+                SetMarkerBlocks(union);
             }
         }
 

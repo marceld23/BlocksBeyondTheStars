@@ -54,7 +54,7 @@ public sealed class NpcFootingTests
     {
         // #1940: the eight posts of 2026-09 were missing from the list, so an NPC could path onto the counter
         // it was standing at. The list is derived from the profession table now — this guards that wiring.
-        foreach (var profession in BlocksBeyondTheStars.Shared.Definitions.NpcProfessions.All)
+        foreach (var profession in BlocksBeyondTheStars.Shared.Definitions.NpcProfessions.WithPostBlock) // #4273: the beekeeper has no post
         {
             Assert.Equal(NpcFooting.NoFloor, NpcFootings.Of(profession.PostBlock, 0));
         }

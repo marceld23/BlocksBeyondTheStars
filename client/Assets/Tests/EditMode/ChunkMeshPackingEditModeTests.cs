@@ -65,8 +65,9 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         [Test]
         public void Pack_KeepsAnimationCodesAboveTheHalfRangeExact()
         {
-            // #3062: tint mode + 16·frames + 256·speed + 1024·stripStart — strips start at atlas slot 400 or higher, so a
-            // real code is ≥ 409 600, far beyond a half float's 65 504 (the Float16 channel clamped it to a wrong strip).
+            // #3062: tint mode + 16·frames + 256·speed + 1024·stripStart — strips start at atlas slot 400 or higher (624
+            // since #4268), so a real code is ≥ 409 600, far beyond a half float's 65 504 (the Float16 channel clamped it
+            // to a wrong strip).
             var data = MakeData(4);
             try
             {

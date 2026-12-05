@@ -90,6 +90,12 @@ namespace BlocksBeyondTheStars.Client
         private const float FluidBedLevel = 0.4f;
         private const float CampfireLevel = 0.28f;
 
+        // The two quietest block beds, under the campfire's level: a beehive's buzz (#4271) and a fan's hum (#4269).
+        private const string HiveBuzzClip = "hive_buzz";
+        private const string FanHumClip = "fan_hum";
+        private const float HiveBuzzLevel = 0.2f;
+        private const float FanHumLevel = 0.16f;
+
         private const string CaveBed = "amb_cave";
 
         // #2825: the night layer — see NightAmbience for what plays where. It sits under the day bed (which eases to
@@ -631,6 +637,7 @@ namespace BlocksBeyondTheStars.Client
             bool campfire = false;          // a lit campfire nearby (#2806) — outranks water, not a spreading fire or lava
             bool fence = false;             // energy fence/gate nearby — soft hum bed when no fluid plays
             bool vent = false;              // a geyser vent nearby (#3275) — its steam hiss
+            bool hive = false, fan = false; // a beehive (#4271) or a fan (#4269) nearby — the quietest beds of all
             bool stop = false;
             for (int dx = -3; dx <= 3 && !stop; dx++)
             {
@@ -655,6 +662,8 @@ namespace BlocksBeyondTheStars.Client
                         }
                         else if (k == "energy_fence" || k == "energy_gate") { fence = true; }
                         else if (k == "geyser_vent") { vent = true; } // #3275: the vent's steady steam hisses
+                        else if (k == "beehive" || k == "beehive_full") { hive = true; }
+                        else if (k == "fan") { fan = true; }
                     }
                 }
             }
@@ -664,16 +673,48 @@ namespace BlocksBeyondTheStars.Client
                 found = "fire_crackle"; // a campfire you sit at crackles over the brook beside it, a little softer (#2806)
             }
 
-            found = found.Length == 0 && vent ? "vent_hiss" : found; // #3275: over water and the fence hum, under fire/lava
-
-            if (found.Length == 0 && waterBed.Length == 0 && fence)
-            {
-                found = "energy_fence_hum"; // quietest bed — any fluid in range outranks it
-            }
-
-            _fluidGain = found == "fire_crackle" && campfire && !stop ? CampfireLevel : FluidBedLevel;
+            found = QuietBed(found, waterBed.Length > 0, vent, fence, hive, fan);
+            _fluidGain = BedGain(found, campfire && !stop);
             SetFluid(found.Length == 0 ? waterBed : found);
         }
+
+        /// <summary>The beds under fire and lava, loudest first: a geyser vent's hiss (#3275) plays over water; only when no
+        /// water plays come the energy fence's hum, then a beehive's buzz (#4271), then a fan's hum (#4269). Empty = the water
+        /// bed, or silence. The hive and the fan play only when their clip exists — a missing clip must not leave the last
+        /// bed running.</summary>
+        private string QuietBed(string found, bool water, bool vent, bool fence, bool hive, bool fan)
+        {
+            if (found.Length > 0 || vent)
+            {
+                return found.Length > 0 ? found : "vent_hiss";
+            }
+
+            if (water)
+            {
+                return string.Empty;
+            }
+
+            if (fence)
+            {
+                return "energy_fence_hum";
+            }
+
+            if (hive && _clips.ContainsKey(HiveBuzzClip))
+            {
+                return HiveBuzzClip;
+            }
+
+            return fan && _clips.ContainsKey(FanHumClip) ? FanHumClip : string.Empty;
+        }
+
+        /// <summary>A bed's share of the SFX level: a lit campfire (#2806), a hive and a fan play quieter than the rest.</summary>
+        private static float BedGain(string bed, bool campfire) => bed switch
+        {
+            "fire_crackle" when campfire => CampfireLevel,
+            HiveBuzzClip => HiveBuzzLevel,
+            FanHumClip => FanHumLevel,
+            _ => FluidBedLevel,
+        };
 
         /// <summary>Loudness rank of a water bed, so the nearest-but-calm cell never drowns out a waterfall
         /// in range: waterfall &gt; brook &gt; surf &gt; shore.</summary>

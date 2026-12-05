@@ -818,6 +818,7 @@ public sealed partial class GameServer
         resident.ShapedBlockReplaced += (cell, was, wasShape) => OnShapedBlockReplaced(resident, cell, was, wasShape); // #1961: a form over several blocks falls as one piece
         resident.BlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: false); // #4141: a poster whose wall went comes off
         resident.PlayerBlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: true); // … and one a player built in front of
+        resident.BlockSet += cell => OnHiveCellSet(resident, cell); // #4270: an empty hive (placed or just harvested) starts gathering
         BootStage("containers", LoadContainers); // every world, void ones included: a station's placed crates persist like a planet's (#1562)
 
         // A void world (an orbital station) has no terrain, so it gets none of the OTHER planet-surface
@@ -5186,6 +5187,14 @@ public sealed partial class GameServer
             return;
         }
 
+        if (HiveHitInGrace(pos, current))
+        {
+            // #4270: the hive was harvested a moment ago and the button is still held — the hit changes nothing. Answered
+            // like a hard block's hit that does not break it yet, with no effort counted: the hive stays standing.
+            Send(session, new MiningProgress { X = pos.X, Y = pos.Y, Z = pos.Z, Fraction = 0f });
+            return;
+        }
+
         // Hitting a flame stamps it out (#790), and swinging a torch at something flammable sets it alight
         // (#786). Both come BEFORE the protection and mineability checks: fire is not a mineable block, and a
         // torch must be able to light plants it could never mine. Ignition runs its own protection chain.
@@ -5391,6 +5400,11 @@ public sealed partial class GameServer
     /// and skips the player-only hooks (VEGA, missions, the bed partner).</summary>
     private void BreakBlockCore(PlayerSession? session, string ownerId, Vector3i pos, BlockDefinition def, MaterialPool? pool, System.Action<string, int>? bank)
     {
+        if (TryHarvestHive(session, pos, def, pool, bank))
+        {
+            return; // #4270: a full hive gives its honey and stays standing, empty (GameServerHives)
+        }
+
         var current = _world.GetBlock(pos);
         var (dropTint, dropGlow) = _world.GetModifier(pos); // read the dye/glow BEFORE clearing, to recover it into the drop
         int dropDescriptor = _world.GetShape(pos);
@@ -5573,7 +5587,8 @@ public sealed partial class GameServer
     private void BreakAreaCell(PlayerSession session, Vector3i p, ToolProperties tool, MaterialPool pool)
     {
         var b = _world.GetBlock(p);
-        if (b.IsAir || IsBreakProtected(p, b, session.State.PlayerId, session.State.IsAdmin))
+        if (b.IsAir || IsBreakProtected(p, b, session.State.PlayerId, session.State.IsAdmin)
+            || HiveHitInGrace(WorldConstants.CanonicalBlock(p, _world.Circumference), b)) // #4270: a hive the burst just harvested
         {
             return;
         }

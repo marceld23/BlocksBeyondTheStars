@@ -104,4 +104,15 @@ public sealed class TickScheduleTests : IDisposable
         Assert.Equal("RefreshFarTiles", names[^1]);
         Assert.Contains("StreamChunks", names); // the bucket name TickTimingTests finds in the timing report
     }
+
+    [Fact]
+    public void PerWorldPhase_StepsTheBeehivesRightAfterTheFlora()
+    {
+        string[] names = _server.TickScheduleNamesForTest(SvGameServer.TickPhase.PerWorld);
+
+        // #4270: the hives ask whether flowers stand near them — after the flora step has regrown this tick's plants.
+        int flora = Array.IndexOf(names, "TickFlora");
+        Assert.True(flora >= 0, "TickFlora is missing from the per-world phase");
+        Assert.Equal("TickHives", names[flora + 1]);
+    }
 }

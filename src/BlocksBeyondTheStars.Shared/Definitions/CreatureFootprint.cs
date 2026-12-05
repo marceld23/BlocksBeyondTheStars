@@ -53,6 +53,8 @@ public static class CreatureFootprint
     /// get a rough envelope — half their height or length — for the diagnostics.</item>
     /// <item>The <b>whale</b> (#3975, u = ½·clamp(S, 0.4, 5.5)): half its 8u length, drawn centred on the position
     /// (<see cref="WhaleRules.FootprintRadius"/>).</item>
+    /// <item>The <b>crystal biped</b> (#4275, the Dignarkdinner, s = clamp(S, 0.6, 3)): upright, so the widest part counts — the
+    /// outer edge of its hexagonal shoulder plates, 0.46s (<see cref="CrystalBipedRules.FootprintRadius"/>).</item>
     /// </list></summary>
     public static float Radius(CreatureSpecies sp, float sizeScale)
     {
@@ -97,6 +99,9 @@ public static class CreatureFootprint
 
             case BodyFootprint.Whale:
                 return WhaleRules.FootprintRadius(size); // #3975: half its length — at most 11 (WhaleRules.MaxDrawnSize)
+
+            case BodyFootprint.Crystal:
+                return CrystalBipedRules.FootprintRadius(size); // #4275: the outer edge of the Dignarkdinner's shoulder plates
 
             default: // Segments: Standard, Floral, Hound, Reindeer (#3322: Rudolpho walks on the standard four-legged proportions)
                 {

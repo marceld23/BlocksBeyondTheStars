@@ -18,8 +18,9 @@ routine and pathfinding), [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) (kits, 
 
 A world never changes under a player: the plan of a settlement is pinned text (`SettlementPlan.Serialize`) with a
 **revision**, and the baker follows the revision, not the world's generation. `SettlementPlan.ClassicRevision` (1) bakes
-what it always baked; `LivelyRevision` (2) is the lively place. `SettlementPlan.RevisionFor(generation)` picks the revision
-of a new plan. A station's purpose and colour are pinned in its `StationKitRecord`.
+what it always baked; `LivelyRevision` (2) is the lively place; `ApiaryRevision` (3, terrain generation 53, #4273) is
+the lively place that may keep bees (§2.4). `SettlementPlan.RevisionFor(generation)` picks the revision of a new plan
+(53+ → 3, 46 … 52 → 2, older → 1). A station's purpose and colour are pinned in its `StationKitRecord`.
 
 ## 2. A settlement of generation 46
 
@@ -79,6 +80,31 @@ Every piece leaves a **marker** the server and the client read:
 
 Names: `GameServerSettlementNames.cs` coins a lively place's name from forty roots and an ending that follows its
 landmark, its form or its tier — only from generation 46; ruins and older worlds keep the classic table.
+
+### 2.4 The apiary (plan revision 3, terrain generation 53, #4273)
+
+A revision-3 plan is a lively plan that may keep bees. The **planner** decides once (`SettlementPlanner.WantsApiary`):
+revision 3, a world where bees live (`SettlementPlanRequest.Bees`, which the server sets from `SettlementBeesLiveHere`:
+a planet — never a station — with breathable air, a flora density above zero, the flora world option not off and a
+honey insect whose honey is good to eat: a world with poisonous honey keeps no village hives), a
+village, town or city (never a hamlet) and a hash of the seed below `ApiaryChance` (0.5). The answer is pinned in the
+plan's options part as `;a=1` (`SettlementPlan.Apiary` / `HasApiary`); a plan without an apiary writes nothing, so its text
+differs from revision 2's only in the revision number, and an `a=1` on an older revision is ignored. The editor's preview
+and a city's suburbs never set `Bees`.
+
+The **baker** (`SettlementPlanBaker.Apiary.cs`, after the rest of the dressing, never for a ruin) sets two or three full
+hives (`beehive_full`, count by hash) in a row on the yard beside a lot and the **`beekeeper` marker** on the next cell of
+the row. It tries the fields first (in an order the seed turns), then every other lived-in building (not a landmark, a
+city service, a city building or the centre): the row behind the lot (from a hashed cell), then the rows along its two
+sides (from the back). A row cell must be yard on the lot's floor row with two cells of head room, not in a door's lane
+and not a place somebody stands. No free row: no apiary and no beekeeper. A revision-3 plan without an apiary bakes block
+for block, marker for marker what revision 2 bakes (`BeekeeperTests`).
+
+The hives are cells of the settlement's layout: stamped once with the rest (never a player's edit), protected by the
+settlement rule like its houses (`IsSettlementProtected` — a visitor cannot mine, and so cannot harvest, them in a
+guarded village; an open one lets players mine everything, the hives included). They fill and empty by the hive rules of
+[HIVES_AND_HONEY.md](HIVES_AND_HONEY.md); nothing about them is settlement-specific. The `beekeeper` marker is staffed by
+the profession of that name ([NPC_ROUTINES.md](NPC_ROUTINES.md) §11), who sells from the `honey` counter.
 
 ## 3. What the client is told
 

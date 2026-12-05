@@ -29,6 +29,7 @@ LISTEN = HERE / "listen"
 
 REAL = "a real animal, natural recording, close, clean, dry, no echo, no music, no human voice, no background noise"
 SEA = "natural underwater recording, clean, no music, no human voice, no boat noise"
+CRYSTAL = "an alien creature made of crystal, clean, dry, no echo, no music, no melody, no human voice"
 
 # (id, prompt, duration seconds, prompt influence) — two takes (a, b) per sound, each with its own wording.
 CLIPS: list[tuple[str, str, float, float]] = [
@@ -103,6 +104,15 @@ CLIPS: list[tuple[str, str, float, float]] = [
     ("animal_pig_grunt_b", f"a pig giving two short snuffling grunts, {REAL}", 1.0, 0.55),
     ("animal_pig_squeal_a", f"a pig giving one short sharp squeal, not too long, {REAL}", 0.8, 0.55),
     ("animal_pig_squeal_b", f"an annoyed pig's short squeal ending in a grunt, {REAL}", 1.0, 0.55),
+    # --- the Dignarkdinner's glassy voice (#4275 — a crystal creature, so not a recording of a real animal) ---
+    ("animal_crystal_call_a", f"a small crystal creature calling, a short glassy chirp of two clear ringing tones like "
+                              f"tapped crystal glass with a soft warble, {CRYSTAL}", 1.2, 0.5),
+    ("animal_crystal_call_b", f"one soft glassy creature hum that rings like a gently struck crystal bowl and wobbles a "
+                              f"little, short and calm, {CRYSTAL}", 1.4, 0.5),
+    ("animal_crystal_alarm_a", f"a crystal creature's warning cry, one sharp bright glassy screech with a hard ringing "
+                               f"edge, short, not painful to hear, {CRYSTAL}", 1.0, 0.55),
+    ("animal_crystal_alarm_b", f"a short harsh rattle of crystal shards followed by one high ringing glass tone, an angry "
+                               f"creature's warning, {CRYSTAL}", 1.2, 0.55),
 ]
 
 

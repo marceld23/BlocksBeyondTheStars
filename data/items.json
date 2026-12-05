@@ -578,5 +578,17 @@
   { "key": "gt_mural_6", "nameKey": "item.gt_mural_6.name", "category": "block", "civilization": "grosstechniker", "maxStack": 64, "placesBlock": "gt_mural_6", "descriptionKey": "item.gt_mural_6.desc" },
   { "key": "gt_mural_7", "nameKey": "item.gt_mural_7.name", "category": "block", "civilization": "grosstechniker", "maxStack": 64, "placesBlock": "gt_mural_7", "descriptionKey": "item.gt_mural_7.desc" },
   { "key": "maze_stone", "nameKey": "item.maze_stone.name", "category": "block", "civilization": "labyrinth_builders", "maxStack": 1024, "placesBlock": "maze_stone", "descriptionKey": "item.maze_stone.desc" },
-  { "key": "maze_stone_carved", "nameKey": "item.maze_stone_carved.name", "category": "block", "civilization": "labyrinth_builders", "maxStack": 1024, "placesBlock": "maze_stone_carved", "descriptionKey": "item.maze_stone_carved.desc" }
+  { "key": "maze_stone_carved", "nameKey": "item.maze_stone_carved.name", "category": "block", "civilization": "labyrinth_builders", "maxStack": 1024, "placesBlock": "maze_stone_carved", "descriptionKey": "item.maze_stone_carved.desc" },
+  // #4267 the hives & gems package: the fan, the hive, honey and its poisonous twin (the world's honey insect decides
+  // which one a hive gives), two honey foods, the two gems and their building blocks.
+  { "key": "fan", "nameKey": "item.fan.name", "category": "block", "maxStack": 64, "placesBlock": "fan", "descriptionKey": "item.fan.desc" },
+  { "key": "beehive", "nameKey": "item.beehive.name", "category": "block", "maxStack": 16, "placesBlock": "beehive", "descriptionKey": "item.beehive.desc" },
+  { "key": "honey", "nameKey": "item.honey.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.honey.desc", "consumeHealth": 6, "consumeHunger": 22 },
+  { "key": "toxic_honey", "nameKey": "item.toxic_honey.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.toxic_honey.desc", "consumeHealth": -18, "consumeHunger": 6 },
+  { "key": "honey_bread", "nameKey": "item.honey_bread.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.honey_bread.desc", "consumeHealth": 10, "consumeHunger": 55 },
+  { "key": "honey_milk", "nameKey": "item.honey_milk.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.honey_milk.desc", "consumeHealth": 10, "consumeHunger": 25, "drink": true, "consumeEffect": "coldWard", "consumeEffectLevel": 3, "consumeEffectSeconds": 150 },
+  { "key": "quartz", "nameKey": "item.quartz.name", "category": "material", "maxStack": 1024, "descriptionKey": "item.quartz.desc" },
+  { "key": "lapis_lazuli", "nameKey": "item.lapis_lazuli.name", "category": "material", "maxStack": 1024, "descriptionKey": "item.lapis_lazuli.desc" },
+  { "key": "quartz_block", "nameKey": "item.quartz_block.name", "category": "block", "maxStack": 1024, "placesBlock": "quartz_block", "descriptionKey": "item.quartz_block.desc" },
+  { "key": "lapis_block", "nameKey": "item.lapis_block.name", "category": "block", "maxStack": 1024, "placesBlock": "lapis_block", "descriptionKey": "item.lapis_block.desc" }
 ]

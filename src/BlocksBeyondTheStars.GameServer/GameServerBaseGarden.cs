@@ -18,7 +18,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <list type="bullet">
 /// <item><b>What</b>: the crops, the pumpkin (<see cref="FloraCatalog.PumpkinKey"/>) and the fruit of grown trees
 /// (#2977: a fruit sapling's 3–5 fruit, the Fifi plant's berries), picked the way every harvest is
-/// (<see cref="BreakBlockCore"/> without a player: the plant's drops, the fruit's colour into its regrow on its leaf).</item>
+/// (<see cref="BreakBlockCore"/> without a player: the plant's drops, the fruit's colour into its regrow on its leaf).
+/// #4273: and the owner's full beehives — the same break harvests the honey and leaves the empty hive standing, which fills
+/// again by itself (<see cref="TryHarvestHive"/>); a hive is the owner's like a crop, by the cell's last editor.</item>
 /// <item><b>Where</b>: within <see cref="BaseFocus.LumberjackRadius"/> of the core horizontally (the woodcutter's reach) and
 /// the index's height band, inside or outside the walls. Never in a village, never in a stranger's base zone or pad, never
 /// a festival's present, and a cell a partner base's core is nearer to is that base's (<see cref="BaseOwnsCell"/>).</item>
@@ -66,6 +68,12 @@ public sealed partial class GameServer
         if (_content.GetBlock(FloraCatalog.PumpkinKey) is { } pumpkin && !pumpkin.NumericId.IsAir)
         {
             _ixGardenBlocks.Add(pumpkin.NumericId.Value);
+        }
+
+        // #4273: a full beehive the owner placed — its harvest leaves the empty hive standing (TryHarvestHive), no regrow.
+        if (_content.GetBlock(HiveRules.FullKey) is { } hive && !hive.NumericId.IsAir)
+        {
+            _ixGardenBlocks.Add(hive.NumericId.Value);
         }
 
         _gardenTreeLogs = new HashSet<ushort>(_saplings.Values.Select(s => s.Log.Value).Where(id => id != 0));
@@ -236,7 +244,7 @@ public sealed partial class GameServer
     private bool HarvestGardenCell(ServerBase b, BaseIndex idx, Vector3i cell, BlockDefinition def, out int inCrate)
     {
         inCrate = 0;
-        var expected = def.Drops.Select(d => new ItemAmount(d.Item, d.Count)).ToList();
+        var expected = def.Drops.Select(d => new ItemAmount(HarvestDropItem(def, d.Item), d.Count)).ToList(); // #4273: a hive's honey as it will come
         var crate = BaseCrateFor(idx, expected);
         if (crate is null && BaseCoreRoom(b) < expected.Sum(d => d.Count))
         {

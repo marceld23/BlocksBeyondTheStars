@@ -21,6 +21,8 @@ public sealed class ShapeableCubeTests
         ["stairs"] = "already a staircase prop",
         ["crate"] = "a container with its own picture",
         ["wood_crate"] = "a container with its own picture",
+        ["fan"] = "a housing with a turning fan on its front (#4269)",
+        ["beehive"] = "a hive with its own picture (#4270)",
         ["transport_crate"] = "a container with its own picture",
         ["gift_box"] = "a present that opens",
         ["rug"] = "a flat picture prop",

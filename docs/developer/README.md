@@ -92,6 +92,10 @@ refreshed 2026-10-23.
 - [BASE_LIFE_SUPPORT.md](BASE_LIFE_SUPPORT.md) — base and station air: the core zone and the shared air engine (one rule
   for bases and stations, every door a bulkhead, no size limit, vertical spans, time slicing, the emergency brake,
   unknown is not a leak, the leak named at its opening).
+- [HIVES_AND_HONEY.md](HIVES_AND_HONEY.md) — beehives and honey (#4270–#4273): the empty and the full hive, the harvest
+  that leaves the hive standing, the refill near flowers (day, no rain, no frost — or a sealed room) and its persisted
+  gathering list, the world's honey insect and its poisonous twin, the base gardener and the placement hint, the
+  insects round a hive, wild hives and the village beekeeper.
 - [CREATOR_SUITE.md](CREATOR_SUITE.md) — what players make themselves: the texture editor and the three-layer
   texture source, world textures, animated tiles, the main-menu form editor and forms over several blocks,
   tool models as data and player tool looks, texture submissions (#1950).
@@ -115,7 +119,7 @@ refreshed 2026-10-23.
   pure `ClimbProbe` / `ClimbGrip` rules, the body stamina shared with running (`BodyStamina`, #3373), block `climb` data and climbing gear, the pull-up, and the pose on the wire.
 - [CREATURE_RIG.md](CREATURE_RIG.md) — how a blocky animal is built and animated: the gait, jointed
   limbs, fins, foot planting on real blocks, and the distance LOD tiers.
-- [MICRO_FAUNA.md](MICRO_FAUNA.md) — the small life of a world (#4146–#4150): the 55 client-only kinds, how a planet
+- [MICRO_FAUNA.md](MICRO_FAUNA.md) — the small life of a world (#4146–#4150): the 57 client-only kinds, how a planet
   type's data gives it a habitat, rain / frost / season, the water's zones (surface, open water, bed; pond and sea; the
   dark), bodies instead of pictures, what each graphics tier gets, and how to add a kind.
 - [AVATAR_RIG.md](AVATAR_RIG.md) — the humanoid figure every player, villager and bandit is (#3882–#3888): the rig's

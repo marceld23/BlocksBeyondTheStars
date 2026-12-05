@@ -26,8 +26,9 @@ public sealed partial class WorldGenerator
     private readonly struct PropStamp
     {
         public PropStamp(WorldGenerator generator, PlanetType planet, int wx, int sy, int wz, int shapeHash,
-            BlockId material, BlockId cache, System.Action<int, int, int, BlockId> set, BlockId secondary = default)
+            BlockId material, BlockId cache, System.Action<int, int, int, BlockId> set, BlockId secondary = default, ChunkData? chunk = null)
         {
+            Chunk = chunk;
             Generator = generator;
             Planet = planet;
             Wx = wx;
@@ -41,6 +42,7 @@ public sealed partial class WorldGenerator
         }
 
         public readonly BlockId Secondary;                      // #1648: a row's second block (glass, pipe), Air if none
+        public readonly ChunkData? Chunk;                       // #4272: the chunk being stamped (a wild hive may take a small plant's cell)
 
         public readonly WorldGenerator Generator;
         public readonly PlanetType Planet;
@@ -130,6 +132,8 @@ public sealed partial class WorldGenerator
         // Terrain generation 21 (#2337): the rubble of a fallen arch — the roll is dense, the shape stamps only where a
         // collapsed arc's span lies, so the row costs one hotspot look per rolled column and nothing elsewhere.
         new("arch-rubble", 0xA2C4B1, 181, 0.08, PropMaterial.Boulder, StampArchRubble, PropArchRubble, "stone"),
+        // Terrain generation 53 (#4272): a wild hive on living ground near trees or flowers (WorldGenerator.WildHivesGen53.cs).
+        new("wild-hive", 0xB3E5C1, 191, 0.0008, PropMaterial.Boulder, StampWildHive, PropWildHives, WildHiveBlock),
     };
 
     /// <summary>The prop rows active on this world (tests): the classic rows whose material exists here, plus
@@ -302,7 +306,7 @@ public sealed partial class WorldGenerator
                     continue; // #1648: coral outcrops sit on the dry strip right above the waterline only
                 }
 
-                row.Shape(new PropStamp(this, planet, wx, sy, wz, h1, rowMaterial[hit], cacheId, set, rowSecondary[hit]));
+                row.Shape(new PropStamp(this, planet, wx, sy, wz, h1, rowMaterial[hit], cacheId, set, rowSecondary[hit], chunk));
             }
     }
 

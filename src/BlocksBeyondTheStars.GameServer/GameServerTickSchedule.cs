@@ -121,6 +121,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickRessawBlocks", TickRessawBlocks), // #3336: Ressaw blocks a player lingers beside crack and leak (2 Hz, cells around players only)
             TickStep.Dt("TickWeather", TickWeather),
             TickStep.Dt("TickFlora", TickFlora),
+            TickStep.Dt("TickHives", TickHives), // #4270: empty beehives near flowers fill with honey (every 5 s)
             TickStep.Dt("TickFestivalSpawns", TickFestivalSpawns), // #3006: the festivals' deposit layer (pumpkins …), every 3 s, budgeted like the snow
             TickStep.Dt("TickNpcFelling", TickNpcFelling), // #2644: a woodcutter's tree comes down from the top, a few cells a tick
             TickStep.Dt("TickNpcRestores", TickNpcRestores), // #2643: mined quarry cells fill up again (1 Hz)

@@ -98,7 +98,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             ["light_white"] = 0x8ad9ac33d897e9d5UL,
             ["light_red"] = 0x532e9caef6687ac5UL,
             ["light_green"] = 0x6725b9a585b93bd5UL,
-            [AllBlocks] = 0xacc0e8829ae4d86dUL, // cut stone and stone bricks (#4259) and the vehicle workshop (#4260, 2026-12-05): three more blocks joined the content; every per-key pin still passed
+            [AllBlocks] = 0xba7d3bd3ec1b2276UL, // the hives and gems (#4267, 2026-12-05): seven more blocks joined the content (the fan, the two hives, quartz and lapis ore and their blocks; 400 blocks); every per-key pin still passed
         };
 
         private static GameContent LoadContentOrIgnore()

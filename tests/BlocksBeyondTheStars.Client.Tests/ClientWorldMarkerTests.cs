@@ -111,6 +111,35 @@ public sealed class ClientWorldMarkerTests
     }
 
     [Fact]
+    public void AddingMarkerBlocks_KeepsTheOnesAlreadyRegistered()
+    {
+        // #4271: the geyser view and the micro-fauna's beehives register in turn — neither may wipe the other's cells.
+        const ushort hive = 9, fullHive = 10;
+        var w = World();
+        w.StoreChunk(new ChunkCoord(0, 0, 0), ChunkWith((1, 1, 1, Vent), (2, 1, 1, hive), (3, 1, 1, fullHive), (4, 1, 1, Stone)));
+
+        w.AddMarkerBlocks(new[] { hive, fullHive });
+        Assert.Equal(2, w.MarkerCount);
+        w.AddMarkerBlocks(new[] { Vent });
+        Assert.Equal(3, w.MarkerCount);
+        Assert.Equal(new ushort[] { Vent, hive, fullHive }, Near(w, 0, 0, 50).Select(m => m.Block).OrderBy(b => b));
+
+        int version = w.MarkerVersion;
+        w.AddMarkerBlocks(new[] { Vent, hive }); // all known: nothing to do
+        w.AddMarkerBlocks(null);
+        w.AddMarkerBlocks(Array.Empty<ushort>());
+        Assert.Equal(version, w.MarkerVersion);
+
+        Assert.True(w.ApplyBlockChange(2, 1, 1, 0, out _)); // a hive taken away
+        Assert.Equal(2, w.MarkerCount);
+        Assert.True(w.ApplyBlockChange(6, 1, 1, hive, out _)); // and one placed
+        Assert.Equal(3, w.MarkerCount);
+
+        w.SetMarkerBlocks(null); // only Set takes ids away
+        Assert.Equal(0, w.MarkerCount);
+    }
+
+    [Fact]
     public void TheRadius_IsHorizontal_AndMeasuredAcrossTheSeams()
     {
         var w = World();

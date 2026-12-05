@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Textures;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Client.Tests;
@@ -43,24 +44,42 @@ public sealed class AtlasSlotAllocatorTests
     {
         var band = new AtlasSlotAllocator(AtlasBands.ExtraStart, AtlasBands.ExtraEnd);
 
-        Assert.Equal(400, band.Allocate());
-        Assert.Equal(401, band.Allocate());
+        Assert.Equal(AtlasBands.ExtraStart, band.Allocate());
+        Assert.Equal(AtlasBands.ExtraStart + 1, band.Allocate());
         Assert.Equal(AtlasBands.ExtraEnd - AtlasBands.ExtraStart - 2, band.Free);
     }
 
     [Fact]
     public void ARun_NeverCrossesARowEnd()
     {
-        var band = new AtlasSlotAllocator(AtlasBands.DynamicStart, AtlasBands.DynamicEnd);
+        // A band that starts at a row start (the dynamic band itself starts mid-row since #4268, see the next test).
+        const int RowStart = 20 * AtlasBands.Cols;
+        var band = new AtlasSlotAllocator(RowStart, RowStart + (4 * AtlasBands.Cols));
 
-        // Fill row 16 (slots 512..543) up to its last three slots, then ask for a strip of eight.
-        Assert.Equal(512, band.Allocate(29));
+        // Fill the first row up to its last three slots, then ask for a strip of eight.
+        Assert.Equal(RowStart, band.Allocate(29));
         int strip = band.Allocate(8);
 
-        Assert.Equal(544, strip); // the next row — not 541, which would wrap
+        Assert.Equal(RowStart + AtlasBands.Cols, strip); // the next row — not RowStart + 29, which would wrap
         Assert.Equal(strip / AtlasBands.Cols, (strip + 7) / AtlasBands.Cols);
         // The three slots left at the row end are still usable for a shorter run.
-        Assert.Equal(541, band.Allocate(3));
+        Assert.Equal(RowStart + 29, band.Allocate(3));
+    }
+
+    [Fact]
+    public void ARun_InABandThatStartsMidRow_StaysInOneRow()
+    {
+        // #4268: the dynamic band starts at slot 624, the middle of an atlas row. A strip that does not fit the rest of
+        // that row must move to the next row, and the slots it left behind stay usable.
+        int leftInRow = AtlasBands.Cols - (AtlasBands.DynamicStart % AtlasBands.Cols);
+        Assert.InRange(leftInRow, 1, AtlasBands.Cols - 1); // the premise: the band does start mid-row
+        var band = new AtlasSlotAllocator(AtlasBands.DynamicStart, AtlasBands.DynamicEnd);
+
+        int strip = band.Allocate(leftInRow + 1);
+
+        Assert.Equal(AtlasBands.DynamicStart + leftInRow, strip); // the next row start
+        Assert.Equal(strip / AtlasBands.Cols, (strip + leftInRow) / AtlasBands.Cols);
+        Assert.Equal(AtlasBands.DynamicStart, band.Allocate(leftInRow));
     }
 
     [Fact]
@@ -92,8 +111,9 @@ public sealed class AtlasSlotAllocatorTests
     [Fact]
     public void TheDynamicBand_FitsTheWorldTextureBudget()
     {
-        // The band holds 472 slots (#2851 gave six to the derived band); world textures may use up to
-        // WorldTextureCodec.AnimSlotBudget of them (frames count), and every strip of eight must find a row.
+        // The band holds 360 slots (#2851 gave six to the derived band, #4268 gave 112 to the blocks); world textures
+        // may use up to WorldTextureCodec.AnimSlotBudget of them (frames count), and every strip of eight must find a
+        // row — so the band must hold at least as many eight-frame strips as the budget allows.
         var band = new AtlasSlotAllocator(AtlasBands.DynamicStart, AtlasBands.DynamicEnd);
         int strips = 0;
         while (band.Allocate(8) >= 0)
@@ -101,7 +121,8 @@ public sealed class AtlasSlotAllocatorTests
             strips++;
         }
 
-        Assert.True(strips >= 56, $"only {strips} eight-frame strips fit the dynamic band");
+        int needed = WorldTextureCodec.AnimSlotBudget / 8;
+        Assert.True(strips >= needed, $"only {strips} eight-frame strips fit the dynamic band, the budget allows {needed}");
     }
 
     [Fact]
