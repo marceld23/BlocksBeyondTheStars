@@ -11,6 +11,122 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.5] — 2026-12-05
+
+**Signs you write on, grey masonry, and a speeder you build yourself.** You can put up **signs with your own text**
+now — a wooden board, or a **holo sign** made of light in five colours. Two new building blocks, **Cut Stone** and
+**Stone Bricks**, give you grey walls for towers and castles. At the new **Vehicle Workshop** you build your **speeder
+or your boat out of blocks**, and from then on it looks the way you built it. And the trade screen of the last version
+gets two fixes and two small helps.
+
+ℹ️ **Compatibility:** three new blocks shift the block list — the **save version rises from 25 to 26**: a world is
+converted the first time you open it (the game makes a backup first), and the previous version of the game can no
+longer open it afterwards. The **terrain generation stays at 52**: your worlds keep their landscape and their cities,
+and **everything new comes to every world, old and new**. The **network protocol stays at version 14**, but because the
+list of blocks changed, game and server must both be on 2026.12.5: an older game is asked to update when it joins.
+
+### 🪧 Signs with your own text (#4249)
+
+- **A sign** is a small wooden board with your text: *"Shop"*, *"Welcome to my base!"*, *"Danger — lava!"*. You craft
+  it **by hand**, without a blueprint: 1 wooden planks make two signs.
+- **Put up:** hold the sign and press **Place** at a **wall** (it hangs there) or at the **top of a block** (it stands
+  there on a post, turned toward you). The sign screen opens: type the text and press *Put up*.
+- **Up to 60 characters.** The board breaks them into up to four lines by itself, and the preview shows exactly what
+  the board will show.
+- **Read, change, take down:** press **E** at a sign. The screen shows its text large — handy on a small screen.
+  Whoever put it up, and the world's admins, can change the text there or take the sign down and get it back.
+- Signs work on planets, in bases and **inside your own ship**. 200 fit in one world, 32 in one ship.
+- **The text goes through the same filter as the chat:** some words are replaced with `***`, and some texts are
+  refused. `/reportsign` reports the sign next to you, with its text, to the world's admins; they remove signs with
+  `/signwipe`.
+- **Who may put up signs** is a world rule (*Signs*: Auto, Off, Admins, Everyone). Auto means everyone. With Off, the
+  signs that stand stay and can still be taken down.
+- On a controller the text field brings up the on-screen keyboard; in the browser on a tablet it opens the tablet's
+  keyboard.
+
+### 💡 Holo signs (#4258)
+
+- The same sign **made of light**: a dark plate with a glowing frame and glowing text. Standing, it floats over a small
+  projector instead of a post.
+- You craft it at the **workshop**, without a blueprint: 1 glass, 1 crystal and 1 circuit board make two.
+- **Five glow colours:** cyan, green, amber, magenta and white. You pick one when you put the sign up, and you can
+  change it any time later.
+- It glows by itself, so you can read it at night. It is **not a lamp**, though: it does not light its surroundings.
+- Everything else works as with the wooden sign, and both kinds count toward the same limits.
+
+### 🧱 Cut Stone and Stone Bricks (#4259)
+
+- Two grey blocks for walls, towers and castles. Both are made at the **workshop**, without a blueprint:
+  **4 stone → 4 Cut Stone** (big, even blocks) and **4 Cut Stone → 4 Stone Bricks** (small bricks).
+- Both can be **dyed**. Their joints sit on the grid the shapes are cut on, so a slab or a stair always shows whole
+  stones.
+
+### 🚤 The Vehicle Workshop: your own speeder or boat (#4260)
+
+- **A new block**, crafted at the workshop without a blueprint (4 iron plates, 2 cables, 1 glass). **Behind it lies a
+  build box**: 3 blocks wide, 3 high and 5 long. Aim at the block and the box is outlined in light — the yellow end is
+  the front, the small red frame is the driver's seat.
+- **Build your vehicle in the box** out of ordinary blocks. Then press **E** at the workshop and choose *Build from
+  the box* for the **speeder** or the **boat**.
+- **The blocks are used up** — they become your vehicle. From then on your speeder (or your boat) looks like your
+  design: the one that is out right now and every one you deploy later. Each kind has its own design, and other
+  players see it.
+- **Change it or undo it:** build something new and press the button again — the blocks of the design before come
+  back to you. *Reset* gives the vehicle its standard look and returns the blocks. What does not fit in your inventory
+  lands on the ground at the workshop.
+- **The rules:** at least 6 blocks; the two seat cells stay empty and the cell under the seat is filled; only whole
+  building and terrain blocks **that a player placed**. Dyed blocks are fine, and the dye is kept. Cut shapes, painted
+  blocks, machines, lamps, crates and doors are not — the game names the block that is in the way, and takes nothing
+  until the whole box fits.
+- **It changes the looks only.** Speed, energy, hull and handling stay the same, and you sit in the same spot.
+
+### 🛒 Trade (#4247, #4248, #4250, #4251)
+
+- **Fixed: the rows of the trade screen were cut off on the left** — and those of the tuning garage too.
+- **Fixed: in Creative the trade screen said "not enough credits"** although buying costs nothing there. Every price
+  shows as 0 now.
+- **"Buys: …"** The first line of the Sell side says what this vendor buys (*"Buys: ores, metals"*), even while you
+  carry none of it.
+- **Every place seeks two goods a day now** instead of one: the day's pick as before, plus one everyday good from the
+  cheaper half of what the place buys — at a miner that is salt, sulfur or silicate. Both pay their full value.
+- "Max" on the Buy side stops at 64 packs, which is the most one purchase can hold. It used to show sums up to 99
+  packs that were never charged.
+
+### 🎯 Missions you post (#4252)
+
+- When somebody completes a mission you posted, you get one and a half times your stake back. **If you were offline
+  at that moment, the items of that return were lost** — only the credits waited for you. Now the whole return waits
+  and comes at your next login.
+- What finds no room in your backpack is no longer destroyed: it waits too, and the game tells you.
+
+### 🌍 Languages (#4253–#4255)
+
+- **French:** the trade console and the trade post no longer say "troc" (barter).
+- **Ukrainian:** the medpack is "Аптечка", and a blueprint is "креслення" everywhere — ten texts used the Russian
+  word.
+- **Japanese and Russian:** the line about a completed mission said you had handed the items back. It now says they
+  came back to you.
+- All new texts of this version are in all 14 languages.
+
+### 🔧 Under the hood
+
+- **A sign is the poster board's second kind:** the same cell index, the same lists and the same table, with new
+  columns for kind, text, direction and — for the holo sign — colour. Older saves get the columns when they are
+  opened. The server screens every text before it stores it.
+- **A holo sign's glow is drawn, not lit:** no light source, and nothing in the block light.
+- **A vehicle design is a short text of block names**, saved with the player and copied onto the player's vehicles.
+  The server reads the box, checks every block and takes them all — or refuses the whole build. Names instead of
+  numbers: a design survives the next new block without a conversion.
+- **The box never takes natural ground or blocks of a generated building**, and none in an area protected from you —
+  so it cannot be used to mine without a tool.
+- **The cut-off rows** came from the shared scroll list (`UiKit.AddScrollViewport`). A test now checks every screen
+  that uses it.
+- **The second sought good** uses the same flag on the wire as the first, and the "Buys" line is worked out from data
+  the game already has — nothing new is sent.
+- New: two block textures and two item icons (sign, holo sign). The Vehicle Workshop reuses the machine tiles.
+
+Have fun building — and put up a sign for us!
+
 ## [2026.12.4] — 2026-12-05
 
 **Credits — and new buildings in the cities.** The game has a currency now: **credits**. Every vendor, every trade
@@ -12891,7 +13007,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.4...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.5...HEAD
+[2026.12.5]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.4...v2026.12.5
 [2026.12.4]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.3...v2026.12.4
 [2026.12.3]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.2...v2026.12.3
 [2026.12.2]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.1...v2026.12.2
