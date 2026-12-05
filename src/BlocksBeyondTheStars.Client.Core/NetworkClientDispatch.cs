@@ -79,14 +79,14 @@ namespace BlocksBeyondTheStars.Client
         public event Action<TraderDiscountInfo>? TraderDiscountReceived;
 
         /// <summary>#3292: the trader discount in whole percent as the server last said (0 = none, and on every join);
-        /// the vendor screen, the crafting page and <see cref="CraftGate"/> price a market trade with it
-        /// (<c>MarketPricing</c>), so they show what the server takes.</summary>
+        /// the trade screen shows it as the flower badge. The prices themselves come with the server's quote
+        /// (<c>MarketQuote</c>), the discount already taken off.</summary>
         public int TraderDiscountPercent { get; private set; }
 
         /// <summary>#3292: the ally whose flowers give the discount, or empty (the player's own gear, or none).</summary>
         public string TraderDiscountFrom { get; private set; } = string.Empty;
 
-        /// <summary>#3292: <see cref="TraderDiscountPercent"/> as the fraction <c>MarketPricing</c> takes.</summary>
+        /// <summary>#3292: <see cref="TraderDiscountPercent"/> as a fraction (0..1, <c>MarketPricing.FromPercent</c>).</summary>
         public float TraderDiscount => BlocksBeyondTheStars.Shared.Definitions.MarketPricing.FromPercent(TraderDiscountPercent);
 
         /// <summary>
@@ -214,6 +214,8 @@ namespace BlocksBeyondTheStars.Client
             On<CosmeticUnlocks>(map, (c, m) => c.HandleCosmeticUnlocks(m)); // #3315
             On<StoryMinigameStart>(map, (c, m) => c.StoryMinigameStartReceived?.Invoke(m)); // #3352 the note-key minigame of a Song Disc
             On<IncidentState>(map, (c, m) => c.IncidentStateReceived?.Invoke(m)); // #4152 an incident's client effect
+            On<MarketQuote>(map, (c, m) => c.MarketQuoteReceived?.Invoke(m)); // #4231 a counter of the credit market
+            On<MarketTradeResult>(map, (c, m) => c.MarketTradeResultReceived?.Invoke(m)); // #4231/#4232
             On<BlueprintVisibility>(map, (c, m) => c.HandleBlueprintVisibility(m)); // #3350
             On<WorldReset>(map, (c, m) => c.HandleWorldReset(m));
             On<NpcList>(map, (c, m) => c.NpcsReceived?.Invoke(m));

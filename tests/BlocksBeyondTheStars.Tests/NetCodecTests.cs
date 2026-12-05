@@ -415,6 +415,11 @@ public sealed class NetCodecTests
         [368] = typeof(PosterAdded),             // … one was hung
         [369] = typeof(PosterRemoved),           // … one came off
         [370] = typeof(IncidentState),           // #4152: a random mini event's client-side effect
+        [371] = typeof(MarketQuoteIntent),       // #4231 the credit market: show me this counter
+        [372] = typeof(MarketTradeIntent),       // … buy or sell at it
+        [373] = typeof(MarketQuote),             // … the counter as this player sees it
+        [374] = typeof(MarketTradeResult),       // … how a trade went
+        [375] = typeof(TradeCreditsIntent),      // #4237: credits in the player-to-player trade
 
     };
 

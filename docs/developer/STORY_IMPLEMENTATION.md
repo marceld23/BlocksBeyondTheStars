@@ -649,7 +649,7 @@ drifts from the code), and the authors' path is [STORY_PACK_AUTHORING.md](STORY_
 | `research:any` | blueprint key | a blueprint researched | `GameServer.cs` (`HandleUnlock`) |
 | `space:enter` | `launch` \| `hyperjump` \| `wormhole` \| `resume` | every entry into flight (`resume` = back at the helm without a take-off) | `GameServerSpaceCombat.cs` (`EnterSpace`) |
 | `station:boarded` | station id | a station boarded | `GameServerSpaceStations.cs` (`EnterBoardedStation`) |
-| `trade:barter` | recipe key (batch count) | a market barter off the ship | `GameServer.cs` (`HandleCraft`) |
+| `trade:barter` | the good's or the blueprint's key (units) | a purchase or a sale at a counter off the ship — a vendor, a stall, a trade machine; never at the ship's own trade console. The key keeps its old spelling (barter until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)) | `GameServerMarketTrade.cs` (`OnMarketTraded`) |
 | `trade:player` | the partner's player id | a completed player trade (both sides) | `GameServerTrade.cs` (`CloseTrade`) |
 | `mission:accepted` | mission id | a board job or a chain step taken (board or conversation) | `GameServerMissions.cs`, `GameServerMissionChains.cs` |
 | `mission:turned_in` | mission id | a mission turned in | `GameServerMissions.cs` (`HandleTurnInMission`) |
@@ -716,7 +716,7 @@ drifts from the code), and the authors' path is [STORY_PACK_AUTHORING.md](STORY_
 | `station:core_deployed` | station structure id | a station core deployed on a spacewalk | `GameServerPlayerStations.cs` (`DeployStationCore`) |
 | `station:zero_g` | `on` \| `off` | zero-g construction mode switched aboard a player station (a press that flips nothing raises nothing) | `GameServerStationGravity.cs` (`HandleSetStationZeroG`) |
 | **#2481 — the deep dives "Crystal net"** | | | |
-| `craft:station` | the recipe's station, lower case (`workshop`, `refinery`, `factory`, `campfire`, `market`, `algaetank` …) (batch count) | a recipe crafted, next to `craft:any` — also a free Creative craft; the argument string is built only while someone listens | `GameServer.cs` (`HandleCraft`, `CraftStationArg`) |
+| `craft:station` | the recipe's station, lower case (`workshop`, `refinery`, `factory`, `campfire`, `algaetank` …; never `market` — a trade is `market:bought` / `market:sold`) (batch count) | a recipe crafted, next to `craft:any` — also a free Creative craft; the argument string is built only while someone listens | `GameServer.cs` (`HandleCraft`, `CraftStationArg`) |
 | `factory:claimed` | the factory's name | a spawned factory claimed with an SPS code (a refused claim raises nothing) | `GameServerFactories.cs` (`ClaimFactory`) |
 | **#2482 — the deep dives "More to discover"** | | | |
 | `creature:fed` | the food's item key | the Feed action threw a piece to a begging animal (a refused throw raises nothing) | `GameServerFoodBegging.cs` (`HandleThrowFood`) |

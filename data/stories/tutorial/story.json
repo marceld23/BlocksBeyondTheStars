@@ -394,9 +394,10 @@
           "explain": { "startKey": "story.tutorial.c1.wall.start", "moreGuide": "mining-crafting" }
         },
         {
-          // "Iron": the trade console's price. Short of iron ore after the hint time, the marker shows the nearest vein.
+          // Two titanium ore bought at the ship's trade console (#4240; credits since #4243). Short of credits, the hint
+          // says to sell it iron ore — after the hint time the marker shows the nearest vein.
           "id": "c1.2", "kind": "do", "tier": "core",
-          "objective": { "event": "craft:any", "arg": "market_iron_to_titanium", "required": 2 },
+          "objective": { "event": "market:bought", "arg": "titanium_ore", "required": 2 },
           "onStart": { "reveal": "nearest_ore:iron_ore" },
           "explain": { "startKey": "story.tutorial.c1.ore.start", "chipKey": "story.tutorial.c1.ore.chip", "hintKey": "story.tutorial.c1.ore.hint", "moreGuide": "trading" }
         },

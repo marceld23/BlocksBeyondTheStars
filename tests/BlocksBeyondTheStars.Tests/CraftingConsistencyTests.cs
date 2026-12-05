@@ -17,7 +17,7 @@ public sealed class CraftingConsistencyTests
 {
     private readonly GameContent _c = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
 
-    /// <summary>Items a player can come by: block drops + recipe outputs + a few creature drops.</summary>
+    /// <summary>Items a player can come by: block drops + recipe outputs + what vendors sell + a few creature drops.</summary>
     private HashSet<string> Obtainable()
     {
         // Runtime drops with no data-side source: fauna drops (procedural species), the toxic berries a toxic
@@ -40,6 +40,10 @@ public sealed class CraftingConsistencyTests
         {
             foreach (var o in r.Outputs) set.Add(o.Item);
         }
+
+        // #4240: what a vendor sells for credits (data/market.json → counters.*.sells) — the trade source that replaced
+        // the barter recipes' outputs.
+        foreach (var offer in _c.Market.Counters.Values.SelectMany(c => c.Sells)) set.Add(offer.Item);
 
         // #3290/#3291: what a defeated enemy drops (data/enemies.json) — the guardian set's robot metal, the robbers' cloth.
         foreach (var e in _c.Enemies)
@@ -281,8 +285,8 @@ public sealed class CraftingConsistencyTests
 
         foreach (var (upgrade, predecessor) in chains)
         {
-            // Crafting recipes only: an arms dealer may SELL a finished weapon (2026-09 professions) — buying it is the
-            // deliberate shortcut past the upgrade chain, paid in diamonds and gold.
+            // Crafting recipes only: an arms dealer may SELL a finished weapon (2026-09 professions) — buying it for
+            // credits is the deliberate shortcut past the upgrade chain (data/market.json, not a recipe).
             var recipes = _c.Recipes.Values.Where(r => r.Station != BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market && r.Outputs.Any(o => o.Item == upgrade)).ToList();
             Assert.True(recipes.Count > 0, $"{upgrade} has no recipe");
             foreach (var r in recipes)

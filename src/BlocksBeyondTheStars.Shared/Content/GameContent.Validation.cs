@@ -191,10 +191,9 @@ public sealed partial class GameContent
                 problems.Add($"{ctx} needs a held tool and an activity.");
             }
 
-            if (string.IsNullOrWhiteSpace(l.Theme)
-                || !_recipes.Values.Any(r => r.Station == CraftingStation.Market && string.Equals(r.MarketTheme, l.Theme, StringComparison.OrdinalIgnoreCase)))
+            if (string.IsNullOrWhiteSpace(l.Theme) || MarketCounters.Of(_market, l.Theme) is not { Sells.Count: > 0 })
             {
-                problems.Add($"{ctx} trades theme '{l.Theme}', which has no market deals.");
+                problems.Add($"{ctx} trades theme '{l.Theme}', which has no counter with goods in market.json.");
             }
 
             double total = 0.0;
@@ -457,6 +456,12 @@ public sealed partial class GameContent
                 {
                     problems.Add($"Recipe '{recipe.Key}' output '{output.Item}' has invalid amount {output.Count}; must be >= 1.");
                 }
+            }
+
+            if (recipe.Station == CraftingStation.Market)
+            {
+                // Epic #4243: vendors sell and buy for credits; what a counter trades is data/market.json.
+                problems.Add($"Recipe '{recipe.Key}' has the station 'market': nothing is bartered through a recipe any more — add the good to a counter in market.json.");
             }
 
             if (recipe.Outputs.Count == 0)
@@ -908,6 +913,7 @@ public sealed partial class GameContent
 
         ValidateWishes(problems, RequireItem);
         ValidateIncidents(problems, RequireItem); // #4152: data/incidents.json
+        ValidateMarket(problems); // #4228: data/market.json
         ValidateLodges(problems);
         ValidateFestivals(problems);
         ValidateFestivalCalendars(problems); // #3315, with the HUD frames and skins their doors unlock

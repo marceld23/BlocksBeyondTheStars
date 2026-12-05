@@ -208,15 +208,18 @@ public sealed class KeeperBanterTests : IDisposable
             player.State.Inventory.SetSlot(i, null);
         }
 
-        player.State.Inventory.Add("copper_ore", 4, 999);
+        server.SetCreditsForTest(me, 1000);
 
         server.TalkToNpcForTest(me, keeper);
         Assert.Single(Greetings(transport, player, keeper));
-        server.Craft(me, "market_fries_single");
-        server.Craft(me, "market_burger_single"); // Blocks King's goods: the wrong keeper
+        var fries = server.MarketTradeForTest(me, new MarketTradeIntent { VendorId = keeper, Item = "fries", Lot = 1 });
+        Assert.True(fries.Success, fries.Reason);
+        var burger = server.MarketTradeForTest(me, new MarketTradeIntent { VendorId = keeper, Item = "burger", Lot = 3 }); // Blocks King's lot: the wrong keeper
+        Assert.Equal("@srv.market.not_offered", burger.Reason);
         Assert.Equal(1, player.State.Inventory.CountOf("fries"));
         Assert.Equal(0, player.State.Inventory.CountOf("burger"));
-        Assert.Equal(3, player.State.Inventory.CountOf("copper_ore"));
+        Assert.Equal(1000 + fries.Credits, server.CreditsForTest(me));
+        Assert.True(fries.Credits < 0);
         server.Stop();
     }
 }

@@ -35,8 +35,9 @@ public sealed class MaterialEconomyTests
     };
 
     /// <summary>Every place a material is consumed, tagged with the station that consumes it: recipe inputs
-    /// (their crafting station), ship craft costs (the shipyard) and module build costs (the module bay).</summary>
-    private Dictionary<string, List<(string Where, string Station)>> Uses()
+    /// (their crafting station), ship craft costs (the shipyard), module build costs (the module bay) and the vendors'
+    /// buy lists (the market) unless <paramref name="withVendors"/> is false.</summary>
+    private Dictionary<string, List<(string Where, string Station)>> Uses(bool withVendors = true)
     {
         var uses = new Dictionary<string, List<(string Where, string Station)>>();
         void Add(string item, string where, string station)
@@ -58,6 +59,16 @@ public sealed class MaterialEconomyTests
         foreach (var m in _c.ShipModules.Values)
         {
             foreach (var i in m.BuildCost) Add(i.Item, "module:" + m.Key, "module_bay");
+        }
+
+        // A vendor whose counter names a good in its buy list (not the general trader's "everything else") takes it for
+        // credits — what the barter's "sell" deals at the market station were before #4240.
+        foreach (var counter in withVendors ? _c.Market.Counters : new Dictionary<string, MarketCounter>())
+        {
+            foreach (var item in MarketCounters.BuyList(_c.Market, counter.Value).OrderBy(i => i, System.StringComparer.Ordinal))
+            {
+                if (MarketCounters.BuyShare(_c.Market, _c.MarketValues, counter.Key, item) > 0) Add(item, "sold:" + counter.Key, "market");
+            }
         }
 
         return uses;
@@ -88,7 +99,8 @@ public sealed class MaterialEconomyTests
         => _c.Blocks.Values.Where(b => b.Category == "ore").SelectMany(b => b.Drops).Select(d => d.Item).ToHashSet();
 
     /// <summary>Items a smelt produces: a recipe with ONE input that is an <c>*_ore</c> drop, at a real crafting
-    /// station (the market barters ore away, the factory's raw-ore tier is the bulk shortcut — neither is a smelt),
+    /// station (the market trades for credits and has no recipe since #4240, the factory's raw-ore tier is the bulk
+    /// shortcut — neither is a smelt),
     /// whose output is a material/component rather than a placeable or a consumable. That is the ingot/plate/wire
     /// set plus lithium, uranium, neodymium, sulfur and diamond — not carbon composite, seeds or a ladder.</summary>
     private HashSet<string> Smeltables()
@@ -150,7 +162,7 @@ public sealed class MaterialEconomyTests
     }
 
     /// <summary>A station with fewer than three recipes is scenery. The hand and the market are exempt (free
-    /// crafting / barter have their own rules). The campfire, algae tank and detoxifier were the last one-recipe
+    /// crafting has its own rules; the market trades for credits and has no recipe at all, #4240). The campfire, algae tank and detoxifier were the last one-recipe
     /// stations until #1203 filled them — no station is exempt any more.</summary>
     [Fact]
     public void EveryCraftingStation_HasThreeRecipes()
@@ -181,7 +193,8 @@ public sealed class MaterialEconomyTests
     [Fact]
     public void EveryMaterial_IsConsumed_AndOnlyEndProductComponentsAreNot()
     {
-        var uses = Uses();
+        // Making things only: a vendor buying worn armour does not make it less of an end product.
+        var uses = Uses(withVendors: false);
         foreach (var bp in _c.Blueprints.Values)
         {
             foreach (var i in bp.UnlockCost)

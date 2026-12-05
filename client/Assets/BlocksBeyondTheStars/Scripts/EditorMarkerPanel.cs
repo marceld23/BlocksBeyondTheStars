@@ -234,12 +234,16 @@ namespace BlocksBeyondTheStars.Client
 
         private float BuildVendor(Transform body, float y)
         {
+            // The vendor themes are the counters of data/market.json (#4240), sorted ordinally so the list keeps its order;
+            // the ship console's counter is no person's trade.
             var themes = new List<string> { "settlers" };
             if (_shell?.Content != null)
             {
-                foreach (string theme in MarketStock.Themes(_shell.Content.Recipes.Values))
+                var counters = new List<string>(_shell.Content.Market.Counters.Keys);
+                counters.Sort(string.CompareOrdinal);
+                foreach (string theme in counters)
                 {
-                    if (!themes.Contains(theme))
+                    if (theme != MarketCounters.ConsoleTheme && !themes.Contains(theme))
                     {
                         themes.Add(theme);
                     }

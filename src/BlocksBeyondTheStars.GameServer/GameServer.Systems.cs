@@ -26,6 +26,7 @@ public sealed partial class GameServer : IServerHost
     // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs) — no field.
     private JournalSystem _journalSystem = null!;
     private MarkerSystem _markerSystem = null!;
+    private MarketLedger _marketLedger = null!;
     private NpcWorkSystem _npcWorkSystem = null!;
     private ObserverSystem _observerSystem = null!;
     // ShipExtension: ShipExtensionGeometry is a static class (the glue stays in GameServerShipExtension.cs) — no field.
@@ -49,6 +50,7 @@ public sealed partial class GameServer : IServerHost
         // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs).
         _journalSystem = new JournalSystem(this, _content);
         _markerSystem = new MarkerSystem(this, _repo, _log);
+        _marketLedger = new MarketLedger(_repo, _content.Market, _log);
         _npcWorkSystem = new NpcWorkSystem(this);
         _observerSystem = new ObserverSystem(this, _repo, _config);
         // ShipExtension: ShipExtensionGeometry is static — nothing to build.

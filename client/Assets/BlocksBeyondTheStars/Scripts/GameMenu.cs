@@ -214,7 +214,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Returns from a browser sub-screen (Wiki/Arcade) to the normal menu tabs.</summary>
         public void CloseBrowser() => _browser = BrowserScreen.None;
 
-        /// <summary>Opens the dedicated vendor trade (barter) screen — a focused "give X → get Y" view, not the
+        /// <summary>Opens the dedicated vendor trade screen — buying and selling for credits at one counter, not the
         /// full crafting menu (B22). The two are mutually exclusive (see <see cref="SetOpen"/>). #2626: the screen is bound to
         /// the vendor NPC <paramref name="vendorId"/> the player chose (0 = the ship's own trade console, no vendor).</summary>
         public void OpenMarket(int vendorId = 0)

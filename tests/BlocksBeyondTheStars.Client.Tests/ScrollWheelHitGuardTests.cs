@@ -68,7 +68,8 @@ public sealed class ScrollWheelHitGuardTests
             }
         }
 
-        Assert.True(seen >= 4, "expected the hand-built scroll views (Tab menu, trade, arcade, wiki) — did the scripts move?");
+        // The trade screen builds its lists with UiKit.AddScrollViewport since the credit market (#4235) — three are left.
+        Assert.True(seen >= 3, "expected the hand-built scroll views (Tab menu, arcade, wiki) — did the scripts move?");
         Assert.True(missing.Count == 0,
             "These ScrollRects have no hit graphic on their viewport, so the wheel stops over the gaps between their rows "
             + "(#4029). Call UiKit.AddInlineScrollbar(scroll) or UiKit.EnsureScrollHit(scroll), or build the view with "

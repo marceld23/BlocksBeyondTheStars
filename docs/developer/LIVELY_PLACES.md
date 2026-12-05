@@ -136,7 +136,7 @@ queue, a short hold, a soft chime); `PlaceSignView` hangs the signs; `PlaceAmbie
   stranger hears them too).
 - **Market day** (`GameServerPlaceEvents.cs`): every third in-game day per settlement with a vendor (not a hamlet), one
   to three travelling merchants walk in from a road exit and stand at the stalls from morning to 0.60; the place's state
-  is `market`. Nothing runs out: the next one is three days away.
+  is `market`. Nothing is missed for good: the next one is three days away.
 - **Calendar gathering**: when a calendar festival is on for a nearby player, the village gathers in a ring in the early
   evening for two minutes, dances and claps — once per day and place, no present, no condition.
 - **Trader pilot** (`GameServerTraderPilot.cs`): the pilot of a landed trader walks to a stall or the market within 56
@@ -263,15 +263,16 @@ are plain lanterns and burn round the clock. Do not wire place features into the
   mouth leaves a ship to dock at a wall), no exterior piece lies beside a window of any module (`clearOfWindows`), and
   a purpose's own kit that does not fit from a station's seed falls back to the tier's kit without a purpose while the
   station keeps its purpose (`ComposeWithoutPurposeRooms`).
-- **The station's own exchange** (`StationPurposes.ServiceThemeOf`, `data/recipes.json`): the first trader of a mining
-  station deals in the market theme `ore_exchange`, the first of a research station in `data_exchange` — the miners' /
-  researchers' goods at the station's rates (silicate → 8 iron instead of 6, → 5 lead instead of 4, 6 carbon → 1 crystal
-  instead of 8, 5 silicate → 2 titanium; 2 titanium + 1 crystal → 1 data fragment instead of 3 + 1, 1 fragment → 3
-  circuit boards instead of 2, 3 rune stones → 2 fragments instead of 2 → 1). The trader dresses as its trade
-  (`LookOf`). The rows are `marketExclusive`: the travelling merchant's mixed stock never carries them
-  (`MarketStock.MixedOffers`). **A rate is better only where nothing trades the goods back** — silicate → copper stays
-  4 → 3 and iron → titanium is not offered, because with the trader discount either would mint ore; the loop guard
-  (`GearSetsTests.NoTwoMarketTrades_FormAProfitableLoop…`) checks every pair.
+- **The station's own exchange** (`StationPurposes.ServiceThemeOf`, `data/market.json`): the first trader of a mining
+  station keeps the counter `ore_exchange`, the first of a research station `data_exchange`. The ore exchange sells
+  iron, copper, lead and titanium ore and crystal for credits and buys ores and metals; the data exchange sells data
+  fragments and circuit boards and buys the `lore` group (data and rare finds). Both hold a larger stock
+  (`"stockFactor": 2`), so a bulk trade moves their prices less ([ECONOMY.md](ECONOMY.md)). The trader dresses as its
+  trade (`LookOf`). Their lots are `exclusive`: the travelling merchant's mixed stock never carries them
+  (`MarketCounters.MixedOffers`). No good may be bought and sold back for more — `MarketCounters.Problems` checks every
+  counter. History (barter until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)): the exchanges were better
+  barter rates than the miners' and researchers', offered only where nothing traded the goods back, and
+  `GearSetsTests.NoTwoMarketTrades_FormAProfitableLoop…` guarded every pair of barter rows.
 - **The station archive takes samples** (#3870, `GameServerStationArchive.cs`, every research station): a sample
   carries its species in its key and lies in the sample case, which no market row reads, so it has a mechanic of its
   own. Aboard a research station the card of a sample (Tab → Inventory → Samples) offers **Give one to the station

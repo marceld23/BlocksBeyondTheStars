@@ -21,6 +21,8 @@ public sealed class ChatHelpTextTests
         "ui.chat.report_tip",
         "ui.chat.report_usage",
         "ui.admin.help_cheats",
+        "ui.admin.help_credits", // #4227 /credits
+        "ui.cmd.usage_credits", // #4227
         "ui.admin.help_teleport",
         "ui.admin.help_ressaw", // #3421
         "ui.admin.help_landmark", // #3496

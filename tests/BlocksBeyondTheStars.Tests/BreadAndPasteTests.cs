@@ -61,9 +61,6 @@ public sealed class BreadAndPasteTests
     [Fact]
     public void TheGrocerSellsBread()
     {
-        var trade = Content.Recipes["market_grocer_bread"];
-        Assert.Equal(CraftingStation.Market, trade.Station);
-        Assert.Equal("grocer", trade.MarketTheme);
-        Assert.Equal("bread", Assert.Single(trade.Outputs).Item);
+        Assert.Contains(MarketCounters.Of(Content.Market, "grocer")!.Sells, o => o.Item == "bread");
     }
 }

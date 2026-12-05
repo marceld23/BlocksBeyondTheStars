@@ -261,12 +261,25 @@ def ov_seasons():
     save(img, "ov_seasons")
 
 
+# ---- #4241: the wallet's credit token (the Tab menu's title row, the optional HUD tile) ----
+
+def credits():
+    img, d = canvas()
+    # a token: a ring with an open inner arc (a "C") — deliberately no bar through it, it must not read as a cent sign
+    c = W / 2
+    r = W * 0.40
+    d.ellipse((c - r, c - r, c + r, c + r), outline=(255, 255, 255, 255), width=STROKE)
+    ri = W * 0.19
+    d.arc((c - ri, c - ri, c + ri, c + ri), start=50, end=310, fill=(255, 255, 255, 255), width=STROKE)
+    save(img, "hud_credits")
+
+
 if __name__ == "__main__":
     import sys as _sys
 
     only = set(_sys.argv[1:])  # e.g. `exposure` — regenerate just the named icons
     for fn in (health, oxygen, energy, hunger, hull, shield, exposure, compass_n, crosshair_dot,
                ov_gravity, ov_weather, ov_lava, ov_plants, ov_animals, ov_machines, ov_terrain,
-               ov_seasons):
+               ov_seasons, credits):
         if not only or fn.__name__ in only:
             fn()

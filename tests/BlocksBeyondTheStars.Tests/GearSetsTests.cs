@@ -18,8 +18,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>
 /// Justus' three new sets (v2026.11.7): the guardian set with its sword and laser drill (#3290), the robber disguise
 /// (#3291) and the flower set (#3292) — their look bits (<see cref="GearLook"/>), what they do
-/// (<see cref="SuitEquipment"/>), the one price rule of the trader discount (<see cref="MarketPricing"/>), where their
-/// materials come from, and the market rows that may never form a profitable loop (#3293), not even at the full discount.
+/// (<see cref="SuitEquipment"/>), the trader discount as a percentage (<see cref="MarketPricing"/>), and where their
+/// materials come from.
 /// </summary>
 public sealed class GearSetsTests
 {
@@ -142,148 +142,18 @@ public sealed class GearSetsTests
         Assert.True(SuitEquipment.CorrosionResistance(Items, Wearing("guardian_chest")) > 0f);
     }
 
-    // ---------------- The price rule (MarketPricing) ----------------
+    // ---------------- The discount as a percentage (MarketPricing) ----------------
 
-    [Theory]
-    [InlineData(5, 0f, 5)]
-    [InlineData(1, 0.25f, 1)]   // a one-piece trade stays one piece
-    [InlineData(2, 0.25f, 1)]   // half rounds up: 0.5 off → 1 off
-    [InlineData(3, 0.25f, 2)]
-    [InlineData(4, 0.25f, 3)]
-    [InlineData(5, 0.25f, 4)]
-    [InlineData(6, 0.25f, 4)]
-    [InlineData(8, 0.25f, 6)]
-    [InlineData(3, 0.10f, 3)]   // 0.3 off rounds to nothing
-    [InlineData(5, 0.10f, 4)]
-    [InlineData(10, 0.10f, 9)]
-    [InlineData(4, 0.15f, 3)]
-    [InlineData(6, 0.15f, 5)]
-    [InlineData(0, 0.25f, 0)]
-    public void Discounted_TakesTheRoundedShareOff_NeverBelowOne(int count, float discount, int expected)
-        => Assert.Equal(expected, MarketPricing.Discounted(count, discount));
-
+    // The barter's rounding of discounted ingredient counts and the loop check over pairs of swaps are gone with the
+    // recipes; the discount on a credit price is held by MarketBuyServerTests.TheFlowerDiscount_LowersThePrice_TheFullPriceStaysBeside,
+    // and "no buy-and-sell-back may gain, not even at the full discount" by MarketDataTests.TheShippedMarket_IsSound /
+    // BuyingAtACounterAndSellingStraightBack_NeverPays.
     [Fact]
-    public void Inputs_DiscountOnlyMarketTrades_AndKeepTheGroups()
+    public void TheDiscount_ReadsAsAWholePercentage_AndNeverBelowZero()
     {
-        var bed = Content.GetRecipe("market_doctor_bed")!;
-        var priced = MarketPricing.Inputs(bed, 0.25f);
-        var logs = priced.Single(i => i.Group == "logs");
-        Assert.Equal(3, logs.Count); // 4 logs (any log) → 3
-        Assert.Equal(1, priced.Single(i => i.Item == "iron_ore").Count);
-        Assert.Equal(4, bed.Inputs.Single(i => i.Group == "logs").Count); // the recipe itself is untouched
-
-        var helmet = Content.GetRecipe("helmet")!;
-        Assert.Same(helmet.Inputs, MarketPricing.Inputs(helmet, 0.25f)); // a workbench recipe never gets cheaper
-        Assert.Same(bed.Inputs, MarketPricing.Inputs(bed, 0f));
-
         Assert.Equal(25, MarketPricing.ToPercent(0.10f + 0.15f));
         Assert.Equal(0.25f, MarketPricing.FromPercent(25));
         Assert.Equal(0f, MarketPricing.FromPercent(-3));
-    }
-
-    // ---------------- No profitable loop (#3293) ----------------
-
-    /// <summary>The net of ONE trade at <paramref name="discount"/>: what it gives minus what it takes, per item (a group
-    /// ingredient counts under its own item key).</summary>
-    private static Dictionary<string, double> Net(RecipeDefinition r, float discount)
-    {
-        var net = new Dictionary<string, double>(StringComparer.Ordinal);
-        foreach (var input in MarketPricing.Inputs(r, discount))
-        {
-            net[input.Item] = net.GetValueOrDefault(input.Item) - input.Count;
-        }
-
-        foreach (var output in r.Outputs)
-        {
-            net[output.Item] = net.GetValueOrDefault(output.Item) + output.Count;
-        }
-
-        return net;
-    }
-
-    /// <summary>Whether running trade A once and trade B s times (any s &gt; 0) can leave the player with no item fewer
-    /// and some item more — a loop that makes goods out of nothing.</summary>
-    private static bool Profitable(Dictionary<string, double> a, Dictionary<string, double> b)
-    {
-        double lo = 0, hi = double.PositiveInfinity;
-        foreach (string item in a.Keys.Union(b.Keys))
-        {
-            double ai = a.GetValueOrDefault(item), bi = b.GetValueOrDefault(item);
-            if (bi > 0)
-            {
-                lo = Math.Max(lo, -ai / bi);
-            }
-            else if (bi < 0)
-            {
-                hi = Math.Min(hi, ai / -bi);
-            }
-            else if (ai < 0)
-            {
-                return false; // A alone takes it and B never gives it back
-            }
-        }
-
-        if (lo > hi + 1e-9 || hi <= 0)
-        {
-            return false;
-        }
-
-        double s = double.IsPositiveInfinity(hi) ? lo + 1 : (lo + hi) / 2;
-        if (s <= 0)
-        {
-            return false;
-        }
-
-        bool gain = false;
-        foreach (string item in a.Keys.Union(b.Keys))
-        {
-            double v = a.GetValueOrDefault(item) + (s * b.GetValueOrDefault(item));
-            if (v < -1e-9)
-            {
-                return false;
-            }
-
-            gain |= v > 1e-9;
-        }
-
-        return gain;
-    }
-
-    [Fact]
-    public void NoTwoMarketTrades_FormAProfitableLoop_NotEvenAtTheFullTraderDiscount()
-    {
-        var trades = Content.Recipes.Values.Where(MarketStock.IsTrade).OrderBy(r => r.Key, StringComparer.Ordinal).ToList();
-        Assert.True(trades.Count > 20);
-        var loops = new List<string>();
-        foreach (float discount in new[] { 0f, 0.10f, 0.15f, SuitEquipment.MaxTraderDiscount })
-        {
-            for (int i = 0; i < trades.Count; i++)
-            {
-                for (int j = i + 1; j < trades.Count; j++)
-                {
-                    if (Profitable(Net(trades[i], discount), Net(trades[j], discount)))
-                    {
-                        loops.Add($"{trades[i].Key} + {trades[j].Key} at {discount:0.00}");
-                    }
-                }
-            }
-        }
-
-        Assert.True(loops.Count == 0, "market trades that make goods out of nothing: " + string.Join(", ", loops));
-    }
-
-    [Fact]
-    public void TheLoopCheck_WouldHaveCaughtTheOldCopperRows()
-    {
-        var sell = new RecipeDefinition { Key = "a", Station = CraftingStation.Market };
-        sell.Inputs.Add(new ItemAmount("copper_ore", 3));
-        sell.Outputs.Add(new ItemAmount("silicate", 4));
-        var buy = new RecipeDefinition { Key = "b", Station = CraftingStation.Market };
-        buy.Inputs.Add(new ItemAmount("silicate", 3));
-        buy.Outputs.Add(new ItemAmount("copper_ore", 4));
-
-        Assert.True(Profitable(Net(sell, 0f), Net(buy, 0f)));
-        Assert.False(Profitable(Net(Content.GetRecipe("market_copper_to_silicate")!, 0.25f), Net(Content.GetRecipe("market_buy_copper")!, 0.25f)));
     }
 
     // ---------------- The sword and the laser drill (#3290) ----------------
@@ -347,10 +217,8 @@ public sealed class GearSetsTests
         Assert.Contains(Content.GetBlock("flora_bellflower")!.Drops, d => d.Item == "blue_blossom");
 
         // After the finale only scan drones come — a trader sells robot metal now and then too.
-        var row = Content.GetRecipe("market_buy_guardian_plate")!;
-        Assert.Equal("traders", row.MarketTheme);
-        Assert.True(row.MarketRotation > 1);
-        Assert.Contains(row.Outputs, o => o.Item == "guardian_plate");
+        var lot = Assert.Single(MarketCounters.Of(Content.Market, "traders")!.Sells, o => o.Item == "guardian_plate");
+        Assert.True(lot.Rotation > 1);
     }
 
     [Fact]

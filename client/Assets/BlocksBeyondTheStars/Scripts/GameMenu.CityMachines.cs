@@ -4,12 +4,13 @@
 
 namespace BlocksBeyondTheStars.Client
 {
-    /// <summary>The screens of the city machines (#4194–#4197): the trade machine's barter screen and the arcade machine's game.</summary>
+    /// <summary>The screens of the city machines (#4194–#4197): the trade machine's trade screen and the arcade machine's game.</summary>
     public sealed partial class GameMenu
     {
         /// <summary>#4194–#4196: E at a trade machine — the vendor trade screen bound to the MACHINE on the scene cell
         /// (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>): titled <paramref name="nameKey"/>, listing only
-        /// <paramref name="theme"/>'s trades in stock today, while the player stays in the machine's reach.</summary>
+        /// <paramref name="theme"/>'s counter (its lots in stock today and what it buys), while the player stays in the
+        /// machine's reach.</summary>
         public void OpenTradeMachine(int x, int y, int z, string nameKey, string theme)
         {
             EnsureVendorUi();

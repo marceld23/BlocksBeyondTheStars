@@ -21,8 +21,9 @@ public sealed class ToolTierProgressionTests
     private readonly GameContent _c = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
 
     /// <summary>Items reachable WITHOUT mining any Tier-2 ore: basic-drill block drops + fauna + starter kit,
-    /// grown by every Hand / Workshop / Refinery / Market recipe (all available before a Tier-2 drill — the
-    /// refinery unlocks from Tier-1 materials and the market barters Tier-1 ore into titanium ore).</summary>
+    /// what the ship's trade console sells for credits (aboard, from the start: titanium ore among it — the credits come
+    /// from selling Tier-1 ore), grown by every Hand / Workshop / Refinery recipe (all available before a Tier-2 drill —
+    /// the refinery unlocks from Tier-1 materials).</summary>
     private HashSet<string> ReachableWithoutTier2Mining()
     {
         var available = new HashSet<string> { "creature_meat", "toxic_gland", "basic_drill", "hand_scanner", "scrap_pistol" };
@@ -31,7 +32,12 @@ public sealed class ToolTierProgressionTests
             foreach (var d in b.Drops) available.Add(d.Item);
         }
 
-        var stations = new[] { CraftingStation.Hand, CraftingStation.Workshop, CraftingStation.Refinery, CraftingStation.Market };
+        foreach (var offer in MarketCounters.Of(_c.Market, MarketCounters.ConsoleTheme)!.Sells)
+        {
+            available.Add(offer.Item);
+        }
+
+        var stations = new[] { CraftingStation.Hand, CraftingStation.Workshop, CraftingStation.Refinery };
         bool changed = true;
         while (changed)
         {

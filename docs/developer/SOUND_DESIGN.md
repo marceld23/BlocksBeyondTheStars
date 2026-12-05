@@ -1124,6 +1124,17 @@ over the first second. **None of the three has been listened to by the maintaine
 | `energy_bow_ready` | oneshot | 0.5 s | the draw is full, once per draw (2D, the archer only) | "very short soft bright crystalline ping, one clean gentle sci-fi tone that says fully charged, quick decay, quiet and friendly, no alarm, no voice, game interface sound" |
 | `energy_bow_shot` | oneshot | 0.9 s | the arrow leaves: 2D for the own shot (`PlayWeaponSound`), positional at the bow for another player's (`FxRemote.PlayShotCue`); `FxStyleResolver.EnergyArrowShotCue` | "short sci-fi energy bow shot, a crisp electric string twang immediately followed by a quick airy whoosh of an arrow of light flying away, clean and punchy, light, no explosion, no voice, game sound" |
 
+## 47. The coin sound of a trade (#4241, 2026-12-05) — *ElevenLabs clip*
+
+One cue for the credit market ([ECONOMY.md](ECONOMY.md)): a purchase or a sale that went through. Made with
+`tools/ai-assets/gen_sound.py` (model `eleven_text_to_sound_v3`, `--influence 0.5`, one take), trimmed and levelled by
+`tools/audio/level_clips.py --import` as an interface sound (`ui`, §27) — the name starts with `ui_` so the levelling
+rule picks the class. **Not listened to by the maintainer yet.**
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `ui_coin` | ui | 0.7 s | the trade screen, on a successful purchase or sale (2D, the trading player only) | "short bright friendly sci-fi interface chime of two small coins clinking into a tray, soft digital sparkle, clean, no voice, no music" |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

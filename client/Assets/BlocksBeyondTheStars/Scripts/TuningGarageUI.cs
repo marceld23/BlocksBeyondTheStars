@@ -3,8 +3,6 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
-using BlocksBeyondTheStars.Shared.Definitions;
-using BlocksBeyondTheStars.Shared.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,11 +11,11 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The tuning garage's screen (#4215), opened with E at a city garage's tuning console. It lists the console's four offers
     /// (<see cref="TuningGarageScreen.Offers"/> — the server's own pick and price): each with its picture, name, what it does,
-    /// one line per price item with what the player holds against what it costs, and a Fit button that sends the existing
-    /// <see cref="NetworkClient.SendBuildModule"/> intent. The server decides every fit (the console in reach, the parked ship in
-    /// range, the price from the backpack and the ship's hold); the screen only shows what it will accept: a module the ship
-    /// carries (or a higher tier of it) reads "Fitted", and a ship that is not parked near the console turns the buttons off
-    /// with a line that says why. On foot the client does not see the ship's hold, so a short count is a hint, not a block.
+    /// its price in credits (#4233 — the mechanic is paid in credits, no longer in raised materials), and a Fit button that
+    /// sends the existing <see cref="NetworkClient.SendBuildModule"/> intent. The server decides every fit (the console in
+    /// reach, the parked ship in range, the price from the wallet); the screen only shows what it will accept: a module the ship
+    /// carries (or a higher tier of it) reads "Fitted", a price the wallet does not cover reads "not enough credits", and a ship
+    /// that is not parked near the console turns the buttons off with a line that says why.
     /// Opens and closes like the trade machine's screen; it closes when the player walks out of the console's reach or the
     /// console is gone.
     /// </summary>
@@ -29,7 +27,7 @@ namespace BlocksBeyondTheStars.Client
         private const float W = 1920f, H = 1080f;
         private const float PanelW = 1040f, PanelH = 720f;
         private const float RowsTop = 168f, RowsBottom = 84f;
-        private const float RowPad = 16f, IconSize = 72f, LineH = 24f, LineIcon = 20f;
+        private const float RowPad = 16f, IconSize = 72f, PriceH = 28f;
         private const float TextX = 120f, PriceX = 520f, ButtonW = 170f, ButtonH = 56f;
         private const float ButtonX = PanelW - 40f - ButtonW;
         private const float NameW = PriceX - TextX - 16f, PriceW = ButtonX - 16f - PriceX;
@@ -257,11 +255,11 @@ namespace BlocksBeyondTheStars.Client
             rows.anchoredPosition = new Vector2(rows.anchoredPosition.x, Mathf.Clamp(rows.anchoredPosition.y, 0f, contentH - viewportH));
         }
 
-        /// <summary>One offer at <paramref name="y"/>: picture, name and what it does on the left, one line per price item in
-        /// the middle, the Fit button (or "Fitted") on the right. Returns the row's height.</summary>
+        /// <summary>One offer at <paramref name="y"/>: picture, name and what it does on the left, the price in credits in the
+        /// middle (#4233 — it was a list of materials), the Fit button (or "Fitted") on the right. Returns the row's height.</summary>
         private float AddOffer(float y, GarageOffer offer)
         {
-            float rowH = Mathf.Max(120f, Mathf.Max(IconSize, offer.Price.Count * LineH) + 2f * RowPad);
+            float rowH = Mathf.Max(120f, IconSize + 2f * RowPad);
             float inner = rowH - 10f;
             UiKit.AddPanel(_rows, 20f, y, PanelW - 60f, inner, RowCol);
 
@@ -282,33 +280,34 @@ namespace BlocksBeyondTheStars.Client
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.FitLabel(desc, 11, 15);
 
-            float top = y + (inner - offer.Price.Count * LineH) * 0.5f;
-            for (int i = 0; i < offer.Price.Count; i++)
-            {
-                AddPriceLine(top + i * LineH, offer.Price[i]);
-            }
-
+            AddPrice(y, inner, offer);
             AddFitButton(y + (inner - ButtonH) * 0.5f, offer);
             return rowH;
         }
 
-        /// <summary>One price item: its picture, then "2/5× Titanium ingot" — held against needed. A short count reads amber, not
-        /// red: on foot the ship's hold is unseen, and it pays too.</summary>
-        private void AddPriceLine(float top, ItemAmount need)
+        /// <summary>#4233: the garage's price in credits, and "not enough credits" under it while the wallet does not cover it
+        /// (a fitted module needs no price line).</summary>
+        private void AddPrice(float y, float inner, GarageOffer offer)
         {
-            string item = need.Item;
-            UiKit.AddIconSprite(_rows, PriceX, top + (LineH - LineIcon) * 0.5f, LineIcon, IconResolver.Resolve(item, Game), IconResolver.Tint(item, Game));
-            int have = TuningGarageScreen.Have(Game.Content, need, Game.Personal, Game.Cargo);
-            string itemName = string.IsNullOrEmpty(need.Group)
-                ? ItemNames.Display(Game.Localizer, item)
-                : L(BlocksBeyondTheStars.Shared.Content.GameContent.ItemGroupNameKey(need.Group));
-            var label = UiKit.AddText(_rows, PriceX + LineIcon + 8f, top, PriceW - LineIcon - 8f, LineH,
-                $"{have}/{need.Count}× {itemName}", 16, have >= need.Count ? UiKit.TextCol : ShortCol, TextAnchor.MiddleLeft);
-            UiKit.FitLabelSingleLine(label, PriceW - LineIcon - 8f, 12, 16);
+            if (offer.Fitted)
+            {
+                return;
+            }
+
+            bool afford = TuningGarageScreen.CanAfford(offer, Game.Credits);
+            float top = y + (inner - (afford ? PriceH : 2f * PriceH)) * 0.5f;
+            var price = UiKit.AddText(_rows, PriceX, top, PriceW, PriceH, CreditsText.Amount(offer.Price, L(CreditsText.UnitKey)), 22,
+                afford ? UiKit.TextCol : ShortCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.FitLabelSingleLine(price, PriceW, 14, 22);
+            if (!afford)
+            {
+                var shortLine = UiKit.AddText(_rows, PriceX, top + PriceH, PriceW, PriceH, L("ui.market.no_credits"), 16, ShortCol, TextAnchor.MiddleLeft);
+                UiKit.FitLabelSingleLine(shortLine, PriceW, 11, 16);
+            }
         }
 
         /// <summary>The row's button: Fit sends the build intent for the module; a fitted (or superseded) module reads
-        /// "Fitted", and a ship that is away turns the button off.</summary>
+        /// "Fitted", and a ship that is away or a wallet that does not cover the price turns the button off.</summary>
         private void AddFitButton(float y, GarageOffer offer)
         {
             if (offer.Fitted)
@@ -317,7 +316,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool can = TuningGarageScreen.CanFit(offer, _shownShip);
+            bool can = TuningGarageScreen.CanFit(offer, _shownShip, Game.Credits);
             string key = offer.Key;
             var btn = UiKit.AddButton(_rows, ButtonX, y, ButtonW, ButtonH, L("ui.garage.fit"),
                 can ? () => Game.Network?.SendBuildModule(key) : (System.Action)null);

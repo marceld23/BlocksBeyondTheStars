@@ -6,7 +6,7 @@ the school club, and Jafar's restaurant in the shape of a bag of fries.
 
 - a **town hall** (German "Bürgerhaus") whose **mayor** opens the feedback form;
 - a **clock tower** with four running dials;
-- a **pharmacy** with a pharmacist who trades the doctor's goods;
+- a **pharmacy** with a pharmacist who sells the doctor's goods;
 - a **tuning garage** — only beside a spaceport — whose mechanic fits a ship module without its blueprint;
 - the landmark **Blocks Restaurant** with fries, order kiosks, and keepers who tease Blocks King's food (and are
   teased back).
@@ -16,7 +16,7 @@ The world-generation side is **terrain generation 52** (`WorldDescription.CityBu
 holds any of it, and every building is a random draw. Two new blocks (`tuning_console`, `order_kiosk`) shift the block
 ids, so the **save version is 25**. The **protocol is unchanged** (13): no new message and no new field — the garage
 rides `BuildShipModuleIntent`, the clock is one new value of `PlacePointKinds`, and the client recognises the mayor by
-the nameplate key.
+the nameplate key. (The credits package that followed raised the protocol to 14 — [ECONOMY.md](ECONOMY.md).)
 
 Related: [CITY_SERVICES.md](CITY_SERVICES.md) (generation 51: the spaceport and the supermarket the garage and the
 kits build on), [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) (kits, modules, the planner and the baker),
@@ -24,7 +24,8 @@ kits build on), [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) (kits, modules, t
 [LANDMARKS.md](LANDMARKS.md) (the template body and the stamper), [PLAYER_FEEDBACK.md](PLAYER_FEEDBACK.md) (the form
 the mayor opens), [MAP_PLANETS.md](MAP_PLANETS.md) (Earth's metropolises).
 
-There is no money in the game: every "sale" below is a barter (a market recipe) or a payment in materials.
+Every sale below is for credits, and the garage's mechanic is paid in credits too (barter and payment in materials
+until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)).
 
 ## 1. Generation 52: the fourth city kits
 
@@ -136,8 +137,8 @@ residents and before the children:
 
 They keep their post like the professions: no errand rounds, no night watch, no pet, no rail trip, no base visit, no
 wish. The mayor and the mechanic answer a talk with the ordinary residents' lines. The pharmacist is a vendor: the
-trade window offers the `medics` trades, but it does not take the vendors' favour dialogues (`PickDialog` treats a
-trading city post like a profession).
+trade screen shows the `medics` counter (sells the doctor's goods, buys medical goods), but the pharmacist does not
+take the vendors' favour dialogues (`PickDialog` treats a trading city post like a profession).
 
 In the place list (`GameServerPlaces.cs`) a city post marker names its building function (`PlaceTradeOf`), and the
 `clock` marker becomes a place point (§4).
@@ -179,8 +180,9 @@ There is no chime and no new sound.
 ## 5. The tuning garage
 
 A player on foot beside a `tuning_console` has a ship module fitted to their parked ship — **without the module's
-blueprint and without a workshop module**, for one and a half times the material of building it. Nine modules can be
-fitted at a garage, and each console offers four of them.
+blueprint and without a workshop module**, for **credits**: one and a half times the value of the module's build cost
+(#4233; until v2026.12.3 the garage took one and a half times the materials). Nine modules can be fitted at a garage,
+and each console offers four of them.
 
 ### The shared rules (`Shared/Definitions/TuningGarage.cs`)
 
@@ -190,10 +192,10 @@ Pure functions, so the server, the client screen and the tests agree without a s
 |---|---|
 | `ConsoleBlock` = `"tuning_console"` | the console's block (and item) key |
 | `OffersPerConsole` = 4 | modules one console offers |
-| `PriceFactor` = 1.5 | the price as a factor on the build cost, every count rounded up |
+| `PriceFactor` = 1.5 | the price as a factor on the value of the build cost |
 | `ShipRange` = 256 | how far (horizontal blocks, the short way round the seams) the parked ship may stand |
 | `Offers(modules, x, y, z)` | the four module keys the console on that canonical cell offers |
-| `Price(module)` | the build cost × 1.5 — same items, same order, item groups kept |
+| `CreditPrice(module, values)` | the value of the build cost (`MarketValues`) × 1.5, as a readable price, at least 1; 0 for a build cost without a value (not on sale) |
 | `InReach(...)` | the player stands at the console: the trade machines' box (3 cells sideways, 2 up or down) |
 | `ShipInRange(...)` | the ship's footprint centre is within `ShipRange` of the console |
 
@@ -223,12 +225,14 @@ The garage's checks, in order:
    under construction never counts;
 3. already fitted → `srv.module.already`; a fitted higher tier → `srv.module.superseded` (the workshop's check,
    `FittedModuleRefusal`);
-4. the price from the pool → else `srv.craft.missing_materials`, and nothing is taken. Free in creative.
+4. a module whose build cost has no value → `srv.garage.not_offered` (not on sale);
+5. the price from the wallet (`TrySpendCredits`) → else `srv.garage.no_credits`, and nothing is taken. Free in
+   creative and with instant build.
 
-**Who pays** (`MaterialPool.WithParkedHold`): the backpack and the hold of the parked ship, never the worn gear. On
-success the module is fitted by the workshop path's own tail (`FitShipModule`: salvage of a superseded tier, hold
-size, combat stats, the status messages, the `ModuleBuilt` event); the line is `srv.garage.fitted`. The fit is saved
-with the fleet like any built module.
+**Who pays:** the player's wallet; the backpack and the hold are not touched. On success the module is fitted by the
+workshop path's own tail (`FitShipModule`: salvage of a superseded tier into the parked ship's pool
+(`MaterialPool.WithParkedHold`), hold size, combat stats, the status messages, the `ModuleBuilt` event); the line is
+`srv.garage.fitted`. The fit is saved with the fleet like any built module.
 
 `BuildShipModuleIntent` is not in the paused-dispatch whitelist: while a singleplayer world is held the intent is
 dropped, as before (nothing holds the world while the garage's screen is open).
@@ -248,13 +252,15 @@ decides, whichever the player aimed at; a city's garage holds one.
   aimed block is the console and the player stands within the server's box. Prompt: `ui.hud.use` +
   `ui.garage.interact`.
 - **Screen.** `TuningGarageUI` (opened by `GameMenu.OpenTuningGarage`) is a UiKit modal on its own canvas, like the
-  trade screen: one row per offer with picture, name, description, a "have/need" line per price item (amber when
-  short) and the **Fit** button, which sends `BuildShipModuleIntent`. It closes with Esc, Tab, pad B or Close, and when
-  the player walks out of the console's reach.
-- **What the client knows on foot.** The server sends the ship's hold only while aboard, so on foot the have-count is
-  the backpack alone while the server's price also takes the parked hold: a short count is a hint, never a block (the
-  Fit button is not gated by materials). When no own ship stands within range the screen shows `ui.garage.ship_away`
-  and turns the buttons off.
+  trade screen: one row per offer with picture, name, description, the price in credits (`TuningGarageScreen`, the
+  shared `CreditPrice`; with `ui.market.no_credits` under it while the wallet does not cover it) and the **Fit**
+  button, which sends `BuildShipModuleIntent`. It closes with Esc, Tab, pad B or Close, and when the player walks out
+  of the console's reach.
+- **What the client knows.** Every inventory update carries the wallet, so the client knows exactly whether a price is
+  covered: the Fit button needs an unfitted module, a ship not known to be away and the credits
+  (`TuningGarageScreen.CanFit`). When no own ship stands within range the screen shows `ui.garage.ship_away` and turns
+  the buttons off. (Until v2026.12.3 the row listed a "have/need" line per price item, and a short count on foot was
+  only a hint, since the client does not see the parked hold.)
 
 ## 6. The Blocks Restaurant
 
@@ -282,20 +288,15 @@ A landmark like Blocks King ([LANDMARKS.md](LANDMARKS.md)): `data/landmarks/bloc
 
 - **`fries`** (`data/items.json`): a consumable lighter than a burger — health 10, hunger 45.
 - **`order_kiosk`**: modelled on the vending machine, with `tradeTheme: fries` — a trade machine
-  (`GameServerTradeMachines.cs`) whose list is exactly the keeper's themed list.
-- **The rows** (`data/recipes.json`), all `marketExclusive`, so the travelling merchant's daily mix is unchanged:
-
-| Recipe | Theme | Price | Gives |
-|---|---|---|---|
-| `market_fries_single` | fries | 1 copper ore | 1 fries |
-| `market_fries_big` | fries | 3 copper ore | 4 fries |
-| `market_fries_burger` | fries | 2 copper ore | 1 burger (Blocks King's price) |
-| `market_fries_berry_juice` | fries | 2 iron ore | 2 berry juice |
-| `market_fries_fruit_juice` | fries | 1 copper ore | 1 fruit juice |
-| `market_burger_iced_tea` | burgers | 1 copper ore | 1 iced tea |
-| `market_burger_berry_juice` | burgers | 1 copper ore | 1 berry juice |
-
-The last two are Blocks King's new drinks; they work in every world that has a Blocks King.
+  (`GameServerTradeMachines.cs`, [CITY_SERVICES.md](CITY_SERVICES.md) §6.1) that sells exactly the keeper's counter
+  and buys nothing.
+- **The menus** are the counters `fries` and `burgers` of `data/market.json` (lots, shelf prices in credits — see
+  [ECONOMY.md](ECONOMY.md)). The fries counter sells one portion of fries and a bag of four (cheaper per portion), a
+  burger, berry juice and fruit juice, all `exclusive`, so the travelling merchant's daily mix never carries them; it
+  buys nothing. Blocks King's counter `burgers` adds iced tea and berry juice (`exclusive`) to its burgers and
+  milkshake and buys creature meat; the two drinks work in every world that has a Blocks King.
+- Until v2026.12.3 the menus were barter recipes in `data/recipes.json` (`market_fries_*`, `market_burger_iced_tea`,
+  `market_burger_berry_juice`), priced in copper and iron ore.
 
 ### The banter
 

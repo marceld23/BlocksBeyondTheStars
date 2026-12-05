@@ -1,0 +1,284 @@
+// The credit market (docs/developer/ECONOMY.md): what goods are worth, what every kind of vendor sells and buys, how
+// much money a place has, and the tunables of the price rules. Credits are the game's one currency.
+//
+// values      hand-set credits per unit for everything found, grown or looted (iron ore = 10). A crafted good is NOT
+//             listed: it is worth its ingredients times the tier factor of its recipe's blueprint depth (tierFactors),
+//             worked out in code (MarketValues). A good without a value is not traded at all.
+// free        ingredients that cost nothing and add nothing (water).
+// neverBought goods no vendor pays for (terrain), so digging is no money source.
+// groups      named lists a buy list refers to as "@name".
+// counters    per vendor theme: sells (item, count = lot size, price = shelf price of the lot, stock = normal stock in
+//             units, rotation = in stock every n-th day, exclusive = never with the travelling merchant), buys (items or
+//             @groups, paid at the specialist share), buysAll (everything else at the general share), priceFactor,
+//             share, stockFactor, blueprints.
+// purses      the most a place can pay out, by the kind of place.
+{
+  "rules": {
+    "startingCredits": 100,
+    "specialistShare": 0.7,
+    "generalShare": 0.5,
+    "soughtShare": 1.0,
+    "dayRateSwing": 0.15,
+    "dayRateKnotDays": 4,
+    "stockFactorFull": 0.6,
+    "stockFactorLow": 1.3,
+    "recoveryPerDay": 0.25,
+    "purseShareOfSpending": 0.5,
+    "stockBudget": 480,
+    "stockMin": 4,
+    "stockMax": 256,
+    "blueprintPriceFactor": 3.0,
+    "blueprintPriceMin": 300,
+    "blueprintOfferEveryDays": 3,
+    "missionStakeMax": 200
+  },
+  "tierFactors": [1.15, 1.3, 1.5, 1.8, 2.2, 2.6],
+  "values": {
+    "carbon": 5, "iron_ore": 10, "sulfur_ore": 10, "lead_ore": 12, "silicate": 15, "copper_ore": 20,
+    "tin_ore": 22, "zinc_ore": 22, "aluminium_ore": 24, "nickel_ore": 28, "lithium_ore": 30, "crystal": 35,
+    "titanium_ore": 45, "cobalt_ore": 50, "tungsten_ore": 60, "resonance_crystal": 60, "uranium_ore": 70,
+    "neodymium_ore": 70, "platinum_ore": 90, "silver_ore": 100, "diamond_ore": 150, "gold_ore": 230,
+    "obsidian": 8, "oil": 12, "ressaw": 20, "salt": 2,
+    "ressaw_crystal": 160, "rune_stone": 80, "data_fragment": 170, "ai_memory_fragment": 700,
+    "access_code": 1500, "guardian_plate": 150, "parcel_station": 250,
+    "creature_meat": 5, "berries": 3, "plant_fiber": 4, "wood_log": 2.5, "wood_log_b": 2.5, "giant_log": 2.5, "grain": 6, "egg": 6, "milk": 10,
+    "wool": 7, "bone": 3, "mushroom_cap": 4, "mushroom_stem": 3, "fruit_round": 4, "fruit_long": 4,
+    "fruit_grape": 4, "fruit_banana": 4, "pumpkin": 8, "blue_blossom": 6, "leaf_tea": 4,
+    "marigold_seed": 4, "flower_seed": 3, "bush_cutting": 8, "sapling_bush": 10,
+    "burger": 16, "fries": 8, "hot_cocoa": 10,
+    "stone": 0.6, "sand": 0.6, "dirt": 0.6, "basalt": 1.7,
+    "scrap_pile": 7, "scrap_metal": 12, "rusted_panel": 12, "broken_machine": 22, "robber_cloth": 15
+  },
+  "free": ["water", "ice"],
+  "neverBought": ["stone", "sand", "dirt", "basalt"],
+  "groups": {
+    "ores": ["iron_ore", "copper_ore", "silicate", "carbon", "lead_ore", "sulfur_ore", "tin_ore", "zinc_ore",
+             "aluminium_ore", "nickel_ore", "lithium_ore", "titanium_ore", "cobalt_ore", "tungsten_ore",
+             "uranium_ore", "neodymium_ore", "platinum_ore", "silver_ore", "gold_ore", "diamond_ore", "crystal",
+             "resonance_crystal", "obsidian", "oil", "salt"],
+    "valuables": ["gold_ingot", "silver_ingot", "platinum_ingot", "diamond", "crystal"],
+    "metals": ["iron_ingot", "copper_wire", "lead_ingot", "tin_ingot", "zinc_ingot", "aluminium_ingot",
+               "nickel_ingot", "cobalt_ingot", "tungsten_ingot", "steel", "bronze", "brass", "light_alloy",
+               "carbide", "lithium", "sulfur"],
+    "parts": ["iron_plate", "titanium_plate", "cable", "energy_cell_1", "power_cell", "magnet", "bronze_gear",
+              "brass_fitting", "polymer", "lubricant", "carbon_composite", "metal_panel"],
+    "lore": ["data_fragment", "rune_stone", "ressaw_crystal", "uranium", "neodymium", "circuit_board",
+             "ai_memory_fragment", "sensor_lens"],
+    "farm": ["creature_meat", "berries", "grain", "egg", "milk", "wool", "wood_log", "wood_log_b", "giant_log", "plant_fiber", "mushroom_cap",
+             "mushroom_stem", "fruit_round", "fruit_long", "fruit_grape", "fruit_banana", "pumpkin", "blue_blossom",
+             "leaf_tea", "bone"],
+    "weapons": ["wood_club", "wood_spear", "machete", "vibro_knife", "plasma_sword", "gauss_pistol", "laser_pistol",
+                "plasma_blaster", "energy_bow", "shock_gloves", "energy_gloves", "flare_gun"],
+    "armour": ["helmet", "armor_chest", "armor_legs", "boots", "titan_helmet", "titan_chest", "titan_legs",
+               "titan_boots", "obsidian_helmet", "obsidian_chest", "obsidian_legs", "obsidian_boots"],
+    "medical": ["medpack", "field_medkit", "stretcher", "bed"],
+    "baits": ["forage_bait", "meat_bait", "nectar_lure"],
+    "rail": ["rail_pylon", "rail_linker", "rail_stop", "rail_post", "rail_cab", "wagon_seats", "wagon_sleeper",
+             "wagon_bar"],
+    "salvage": ["scrap_pile", "scrap_metal", "rusted_panel", "broken_machine", "bone", "robber_cloth"]
+  },
+  "counters": {
+    "traders": {
+      "sells": [
+        { "item": "silicate", "count": 3 },
+        { "item": "iron_ore", "count": 3 },
+        { "item": "titanium_ore" },
+        { "item": "access_code", "rotation": 3, "stock": 1 },
+        { "item": "guardian_plate", "count": 2, "rotation": 2, "stock": 4 }
+      ],
+      "buys": ["@valuables"],
+      "buysAll": true
+    },
+    "miners": {
+      "sells": [
+        { "item": "iron_ore", "count": 6 },
+        { "item": "copper_ore", "count": 3 },
+        { "item": "lead_ore", "count": 4 },
+        { "item": "carbon", "count": 4 },
+        { "item": "crystal" }
+      ],
+      "buys": ["@ores", "@metals"]
+    },
+    "researchers": {
+      "sells": [
+        { "item": "data_fragment", "stock": 2 },
+        { "item": "circuit_board", "stock": 2 }
+      ],
+      "buys": ["@lore"]
+    },
+    "settlers": {
+      "sells": [
+        { "item": "creature_meat", "count": 5 }
+      ],
+      "buys": ["@farm"]
+    },
+    "arms": {
+      "sells": [
+        { "item": "cable", "count": 3, "price": 45 },
+        { "item": "titanium_plate" },
+        { "item": "energy_cell_1", "price": 40 },
+        { "item": "laser_pistol", "stock": 2 },
+        { "item": "plasma_blaster", "stock": 1 }
+      ],
+      "buys": ["@weapons", "@armour", "@parts"]
+    },
+    "medics": {
+      "sells": [
+        { "item": "medpack", "count": 2 },
+        { "item": "field_medkit", "stock": 2 },
+        { "item": "detoxifier", "stock": 1 },
+        { "item": "bed", "rotation": 2, "stock": 2 },
+        { "item": "stretcher", "rotation": 2, "stock": 2 }
+      ],
+      "buys": ["@medical"]
+    },
+    "blocks": {
+      "sells": [
+        { "item": "stone", "count": 16 },
+        { "item": "sand", "count": 16 },
+        { "item": "dirt", "count": 16 },
+        { "item": "basalt", "count": 12 }
+      ],
+      "buys": []
+    },
+    "grocer": {
+      "sells": [
+        { "item": "berries", "count": 6 },
+        { "item": "egg", "count": 3 },
+        { "item": "milk", "count": 2 },
+        { "item": "hearty_stew", "count": 2 },
+        { "item": "mushroom_skewer", "count": 3, "price": 30 },
+        { "item": "emergency_ration", "count": 2, "price": 30 },
+        { "item": "bread", "count": 3 },
+        { "item": "hot_cocoa", "count": 2, "price": 30 },
+        { "item": "parcel_station", "exclusive": true, "stock": 2 }
+      ],
+      "buys": ["@farm"]
+    },
+    "sage": {
+      "sells": [
+        { "item": "data_fragment", "stock": 1 },
+        { "item": "ai_memory_fragment", "stock": 1 }
+      ],
+      "buys": ["@lore"],
+      "blueprints": true
+    },
+    "tamer": {
+      "sells": [
+        { "item": "creature_translator", "stock": 1 },
+        { "item": "forage_bait", "count": 2, "price": 15 },
+        { "item": "meat_bait", "count": 2, "price": 12 },
+        { "item": "nectar_lure", "price": 10 },
+        { "item": "wool", "count": 3 }
+      ],
+      "buys": ["@baits", "wool", "creature_meat", "plant_fiber", "berries"]
+    },
+    "rails": {
+      "sells": [
+        { "item": "rail_pylon", "count": 8 },
+        { "item": "rail_linker", "stock": 4 },
+        { "item": "rail_stop", "stock": 4 },
+        { "item": "rail_cab", "stock": 1 },
+        { "item": "wagon_seats", "stock": 2 },
+        { "item": "wagon_sleeper", "stock": 2 },
+        { "item": "wagon_bar", "stock": 2 }
+      ],
+      "buys": ["@rail", "iron_plate", "titanium_plate", "crystal"]
+    },
+    "gatherers": {
+      "sells": [
+        { "item": "berries", "count": 4 },
+        { "item": "fruit_round", "count": 2 },
+        { "item": "grain", "count": 6 },
+        { "item": "plant_fiber", "count": 8 },
+        { "item": "berry_seed", "count": 2 },
+        { "item": "grain_seed", "count": 2 },
+        { "item": "marigold_seed", "count": 3 },
+        { "item": "flower_seed", "count": 4 },
+        { "item": "bush_cutting", "count": 2 },
+        { "item": "sapling_bush", "count": 2 }
+      ],
+      "buys": ["berries", "grain", "plant_fiber", "mushroom_cap", "mushroom_stem", "fruit_round", "fruit_long",
+               "fruit_grape", "fruit_banana", "pumpkin", "blue_blossom", "leaf_tea"]
+    },
+    "hunters": {
+      "sells": [
+        { "item": "cooked_meat", "count": 2, "price": 20 },
+        { "item": "meat_bait", "count": 2, "price": 12 },
+        { "item": "forage_bait", "count": 2, "price": 15 }
+      ],
+      "buys": ["creature_meat", "bone", "wool"]
+    },
+    "woodcutters": {
+      "sells": [
+        { "item": "wood_log", "count": 8 },
+        { "item": "sapling", "count": 3, "price": 30 }
+      ],
+      "buys": ["wood_log", "wood_log_b", "giant_log", "plant_fiber"]
+    },
+    "burgers": {
+      "sells": [
+        { "item": "burger", "price": 20 },
+        { "item": "burger", "count": 3 },
+        { "item": "milkshake", "price": 30 },
+        { "item": "iced_tea", "price": 15, "exclusive": true },
+        { "item": "berry_juice", "price": 15, "exclusive": true }
+      ],
+      "buys": ["creature_meat"]
+    },
+    "fries": {
+      "sells": [
+        { "item": "fries", "price": 10, "exclusive": true },
+        { "item": "fries", "count": 4, "exclusive": true },
+        { "item": "burger", "price": 20, "exclusive": true },
+        { "item": "berry_juice", "count": 2, "price": 20, "exclusive": true },
+        { "item": "fruit_juice", "price": 15, "exclusive": true }
+      ],
+      "buys": []
+    },
+    "ore_exchange": {
+      "stockFactor": 2,
+      "sells": [
+        { "item": "iron_ore", "count": 8, "exclusive": true },
+        { "item": "copper_ore", "count": 3, "exclusive": true },
+        { "item": "lead_ore", "count": 5, "exclusive": true },
+        { "item": "titanium_ore", "count": 2, "exclusive": true },
+        { "item": "crystal", "exclusive": true }
+      ],
+      "buys": ["@ores", "@metals"]
+    },
+    "data_exchange": {
+      "stockFactor": 2,
+      "sells": [
+        { "item": "data_fragment", "stock": 3, "exclusive": true },
+        { "item": "circuit_board", "stock": 3, "exclusive": true }
+      ],
+      "buys": ["@lore"]
+    },
+    "returns": {
+      "sells": [],
+      "buys": ["@salvage"]
+    },
+    "posters": {
+      "sells": [
+        { "item": "poster", "exclusive": true },
+        { "item": "poster", "count": 2, "exclusive": true }
+      ],
+      "buys": []
+    },
+    "console": {
+      "priceFactor": 1.25,
+      "share": 0.5,
+      "sells": [
+        { "item": "iron_ore", "count": 4, "exclusive": true },
+        { "item": "titanium_ore", "exclusive": true },
+        { "item": "lead_ore", "exclusive": true }
+      ],
+      "buys": ["@ores"]
+    }
+  },
+  "purses": {
+    "lodge": 150, "merchant": 150, "hamlet": 250, "village": 400, "town": 600, "city": 1000,
+    "station": 1200, "trade_station": 2500, "visitor": 500, "base": 200, "machine": 100, "console": 150
+  }
+}

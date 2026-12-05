@@ -170,6 +170,8 @@ namespace BlocksBeyondTheStars.Client
                 Game.SetHudMenuOwner(_tameMenuOwner, false); // #2530: a torn-down HUD never strands a free cursor
             }
 
+            UnhookWallet(); // #4236
+
             UiTween.Kill(_rootGroup);
             UiTween.Kill(_toastGroup);
         }
@@ -197,6 +199,7 @@ namespace BlocksBeyondTheStars.Client
             _locPlace = UiText.Add(_locationPanel.transform, 10, 22, 260, 18, string.Empty, 14, UiKit.TextCol, TextAnchor.MiddleLeft);
 
             BuildVitals(root);
+            BuildCreditsTile(root); // #4236: the opt-in balance under the vitals (HudUi.Credits.cs)
             BuildHotbar(root);
             var compassGo = BuildCompass(root);
             BuildTimeOfDay(root);

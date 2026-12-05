@@ -49,8 +49,12 @@ public static class Protocol
     /// v13 (#4139): block paint designs are 64×64 (4096 symbols) besides the legacy 32×32, and the join-time
     /// PaintDesignList comes in several parts. A v12 server length-checks for 1024 and would drop a 64×64 design
     /// WITHOUT telling anyone, and a v12 client ignores any other length and shows such a block unpainted — the
-    /// silent loss version 3 was introduced against; refusing the join says "update" instead.</summary>
-    public const int Version = 13;
+    /// silent loss version 3 was introduced against; refusing the join says "update" instead.
+    /// v14 (epic #4243): credits. Vendors sell and buy for credits through MarketQuoteIntent / MarketTradeIntent instead of
+    /// bartering through market recipes, which are gone from the data. A v13 client would open a vendor and find nothing
+    /// to trade (its list is built from recipes), and a v13 server knows neither the wallet nor the new intents; refusing
+    /// the join says "update" instead.</summary>
+    public const int Version = 14;
 
     /// <summary>The join refusal both sides use when the content fingerprints differ or one is missing (#2222):
     /// the server sends it as the <c>JoinRejected</c> reason, the client raises the same reason itself when the

@@ -431,7 +431,7 @@ public sealed class PioneerOutpostTests : IDisposable
     }
 
     [Fact]
-    public void NoOutpost_WithPioneersOrLodgesOff_OnAnOlderOrUnbreathableWorld_OrOnABodySomebodyVisited()
+    public void NoOutpost_WithPioneersOrLodgesOff_OrOnAnOlderOrUnbreathableWorld()
     {
         foreach (var (name, planet, configure) in new (string, string, Action<ServerConfig>)[]
                  {
@@ -450,7 +450,13 @@ public sealed class PioneerOutpostTests : IDisposable
                 server.Stop();
             }
         }
+    }
 
+    // A test of its own on purpose: every server start bakes a world, and all eight starts in one test went past the
+    // fast tier's 120 s budget on a slow CI runner (129.6 s).
+    [Fact]
+    public void NoOutpost_OnABodySomebodyVisitedWithoutOne()
+    {
         // The same world new does grow one …
         var fresh = Start("fresh", LushPlanet, OutpostSeed, out var r0);
         using (r0)

@@ -155,6 +155,9 @@ public sealed partial class GameServer
         On<TradeRespondIntent>(map, (gs, s, m) => gs.HandleTradeRespond(s, m));
         On<TradeOfferIntent>(map, (gs, s, m) => gs.HandleTradeOffer(s, m));
         On<TradeKnowledgeIntent>(map, (gs, s, m) => gs.HandleTradeKnowledge(s, m));
+        On<TradeCreditsIntent>(map, (gs, s, m) => gs.HandleTradeCredits(s, m)); // #4237
+        On<MarketQuoteIntent>(map, (gs, s, m) => gs.HandleMarketQuote(s, m));   // #4231 the credit market
+        On<MarketTradeIntent>(map, (gs, s, m) => gs.HandleMarketTrade(s, m));   // #4231/#4232
         On<TradeConfirmIntent>(map, (gs, s, _) => gs.HandleTradeConfirm(s));
         On<TradeCancelIntent>(map, (gs, s, _) => gs.HandleTradeCancel(s));
         On<ScanIntent>(map, (gs, s, m) => gs.HandleScan(s, m));

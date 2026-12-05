@@ -798,7 +798,7 @@ public sealed class RailTests : IDisposable
 
         Assert.Equal(CrystalDeviceKind.RailStop, CrystalNetRules.KindOf(_content.GetBlock("rail_stop")!));
         Assert.True(CrystalNetRules.IsEdgeSink(CrystalDeviceKind.RailStop));
-        Assert.True(_content.Recipes.Values.Count(r => r.MarketTheme == "rails") >= 5);
+        Assert.True(MarketCounters.Of(_content.Market, "rails")!.Sells.Count >= 5);
 
         string en = File.ReadAllText(Path.Combine(TestPaths.DataDir(), "locales", "en.json"));
         string de = File.ReadAllText(Path.Combine(TestPaths.DataDir(), "locales", "de.json"));

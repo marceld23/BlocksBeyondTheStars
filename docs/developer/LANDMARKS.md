@@ -79,7 +79,7 @@ A marker cell's `config` is its settings line, `key=value;key=value` (`MarkerSet
 | marker | settings |
 |---|---|
 | `chest` | `items=iron_plate:2-4,gold_ingot:1` (fixed; a range draws), `table=<key>` (a roll of `data/loot_tables.json`), both, or neither (the table `ruin_common`); `chance` (the chest exists at all); `block` (`wood_crate` / `crate`); `hidden=1` (a stone on top) |
-| `vendor` | `theme` (the `marketTheme` of the recipes it sells), `inside=1` (sells only to a customer in its own closed room), `name` (a locale key for the nameplate) |
+| `vendor` | `theme` (its counter in `data/market.json`, see [ECONOMY.md](ECONOMY.md)), `inside=1` (sells only to a customer in its own closed room), `name` (a locale key for the nameplate) |
 | `sound` | `sound` (a bundled loop), `radius` (blocks), `volume` (0..1) |
 | `den` | `species` (an authored creature key, or `native` = the planet's first peaceful species), `count`, `radius` |
 | `guardian_giant` | `facing` (0–3, the lying body's facing in template coordinates: 0 = head toward −z, 1 −x, 2 +z, 3 +x), `wake` (1 = it can still wake; default 0 = never). #3986: a fallen guardian giant lying on the floor the marker stands on (like a chest) — see below |

@@ -95,7 +95,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 ## Game events (`objective.event`)
 
-136 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
+138 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
 names a key (or a `prefix*` pattern) and, optionally, the arguments it accepts (`"arg": "a|b"`); the amount
 adds up towards `required`. Nothing is raised for an observer, before the join is complete, or for a non-positive
 amount.
@@ -118,10 +118,10 @@ amount.
 | `chat:sent` | A chat line of the player's went out on the radio (not a command, not a line the filter dropped). |
 | `companion:cared` | The player looked after a companion: named it (`named`) or fed it (`fed`). |
 | `crack:mended` | The player mended a crack at a rune gate on the other side (its melody puzzle was solved) — once per gate and world. Arg: the crack's id. |
-| `craft:any` | A recipe was crafted (stations, markets, the ship console). Arg: the recipe key; amount: the batch count. |
+| `craft:any` | A recipe was crafted (by hand, at a station, in a factory). Arg: the recipe key; amount: the batch count. |
 | `craft:paint` | A building material was painted with a design. Arg: the base item key. |
 | `craft:shape` | A building material was re-formed (built-in or player-designed form). Arg: the base item key. |
-| `craft:station` | A recipe crafted, by the station it needs (raised next to `craft:any`, also for a free Creative craft). Arg: the station — `CraftingStation`'s name in lower case (`hand`, `workshop`, `refinery`, `factory`, `campfire`, `market`, `algaetank` …); amount = the batch count. A factory terminal's craft is `factory`. |
+| `craft:station` | A recipe crafted, by the station it needs (raised next to `craft:any`, also for a free Creative craft). Arg: the station — `CraftingStation`'s name in lower case (`hand`, `workshop`, `refinery`, `factory`, `campfire`, `algaetank` …); amount = the batch count. A factory terminal's craft is `factory`. Never `market`: a trade at a counter is no craft (`market:bought`, `market:sold`). |
 | `craft:tint` | A building material was dyed or made to glow. Arg: the base item key. |
 | `creature:fed` | The Feed action threw a piece of food to a begging animal. Arg: the food's item key. |
 | `cruiser:boarded` | The player boarded the wreck of a defeated escort cruiser (every boarding). Arg: `echo` for the story's cruiser that carries ECHO, else `plain`. |
@@ -171,6 +171,8 @@ amount.
 | `loot:any` | A world container (not a player crate) was looted empty. Arg: the container kind. |
 | `lore:read` | The player read a lore text new to them (a rune inscription, a wreck log, a vault plaque, the observatory's last log — whatever opened in the reader). Arg: the site kind (`monument`, `vault`, `observatory`, `derelict`, `data_terminal` …). |
 | `marker:set` | A map marker was set (or moved) on a world, or a spot pinged. Arg: `marker` or `ping`. |
+| `market:bought` | Something was bought for credits at any counter — a vendor, a trade machine or the ship's own trade console. Arg: the good's or the blueprint's key; amount: the units. |
+| `market:sold` | Something was sold for credits at any counter — a vendor, the return machine or the ship's own trade console. Arg: the good's key; amount: the units. |
 | `melody:solved` | A melody puzzle was solved (the server's checker accepted the whole sequence). Arg: the puzzle id (`shrine_echo`, `song_of_return`, `bridge_song`, `sing_duel`, `bloom_trail` …). |
 | `mine:any` | A block was mined by hand. Arg: the block key. |
 | `mine:refused` | A block refused the swing because the tool tier is too low (and a better tool exists). Arg: the block key. |
@@ -230,7 +232,7 @@ amount.
 | `tame:any` | A creature was tamed. Arg: the species id (`au_sreekmakra` for the shapeshifter — also when it follows the tame of the animal it imitated, which raises its own event first). |
 | `throw:any` | The player threw the carried block. Arg: the block key. |
 | `throw:hit` | A thrown block hit a body. Arg: what it hit, in the words of `defeat:any` — `creature`, `giant`, `machine` or `bandit`. |
-| `trade:barter` | A barter at a settlement or station market stall. Arg: the recipe key. |
+| `trade:barter` | A purchase or a sale at a counter off the ship (a vendor, a stall, a trade machine — never the ship's own trade console). Arg: the good's or the blueprint's key; amount: the units. The key keeps its spelling from the time of barter (credits since #4243). |
 | `trade:player` | A completed trade with another player. Arg: the other player's id. |
 | `travel:landed` | The player's ship set down on a body. Arg: `flight`, `quick` or `admin`. The join placement raises nothing. |
 | `vehicle:boarded` | The player boarded a vehicle. Arg: `speeder`, `boat` or `train`. |

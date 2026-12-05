@@ -208,7 +208,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network.WorldResetReceived += OnWorldReset;
                 Game.Network.NpcGreetingReceived += OnGreeting;
                 Game.Network.NpcEmoteReceived += OnEmote;
-                Game.Network.CraftCompleted += OnCraftCompleted;
+                Game.Network.MarketTradeResultReceived += OnMarketTradeResult;
                 _subscribed = true;
             }
 
@@ -826,11 +826,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>#2592: a finished market trade — the vendor nearest the player (within 4.5 m) nods and thanks.</summary>
-        private void OnCraftCompleted(CraftResult m)
+        /// <summary>#2592: a finished market trade (a purchase or a sale for credits, #4240) — the vendor nearest the player
+        /// (within 4.5 m) nods and thanks. At the ship's console or a machine with no vendor beside it nobody does.</summary>
+        private void OnMarketTradeResult(MarketTradeResult m)
         {
-            if (m == null || !m.Success || Game?.Content == null
-                || Game.Content.GetRecipe(m.RecipeKey)?.Station != BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market)
+            if (m == null || !m.Success || Game == null)
             {
                 return;
             }
@@ -1263,7 +1263,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network.WorldResetReceived -= OnWorldReset;
                 Game.Network.NpcGreetingReceived -= OnGreeting;
                 Game.Network.NpcEmoteReceived -= OnEmote;
-                Game.Network.CraftCompleted -= OnCraftCompleted;
+                Game.Network.MarketTradeResultReceived -= OnMarketTradeResult;
             }
         }
 

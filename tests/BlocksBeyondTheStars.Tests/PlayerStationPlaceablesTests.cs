@@ -177,12 +177,13 @@ public sealed class PlayerStationPlaceablesTests : IDisposable
             Assert.Contains(server.SpaceStationMarkers, m => m.Type == "vendor");
             Assert.Contains(server.SpaceStationMarkers, m => m.Type == "mission_board");
 
-            // Trade: at the vendor marker, a themeless market barter succeeds.
+            // Trade: at the vendor marker, the themeless counter (the console's goods, served beside any trader) sells.
             var vendor = server.SpaceStationMarkers.First(m => m.Type == "vendor");
             pilot.State.Position = vendor.Pos;
-            pilot.State.Inventory.Add("iron_ore", 5, 99);
-            server.Craft("Owner", "market_iron_to_titanium");
-            Assert.Equal(0, pilot.State.Inventory.CountOf("iron_ore"));
+            server.SetCreditsForTest(pilot.State.PlayerId, 1000);
+            var bought = server.MarketTradeForTest(pilot.State.PlayerId, new MarketTradeIntent { Item = "titanium_ore", Lot = 1 });
+            Assert.True(bought.Success, bought.Reason);
+            Assert.Equal(1000 + bought.Credits, server.CreditsForTest(pilot.State.PlayerId));
             Assert.Equal(1, pilot.State.Inventory.CountOf("titanium_ore"));
 
             // Missions: the board offers jobs, and one can be accepted standing at the board.
@@ -238,8 +239,9 @@ public sealed class PlayerStationPlaceablesTests : IDisposable
             // And an interaction still works after the restart: trade at the restored vendor.
             var vendor = s2.SpaceStationMarkers.First(m => m.Type == "vendor");
             pilot.State.Position = vendor.Pos;
-            pilot.State.Inventory.Add("iron_ore", 5, 99);
-            s2.Craft("Owner", "market_iron_to_titanium");
+            s2.SetCreditsForTest(pilot.State.PlayerId, 1000);
+            var bought = s2.MarketTradeForTest(pilot.State.PlayerId, new MarketTradeIntent { Item = "titanium_ore", Lot = 1 });
+            Assert.True(bought.Success, bought.Reason);
             Assert.Equal(1, pilot.State.Inventory.CountOf("titanium_ore"));
         }
     }

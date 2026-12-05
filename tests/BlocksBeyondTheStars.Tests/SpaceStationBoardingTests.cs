@@ -328,21 +328,28 @@ public sealed class SpaceStationBoardingTests : IDisposable
     }
 
     [Fact]
-    public void StationVendor_EnablesMarketBarter()
+    public void StationVendor_OpensTheMarket()
     {
         var server = Started(out var repo);
         using (repo)
         {
             var pilot = server.AddLocalPlayer("Trader");
             BoardFirstStation(server, "Trader");
-            var vendor = server.SpaceStationMarkers.First(m => m.Type == "vendor");
-            pilot.State.Position = vendor.Pos;
-            pilot.State.Inventory.Add("iron_ore", 5, 99);
+            var marker = server.SpaceStationMarkers.First(m => m.Type == "vendor");
+            var vendor = server.NpcSnapshots.Where(n => n.Role == "vendor")
+                .OrderBy(n => (n.Pos.X - marker.Pos.X) * (n.Pos.X - marker.Pos.X) + (n.Pos.Z - marker.Pos.Z) * (n.Pos.Z - marker.Pos.Z)).First();
+            pilot.State.Position = new Vector3f(vendor.Pos.X + 1f, vendor.Pos.Y, vendor.Pos.Z);
+            server.SetCreditsForTest("Trader", 1000);
+            int titanium = pilot.State.Inventory.CountOf("titanium_ore");
 
-            server.Craft("Trader", "market_iron_to_titanium");
+            var place = server.MarketPlaceForTest("Trader", vendor.Id);
+            Assert.Equal(string.Empty, place.Refusal);
+            Assert.StartsWith("station|", place.Key, StringComparison.Ordinal); // the station's own stock and purse
+            var bought = MarketTestWorld.BuyOn(server, "Trader", vendor.Id, "titanium_ore", 1);
 
-            Assert.Equal(0, pilot.State.Inventory.CountOf("iron_ore"));
-            Assert.Equal(1, pilot.State.Inventory.CountOf("titanium_ore"));
+            Assert.True(bought.Success, bought.Reason);
+            Assert.Equal(titanium + 1, pilot.State.Inventory.CountOf("titanium_ore"));
+            Assert.Equal(1000 + bought.Credits, server.CreditsForTest("Trader"));
         }
     }
 

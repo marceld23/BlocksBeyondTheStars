@@ -401,6 +401,8 @@ public sealed partial class GameServer
             }
         }
 
+        int creditsPaid = PayMissionCredits(session, def); // #4238 a player's stake, #4239 a board's or a bounty's credits
+
         // Finalize.
         if (def.Source == MissionSource.Player)
         {
@@ -423,7 +425,9 @@ public sealed partial class GameServer
         }
 
         _repo.SavePlayer(session.State);
-        Send(session, MissionSucceeded(session, def, MissionOutcomes.Completed));
+        var completed = MissionSucceeded(session, def, MissionOutcomes.Completed);
+        completed.Credits = creditsPaid; // #4239: the "complete" toast names the credits
+        Send(session, completed);
         OnAchievementMissionCompleted(session); // "Helping Hand" / "Quartermaster's Friend" (#1102)
         RaiseGameEvent(session, GameEventKeys.MissionTurnedIn, missionId); // #2465: the mission bridge
         if (IsBoardMissionId(missionId) && !IsShipBoardMission(missionId)) // #3087: nobody at the ship's board to call
@@ -593,6 +597,15 @@ public sealed partial class GameServer
             return;
         }
 
+        // #4238: a credit stake beside the items — capped per mission, refused (nothing taken) when the wallet or the day's
+        // budget cannot carry it.
+        int stake = ClampMissionStake(intent.Credits);
+        if (MissionStakeRefusal(session.State, stake) is { } stakeRefusal)
+        {
+            MissionFail(session, "", stakeRefusal);
+            return;
+        }
+
         var id = "pm_" + Guid.NewGuid().ToString("N");
         var def = new MissionDefinition
         {
@@ -616,6 +629,7 @@ public sealed partial class GameServer
             Position = Vector3i.Zero,
             Items = rewards.Select(r => new ItemStack(r.Item, r.Count)).ToList(),
         });
+        TakeMissionStake(session.State, def, stake); // #4238: held with the mission — saved with it just below
         _repo.SaveMission(def);
         _missionDefs[id] = def;
 
@@ -627,45 +641,9 @@ public sealed partial class GameServer
 
     /// <summary>Stake-with-multiplier payout (item 31): when someone ELSE completes a player's posted mission,
     /// the poster gets a multiple of their staked reward back (created — a return on a fulfilled contract) plus
-    /// an in-game notice. Self-completion earns no bonus, so you can't mint items off your own mission.</summary>
+    /// an in-game notice. Self-completion earns no bonus, so you can't mint items off your own mission. The payout itself
+    /// (<c>RewardMissionPoster</c>, #4238 with the staked credits) is in GameServerMissionCredits.cs.</summary>
     private const float MissionPosterReturn = 1.5f;
-
-    private void RewardMissionPoster(MissionDefinition def, PlayerSession completer)
-    {
-        if (string.IsNullOrEmpty(def.CreatorId) || def.CreatorId == completer.State.PlayerId)
-        {
-            return;
-        }
-
-        var poster = FindSessionByPlayerId(def.CreatorId);
-        if (poster is null)
-        {
-            return; // offline poster — no payout this time (online-only for now)
-        }
-
-        var posterShip = poster.Ships.TryGetValue(poster.ActiveShipId, out var ps) ? ps : _noShip;
-        var posterPool = new MaterialPool(_content, poster.State, posterShip);
-        var parts = new List<string>();
-        foreach (var r in def.Rewards)
-        {
-            int back = (int)System.Math.Round(r.Count * MissionPosterReturn);
-            if (back > 0)
-            {
-                posterPool.Add(r.Item, back);
-                parts.Add($"{back}× {LocalizedName(poster.Locale, _content.GetItem(r.Item)?.NameKey, r.Item)}");
-            }
-        }
-
-        _repo.SavePlayer(poster.State);
-        SendInventory(poster);
-        Send(poster, new ServerMessage
-        {
-            Text = Localize(poster.Locale, "srv.mission.poster_paid")
-                .Replace("{title}", def.Title)
-                .Replace("{player}", completer.State.Name)
-                .Replace("{items}", string.Join(", ", parts)),
-        });
-    }
 
     private void PayoutDepot(string missionId, MaterialPool pool)
     {
@@ -1140,6 +1118,7 @@ public sealed partial class GameServer
             Objectives = objectives,
             Rewards = def.Rewards.Select(r => new NetReward { Item = r.Item, Count = r.Count }).ToArray(),
             KnowledgeReward = def.KnowledgeReward,
+            CreditReward = MissionCreditReward(def), // #4238 a player's stake, #4239 a board's or a bounty's credits
             ChainStep = def.Step,
             ChainLength = IsChainMission(def) ? ChainLength(def.ChainId) : 0, // #1212: "Part 2 of 4"
             GiverName = def.GiverName,

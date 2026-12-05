@@ -167,6 +167,10 @@ refreshed 2026-10-23.
   pharmacy, and the tuning garage beside a spaceport where a ship module is fitted without its blueprint (shared rules,
   the server's checks, the screen) — the city posts that keep them, the fourth city kits, and the landmark Blocks
   Restaurant with fries, order kiosks and the keepers' banter with Blocks King.
+- [ECONOMY.md](ECONOMY.md) — credits, vendors and moving rates (epic #4243): the wallet, what goods are worth (hand-set
+  values and the tech tiers of crafted goods), counters (who sells and buys what), the price rules (day rate, stock,
+  bulk), stock and purse per place with their recovery, why no loop prints money, blueprints for sale, credits between
+  players and on missions, and how to tune it all in `data/market.json`.
 - [INCIDENTS.md](INCIDENTS.md) — the random mini events (epic #4169): short optional missions that come at random but
   never while the player is busy — the director (schedule, quiet check, one per place, shared, not saved), what a handler
   uses (VEGA lines with buttons, markers, voxel objects, minigames, client effects), the fourteen incidents, the world
@@ -286,3 +290,4 @@ ones are marked, not deleted.
 - [0019 — GameServer subsystems: top-level classes behind compiler-derived host interfaces](adr/0019-gameserver-subsystems.md)
 - [0020 — Seasonal festivals: the calendar sets the default, nothing can be missed](adr/0020-seasonal-festivals-calendar-sets-defaults-no-fomo.md)
 - [0021 — Graphics tiers: desktop High may go beyond the browser, Potato runs on slow devices, the browser stays](adr/0021-graphics-tiers-desktop-high-potato-browser.md)
+- [0022 — Credits: one currency as a number on the player, one shared market per world, values from the tech tree](adr/0022-credits-one-currency-shared-market.md)

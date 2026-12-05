@@ -328,6 +328,7 @@ public sealed class AdminCommandGateTests : IDisposable
             ["spectate"] = SvGameServer.AdminCommandGate.FleetAdmin,
             ["goto"] = SvGameServer.AdminCommandGate.FleetAdmin,
             ["give_item"] = SvGameServer.AdminCommandGate.Cheats,
+            ["give_credits"] = SvGameServer.AdminCommandGate.Cheats, // #4227: the same gate as give_item
             ["teleport_to_location"] = SvGameServer.AdminCommandGate.Cheats,
             ["teleport_to_named"] = SvGameServer.AdminCommandGate.Cheats,
             ["teleport_to_player"] = SvGameServer.AdminCommandGate.Cheats,
@@ -359,8 +360,8 @@ public sealed class AdminCommandGateTests : IDisposable
         };
         var actual = SvGameServer.AdminCommandTableForTest().ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
 
-        Assert.Equal(54, expected.Count); // #4144 posterwipe, #4152 incident
-        Assert.Equal(54, actual.Count);
+        Assert.Equal(55, expected.Count); // #4144 posterwipe, #4152 incident, #4227 give_credits
+        Assert.Equal(55, actual.Count);
         Assert.Equal(expected.Keys.OrderBy(k => k, StringComparer.Ordinal), actual.Keys.OrderBy(k => k, StringComparer.Ordinal));
         foreach (var (verb, gate) in expected)
         {

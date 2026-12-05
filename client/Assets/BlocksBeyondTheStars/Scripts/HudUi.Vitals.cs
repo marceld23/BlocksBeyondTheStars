@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Client
         /// one, but at the same reference resolution — it parks its cargo/oxygen readout below this edge
         /// so the two can't overprint each other whichever rows the panel is currently showing (#915).
         /// The initial value is the tallest the panel ever gets, so a reader that runs before the first
-        /// refresh still clears it.</summary>
+        /// refresh still clears it. #4236: with the credits tile on, the edge is the tile's (it hangs under the panel).</summary>
         public static float VitalsBottomY { get; private set; } = VitalsPanelY + 196f;
 
         private static readonly Color Health = new Color(0.92f, 0.32f, 0.34f);
@@ -201,7 +201,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _vitalsPanel.GetComponent<RectTransform>().sizeDelta = new Vector2(226, vitalsHeight);
-            VitalsBottomY = VitalsPanelY + vitalsHeight;
+            // #4236: the opt-in credits tile hangs under the panel and counts into its bottom edge, so whatever parks below
+            // the vitals (the coordinate line, the flight readout, the chat window) moves down with it.
+            VitalsBottomY = RefreshCreditsTile(loc, VitalsPanelY + vitalsHeight);
         }
 
         // --- vitals ---

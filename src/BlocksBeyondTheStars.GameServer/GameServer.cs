@@ -4425,6 +4425,7 @@ public sealed partial class GameServer
         // were added to the data file since this save was made, and send the list with live progress.
         SettleAchievements(session);
         TellOwnerOfStationsCommissionedAway(session); // #2492: a station an ally commissioned while this owner was away
+        PayPendingMissionCredits(session); // #4238: a posted mission completed while its poster was away pays its stake back now
         SendBeacons(session);
         QueueWorldPosters(session); // #4141: the join world's posters, in pages
         SendBeams(session); // placed beam blocks (teleporter pads) on the join world
@@ -4554,6 +4555,7 @@ public sealed partial class GameServer
             // only anchor that is truly theirs here; SetupPlayerShip re-anchors to their own heal tank.
             RespawnPoint = spawn,
             AboardShip = true,
+            Credits = _content.Market.Rules.StartingCredits, // #4227: a new character's wallet
             // The very first player to join becomes the world admin (world creator) — unless the world has a
             // control-plane owner or no player admins at all (#2486, see FirstJoinerBecomesWorldAdmin).
             Role = FirstJoinerBecomesWorldAdmin()
@@ -4765,6 +4767,7 @@ public sealed partial class GameServer
         OnMarkerOwnerJoined(session); // the loaded state is the truth for this player's shared markers (#1293)
         RestoreStationOnJoin(session, savedLocation, savedPosition); // #1925: saved aboard a station → back on it
         TellOwnerOfStationsCommissionedAway(session); // #2492: like the network join
+        PayPendingMissionCredits(session); // #4238: like the network join
         OtherSideOnJoin(session); // #3904: like the network join
         EndLocalJoinPlacement(session); // #2465 the join's own placement is over; #3506 the admin view logs the join
         return session;
@@ -5678,7 +5681,11 @@ public sealed partial class GameServer
     private void HandleCraft(PlayerSession session, CraftIntent craft)
     {
         var recipe = _content.GetRecipe(craft.RecipeKey);
-        if (recipe is null)
+
+        // Epic #4243: nothing is bartered through a recipe any more — vendors sell and buy for credits
+        // (GameServerMarketTrade.cs). The content check refuses a recipe with the station "market"; this keeps a hand-made
+        // data pack from trading through the craft path all the same.
+        if (recipe is null || recipe.Station == CraftingStation.Market)
         {
             Reject(session, "craft", "@srv.craft.unknown_recipe");
             return;
@@ -5720,10 +5727,7 @@ public sealed partial class GameServer
             return;
         }
 
-        // #4194–#4196: a trade machine of the recipe's theme in reach serves the trade itself — no vendor, no shop rule. A
-        // vendor in reach who sells it comes first (the supermarket's grocer stands beside the machines).
-        bool atMachine = TradeGoesOverAMachine(session.State, recipe);
-        if (!atMachine && !StationAvailable(session.State, recipe.Station))
+        if (!StationAvailable(session.State, recipe.Station))
         {
             // Send a machine-readable token so the client can localize it AND name the exact station
             // the recipe needs (Severin playtest #2: "crafting station not available" while standing at
@@ -5746,28 +5750,9 @@ public sealed partial class GameServer
             }
         }
 
-        // Market barter is themed per VENDOR (B55): each vendor posts the goods of its own profession, so different
-        // vendors at one settlement/station offer different deals (and station vendors can post themed goods, not
-        // just the themeless ones). Themeless market recipes trade anywhere (every vendor + the ship's own console).
-        // #2626: any vendor in reach that sells it counts — the one the client's trade screen is bound to, even when
-        // another vendor stands a step closer (GameServerVendorTrade.cs; the grocer's shop rule lives there too).
-        if (!atMachine && recipe.Station == CraftingStation.Market && !string.IsNullOrEmpty(recipe.MarketTheme)
-            && ThemedMarketRefusal(session.State, recipe) is { Length: > 0 } refusal)
-        {
-            CraftFail(session, recipe.Key, refusal);
-            return;
-        }
-
-        // "Sometimes a bed and a stretcher" (2026-09): a rotating offer is only in stock on its days.
-        if (recipe.Station == CraftingStation.Market && !recipe.OfferedOnDay(MarketDay))
-        {
-            CraftFail(session, recipe.Key, "@srv.craft.not_today");
-            return;
-        }
-
         var pool = new MaterialPool(_content, session.State, _ship);
-        // #2958: keep the group. #3292: a market trade costs its inputs at the trader discount (GameServerGearPerks.cs).
-        var scaledInputs = PricedInputs(session, recipe).Select(i => new ItemAmount(i.Item, i.Count * count) { Group = i.Group }).ToList();
+        // #2958: keep the group.
+        var scaledInputs = recipe.Inputs.Select(i => new ItemAmount(i.Item, i.Count * count) { Group = i.Group }).ToList();
         if (!pool.Has(scaledInputs))
         {
             // #2585: name what is missing ("Titanium Ore (0/2)") — "Missing materials." left the player guessing.
@@ -5792,18 +5777,6 @@ public sealed partial class GameServer
         foreach (var output in scaledOutputs)
         {
             pool.Add(output.Item, output.Count);
-        }
-
-        // Bartering at a settlement/station market stall is a trade with that vendor NPC — remembered (item 14).
-        if (recipe.Station == Shared.Definitions.CraftingStation.Market && !session.State.AboardShip)
-        {
-            if (!atMachine) // #4194: a machine is no person — nobody remembers the trade
-            {
-                RecordVendorTrade(session.State);
-                SendNpcStandings(session); // #1118: the vendor's nameplate stage may just have risen
-            }
-
-            RaiseGameEvent(session, GameEventKeys.TradeBarter, recipe.Key, count); // #2465
         }
 
         Send(session, new CraftResult { Success = true, RecipeKey = recipe.Key });
@@ -6159,8 +6132,7 @@ public sealed partial class GameServer
         int perCraft = 1;
         foreach (var r in _content.Recipes.Values)
         {
-            if (r.Station is CraftingStation.Market or CraftingStation.Transmuter or CraftingStation.Factory
-                or CraftingStation.Campfire)
+            if (r.Station is CraftingStation.Transmuter or CraftingStation.Factory or CraftingStation.Campfire)
             {
                 continue;
             }
@@ -6280,28 +6252,7 @@ public sealed partial class GameServer
         // Knowledge is a permanent threshold (item 11): it gates the unlock but is never spent — only the
         // research materials are consumed. (Knowledge can also be taught to others without losing any.)
         pool.Remove(bp.UnlockCost);
-        session.State.UnlockedBlueprints.Add(bp.Key);
-        OnAchievementResearch(session); // "Researcher" ladder (#1102)
-
-        // Localized frame + the blueprint's own localized display name (falls back to the raw key).
-        Send(session, new ServerMessage
-        {
-            Text = Localize(session.Locale, "srv.unlock.done")
-                .Replace("{name}", LocalizedName(session.Locale, bp.NameKey, bp.Key)),
-        });
-        SendInventory(session);
-        RaiseGameEvent(session, GameEventKeys.ResearchAny, bp.Key); // #2465
-        OnCrystalBlueprintUnlockedHint(session, bp.Key); // #2257: the comm radio opens the Crystal Net tab, the conduit the net
-
-        // #2249: the bio lab's blueprints open things no recipe list shows — where the lab is built, and the Change tab.
-        if (bp.Key == Shared.Bio.BioItems.LabBlueprint)
-        {
-            ShipAiHintOnce(session, "bio_lab_unlocked");
-        }
-        else if (bp.Key == Shared.Bio.BioItems.TuningBlueprint)
-        {
-            ShipAiHintOnce(session, "bio_tuning_unlocked");
-        }
+        CompleteBlueprintUnlock(session, bp); // GameServerMarketBlueprints.cs — shared with a purchase at a counter (#4234)
     }
 
     /// <summary>The joined session playing under <paramref name="name"/>. Matched case-insensitively and
@@ -6516,7 +6467,7 @@ public sealed partial class GameServer
 
         if (station == CraftingStation.Market)
         {
-            return MarketAvailable(player); // barter trade console — no module needed
+            return MarketAvailable(player); // a counter in reach (vendor, trading post, the ship's console) — no recipe uses it; the client's menu reads it from StationsInReach
         }
 
         // Off the ship, a placed workbench/forge enables crafting on a world — base-building (Task 5 Stage 3).
@@ -6617,6 +6568,7 @@ public sealed partial class GameServer
             FlushBioRegister(force: true); // #2201: the species register rides with every save
             FlushFloatingSalvage();        // #2748: floating space salvage, atomic with the cargo saved above
             FlushDerivedStations();        // #3613: the giant wrecks' coalesced changes — never lost on a clean stop
+            FlushMarketLedger(force: true); // #4230: the shared market's stock and purses, atomic with the wallets above
             _repo.SaveMetadata(_meta);
         });
     }
@@ -7498,6 +7450,7 @@ public sealed partial class GameServer
             UnlockedBlueprints = unchanged ? Array.Empty<string>() : unlocked.ToArray(),
             BlueprintsUnchanged = unchanged,
             KnowledgePoints = session.State.KnowledgePoints,
+            Credits = Math.Max(0, session.State.Credits),
         });
     }
 

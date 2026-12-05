@@ -132,7 +132,7 @@ namespace BlocksBeyondTheStars.Client
                     return ShipBuildOkNow() ? null : "shipbuild";
                 case Mode.Crafting:
                     if (!string.IsNullOrEmpty(_selected) && Game.Content.Recipes.TryGetValue(_selected, out var r)
-                        && r.Station != CraftingStation.Hand && r.Station != CraftingStation.Market
+                        && r.Station != CraftingStation.Hand
                         && r.Station != CraftingStation.Factory && !StationAvailable(r.Station))
                     {
                         return StationKeyOf(r.Station);

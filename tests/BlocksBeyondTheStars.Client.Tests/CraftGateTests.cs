@@ -33,10 +33,10 @@ public sealed class CraftGateTests
         => Holding(Enumerable.Repeat((TankI, 1), used - stacks.Length).Concat(stacks).ToArray());
 
     private static CraftGateInput Input(NetItemStack[]? personal = null, bool creative = false, string[]? unlocked = null,
-        bool marketAvailable = true, bool offeredHere = true, bool factoryAway = false, bool stationAvailable = true)
+        bool factoryAway = false, bool stationAvailable = true)
         => new(Content, creative, new HashSet<string>(unlocked ?? Array.Empty<string>()), personal ?? Array.Empty<NetItemStack>(),
             Array.Empty<NetItemStack>(), Array.Empty<NetItemStack>(), aboard: false, PlayerState.PersonalSlots, cargoSlots: 0,
-            () => marketAvailable, _ => offeredHere, _ => factoryAway, _ => stationAvailable);
+            _ => factoryAway, _ => stationAvailable);
 
     private static RecipeDefinition Recipe(CraftingStation station = CraftingStation.Workshop, string? blueprint = "test_bp")
         => new()
@@ -55,12 +55,11 @@ public sealed class CraftGateTests
     [Fact]
     public void Creative_ChecksOnlyTheRoomForTheResult()
     {
-        // No blueprint, no materials, no station, no market — the server crafts for free in Creative (#1936).
-        foreach (var station in new[] { CraftingStation.Workshop, CraftingStation.Market, CraftingStation.Factory })
+        // No blueprint, no materials, no station, no factory terminal — the server crafts for free in Creative (#1936).
+        foreach (var station in new[] { CraftingStation.Workshop, CraftingStation.Factory })
         {
             var r = Recipe(station);
-            Assert.Equal(CraftBlock.None, CraftGate.Check(r, Input(creative: true, marketAvailable: false, offeredHere: false,
-                factoryAway: true, stationAvailable: false)));
+            Assert.Equal(CraftBlock.None, CraftGate.Check(r, Input(creative: true, factoryAway: true, stationAvailable: false)));
             Assert.Equal(CraftBlock.InventoryFull, CraftGate.Check(r, Input(Backpack(36), creative: true)));
         }
     }
@@ -93,7 +92,7 @@ public sealed class CraftGateTests
     {
         var asked = new List<CraftingStation>();
         var input = new CraftGateInput(Content, false, new HashSet<string>(Unlocked), Holding((Ore, 2)), Array.Empty<NetItemStack>(),
-            Array.Empty<NetItemStack>(), false, PlayerState.PersonalSlots, 0, () => true, _ => true, _ => false,
+            Array.Empty<NetItemStack>(), false, PlayerState.PersonalSlots, 0, _ => false,
             s =>
             {
                 asked.Add(s);
@@ -103,20 +102,6 @@ public sealed class CraftGateTests
         Assert.Equal(CraftBlock.NeedStation, CraftGate.Check(Recipe(CraftingStation.Refinery), input));
         Assert.Equal(CraftBlock.None, CraftGate.Check(Recipe(CraftingStation.Workshop), input));
         Assert.Equal(new[] { CraftingStation.Refinery, CraftingStation.Workshop }, asked);
-    }
-
-    [Fact]
-    public void Market_NeedsAVendorBeforeTodaysOffer_AndNeverAsksTheStation()
-    {
-        var market = Recipe(CraftingStation.Market, blueprint: null);
-        var owned = Holding((Ore, 2));
-
-        Assert.Equal(CraftBlock.NeedMaterials, CraftGate.Check(market, Input(marketAvailable: false, offeredHere: false)));
-        Assert.Equal(CraftBlock.NeedMarket, CraftGate.Check(market, Input(owned, marketAvailable: false, offeredHere: false)));
-        Assert.Equal(CraftBlock.MarketElsewhere, CraftGate.Check(market, Input(owned, offeredHere: false)));
-        Assert.Equal(CraftBlock.NeedMarket, CraftGate.Check(market, Input(Backpack(36, (Ore, 2)), marketAvailable: false)));
-        Assert.Equal(CraftBlock.InventoryFull, CraftGate.Check(market, Input(Backpack(36, (Ore, 2)))));
-        Assert.Equal(CraftBlock.None, CraftGate.Check(market, Input(owned, stationAvailable: false)));
     }
 
     [Fact]
@@ -140,7 +125,7 @@ public sealed class CraftGateTests
         => new(Content, false, new HashSet<string>(unlocked), Dump(player.Inventory),
             player.AboardShip ? Dump(ship.Cargo) : Array.Empty<NetItemStack>(), Dump(player.Equipment), player.AboardShip,
             player.Inventory.SlotCount, player.AboardShip ? ship.Cargo.SlotCount : 0,
-            () => true, _ => true, _ => false, _ => true);
+            _ => false, _ => true);
 
     private static NetItemStack[] Dump(Inventory inventory)
         => inventory.Slots
@@ -490,13 +475,12 @@ public sealed class CraftGateTests
     }
 
     [Fact]
-    public void DisassembleRecipe_SkipsMarketTradesAndFreeRecipes()
+    public void DisassembleRecipe_SkipsFreeRecipes()
     {
         // A recipe list, not a GameContent: building one would replace the process-wide block fingerprint that the
         // integration tests of this suite join their servers with.
         var recipes = new[]
         {
-            new RecipeDefinition { Key = "market_gem", Station = CraftingStation.Market, Inputs = { new ItemAmount("rock", 3) }, Outputs = { new ItemAmount("gem", 1) } },
             new RecipeDefinition { Key = "free_gem", Station = CraftingStation.Hand, Outputs = { new ItemAmount("gem", 1) } },
             new RecipeDefinition { Key = "widget", Station = CraftingStation.Workshop, Inputs = { new ItemAmount("rock", 2) }, Outputs = { new ItemAmount("bolt", 1), new ItemAmount("widget", 3) } },
             new RecipeDefinition { Key = "nut", Station = CraftingStation.Workshop, Inputs = { new ItemAmount("rock", 1) }, Outputs = { new ItemAmount("nut", 0) } },

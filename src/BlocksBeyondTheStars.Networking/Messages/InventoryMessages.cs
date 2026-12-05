@@ -166,6 +166,9 @@ public sealed class InventoryUpdate
     /// <summary>The player's current knowledge total (kept in sync so the HUD/menu/trade panel show it).</summary>
     public int KnowledgePoints { get; set; }
 
+    /// <summary>The player's wallet (epic #4243): the credits they hold right now. Only the owner is ever sent it.</summary>
+    public int Credits { get; set; }
+
     /// <summary>Total slots in the ship's cargo hold (capacity, grows with cargo modules), so the cargo tab can
     /// show "used/total". 0 when not aboard (the cargo list is empty then anyway).</summary>
     public int CargoSlotCount { get; set; }

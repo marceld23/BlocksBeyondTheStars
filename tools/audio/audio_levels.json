@@ -3807,6 +3807,12 @@
    "peak": -9.1,
    "sha256": "d5b0d0e3d1743a8281e397eb420db8a03a27d391bf7d2d97532b596f94f502b7"
   },
+  "ui_coin": {
+   "class": "ui",
+   "level": -18.5,
+   "peak": -2.7,
+   "sha256": "166c3ba961e3aee8186b05f3159e33810e71a1fd45e828b8d4635ed40e2a0116"
+  },
   "ui_confirm": {
    "class": "ui",
    "level": -18.4,

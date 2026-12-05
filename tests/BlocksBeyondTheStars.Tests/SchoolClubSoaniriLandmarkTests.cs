@@ -108,7 +108,7 @@ public sealed class SchoolClubSoaniriLandmarkTests : IDisposable
         Assert.Contains("inhabited", Template(BlocksKing).Requires);
         var keeper = Assert.Single(Markers(Template(BlocksKing)), m => m.Type == "vendor");
         Assert.Equal(("burgers", "1"), (Settings(keeper)["theme"], Settings(keeper)["inside"]));
-        Assert.Contains(content.Recipes.Values, r => r.MarketTheme == "burgers");
+        Assert.NotEmpty(MarketCounters.Of(content.Market, "burgers")!.Sells);
 
         string audio = Path.Combine(TestPaths.RepoRoot(), "client", "Assets", "Resources", "audio");
         foreach (string clip in new[] { "amb_soaniri_castle", "amb_singer_choir" })

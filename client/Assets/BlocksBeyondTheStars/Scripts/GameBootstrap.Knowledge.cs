@@ -269,6 +269,29 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Current knowledge total, kept in sync via inventory updates (item 11 — shown in the trade UI).</summary>
         public int Knowledge { get; private set; }
 
+        /// <summary>The wallet (epic #4243): the credits the player holds, kept in sync via inventory updates. Only the
+        /// server changes it.</summary>
+        public int Credits { get; private set; }
+
+        /// <summary>#4236: the wallet changed (old balance, new balance) — raised for every change the server sends after the
+        /// session's first balance, so joining never announces the whole wallet. The HUD's pickup feed listens.</summary>
+        public event System.Action<int, int> CreditsChanged;
+
+        private readonly WalletTracker _wallet = new WalletTracker();
+
+        /// <summary>Takes the balance of an inventory update and raises <see cref="CreditsChanged"/> when it is a change.</summary>
+        private void ObserveCredits(int credits)
+        {
+            Credits = credits;
+            if (_wallet.Observe(credits, out int previous))
+            {
+                CreditsChanged?.Invoke(previous, credits);
+            }
+        }
+
+        /// <summary>A new session: the next balance is the baseline again (called with the inventory baseline on a join).</summary>
+        private void ResetWalletBaseline() => _wallet.Reset();
+
         /// <summary>Rebuilds <see cref="WikiStateJson"/> from the current star map for the wiki's discovery-gated
         /// Systems &amp; Worlds chapters: only systems the player has entered and bodies they have landed on are
         /// included. Cheap; called on the main thread when the map/language/unlocks change.</summary>

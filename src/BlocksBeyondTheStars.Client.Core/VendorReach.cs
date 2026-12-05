@@ -8,11 +8,11 @@ using BlocksBeyondTheStars.Shared.Definitions;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The client's vendor reach (#2626) — ONE rule for the "Trade" prompt, E's trade-or-talk, the vendor screen and the
-    /// crafting menu's market page, mirroring the server's barter check (<see cref="MarketStock"/>): the server accepts a
-    /// barter while the player stands within <see cref="MarketStock.TradeReach"/> (4) of a trading post or within
-    /// <see cref="MarketStock.VendorReach"/> (6) of a vendor, and a themed deal while a vendor selling it stands within 6.
-    /// The client does not know where every post is (a settlement's stall, a base's or a station's post), so it measures to
+    /// The client's vendor reach (#2626) — ONE rule for the "Trade" prompt, E's trade-or-talk, the trade screen and the
+    /// crafting menu's market page, mirroring the server's market reach (<see cref="MarketStock"/>, the credit market's
+    /// counters): the server serves a vendor's counter while that vendor stands within <see cref="MarketStock.VendorReach"/>
+    /// (6), and the ship's console counter aboard or within <see cref="MarketStock.TradeReach"/> (4) of a trading post or
+    /// within 6 of any vendor. The client does not know where every post is (a settlement's stall, a base's or a station's post), so it measures to
     /// the vendor alone, never more generously than the server:
     /// <list type="bullet">
     /// <item><b>Can trade here</b> (the prompt, E, opening the screen): the nearest vendor within 4 — the server always

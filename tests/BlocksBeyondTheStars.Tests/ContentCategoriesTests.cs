@@ -221,7 +221,7 @@ public sealed class ContentCategoriesTests
         // The boat asks for "any log": the pale bark log is a member of that group, so it is needed for the boat too.
         Assert.Contains("boat", ItemUses.For(Content, "wood_log_b").Products);
         var ore = ItemUses.For(Content, "iron_ore");
-        Assert.DoesNotContain(ore.Recipes, r => r.Key == "market_iron_to_titanium");
+        Assert.DoesNotContain(ore.Recipes, r => r.Station == CraftingStation.Market); // a trade is no use of the ore
         Assert.True(ItemUses.For(Content, "no_such_item").IsEmpty);
     }
 

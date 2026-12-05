@@ -160,17 +160,10 @@ public sealed class DrinkTests : IDisposable
     [Fact]
     public void HotCocoa_IsOnlyBought_AndTheBurgerShopSellsShakes()
     {
-        var cocoa = _content.Recipes["market_grocer_cocoa"];
-        Assert.Equal(CraftingStation.Market, cocoa.Station);
-        Assert.Equal("grocer", cocoa.MarketTheme);
-        Assert.Equal("hot_cocoa", Assert.Single(cocoa.Outputs).Item);
-        Assert.All(_content.Recipes.Values.Where(r => r.Outputs.Any(o => o.Item == "hot_cocoa")),
-            r => Assert.Equal(CraftingStation.Market, r.Station)); // there is no cocoa plant
+        Assert.Contains(MarketCounters.Of(_content.Market, "grocer")!.Sells, o => o.Item == "hot_cocoa");
+        Assert.DoesNotContain(_content.Recipes.Values, r => r.Outputs.Any(o => o.Item == "hot_cocoa")); // there is no cocoa plant
 
-        var shake = _content.Recipes["market_burger_shake"];
-        Assert.Equal(CraftingStation.Market, shake.Station);
-        Assert.Equal("burgers", shake.MarketTheme);
-        Assert.Equal("milkshake", Assert.Single(shake.Outputs).Item);
+        Assert.Contains(MarketCounters.Of(_content.Market, "burgers")!.Sells, o => o.Item == "milkshake");
     }
 
     [Theory]

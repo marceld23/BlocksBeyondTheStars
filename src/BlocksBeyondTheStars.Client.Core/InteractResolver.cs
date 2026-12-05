@@ -101,7 +101,7 @@ namespace BlocksBeyondTheStars.Client
         /// keeps its own E.</summary>
         TakeDownPoster,
 
-        /// <summary>#4194–#4196: a trade machine (vending, return, poster machine) under the crosshair — its barter screen. Of the
+        /// <summary>#4194–#4196: a trade machine (vending, return, poster machine) under the crosshair — its trade screen. Of the
         /// AIMED tier, right after a crate (appended so no stored value moves).</summary>
         TradeMachine,
 

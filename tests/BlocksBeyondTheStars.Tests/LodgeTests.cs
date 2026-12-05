@@ -91,10 +91,12 @@ public sealed class LodgeTests : IDisposable
         {
             Assert.Equal("npc.activity." + l.Activity, l.ActivityKey);
             Assert.Contains(l.Activity, new[] { "gathering", "mining", "chopping", "hunting" });
-            int deals = Content.Recipes.Values.Count(r => MarketStock.IsTrade(r) && r.MarketTheme == l.Theme);
-            // A handful of the profession's own goods; the vendor list scrolls. #4001/#4003 took the gatherers to eight (the
-            // flower seeds, the bush cuttings and the bush saplings as three deals of their own, not one cramped bundle row).
-            Assert.InRange(deals, 2, 8);
+            int deals = MarketCounters.Of(Content.Market, l.Theme)?.Sells.Count ?? 0;
+            // A handful of the profession's own goods; the vendor list scrolls. #4001/#4003 took the gatherers to eight deals
+            // (the flower seeds, the bush cuttings and the bush saplings as three of their own, not one cramped bundle row);
+            // since the credits (#4240) every lot is one good, so the two bundles (berries with fruit, berry with grain seeds)
+            // are two lots each: ten.
+            Assert.InRange(deals, 2, 10);
             if (l.Partner.Length > 0)
             {
                 Assert.NotEqual(LodgeRules.WorkMine, Content.LodgeProfession(l.Partner)!.Work); // only the lodge's own profession has the face
@@ -117,7 +119,7 @@ public sealed class LodgeTests : IDisposable
         Assert.Contains("unknown work 'dig'", all);
         Assert.Contains("unknown yard 'moat'", all);
         Assert.Contains("unknown trait 'gold'", all);
-        Assert.Contains("'nobody', which has no market deals", all);
+        Assert.Contains("'nobody', which has no counter with goods in market.json", all);
         Assert.Contains("partner 'z', who mines", all);
         Assert.Contains("'z' has no positive weight", all);
     }

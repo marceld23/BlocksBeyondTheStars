@@ -10,8 +10,8 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 
 /// <summary>
 /// The tuning garage of a city (#4214): its mechanic fits a few ship modules to a player's parked ship at the garage's
-/// <see cref="ConsoleBlock"/> — without the module's blueprint and without a workshop module, for more material than
-/// building the module yourself (<see cref="Price"/>). Not every module and not everywhere: only the modules flagged
+/// <see cref="ConsoleBlock"/> — without the module's blueprint and without a workshop module, for credits: half again the
+/// value of building the module yourself (<see cref="CreditPrice"/>, #4233). Not every module and not everywhere: only the modules flagged
 /// <see cref="ShipModuleDefinition.Tuning"/>, and each console offers its own <see cref="OffersPerConsole"/> of them, picked
 /// from the console's cell (<see cref="Offers"/>).
 /// <para>
@@ -33,7 +33,7 @@ public static class TuningGarage
     /// <summary>How many of the tuning modules one console offers.</summary>
     public const int OffersPerConsole = 4;
 
-    /// <summary>What the garage charges, as a factor on the module's own build cost (every count, rounded up).</summary>
+    /// <summary>What the garage charges, as a factor on the value of the module's own build cost.</summary>
     public const double PriceFactor = 1.5;
 
     /// <summary>How far (in blocks, horizontally, the short way round the seams) the player's parked ship may stand from
@@ -114,23 +114,15 @@ public static class TuningGarage
     public static bool IsOffered(IEnumerable<ShipModuleDefinition> modules, string moduleKey, int x, int y, int z)
         => !string.IsNullOrEmpty(moduleKey) && Offers(modules, x, y, z).Contains(moduleKey);
 
-    /// <summary>What the garage charges for fitting <paramref name="module"/>: its build cost with every count multiplied by
-    /// <see cref="PriceFactor"/> and rounded up — the same items (and item groups) in the same order. A module that costs
-    /// nothing to build costs nothing here either.</summary>
-    public static List<ItemAmount> Price(ShipModuleDefinition module)
+    /// <summary>What the garage charges in credits for fitting <paramref name="module"/> (#4233): the value of its build
+    /// cost times <see cref="PriceFactor"/>, as a readable price (<see cref="MarketValues.Nice"/>) and never below 1 —
+    /// 0 only for a module whose build cost has no value at all (the server does not sell such a module; a data test keeps
+    /// every tuning module's build cost fully valued).</summary>
+    public static int CreditPrice(ShipModuleDefinition module, MarketValues values)
     {
-        var price = new List<ItemAmount>(module.BuildCost.Count);
-        foreach (var part in module.BuildCost)
-        {
-            price.Add(new ItemAmount(part.Item, PriceOf(part.Count)) { Group = part.Group });
-        }
-
-        return price;
+        double worth = values.Of(module.BuildCost) * PriceFactor;
+        return worth <= 0 ? 0 : Math.Max(1, (int)Math.Round(MarketValues.Nice(worth), MidpointRounding.AwayFromZero));
     }
-
-    /// <summary>One count of the price: <paramref name="count"/> × <see cref="PriceFactor"/>, rounded up (1 → 2, 3 → 5,
-    /// 4 → 6). The factor 1.5 is exact in binary, so the ceiling never rounds a whole number up by mistake.</summary>
-    public static int PriceOf(int count) => count <= 0 ? 0 : (int)Math.Ceiling(count * PriceFactor);
 
     /// <summary>Whether a player standing at (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) is at the
     /// console on cell (<paramref name="cellX"/>, <paramref name="cellY"/>, <paramref name="cellZ"/>) — the trade machines'

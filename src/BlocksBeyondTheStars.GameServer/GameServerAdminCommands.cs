@@ -104,6 +104,10 @@ public sealed partial class GameServer
 
         // The cheats: past the world's cheat rule only.
         ["give_item"] = new(AdminCommandGate.Cheats, static (s, session, cmd) => s.AdminCommandGiveItem(session, cmd)),
+
+        // #4227: "/credits <player> <amount>" adds (a minus takes away, never below 0), "/credits <player> =<amount>" sets — the
+        // credits form of /give, behind the same gate
+        ["give_credits"] = new(AdminCommandGate.Cheats, static (s, session, cmd) => s.AdminCommandGiveCredits(session, cmd)),
         ["teleport_to_location"] = new(AdminCommandGate.Cheats, static (s, session, cmd) => s.AdminCommandTeleportToLocation(session, cmd)),
 
         // The named form of the same command ("/tp village2"). Same-body only and therefore the same
@@ -351,6 +355,44 @@ public sealed partial class GameServer
                 .Replace("{player}", target.State.Name),
         });
         CheatLog(p, $"gave {given} of {amount} {cmd.StringArg} to {target.State.Name}");
+    }
+
+    /// <summary>#4227: adds <see cref="AdminCommandIntent.IntArg"/> credits to a player's wallet (a negative amount takes them
+    /// away) — or, with <see cref="AdminCommandIntent.StringArg"/> <c>set</c>, sets the wallet to it. The result is clamped to
+    /// 0..<see cref="MaxCredits"/>; the change goes through the wallet's own two doors. No target named: the admin's own
+    /// wallet, like <c>/give</c>.</summary>
+    private void AdminCommandGiveCredits(PlayerSession session, AdminCommandIntent cmd)
+    {
+        var target = string.IsNullOrWhiteSpace(cmd.TargetPlayer) ? session : FindSessionByName(cmd.TargetPlayer);
+        if (target is null)
+        {
+            Reject(session, "admin", "@srv.admin.no_target");
+            return;
+        }
+
+        OpenWallet(target.State);
+        int before = target.State.Credits;
+        bool set = string.Equals(cmd.StringArg, "set", StringComparison.OrdinalIgnoreCase);
+        int after = (int)System.Math.Clamp(set ? cmd.IntArg : (long)before + cmd.IntArg, 0L, MaxCredits);
+        if (after > before)
+        {
+            GrantCredits(target.State, after - before);
+        }
+        else
+        {
+            TrySpendCredits(target.State, before - after);
+        }
+
+        SendInventory(target);
+        int change = target.State.Credits - before;
+        Send(session, new ServerMessage
+        {
+            Text = Localize(session.Locale, "srv.admin.credits_given")
+                .Replace("{player}", target.State.Name)
+                .Replace("{change}", (change > 0 ? "+" : string.Empty) + change.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                .Replace("{credits}", target.State.Credits.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        });
+        CheatLog(session.State, $"changed the credits of {target.State.Name} by {change} to {target.State.Credits}");
     }
 
     private void AdminCommandTeleportToLocation(PlayerSession session, AdminCommandIntent cmd)

@@ -6,7 +6,8 @@ planet-side arrivals).
 ## Overview
 
 Ambient civilian trader traffic makes space feel **alive**: peaceful NPC ships warp in, cruise the system,
-dock at a station or land on a planet, and their pilot then appears as a merchant you can barter with. Traders
+dock at a station or land on a planet, and their pilot then appears as a merchant you can trade with — for credits
+(barter until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)). Traders
 are invulnerable scenery, transient (no DB), and multiple can be active at once. Ship types are picked from
 the content registry, so new ships are included automatically.
 
@@ -65,14 +66,16 @@ shot, damaged, and never harms anyone). It rides the existing **remote-ship** pa
 (reusing the real player-ship voxel pipeline), so it shows the actual in-game hull of its type.
 
 **Pilot → merchant (station).** On docking, the pilot is registered as a visiting trader at that station;
-boarding the station spawns it as a `"traders"`-theme vendor beside the trade post, so the existing
-station-vendor barter works against it (lingers 420–720 s, `TraderDwellMin`/`TraderDwellMax`; the expiry is
-checked when the station's NPCs spawn).
+boarding the station spawns it as a vendor beside the trade post, with the trade theme drawn for its visit (#2630,
+[NPC_ROUTINES.md](NPC_ROUTINES.md)), so the station's market works against it — as a counter of its own with a fresh
+visitor purse for the visit and, on about every second visit, a blueprint on offer ([ECONOMY.md](ECONOMY.md)). It
+lingers 420–720 s (`TraderDwellMin`/`TraderDwellMax`; the expiry is checked when the station's NPCs spawn).
 
 **Pilot → merchant (planet landing).** A trader heading inward **lands on a planet/moon if a dry pad is free**:
 it **reserves the pad** (so players are never assigned it), plays `ShipTransitFx` descent, parks its real
-voxel ship on the pad via `LandedShipState`, and stands its pilot in front as a `"traders"` merchant
-(`MarketAvailable`/`VendorThemeAt` extended to the landed pilot, 4-block reach). A `_landedTraders` registry
+voxel ship on the pad via `LandedShipState`, and stands its pilot in front as a merchant of the theme drawn for its
+landing (#2630; `MarketAvailable`/`VendorThemeAt` extended to the landed pilot, 4-block reach) — a market place of
+its own per landing, like the docked visitor above. A `_landedTraders` registry
 (keyed by body) is the source of truth and re-materializes the parked ship + pilot on world load / per-world
 tick, so it survives the body world unloading. One landed trader per body at a time. Reuses
 `LandedShipState`/`ShipTransitFx`/`NpcList` for the hull, pilot and descent/launch animation.
@@ -111,7 +114,7 @@ stays on the ground never saw a trader arrive. `TickPlanetTraders` (Guard-regist
 | Gap (`PlanetTraderGap`) | **Often** 900–1500 s, **Rare** 1800–2700 s — each × 0.75 while a base owner is on the body; **None** 2700–3600 s, but only for a body with a present player's base (without one: never) |
 | Schedule | RAM only, per body: a first sighting arms 0.3–0.6 × the gap; every roll (gap, the coin, the dwell) is seeded `StableHash("<world seed>:ptrader:<body>:<arrival count>")` |
 | Pad | the free pad (not `PadOccupiedByOther`, not `Wet`, not `Molten`) **nearest a present player's base core**, else nearest a player there — so `npc.call.trader`'s "we're parked near your base" is true (K12). No free dry pad → no arrival this window |
-| Approach | `RegisterLandedTrader(t, body, pad, touchdownAt = now + 20 s, rng)` reserves the pad at once; toast `@srv.trader.approaching` to the players on the body; `MaterializeLandedTraderHere` (both overloads) returns early while `uptime < TouchdownAt` (no hull, no pilot, no barter, no map marker); `ArrivalFxPending` |
+| Approach | `RegisterLandedTrader(t, body, pad, touchdownAt = now + 20 s, rng)` reserves the pad at once; toast `@srv.trader.approaching` to the players on the body; `MaterializeLandedTraderHere` (both overloads) returns early while `uptime < TouchdownAt` (no hull, no pilot, no trade, no map marker); `ArrivalFxPending` |
 | Touchdown | the existing `ShipTransitFx` descent + hull + pilot; toast `@srv.trader.landed:<name>`; `NpcRadioOnTraderLanded` — the base owners' radio hail, or VEGA's `vega.news.trader` relay without a radio (same system). The stay (600–900 s) counts from the touchdown |
 | AI | `trader_hail` is asked for at the decision (one request per language of the body's base owners; the 20 s approach covers the latency) and used for the radio call when cached (tokens `{place}` required, `{trader}`, `{player}`), else the authored `npc.call.trader` |
 
@@ -137,9 +140,11 @@ flight view so other players **see** arrivals and departures.
 
 ## Design decisions (locked)
 
-- **Wares → the shared `"traders"` barter list** — a trader's pilot is a `"traders"`-theme vendor, so it offers
-  the `marketTheme: "traders"` recipes in `data/recipes.json` (the same list a traders-themed settlement or
-  station vendor has). A distinct travelling-merchant stock was the original idea and stays deferred (below).
+- **Wares → the counters of `data/market.json`** — a trader's pilot is a vendor of one of the
+  `VisitingTraderThemes` (traders, miners, researchers, settlers, arms, medics, blocks; drawn per visit, #2630), so it
+  sells and buys what that theme's counter does (the same counter a settlement or station vendor of that theme has),
+  for credits ([ECONOMY.md](ECONOMY.md)). Each visit is a market place of its own with the visitor purse. (Until
+  v2026.12.3 the pilot bartered the `marketTheme` recipes of `data/recipes.json`.)
 - **Stay → long, and never under a customer (#1904)** — landed 10–15 min, docked 7–12 min; an expired landed
   trader waits while players are near, with no hard cap.
 - **Persistence → transient** — in-memory only, respawn per session like UFOs/asteroids; no DB schema change.
@@ -153,8 +158,9 @@ flight view so other players **see** arrivals and departures.
   communal fallback, the logged decision, VEGA's once-per-base reason, the far-pad toasts/hail/relay; #4192: a free
   landing field of a city's spaceport near a present player comes after a Market base pad and before a communal pad —
   [CITY_SERVICES.md](CITY_SERVICES.md) §4).
-  Pad reservation + planet barter wired into `GameServerSpace.cs` / `GameServerSettlements.cs` /
-  `MarketAvailable` / `VendorThemeAt`.
+  Pad reservation + planet trade wired into `GameServerSpace.cs` / `GameServerSettlements.cs` /
+  `MarketAvailable` / `VendorThemeAt`; the visitor's market place (key and purse per visit) in
+  `GameServerMarketPlaces.cs`.
 - Networking: `SpaceWarpFx` (tag 150), registered in `NetCodec`; traders otherwise reuse `SpaceShipDesign`
   (`Kind="ship_remote"`), `NetSpacePlayer` (carrying the pilot's name, so flight-view nameplates label traders),
   `LandedShipState`, `ShipTransitFx`, `NpcList`, `LandingPadList` and `PlanetPoiList` (`trader_ship` POI).
@@ -177,6 +183,6 @@ flight view so other players **see** arrivals and departures.
 - Needs a Unity client build + lib sync.
 - Some ship layouts are parametric boxes (no custom voxel layout), so those NPC ships look like the same
   boxes player ships do until more `data/ship_layouts/*.json` exist.
-- Distinct travelling-merchant stock vs. reusing the shared `"traders"` barter list is a polish layer.
+- A stock of the visiting trader's own (instead of a settlement theme's counter) is a polish layer.
 - A docked (station) trader has no near-player hold: its dwell only decides whether its merchant is spawned when
   the station's NPCs are (re)populated, and a merchant already standing there stays until that happens again.

@@ -96,9 +96,6 @@ def main():
         "inputs": amounts(b.get("inputs", [])),
         "outputs": [{"item": key, "count": b.get("outputCount", 1)}],
     }
-    # Market barters are posted per vendor theme; empty means every vendor offers it.
-    if b.get("station") == "market" and b.get("marketTheme"):
-        recipe["marketTheme"] = b["marketTheme"]
     if b.get("hasBlueprint"):
         recipe["requiredBlueprint"] = f"{key}_bp"
     upsert_entry(DATA / "recipes.json", f"{key}_recipe", recipe)

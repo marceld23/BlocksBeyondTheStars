@@ -27,14 +27,14 @@ namespace BlocksBeyondTheStars.Client
         private bool CatalogAvailable() => FreeCrafting();
 
         /// <summary>#1936: true while this player crafts for FREE — the Creative game mode (world Sandbox, or their own
-        /// Creative override). The server then produces any recipe without materials, blueprint, station or market, so
+        /// Creative override). The server then produces any recipe without materials, blueprint or station, so
         /// the menu must not keep the button grey: the world-create hint promises "crafting costs no materials".</summary>
         private bool FreeCrafting() => Game?.Rules != null && Game.Rules.GameMode == "Creative";
 
         /// <summary>Fraction of a crafted item's recipe inputs recovered on disassembly (mirrors the server).</summary>
         private const float DisassemblyRecoveryRate = 0.5f;
 
-        /// <summary>The non-market crafting recipe that produces <paramref name="item"/> (so it can be
+        /// <summary>The crafting recipe that produces <paramref name="item"/> (so it can be
         /// disassembled), plus its per-craft output count; (null, 1) when the item isn't craftable.</summary>
         private (RecipeDefinition, int) DisassembleRecipe(string item) => CraftGate.DisassembleRecipe(item, Game.Content.Recipes.Values);
 
@@ -113,21 +113,14 @@ namespace BlocksBeyondTheStars.Client
         // The rules live in Client.Core's CraftGate (#2932), tested headless against the server's MaterialPool; these
         // wrappers hand it what the menu knows about the player right now and keep every call site as it was.
 
-        // The gate's four Unity-side answers, bound once from method groups so building a Gate costs no allocation.
-        private System.Func<bool> _gateMarketAvailable;
-        private System.Func<RecipeDefinition, bool> _gateMarketOfferedHere;
+        // The gate's two Unity-side answers, bound once from method groups so building a Gate costs no allocation.
         private System.Func<RecipeDefinition, bool> _gateFactoryAway;
         private System.Func<CraftingStation, bool> _gateStationAvailable;
 
         /// <summary>What <see cref="CraftGate"/> reads about the player right now (a struct — no allocation).</summary>
         private CraftGateInput Gate => new CraftGateInput(Game.Content, FreeCrafting(), Game.UnlockedBlueprints,
             Game.Personal, Game.Cargo, Game.Equipment, Game.Aboard, PersonalSlotTotal, Game.CargoSlots,
-            _gateMarketAvailable ??= MarketAvailableNow, _gateMarketOfferedHere ??= MarketOfferedHereNow,
-            _gateFactoryAway ??= IsFactoryRecipeAway, _gateStationAvailable ??= StationAvailable,
-            Game.Network != null ? Game.Network.TraderDiscount : 0f); // #3292: market trades at the flower discount
-
-        private bool MarketAvailableNow() => Game.MarketAvailable;
-        private bool MarketOfferedHereNow(RecipeDefinition r) => Game.MarketOfferedHere(r);
+            _gateFactoryAway ??= IsFactoryRecipeAway, _gateStationAvailable ??= StationAvailable);
 
         /// <summary>Whether an order of <paramref name="count"/> × <paramref name="r"/> can be crafted right now, and if not
         /// the reason line for the first gate that blocks it (<see cref="CraftGate.Check"/> keeps the order).</summary>
@@ -139,8 +132,6 @@ namespace BlocksBeyondTheStars.Client
                 CraftBlock.InventoryFull => L("ui.craft.inventory_full"),
                 CraftBlock.NeedBlueprint => L("ui.craft.need_blueprint"),
                 CraftBlock.NeedMaterials => L("ui.craft.need_materials"),
-                CraftBlock.NeedMarket => L("ui.craft.need_market"),
-                CraftBlock.MarketElsewhere => L("ui.craft.market_elsewhere"),
                 CraftBlock.GoToFactory => L("ui.craft.go_to_factory"),
                 // Per RECIPE, from the server's station set (#1070) — a forge recipe says "forge", not "workshop".
                 CraftBlock.NeedStation => NeedStationText(StationKeyOf(r.Station)),

@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>
 /// #4194–#4198 — the city machines on the client: E at a trade machine, an arcade machine or a parcel station is a thing under
 /// the crosshair (<see cref="CityMachineAim"/>, <see cref="InteractResolver"/>), and the Unity half — guarded as source text,
-/// the wiring guards' pattern — opens the barter screen bound to the machine, the Arcade on the machine's game and the crate
+/// the wiring guards' pattern — opens the trade screen bound to the machine, the Arcade on the machine's game and the crate
 /// screen on the player's own locker.
 /// </summary>
 public sealed class CityMachinesClientTests
@@ -80,14 +80,16 @@ public sealed class CityMachinesClientTests
         Assert.Equal(InteractKind.ParcelStation, InteractResolver.Resolve(f));
     }
 
+    /// <summary>#4240: a machine's screen is its theme's counter (data/market.json) — the vending machine's is the grocer's,
+    /// which also sells the parcel station; a machine without a theme has no counter.</summary>
     [Fact]
-    public void AMachineScreen_ListsOnlyItsThemesTrades()
+    public void AMachineScreen_ListsOnlyItsThemesCounter()
     {
-        var rows = MarketStock.MachineListFor(Content.Recipes.Values, "grocer", 0);
+        var rows = MarketCounters.OffersFor(Content.Market, "grocer", 0);
         Assert.NotEmpty(rows);
-        Assert.All(rows, r => Assert.Equal("grocer", r.MarketTheme));
-        Assert.Contains(rows, r => r.Outputs.Exists(o => o.Item == "parcel_station"));
-        Assert.Empty(MarketStock.MachineListFor(Content.Recipes.Values, string.Empty, 0));
+        Assert.All(rows, r => Assert.Equal("grocer", r.Theme));
+        Assert.Contains(rows, r => r.Offer.Item == "parcel_station");
+        Assert.Empty(MarketCounters.OffersFor(Content.Market, string.Empty, 0));
         Assert.Equal("ui.vendor.theme.returns", VendorReach.ThemeHeaderKey("returns"));
     }
 
@@ -111,7 +113,7 @@ public sealed class CityMachinesClientTests
     public void TheScreens_BindToTheMachine()
     {
         string vendor = ClientTestPaths.ScriptPartsText("VendorTradeUI");
-        Assert.Contains("MarketStock.MachineListFor(", vendor);
+        Assert.Contains("private string CounterTheme => _machine ? _machineTheme : string.Empty;", vendor); // #4233: the quote by the machine's theme
         Assert.Contains("MarketStock.MachineInReach(", vendor);
         Assert.Contains("return MachineServes();", vendor);
 

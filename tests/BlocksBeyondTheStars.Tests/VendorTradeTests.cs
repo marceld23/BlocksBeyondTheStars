@@ -23,12 +23,13 @@ namespace BlocksBeyondTheStars.Tests;
 /// Screelit's trader reports, 2026-10-15 (#2628, #2629, #2630): the doctor treats you (once per in-game day), the trade
 /// screen names what a vendor deals in, and visitors bring goods of their own — a docked or landed trader pilot a trade drawn
 /// per visit, the travelling merchant a bit of everything (<see cref="MarketStock.MixedTheme"/>), the SPS access code only
-/// now and then. The stock rule is <see cref="MarketStock"/>, shared by the server's barter check and the client's screen.
+/// now and then. Since the credits (#4240) a vendor's stock is its counter in <c>data/market.json</c>
+/// (<see cref="MarketCounters"/>), and the server's quote lists exactly that.
 /// </summary>
 public sealed class VendorTradeTests : IDisposable
 {
     private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
-    private static IEnumerable<RecipeDefinition> Recipes => Content.Recipes.Values;
+    private static MarketDefinition Market => Content.Market;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_vendortrade_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();
@@ -47,7 +48,7 @@ public sealed class VendorTradeTests : IDisposable
     [Fact]
     public void EveryMarketTheme_HasItsHeaderLine_InEnglishAndGerman()
     {
-        var themes = MarketStock.Themes(Recipes);
+        var themes = Market.Counters.Keys.ToList();
         Assert.Contains("medics", themes);
         Assert.Contains("traders", themes);
         var en = LocaleKeys("en");
@@ -62,27 +63,29 @@ public sealed class VendorTradeTests : IDisposable
         Assert.Contains("{0}", En("ui.vendor.step_closer"));
     }
 
+    /// <summary>The vendor screen shows the server's quote of the vendor it is bound to: exactly that trade's counter as
+    /// the shared rule has it in stock today — and beside any vendor the ship's console counter is served too (the swaps
+    /// every vendor had before the credits).</summary>
     [Fact]
-    public void TheVendorScreen_ListsTheVendorsOwnGoodsFirst_ThenTheDealsEveryVendorHas()
+    public void TheVendorScreen_ListsExactlyTheVendorsCounter_AndTheConsoleIsServedBesideIt()
     {
-        foreach (string theme in MarketStock.Themes(Recipes))
+        using var w = new MarketTestWorld("vendor_screens");
+        var p = w.Player("Ann");
+        var machineThemes = new[] { "returns", "posters", MarketCounters.ConsoleTheme };
+        foreach (string theme in Market.Counters.Keys.Where(t => !machineThemes.Contains(t)))
         {
-            for (long day = 0; day < 4; day++)
-            {
-                var rows = MarketStock.ListFor(Recipes, theme, day);
-                int common = rows.FindIndex(r => r.MarketTheme.Length == 0);
-                Assert.True(common > 0, $"{theme}, day {day}: no own goods before the common deals");
-                Assert.All(rows.Take(common), r => Assert.Equal(theme, r.MarketTheme));
-                Assert.All(rows.Skip(common), r => Assert.Equal(string.Empty, r.MarketTheme));
-
-                // Exactly what the shared rule offers — the server's check and the client's screen read the same.
-                var offered = Recipes.Where(r => MarketStock.IsTrade(r) && MarketStock.Offers(Recipes, theme, r, day)).ToHashSet();
-                Assert.Equal(offered.OrderBy(r => r.Key), rows.OrderBy(r => r.Key));
-            }
+            int vendor = w.Vendor(theme);
+            var quote = w.Quote(p, vendor);
+            Assert.Equal(string.Empty, quote.Refusal);
+            Assert.Equal(theme, quote.Theme);
+            Assert.NotEmpty(quote.Offers);
+            Assert.Equal(MarketTestWorld.Lots(MarketCounters.OffersFor(Market, theme, quote.Day)), MarketTestWorld.Lots(quote));
         }
 
-        // The ship's own console (no vendor): only the deals every vendor has.
-        Assert.All(MarketStock.ListFor(Recipes, string.Empty, 0), r => Assert.Equal(string.Empty, r.MarketTheme));
+        // The ship's own console (no vendor), beside them: its own counter.
+        var console = w.Quote(p);
+        Assert.Equal(MarketCounters.ConsoleTheme, console.Theme);
+        Assert.Equal(MarketTestWorld.Lots(MarketCounters.OffersFor(Market, MarketCounters.ConsoleTheme, console.Day)), MarketTestWorld.Lots(console));
     }
 
     [Fact]
@@ -91,17 +94,12 @@ public sealed class VendorTradeTests : IDisposable
         var mixes = new HashSet<string>(StringComparer.Ordinal);
         for (long day = 0; day < 12; day++)
         {
-            var picks = MarketStock.MixedOffers(Recipes, day);
-            Assert.Equal(MarketStock.MixedThemeCount, picks.Count);
-            Assert.True(picks.Select(r => r.MarketTheme).Distinct().Count() >= 3, $"day {day}: one offer from each of several trades");
-            Assert.All(picks, r => Assert.True(MarketStock.IsTrade(r) && r.MarketTheme.Length > 0 && r.OfferedOnDay(day), r.Key));
-            Assert.Equal(picks.Select(r => r.Key), MarketStock.MixedOffers(Recipes, day).Select(r => r.Key)); // a pure function
-
-            var rows = MarketStock.ListFor(Recipes, MarketStock.MixedTheme, day);
-            Assert.Equal(picks.Select(r => r.Key).OrderBy(k => k, StringComparer.Ordinal),
-                rows.Where(r => r.MarketTheme.Length > 0).Select(r => r.Key).OrderBy(k => k, StringComparer.Ordinal));
-            Assert.All(picks, r => Assert.True(MarketStock.Offers(Recipes, MarketStock.MixedTheme, r, day)));
-            mixes.Add(string.Join(",", picks.Select(r => r.Key).OrderBy(k => k, StringComparer.Ordinal)));
+            var picks = MarketCounters.MixedOffers(Market, day);
+            Assert.True(picks.Select(r => r.Theme).Distinct().Count() >= 3, $"day {day}: one offer from each of several trades");
+            Assert.All(picks, r => Assert.True(MarketCounters.OfferedOnDay(r.Theme, r.Offer, day), r.Theme + ":" + r.Offer.Item));
+            Assert.All(picks, r => Assert.Contains(r.Offer, Market.Counters[r.Theme].Sells)); // a lot of that trade's own counter
+            Assert.Equal(MarketTestWorld.Lots(picks), MarketTestWorld.Lots(MarketCounters.OffersFor(Market, MarketStock.MixedTheme, day)));
+            mixes.Add(string.Join(",", picks.Select(r => r.Theme + ":" + r.Offer.Item + "x" + r.Offer.Count).OrderBy(k => k, StringComparer.Ordinal)));
         }
 
         Assert.True(mixes.Count >= 6, $"the merchant's stock should rotate by day ({mixes.Count} different mixes in 12 days)");
@@ -110,11 +108,11 @@ public sealed class VendorTradeTests : IDisposable
     [Fact]
     public void TheAccessCode_IsOnlyInStockSomeDays()
     {
-        var code = Content.Recipes["market_buy_access_code"];
-        Assert.Equal(3, code.MarketRotation);
-        int inStock = Enumerable.Range(0, 30).Count(day => code.OfferedOnDay(day));
+        var code = Market.Counters["traders"].Sells.Single(o => o.Item == "access_code");
+        Assert.Equal(3, code.Rotation);
+        int inStock = Enumerable.Range(0, 30).Count(day => MarketCounters.OfferedOnDay("traders", code, day));
         Assert.Equal(10, inStock);
-        Assert.Contains(Enumerable.Range(0, 3), day => !MarketStock.Offers(Recipes, "traders", code, day));
+        Assert.Contains(Enumerable.Range(0, 3), day => !MarketCounters.OffersFor(Market, "traders", day).Any(o => o.Offer.Item == "access_code"));
     }
 
     // ---- visitors bring their own goods (#2630) --------------------------------------------------------------
@@ -124,7 +122,10 @@ public sealed class VendorTradeTests : IDisposable
     {
         foreach (string theme in SvGameServer.VisitingTraderThemes)
         {
-            Assert.True(Recipes.Count(r => MarketStock.IsTrade(r) && r.MarketTheme == theme) >= 2, $"'{theme}' has goods to bring");
+            // Something to trade on a visit, both ways counted as the barter's deals were: lots it sells and goods it takes.
+            var counter = MarketCounters.Of(Market, theme);
+            Assert.True(counter is { Sells.Count: > 0 }, $"'{theme}' has goods to bring");
+            Assert.True(counter!.Sells.Count + MarketCounters.BuyList(Market, counter).Count >= 2, $"'{theme}' has hardly anything to trade");
         }
 
         var server = NewServer("visits");
@@ -149,8 +150,7 @@ public sealed class VendorTradeTests : IDisposable
     [Fact]
     public void ALandedTrader_SellsTheGoodsItBrought_AndNoOtherTradesThemedGoods()
     {
-        var transport = new RecordingTransport();
-        var server = NewServer("landed_goods", transport);
+        var server = NewServer("landed_goods");
         var pilot = server.AddLocalPlayer("Pilot");
         pilot.State.AboardShip = false;
         string body = pilot.CurrentLocationId;
@@ -161,16 +161,24 @@ public sealed class VendorTradeTests : IDisposable
         Assert.Contains(server.NpcJobsForTest, n => n.Role == "vendor" && n.Theme == theme);
 
         pilot.State.Position = new Vector3f(at.X + 1.2f, at.Y, at.Z);
-        foreach (var (item, n) in new[] { ("iron_ore", 40), ("titanium_ore", 10), ("copper_ore", 20), ("silicate", 20), ("carbon", 20), ("crystal", 10), ("gold_ingot", 10), ("diamond", 10), ("creature_meat", 10) })
-        {
-            pilot.State.Inventory.Add(item, n, 999);
-        }
+        server.SetCreditsForTest("Pilot", 100_000);
+        int id = server.LandedTraderPilotIdForTest(body);
 
-        long day = server.MarketDayForTest;
-        var own = MarketStock.ListFor(Recipes, theme, day).First(r => r.MarketTheme == theme && r.Inputs.All(i => pilot.State.Inventory.CountOf(i.Item) >= i.Count));
-        Assert.Equal("ok", Craft(server, transport, "Pilot", own.Key));
-        var foreign = Recipes.First(r => MarketStock.IsTrade(r) && r.MarketTheme.Length > 0 && r.MarketTheme != theme && r.OfferedOnDay(day));
-        Assert.Equal("@srv.craft.wrong_vendor", Craft(server, transport, "Pilot", foreign.Key));
+        var quote = server.MarketQuoteForTest("Pilot", id);
+        Assert.Equal(string.Empty, quote.Refusal);
+        Assert.Equal(theme, quote.Theme);
+        Assert.Equal(MarketTestWorld.Lots(MarketCounters.OffersFor(Market, theme, quote.Day)), MarketTestWorld.Lots(quote));
+        var own = quote.Offers.First(o => o.Left > 0);
+        int held = pilot.State.Inventory.CountOf(own.Item);
+        var bought = MarketTestWorld.BuyOn(server, "Pilot", id, own.Item, own.Lot);
+        Assert.True(bought.Success, bought.Reason);
+        Assert.Equal(held + own.Lot, pilot.State.Inventory.CountOf(own.Item));
+
+        // Another trade's good, which this counter never sells: not on offer here.
+        var sold = Market.Counters[theme].Sells.Select(o => o.Item).ToHashSet(StringComparer.Ordinal);
+        var foreign = Market.Counters.Where(c => c.Key != theme && c.Key != MarketCounters.ConsoleTheme)
+            .SelectMany(c => c.Value.Sells).First(o => !sold.Contains(o.Item));
+        Assert.Equal("@srv.market.not_offered", MarketTestWorld.BuyOn(server, "Pilot", id, foreign.Item, Math.Max(1, foreign.Count)).Reason);
     }
 
     // ---- the doctor treats (#2628) ---------------------------------------------------------------------------
@@ -250,14 +258,6 @@ public sealed class VendorTradeTests : IDisposable
         var server = new SvGameServer(config, Content, transport ?? new RecordingTransport(), repo);
         server.Start();
         return server;
-    }
-
-    private static string Craft(SvGameServer server, RecordingTransport transport, string playerId, string recipe)
-    {
-        int mark = transport.Sent.Count;
-        server.Craft(playerId, recipe);
-        var res = transport.Sent.Skip(mark).Select(x => x.Msg).OfType<CraftResult>().LastOrDefault();
-        return res is null ? "(no result)" : res.Success ? "ok" : res.Reason ?? string.Empty;
     }
 
     public void Dispose()

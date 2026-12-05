@@ -34,6 +34,14 @@ public sealed class TradeSession
     public void SetConfirm(string p, bool v) { if (p == A) ConfirmA = v; else ConfirmB = v; }
     public int KnowledgeOf(string p) => p == A ? KnowledgeA : KnowledgeB;
     public void SetKnowledge(string p, int v) { if (p == A) KnowledgeA = v; else KnowledgeB = v; }
+
+    /// <summary>Credits each side offers (#4237). Unlike knowledge they change hands: they leave the giver's wallet on
+    /// commit, together with the items, or nothing moves.</summary>
+    public int CreditsA { get; set; }
+    public int CreditsB { get; set; }
+
+    public int CreditsOf(string p) => p == A ? CreditsA : CreditsB;
+    public void SetCredits(string p, int v) { if (p == A) CreditsA = v; else CreditsB = v; }
 }
 
 public sealed partial class GameServer
@@ -225,6 +233,26 @@ public sealed partial class GameServer
         SendTradeUpdate(session);
     }
 
+    /// <summary>#4237: sets the credits a player offers in the open trade — clamped to 0..their wallet (the client's number is
+    /// never trusted). Like every change of an offer it voids both ready flags.</summary>
+    public void SetTradeCredits(string player, int amount)
+    {
+        var session = ActiveTrade(player);
+        var s = FindSessionByPlayerId(player);
+        if (session is null || s is null)
+        {
+            return;
+        }
+
+        OpenWallet(s.State);
+        session.SetCredits(player, System.Math.Clamp(amount, 0, System.Math.Max(0, s.State.Credits)));
+
+        // Any change to an offer voids both ready states.
+        session.ConfirmA = false;
+        session.ConfirmB = false;
+        SendTradeUpdate(session);
+    }
+
     public void ConfirmTrade(string player)
     {
         var session = ActiveTrade(player);
@@ -271,12 +299,16 @@ public sealed partial class GameServer
         var lotA = new TradeLot(session.OfferA); // #3731: goods live in the pool, samples in the sample case
         var lotB = new TradeLot(session.OfferB);
 
-        // Re-validate both sides still hold their offers (they could have used items meanwhile).
-        if (!poolA.Has(lotA.Goods) || !poolB.Has(lotB.Goods)
-            || !HoldsTradeSamples(sa.State, lotA.Samples) || !HoldsTradeSamples(sb.State, lotB.Samples))
+        // Re-validate both sides still hold their offers (they could have used items meanwhile) — #4237: and their credits
+        // (a wallet may have shrunk at a vendor since the offer). Either way the trade fails as a whole.
+        string? gone = !poolA.Has(lotA.Goods) || !poolB.Has(lotB.Goods)
+            || !HoldsTradeSamples(sa.State, lotA.Samples) || !HoldsTradeSamples(sb.State, lotB.Samples)
+                ? "@srv.trade.items_gone"
+                : !HoldsTradeCredits(session, sa, sb) ? "@srv.trade.credits_gone" : null;
+        if (gone is not null)
         {
             _trades.Remove(session);
-            CloseTrade(session, completed: false, "@srv.trade.items_gone");
+            CloseTrade(session, completed: false, gone);
             return;
         }
 
@@ -301,9 +333,10 @@ public sealed partial class GameServer
         HandOverTradeGoods(sa, poolA, lotB.Goods);
         SwapTradeSamples(sa, sb, lotA.Samples, lotB.Samples);
         TransferTradeKnowledge(session, sa, sb);
+        SwapTradeCredits(session, sa, sb);
 
         _trades.Remove(session);
-        SendInventory(sa); // carries the (possibly updated) knowledge total to each client
+        SendInventory(sa); // carries the (possibly updated) knowledge total and wallet to each client
         SendInventory(sb);
         CloseTrade(session, completed: true, "@srv.trade.complete");
     }
@@ -376,6 +409,25 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>#4237: both wallets still hold what their side offers — checked at commit, since a wallet may have shrunk
+    /// since the offer was made.</summary>
+    private bool HoldsTradeCredits(TradeSession session, PlayerSession sa, PlayerSession sb)
+    {
+        OpenWallet(sa.State);
+        OpenWallet(sb.State);
+        return sa.State.Credits >= session.CreditsA && sb.State.Credits >= session.CreditsB;
+    }
+
+    /// <summary>#4237: the offered credits change hands — both are taken first, then both are given, so a mutual offer is
+    /// symmetric. <see cref="HoldsTradeCredits"/> said both wallets hold their offers, so neither spend can fail.</summary>
+    private void SwapTradeCredits(TradeSession session, PlayerSession sa, PlayerSession sb)
+    {
+        int fromA = TrySpendCredits(sa.State, session.CreditsA) ? session.CreditsA : 0;
+        int fromB = TrySpendCredits(sb.State, session.CreditsB) ? session.CreditsB : 0;
+        GrantCredits(sb.State, fromA);
+        GrantCredits(sa.State, fromB);
+    }
+
     /// <summary>Cancels any pending request or open trade involving a player (e.g. on disconnect).</summary>
     private void CancelTradesFor(string playerId)
     {
@@ -425,6 +477,9 @@ public sealed partial class GameServer
             TheirKnowledgeOffered = session.KnowledgeOf(session.Other(player)),
             MyKnowledge = s.State.KnowledgePoints,
             MyKnowledgeMax = partner is null ? 0 : KnowledgeTeachable(s.State, partner.State),
+            MyCreditsOffered = session.CreditsOf(player), // #4237
+            TheirCreditsOffered = session.CreditsOf(session.Other(player)),
+            MyCredits = System.Math.Max(0, s.State.Credits),
         });
     }
 
@@ -456,6 +511,9 @@ public sealed partial class GameServer
 
     private void HandleTradeKnowledge(PlayerSession session, TradeKnowledgeIntent intent)
         => SetTradeKnowledge(session.State.PlayerId, intent.Amount);
+
+    private void HandleTradeCredits(PlayerSession session, TradeCreditsIntent intent)
+        => SetTradeCredits(session.State.PlayerId, intent.Amount);
 
     private void HandleTradeConfirm(PlayerSession session) => ConfirmTrade(session.State.PlayerId);
 

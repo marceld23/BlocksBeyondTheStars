@@ -981,7 +981,7 @@ class Design:
         self.marker(x, y, z, "den", settings(species=species, count=count, radius=radius))
 
     def vendor(self, x: int, y: int, z: int, theme: str, inside: bool = False, name: str | None = None) -> None:
-        """A vendor post: `theme` the marketTheme of the recipes it sells, `inside` sells only in its own room."""
+        """A vendor post: `theme` its counter in data/market.json, `inside` sells only in its own room."""
         self._free(x, y, z)
         self.marker(x, y, z, "vendor", settings(theme=theme, inside=inside, name=name))
 

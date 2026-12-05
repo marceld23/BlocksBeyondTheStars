@@ -52,7 +52,7 @@ public sealed class ItemUses
                                                                   || (!string.IsNullOrEmpty(group) && c.Group == group));
 
         var recipes = content.Recipes.Values
-            .Where(r => r.Station != CraftingStation.Market && Needs(r.Inputs))
+            .Where(r => Needs(r.Inputs))
             .ToList();
         var products = recipes.SelectMany(r => r.Outputs).Select(o => o.Item).Where(o => o != item).Distinct().ToList();
         var blueprints = content.Blueprints.Values.Where(b => Needs(b.UnlockCost)).Select(b => b.Key).ToList();

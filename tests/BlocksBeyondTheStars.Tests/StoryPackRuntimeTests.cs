@@ -259,7 +259,7 @@ public sealed class StoryPackRuntimeTests : IDisposable
         Assert.Equal("story.runtime_test.b2.chip", server.ObjectiveKeyForTest("Pilot"));
         Assert.Equal(-1, Progress(p, R, "b.3")); // the stand-in holds the chapter where b.1 was
 
-        Event(server, p, GameEventKeys.TradeBarter, "iron_plate");
+        Event(server, p, GameEventKeys.MarketBought, "iron_plate");
         Assert.True(Has(p, StoryPackKeys.StepDone(R, "b.2")));
         Event(server, p, GameEventKeys.TravelLanded, GameEventKeys.TravelAdmin);
         Assert.False(Has(p, StoryPackKeys.StepDone(R, "b.3"))); // an admin move is not a landing the step counts

@@ -166,6 +166,7 @@ public static partial class NetCodec
         Register(364, typeof(OtherSideGates));              // Server -> Client
 
         RegisterIncidentMessages();
+        RegisterMarketMessages();
     }
 
     /// <summary>The package "random mini events" (epic #4169, ids 370 and up): its messages in the order they were taken.</summary>
@@ -174,5 +175,19 @@ public static partial class NetCodec
         // #4152 an incident's client-side effect (the drive is down, a night of shooting stars). No protocol bump — an
         // older client drops it and the incident runs without the effect. The next message after this takes 371.
         Register(370, typeof(IncidentState));               // Server -> Client
+    }
+
+    /// <summary>The package "credits" (epic #4243, ids 371 and up): its messages in the order they were taken. Protocol v14 —
+    /// a client without them would face empty counters, because nothing is bartered through recipes any more.</summary>
+    private static void RegisterMarketMessages()
+    {
+        // #4231/#4232 the credit market: ask for a counter's quote, buy or sell at it, and the two answers.
+        Register(371, typeof(MarketQuoteIntent));           // Client -> Server
+        Register(372, typeof(MarketTradeIntent));           // Client -> Server
+        Register(373, typeof(MarketQuote));                 // Server -> Client
+        Register(374, typeof(MarketTradeResult));           // Server -> Client
+
+        // #4237 credits in the player-to-player trade window. The next message after this takes 376.
+        Register(375, typeof(TradeCreditsIntent));          // Client -> Server
     }
 }

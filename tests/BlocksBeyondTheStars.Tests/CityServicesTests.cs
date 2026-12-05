@@ -110,61 +110,60 @@ public sealed class CityServicesTests : IDisposable
     }
 
     [Fact]
-    public void TheMachineThemes_HaveTrades_AndTheirHeaderLines_AndTheMerchantNeverCarriesThem()
+    public void TheMachineThemes_HaveCounters_AndTheirHeaderLines_AndTheMerchantNeverCarriesThem()
     {
         var en = TestLocales.Load("en");
         var de = TestLocales.Load("de");
-        var themes = MarketStock.Themes(Content.Recipes.Values);
+        var market = Content.Market;
         foreach (string theme in new[] { "grocer", "returns", "posters" })
         {
-            Assert.Contains(theme, themes);
-            Assert.NotEmpty(MarketStock.MachineListFor(Content.Recipes.Values, theme, 0));
+            Assert.NotNull(MarketCounters.Of(market, theme));
             Assert.True(en.ContainsKey("ui.vendor.theme." + theme) && de.ContainsKey("ui.vendor.theme." + theme), theme);
         }
 
-        Assert.InRange(Content.Recipes.Values.Count(r => r.MarketTheme == "returns"), 5, 7);
-        Assert.InRange(Content.Recipes.Values.Count(r => r.MarketTheme == "posters"), 2, 3);
-        Assert.Contains(Content.Recipes.Values, r => r.MarketTheme == "grocer" && r.Outputs.Any(o => o.Item == "parcel_station"));
+        Assert.NotEmpty(market.Counters["grocer"].Sells); // the vending machine sells …
+        Assert.InRange(market.Counters["posters"].Sells.Count, 2, 3); // … so does the poster machine …
+        Assert.Empty(market.Counters["returns"].Sells); // … and the return machine only takes junk in
+        Assert.InRange(MarketCounters.BuyList(market, market.Counters["returns"]).Count, 5, 7);
+        Assert.Contains(market.Counters["grocer"].Sells, o => o.Item == "parcel_station");
 
-        var machineOnly = Content.Recipes.Values.Where(r => r.MarketTheme is "returns" or "posters" || r.Outputs.Any(o => o.Item == "parcel_station"));
-        Assert.All(machineOnly, r => Assert.True(r.MarketExclusive, r.Key + " must not travel with the merchant"));
+        var machineOnly = market.Counters["posters"].Sells.Concat(market.Counters["grocer"].Sells.Where(o => o.Item == "parcel_station"));
+        Assert.All(machineOnly, o => Assert.True(o.Exclusive, o.Item + " must not travel with the merchant"));
         for (long day = 0; day < 40; day++)
         {
-            Assert.DoesNotContain(MarketStock.MixedOffers(Content.Recipes.Values, day), r => r.MarketTheme is "returns" or "posters");
+            Assert.DoesNotContain(MarketCounters.MixedOffers(market, day), o => o.Theme is "returns" or "posters" || o.Offer.Item == "parcel_station");
         }
     }
 
+    /// <summary>The return machine takes junk for credits from its small purse — the smallest of all places — and sells
+    /// nothing (before the credits it swapped junk for common basic materials).</summary>
     [Fact]
-    public void TheReturnMachine_TakesJunk_ForCommonBasicMaterialsOnly()
+    public void TheReturnMachine_TakesJunk_ForCredits_FromTheSmallestPurse()
     {
-        var common = new HashSet<string> { "iron_ore", "copper_ore", "carbon", "silicate", "stone", "sand", "plant_fiber" };
-        foreach (var r in Content.Recipes.Values.Where(r => r.MarketTheme == "returns"))
-        {
-            Assert.All(r.Outputs, o => Assert.Contains(o.Item, common));
-            Assert.All(r.Inputs, i => Assert.NotNull(Content.GetItem(i.Item)));
-        }
+        var market = Content.Market;
+        var junk = MarketCounters.BuyList(market, market.Counters["returns"]);
+        Assert.All(junk, item => Assert.NotNull(Content.GetItem(item)));
+        Assert.All(junk, item => Assert.True(MarketCounters.BuyShare(market, Content.MarketValues, "returns", item) > 0, item));
+        Assert.Contains("scrap_pile", junk);
+        int machine = MarketPurses.Of(market, MarketPurses.Machine);
+        Assert.All(market.Purses, kv => Assert.True(kv.Value >= machine, kv.Key));
     }
 
+    /// <summary>A poster from the machine costs, at a normal stock and an even day, at least what the hand recipe's goods
+    /// are worth per poster — the machine is a convenience, never the cheap way. (The flower discount lowers every price
+    /// alike by design, docs/developer/ECONOMY.md, so it is no longer part of this rule.)</summary>
     [Fact]
-    public void ThePosterMachine_IsNeverCheaperThanTheHandRecipe_NotEvenAtTheFullFlowerDiscount()
+    public void ThePosterMachine_IsNeverCheaperThanTheHandRecipesGoods()
     {
         var hand = Content.Recipes["poster"];
         Assert.Equal(CraftingStation.Hand, hand.Station);
         int handPosters = hand.Outputs.Single(o => o.Item == "poster").Count;
-        foreach (var r in Content.Recipes.Values.Where(r => r.MarketTheme == "posters"))
+        double perPosterByHand = Content.MarketValues.Of(hand.Inputs) / handPosters;
+        foreach (var lot in Content.Market.Counters["posters"].Sells)
         {
-            Assert.Equal("poster", Assert.Single(r.Outputs).Item);
-            int posters = r.Outputs[0].Count;
-            var paid = MarketPricing.Inputs(r, SuitEquipment.MaxTraderDiscount);
-            foreach (var need in hand.Inputs)
-            {
-                // The same goods as the hand recipe: per poster at least as many of each.
-                if (paid.FirstOrDefault(p => p.Item == need.Item) is { } same)
-                {
-                    Assert.True(same.Count * (double)handPosters >= need.Count * (double)posters,
-                        $"{r.Key}: {same.Count} {need.Item} for {posters} posters is cheaper than by hand");
-                }
-            }
+            Assert.Equal("poster", lot.Item);
+            double perPoster = MarketCounters.ChargeUnitBase(Content.Market, Content.MarketValues, "posters", lot, dayRate: 1.0);
+            Assert.True(perPoster >= perPosterByHand - 1e-9, $"{lot.Count} posters at {perPoster:0.##} Cr each are cheaper than their goods ({perPosterByHand:0.##})");
         }
     }
 
@@ -174,52 +173,60 @@ public sealed class CityServicesTests : IDisposable
     public void AVendingMachine_SellsTheGrocersGoods_WithoutAVendor()
     {
         var server = NewServer();
-        var p = Player(server, "Shopper", new Vector3f(0.5f, 200, 0.5f), ("iron_ore", 4));
+        var p = Player(server, "Shopper", new Vector3f(0.5f, 200, 0.5f));
+        server.SetCreditsForTest("Shopper", 1000);
         Put(server, 2, 200, 0, "vending_machine");
 
-        Assert.True(server.TradeMachineServesForTest("Shopper", "market_grocer_berries"));
-        server.Craft("Shopper", "market_grocer_berries");
+        var quote = server.MarketQuoteForTest("Shopper", machineTheme: "grocer");
+        Assert.Equal(string.Empty, quote.Refusal);
+        var berries = quote.Offers.Single(o => o.Item == "berries" && o.Lot == 6);
+        var result = MarketTestWorld.BuyOn(server, "Shopper", 0, "berries", 6, machine: "grocer");
 
+        Assert.True(result.Success, result.Reason);
         Assert.Equal(6, p.State.Inventory.CountOf("berries"));
-        Assert.Equal(2, p.State.Inventory.CountOf("iron_ore"));
+        Assert.Equal(1000 - berries.Price, server.CreditsForTest("Shopper"));
     }
 
     [Fact]
     public void AMachineOfAnotherTheme_OrNoMachine_OrOneOutOfReach_RefusesTheTrade()
     {
         var server = NewServer();
-        var p = Player(server, "Shopper", new Vector3f(0.5f, 200, 0.5f), ("iron_ore", 4));
+        var p = Player(server, "Shopper", new Vector3f(0.5f, 200, 0.5f));
+        server.SetCreditsForTest("Shopper", 1000);
 
-        server.Craft("Shopper", "market_grocer_berries"); // nothing around
-        Assert.Equal(0, p.State.Inventory.CountOf("berries"));
+        Assert.Equal("@need_station:market", MarketTestWorld.BuyOn(server, "Shopper", 0, "berries", 6, machine: "grocer").Reason); // nothing around
 
         Put(server, 1, 200, 0, "return_machine"); // the wrong theme
-        server.Craft("Shopper", "market_grocer_berries");
-        Assert.Equal(0, p.State.Inventory.CountOf("berries"));
+        Assert.Equal("@need_station:market", MarketTestWorld.BuyOn(server, "Shopper", 0, "berries", 6, machine: "grocer").Reason);
+        Assert.Equal("@srv.market.not_offered", MarketTestWorld.BuyOn(server, "Shopper", 0, "berries", 6, machine: "returns").Reason);
 
         Put(server, 0, 200, 5, "vending_machine"); // five cells off: beyond the reach of three
-        Assert.False(server.TradeMachineServesForTest("Shopper", "market_grocer_berries"));
-        server.Craft("Shopper", "market_grocer_berries");
+        Assert.Equal("@need_station:market", server.MarketQuoteForTest("Shopper", machineTheme: "grocer").Refusal);
+        Assert.False(MarketTestWorld.BuyOn(server, "Shopper", 0, "berries", 6, machine: "grocer").Success);
         Assert.Equal(0, p.State.Inventory.CountOf("berries"));
-        Assert.Equal(4, p.State.Inventory.CountOf("iron_ore"));
+        Assert.Equal(1000, server.CreditsForTest("Shopper"));
     }
 
     [Fact]
-    public void AMachine_NeverSellsTheThemelessSwaps_OrAnotherThemesGoods()
+    public void AMachine_NeverSellsTheConsolesGoods_OrTakesAnotherThemesGoods()
     {
         var server = NewServer();
-        var p = Player(server, "Shopper", new Vector3f(0.5f, 200, 0.5f), ("iron_ore", 10), ("scrap_pile", 4));
+        var p = Player(server, "Shopper", new Vector3f(0.5f, 200, 0.5f), ("scrap_pile", 4));
+        server.SetCreditsForTest("Shopper", 1000);
         Put(server, 1, 200, 0, "vending_machine");
 
-        server.Craft("Shopper", "market_iron_to_titanium"); // themeless: a vendor's swap, not the machine's
+        // The ship console's ore is not the vending machine's, and the vending machine takes no junk in.
+        Assert.Equal("@srv.market.not_offered", MarketTestWorld.BuyOn(server, "Shopper", 0, "titanium_ore", 1, machine: "grocer").Reason);
         Assert.Equal(0, p.State.Inventory.CountOf("titanium_ore"));
-        server.Craft("Shopper", "market_returns_scrap_pile"); // the return machine's deal
+        Assert.Equal("@srv.market.not_bought", MarketTestWorld.SellOn(server, "Shopper", 0, "scrap_pile", 4, machine: "grocer").Reason);
         Assert.Equal(4, p.State.Inventory.CountOf("scrap_pile"));
 
-        Put(server, -1, 200, 0, "return_machine");
-        server.Craft("Shopper", "market_returns_scrap_pile");
-        Assert.Equal(0, p.State.Inventory.CountOf("scrap_pile"));
-        Assert.Equal(13, p.State.Inventory.CountOf("iron_ore"));
+        Put(server, -1, 200, 0, "return_machine"); // the return machine takes it, for credits
+        var sold = MarketTestWorld.SellOn(server, "Shopper", 0, "scrap_pile", 4, machine: "returns");
+        Assert.True(sold.Success, sold.Reason);
+        Assert.Equal(4 - sold.Units, p.State.Inventory.CountOf("scrap_pile"));
+        Assert.Equal(1000 + sold.Credits, server.CreditsForTest("Shopper"));
+        Assert.True(sold.Credits > 0);
     }
 
     [Fact]

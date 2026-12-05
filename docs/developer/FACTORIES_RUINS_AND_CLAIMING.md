@@ -211,8 +211,9 @@ An **access code** (`access_code`, localised "SPS-Code" — a recovered *Scout a
 code) is a rare currency-like item, obtained two ways, both rare:
 
 - **World find:** as a rare drop inside treasure chests (§4).
-- **Trader purchase:** a steep `"traders"`-theme market recipe (`market_buy_access_code`), in stock only every third
-  in-game day (`marketRotation: 3`, #2630) — and now and then in the travelling merchant's mixed stock.
+- **Trader purchase:** a lot of the `traders` counter in `data/market.json` — one code at a time, worth many credits,
+  in stock only every third in-game day (`"rotation": 3`, #2630) — and now and then in the travelling merchant's mixed
+  stock (barter until v2026.12.3; credits since — see [ECONOMY.md](ECONOMY.md)).
 
 Spawned factories are protected (read-only) by `IsFactoryProtected` in the mine/place guards. A factory is
 **claimable**; standing at its terminal with a code and pressing E (`ClaimStructureIntent`, tag 173 →
@@ -250,5 +251,5 @@ claiming are the natural follow-ups.
 | NPC hints | `GameServer/GameServerNpcHints.cs` (`TryEmitHint`), `GameServerSettlements.cs` (`BuildPlanetPois`), `Shared/State/WorldMetadata.cs` (`RevealedPois`), `client/.../WorldMap.cs` (`PoiLook` `treasure`) |
 | Networking | `Networking/Messages/FactoryMessages.cs`, `Networking/NetCodec.cs` (tags 172/173) |
 | Client | `client/.../FactoryView.cs`, `WorldRig.cs`, `PlayerController.Stations.cs` (E-claim), `CraftingTechShipUI.Recipes.cs` (factory station gate, `IsFactoryRecipeAway`), `CraftingTechShipUI.Stations.cs` (`factory_terminal` for the locator), `GameBootstrap.Structures.cs` (the `Factories` list), `Client.Core/NetworkClient.cs` |
-| Data | `data/blocks.json` (`factory_terminal`, `machine_block`, `factory_pipe`), `data/items.json` (`access_code`), `data/recipes.json` (factory recipes + `market_buy_access_code`), `data/locales/{en,de}.json` |
+| Data | `data/blocks.json` (`factory_terminal`, `machine_block`, `factory_pipe`), `data/items.json` (`access_code`), `data/recipes.json` (factory recipes), `data/market.json` (the `traders` counter's `access_code` lot), `data/locales/{en,de}.json` |
 | Tests | `tests/.../FactoryStructureTests.cs`, `FactoryClaimTests.cs`, `FactoryCraftingTests.cs`, `RuinsAndChestsTests.cs`, `MonumentTests.cs`, `NpcHintTests.cs` |

@@ -490,6 +490,26 @@ namespace BlocksBeyondTheStars.Client
                     net.SendAdminCommand("give_item", stringArg: p[1], intArg: count, targetPlayer: who);
                     return true;
 
+                // #4227: "/credits <player> <amount>" adds credits (a minus takes them away), "/credits <player> =<amount>" sets
+                // the wallet. The amount is the LAST token; the name is everything between (names may hold spaces, #980).
+                case "/credits":
+                    {
+                        string rest = AdminChatCommand.PlayerArgument(t);
+                        int cut = rest.LastIndexOfAny(new[] { ' ', '\t' });
+                        string amountText = cut > 0 ? rest.Substring(cut + 1) : string.Empty;
+                        bool setWallet = amountText.StartsWith("=", System.StringComparison.Ordinal);
+                        if (!int.TryParse(setWallet ? amountText.Substring(1) : amountText, System.Globalization.NumberStyles.Integer,
+                                System.Globalization.CultureInfo.InvariantCulture, out int amount))
+                        {
+                            LocalLine(L("ui.cmd.usage_credits"));
+                            return true;
+                        }
+
+                        net.SendAdminCommand("give_credits", stringArg: setWallet ? "set" : null, intArg: amount,
+                            targetPlayer: AdminChatCommand.CleanName(rest.Substring(0, cut)));
+                        return true;
+                    }
+
                 case "/tp":
                     if (p.Length >= 4 && TryF(p[1], out var x) && TryF(p[2], out var y) && TryF(p[3], out var z))
                     {
@@ -827,6 +847,7 @@ namespace BlocksBeyondTheStars.Client
         private void AdminHelp()
         {
             LocalLine(L("ui.admin.help_cheats"));
+            LocalLine(L("ui.admin.help_credits")); // #4227: /credits Player Amount, /credits Player =Amount
             LocalLine(L("ui.admin.help_world")); // #3390: time and weather (one chat line stays under 160 characters)
             LocalLine(L("ui.admin.help_mode"));
             LocalLine(L("ui.admin.help_gamemode"));

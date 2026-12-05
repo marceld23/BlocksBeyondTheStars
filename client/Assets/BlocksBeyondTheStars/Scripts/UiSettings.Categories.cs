@@ -106,6 +106,8 @@ namespace BlocksBeyondTheStars.Client
                 dir => { S.ControlsHint = Wrap(S.ControlsHintMode + dir, ClientSettings.ControlsHintOff + 1); Rebuild(); },
                 L("ui.settings.controls_line_info"));
             Toggle(ref y, L("ui.settings.show_coordinates"), S.ShowCoordinates, () => { S.ShowCoordinates = !S.ShowCoordinates; Rebuild(); }); // #2993
+            Toggle(ref y, L("ui.settings.show_credits_tile"), S.ShowCreditsTile, () => { S.ShowCreditsTile = !S.ShowCreditsTile; Rebuild(); },
+                L("ui.settings.show_credits_tile_info")); // #4236: the balance under the vitals, off by default
             Toggle(ref y, L("ui.settings.show_enemy_health"), S.ShowEnemyHealthBars, () => { S.ShowEnemyHealthBars = !S.ShowEnemyHealthBars; Rebuild(); });
             // #2471: up to three objectives under VEGA's chip (one per story), hidden while the chat is open.
             Toggle(ref y, L("ui.settings.show_all_objectives"), S.ShowAllObjectives, () => { S.ShowAllObjectives = !S.ShowAllObjectives; Rebuild(); },

@@ -243,10 +243,9 @@ public sealed class ItemDefinition
     /// only the best worn piece counts — tiers, no stacking.</summary>
     public float SuitEnergyBonus { get; set; }
 
-    /// <summary>Trader discount 0..1 (#3292, the flower set): the share of a market trade's price (its inputs) the worn
+    /// <summary>Trader discount 0..1 (#3292, the flower set): the share of what the wearer pays at a counter that the worn
     /// piece takes off. The worn pieces add up under <see cref="State.SuitEquipment.MaxTraderDiscount"/>; allies near the
-    /// wearer trade with it too (the best one counts, never several). Rounded per trade by
-    /// <see cref="MarketPricing.Discounted"/>.</summary>
+    /// wearer trade with it too (the best one counts, never several). Applied to a price by <see cref="MarketMath"/>.</summary>
     public float TraderDiscount { get; set; }
 
     /// <summary>#3291, the robber disguise: a piece robbers take for one of their own. Only the full disguise counts — a

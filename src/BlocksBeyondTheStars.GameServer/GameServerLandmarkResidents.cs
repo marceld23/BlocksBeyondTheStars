@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// block a player placed there stays theirs to take away again, like in a village (#2727).</item>
 /// <item><b>Residents.</b> Re-spawned on every load from the markers, each at its post: a profession post
 /// (<see cref="NpcProfessions"/>) is staffed by that profession; a <c>vendor</c> marker by a keeper whose settings
-/// name the trade — <c>theme=burgers</c> (the <c>marketTheme</c> of the recipes it sells), <c>inside=1</c> (it only
+/// name the trade — <c>theme=burgers</c> (its counter in <c>data/market.json</c>), <c>inside=1</c> (it only
 /// sells to a customer standing in its own closed room, the grocer's rule), <c>name=&lt;locale key&gt;</c> (its
 /// nameplate); an <c>npc</c> marker by a plain resident. They keep their post — a restaurant has no beds.</item>
 /// </list>

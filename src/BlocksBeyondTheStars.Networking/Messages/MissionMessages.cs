@@ -36,6 +36,10 @@ public sealed class CreateMissionIntent
     public string Description { get; set; } = string.Empty;
     public NetMissionObjective[] Objectives { get; set; } = System.Array.Empty<NetMissionObjective>();
     public NetReward[] Rewards { get; set; } = System.Array.Empty<NetReward>();
+
+    /// <summary>Credits the poster stakes beside the item reward (#4238): taken from the wallet when the mission is
+    /// posted, paid to whoever completes it. 0 = none; the server caps it (<c>MarketRules.MissionStakeMax</c>).</summary>
+    public int Credits { get; set; }
 }
 
 public sealed class NetMission
@@ -50,6 +54,10 @@ public sealed class NetMission
 
     /// <summary>Knowledge points paid on turn-in besides the item rewards (#1205 scan missions); 0 = none.</summary>
     public int KnowledgeReward { get; set; }
+
+    /// <summary>Credits paid on turn-in besides the item rewards (#4238 a player's stake, #4239 boards and bounties);
+    /// 0 = none.</summary>
+    public int CreditReward { get; set; }
 
     /// <summary>Mission chains (#1212): 1-based step of this mission inside its chain and the chain's length
     /// ("Part 2 of 4"); both 0 for a stand-alone mission.</summary>
@@ -102,6 +110,11 @@ public sealed class MissionResult
     /// the player's language (authored, or written by the AI backend); empty when the mission has none. Additive — an
     /// older client simply shows the plain "complete" toast.</summary>
     public string Thanks { get; set; } = string.Empty;
+
+    /// <summary>#4238/#4239: on a turn-in (<see cref="MissionOutcomes.Completed"/>), the credits this turn-in paid into the
+    /// wallet (a board mission's or a bounty's credits, a player mission's stake) — so the "complete" toast can name them.
+    /// 0 = none. Additive.</summary>
+    public int Credits { get; set; }
 }
 
 /// <summary>The values of <see cref="MissionResult.Outcome"/> (#2462).</summary>

@@ -141,6 +141,18 @@ public sealed class TutorialBuildingCoursesTests : IDisposable
 
     private static void Give(PlayerSession p, string item, int count) => p.State.Inventory.Add(item, count, 999);
 
+    /// <summary>Buys <paramref name="count"/> lots of <paramref name="item"/> (lot size 1) at the ship's own trade console
+    /// through the real dispatch (no vendor, no machine) and returns the server's answer.</summary>
+    private static MarketTradeResult BuyAtConsole(SvGameServer server, RecordingTransport transport, PlayerSession p, string item, int count = 1)
+    {
+        int before = transport.To<MarketTradeResult>(p).Count;
+        p.Throttles.MsgBudget = 60.0; // a test sends faster than a hand: keep the flood gate open
+        Deliver(server, p, new MarketTradeIntent { Item = item, Lot = 1, Count = count });
+        var answers = transport.To<MarketTradeResult>(p);
+        Assert.Equal(before + 1, answers.Count);
+        return answers[^1];
+    }
+
     private StoryDefinition Pack => _content.Stories[T];
 
     private StoryChapter Chapter(string id) => Pack.Chapters.Single(c => c.Id == id);
@@ -473,14 +485,15 @@ public sealed class TutorialBuildingCoursesTests : IDisposable
         Assert.True(server.HintHeldByTutorialForTest(p, "tier_gate")); // the course explains the wall — the tip waits
         Assert.Equal("c1.2", server.ChipStepForTest(p, T));
 
-        // Iron ore for titanium ore at the ship's trade console (aboard), twice.
+        // Titanium ore bought for credits at the ship's trade console (aboard), twice.
         Assert.True(p.State.AboardShip);
-        Give(p, "iron_ore", 10);
-        server.Craft(id, "market_iron_to_titanium");
+        server.SetCreditsForTest(id, 1000);
+        Assert.True(BuyAtConsole(server, transport, p, "titanium_ore").Success);
         Assert.False(Done(p, "c1.2"));
-        server.Craft(id, "market_iron_to_titanium");
+        Assert.True(BuyAtConsole(server, transport, p, "titanium_ore").Success);
         Assert.True(Done(p, "c1.2"));
         Assert.Equal(2, p.State.Inventory.CountOf("titanium_ore"));
+        Assert.True(server.CreditsForTest(id) < 1000);
 
         // The forge at the ship's workshop — no blueprint.
         Assert.Null(_content.GetRecipe("forge")!.RequiredBlueprint); // E7: the forge stays free
@@ -518,7 +531,9 @@ public sealed class TutorialBuildingCoursesTests : IDisposable
         Assert.Contains("story.tutorial.c1.wall.start_free", transport.LineKeys(p));
         Assert.DoesNotContain("story.tutorial.c1.wall.start", transport.LineKeys(p));
 
-        server.Craft(p.State.PlayerId, "market_iron_to_titanium", 2);
+        var free = BuyAtConsole(server, transport, p, "titanium_ore", count: 2); // creative: the price is zero
+        Assert.True(free.Success, free.Reason);
+        Assert.Equal(0, free.Credits);
         Assert.True(Done(p, "c1.2"));
         Assert.True(Done(p, "c1.3")); // evidence: the forge crafted before, done silently
         Assert.DoesNotContain("story.tutorial.c1.forge.start", transport.LineKeys(p));

@@ -129,6 +129,17 @@ public sealed class TutorialDeepDivesTests : IDisposable
 
     private static void Give(PlayerSession p, string item, int count) => p.State.Inventory.Add(item, count, 999);
 
+    /// <summary>Buys one titanium ore for credits from the themeless counter (the console's goods, served beside any trader)
+    /// where the player stands, off the ship — a trade the course's market step counts (<c>trade:barter</c>).</summary>
+    private static void BuyBesideATrader(SvGameServer server, PlayerSession p)
+    {
+        Assert.False(p.State.AboardShip);
+        server.SetCreditsForTest(p.State.PlayerId, 1000);
+        var bought = server.MarketTradeForTest(p.State.PlayerId, new MarketTradeIntent { Item = "titanium_ore", Lot = 1 });
+        Assert.True(bought.Success, bought.Reason);
+        Assert.Equal(1, p.State.Inventory.CountOf("titanium_ore"));
+    }
+
     private StoryDefinition Pack => _content.Stories[T];
 
     private StoryChapter Chapter(string id) => Pack.Chapters.Single(c => c.Id == id);
@@ -763,8 +774,7 @@ public sealed class TutorialDeepDivesTests : IDisposable
         Assert.Equal(server.Galaxy.FindBody(station.Id)!.Name, dock.Arg); // "Docked" + the station's name
 
         p.State.Position = server.SpaceStationMarkers.First(m => m.Type == "vendor").Pos;
-        Give(p, "iron_ore", 5);
-        server.Craft(id, "market_iron_to_titanium");
+        BuyBesideATrader(server, p);
         Assert.True(Done(p, "c4.2"));
 
         string job = DoableJob(server, server.StationMissionIds);
@@ -823,8 +833,7 @@ public sealed class TutorialDeepDivesTests : IDisposable
         var vendor = server.SettlementMarkers.First(m => NpcProfessions.IsTradeMarker(m.Type)).Pos;
         p.State.AboardShip = false;
         p.State.Position = vendor;
-        Give(p, "iron_ore", 5);
-        server.Craft(id, "market_iron_to_titanium");
+        BuyBesideATrader(server, p);
         Assert.True(Done(p, "c4.2"));
 
         string job = DoableJob(server, server.SettlementMissionIds);

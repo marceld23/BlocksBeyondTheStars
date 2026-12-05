@@ -22,10 +22,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The y of the selected card in the list just built (-1 when it is not in the list), for the jumps.</summary>
         private float _selectedCardY = -1f;
 
-        /// <summary>The (non-market) recipe whose card makes <paramref name="item"/> — the bench recipe before its factory twin.</summary>
+        /// <summary>The recipe whose card makes <paramref name="item"/> — the bench recipe before its factory twin.</summary>
         private RecipeDefinition RecipeForItem(string item)
             => Game.Content.Recipes.Values
-                .Where(r => r.Station != CraftingStation.Market && r.Outputs.Count > 0 && r.Outputs[0].Item == item)
+                .Where(r => r.Outputs.Count > 0 && r.Outputs[0].Item == item)
                 .OrderBy(r => r.Station == CraftingStation.Factory ? 1 : 0)
                 .FirstOrDefault();
 

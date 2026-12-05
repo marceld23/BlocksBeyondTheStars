@@ -69,6 +69,7 @@ namespace BlocksBeyondTheStars.Client
                     status = ChainStepLabel(m) + "  ·  " + status; // #1212: "Part 2 of 4 · 0/3"
                 }
 
+                status = MissionRewardText.CardStatus(status, m, WalletUnit); // #4238/#4239: "0/3  ·  35 Cr"
                 AddCard(y, MissionText(m), "cat_mission", status, UiKit.CyanDim, "mis:" + m.Id, () => { _selected = "mis:" + m.Id; RebuildDetail(); });
                 y += 88f;
             }
@@ -124,7 +125,8 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(c, 264, y, 54, 38, _pmRewardCount.ToString(), 20, UiKit.TextCol, TextAnchor.MiddleCenter, FontStyle.Bold);
             UiKit.AddButton(c, 320, y, 44, 38, "+", () => { _pmRewardCount++; RebuildList(); });
             UiKit.AddText(c, 380, y, 380, 38, $"(×{Owned(PmRewards[_pmRewardItem])})", 16, UiKit.CyanDim, TextAnchor.MiddleLeft);
-            y += 58f;
+            y += 52f;
+            y = AddStakeCreditsRow(c, y, W); // #4238: credits beside the item stake (CraftingTechShipUI.Credits.cs)
 
             var post = UiKit.AddButton(c, 0, y, 320, 50, L("ui.missions.post"), PostMission);
             post.GetComponent<Image>().color = new Color(0.2f, 0.5f, 0.36f);
@@ -141,7 +143,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var rewards = new[] { new NetReward { Item = PmRewards[_pmRewardItem], Count = _pmRewardCount } };
-            Game.Network?.SendCreateMission(_pmTitle, _pmDesc, _pmObjectives.ToArray(), rewards);
+            Game.Network?.SendCreateMission(_pmTitle, _pmDesc, _pmObjectives.ToArray(), rewards, TakeStakeToSend()); // #4238
             _pmObjectives.Clear();
             _pmTitle = string.Empty;
             _pmDesc = string.Empty;
@@ -230,11 +232,8 @@ namespace BlocksBeyondTheStars.Client
                 y += Mathf.Max(30f, row.preferredHeight + 6f);
             }
 
-            if (m2.KnowledgeReward > 0)
-            {
-                UiKit.AddText(_detail, 8, y, 620, 26, $"+{m2.KnowledgeReward} {L("ui.missions.knowledge_reward")}", 17, UiKit.Cyan, TextAnchor.UpperLeft);
-                y += 28f;
-            }
+            // #4238/#4239: what the mission pays — credits, items and knowledge (it named only the knowledge before).
+            y = MissionRewardBlock(y + 6f, m2);
 
             y += 10f;
             if (avail != null)

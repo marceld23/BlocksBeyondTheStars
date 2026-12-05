@@ -9,7 +9,7 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The city services under the crosshair (#4194–#4198) — what E does at one of the supermarket hall's machines, decided from
     /// the aimed block's definition alone (Unity-free, tested headless): a block with a <see cref="BlockDefinition.TradeTheme"/>
-    /// opens its barter screen, the arcade machine plays its game (<see cref="ArcadeMachines"/>), the parcel station opens the
+    /// opens its trade screen (that theme's counter), the arcade machine plays its game (<see cref="ArcadeMachines"/>), the parcel station opens the
     /// player's own locker (<see cref="ParcelLockers"/>).
     /// </summary>
     public static class CityMachineAim

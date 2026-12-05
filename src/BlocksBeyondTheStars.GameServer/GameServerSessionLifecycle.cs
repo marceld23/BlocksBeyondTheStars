@@ -141,6 +141,7 @@ public sealed partial class GameServer
     private PlayerState LoadJoiningPlayer(string name)
     {
         var state = _repo.LoadPlayer(name) ?? CreateNewPlayer(name);
+        OpenWallet(state);       // #4227: a character from before the currency gets the starting balance once
         UndoFallenInSave(state); // #3765: a save written while its player was watching (a crash)
         OtherSideOnLoad(state);  // #3904: a save written while its player was over there — back at the entry gate
         ClampInventory(state.Inventory, $"player '{name}' inventory");

@@ -48,6 +48,14 @@ namespace BlocksBeyondTheStars.Client
             // Replace, not string.Format: a translation with a stray brace must not throw inside a network callback.
             string line = localize(key).Replace("{0}", name);
 
+            // #4239: a turn-in names the credits it paid ("+35 Cr"), as the server counted them (MissionResult.Credits). This
+            // toast is the one place that names them — a turn-in happens at the open Tab menu, and the HUD's feed announces no
+            // wallet change while a menu is open (WalletFeed.ShouldAnnounce).
+            if (result.Outcome == MissionOutcomes.Completed && result.Credits > 0)
+            {
+                line += " " + CreditsText.Signed(result.Credits, localize(CreditsText.UnitKey));
+            }
+
             // #3180: a turn-in carries the giver's thank-you — what came of the delivery. It is display text in the player's
             // language already (authored or AI-written on the server), so it follows the "complete" line verbatim.
             return result.Outcome == MissionOutcomes.Completed && !string.IsNullOrWhiteSpace(result.Thanks)

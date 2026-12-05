@@ -174,10 +174,10 @@ public sealed class ContentCategories
                    && item.Category is ItemCategory.Material or ItemCategory.Component);
     }
 
-    /// <summary>The items made by the non-market recipes that require one of <paramref name="blueprints"/>.</summary>
+    /// <summary>The items made by the recipes that require one of <paramref name="blueprints"/>.</summary>
     private static IEnumerable<string> ItemsUnlockedBy(GameContent content, ICollection<string> blueprints)
         => content.Recipes.Values
-            .Where(r => r.Station != CraftingStation.Market && !string.IsNullOrEmpty(r.RequiredBlueprint)
+            .Where(r => !string.IsNullOrEmpty(r.RequiredBlueprint)
                         && blueprints.Contains(r.RequiredBlueprint!))
             .SelectMany(r => r.Outputs)
             .Select(o => o.Item);

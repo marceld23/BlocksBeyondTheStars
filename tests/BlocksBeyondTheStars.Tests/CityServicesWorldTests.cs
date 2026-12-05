@@ -126,8 +126,9 @@ public sealed class CityServicesWorldTests : IDisposable
     }
 
     /// <summary>The city's supermarket stands as planned — one vending machine, one parcel station, three to five machines —
-    /// and its hall is one closed room with the grocer's post in it: a grocer sells only inside the shop
-    /// (<c>ThemedMarketRefusal</c>), and this hall is far bigger than any shop before it.</summary>
+    /// and its hall is one closed room with the grocer's post in it: a grocer sells only inside the shop (the credit
+    /// market's <c>@srv.craft.shop_only</c>, <c>GameServer.ResolveMarketPlace</c>), and this hall is far bigger than any shop
+    /// before it.</summary>
     [Fact]
     public void TheCitysSupermarket_HasItsMachines_AndItsHallIsOneClosedRoomWithTheGrocer()
     {

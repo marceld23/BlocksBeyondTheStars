@@ -89,7 +89,7 @@ public sealed class CropTests : IDisposable
             Assert.True(seed != null, $"{key} needs a seed item that places it");
 
             // … a HAND recipe sows it (no station between the first harvest and your own bed) …
-            // (#2641: a gatherer may also sell seeds — the market deal is no sowing recipe)
+            // (#2641: a gatherer may also sell seeds for credits — data/market.json, never a sowing recipe)
             var recipe = _content.Recipes.Values.SingleOrDefault(r => r.Station != CraftingStation.Market
                                                                     && r.Outputs.Any(o => o.Item == seed!.Key));
             Assert.True(recipe != null, $"{seed!.Key} needs a recipe");

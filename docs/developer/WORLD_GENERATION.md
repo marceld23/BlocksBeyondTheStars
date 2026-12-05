@@ -3217,8 +3217,9 @@ spawn weight, then the key). The body whose type covers the most wins; a seed ha
 the start type (the start body lacks the ore), so the start pick of the next load is the same body. The pins keep the
 result. Older generations keep every type.
 
-**Every world, old ones too:** a themeless market deal `market_iron_to_lead` (5 iron ore → 1 lead ore) trades at every
-vendor and at the ship's console (#2987).
+**Every world, old ones too:** lead ore can always be bought — for credits at the ship's trade console and from the
+miners (`data/market.json`). Until v2026.12.3 this was a themeless barter deal `market_iron_to_lead` at every vendor and
+the console (#2987; credits since — see [ECONOMY.md](ECONOMY.md)).
 
 **Tests:** `StartSystemJumpOresTests` (80 seeds: both ores in every start system, the start stays put, idempotent; an
 older generation unchanged; the metallic asteroids' gated lead vein; a fresh server pins the retyped system).

@@ -430,6 +430,7 @@ namespace BlocksBeyondTheStars.Client
             Network.JoinAccepted += m =>
             {
                 _inventoryBaselined = false; // next InventoryUpdate is the join baseline, not a pickup (#745)
+                ResetWalletBaseline(); // #4236: and its balance is no wallet change either
                 PickupGains.Clear();
                 ResearchAvailable.Clear();
                 AchievementsUnlocked.Clear(); // #2597

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
 {
-    /// <summary>The tuning garage's screen (#4215): E at a city garage's tuning console. Like the trade machine's barter screen
+    /// <summary>The tuning garage's screen (#4215): E at a city garage's tuning console. Like the trade machine's trade screen
     /// it is mutually exclusive with the Tab menu and the trade screen.</summary>
     public sealed partial class GameMenu
     {

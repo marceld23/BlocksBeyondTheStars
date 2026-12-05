@@ -204,7 +204,7 @@ public sealed partial class GameServer
     {
         string? key = CrystalConfigValue(fab.Config, "recipe");
         var recipe = key is null ? null : _content.GetRecipe(key);
-        if (recipe is null || !CrystalNetRules.FabricatorRuns(recipe.Station) || recipe.MarketTheme.Length > 0
+        if (recipe is null || !CrystalNetRules.FabricatorRuns(recipe.Station)
             || (CrystalNetRules.FabricatorStationBlock(recipe.Station) is { } station && !BlockBesideCrystalCell(fab.Cell, station)))
         {
             // #2262: a station's recipe needs that station right beside the fabricator — the forge for smelting, a LIT

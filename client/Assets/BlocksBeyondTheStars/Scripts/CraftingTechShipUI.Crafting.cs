@@ -54,6 +54,12 @@ namespace BlocksBeyondTheStars.Client
                 return BuildShapeList();
             }
 
+            // #4235: the market trades for credits on the trade screen now — the page is a button that opens it.
+            if (_category == "market")
+            {
+                return MarketPage();
+            }
+
             // #3182: "Ship parts" holds the ship-building blocks; the modules (the jump generator …) are built in the Ship tab.
             float y = _category == "ship" ? ShipModulesHint(0f) : 0f;
             var entries = new List<(RecipeDefinition r, string outItem, bool can)>();
@@ -65,19 +71,8 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                // Market (barter) recipes live only under the "market" category; everything else hides them. And only
-                // the deals on offer HERE: aboard that is the themeless ones — the grocer's stew is bought at the grocer,
-                // it used to show in the ship as "Baubar" with a live button the server then refused.
-                bool isMarket = r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market;
-                if (_category == "market")
-                {
-                    if (!isMarket || !Game.MarketOfferedHere(r) || !MatchesSearch(RecipeTitle(r, outItem.Item)))
-                    {
-                        continue;
-                    }
-                }
-                else if (isMarket || !CraftItemInCategory(outItem.Item)
-                         || !MatchesSearchIn(RecipeTitle(r, outItem.Item), Cats.OfItem(outItem.Item))) // #3107: or its category
+                if (!CraftItemInCategory(outItem.Item)
+                    || !MatchesSearchIn(RecipeTitle(r, outItem.Item), Cats.OfItem(outItem.Item))) // #3107: or its category
                 {
                     continue;
                 }
@@ -95,28 +90,21 @@ namespace BlocksBeyondTheStars.Client
             // middle, blueprint-locked last; within a tier A–Z by the card title in the game language (#2566 — it
             // was "simpler recipes first", which read as no order at all; with "Craftable now" on, the list is
             // simply alphabetical). The within-tier key is static (inventory-independent), so cards only move when
-            // they change tier. Market keeps the authored order — barter offers are a vendor's stall, not a
-            // progression list.
+            // they change tier.
             // A factory recipe is the bulk twin of a bench recipe and carries the same output name, so while no
             // terminal offering it is in reach it sorts BEHIND its twin (tier 2), and with one in reach the twins share
             // a title and the bench card still comes first — a factory "Eisenplatte" above the workbench one sent a
             // pilot repairing at the cockpit looking for a factory (2026-10-09).
-            if (_category != "market")
-            {
-                entries = entries
-                    .OrderBy(e => ReachTier(e.r.RequiredBlueprint, CraftGate.Cost(e.r, Gate), stationInReach: !IsFactoryRecipeAway(e.r)))
-                    .ThenBy(e => RecipeTitle(e.r, e.outItem), NameOrder)
-                    .ThenBy(e => e.r.Station == CraftingStation.Factory ? 1 : 0)
-                    .ToList();
-            }
+            entries = entries
+                .OrderBy(e => ReachTier(e.r.RequiredBlueprint, e.r.Inputs, stationInReach: !IsFactoryRecipeAway(e.r)))
+                .ThenBy(e => RecipeTitle(e.r, e.outItem), NameOrder)
+                .ThenBy(e => e.r.Station == CraftingStation.Factory ? 1 : 0)
+                .ToList();
 
             foreach (var e in entries)
             {
                 string key = e.r.Key;
-                bool trade = e.r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market;
-                string badge = trade
-                    ? (e.can ? L("ui.craft.tradable") : L("ui.vendor.cant_afford"))
-                    : (e.can ? L("ui.craft.ready") : L("ui.craft.blocked"));
+                string badge = e.can ? L("ui.craft.ready") : L("ui.craft.blocked");
                 // The factory twin names its terminal — two cards reading "Eisenplatte" with the same icon told a
                 // player nothing about which one the ship's workshop makes.
                 string cardTitle = RecipeTitle(e.r, e.outItem);
@@ -131,6 +119,28 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return CrossTabSection(y); // #3182: what the search finds in the Blueprints and Ship tabs
+        }
+
+        /// <summary>#4235: the "Market" page — the market trades for credits on the trade screen, so the page lists no deals
+        /// any more: a line and a button that opens the trade screen (<see cref="GameMenu.OpenMarket"/> with vendor 0 — aboard
+        /// the ship's console, beside a vendor that vendor) wherever trading works today (<see cref="GameBootstrap.MarketAvailable"/>);
+        /// elsewhere the line says where to trade. Returns the next y.</summary>
+        private float MarketPage()
+        {
+            bool here = Game.MarketAvailable;
+            var hint = UiKit.AddText(_listContent, 8, 0, 764, 50, L(here ? "ui.market.page_hint" : "ui.craft.need_market"), 18,
+                UiKit.CyanDim, TextAnchor.UpperLeft);
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (!here)
+            {
+                return 58f;
+            }
+
+            var b = UiKit.AddButton(_listContent, 8, 54f, 380, 46, string.Empty, () => Menu?.OpenMarket(0));
+            var t = UiKit.AddText(b.transform, 10, 0, 360, 46, L("ui.market.open_trade") + "  →", 18, UiKit.TextCol,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiKit.FitLabel(t, 11, 18);
+            return 112f;
         }
 
         /// <summary>Lists the player's tintable building materials for the always-available Dye/Glow action.</summary>
@@ -472,18 +482,18 @@ namespace BlocksBeyondTheStars.Client
 
             UiKit.AddText(_detail, 8, y, 620, 28, L("ui.craft.needs"), 22, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
             y += 34f;
-            foreach (var inp in CraftGate.Cost(r, Gate)) // #3292: a market trade at the flower discount, as the server takes it
+            foreach (var inp in r.Inputs)
             {
                 y = IngredientRow(inp, y, 20);
             }
 
             y += 8f;
             // "Station: [icon] Workbench ✓/✗" — the BLOCK's name and tile (#1071), ticked when the server says
-            // it is in reach right now (hand/market/factory keep their own wording). #2585: aboard, a station a module
+            // it is in reach right now (hand/factory keep their own wording). #2585: aboard, a station a module
             // provides is that MODULE ("Refinery module ✗", with the module's icon) — a forge in the ship is decoration.
             {
                 string stKey = StationKeyOf(r.Station);
-                bool gated = r.Station != CraftingStation.Hand && r.Station != CraftingStation.Market && r.Station != CraftingStation.Factory;
+                bool gated = r.Station != CraftingStation.Hand && r.Station != CraftingStation.Factory;
                 string stModule = gated && AboardShipNow() ? CraftStationText.ModuleKey(stKey) : null;
                 var stSprite = !gated ? null : stModule != null ? IconResolver.Resolve(stModule, Game) : StationSprite(stKey);
                 float sx = 8f;
@@ -540,7 +550,7 @@ namespace BlocksBeyondTheStars.Client
             y += 66f;
 
             int n = _craftCount;
-            string verb = r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Market ? L("ui.vendor.trade") : L("ui.action.craft");
+            string verb = L("ui.action.craft");
             var btn = UiKit.AddButton(_detail, 8, y, 280, 56, verb + (maxCraft > 1 ? " ×" + n : string.Empty), () => { Game.Network.SendCraft(r.Key, n); });
             SetInteractable(btn, can);
             AddPinButton(r.Key, y); // beside the craft button: keep this recipe on the HUD (CraftingTechShipUI.Feel.cs)

@@ -545,10 +545,7 @@ public sealed class WandererTests : IDisposable
     {
         using var w = Arena("wander_trade");
         int id = Assert.IsType<int>(w.Server.WandererEncounterForTest(Pid(w), job: "miner", bearing: 0.0));
-        foreach (var (item, n) in new[] { ("iron_ore", 200), ("copper_ore", 200), ("silicate", 200), ("carbon", 200) })
-        {
-            w.Player.State.Inventory.Add(item, n, 999);
-        }
+        w.Server.SetCreditsForTest(Pid(w), 10_000);
 
         w.TickAt(0.45, 3);
         var at = NpcPos(w, id);
@@ -557,15 +554,12 @@ public sealed class WandererTests : IDisposable
         at = NpcPos(w, id);
         w.Player.State.Position = new Vector3f(at.X + 1.2f, at.Y, at.Z);
 
-        long day = w.Server.MarketDayForTest;
-        var recipes = Content.Recipes.Values.ToList();
-        var own = MarketStock.ListFor(recipes, "miners", day)
-            .Where(x => x.MarketTheme == "miners" && x.Inputs.All(i => w.Player.State.Inventory.CountOf(i.Item) >= i.Count))
-            .ToList();
+        var quote = w.Server.MarketQuoteForTest(Pid(w), id);
+        Assert.Equal(string.Empty, quote.Refusal);
+        Assert.Equal("miners", quote.Theme);
+        var own = quote.Offers.Where(o => o.Left > 0).ToList();
         Assert.NotEmpty(own);
-        int mark = w.Transport.Sent.Count;
-        w.Server.Craft(Pid(w), own[0].Key);
-        var res = w.Transport.Sent.Skip(mark).Select(x => x.Msg).OfType<CraftResult>().Last();
+        var res = MarketTestWorld.BuyOn(w.Server, Pid(w), id, own[0].Item, own[0].Lot);
         Assert.True(res.Success, res.Reason);
     }
 

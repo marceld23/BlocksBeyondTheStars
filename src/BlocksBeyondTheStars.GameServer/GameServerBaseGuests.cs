@@ -26,8 +26,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>A travelling merchant</b> (#3036/#3039: only at a Market base, weight 120 there; none while a trader ship is parked on
 /// the body; sometimes with a second, specialised one — a market day, <c>GameServerBaseMarket.cs</c>): a vendor-role NPC
 /// with a bit of everything (#2630: the <see cref="MarketStock.MixedTheme"/> stock, one offer from each of several trades,
-/// new every day) — <see cref="MarketAvailable"/> and <see cref="ThemedMarketRefusal"/> accept barter beside it, and the
-/// client's "Trade or talk?" works as at any stall.</item>
+/// new every day) — the credit market serves it like any vendor (<see cref="MarketAvailable"/>,
+/// GameServerMarketPlaces.cs), and the client's "Trade or talk?" works as at any stall.</item>
 /// <item><b>A lost traveller</b> (weight 20): asks the way to the nearest village, thanks the player with a small
 /// present and walks off in that direction.</item>
 /// </list>
@@ -510,7 +510,7 @@ public sealed partial class GameServer
                 break;
             case BaseGuestKind.Merchant:
                 // #2630: "A bit of everything!" — the mixed stock: one offer from each of several trades, new every day
-                // (MarketStock.MixedOffers, the same pick on the client's vendor screen). Dressed like a trader.
+                // (MarketCounters.MixedOffers; the quote carries the pick). Dressed like a trader.
                 npc = MakeNpc("vendor", "traders", robotic: false, spawn, rng);
                 npc.Theme = MarketStock.MixedTheme;
                 npc.NameKey = "npc.role.travelling_merchant";

@@ -26,6 +26,42 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 💳 Credits: one currency, vendors that buy and sell, rates that move — epic #4243 (#4227–#4242) — ✅ 2026-12-05 (server + Shared + data + client + Client.Core + assets + 14 locales + docs; **protocol 13 → 14**, save version and terrain generation unchanged) (⚠ visual and audio acceptance open)
+The barter is gone: vendors, trade machines and the ship's console sell and buy for **credits** (Cr). Marcel's
+decisions: every barter trade is replaced (no mixed mode); iron ore is worth 10 Cr; one market per world, shared by all
+players; small trade routes between places are fine; bandits keep demanding items and the wallet is safe; a posted
+mission may carry credits beside its item reward and the poster gets them back only once somebody has completed it;
+values rise with complexity in jumps, following the blueprints — the higher in the tech tree, the more building pays.
+How it works and how to tune it: [docs/developer/ECONOMY.md](docs/developer/ECONOMY.md); the decisions:
+[ADR 0022](docs/developer/adr/0022-credits-one-currency-shared-market.md).
+- **Wallet (#4227):** `PlayerState.Credits`, saved with the player, sent to its owner only. A new character starts with
+  100 Cr; a character from before the currency gets 100 Cr once. Never lost on death, never taken by bandits. Admins:
+  `/credits Player Amount` (verb `give_credits`).
+- **Values and counters (#4228, #4229):** `data/market.json` — hand-set values for found goods, tier factors by
+  blueprint depth for crafted ones (`MarketValues`), twenty-one counters (assortment, buy list, share), purses, rules. The
+  content check refuses a counter that could be bought from and sold back to at a gain.
+- **Shared market (#4230–#4232):** stock level per good and a purse per place, saved with the world, drifting back to
+  normal by a quarter of the gap per in-game day — worked out when somebody looks, no ticks. Prices: value × a slow
+  daily swing (±15 %) × a stock factor; each unit of a bulk trade is priced at its own step; a specialist buys at 70 %,
+  the general trader at 50 %, and every place seeks one good a day at full value.
+- **Machines, console, visitors, garage (#4233):** vending machine, order kiosk and poster machine sell for credits, the
+  return machine pays for junk; the ship's console sells a little ore at a surcharge and buys ores; visiting traders
+  bring a fresh place on every visit; the tuning garage's mechanic is paid in credits.
+- **Blueprints for sale (#4234):** the sage every third day, a visiting trader ship on about every second visit — one
+  blueprint for credits; knowledge and prerequisites are still needed.
+- **Screens (#4235, #4236):** a trade screen with a Buy and a Sell side (quantities, the sum before the trade, marks
+  for cheap / dear / sought, the vendor's purse); the wallet in the menu, the inventory overview, the pickup feed and
+  an optional HUD tile (*Settings → Display & HUD → Show credits*, off by default).
+- **Players and missions (#4237–#4239):** credits in the trade window; a stake of up to 200 Cr on a posted mission
+  (per mission and per in-game day), 1.5 × back once somebody else completes it (paid at the next login when offline);
+  board missions and bounties pay 10–400 Cr on top of their items.
+- **Barter removed (#4240):** the hundred `market` recipes, the barter branch of the craft handler and the stock rules
+  that read recipes are gone; the tutorial's trade steps wait for a purchase or a sale (new game events `market:bought`
+  / `market:sold`; `trade:barter` keeps its spelling and is raised by every trade at a counter off the ship).
+- **Not looked at:** nothing of this was seen or heard in the running game by the author — the trade screen, the wallet
+  displays, the trade window's credits row, the mission pages, the credit icon and the coin sound wait for a look. The
+  purse sizes, the starting balance and the tier factors are estimates from the data, not measured in play.
+
 ### 🏛️ City buildings: town hall with a mayor, a running clock tower, a pharmacy, a tuning garage — and the Blocks Restaurant — epic #4223 (#4207–#4222) — ✅ 2026-12-04 (server + world generation + Shared + data + client + Client.Core + assets + 14 locales + docs; **save version 24 → 25, terrain generation 51 → 52**, protocol unchanged) (⚠ visual acceptance open)
 Four buildings and a restaurant from children's sketches: Theo's town hall ("Bürgerhaus") and clock tower, the pharmacy
 of Verena and Marie from the school club, Jafar's restaurant in the shape of a bag of fries — and Marcel's tuning garage.
