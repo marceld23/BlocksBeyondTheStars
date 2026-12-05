@@ -14,6 +14,7 @@ namespace BlocksBeyondTheStars.Client
     /// in the browser. The board's plank texture is drawn in code once (<see cref="BoardMaterial"/>), so a sign costs no
     /// download. The root sits at the bottom centre of the sign's cell with its +Z pointing away from the reader, so the text
     /// faces whoever stands in front of it; world signs follow the player round the seam like the posters.
+    /// A sign of a holo style (#4258) is built by <c>PosterView.HoloSigns.cs</c> instead.
     /// </summary>
     public sealed partial class PosterView
     {
@@ -70,6 +71,13 @@ namespace BlocksBeyondTheStars.Client
             bool standing = SignFormat.IsStanding(p.Face);
             float mid = standing ? StandBoardMid : WallBoardMid;
             float boardZ = standing ? 0f : 0.5f - (BoardD * 0.5f); // a hung board lies against the wall (+Z = into it)
+            if (SignStyles.IsHolo(p.Style))
+            {
+                // #4258: the same board in light — a dark plate, a glowing frame and text, a projector instead of the post.
+                BuildHoloSign(hung.Go.transform, p, standing, mid, boardZ);
+                return true;
+            }
+
             AddBox(hung.Go.transform, "Board", new Vector3(0f, mid, boardZ), new Vector3(BoardW, BoardH, BoardD), BoardMaterial());
             if (standing)
             {
@@ -77,7 +85,7 @@ namespace BlocksBeyondTheStars.Client
                 AddBox(hung.Go.transform, "Post", new Vector3(0f, postH * 0.5f, 0f), new Vector3(PostW, postH, PostW), PostMaterial());
             }
 
-            AddSignText(hung.Go.transform, p.Text, new Vector3(0f, mid, boardZ - (BoardD * 0.5f) - 0.004f));
+            AddSignText(hung.Go.transform, p.Text, new Vector3(0f, mid, boardZ - (BoardD * 0.5f) - 0.004f), SignTextColour);
             return true;
         }
 
@@ -99,8 +107,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The text, broken into the board's lines (<see cref="SignFormat.Wrap"/>) and scaled so the longest line and
-        /// all lines together fit the board — a short word is big, sixty letters still fit.</summary>
-        private static void AddSignText(Transform parent, string text, Vector3 at)
+        /// all lines together fit the board — a short word is big, sixty letters still fit. <paramref name="colour"/> is the
+        /// ink: dark brown on wood, the glow colour on a holo sign (#4258; the world-text material is unlit, so it shines).</summary>
+        private static void AddSignText(Transform parent, string text, Vector3 at, Color colour)
         {
             var go = new GameObject("Text");
             go.transform.SetParent(parent, false);
@@ -121,7 +130,7 @@ namespace BlocksBeyondTheStars.Client
             tm.fontSize = SignFontSize;
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
-            tm.color = SignTextColour;
+            tm.color = colour;
             var lines = SignFormat.Wrap(text);
             tm.text = string.Join("\n", lines);
 

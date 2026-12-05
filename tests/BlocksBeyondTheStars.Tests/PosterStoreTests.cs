@@ -52,14 +52,14 @@ public sealed class PosterStoreTests : IDisposable
         repo.DeletePoster("sys0-p1", 3);
         repo.DeletePoster("sys0-p1", 99); // nothing there: no error
         repo.SavePoster(Sign("sys0-p1", 4, "Welcome to my base!"));
-        repo.SavePoster(Sign("sys0-p1", 4, "Back in five minutes")); // a new text: an upsert
+        repo.SavePoster(Sign("sys0-p1", 4, "Back in five minutes", style: 4)); // a new text and colour (#4258): an upsert
     }
 
-    private static StoredPoster Sign(string scope, int id, string text)
+    private static StoredPoster Sign(string scope, int id, string text, int style = 0)
     {
         var sign = Row(scope, id, 40, "Kamo");
-        (sign.Kind, sign.Text, sign.Dir, sign.Face, sign.W, sign.H, sign.Palette, sign.Pixels) =
-            (PosterKinds.Sign, text, 5, SignFormat.TopFace, 1, 1, string.Empty, string.Empty);
+        (sign.Kind, sign.Text, sign.Dir, sign.Face, sign.W, sign.H, sign.Palette, sign.Pixels, sign.Style) =
+            (PosterKinds.Sign, text, 5, SignFormat.TopFace, 1, 1, string.Empty, string.Empty, style);
         return sign;
     }
 
@@ -69,10 +69,10 @@ public sealed class PosterStoreTests : IDisposable
         Assert.Equal(new[] { 1, 2, 4 }, world.Select(p => p.Id));
         Assert.Equal(new[] { 10, 21, 40 }, world.Select(p => p.X));
         var first = world[0];
-        Assert.Equal((PosterKinds.Picture, string.Empty, 0), (first.Kind, first.Text, first.Dir));
+        Assert.Equal((PosterKinds.Picture, string.Empty, 0, 0), (first.Kind, first.Text, first.Dir, first.Style));
         var sign = world[2];
-        Assert.Equal((PosterKinds.Sign, "Back in five minutes", 5, SignFormat.TopFace, string.Empty),
-            (sign.Kind, sign.Text, sign.Dir, sign.Face, sign.Pixels));
+        Assert.Equal((PosterKinds.Sign, "Back in five minutes", 5, SignFormat.TopFace, string.Empty, 4),
+            (sign.Kind, sign.Text, sign.Dir, sign.Face, sign.Pixels, sign.Style));
         Assert.Equal(("sys0-p1", 64, -7, 3, 2, 1, "elora", "Elora", 1_800_000_001L),
             (first.Scope, first.Y, first.Z, first.Face, first.W, first.H, first.OwnerId, first.OwnerName, first.CreatedUnix));
         Assert.Equal(PosterFormatTests.Pixels(2, 1), first.Pixels);
@@ -112,16 +112,45 @@ public sealed class PosterStoreTests : IDisposable
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "ALTER TABLE poster DROP COLUMN kind; ALTER TABLE poster DROP COLUMN text; ALTER TABLE poster DROP COLUMN dir;";
+            cmd.CommandText = "ALTER TABLE poster DROP COLUMN kind; ALTER TABLE poster DROP COLUMN text; ALTER TABLE poster DROP COLUMN dir; " +
+                              "ALTER TABLE poster DROP COLUMN style;";
             cmd.ExecuteNonQuery();
         }
 
         using var reopened = new SqliteWorldRepository(paths);
         reopened.Initialize();
         var old = Assert.Single(reopened.ListPosters("sys0-p1"));
-        Assert.Equal((PosterKinds.Picture, string.Empty, 0, PosterFormatTests.Pixels(2, 1)), (old.Kind, old.Text, old.Dir, old.Pixels));
+        Assert.Equal((PosterKinds.Picture, string.Empty, 0, PosterFormatTests.Pixels(2, 1), 0),
+            (old.Kind, old.Text, old.Dir, old.Pixels, old.Style));
         reopened.SavePoster(Sign("sys0-p1", 2, "New"));
         Assert.Equal("New", reopened.ListPosters("sys0-p1").Single(p => p.Id == 2).Text);
+    }
+
+    [Fact]
+    public void AnOldSqliteSave_WithoutTheStyleColumn_GetsIt_AndItsSignsStayWooden()
+    {
+        var paths = new SaveGamePaths(_root, "poster_old_style");
+        using (var repo = new SqliteWorldRepository(paths))
+        {
+            repo.Initialize();
+            repo.SavePoster(Sign("sys0-p1", 1, "Shed"));
+        }
+
+        // Turn the table back into the shape a save had with wooden signs, before #4258.
+        using (var connection = new SqliteConnection($"Data Source={paths.DatabaseFile};Pooling=False"))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "ALTER TABLE poster DROP COLUMN style;";
+            cmd.ExecuteNonQuery();
+        }
+
+        using var reopened = new SqliteWorldRepository(paths);
+        reopened.Initialize();
+        var old = Assert.Single(reopened.ListPosters("sys0-p1"));
+        Assert.Equal((PosterKinds.Sign, "Shed", SignStyles.Wood), (old.Kind, old.Text, old.Style));
+        reopened.SavePoster(Sign("sys0-p1", 2, "Lab", style: 1));
+        Assert.Equal(1, reopened.ListPosters("sys0-p1").Single(p => p.Id == 2).Style);
     }
 
     [Fact]

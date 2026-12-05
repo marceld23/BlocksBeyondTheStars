@@ -698,6 +698,7 @@ public sealed partial class GameContent
         "glyph_stone", "glyph_stone_band", "dark_sandstone", "maze_stone", "maze_stone_carved",
         "red_sand", "red_rock", // #4018: Mars's ground
         "bricks", // #4031: the school club's craftable brick wall
+        "cut_stone", "stone_bricks", // #4259: grey ashlar and grey masonry
     };
 
     /// <summary>

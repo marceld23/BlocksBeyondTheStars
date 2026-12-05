@@ -187,7 +187,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!TryTakeBoardItem(session, PosterKinds.Picture))
+        if (!TryTakeBoardItem(session, PosterKinds.Picture, SignStyles.Wood))
         {
             return;
         }
@@ -245,7 +245,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (TryGivePosterBack(session, poster.Kind))
+        if (TryGivePosterBack(session, poster))
         {
             RemoveShipPoster(frame, poster);
         }
@@ -288,7 +288,7 @@ public sealed partial class GameServer
 
             var front = PosterCellsOf(board, poster)[0].Front;
             RemoveShipPoster(frame, poster);
-            HandPosterBack(session, ShipCellToWorld(rec, front), poster.Kind);
+            HandPosterBack(session, ShipCellToWorld(rec, front), poster);
         }
     }
 
@@ -305,16 +305,16 @@ public sealed partial class GameServer
         return true;
     }
 
-    /// <summary>The blank poster (the sign, #4249) of one that came off under the player's hands: into the inventory, or
-    /// spilled at <paramref name="worldCell"/> when it is full.</summary>
-    private void HandPosterBack(PlayerSession session, Vector3i worldCell, int kind)
+    /// <summary>The blank poster (the sign, #4249; the holo sign, #4258) of one that came off under the player's hands: into
+    /// the inventory, or spilled at <paramref name="worldCell"/> when it is full.</summary>
+    private void HandPosterBack(PlayerSession session, Vector3i worldCell, StoredPoster poster)
     {
         if (!PosterCostsItem(session))
         {
             return;
         }
 
-        string item = ItemOfKind(kind);
+        string item = ItemOf(poster);
         if (session.State.Inventory.Add(item, 1, _content.MaxStackOf(item)) > 0)
         {
             SpillToGround(worldCell, item, 1);

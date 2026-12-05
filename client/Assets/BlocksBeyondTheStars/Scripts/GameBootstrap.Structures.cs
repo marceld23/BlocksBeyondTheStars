@@ -346,6 +346,7 @@ namespace BlocksBeyondTheStars.Client
             };
             Network.DataCubesReceived += m => DataCubes = m.Cubes ?? System.Array.Empty<NetDataCube>();
             Network.SpeedersReceived += m => Speeders = m.Speeders ?? System.Array.Empty<NetSpeeder>();
+            Network.VehicleDesignsReceived += OnVehicleDesigns; // #4260 (GameBootstrap.VehicleWorkshop.cs)
             Network.RailsReceived += m => Rails = m.Lines ?? System.Array.Empty<NetRailLine>(); // #2113
             Network.TrainsReceived += m =>
             {

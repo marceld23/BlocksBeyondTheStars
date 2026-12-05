@@ -168,6 +168,43 @@ public sealed class PosterShipTests : IDisposable
     }
 
     [Fact]
+    public void AHoloSignAboard_ComesBackAsAHoloSign_TakenDownOrItsWallMined()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("shipholo", t);
+        var (pilot, wall) = Aboard(server, t);
+        pilot.State.Inventory.Add(SvGameServer.HoloSignItem, 2, 16);
+        PlacePosterIntent HoloSign(string text) => new()
+        {
+            Frame = "ship:Pilot",
+            X = wall.X,
+            Y = wall.Y,
+            Z = wall.Z,
+            Face = North,
+            W = 1,
+            H = 1,
+            Kind = BlocksBeyondTheStars.Shared.Posters.PosterKinds.Sign,
+            Text = text,
+            Style = 2,
+        };
+
+        // #4258: taken down by hand, then put up again and its wall mined on foot — a holo sign both times, never a wooden one.
+        Assert.Null(Hang(server, t, pilot, HoloSign("Bridge")));
+        var sign = Assert.Single(server.ShipPostersForTest("Pilot"));
+        Assert.Equal(2, sign.Style);
+        Assert.Equal(1, pilot.State.Inventory.CountOf(SvGameServer.HoloSignItem));
+        server.RemovePosterForTest(pilot, new RemovePosterIntent { Frame = "ship:Pilot", Id = sign.Id });
+        Assert.Equal(2, pilot.State.Inventory.CountOf(SvGameServer.HoloSignItem));
+
+        Assert.Null(Hang(server, t, pilot, HoloSign("Bridge")));
+        server.HandleStructureEditForTest("Pilot", new StructureEditIntent { StructureId = "ship:Pilot", X = wall.X, Y = wall.Y, Z = wall.Z, Mine = true });
+        Assert.Empty(server.ShipPostersForTest("Pilot"));
+        Assert.Equal(2, pilot.State.Inventory.CountOf(SvGameServer.HoloSignItem));
+        Assert.Equal(0, pilot.State.Inventory.CountOf(SvGameServer.SignItem));
+        server.Stop();
+    }
+
+    [Fact]
     public void AStranger_CannotHangOrTakeDownPostersInSomeoneElsesShip()
     {
         var t = new RecordingTransport();

@@ -135,6 +135,7 @@ ITEMS = [
     ("name_tag", "a small rounded blank pet name tag of pale metal on a short cord, with a tiny glowing cyan hologram projector chip on its face"),  # #3035
     ("poster", "a rolled paper poster, half unrolled, the open sheet showing a tiny pixel-art landscape picture with a planet in the sky, cream paper with curled corners"),  # #4145
     ("sign", "a small wooden signboard of two light brown planks nailed to a short square wooden post, the board blank and smooth with a darker wooden frame"),  # #4249
+    ("holo_sign", "a small sci-fi holographic sign: a thin blank near-black rectangular plate with a bright glowing cyan frame, floating just above a low dark metal projector base with a thin glowing cyan light strip"),  # #4258
     ("storage_bag", "a sturdy sci-fi storage bag of woven green plant-fibre cloth with a drawstring top, a metal clasp and a small glowing cyan capacity light on its front"),  # #3099
     ("oxygen_tank_1", "a small cyan compressed oxygen gas canister"),
     # Suit / wearable components

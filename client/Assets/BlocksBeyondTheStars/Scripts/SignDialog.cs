@@ -14,7 +14,8 @@ namespace BlocksBeyondTheStars.Client
     /// The sign screen (#4249). Place with a sign in hand opens it to write the text of a new sign (<see cref="OpenNew"/>);
     /// E at a sign opens it for that sign (<see cref="OpenExisting"/>): the text big, as the board shows it — handy on a small
     /// tablet screen — and, for its owner or an admin, the field to change it, plus "Take down". The preview breaks the lines
-    /// exactly like the board (<see cref="SignFormat.Wrap"/>).
+    /// exactly like the board (<see cref="SignFormat.Wrap"/>). A holo sign (#4258) shows its text on a dark plate in its glow
+    /// colour and, to whoever may write on it, a column of the five colours to pick from.
     /// <para>
     /// Every input path works without a keyboard: the field is <see cref="UiKit.AddInput"/>'s, so a pad gets the on-screen
     /// keyboard and a browser tablet its own text prompt; the buttons are big touch targets and the pad's focus stops. One
@@ -30,20 +31,28 @@ namespace BlocksBeyondTheStars.Client
         private const float BoardX = 150f, BoardY = 112f, BoardW = 660f, BoardH = 270f;
         private const float InputY = 404f, InputH = 60f, ButtonsY = 500f, ButtonH = 60f;
 
+        /// <summary>#4258: the column of colour buttons to the right of a holo sign's board.</summary>
+        private const float SwatchX = 846f, SwatchW = 82f, SwatchH = 50f, SwatchGap = 9f, SwatchMark = 5f;
+
         private static readonly Color BoardColour = new Color(0.69f, 0.5f, 0.31f, 1f);
         private static readonly Color BoardFrameColour = new Color(0.38f, 0.25f, 0.13f, 1f);
         private static readonly Color BoardTextColour = new Color(0.16f, 0.09f, 0.04f, 1f);
+        private static readonly Color HoloBoardColour = new Color(0.025f, 0.03f, 0.045f, 1f);
 
         private string _frame = string.Empty;
         private Vector3i _anchor;
         private int _face;
         private int _dir;
+        private int _style; // #4258: SignStyles — 0 wood, 1..5 a holo colour
         private NetPoster _sign; // null while a new sign is being written
         private bool _editable;
         private int _epoch;
         private InputField _input;
         private Text _preview;
         private Text _status;
+        private Image _boardFrame;
+        private Image _boardFill;
+        private Image[] _swatchMarks;
 
         protected override string CanvasName => "SignDialog";
 
@@ -54,13 +63,15 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Opens the screen to write a new sign for face <paramref name="face"/> of <paramref name="anchor"/> in
         /// <paramref name="frame"/> (empty: the world; else the player's landed ship, ship-local cells); a standing sign
-        /// (face 0) looks along <paramref name="dir"/>.</summary>
-        public void OpenNew(string frame, Vector3i anchor, int face, int dir)
+        /// (face 0) looks along <paramref name="dir"/>. <paramref name="style"/> is its look (#4258): 0 a wooden sign, 1..5 a
+        /// holo sign starting in that colour.</summary>
+        public void OpenNew(string frame, Vector3i anchor, int face, int dir, int style)
         {
             _sign = null;
             _anchor = anchor;
             _face = face;
             _dir = dir;
+            _style = SignStyles.Normalize(style);
             _editable = true;
             Open(frame);
         }
@@ -74,6 +85,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _sign = sign;
+            _style = SignStyles.Normalize(sign.Style);
             _editable = Game != null && Game.Rules != null && Game.Rules.SignsAllowed && MayWriteOn(sign);
             Open(frame);
         }
@@ -145,6 +157,9 @@ namespace BlocksBeyondTheStars.Client
             _input = null;
             _preview = null;
             _status = null;
+            _boardFrame = null;
+            _boardFill = null;
+            _swatchMarks = null;
             _sign = null;
         }
 
@@ -157,14 +172,20 @@ namespace BlocksBeyondTheStars.Client
         private void Build()
         {
             var panel = AddModal(DialogX, DialogY, DialogW, DialogH);
-            string title = _sign == null ? L("ui.sign.title_new") : L("ui.sign.title");
+            bool holo = SignStyles.IsHolo(_style);
+            string title = _sign == null ? L(holo ? "ui.sign.holo_title_new" : "ui.sign.title_new") : L(holo ? "ui.sign.holo_title" : "ui.sign.title");
             var head = UiKit.AddText(panel, 32f, 22f, DialogW - 64f, 44f, title, 28, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             UiKit.AddOutline(head);
-            string sub = _sign == null ? L("ui.sign.hint") : L("ui.sign.by").Replace("{0}", _sign.Owner ?? string.Empty);
+            string sub = _sign == null ? L(holo ? "ui.sign.holo_hint" : "ui.sign.hint") : L("ui.sign.by").Replace("{0}", _sign.Owner ?? string.Empty);
             var hint = UiKit.AddText(panel, 32f, 68f, DialogW - 64f, 34f, sub, 17, UiKit.CyanDim, TextAnchor.MiddleLeft);
             UiKit.FitLabel(hint, 12, 17);
 
             BuildBoard(panel);
+            if (holo && _editable)
+            {
+                BuildSwatches(panel);
+            }
+
             if (_editable)
             {
                 _input = UiKit.AddInput(panel, 32f, InputY, DialogW - 64f, InputH, _sign?.Text ?? string.Empty, ShowPreview,
@@ -177,13 +198,15 @@ namespace BlocksBeyondTheStars.Client
             BuildButtons(panel);
         }
 
-        /// <summary>The board preview: planks, a darker frame, the text in the board's own lines.</summary>
+        /// <summary>The board preview: planks, a darker frame, the text in the board's own lines — for a holo sign (#4258) a
+        /// dark plate in a frame and text of its glow colour (<see cref="ApplyBoardLook"/>).</summary>
         private void BuildBoard(Transform panel)
         {
-            UiKit.AddPanel(panel, BoardX - 8f, BoardY - 8f, BoardW + 16f, BoardH + 16f, BoardFrameColour);
-            UiKit.AddPanel(panel, BoardX, BoardY, BoardW, BoardH, BoardColour);
+            _boardFrame = UiKit.AddPanel(panel, BoardX - 8f, BoardY - 8f, BoardW + 16f, BoardH + 16f, BoardFrameColour);
+            _boardFill = UiKit.AddPanel(panel, BoardX, BoardY, BoardW, BoardH, BoardColour);
             _preview = UiKit.AddText(panel, BoardX + 20f, BoardY + 14f, BoardW - 40f, BoardH - 28f, string.Empty, 56, BoardTextColour,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
+            ApplyBoardLook();
             _preview.supportRichText = false;
             _preview.horizontalOverflow = HorizontalWrapMode.Overflow;
             _preview.resizeTextForBestFit = true;
@@ -224,13 +247,83 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var lines = SignFormat.Wrap(text);
+            var ink = InkColour();
             _preview.text = lines.Count > 0 ? string.Join("\n", lines) : L("ui.sign.empty_board");
-            _preview.color = lines.Count > 0 ? BoardTextColour : new Color(BoardTextColour.r, BoardTextColour.g, BoardTextColour.b, 0.45f);
+            _preview.color = lines.Count > 0 ? ink : new Color(ink.r, ink.g, ink.b, 0.45f);
             if (_status != null)
             {
                 _status.text = string.Empty;
             }
         }
+
+        /// <summary>#4258: the five glow colours of a holo sign, a column right of the board; a white edge marks the chosen one.
+        /// Plain buttons, so mouse, touch and the pad's focus all reach them.</summary>
+        private void BuildSwatches(Transform panel)
+        {
+            _swatchMarks = new Image[SignStyles.HoloCount];
+            float y = BoardY - 8f;
+            for (int i = 0; i < SignStyles.HoloCount; i++)
+            {
+                int style = i + 1;
+                _swatchMarks[i] = UiKit.AddPanel(panel, SwatchX - SwatchMark, y - SwatchMark, SwatchW + (SwatchMark * 2f),
+                    SwatchH + (SwatchMark * 2f), Color.white);
+                _swatchMarks[i].raycastTarget = false;
+                var swatch = UiKit.AddButton(panel, SwatchX, y, SwatchW, SwatchH, string.Empty, () => PickStyle(style));
+                UiKit.AddImage(swatch.transform, 10f, 9f, SwatchW - 20f, SwatchH - 18f, UiKit.SolidSprite, PosterView.HoloColour(style));
+                y += SwatchH + SwatchGap;
+            }
+
+            MarkSwatch();
+        }
+
+        /// <summary>A colour button: the board preview takes the colour at once; it goes to the server with "Put up" / "Save".</summary>
+        private void PickStyle(int style)
+        {
+            if (!IsOpen || !SignStyles.IsHolo(style))
+            {
+                return;
+            }
+
+            _style = style;
+            MarkSwatch();
+            ApplyBoardLook();
+            ShowPreview(_input != null ? _input.text : _sign?.Text ?? string.Empty);
+        }
+
+        private void MarkSwatch()
+        {
+            if (_swatchMarks == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _swatchMarks.Length; i++)
+            {
+                if (_swatchMarks[i] != null)
+                {
+                    _swatchMarks[i].enabled = i + 1 == _style;
+                }
+            }
+        }
+
+        /// <summary>The board preview's colours: planks and a darker frame for wood; a dark plate framed in the glow colour for
+        /// a holo sign.</summary>
+        private void ApplyBoardLook()
+        {
+            bool holo = SignStyles.IsHolo(_style);
+            if (_boardFrame != null)
+            {
+                _boardFrame.color = holo ? PosterView.HoloColour(_style) : BoardFrameColour;
+            }
+
+            if (_boardFill != null)
+            {
+                _boardFill.color = holo ? HoloBoardColour : BoardColour;
+            }
+        }
+
+        /// <summary>The preview's text colour: dark brown on wood, the glow colour on a holo sign.</summary>
+        private Color InkColour() => SignStyles.IsHolo(_style) ? PosterView.HoloColour(_style) : BoardTextColour;
 
         /// <summary>"Put up" / "Save": the text goes to the server, which screens it; an empty one is refused here.</summary>
         private void Confirm()
@@ -253,11 +346,11 @@ namespace BlocksBeyondTheStars.Client
 
             if (_sign == null)
             {
-                Game.Network.SendPlaceSign(_frame, _anchor.X, _anchor.Y, _anchor.Z, _face, _dir, text);
+                Game.Network.SendPlaceSign(_frame, _anchor.X, _anchor.Y, _anchor.Z, _face, _dir, text, _style);
             }
-            else if (text != _sign.Text)
+            else if (text != _sign.Text || _style != _sign.Style)
             {
-                Game.Network.SendEditSign(_frame, _sign.Id, text);
+                Game.Network.SendEditSign(_frame, _sign.Id, text, _style);
             }
 
             Game.MarkMenuInputHandled();

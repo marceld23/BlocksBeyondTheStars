@@ -240,6 +240,8 @@ public sealed class MaterialEconomyTests
             "poster",
             // #4249: a sign likewise — put up on a wall or a block, back in the inventory when taken down.
             "sign",
+            // #4258: and the holo sign, the same sign in light.
+            "holo_sign",
         };
         var unconsumedComponents = _c.Items.Values
             .Where(i => i.Category == ItemCategory.Component && !uses.ContainsKey(i.Key))

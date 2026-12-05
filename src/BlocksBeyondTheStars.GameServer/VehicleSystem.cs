@@ -165,6 +165,7 @@ internal sealed class VehicleSystem
         FuelMax = s.Rec.FuelMax,
         HullColor = s.Rec.HullColor,
         Kind = VehicleKind(s.Rec),
+        Design = s.Rec.Design ?? string.Empty,
     };
 
     private SpeederList SpeederListMessage() => new() { Speeders = _host.Speeders.Select(ToNetSpeeder).ToArray() };
@@ -172,6 +173,22 @@ internal sealed class VehicleSystem
     internal void BroadcastSpeeders() => _host.BroadcastToWorld(SpeederListMessage());
 
     internal void SendSpeeders(PlayerSession session) => _host.Send(session, SpeederListMessage());
+
+    /// <summary>The owner built or reset their design for <paramref name="kind"/> at a vehicle workshop (#4260): every
+    /// deployed vehicle of that kind takes it — the records on other worlds too, so they show it when the owner comes
+    /// back — and the active world hears the new list. <paramref name="code"/> empty = the standard design.</summary>
+    internal void ApplyDesign(PlayerState owner, string kind, string code)
+    {
+        foreach (var rec in owner.DeployedSpeeders)
+        {
+            if (Shared.Definitions.VehicleDesign.NormalizeKind(VehicleKind(rec)) == kind)
+            {
+                rec.Design = code;
+            }
+        }
+
+        BroadcastSpeeders();
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Deploy (from the gadget-use path) / pack up.
@@ -263,6 +280,7 @@ internal sealed class VehicleSystem
             FuelMax = fuelMax,
             HullColor = session.HullColor,
             Kind = vehicle.Kind,
+            Design = p.VehicleDesigns.TryGetValue(Shared.Definitions.VehicleDesign.NormalizeKind(vehicle.Kind), out var design) ? design : string.Empty,
         };
         p.DeployedSpeeders.Add(rec);
         _host.Speeders.Add(new ServerSpeeder { Id = rec.Id, OwnerId = p.PlayerId, Rec = rec, LastDriverPos = new Vector3f(x, y, z) });

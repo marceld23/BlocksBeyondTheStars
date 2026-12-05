@@ -22,6 +22,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// also on hosted worlds), the caps, and the text — screened like every line a player writes
 /// (<see cref="ScreenSignText"/>), changeable later by its owner or an admin (<see cref="EditSignIntent"/>), and
 /// reportable (<c>/reportsign</c>) and removable (<c>/signwipe</c>) like a poster.
+/// <para>#4258: a holo sign is the same sign in another look — <see cref="StoredPoster.Style"/> 1..5, a glow colour
+/// (<see cref="SignStyles"/>) — made from its own item (<see cref="HoloSignItem"/>). Caps, the rule, the screen, the report
+/// and the wipe count both looks together; an edit may change a holo sign's colour but never turns wood into holo or back.</para>
 /// </summary>
 public sealed partial class GameServer
 {
@@ -33,6 +36,10 @@ public sealed partial class GameServer
 
     /// <summary>The item a sign is made from and turns back into.</summary>
     internal const string SignItem = "sign";
+
+    /// <summary>#4258: the item a holo sign (a sign of a holo <see cref="SignStyles"/> colour) is made from and turns back
+    /// into. Which of the two a sign takes and gives back is <see cref="ItemOf(int, int)"/>.</summary>
+    internal const string HoloSignItem = "holo_sign";
 
     // ------------------------------------------------------------------------------------------------------
     // The world rule
@@ -144,7 +151,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (TryTakeBoardItem(session, PosterKinds.Sign))
+        if (TryTakeBoardItem(session, PosterKinds.Sign, SignStyles.Normalize(intent.Style)))
         {
             CommitSign(session, world, string.Empty, board, NewSign(session, board, world.LocationId, anchor, intent, text));
         }
@@ -225,7 +232,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (TryTakeBoardItem(session, PosterKinds.Sign))
+        if (TryTakeBoardItem(session, PosterKinds.Sign, SignStyles.Normalize(intent.Style)))
         {
             CommitSign(session, frame.World, frame.StructureId, frame.Board, NewSign(session, frame.Board, frame.StoreId, anchor, intent, text));
         }
@@ -291,6 +298,7 @@ public sealed partial class GameServer
             Kind = PosterKinds.Sign,
             Text = text,
             Dir = SignFormat.IsStanding(intent.Face) ? intent.Dir : 0,
+            Style = SignStyles.Normalize(intent.Style),
             OwnerId = session.State.PlayerId,
             OwnerName = session.State.Name,
             CreatedUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
@@ -311,7 +319,8 @@ public sealed partial class GameServer
     // ------------------------------------------------------------------------------------------------------
 
     /// <summary>A sign's new text: its owner or an admin, in reach, while the rule lets them put up signs; screened like a
-    /// new one. Aboard a ship only the owner's own ship.</summary>
+    /// new one. Aboard a ship only the owner's own ship. A holo sign's colour may change with it, or alone (#4258,
+    /// <see cref="EditedSignStyle"/>).</summary>
     private void HandleEditSign(PlayerSession session, EditSignIntent intent)
     {
         if (!MayPutUpSigns(session))
@@ -344,17 +353,30 @@ public sealed partial class GameServer
             return;
         }
 
-        if (ScreenSignText(session, intent.Text) is not { } text || text == sign.Text)
+        if (ScreenSignText(session, intent.Text) is not { } text)
+        {
+            return;
+        }
+
+        int style = EditedSignStyle(sign.Style, intent.Style);
+        if (text == sign.Text && style == sign.Style)
         {
             return;
         }
 
         sign.Text = text;
+        sign.Style = style;
         _repo.SavePoster(sign);
         session.Throttles.NextPosterAt = _uptime + PosterPlaceCooldownSeconds;
         string frame = intent.Frame ?? string.Empty;
         SendPosterDelta(world, frame, board, new PosterAdded { Frame = frame, Poster = ToNetPoster(sign) });
     }
+
+    /// <summary>#4258: the look a sign has after an edit asking for <paramref name="requested"/>: a holo sign takes another
+    /// holo colour; anything else — wood asked to glow, holo asked to turn wooden (also the 0 of a client from before holo
+    /// signs), an unknown number — keeps <paramref name="current"/>, so the item it gives back never changes.</summary>
+    internal static int EditedSignStyle(int current, int requested)
+        => SignStyles.IsHolo(current) && SignStyles.IsHolo(requested) ? requested : current;
 
     /// <summary>The sign an edit names: on the world's board, or on the own parked ship's (with the map from its cells to
     /// world cells for the reach check). Refuses with a line when it is not there.</summary>

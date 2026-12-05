@@ -259,6 +259,9 @@ namespace BlocksBeyondTheStars.Client
         public event Action<SpeederList>? SpeedersReceived;
         public event Action<SpeederFx>? SpeederFxReceived;
 
+        /// <summary>#4260: the player's own vehicle designs (on join and after every build or reset at a vehicle workshop).</summary>
+        public event Action<VehicleDesignList>? VehicleDesignsReceived;
+
         // #2113: the monorail — the world's rail lines and its trains.
         public event Action<RailList>? RailsReceived;
         public event Action<TrainList>? TrainsReceived;
@@ -1417,6 +1420,12 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Ask the landed ship to bring one of my deployed vehicles back beside it (#1661).</summary>
         public void SendRecallVehicle(string vehicleId) => Send(new RecallVehicleIntent { VehicleId = vehicleId ?? string.Empty });
+
+        /// <summary>#4260: at the vehicle workshop block on (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) —
+        /// build what stands in its box into the own design for <paramref name="kind"/> (<c>speeder</c> / <c>boat</c>), or
+        /// with <paramref name="reset"/> give the kind its standard design back.</summary>
+        public void SendBuildVehicleDesign(int x, int y, int z, string kind, bool reset)
+            => Send(new BuildVehicleDesignIntent { X = x, Y = y, Z = z, Kind = kind ?? string.Empty, Reset = reset });
 
         /// <summary>Pumps the transport and dispatches up to one frame's worth of queued payloads; call once
         /// per frame from a MonoBehaviour Update. Anything beyond the budget stays queued for the next frame

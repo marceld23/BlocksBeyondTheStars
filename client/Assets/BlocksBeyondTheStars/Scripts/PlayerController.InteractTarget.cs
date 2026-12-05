@@ -120,6 +120,7 @@ namespace BlocksBeyondTheStars.Client
                 _facts.UsableBlock = key != null && Game.Content?.GetBlock(key)?.Usable == true; // #3345: a rune stone sings
                 GatherAimedCityMachineFacts(key, aimHit); // #4194–#4198 (PlayerController.CityMachines.cs)
                 GatherAimedTuningConsoleFact(key, aimHit); // #4215 (PlayerController.CityBuildings.cs)
+                GatherAimedVehicleWorkshopFact(key, aimHit); // #4260 (PlayerController.VehicleWorkshop.cs)
             }
 
             // #3474: aboard, a wagon seat in reach shows the same "sit down" prompt (a person under the crosshair still wins).
@@ -151,6 +152,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 _facts.OwnBeacon = _facts.StationCore = _facts.Crate = _facts.BioLab = _facts.SpawnBed = _facts.Seat = _facts.UsableBlock = false;
                 _facts.TradeMachine = _facts.ArcadeMachine = _facts.ParcelStation = _facts.TuningConsole = false; // #4194–#4198, #4215
+                _facts.VehicleWorkshop = false; // #4260
             }
 
             if (_targetAimed && LiftRiding.HidesCell(_aim.Lift, _targetHit.x, _targetHit.y, _targetHit.z, Game.Circumference))
@@ -399,6 +401,9 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case InteractKind.TuningConsole:
                     OpenAimedTuningConsole(); // #4215 (PlayerController.CityBuildings.cs)
+                    break;
+                case InteractKind.VehicleWorkshop:
+                    OpenAimedVehicleWorkshop(); // #4260 (PlayerController.VehicleWorkshop.cs)
                     break;
                 case InteractKind.LiftRide:
                     OpenLiftFloors(_aim.Lift); // #3171

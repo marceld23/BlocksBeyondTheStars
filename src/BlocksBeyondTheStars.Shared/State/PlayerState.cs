@@ -393,6 +393,12 @@ public sealed class PlayerState
     /// while the owner is on that body; otherwise stored here. Server-authoritative, persisted in the player blob.</summary>
     public List<DeployedSpeeder> DeployedSpeeders { get; set; } = new();
 
+    /// <summary>The player's own vehicle designs, built at a vehicle workshop (#4260): vehicle kind (<c>speeder</c>,
+    /// <c>boat</c>) → the design's code (<see cref="Definitions.VehicleDesign"/>). A kind without an entry shows the
+    /// standard design. The blocks a design was built from are held by it and come back when it is rebuilt or reset.
+    /// Server-authoritative, persisted in the player blob; absent in older saves ⇒ empty.</summary>
+    public Dictionary<string, string> VehicleDesigns { get; set; } = new();
+
     /// <summary>Runtime only: the id of the speeder this player is currently piloting (empty = on foot). Cleared
     /// on (re)join so a reload never starts the player "inside" a speeder; never meaningfully persisted.</summary>
     public string InSpeeder { get; set; } = string.Empty;

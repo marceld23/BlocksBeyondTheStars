@@ -622,9 +622,9 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
-                if (held == SignItem)
+                if (IsSignItem(held))
                 {
-                    UseSign(); // #4249: the sign screen for the aimed wall or block top (PlayerController.Signs.cs)
+                    UseSign(held); // #4249, #4258: the sign screen for the aimed wall or block top (PlayerController.Signs.cs)
                     return;
                 }
 

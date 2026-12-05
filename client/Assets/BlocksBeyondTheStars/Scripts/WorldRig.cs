@@ -322,6 +322,7 @@ namespace BlocksBeyondTheStars.Client
             // hover dust + engine glow and deploy/destruction bursts.
             var speeders = root.AddComponent<SpeederView>();
             speeders.Game = boot;
+            root.AddComponent<VehicleWorkshopFrameView>().Game = boot; // #4260: the build box of the aimed vehicle workshop
 
             // #2113: the monorail — the glowing rail lines and the trains hovering on them.
             var rails = root.AddComponent<RailView>();

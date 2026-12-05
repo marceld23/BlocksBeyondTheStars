@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
 
@@ -107,6 +108,47 @@ namespace BlocksBeyondTheStars.Client
             cells[new Vector3i(1, 1, 0)] = metal;
 
             return cells;
+        }
+
+        /// <summary>
+        /// The cells of a design built at a vehicle workshop (#4260, a <see cref="VehicleDesign"/> code) in the same axes
+        /// as the standard designs, one layer higher, with each dyed cell's dye in <paramref name="dyes"/>. A block the
+        /// content does not have is left out. False — the caller then draws the standard design — for an empty or
+        /// malformed code, or when none of its blocks is known.
+        /// </summary>
+        public static bool TryDesignCells(string? code, Func<string, BlockId?> block, out Dictionary<Vector3i, BlockId> cells,
+            out Dictionary<Vector3i, (int Tint, int Glow)> dyes)
+        {
+            cells = new Dictionary<Vector3i, BlockId>();
+            dyes = new Dictionary<Vector3i, (int Tint, int Glow)>();
+            if (!VehicleDesign.TryDecode(code, out var design))
+            {
+                return false;
+            }
+
+            for (int z = 0; z < VehicleDesign.Length; z++)
+            {
+                for (int y = 0; y < VehicleDesign.Height; y++)
+                {
+                    for (int x = 0; x < VehicleDesign.Width; x++)
+                    {
+                        var cell = design[VehicleDesign.Index(x, y, z)];
+                        if (cell.IsEmpty || block(cell.Key!) is not { } id)
+                        {
+                            continue;
+                        }
+
+                        var at = new Vector3i(x, y, z);
+                        cells[at] = id;
+                        if (cell.Tint != 0 || cell.Glow != 0)
+                        {
+                            dyes[at] = (cell.Tint, cell.Glow);
+                        }
+                    }
+                }
+            }
+
+            return cells.Count > 0;
         }
 
         private static BlockId? First(string[] keys, Func<string, BlockId?> block)

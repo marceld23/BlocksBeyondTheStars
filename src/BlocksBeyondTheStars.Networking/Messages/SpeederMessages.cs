@@ -42,6 +42,11 @@ public sealed class NetSpeeder
     /// <summary>Vehicle kind: <c>"speeder"</c> (hover, ground) or <c>"boat"</c> (floats on water, #1215).
     /// Additive — an older client ignores it and renders a speeder. Empty reads as a speeder.</summary>
     public string Kind { get; set; } = string.Empty;
+
+    /// <summary>The owner's own design, built at a vehicle workshop (#4260): a
+    /// <see cref="Shared.Definitions.VehicleDesign"/> code. Empty = the standard design. Additive — a client that does
+    /// not know it draws the standard design.</summary>
+    public string Design { get; set; } = string.Empty;
 }
 
 /// <summary>Full set of speeders the client should show on its world (server → client). Sent on join and on any
@@ -96,6 +101,37 @@ public sealed class SpeederImpactIntent
 {
     public string SpeederId { get; set; } = string.Empty;
     public float Speed { get; set; }
+}
+
+/// <summary>
+/// The player, standing at a vehicle workshop block, asks to turn what stands in its build box into their own design
+/// for a vehicle kind — or, with <see cref="Reset"/>, to go back to the standard design (client → server, #4260). The
+/// server reads the box itself: the client names only the workshop's cell and the kind. A build uses the blocks up (they
+/// leave the world); the blocks the previous design held come back. Refused as a whole, with the reason, or carried out
+/// as a whole.
+/// </summary>
+public sealed class BuildVehicleDesignIntent
+{
+    /// <summary>The workshop block's cell.</summary>
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Z { get; set; }
+
+    /// <summary><c>"speeder"</c> or <c>"boat"</c> (anything else reads as a speeder).</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>True = give the kind its standard design back (the box is not read).</summary>
+    public bool Reset { get; set; }
+}
+
+/// <summary>The receiving player's own vehicle designs (server → client, #4260): on join and after every build or
+/// reset. Parallel arrays — <see cref="Kinds"/>[i] has the design <see cref="Codes"/>[i]; a kind that is not listed has
+/// the standard design. The client needs them where no live vehicle carries them: the miniature held in the hand and
+/// the workshop's window.</summary>
+public sealed class VehicleDesignList
+{
+    public string[] Kinds { get; set; } = System.Array.Empty<string>();
+    public string[] Codes { get; set; } = System.Array.Empty<string>();
 }
 
 /// <summary>A one-shot speeder effect broadcast to everyone on the world (server → client): a deploy shimmer or a

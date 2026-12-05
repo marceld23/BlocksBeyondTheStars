@@ -150,8 +150,13 @@ public sealed partial class GameServer
         return n;
     }
 
-    /// <summary>The item a thing of the board is made from and turns back into.</summary>
-    private static string ItemOfKind(int kind) => kind == PosterKinds.Sign ? SignItem : PosterItem;
+    /// <summary>The item a thing of the board is made from and turns back into: a blank poster, a sign, or — for a sign of a
+    /// holo style (#4258) — a holo sign. The one place that maps kind and style to the item, for taking and giving back.</summary>
+    private static string ItemOf(int kind, int style)
+        => kind != PosterKinds.Sign ? PosterItem : SignStyles.IsHolo(style) ? HoloSignItem : SignItem;
+
+    /// <summary>The item a thing on the board turns back into (<see cref="ItemOf(int, int)"/>).</summary>
+    private static string ItemOf(StoredPoster poster) => ItemOf(poster.Kind, poster.Style);
 
     /// <summary>A refusal key of the kind's family: <c>@srv.poster.&lt;tail&gt;</c> or <c>@srv.sign.&lt;tail&gt;</c>.</summary>
     private static string BoardKey(int kind, string tail) => (kind == PosterKinds.Sign ? "@srv.sign." : "@srv.poster.") + tail;
@@ -244,6 +249,7 @@ public sealed partial class GameServer
         Kind = p.Kind,
         Text = p.Text,
         Dir = p.Dir,
+        Style = p.Style,
     };
 
     /// <summary>A new poster row for the intent's picture, by this player, with the board's next id.</summary>
@@ -291,8 +297,11 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>Whether a stored row may go on a board. Also settles its style (#4258): a sign's unknown style reads wood, a
+    /// picture has none — so nothing past loading meets a style that maps to no item.</summary>
     private bool IsLoadablePoster(StoredPoster row)
     {
+        row.Style = row.Kind == PosterKinds.Sign ? SignStyles.Normalize(row.Style) : SignStyles.Wood;
         bool ok = row.Kind switch
         {
             PosterKinds.Picture => PosterFormat.IsValid(row.W, row.H, row.Palette, row.Pixels) && PosterFormat.IsWallFace(row.Face),
@@ -341,7 +350,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!TryTakeBoardItem(session, PosterKinds.Picture))
+        if (!TryTakeBoardItem(session, PosterKinds.Picture, SignStyles.Wood))
         {
             return;
         }
@@ -437,19 +446,19 @@ public sealed partial class GameServer
     private bool PosterCostsItem(PlayerSession session)
         => Rules.CraftingCostsMaterialsFor(session.State.ModeOverride) && !session.State.InstantBuild;
 
-    /// <summary>Takes one blank poster (a sign, #4249) from the player's inventory (refused without one). Checked last, so
-    /// nothing is consumed for one that would not go up.</summary>
-    private bool TryTakeBoardItem(PlayerSession session, int kind)
+    /// <summary>Takes one blank poster (a sign, #4249; a holo sign for a holo <paramref name="style"/>, #4258) from the
+    /// player's inventory (refused without one). Checked last, so nothing is consumed for one that would not go up.</summary>
+    private bool TryTakeBoardItem(PlayerSession session, int kind, int style)
     {
         if (!PosterCostsItem(session))
         {
             return true;
         }
 
-        string item = ItemOfKind(kind);
+        string item = ItemOf(kind, style);
         if (session.State.Inventory.CountOf(item) < 1 || !session.State.Inventory.Remove(item, 1))
         {
-            Reject(session, BoardCategory(kind), BoardKey(kind, "no_item"));
+            Reject(session, BoardCategory(kind), item == HoloSignItem ? "@srv.sign.no_holo_item" : BoardKey(kind, "no_item"));
             return false;
         }
 
@@ -464,16 +473,17 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Puts the blank poster (the sign) back into the inventory; a full inventory refuses (nothing is taken down
-    /// then).</summary>
-    private bool TryGivePosterBack(PlayerSession session, int kind)
+    /// <summary>Puts the blank poster (the sign, the holo sign) of <paramref name="poster"/> back into the inventory; a full
+    /// inventory refuses (nothing is taken down then).</summary>
+    private bool TryGivePosterBack(PlayerSession session, StoredPoster poster)
     {
         if (!PosterCostsItem(session))
         {
             return true;
         }
 
-        string item = ItemOfKind(kind);
+        int kind = poster.Kind;
+        string item = ItemOf(poster);
         if (session.State.Inventory.Add(item, 1, _content.MaxStackOf(item)) > 0)
         {
             Reject(session, BoardCategory(kind), "@inventory_full");
@@ -522,7 +532,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (TryGivePosterBack(session, kind))
+        if (TryGivePosterBack(session, poster))
         {
             DropWorldPoster(world, poster, spill: false);
         }
@@ -540,7 +550,7 @@ public sealed partial class GameServer
         SendPosterDelta(world, string.Empty, board, new PosterRemoved { Frame = string.Empty, Id = poster.Id });
         if (spill && ReferenceEquals(world, _worlds.Active))
         {
-            SpillToGround(front, ItemOfKind(poster.Kind), 1);
+            SpillToGround(front, ItemOf(poster), 1);
         }
     }
 

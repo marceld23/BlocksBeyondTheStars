@@ -156,7 +156,8 @@ public sealed class TuningGarageClientTests
 
         string menu = ClientTestPaths.ScriptPartsText("GameMenu");
         Assert.Contains("_garageUi.Open(x, y, z);", menu);
-        Assert.Equal(3, menu.Split("_garageUi?.Close();").Length); // closed with the Tab menu and on a transition
+        // Closed with the Tab menu, on a transition, and when the vehicle workshop's window opens (#4260).
+        Assert.Equal(4, menu.Split("_garageUi?.Close();").Length);
     }
 
     [Fact]

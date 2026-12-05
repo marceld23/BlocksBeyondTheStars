@@ -260,6 +260,7 @@ namespace BlocksBeyondTheStars.Client
             On<CompanionList>(map, (c, m) => c.CompanionsReceived?.Invoke(m));
             On<SpeederList>(map, (c, m) => c.SpeedersReceived?.Invoke(m));
             On<SpeederFx>(map, (c, m) => c.SpeederFxReceived?.Invoke(m));
+            On<VehicleDesignList>(map, (c, m) => c.VehicleDesignsReceived?.Invoke(m)); // #4260
             On<RailList>(map, (c, m) => c.RailsReceived?.Invoke(m)); // #2113
             On<TrainList>(map, (c, m) => c.TrainsReceived?.Invoke(m)); // #2113
             On<CrewList>(map, (c, m) => c.CrewListReceived?.Invoke(m));

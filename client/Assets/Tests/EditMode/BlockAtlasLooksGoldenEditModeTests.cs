@@ -98,7 +98,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             ["light_white"] = 0x8ad9ac33d897e9d5UL,
             ["light_red"] = 0x532e9caef6687ac5UL,
             ["light_green"] = 0x6725b9a585b93bd5UL,
-            [AllBlocks] = 0x42a981b8deda563aUL, // the city buildings' two machines (tuning console #4214, order kiosk #4217, 2026-12-04): two more blocks joined the content; every per-key pin still passed
+            [AllBlocks] = 0xacc0e8829ae4d86dUL, // cut stone and stone bricks (#4259) and the vehicle workshop (#4260, 2026-12-05): three more blocks joined the content; every per-key pin still passed
         };
 
         private static GameContent LoadContentOrIgnore()

@@ -97,8 +97,11 @@ refreshed 2026-10-23.
   tool models as data and player tool looks, texture submissions (#1950).
 - [POSTERS.md](POSTERS.md) — camera photos as posters: an entity of its own on a wall face (no block), the picture
   format (64 px per face, a palette of its own), the encoder, support loss, posters aboard the own ship, the world
-  rule and moderation; wooden signs with a player's text as the board's second kind (#4249); also the 64×64 paint
-  designs (#4138).
+  rule and moderation; wooden signs with a player's text as the board's second kind (#4249) and holo signs, the
+  same sign in five glow colours (#4258); also the 64×64 paint designs (#4138).
+- [VEHICLE_WORKSHOP.md](VEHICLE_WORKSHOP.md) — a speeder or boat built from blocks (#4260): the build box behind the
+  workshop block, what may go into a vehicle, build/rebuild/reset (the blocks are used up and come back), the design
+  code in the player record, the wire messages and the client's frame, window and mesh.
 - [CUSTOM_SHAPES.md](CUSTOM_SHAPES.md) — player-designed block forms: the micro-voxel format, the per-save
   form registry, the box budget, and how forms are shared; also the texture slots of built-in forms (#1900) and of
   plain cubes — face tiles in the atlas's extras band and the stored front of a block that faces you (#2124).

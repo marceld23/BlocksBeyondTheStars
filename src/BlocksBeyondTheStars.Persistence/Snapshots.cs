@@ -175,6 +175,9 @@ public sealed class PlayerSnapshot
     /// <summary>Deployed hover speeders (packable surface vehicles) — bound to their home body, restored on reload.</summary>
     public List<DeployedSpeeder> DeployedSpeeders { get; set; } = new();
 
+    /// <summary>The player's own vehicle designs (#4260): vehicle kind → design code. Absent in older saves ⇒ empty.</summary>
+    public Dictionary<string, string> VehicleDesigns { get; set; } = new();
+
     /// <summary>Named map markers (#1217) — per world, restored on reload. Absent in older saves ⇒ empty.</summary>
     public List<PlayerMarker> Markers { get; set; } = new();
 
@@ -338,6 +341,7 @@ public static class StateMapper
         Effects = p.Effects.Select(e => e.Clone()).ToList(),
         Shield = p.Shield,
         DeployedSpeeders = p.DeployedSpeeders.Select(CloneSpeeder).ToList(),
+        VehicleDesigns = new Dictionary<string, string>(p.VehicleDesigns),
         Markers = p.Markers.Select(CloneMarker).ToList(),
         DiscoveredBases = p.DiscoveredBases.ToList(),
         Notes = p.Notes.Select(CloneNote).ToList(),
@@ -423,6 +427,7 @@ public static class StateMapper
         FuelMax = s.FuelMax,
         HullColor = s.HullColor,
         Kind = s.Kind,
+        Design = s.Design ?? string.Empty,
     };
 
     /// <summary>Copies a tamed creature so a snapshot doesn't alias the live list. The species descriptor is
@@ -676,6 +681,7 @@ public static class StateMapper
         Effects = (s.Effects ?? new List<BlocksBeyondTheStars.Shared.Bio.ActiveEffect>()).Where(e => e is not null).Select(e => e.Clone()).ToList(),
         Shield = s.Shield,
         DeployedSpeeders = (s.DeployedSpeeders ?? new List<DeployedSpeeder>()).Select(CloneSpeeder).ToList(),
+        VehicleDesigns = new Dictionary<string, string>(s.VehicleDesigns ?? new Dictionary<string, string>()),
         Markers = (s.Markers ?? new List<PlayerMarker>()).Select(CloneMarker).ToList(),
         DiscoveredBases = new HashSet<string>(s.DiscoveredBases ?? new List<string>()),
         Notes = (s.Notes ?? new List<PlayerNote>()).Select(CloneNote).ToList(),

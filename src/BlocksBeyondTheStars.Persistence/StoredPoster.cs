@@ -9,7 +9,7 @@ namespace BlocksBeyondTheStars.Persistence;
 /// travels with the ship). <see cref="Id"/> is unique within its scope. The anchor (<see cref="X"/>, <see cref="Y"/>,
 /// <see cref="Z"/>) and <see cref="Face"/> follow <c>PosterGeometry</c>; <see cref="Palette"/> and <see cref="Pixels"/>
 /// follow <c>PosterFormat</c>. #4249: a sign is a row of <see cref="Kind"/> 1 with its <see cref="Text"/> and, standing, its
-/// <see cref="Dir"/>; its size is 1 × 1 and its picture empty. Also the row of the in-memory repository's snapshot.
+/// <see cref="Dir"/>; its size is 1 × 1 and its picture empty; #4258 adds its <see cref="Style"/> (wood or a holo colour). Also the row of the in-memory repository's snapshot.
 /// </summary>
 public sealed class StoredPoster
 {
@@ -40,6 +40,10 @@ public sealed class StoredPoster
 
     /// <summary>#4249: the way a standing sign's text looks (a wall face number, 2..5); 0 otherwise.</summary>
     public int Dir { get; set; }
+
+    /// <summary>#4258: a sign's look (<c>SignStyles</c>): 0 the wooden board, 1..5 a holo colour; 0 for a picture. Rows
+    /// written before holo signs read 0.</summary>
+    public int Style { get; set; }
 
     /// <summary>A copy, so no caller aliases a repository's state.</summary>
     public StoredPoster Clone() => (StoredPoster)MemberwiseClone();

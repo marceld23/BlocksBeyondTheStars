@@ -4885,6 +4885,13 @@ controls line at the bottom leaves out the quick-bar keys.
   be taken down, but nobody can write new ones.
 - `/reportsign` flags the sign next to you (with its text) for the admins of the world; admins remove signs with
   `/signwipe` (see §Commands).
+- **Holo sign** (#4258): the same sign made of light — a dark plate with a glowing frame and glowing text; standing,
+  it floats over a small projector instead of a post. Craft a **Holo Sign** (`holo_sign`, **workshop**, no blueprint:
+  1 glass + 1 crystal + 1 circuit board make **two**). It is put up, read, changed and taken down exactly like the
+  wooden sign and counts toward the same limits. On the sign screen you also pick one of **five glow colours** (cyan,
+  green, amber, magenta, white) — when you put it up and any time later. Taken down or knocked off, it comes back as a
+  holo sign. It glows by itself, so you can read it at night, but it is **not a lamp**: it does not light its
+  surroundings.
 
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
@@ -5706,6 +5713,26 @@ look up: what a mix does follows from what goes in, and the same things always g
   back onto the last spot that floated. Shallow water lets you nose onto a beach to get out.
 - Hull damage, destruction and persistence match the speeder; the boat cannot be refuelled (nothing to fill).
 
+#### Vehicle workshop (your own speeder or boat from blocks)
+- Craft a **Vehicle Workshop** (`vehicle_workshop`, **workshop**, no blueprint: iron_plate ×4, cable ×2, glass ×1) and
+  place it. Its front looks at you when you place it; **behind** it lies the **build box**: 3 blocks wide, 3 high and
+  5 long, level with the block. Aim at the workshop block once and the box is outlined in light: the **yellow end is
+  the front** of the vehicle, the small **red frame** in the middle is the **driver's seat**.
+- **Build** in the box with ordinary blocks. The rules: at least **6 blocks**; the two seat cells stay **empty**; the
+  cell **under the seat** is filled; only **whole building and terrain blocks that a player placed** count. Dyed blocks
+  are fine (the dye is kept). Cut shapes, painted blocks, machines, lamps, crates, doors and other special blocks,
+  natural ground and blocks in an area protected from you are not — the game names the block that is in the way.
+- Press **Interact** (E) at the workshop block and choose **Build from the box** for the **speeder** or the **boat**.
+  The blocks in the box are **used up**: they become your vehicle. From then on your speeder (or boat) looks like
+  your design — the one that is out right now and every one you deploy later. Each kind has its own design.
+- **Change or undo:** build something new in the box and press *Build from the box* again — the blocks of the
+  previous design come back to you. **Reset** gives the vehicle its standard look and returns the blocks. What does
+  not fit in your inventory lands on the ground at the workshop.
+- It is **looks only**: speed, energy, hull and handling stay the same, and you sit in the same spot. The design
+  belongs to **you** (not to the workshop block or the item), is saved with your character, and other players see it.
+  The small model in your hand keeps the standard look.
+- Not aboard a ship, in space or on the Other Side.
+
 ### Monorail hover train (Justus' idea)
 - **The line.** Craft **rail pylons** (blueprint *Monorail*, or buy them from a **rail dealer** — place a *Rail Dealer's
   Post* at your base). Place a row of pylons: each one **links itself** to the last one you placed within **32 blocks**, as
@@ -5812,6 +5839,9 @@ look up: what a mix does follows from what goes in, and the same things always g
 - **Bricks** (a school club wish, #4031): a red brick wall with light mortar joints, made at the **workbench** from
   **4 stone + 1 dirt → 4 Bricks**. The bricks sit on the same small grid the shapes are cut on, so a slab, a stair or a
   quarter cube always shows whole bricks; you can dye them like any other building material.
+- **Cut Stone** and **Stone Bricks** (#4259): grey masonry for walls, towers and castles. At the **workshop**,
+  **4 stone → 4 Cut Stone** (big, even blocks) and **4 Cut Stone → 4 Stone Bricks** (small bricks in the bond of the
+  red Bricks). No blueprint. Their joints sit on the grid the shapes are cut on, and both can be dyed.
 - **Sitting:** press **E** on any **chair**- or **bench**-shaped cell to sit down — you turn to face away from the
   backrest, the camera settles to seat height and other players see you sitting (in your own third-person view, too,
   you sit on the seat). **One seat, one sitter:** a seat somebody already sits on — another player or a
