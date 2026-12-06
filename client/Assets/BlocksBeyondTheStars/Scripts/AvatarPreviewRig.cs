@@ -40,6 +40,14 @@ namespace BlocksBeyondTheStars.Client
         // the same hazard SetActive already guards against for a rig that is merely idle (B53).
         private Vector3 _origin = BaseOrigin;
 
+        // #4290: the framing. The suited figure is far taller than the ~1.85 m the camera once assumed: the head sits at
+        // 1.86 m, the suit helmet reaches ~2.15 m and the titanium helmet's crest ~2.30 m — and a helmet's front is nearer
+        // to the camera than the figure's axis, so it leaves the picture first. The camera frames a 0 … FigureTop figure with
+        // FrameMargin above and below, counted at the depth of the nearest front (NearestFront before the axis), along the
+        // same slight 3/4 view from the lit −Z side as before. Smaller in the picture, never cut, whatever helmet is worn.
+        private const float FigureTop = 2.35f, FrameMargin = 0.14f, NearestFront = 0.4f;
+        private static readonly Vector3 ViewDirection = new Vector3(-0.85f, 0f, -3.95f).normalized;
+
         /// <param name="slot">Which parking spot this rig occupies. Any two rigs alive at the same time must
         /// pass different slots.</param>
         public void EnsureBuilt(Color skin, Color torso, Color arms, Color legs, int slot = 0)
@@ -66,9 +74,12 @@ namespace BlocksBeyondTheStars.Client
             // are visible at once; this is a colour preview, so head-to-toe must fit (a head-and-shoulders
             // portrait hid the legs). Viewed from the −Z side: the LitColor shader keys off a FIXED light from
             // (0.4, 0.7, −0.55) — the −Z side — so we view (and turn the avatar to face) that side so the front
-            // catches the key light. Distance set so the ~1.85 m figure fits the portrait with margin.
-            _cam.transform.position = _origin + new Vector3(-0.85f, 1.05f, -3.95f);
-            _cam.transform.LookAt(_origin + new Vector3(0f, 0.95f, 0f));
+            // catches the key light. #4290: aimed at the middle of the tallest look and stood back until it fits with a
+            // margin (see FigureTop) — the old fixed spot (0.95 m, ~4 m away) cut the helmet off in the Inventory and on Me.
+            float aimY = FigureTop / 2f;
+            float distance = (aimY + FrameMargin) / Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) + NearestFront;
+            _cam.transform.position = _origin + ViewDirection * distance + new Vector3(0f, aimY + 0.1f, 0f); // a touch from above
+            _cam.transform.LookAt(_origin + new Vector3(0f, aimY, 0f));
             if (WorldLook)
             {
                 LookPreview.Attach(_cam); // the "as in the world" light

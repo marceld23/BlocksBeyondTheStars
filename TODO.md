@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧍 Inventory: your own figure instead of a second page bar (#4285–#4288) — ✅ 2026-12-06, branch feat/inventory-figure (client only; no new texts) (⚠ visual acceptance open)
+### 🧍 Inventory: your own figure instead of a second page bar (#4285–#4288, #4290) — ✅ 2026-12-06, PR #4289 (`cbf0d795`) + branch fix/figure-framing (client only; no new texts) (⚠ visual acceptance open)
 - ✅ **#4285 Figure in the right column** — while no item is picked, the Inventory's detail column showed four big buttons
   onto the pages the sub-tab bar already opens (#3671). Now it shows the player's figure (the Me tab's live preview rig)
   on the left and the status as compact, non-clickable rows on the right: backpack and hold fill, pieces worn + the suit
@@ -38,6 +38,11 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   below it.
 - ✅ **#4288 Me tab paintings** — the preview put the body paintings on only when its list was rebuilt, so the first
   visit could miss them; one routine (`SyncAvatarPreview`) now sets colours, face, all four paintings and the gear.
+- ✅ **#4290 Head cut off** — the preview camera framed only about −0.15 … 2.0 m, but the suit helmet reaches ~2.15 m and
+  the titanium crest ~2.30 m: the head was cut in the Inventory and on Me. The rig now aims at the middle of a 0 … 2.35 m
+  figure and stands back until it fits with a margin (same 3/4 view, light and picture size) — the figure is smaller in
+  the picture, the appearance editor and the skin-submission picture frame it the same way. `AvatarPreviewFramingTests`
+  works the picture's edges out from the rig's constants.
 
 ### 🧑‍🚀 Layex's skins: the new "SPS Astronaut" template, and the "Green spacesuit" is now called "Layex" (#4282, #4283) — ✅ 2026-12-06, branch feat/skin-templates-layex (data + 14 locales + test + docs; no code, no save, protocol or terrain change) (⚠ visual acceptance open)
 
