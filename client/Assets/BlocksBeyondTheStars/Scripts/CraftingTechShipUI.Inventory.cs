@@ -509,10 +509,12 @@ namespace BlocksBeyondTheStars.Client
             return -1;
         }
 
-        private float DetailInventory()
+        /// <summary>A picked backpack / hold / worn piece's details from <paramref name="top"/> (#4287: on the Suit page under the
+        /// figure). Returns the y below them.</summary>
+        private float DetailInventory(float top)
         {
             string item = _selected.Substring(4);
-            float y = 0f;
+            float y = top;
             UiKit.AddText(_detail, 8, y, 620, 40, ItemName(item), 30, UiKit.TextCol, TextAnchor.UpperLeft, FontStyle.Bold);
             y += 48f;
             // The description hangs on the BASE key — a preparation, a seedling or a changed tool carries a payload.

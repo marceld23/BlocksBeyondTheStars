@@ -63,15 +63,11 @@ namespace BlocksBeyondTheStars.Client
                 ? new[] { Menu.Settings.SkinColor, Menu.Settings.TorsoColor, Menu.Settings.ArmColor, Menu.Settings.LegColor }
                 : new[] { Color.gray, Color.gray, Color.gray, Color.gray };
 
-            // Recolour the live preview as the player cycles a part (this list rebuilds on every cycle).
-            if (_avatarPreview != null && Menu?.Settings != null)
+            // Recolour the live preview as the player cycles a part (this list rebuilds on every cycle): the skin alone,
+            // no gear on the Me tab (#4286).
+            if (_avatarPreview != null)
             {
-                _avatarPreview.SetColors(cols[0], cols[1], cols[2], cols[3]);
-                _avatarPreview.SetFace(Menu.Settings.FacePixels);
-                for (int part = 0; part < BodyPaintKit.PartCount; part++)
-                {
-                    _avatarPreview.SetBodyPaint(part, Menu.Settings.GetBodyPaint(part)); // body paintings (#874)
-                }
+                SyncAvatarPreview(wearGear: false);
             }
 
             // ONE appearance card (#899). This list used to carry nine: four "cycle this colour" rows and five
@@ -633,14 +629,8 @@ namespace BlocksBeyondTheStars.Client
         /// pane, so the player sees their colour choices on the actual figure — with a face (B25).</summary>
         private float BuildCharacterPreview()
         {
-            EnsureAvatarPreview();
+            SyncAvatarPreview(wearGear: false); // #4288: the paintings too, from the first frame; #4286: no gear here
             _avatarPreview.SetActive(true);
-            var s = Menu?.Settings;
-            if (s != null)
-            {
-                _avatarPreview.SetColors(s.SkinColor, s.TorsoColor, s.ArmColor, s.LegColor);
-                _avatarPreview.SetFace(s.FacePixels);
-            }
 
             UiKit.AddPanel(_detail, 64, 16, 500, 716, new Color(0.03f, 0.06f, 0.11f, 0.92f));
             UiKit.AddText(_detail, 64, 24, 500, 26, L("ui.settings.preview"), 18, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);

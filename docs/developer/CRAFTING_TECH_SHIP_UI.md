@@ -29,7 +29,12 @@ components, a category sidebar and blueprint state.
   pages there too (no sidebar column), and the station gate row moved into that row for the four station tabs. Pause and
   Close are icon buttons at the top right; LB/RB walk the main tabs. The backdrop is opaque (0.96), and VEGA's
   objective chip steps aside while the console is open ([UI_LAYOUT.md](UI_LAYOUT.md)). With nothing picked, the
-  Inventory's detail column shows an overview (`CraftingTechShipUI.InventoryPages.cs`).
+  Inventory's detail column shows the player's figure beside non-clickable status rows (#4285,
+  `CraftingTechShipUI.InventoryFigure.cs` + `.InventoryPages.cs`; the page bar is the only navigation). The figure is the
+  Me tab's `AvatarPreviewRig` — ONE rig shared by both tabs, brought up to date by `SyncAvatarPreview(wearGear)`: the
+  Inventory dresses it in the worn `GearLook` mask (#4286), Me shows the skin alone. On the Suit page it stays above a
+  picked piece's details (#4287). Potato and the browser / mobile class render it every third frame (`RenderEvery`).
+  The ship paint rig lives on the Ship tab only, so the "one preview rig at a time" rule (B53) still holds.
 - **Card → detail flow.** Lists show cards (icon, name, status, cost row); selecting one fills a detail
   pane with ingredients (have/need, pooled from inventory + ship cargo), required station/blueprint,
   the effect/benefit, and the action button with a reason when disabled. A "craftable now" filter,

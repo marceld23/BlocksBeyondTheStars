@@ -111,6 +111,15 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Shows one of the player's body paintings on the preview figure (#874).</summary>
         public void SetBodyPaint(int part, string pixels) => _avatar?.SetBodyPaint(part, pixels);
 
+        /// <summary>Dresses the preview figure in the worn gear (#4286) — the <see cref="BlocksBeyondTheStars.Shared.State.GearLook"/>
+        /// mask the in-world figure wears; 0 takes every piece off again (the Me tab shows the skin alone).</summary>
+        public void SetGear(int mask) => _avatar?.SetGear(mask);
+
+        /// <summary>#4285: render the figure on every n-th frame only (1 = every frame). The Inventory shows it whenever the
+        /// console opens, so Potato and the browser draw it at a third of the frame rate; the RenderTexture keeps the last
+        /// picture in between.</summary>
+        public int RenderEvery = 1;
+
         /// <summary>Enables/disables rendering. Toggles the MODEL too (not just the camera) so an inactive rig's
         /// avatar isn't left in the scene where the other preview's camera would pick it up (B53).</summary>
         public void SetActive(bool on)
@@ -137,6 +146,10 @@ namespace BlocksBeyondTheStars.Client
                 // you just painted, and a back you cannot see is a back you cannot judge.
                 float yaw = FullTurntable ? 180f + Time.time * 26f : 180f + Mathf.Sin(Time.time * 0.7f) * 20f;
                 _model.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                if (_cam != null)
+                {
+                    _cam.enabled = RenderEvery <= 1 || Time.frameCount % RenderEvery == 0; // #4285: a skipped frame keeps the last picture
+                }
             }
         }
 

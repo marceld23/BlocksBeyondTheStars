@@ -43,7 +43,7 @@ public sealed class WalletUiWiringTests
     {
         string menu = Parts("CraftingTechShipUI");
         Assert.Contains("AddCreditsBalance(p, closeX - 12f - pauseW);", menu);
-        Assert.Contains("y = AddOverviewCredits(y);", menu);
+        Assert.Contains("return AddOverviewCredits(x, y, w);", menu); // #4285: the status column beside the figure
         Assert.Contains("UiKit.Icon(WalletFeed.IconName)", menu);
     }
 
