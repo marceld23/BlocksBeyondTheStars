@@ -26,7 +26,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧍 Inventory: your own figure instead of a second page bar (#4285–#4288, #4290) — ✅ 2026-12-06, PR #4289 (`cbf0d795`) + branch fix/figure-framing (client only; no new texts) (⚠ visual acceptance open)
+### 🧍 Inventory: your own figure instead of a second page bar (#4285–#4288, #4290) — ✅ released in v2026.12.7, PR #4289 (`cbf0d795`) + PR #4291 (`1cb2f8e6`) (client only; no new texts) (⚠ visual acceptance open)
 - ✅ **#4285 Figure in the right column** — while no item is picked, the Inventory's detail column showed four big buttons
   onto the pages the sub-tab bar already opens (#3671). Now it shows the player's figure (the Me tab's live preview rig)
   on the left and the status as compact, non-clickable rows on the right: backpack and hold fill, pieces worn + the suit
@@ -44,7 +44,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   the picture, the appearance editor and the skin-submission picture frame it the same way. `AvatarPreviewFramingTests`
   works the picture's edges out from the rig's constants.
 
-### 🧑‍🚀 Layex's skins: the new "SPS Astronaut" template, and the "Green spacesuit" is now called "Layex" (#4282, #4283) — ✅ 2026-12-06, branch feat/skin-templates-layex (data + 14 locales + test + docs; no code, no save, protocol or terrain change) (⚠ visual acceptance open)
+### 🧑‍🚀 Layex's skins: the new "SPS Astronaut" template, and the "Green spacesuit" is now called "Layex" (#4282, #4283) — ✅ released in v2026.12.7, PR #4284 (`76859b58`) (data + 14 locales + test + docs; no code, no save, protocol or terrain change) (⚠ visual acceptance open)
 
 - ✅ **#4282 SPS Astronaut** — Layex's avatar-editor submission of 2026-12-06 (near-black suit, neon-blue light stripes,
   tall helmet with a blue visor, black face with one green dot) adopted 1:1 with `tools/gen_festive_skins.py --from-skin`

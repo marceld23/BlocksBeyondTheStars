@@ -11,6 +11,71 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.7] — 2026-12-06
+
+**Your own figure in the Inventory, and a new skin by Justus.** The Inventory's right column no longer repeats the page
+buttons from the bar above it: while you have nothing picked, it shows **your own figure in the gear you wear** — it
+changes the moment you put a piece on or take it off — beside a short overview of your backpack, cargo hold, suit,
+samples and credits. The figure preview also **shows the whole figure now, helmet included**: in the Inventory, on the
+**Me** tab, in the appearance editor and in the picture you send with a skin. And Justus (as Layex) painted another
+look: the **SPS Astronaut** is a new free skin template, and the template **Green spacesuit** he painted before now
+carries his player name, **Layex**.
+
+ℹ️ **Compatibility:** your worlds stay exactly as they are — nothing is converted. The **save version stays at 27**, the
+**terrain generation at 53** and the **network protocol at version 14**, and the list of blocks is the same, so a game
+on 2026.12.6 can still join a server on 2026.12.7. Everything in this release comes to **every world, old and new**.
+
+### 🧍 Your figure in the Inventory (#4285–#4288)
+
+- **Your figure instead of a second page bar (#4285):** while no item was picked, the Inventory's right column showed
+  four big buttons onto the pages the bar at the top already opens. Now it shows **your figure** — the same live preview
+  as on the **Me** tab — and beside it short status rows: how full your **backpack** and **cargo hold** are, how many
+  pieces you **wear** and what your suit gives you, your **samples** and your **credits**. The hint to click an item
+  stays below.
+- **In the gear you wear (#4286):** the Inventory figure wears what you wear in the world, and it changes the moment you
+  put a piece on or take it off. The **Me** tab keeps showing your figure without gear, so you see your skin.
+- **On the Suit page (#4287):** the figure stays on top while a worn piece is picked; the piece's details follow below
+  it.
+- **Body paintings on the first visit (#4288):** the Me tab's figure could miss your body paintings the first time you
+  opened it. Colours, face, all four paintings and the gear are now put on together, every time.
+- With **Potato** graphics and in the **browser**, the figure is drawn every third frame to save effort; at High and
+  Medium it moves every frame, as on the Me tab.
+
+### 🪖 The whole figure, helmet included (#4290)
+
+- The preview's camera showed the figure only up to about 2 metres — but in a suit helmet the figure stands about
+  2.15 m tall, and the titanium helmet's crest reaches about 2.30 m. So the **head was cut off** in the Inventory and on
+  the Me tab. The camera now aims at the middle of the whole figure and stands back until all of it fits, with a little
+  room to spare.
+- The figure is a bit smaller in the picture and never cut — in the **Inventory**, on the **Me** tab, in the
+  **appearance editor** and in the picture that goes along when you send a skin with *Submit*. View, light and picture
+  size stay the same.
+
+### 🧑‍🚀 Two skin templates by Justus (#4282, #4283)
+
+- **SPS Astronaut (#4282):** Justus (as Layex) painted a new look in the avatar editor and sent it to us with *Submit*:
+  a near-black suit with **neon-blue light stripes** on arms, legs and boots, blue belt pockets, a **tall helmet with a
+  blue visor** and a black face with **one green dot**. It is now a **free skin template** for everybody, exactly as he
+  painted it — under **Appearance → skin templates** and in the main menu's **Avatar Designer**.
+- **The "Green spacesuit" is now called "Layex" (#4283):** the first skin a player ever sent us — Justus's green suit
+  with the dark visor face — now carries its painter's player name, as he asked. Nothing else about it changes, and if
+  you wear it, you keep it.
+
+### 🌍 Languages
+
+- The **SPS Astronaut** has its name in all 14 languages ("SPS" stays as it is), and **Layex** is the same in every
+  language.
+
+### 🔧 Under the hood
+
+- **One routine dresses every figure preview** (`SyncAvatarPreview`): colours, face, the four body paintings and the
+  gear, re-applying only what changed (#4288).
+- **The framing is tested:** `AvatarPreviewFramingTests` works the picture's top and bottom out from the camera's
+  settings, so a taller helmet cannot be cut off unnoticed again (#4290). The Inventory figure's wiring has source guards
+  of its own (`InventoryFigureWiringTests`).
+
+Thank you, Justus, for your second skin — and to everyone who sends us ideas, skins and reports!
+
 ## [2026.12.6] — 2026-12-06
 
 **Honey, gems and a crystal creature.** You can build **beehives** now: put one down near flowers and it fills with
@@ -13113,7 +13178,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.6...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.7...HEAD
+[2026.12.7]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.6...v2026.12.7
 [2026.12.6]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.5...v2026.12.6
 [2026.12.5]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.4...v2026.12.5
 [2026.12.4]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.3...v2026.12.4
