@@ -26,6 +26,19 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧍 Inventory: your own figure instead of a second page bar (#4285–#4288) — ✅ 2026-12-06, branch feat/inventory-figure (client only; no new texts) (⚠ visual acceptance open)
+- ✅ **#4285 Figure in the right column** — while no item is picked, the Inventory's detail column showed four big buttons
+  onto the pages the sub-tab bar already opens (#3671). Now it shows the player's figure (the Me tab's live preview rig)
+  on the left and the status as compact, non-clickable rows on the right: backpack and hold fill, pieces worn + the suit
+  line, samples, credits; the "click an item" hint stays below. Desktop Potato and the browser / mobile class render the
+  preview at a third of the frame rate (`AvatarPreviewRig.RenderEvery`); High/Medium every frame, as on Me.
+- ✅ **#4286 In the worn gear** — the Inventory figure wears what the player wears (the in-world `GearLook` mask) and
+  changes live with a change of clothes; the Me tab keeps showing the skin alone.
+- ✅ **#4287 Suit page** — the figure stays on top of the detail column while a worn piece is picked; its details follow
+  below it.
+- ✅ **#4288 Me tab paintings** — the preview put the body paintings on only when its list was rebuilt, so the first
+  visit could miss them; one routine (`SyncAvatarPreview`) now sets colours, face, all four paintings and the gear.
+
 ### 🧑‍🚀 Layex's skins: the new "SPS Astronaut" template, and the "Green spacesuit" is now called "Layex" (#4282, #4283) — ✅ 2026-12-06, branch feat/skin-templates-layex (data + 14 locales + test + docs; no code, no save, protocol or terrain change) (⚠ visual acceptance open)
 
 - ✅ **#4282 SPS Astronaut** — Layex's avatar-editor submission of 2026-12-06 (near-black suit, neon-blue light stripes,

@@ -599,8 +599,11 @@ separate unlock; admins can still disable it through server world rules.
   them, on every tab, stand your **credits** (see §5 → Trade → *Vendors / market*). The console
   covers the game completely; VEGA's objective line steps aside while it is open, and a line VEGA says meanwhile
   shows above the console. The **Inventory** shows its pages (*Backpack · Suit · Cargo hold · Samples*) as a bar at the
-  top; while no item is picked, the right column shows an **overview** (backpack and cargo fill, your credits, what
-  you wear, your samples). Inside the tabs: Missions,
+  top; while no item is picked, the right column shows **your figure** — as on the *Me* tab, but **in the gear you
+  wear**, and it changes the moment you put a piece on or take it off (2026-12) — and beside it a short **overview**
+  (backpack and cargo fill, what you wear and what it gives you, your samples, your credits). On the **Suit** page the
+  figure stays on top even while a worn piece is picked; its details follow below it. The *Me* tab keeps showing your
+  figure without gear, so you see your skin. Inside the tabs: Missions,
   plus **Journal** (your **stories** — the basic training, VEGA's story and any other story of the world, see
   "The Journal" in §5 — then **VEGA's notes**, and a **Notes** category: up to 20 titled notes of your own,
   saved with your character — the buttons above the text make it **bold** (B), give it one of **eight colours** or
@@ -1776,13 +1779,15 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   **"+1 Pale wood log · in your backpack"**, and the first time it happens VEGA tells you once where your find went
   (2026-10). Put a backpack item on the quick-bar by clicking it and then a quick-bar slot.
 - **Your credits are not in the backpack.** Credits (the in-game currency, short **Cr**) are a number that belongs to
-  you, not an item: they take no slot, cannot be dropped and are never lost. The Inventory's overview shows them.
+  you, not an item: they take no slot, cannot be dropped and are never lost. The Inventory's overview (beside your
+  figure) shows them.
   How you earn and spend them: §5 → Trade → *Vendors / market*.
 - **More room in one slot — the storage bag** (2026-11): a bag in your backpack holds up to **1000 items** of any kinds
   and takes one slot. Pick it on the **Backpack** tab and press *Open the bag*, or hold it and right-click. See §5 →
   Survival → *Storage bag* for the details (and the **transport crate**, the crate you can carry with its contents).
 - **Suit gear works only while you WEAR it** (2026-09; before, a piece worked anywhere in the pack). The
-  Inventory's **Suit** tab shows the worn slots as a **figure** (2026-10): **head** (helmet or titanium helmet),
+  Inventory's **Suit** tab shows the worn slots around an outline figure (2026-10), and your **real figure** in what
+  you wear stands in the right column (2026-12): **head** (helmet or titanium helmet),
   **chest** (chest armour, titanium chest plate *or* the stealth suit), **legs**, **feet** (boots, **spring
   boots** or a set's own boots), **back** (the jetpack *or* the **glider**), **tank** (one oxygen tank), **liner** (one suit liner)
   and **four modules** (lamp, extractor, a radio, the radar scanner, the climbing gloves or claws, the suit

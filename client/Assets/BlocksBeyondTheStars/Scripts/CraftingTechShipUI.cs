@@ -85,7 +85,7 @@ namespace BlocksBeyondTheStars.Client
             _mode = mode;
             _lastSub[GroupOf(mode)] = (int)mode; // #3671: the group opens on this page next time
             CloseSlotPicker(); // #2289: the picker belongs to the Suit page it was opened from
-            _avatarPreview?.SetActive(mode == Mode.Character); // only render the live preview on the colour tab
+            _avatarPreview?.SetActive(mode == Mode.Character || mode == Mode.Inventory); // the Me tab + the Inventory's figure (#4285)
             _shipPreview?.SetActive(false); // re-enabled by the paint detail pane when that category is shown
             // The Inventory tab has no "all" page (its pages are Backpack / Suit / Cargo hold / Samples) — landing on "all"
             // showed an orphaned card list without the grid or the stow button, so it opens on the backpack.
@@ -903,7 +903,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Exactly one preview rig may be live at a time, else each rig's camera also picks up the OTHER rig's
             // model and they bleed into each other (B53: the colour tab showed the ship, the paint tab showed both).
-            bool showAvatar = _mode == Mode.Character;
+            bool showAvatar = _mode == Mode.Character || ShowsInventoryFigure; // #4285: the Inventory's figure (no ship rig there)
             bool showShip = _mode == Mode.Ship && _category == "paint";
             _avatarPreview?.SetActive(showAvatar);
             _shipPreview?.SetActive(showShip);
@@ -969,7 +969,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (_mode == Mode.Inventory)
                 {
-                    SetContentHeight(_detail, BuildInventoryOverview()); // #3671: what the backpack, hold, suit and case hold
+                    SetContentHeight(_detail, BuildInventoryOverview()); // #4285: the figure beside what the pages hold (#3671)
                     return;
                 }
 
@@ -987,7 +987,7 @@ namespace BlocksBeyondTheStars.Client
                 case Mode.Inventory:
                     y = _selected.StartsWith("cat:", System.StringComparison.Ordinal) ? DetailCatalog()
                         : _selected.StartsWith("smp:", System.StringComparison.Ordinal) ? DetailSample()
-                        : DetailInventory();
+                        : DetailInventory(ShowsInventoryFigure ? AddInventoryFigure(0f) + 16f : 0f); // #4287: Suit keeps the figure
                     break;
                 case Mode.Missions: y = DetailMissions(); break;
                 case Mode.Achievements: y = DetailAchievement(); break; // #4114

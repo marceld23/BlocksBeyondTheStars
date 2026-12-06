@@ -11,8 +11,9 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The Inventory tab's frame in <see cref="CraftingTechShipUI"/> (#3671): its pages (Backpack, Suit, Cargo hold, Samples
     /// and the Sandbox catalogue) as a segmented bar in the sub-tab row instead of a tall, mostly empty sidebar column — the
-    /// list takes that width — and the detail column's overview while no item is picked: how full the backpack and the hold
-    /// are, what the suit gives and what the sample case holds.
+    /// list takes that width — and the detail column while no item is picked: the player's own figure in the worn gear beside
+    /// the status rows (#4285: how full the backpack and the hold are, what the suit gives, what the sample case holds and the
+    /// wallet — no longer a second copy of the page bar), built in <c>CraftingTechShipUI.InventoryFigure.cs</c>.
     /// </summary>
     public sealed partial class CraftingTechShipUI
     {
@@ -60,42 +61,47 @@ namespace BlocksBeyondTheStars.Client
             RebuildDetail();
         }
 
-        /// <summary>The detail column while nothing is picked: one row per page with what it holds — each a button onto that
-        /// page — and how to see an item's details. Returns the content height.</summary>
+        /// <summary>The detail column while nothing is picked (#4285): the figure in the worn gear beside the status rows, and how
+        /// to see an item's details. Returns the content height.</summary>
         private float BuildInventoryOverview()
         {
-            float y = 4f;
-            UiKit.AddKicker(_detail, 8f, y, 612f, L("ui.inventory.overview"));
-            y += 34f;
-            y = AddOverviewRow(y, "personal", "cat_inventory", L("ui.inventory.backpack"),
-                SlotsLine(StacksIn(Game.Personal), PersonalSlotTotal));
-            y = AddOverviewRow(y, "cargo", "cat_cargo", L("ui.cargo.title"), AboardShipNow() && Game.CargoSlots > 0
-                ? SlotsLine(StacksIn(Game.Cargo), Game.CargoSlots)
-                : L("ui.cargo.not_aboard"));
-            y = AddOverviewRow(y, "suit", "cat_suit", L("ui.inventory.suit"),
-                L("ui.inventory.overview_worn").Replace("{n}", Game.WornKeys().Count().ToString()) + "\n" + SuitStatusLine());
-            int samples = SampleCaseView.Entries(Game.Bio).Sum(e => e.Count);
-            y = AddOverviewRow(y, "samples", "cat_medicine", L("ui.inventory.samples"),
-                L("ui.inventory.overview_samples").Replace("{n}", samples.ToString()));
-            y = AddOverviewCredits(y); // #4236: the wallet beside the slot counts (CraftingTechShipUI.Credits.cs)
-
-            var hint = UiKit.AddText(_detail, 8, y + 8f, 612, 60, L("ui.inventory.overview_pick"), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
+            float y = AddInventoryFigure(0f);
+            var hint = UiKit.AddText(_detail, 8, y + 12f, 612, 60, L("ui.inventory.overview_pick"), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            return y + 8f + Mathf.Max(60f, hint.preferredHeight);
+            return y + 12f + Mathf.Max(60f, hint.preferredHeight);
         }
 
-        /// <summary>One overview row: the page's icon, its name and what it holds (up to two lines); a click opens the page.
-        /// Returns the y below it.</summary>
-        private float AddOverviewRow(float y, string page, string icon, string title, string status)
+        /// <summary>The status column beside the figure (#4285): the kicker, one row per page with what it holds and the
+        /// wallet (#4236). The rows only tell — the page bar above opens the pages. Returns the y below it.</summary>
+        private float AddInventoryStatus(float x, float y, float w)
         {
-            const float rowW = 620f, rowH = 96f;
-            var row = UiKit.AddButton(_detail, 0f, y, rowW, rowH, string.Empty, () => SelectInventoryPage(page));
-            UiKit.AddIcon(row.transform, 16f, 22f, 52f, icon);
-            var name = UiKit.AddText(row.transform, 84f, 8f, rowW - 100f, 34f, title, 22, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UiKit.FitLabel(name, 12, 22);
-            var line = UiKit.AddText(row.transform, 84f, 42f, rowW - 100f, 48f, status, 16, UiKit.CyanDim, TextAnchor.UpperLeft);
-            UiKit.FitLabel(line, 11, 16);
-            return y + rowH + 8f;
+            UiKit.AddKicker(_detail, x + 4f, y + 2f, w - 8f, L("ui.inventory.overview"));
+            y += 34f;
+            y = AddStatusRow(x, y, w, "cat_inventory", L("ui.inventory.backpack"), SlotsLine(StacksIn(Game.Personal), PersonalSlotTotal));
+            y = AddStatusRow(x, y, w, "cat_cargo", L("ui.cargo.title"), AboardShipNow() && Game.CargoSlots > 0
+                ? SlotsLine(StacksIn(Game.Cargo), Game.CargoSlots)
+                : L("ui.cargo.not_aboard"));
+            y = AddStatusRow(x, y, w, "cat_suit", L("ui.inventory.suit"),
+                L("ui.inventory.overview_worn").Replace("{n}", Game.WornKeys().Count().ToString()) + "\n"
+                + SuitStatusLine().Replace("   ·   ", " · ")); // the narrow column takes the tight separator
+            int samples = SampleCaseView.Entries(Game.Bio).Sum(e => e.Count);
+            y = AddStatusRow(x, y, w, "cat_medicine", L("ui.inventory.samples"),
+                L("ui.inventory.overview_samples").Replace("{n}", samples.ToString()));
+            return AddOverviewCredits(x, y, w); // #4236: the wallet beside the slot counts (CraftingTechShipUI.Credits.cs)
+        }
+
+        /// <summary>One status row: the page's icon and name, under them what it holds (up to three lines). Not a button.
+        /// Returns the y below it.</summary>
+        private float AddStatusRow(float x, float y, float w, string icon, string title, string status)
+        {
+            const float rowH = 90f;
+            UiKit.AddPanel(_detail, x, y, w, rowH, UiKit.SlotIdle);
+            UiKit.AddIcon(_detail, x + 10f, y + 6f, 32f, icon);
+            var name = UiKit.AddText(_detail, x + 50f, y + 4f, w - 58f, 34f, title, 20, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.FitLabel(name, 12, 20);
+            var line = UiKit.AddText(_detail, x + 12f, y + 40f, w - 22f, rowH - 44f, status, 15, UiKit.CyanDim, TextAnchor.UpperLeft);
+            UiKit.FitLabel(line, 10, 15);
+            return y + rowH + 6f;
         }
 
         private string SlotsLine(int used, int total)

@@ -46,19 +46,23 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The Inventory overview's "Credits" line beside the slot counts: the token, the name and the balance. Not a
-        /// page, so not a button. Returns the y below it.</summary>
-        private float AddOverviewCredits(float y)
+        /// page, so not a button. #4285: it stands in the status column beside the figure (<paramref name="x"/>,
+        /// <paramref name="rowW"/>). Returns the y below it.</summary>
+        private float AddOverviewCredits(float x, float y, float rowW)
         {
-            const float rowW = 620f, rowH = 64f;
-            UiKit.AddPanel(_detail, 0f, y, rowW, rowH, UiKit.SlotIdle);
-            float textX = 24f;
-            if (UiKit.AddIconSprite(_detail, 24f, y + 14f, 36f, UiKit.Icon(WalletFeed.IconName), WalletIconTint) != null)
+            const float rowH = 64f;
+            UiKit.AddPanel(_detail, x, y, rowW, rowH, UiKit.SlotIdle);
+            float textX = x + 16f;
+            if (UiKit.AddIconSprite(_detail, x + 12f, y + 16f, 32f, UiKit.Icon(WalletFeed.IconName), WalletIconTint) != null)
             {
-                textX = 84f;
+                textX = x + 54f;
             }
 
-            UiKit.AddText(_detail, textX, y, 260f, rowH, L(CreditsText.NameKey), 22, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
-            var amount = UiKit.AddText(_detail, textX, y, rowW - 20f - textX, rowH, string.Empty, 22, UiKit.Cyan, TextAnchor.MiddleRight,
+            float textW = x + rowW - 14f - textX;
+            var name = UiKit.AddText(_detail, textX, y, textW * 0.5f, rowH, L(CreditsText.NameKey), 20, UiKit.TextCol, TextAnchor.MiddleLeft,
+                FontStyle.Bold);
+            UiKit.FitLabel(name, 12, 20);
+            var amount = UiKit.AddText(_detail, textX, y, textW, rowH, string.Empty, 22, UiKit.Cyan, TextAnchor.MiddleRight,
                 FontStyle.Bold);
             WalletLive.Attach(amount, Game, WalletUnit);
             return y + rowH + 8f;
