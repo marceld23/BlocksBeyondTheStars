@@ -6069,8 +6069,10 @@ look up: what a mix does follows from what goes in, and the same things always g
   figure changes at once; the other players' screens catch up over the next few seconds, one part at a time.
   When you join a world, the others see your whole look straight away — colours, face and every painted part.
 - **Skin templates** — ready-made looks under the outfits (**SKIN TEMPLATES**), for everybody who would rather start
-  from something finished: the **Green spacesuit** (a whole look with a dark visor face, painted by a player and sent
-  in with *Submit*) and the **Blue spacesuit** (a blue suit with grey trousers, a painted blue face with big dark eyes and
+  from something finished: **Layex** (a green suit with a dark visor face, painted by the player Layex and sent
+  in with *Submit*; it used to be called "Green spacesuit"), the **SPS Astronaut** (a near-black suit with neon-blue
+  light stripes, a tall helmet with a blue visor and a black face with one green dot — also by Layex, #4282) and the
+  **Blue spacesuit** (a blue suit with grey trousers, a painted blue face with big dark eyes and
   a wide smile, and a drawing on the helmet — painted by a school club member, #4032) are always there, in the main
   menu's designer too; the **Christmas outfit** (green, white and gold
   with red buttons) appears once door 6 of the **Advent calendar** is open in this world. A click puts a template on —

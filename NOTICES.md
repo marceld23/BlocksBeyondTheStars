@@ -30,9 +30,14 @@ also keeps the generator scripts from painting over it.
 **Skins painted by players.** A skin sent in with the character editor's *Submit* button is credited the same way —
 under the nickname its painter gave, with the same three confirmations.
 
-- Skin template `green_spacesuit` ("Green spacesuit", `data/skins.json`) — **Layex** (submission 2026-11-17, #3770):
+- Skin template `green_spacesuit` ("Layex", `data/skins.json`) — **Layex** (submission 2026-11-17, #3770):
   the green suit with the dark visor face, taken over 1:1 (the three suit colours, the four paintings and the face)
-  as a free template for everybody, as the painter asked ("a template for people who are not good at this").
+  as a free template for everybody, as the painter asked ("a template for people who are not good at this"). First
+  shipped as "Green spacesuit"; renamed after its painter at their request (#4283).
+- Skin template `sps_astronaut` ("SPS Astronaut", `data/skins.json`) — **Layex** (submission 2026-12-06, #4282): the
+  near-black suit with neon-blue light stripes, blue belt pockets, a tall helmet with a blue visor and a black face with
+  one green dot, taken over 1:1 (the three suit colours, the four paintings and the face) as a free template for
+  everybody; the name is the one its painter asked for.
 - Skin template `blue_spacesuit` ("Blue spacesuit", `data/skins.json`) — **Jafar (school club)** (submission "Mein Skin"
   from the character editor, 2026-11-11, #4032): the blue suit with grey trousers, a painted blue face with big dark
   eyes and a wide smile and a line drawing on the helmet, taken over 1:1 (the three suit colours, the helmet painting

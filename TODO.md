@@ -26,6 +26,17 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧑‍🚀 Layex's skins: the new "SPS Astronaut" template, and the "Green spacesuit" is now called "Layex" (#4282, #4283) — ✅ 2026-12-06, branch feat/skin-templates-layex (data + 14 locales + test + docs; no code, no save, protocol or terrain change) (⚠ visual acceptance open)
+
+- ✅ **#4282 SPS Astronaut** — Layex's avatar-editor submission of 2026-12-06 (near-black suit, neon-blue light stripes,
+  tall helmet with a blue visor, black face with one green dot) adopted 1:1 with `tools/gen_festive_skins.py --from-skin`
+  as the free template `sps_astronaut`; `skin.sps_astronaut.name` in all 14 languages ("SPS" kept, "astronaut"
+  translated); NOTICES credit under the nickname Layex; content test in `FestivalCalendarContentTests`.
+- ✅ **#4283 "Green spacesuit" → "Layex"** — at its painter's request the template `green_spacesuit` (#3770) is shown as
+  "Layex" in every language; the key is unchanged. NOTICES, USER_MANUAL and the content test follow.
+- Note: the submitting PC reported game version 2026.11.17 on 2026-12-06 (current v2026.12.6) — that install does not
+  seem to update itself; worth a look on the machine.
+
 ### 🍯 Hives, gems and a crystal creature: fan, honey, honey insects, quartz and lapis lazuli, the Dignarkdinner (#4267–#4276) — ✅ released in v2026.12.6, PR #4279 (`af2efe5a`) (server + Shared + WorldGeneration + client + Client.Core + data + 14 locales + docs; **save version 26 → 27**, **terrain generation 52 → 53**, protocol unchanged) (⚠ visual and audio acceptance open — no tile, icon, sound or creature of this package has been seen or heard by the maintainer yet)
 - **Block atlas (#4268):** the block band grew from 400 to 512 slots (`AtlasBands`); 400 of 511 block slots are taken
   now, so the next blocks no longer wait for room.
