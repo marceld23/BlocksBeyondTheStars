@@ -124,7 +124,8 @@ public sealed class FestivalCalendarContentTests
     public void TheShippedSkinTemplates_AreNamedInBothLanguages_AndAFreeOneBringsAWholeLook()
     {
         // #3770: the first free template is a player's submitted skin — the three suit colours, all four paintings and
-        // its painted face; the skin colour stays the wearer's own. Its name is the game's, never the player's.
+        // its painted face; the skin colour stays the wearer's own. Its name is the game's, never copied from the
+        // submission — #4283 then named it after its painter's nickname, at the painter's request.
         var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
         Assert.NotEmpty(content.Skins);
         foreach (var locale in new[] { GameLocale.English, GameLocale.German })
@@ -140,8 +141,8 @@ public sealed class FestivalCalendarContentTests
         Assert.Equal(BodyPaint.PartCount, suit.Paint.Length);
         Assert.All(suit.Paint, p => Assert.False(string.IsNullOrEmpty(p)));
         Assert.Equal(string.Empty, suit.Colors[0]);
-        Assert.Equal("Green spacesuit", content.CreateLocalizer(GameLocale.English).Get(suit.NameKey));
-        Assert.Equal("Grüner Raumanzug", content.CreateLocalizer(GameLocale.German).Get(suit.NameKey));
+        Assert.Equal("Layex", content.CreateLocalizer(GameLocale.English).Get(suit.NameKey)); // #4283, key unchanged
+        Assert.Equal("Layex", content.CreateLocalizer(GameLocale.German).Get(suit.NameKey));
 
         Assert.False(Assert.Single(content.Skins, s => s.Key == "christmas").HasFace); // the festive outfit keeps the wearer's face
     }
@@ -161,6 +162,23 @@ public sealed class FestivalCalendarContentTests
         Assert.Equal(new[] { string.Empty, "#3373cc", "#3373cc", "#404052" }, suit.Colors);
         Assert.Equal("Blue spacesuit", content.CreateLocalizer(GameLocale.English).Get(suit.NameKey));
         Assert.Equal("Blauer Raumanzug", content.CreateLocalizer(GameLocale.German).Get(suit.NameKey));
+    }
+
+    [Fact]
+    public void LayexsSpsAstronaut_IsAFreeTemplate_WithItsFaceAndAllFourPaintings()
+    {
+        // #4282: Layex's second submitted skin taken over 1:1 — the dark suit with the neon-blue stripes, the tall helmet
+        // with the blue visor and the black face with one green dot; the skin colour stays the wearer's own.
+        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var suit = Assert.Single(content.Skins, s => s.Key == "sps_astronaut");
+        Assert.Equal(string.Empty, suit.Unlock);
+        Assert.True(suit.HasFace);
+        Assert.Equal(BodyPaint.ChunkPixels, suit.Face.Length);
+        Assert.Equal(BodyPaint.PartCount, suit.Paint.Length);
+        Assert.All(suit.Paint, p => Assert.False(string.IsNullOrEmpty(p)));
+        Assert.Equal(new[] { string.Empty, "#8c4cb2", "#404052", "#404052" }, suit.Colors);
+        Assert.Equal("SPS Astronaut", content.CreateLocalizer(GameLocale.English).Get(suit.NameKey));
+        Assert.Equal("SPS Astronaut", content.CreateLocalizer(GameLocale.German).Get(suit.NameKey));
     }
 
     [Fact]
