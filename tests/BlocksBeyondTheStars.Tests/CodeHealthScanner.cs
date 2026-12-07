@@ -118,6 +118,67 @@ internal static class CodeHealthScanner
     private static bool IsGenerated(string file)
         => GeneratedSuffixes.Any(suffix => file.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The <c>GameServer</c> partials the state count reads (#4294), relative to the repository root.</summary>
+    public const string GameServerDirectory = "src/BlocksBeyondTheStars.GameServer";
+
+    /// <summary>The one partial whose state is the wanted route: one field per subsystem (ADR 0019).</summary>
+    public const string GameServerSystemsFile = "GameServer.Systems.cs";
+
+    /// <summary>
+    /// The state members declared directly in <c>partial class GameServer</c> in <paramref name="text"/> (#4294): every
+    /// instance field (each variable of a multi-variable declaration), field-like event and auto-property (a property with
+    /// an accessor without body, or one that reads the <c>field</c> keyword). <c>const</c> and <c>static</c> members, members
+    /// of nested types and members of other classes are not counted. Returns the member names in source order.
+    /// </summary>
+    public static IReadOnlyList<string> GameServerStateMembers(string text)
+    {
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(text, ServerParseOptions);
+        var members = new List<string>();
+        IEnumerable<ClassDeclarationSyntax> parts = tree.GetRoot().DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .Where(c => c.Identifier.Text == "GameServer" && c.Parent is not TypeDeclarationSyntax);
+        foreach (ClassDeclarationSyntax part in parts)
+        {
+            foreach (MemberDeclarationSyntax member in part.Members)
+            {
+                if (member.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword) || m.IsKind(SyntaxKind.ConstKeyword)))
+                {
+                    continue;
+                }
+
+                switch (member)
+                {
+                    case BaseFieldDeclarationSyntax field:
+                        members.AddRange(field.Declaration.Variables.Select(v => v.Identifier.Text));
+                        break;
+                    case PropertyDeclarationSyntax property when IsAutoProperty(property):
+                        members.Add(property.Identifier.Text);
+                        break;
+                }
+            }
+        }
+
+        return members;
+    }
+
+    /// <summary>The <c>GameServer</c> state members per partial file (<see cref="GameServerSystemsFile"/> exempt), ordered
+    /// by path; files without state are left out.</summary>
+    public static IReadOnlyList<(string Path, IReadOnlyList<string> Members)> ScanGameServerState(string repoRoot)
+    {
+        string directory = Path.Combine(repoRoot, GameServerDirectory.Replace('/', Path.DirectorySeparatorChar));
+        return Directory.EnumerateFiles(directory, "GameServer*.cs", SearchOption.TopDirectoryOnly)
+            .Where(file => !string.Equals(Path.GetFileName(file), GameServerSystemsFile, StringComparison.Ordinal))
+            .Select(file => (Path: Path.GetRelativePath(repoRoot, file).Replace('\\', '/'), Members: GameServerStateMembers(File.ReadAllText(file))))
+            .Where(scan => scan.Members.Count > 0)
+            .OrderBy(scan => scan.Path, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static bool IsAutoProperty(PropertyDeclarationSyntax property)
+        => property.AccessorList is { } accessors
+           && accessors.Accessors.Any(a => (a.Body is null && a.ExpressionBody is null)
+                                           || a.DescendantTokens().Any(t => t.IsKind(SyntaxKind.FieldKeyword)));
+
     private static string NameOf(BaseMethodDeclarationSyntax method) => method switch
     {
         MethodDeclarationSyntax m => m.Identifier.Text,

@@ -1,0 +1,4 @@
+{
+  "_comment": "GameServer state ratchet (CodeHealthRatchetTests): instance fields and auto-properties declared directly in partial class GameServer, GameServer.Systems.cs exempt. May only shrink. Rebase: BBS_CODE_HEALTH_REBASE=1 dotnet test tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj --filter FullyQualifiedName~CodeHealthRatchetTests.GameServer_DoesNotGainStatePastTheBaseline",
+  "stateMembers": 714
+}

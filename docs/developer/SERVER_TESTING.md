@@ -295,6 +295,18 @@ first-PR traps:
   `client/Assets/BlocksBeyondTheStars/Editor`, `client/Assets/Tests` and the git-ignored `*.Generated.cs` files are
   not scanned. A parse error fails the gate too: if the compiler accepts newer C# than the parser knows, raise
   `Microsoft.CodeAnalysis.CSharp` in the test project to the SDK's Roslyn version.
+- **`GameServer` may not gain state (#4294).** The same class holds a second gate,
+  `GameServer_DoesNotGainStatePastTheBaseline`
+  ([CodeHealthRatchetTests.GameServerState.cs](../../tests/BlocksBeyondTheStars.Tests/CodeHealthRatchetTests.GameServerState.cs)):
+  it counts the instance fields, field-like events and auto-properties declared directly in `partial class GameServer`
+  over every `src/BlocksBeyondTheStars.GameServer/GameServer*.cs` (`GameServer.Systems.cs` exempt; `const`, `static` and
+  nested types not counted) and fails when the **total** rises above the one number in
+  [`Fixtures/gameserver_state_baseline.json`](../../tests/BlocksBeyondTheStars.Tests/Fixtures/gameserver_state_baseline.json).
+  A new feature keeps its state in a subsystem class behind `IServerHost`
+  ([DEVELOPER.md § Starting a new feature as a subsystem](DEVELOPER.md#starting-a-new-feature-as-a-subsystem)). It
+  shrinks and rebases like the code-health baseline, with the same `BBS_CODE_HEALTH_REBASE` variable and its own filter
+  (`FullyQualifiedName~CodeHealthRatchetTests.GameServer_DoesNotGainStatePastTheBaseline`) — the test prints both
+  commands. `--filter FullyQualifiedName~CodeHealthRatchetTests` runs both gates and the counter's own tests.
 
 ## Joins built by hand need the content fingerprint (#2222)
 

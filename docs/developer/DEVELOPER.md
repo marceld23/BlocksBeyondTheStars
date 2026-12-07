@@ -886,6 +886,44 @@ worked example (a narrow host); `BioLabSystem.cs` and `ObserverSystem.cs` show w
 A host with more than 20 members is allowed ("wide, shrink later" in ADR 0019) — list it in the change, and do not widen
 `IServerHost` for one system: a member joins it only when at least three systems need it.
 
+## Starting a new feature as a subsystem
+
+A new server feature with state of its own does not start as a `GameServerX.cs` partial that is extracted later — it
+starts as a subsystem ([ADR 0019](adr/0019-gameserver-subsystems.md), addendum 2026-12). A ratchet enforces it (#4294):
+`CodeHealthRatchetTests.GameServer_DoesNotGainStatePastTheBaseline` counts the instance fields, field-like events and
+auto-properties declared directly in `partial class GameServer` across all `GameServer*.cs` and fails when the total rises
+above the one number in `tests/BlocksBeyondTheStars.Tests/Fixtures/gameserver_state_baseline.json`. `GameServer.Systems.cs`
+(one field per system is the wanted route) is exempt; `const` and `static` members and nested types do not count, and a
+field that moves from one partial to another changes nothing.
+
+The worked example is the carried-contents store of transport crates and storage bags (#3098, #3099), born as a system:
+
+1. **`src/BlocksBeyondTheStars.GameServer/XSystem.cs`** — `internal sealed class XSystem` with the feature's state and
+   logic as `internal` members. `CarriedContentsSystem.cs` keeps the records dictionary (loaded on first use, because the
+   repository is ready only once the server has started) and the store, unpack, bag-screen and refusal logic.
+2. **The host:** take plain `IServerHost` when its members suffice (`Send`, `Reject`, `FindSessionByPlayerId`, `World`,
+   `Sessions`, `Rules`, …) — `CarriedContentsSystem` needs nothing else. Only when the feature needs more, declare
+   `internal interface IXHost : IServerHost` at the top of `XSystem.cs` with one line per extra member and implement it
+   explicitly on `GameServer`, as in step 2 of the extraction above.
+3. **Constructor:** `(IServerHost host[, GameContent content][, IWorldRepository repo][, IGameLogger log][, ServerConfig
+   config])`, storing references only — `CarriedContentsSystem(IServerHost host, GameContent content, IWorldRepository
+   repo)`. Never call the host from the constructor: the worlds do not exist yet.
+4. **Register it in `GameServer.Systems.cs`:** one field (`private CarriedContentsSystem _carriedContentsSystem = null!;`)
+   and one construction line in `ConstructSystems()` (`_carriedContentsSystem = new CarriedContentsSystem(this, _content,
+   _repo);`), each in alphabetical order.
+5. **The facade partial `GameServerX.cs` holds no state:** the one-line handlers the dispatch table calls
+   (`HandleOpenBag(session, intent) => _carriedContentsSystem.HandleOpenBag(session, intent)`), the glue other partials
+   need (`GameServerCarriedContents.cs` packs a mined crate through `_carriedContentsSystem.Store(…)` and unpacks a placed
+   one), and the `*ForTest` seams, each delegating (`CarriedContentsForTest`, `CarriedRecordCountForTest`,
+   `MoveBagItemForTest`).
+6. **Tests** call the seams on `server` as for any feature (`CarriedContentsTests`).
+
+If a change really must add state to `GameServer` itself (something the tick loop or the constructor needs before any
+system exists), say why in the pull request and rebase the baseline in the same change with the command the failing test
+prints — the same `BBS_CODE_HEALTH_REBASE` variable as the code-health ratchet. When a change moves state out of
+`GameServer`, the test passes and prints the rebase command: record the lower number in the same pull request. The
+ratchet stops state growth only — not line growth (the code-health ratchet does that) and not new `*ForTest` seams.
+
 ## Adding an in-world panel
 
 A modal panel that opens next to the player in a world (a device's dialog, a picker, a list) derives from `UiPanel`
