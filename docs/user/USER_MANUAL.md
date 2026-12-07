@@ -5827,7 +5827,8 @@ look up: what a mix does follows from what goes in, and the same things always g
   with a glowing bunk above it, two on each side — and the bar wagon a wooden floor, its counter and a bench opposite
   (**4 seats**). On a bench you sit across the aisle; in a berth you **lie down** and look up along the bed, like in
   any bed. Getting up — **E**, jump, crouch or any movement key — puts you back on your feet in the aisle beside your
-  seat. **Getting off:** walk out through the door, or press **F** — you are put down on the
+  seat. **Getting off:** walk out through the door, or press **F** (that press never swings or fires what you hold,
+  even though **F** is also the fire key) — you are put down on the
   nearest spot outside the door where you can stand: the ground, or a **platform** up to about a block higher than the
   wagon floor (the floor hovers a little above the pylon's top, so a platform one block higher is a step too tall to
   walk up — **F** or simply **walking into the door** of a halted train gets you onto it). The best height for a

@@ -101,7 +101,8 @@ namespace BlocksBeyondTheStars.Client
 
             // The server takes one throw per BlockThrow.ThrowGapSeconds and drops a sooner one without a word — it then still
             // has the block up while the hands here came down. Inside the gap the press does nothing: the block stays up.
-            if (InputMap.Down(InputAction.PrimaryFire) && Camera != null && Game.WorldTime - _lastThrowAt >= ThrowGap)
+            if (InputMap.Down(InputAction.PrimaryFire) && Camera != null && Game.WorldTime - _lastThrowAt >= ThrowGap
+                && !_trainExitHoldsFire) // #4302: the F that left the train does not throw
             {
                 var dir = Camera.transform.forward;
                 Game.Network?.SendThrowBlock(dir.x, dir.y, dir.z);

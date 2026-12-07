@@ -616,6 +616,7 @@ namespace BlocksBeyondTheStars.Client
 
                 if (InputMap.Down(InputAction.SpeederExit))
                 {
+                    _trainExitFrame = Time.frameCount; // #4302: this press is not also a swing or a shot (OnFootHandKeys)
                     if (!_train.TryJumpOffMoving(transform.eulerAngles.y, _pitch)) // #3459: off a moving train, a jump
                     {
                         _train.RequestExit(); // #3458: the server finds a standing spot outside the door
@@ -722,6 +723,10 @@ namespace BlocksBeyondTheStars.Client
         // OnFootViewKeys, read by OnFootToggleKeys in the same frame.
         private bool _repairPressRotated;
 
+        // #4302: the frame the train exit was asked for, and the latch that keeps that F press from swinging or firing.
+        private int _trainExitFrame = -1;
+        private bool _trainExitHoldsFire;
+
         /// <summary>
         /// The on-foot keys read before the held item is refreshed: the ping, the camera view and the shape orientation.
         /// <para>The orientation key walks the orientations in the order a builder actually wants them: first the four
@@ -779,13 +784,21 @@ namespace BlocksBeyondTheStars.Client
         /// and deposit.</summary>
         private void OnFootHandKeys()
         {
+            // #4302: the F that left the train (or jumped off it) is not also a swing, a throw or a shot — held until the
+            // key comes up, because the bow shoots on the release and the beam fires while held.
+            _trainExitHoldsFire = TrainExitFireLatch.Hold(_trainExitHoldsFire, _trainExitFrame == Time.frameCount,
+                InputMap.Down(InputAction.PrimaryFire), InputMap.Held(InputAction.PrimaryFire));
+
             // #3766: a carried block is thrown instead. #4183: a draw weapon shoots on the release (PlayerController.Bow.cs).
             if (!CarryTick() && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())
             {
                 if (!OverThere) // #3906: no swing over there — the server refuses the hit
                 {
-                    TriggerSwing(); // first: the gloves pick the punching hand the effect starts at (#2278)
-                    AttackNearestEnemy();
+                    if (!_trainExitHoldsFire)
+                    {
+                        TriggerSwing(); // first: the gloves pick the punching hand the effect starts at (#2278)
+                        AttackNearestEnemy();
+                    }
                 }
             }
 

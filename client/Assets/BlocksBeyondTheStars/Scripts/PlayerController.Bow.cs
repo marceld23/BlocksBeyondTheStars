@@ -56,6 +56,11 @@ namespace BlocksBeyondTheStars.Client
             var tool = HeldTool();
             bool bow = DrawWeaponRules.IsDrawWeapon(tool);
             bool held = InputMap.Held(InputAction.PrimaryFire) || InputMap.PrimaryHeld();
+            if (_trainExitHoldsFire)
+            {
+                held = InputMap.PrimaryHeld(); // #4302: the F that left the train does not draw (the click still does)
+            }
+
             bool inHand = bow && Camera != null && Game.Network != null && !CarryHoldsHands && !BinocularsRaised && Game.Health > 0f
                 && !OverThere; // #3906: no weapon fires over there (the server refuses the shot)
             bool canPay = bow && Game.SuitEnergy >= tool.EnergyPerUse;
