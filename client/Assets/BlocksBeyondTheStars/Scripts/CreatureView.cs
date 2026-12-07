@@ -402,8 +402,7 @@ namespace BlocksBeyondTheStars.Client
                     entry.Bank = Bank(c);
                     entry.Echo = string.Equals(c.Habitat, "Cave", System.StringComparison.OrdinalIgnoreCase);
                     CreatureVoiceBank.Prewarm(entry.Voice, entry.Bank, entry.Echo, c.Hostile);
-                    float shapePitch = Mathf.Clamp(1.5f - 0.35f * c.Size, 0.7f, 1.6f) * (0.82f + entry.Voice.PitchStep / 37f * 0.45f);
-                    entry.Pitch = Mathf.Clamp(shapePitch, 0.6f, 1.85f);
+                    entry.Pitch = CreatureVoicePitch.For(entry.Voice, c.BodyPlan, c.Size); // #4303: a recorded voice keeps its pitch
                     entry.Root.name = "Creature_" + c.SpeciesId;
                     entry.PrevSpecies = c.SpeciesId;
                     SpawnAttackFx(entry.Settled + Vector3.up * (0.6f * Mathf.Clamp(c.Size, 0.4f, 8f)));
@@ -445,13 +444,6 @@ namespace BlocksBeyondTheStars.Client
             bool echo = string.Equals(c.Habitat, "Cave", System.StringComparison.OrdinalIgnoreCase);
             string bank = Bank(c);
             CreatureVoiceBank.Prewarm(voice, bank, echo, c.Hostile);
-            float sizePitch = Mathf.Clamp(1.5f - 0.35f * c.Size, 0.7f, 1.6f);
-            float speciesOffset = 0.82f + voice.PitchStep / 37f * 0.45f; // 0.82..1.27 per species
-            if (CreatureVoices.KeepsNaturalPitch(voice, c.BodyPlan))
-            {
-                sizePitch = 1f; // #3359/#3973: a recorded voice keeps its own pitch (±4 % per species)
-                speciesOffset = 0.96f + voice.PitchStep / 37f * 0.08f;
-            }
 
             var entry = new Entry
             {
@@ -459,7 +451,7 @@ namespace BlocksBeyondTheStars.Client
                 Bank = bank,
                 Voice = voice,
                 Echo = echo,
-                Pitch = Mathf.Clamp(sizePitch * speciesOffset, 0.6f, 1.85f),
+                Pitch = CreatureVoicePitch.For(voice, c.BodyPlan, c.Size), // #3359/#3973: a recorded voice keeps its own pitch
                 NextCall = now + Random.Range(2f, 6f),
                 Settled = pos,
                 FaceDir = Vector3.forward,
