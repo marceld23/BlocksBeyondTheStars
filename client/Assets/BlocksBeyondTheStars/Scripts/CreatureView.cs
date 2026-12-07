@@ -324,215 +324,13 @@ namespace BlocksBeyondTheStars.Client
                 var pos = new Vector3(c.X, c.Y, c.Z); // canonical world space; smoothing stays in world space
                 if (!_creatures.TryGetValue(c.Id, out var entry))
                 {
-                    var root = new GameObject("Creature_" + c.SpeciesId);
-                    root.transform.SetParent(transform, true); // under the game root → destroyed on teardown (not leaked into menus/editors)
-                    root.transform.position = Game.ScenePos(pos.x, pos.y, pos.z); // seam-aware (longitude wraps)
-                    new CreatureBuilder { Ground = ProbeGround, Planets = PlanetOf }.Build(root, c);
-                    if (c.Habitat != "Water" && c.Size <= 4f)
-                    {
-                        // Walkers a contact shadow; flying animals the long drop shadow (report 2026-11-27: an air fish ten
-                        // blocks over a slope read as climbing it). Swimmers and giants cast none.
-                        BlobShadow.Attach(root, Game, 0.5f * Mathf.Clamp(c.Size, 0.4f, 4f), flier: c.Habitat == "Air");
-                    }
-                    // The generated voice (#902–#907): call sample, phrase rhythm, pitch contour, calling
-                    // rate and timbre op, all derived from the species' world-unique voice seed and the
-                    // traits it already has — so the sound reads as coming from THAT body. Deterministic
-                    // per species: every individual of a species sounds like the same animal.
-                    var voice = CreatureVoiceBank.For(c);
-                    bool echo = string.Equals(c.Habitat, "Cave", System.StringComparison.OrdinalIgnoreCase);
-                    string bank = Bank(c);
-                    CreatureVoiceBank.Prewarm(voice, bank, echo, c.Hostile);
-                    float sizePitch = Mathf.Clamp(1.5f - 0.35f * c.Size, 0.7f, 1.6f);
-                    float speciesOffset = 0.82f + voice.PitchStep / 37f * 0.45f; // 0.82..1.27 per species
-                    if (CreatureVoices.KeepsNaturalPitch(voice, c.BodyPlan))
-                    {
-                        sizePitch = 1f; // #3359/#3973: a recorded voice keeps its own pitch (±4 % per species)
-                        speciesOffset = 0.96f + voice.PitchStep / 37f * 0.08f;
-                    }
-
-                    entry = new Entry
-                    {
-                        Root = root,
-                        Bank = bank,
-                        Voice = voice,
-                        Echo = echo,
-                        Pitch = Mathf.Clamp(sizePitch * speciesOffset, 0.6f, 1.85f),
-                        NextCall = now + Random.Range(2f, 6f),
-                        Settled = pos,
-                        FaceDir = Vector3.forward,
-                        PrevFaceDir = Vector3.forward,
-                        Interp = new MotionInterpolator(initialInterval: 0.15, minDelay: 0.12, maxDelay: 0.8),
-                        PrevHostile = c.Hostile,
-                        PrevSpecies = c.SpeciesId,
-                        PrevAlerting = c.Alerting,
-                        PrevHull = c.Hull,
-                        Tint = c.ColorRgb,
-                        HullMax = c.HullMax,
-                        Animator = root.GetComponent<CreatureAnimator>(),
-                        PrevBegging = c.Begging,
-                        PrevOwner = c.OwnerId,
-                        Limbless = c.Legs == 0 && !c.HasWings && c.BodyPlan != "Medusa" && c.Habitat is "Land" or "Cave",
-                    };
-                    _creatures[c.Id] = entry;
-                    HookFoley(entry, c); // #3242: footfalls (giants keep their stomp)
-                    if (c.GiantHeight > 0f)
-                    {
-                        SetUpGiant(entry, c); // #1998: colliders into the aim lookup, footfalls into dust + shake
-                    }
-                    else if (CreatureBodyPlans.Of(c.BodyPlan).Solid)
-                    {
-                        RegisterGiant(c.Id, root, c.BodyPlan); // #2009: solid to bump into and hit on its body, but no footfall shake (#3359: the Soundrak too)
-                    }
+                    entry = CreateEntry(c, pos, now);
                 }
 
-                // #2664/#2665: buffered snapshot interpolation. Every creature list and every 7.5 Hz motion frame is a
-                // snapshot on the server clock; the body is drawn a short adaptive delay behind the newest one, along a
-                // Hermite curve through the server's own velocities. The old dead reckoning (#654) pulsed a steady walk
-                // between 0.17x and 2x its real speed twice a second and drew a stopped animal up to 0.8 blocks past the
-                // spot it stood on (it slid back, and briefly turned round, when it walked off again).
-                if (!ReferenceEquals(c, entry.LastPushed))
-                {
-                    entry.LastPushed = c;
-                    PushListSnapshot(entry, c, circ);
-                }
-
-                if (entry.Interp.Sample(now, circ, out var drawn))
-                {
-                    entry.Settled = new Vector3(drawn.Position.X, drawn.Position.Y, drawn.Position.Z);
-                    entry.Vel = new Vector3(drawn.Velocity.X, drawn.Velocity.Y, drawn.Velocity.Z);
-                    entry.Flags = drawn.Flags;
-                    entry.ServerYaw = drawn.Yaw;
-                }
-
-                // A visible lunge toward the player is added on top during an attack so attacks read clearly.
-                Vector3 lunge = Vector3.zero;
-                if (now < entry.AttackUntil)
-                {
-                    float k = 1f - (entry.AttackUntil - now) / 0.22f;
-                    var to = Game.PlayerPosition - Game.ScenePos(entry.Settled.x, entry.Settled.y, entry.Settled.z); to.y = 0f;
-                    if (to.sqrMagnitude > 0.04f)
-                    {
-                        // Big bodies barely lunge (#749): the server now holds hunters at a size-scaled ring,
-                        // and a full 0.6 lunge would shove a titan's bulk back through the player.
-                        float amp = 0.6f * Mathf.Clamp01(2f / Mathf.Max(1f, c.Size));
-                        lunge = to.normalized * (Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI) * amp);
-                    }
-                }
-
-                // Smoothing is in world space; map to the scene at the copy nearest the player (longitude wraps).
-                entry.Root.transform.position = Game.ScenePos(entry.Settled.x, entry.Settled.y, entry.Settled.z) + lunge;
-
-                // Turn the body to face the way it's actually moving (it used to slide/moonwalk). Derived from the
-                // drawn curve's velocity; a body standing still turns slowly to the server's heading (#2665), or holds
-                // on an older server. Direction is the same in world + scene space (the scene only offsets for
-                // longitude wrap, it doesn't rotate). On top of the yaw (#652): bodies pitch along their real vertical
-                // motion (a titan descending a slope noses down instead of levitating level), and fliers bank into
-                // turns. Medusae are a bell — no nose to pitch, no wings to bank.
-                Vector3 vel3 = entry.Vel;
-                Vector3 vel = vel3;
-                vel.y = 0f;
-                bool holdsStill = (entry.Flags & CreatureMotionFrame.FlagPerched) != 0 || c.Asleep || c.Lurking;
-                if (vel.sqrMagnitude <= MovingSpeedSq && entry.HasServerYaw && !holdsStill && c.GiantHeight <= 0f && dt > 0f)
-                {
-                    var want = new Vector3(Mathf.Cos(entry.ServerYaw), 0f, Mathf.Sin(entry.ServerYaw));
-                    entry.FaceDir = Vector3.Slerp(entry.FaceDir.sqrMagnitude > 1e-4f ? entry.FaceDir : want, want, 1f - Mathf.Exp(-3f * dt));
-                    entry.PrevFaceDir = entry.FaceDir;
-                    entry.PitchDeg = Mathf.Lerp(entry.PitchDeg, 0f, 1f - Mathf.Exp(-6f * dt));
-                    entry.RollDeg = Mathf.Lerp(entry.RollDeg, 0f, 1f - Mathf.Exp(-6f * dt));
-                    entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up)
-                        * Quaternion.Euler(-entry.PitchDeg, 0f, entry.RollDeg);
-                }
-                else if (vel.sqrMagnitude > MovingSpeedSq)
-                {
-                    entry.FaceDir = Vector3.Slerp(entry.FaceDir, vel.normalized, 1f - Mathf.Exp(-8f * dt));
-                    // #1778/#1779: a sky ray or an air fish is a hoverer with a nose — it pitches into its swoops and
-                    // banks into its turns like a flier; a water ray banks too (the only swimmer that does).
-                    bool skyGlider = CreatureMotion.IsSkyGliderBody(c.Habitat, c.BodyPlan, c.Legs);
-                    bool ray = string.Equals(c.BodyPlan, "Ray", System.StringComparison.OrdinalIgnoreCase);
-                    bool medusa = string.Equals(c.BodyPlan, "Medusa", System.StringComparison.OrdinalIgnoreCase)
-                        || (c.Motion == "hoverer" && !skyGlider); // a buoyant body has no nose to pitch either (#1333)
-                    float targetPitch = 0f, targetRoll = 0f;
-                    // While the feet are planted on real ground the rig tilts the body from the plane they
-                    // describe, which is strictly better than guessing the slope from vertical velocity — and
-                    // applying both would tilt the creature twice.
-                    bool footPitch = entry.Animator != null && entry.Animator.FootPitchActive;
-                    if (!medusa && !footPitch)
-                    {
-                        float horiz = vel.magnitude;
-                        targetPitch = Mathf.Clamp(
-                            Mathf.Atan2(vel3.y, Mathf.Max(horiz, 0.01f)) * Mathf.Rad2Deg, -25f, 25f);
-                        if (string.Equals(c.Habitat, "Air", System.StringComparison.OrdinalIgnoreCase) || ray)
-                        {
-                            float turnRate = Vector3.SignedAngle(entry.PrevFaceDir, entry.FaceDir, Vector3.up)
-                                / Mathf.Max(dt, 1e-4f);
-                            float bank = ray || skyGlider ? 28f : 20f; // a broad disc leans harder into a turn
-                            targetRoll = Mathf.Clamp(-turnRate * 0.25f, -bank, bank);
-                        }
-                    }
-
-                    entry.PrevFaceDir = entry.FaceDir;
-                    entry.PitchDeg = Mathf.Lerp(entry.PitchDeg, targetPitch, 1f - Mathf.Exp(-6f * dt));
-                    entry.RollDeg = Mathf.Lerp(entry.RollDeg, targetRoll, 1f - Mathf.Exp(-6f * dt));
-                    if (entry.FaceDir.sqrMagnitude > 1e-4f)
-                    {
-                        entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up)
-                            * Quaternion.Euler(-entry.PitchDeg, 0f, entry.RollDeg);
-                    }
-                }
-
-                // #1998: a giant turns by the server's heading (it walks in arcs and stands still to stomp), and poses by its
-                // phase clock — the colossus lifts the announced foot, the sandworm runs its breach or rear along the curve.
-                if (c.GiantHeight > 0f)
-                {
-                    float phaseTime = GiantPhaseTime(entry, c, now);
-                    if (entry.Worm != null)
-                    {
-                        entry.Worm.Apply(c, phaseTime, Game, Fx, now);
-                    }
-                    else
-                    {
-                        var want = new Vector3(Mathf.Cos(c.Facing), 0f, Mathf.Sin(c.Facing));
-                        entry.FaceDir = Vector3.Slerp(entry.FaceDir.sqrMagnitude > 1e-4f ? entry.FaceDir : want, want, 1f - Mathf.Exp(-3f * dt));
-                        entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up);
-                        GiantStomp(entry, c, phaseTime);
-                        entry.Sky?.Apply(now); // #2112: the body trails the head along its own track
-                    }
-                }
-
-                // Motion class + vertical state for the animator (#1333): wings only beat in the air, legs tuck
-                // mid-jump, a perched flier folds up, crawlers undulate. Cheap per-frame set; the animator
-                // detects the transitions itself (landing squash).
-                if (entry.Animator != null)
-                {
-                    // A perched flier whose perch was dug away is falling (#1368): a current server already reports
-                    // it airborne; an older one still says "perched" but sends the fall velocity — either way the
-                    // wings unfold for the drop instead of a folded bird sliding down.
-                    // #2665: the flags and the vertical velocity of the snapshot being DRAWN, so the pose changes with
-                    // the body it belongs to (the list's flags are up to a list beat ahead of the interpolated body).
-                    bool flagPerched = (entry.Flags & CreatureMotionFrame.FlagPerched) != 0;
-                    bool airborne = (entry.Flags & CreatureMotionFrame.FlagAirborne) != 0 || (flagPerched && entry.Vel.y < -0.01f);
-                    // A ground bird mid-bound (#1334) holds its wings spread rather than beating them — the
-                    // server's own predicate, plus "not still climbing", so the spread starts at the apex.
-                    bool gliding = c.Glides && airborne && entry.Vel.y <= 0.05f;
-                    entry.Animator.SetMotion(c.Motion, airborne, flagPerched && !airborne, c.Asleep, gliding);
-                    entry.Animator.SetLurking(c.Lurking); // #2009: an ambusher holds its crouch
-                    entry.Animator.SetOwned(!string.IsNullOrEmpty(c.OwnerId)); // #3327: a tamed Schuppenhund wags
-                    entry.Animator.SetBegging(c.Begging); // #2018: a beggar holds its head up and bounces
-                    entry.Animator.SetCarrying(c.CarriesLight); // #3366: a Soundeling holds up the lamp it carries
-
-                    // Where to look. Only bother while the player is close enough for a head turn to read;
-                    // beyond that the gaze is released and the head goes back to its own idle business.
-                    // #4024: over there only the animals that live there see the player — ours look through them.
-                    var toPlayer = entry.Root.transform.position - Game.PlayerPosition;
-                    entry.Animator.SetGazeTarget(Game.PlayerPosition,
-                        toPlayer.sqrMagnitude < 144f && Game.OtherSide.MayCreatureReact(c.SpeciesId));
-
-                    // How much of the rig is worth posing at this distance.
-                    float camDist = cam != null
-                        ? Vector3.Distance(cam.transform.position, entry.Root.transform.position)
-                        : toPlayer.magnitude;
-                    entry.Animator.SetLod(PickLod(camDist, entry.Animator.Lod, c.GiantHeight > 0f ? Mathf.Max(1f, c.GiantHeight / 6f) : 1f));
-                }
+                InterpolateAndPlace(entry, c, now, circ);
+                FaceTheMotion(entry, c, dt);
+                PoseGiant(entry, c, now, dt);
+                PoseAnimator(entry, c, cam);
 
                 SetStasis(entry, c.Frozen, c.Size); // icy-blue shell while held in stasis (item 36)
                 UpdateDaze(entry, c);               // #2278: stars circling a creature the shock gloves dazed
@@ -619,30 +417,275 @@ namespace BlocksBeyondTheStars.Client
                 entry.PrevHostile = c.Hostile;
                 entry.PrevAlerting = c.Alerting;
 
-                // Floating health bar (#692): sits just above where a companion nameplate would hang, height
-                // scaled with the creature's size; companions read friendly cyan, wild fauna the health ramp.
-                float barHeight = 1.5f * Mathf.Clamp(c.Size, 0.4f, 8f) + 0.7f;
-                if (c.GiantHeight > 0f)
+                PushHealthBar(entry, c, cam);
+            }
+
+            RemoveStaleCreatures(seen);
+        }
+
+        /// <summary>
+        /// Builds the body, the shadow and the voice of a creature the view has not drawn yet and registers it. Walkers get
+        /// a contact shadow, flying animals the long drop shadow (report 2026-11-27: an air fish ten blocks over a slope
+        /// read as climbing it); swimmers and giants cast none. The generated voice (#902–#907): call sample, phrase
+        /// rhythm, pitch contour, calling rate and timbre op, all derived from the species' world-unique voice seed and the
+        /// traits it already has — so the sound reads as coming from THAT body. Deterministic per species: every
+        /// individual of a species sounds like the same animal.
+        /// </summary>
+        private Entry CreateEntry(NetCreature c, Vector3 pos, float now)
+        {
+            var root = new GameObject("Creature_" + c.SpeciesId);
+            root.transform.SetParent(transform, true); // under the game root → destroyed on teardown (not leaked into menus/editors)
+            root.transform.position = Game.ScenePos(pos.x, pos.y, pos.z); // seam-aware (longitude wraps)
+            new CreatureBuilder { Ground = ProbeGround, Planets = PlanetOf }.Build(root, c);
+            if (c.Habitat != "Water" && c.Size <= 4f)
+            {
+                BlobShadow.Attach(root, Game, 0.5f * Mathf.Clamp(c.Size, 0.4f, 4f), flier: c.Habitat == "Air");
+            }
+            var voice = CreatureVoiceBank.For(c);
+            bool echo = string.Equals(c.Habitat, "Cave", System.StringComparison.OrdinalIgnoreCase);
+            string bank = Bank(c);
+            CreatureVoiceBank.Prewarm(voice, bank, echo, c.Hostile);
+            float sizePitch = Mathf.Clamp(1.5f - 0.35f * c.Size, 0.7f, 1.6f);
+            float speciesOffset = 0.82f + voice.PitchStep / 37f * 0.45f; // 0.82..1.27 per species
+            if (CreatureVoices.KeepsNaturalPitch(voice, c.BodyPlan))
+            {
+                sizePitch = 1f; // #3359/#3973: a recorded voice keeps its own pitch (±4 % per species)
+                speciesOffset = 0.96f + voice.PitchStep / 37f * 0.08f;
+            }
+
+            var entry = new Entry
+            {
+                Root = root,
+                Bank = bank,
+                Voice = voice,
+                Echo = echo,
+                Pitch = Mathf.Clamp(sizePitch * speciesOffset, 0.6f, 1.85f),
+                NextCall = now + Random.Range(2f, 6f),
+                Settled = pos,
+                FaceDir = Vector3.forward,
+                PrevFaceDir = Vector3.forward,
+                Interp = new MotionInterpolator(initialInterval: 0.15, minDelay: 0.12, maxDelay: 0.8),
+                PrevHostile = c.Hostile,
+                PrevSpecies = c.SpeciesId,
+                PrevAlerting = c.Alerting,
+                PrevHull = c.Hull,
+                Tint = c.ColorRgb,
+                HullMax = c.HullMax,
+                Animator = root.GetComponent<CreatureAnimator>(),
+                PrevBegging = c.Begging,
+                PrevOwner = c.OwnerId,
+                Limbless = c.Legs == 0 && !c.HasWings && c.BodyPlan != "Medusa" && c.Habitat is "Land" or "Cave",
+            };
+            _creatures[c.Id] = entry;
+            HookFoley(entry, c); // #3242: footfalls (giants keep their stomp)
+            if (c.GiantHeight > 0f)
+            {
+                SetUpGiant(entry, c); // #1998: colliders into the aim lookup, footfalls into dust + shake
+            }
+            else if (CreatureBodyPlans.Of(c.BodyPlan).Solid)
+            {
+                RegisterGiant(c.Id, root, c.BodyPlan); // #2009: solid to bump into and hit on its body, but no footfall shake (#3359: the Soundrak too)
+            }
+
+            return entry;
+        }
+
+        /// <summary>
+        /// #2664/#2665: buffered snapshot interpolation. Every creature list and every 7.5 Hz motion frame is a snapshot on
+        /// the server clock; the body is drawn a short adaptive delay behind the newest one, along a Hermite curve through
+        /// the server's own velocities. The old dead reckoning (#654) pulsed a steady walk between 0.17x and 2x its real
+        /// speed twice a second and drew a stopped animal up to 0.8 blocks past the spot it stood on (it slid back, and
+        /// briefly turned round, when it walked off again). Then the root is placed — with the lunge of an attack on top.
+        /// </summary>
+        private void InterpolateAndPlace(Entry entry, NetCreature c, float now, int circ)
+        {
+            if (!ReferenceEquals(c, entry.LastPushed))
+            {
+                entry.LastPushed = c;
+                PushListSnapshot(entry, c, circ);
+            }
+
+            if (entry.Interp.Sample(now, circ, out var drawn))
+            {
+                entry.Settled = new Vector3(drawn.Position.X, drawn.Position.Y, drawn.Position.Z);
+                entry.Vel = new Vector3(drawn.Velocity.X, drawn.Velocity.Y, drawn.Velocity.Z);
+                entry.Flags = drawn.Flags;
+                entry.ServerYaw = drawn.Yaw;
+            }
+
+            // A visible lunge toward the player is added on top during an attack so attacks read clearly.
+            Vector3 lunge = Vector3.zero;
+            if (now < entry.AttackUntil)
+            {
+                float k = 1f - (entry.AttackUntil - now) / 0.22f;
+                var to = Game.PlayerPosition - Game.ScenePos(entry.Settled.x, entry.Settled.y, entry.Settled.z); to.y = 0f;
+                if (to.sqrMagnitude > 0.04f)
                 {
-                    // #1998: a giant's bar hangs over its head and reads from far off; a buried sandworm shows none.
-                    if (entry.Worm == null || entry.Worm.Surfaced)
-                    {
-                        var anchor = entry.Worm != null
-                            ? entry.Worm.HeadScenePos + Vector3.up * (c.WormGirth + 2f)
-                            : entry.Root.transform.position + Vector3.up * (c.GiantHeight + 3f);
-                        EnemyHealthBars.Push(Game, cam, c.Id, anchor, c.Hull, c.HullMax, friendly: false,
-                            fadeStart: 150f, fadeEnd: 220f, occlude: true); // #2531
-                    }
-                }
-                else
-                {
-                    EnemyHealthBars.Push(Game, cam, c.Id,
-                        entry.Root.transform.position + Vector3.up * barHeight,
-                        c.Hull, c.HullMax, friendly: !string.IsNullOrEmpty(c.OwnerId),
-                        fadeStart: 18f, fadeEnd: 28f, occlude: true); // #2531: not through walls
+                    // Big bodies barely lunge (#749): the server now holds hunters at a size-scaled ring,
+                    // and a full 0.6 lunge would shove a titan's bulk back through the player.
+                    float amp = 0.6f * Mathf.Clamp01(2f / Mathf.Max(1f, c.Size));
+                    lunge = to.normalized * (Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI) * amp);
                 }
             }
 
+            // Smoothing is in world space; map to the scene at the copy nearest the player (longitude wraps).
+            entry.Root.transform.position = Game.ScenePos(entry.Settled.x, entry.Settled.y, entry.Settled.z) + lunge;
+        }
+
+        /// <summary>
+        /// Turns the body to face the way it's actually moving (it used to slide/moonwalk). Derived from the drawn curve's
+        /// velocity; a body standing still turns slowly to the server's heading (#2665), or holds on an older server.
+        /// Direction is the same in world + scene space (the scene only offsets for longitude wrap, it doesn't rotate). On
+        /// top of the yaw (#652): bodies pitch along their real vertical motion (a titan descending a slope noses down
+        /// instead of levitating level), and fliers bank into turns. Medusae are a bell — no nose to pitch, no wings to bank.
+        /// </summary>
+        private void FaceTheMotion(Entry entry, NetCreature c, float dt)
+        {
+            Vector3 vel3 = entry.Vel;
+            Vector3 vel = vel3;
+            vel.y = 0f;
+            bool holdsStill = (entry.Flags & CreatureMotionFrame.FlagPerched) != 0 || c.Asleep || c.Lurking;
+            if (vel.sqrMagnitude <= MovingSpeedSq && entry.HasServerYaw && !holdsStill && c.GiantHeight <= 0f && dt > 0f)
+            {
+                var want = new Vector3(Mathf.Cos(entry.ServerYaw), 0f, Mathf.Sin(entry.ServerYaw));
+                entry.FaceDir = Vector3.Slerp(entry.FaceDir.sqrMagnitude > 1e-4f ? entry.FaceDir : want, want, 1f - Mathf.Exp(-3f * dt));
+                entry.PrevFaceDir = entry.FaceDir;
+                entry.PitchDeg = Mathf.Lerp(entry.PitchDeg, 0f, 1f - Mathf.Exp(-6f * dt));
+                entry.RollDeg = Mathf.Lerp(entry.RollDeg, 0f, 1f - Mathf.Exp(-6f * dt));
+                entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up)
+                    * Quaternion.Euler(-entry.PitchDeg, 0f, entry.RollDeg);
+            }
+            else if (vel.sqrMagnitude > MovingSpeedSq)
+            {
+                entry.FaceDir = Vector3.Slerp(entry.FaceDir, vel.normalized, 1f - Mathf.Exp(-8f * dt));
+                // #1778/#1779: a sky ray or an air fish is a hoverer with a nose — it pitches into its swoops and
+                // banks into its turns like a flier; a water ray banks too (the only swimmer that does).
+                bool skyGlider = CreatureMotion.IsSkyGliderBody(c.Habitat, c.BodyPlan, c.Legs);
+                bool ray = string.Equals(c.BodyPlan, "Ray", System.StringComparison.OrdinalIgnoreCase);
+                bool medusa = string.Equals(c.BodyPlan, "Medusa", System.StringComparison.OrdinalIgnoreCase)
+                    || (c.Motion == "hoverer" && !skyGlider); // a buoyant body has no nose to pitch either (#1333)
+                float targetPitch = 0f, targetRoll = 0f;
+                // While the feet are planted on real ground the rig tilts the body from the plane they
+                // describe, which is strictly better than guessing the slope from vertical velocity — and
+                // applying both would tilt the creature twice.
+                bool footPitch = entry.Animator != null && entry.Animator.FootPitchActive;
+                if (!medusa && !footPitch)
+                {
+                    float horiz = vel.magnitude;
+                    targetPitch = Mathf.Clamp(
+                        Mathf.Atan2(vel3.y, Mathf.Max(horiz, 0.01f)) * Mathf.Rad2Deg, -25f, 25f);
+                    if (string.Equals(c.Habitat, "Air", System.StringComparison.OrdinalIgnoreCase) || ray)
+                    {
+                        float turnRate = Vector3.SignedAngle(entry.PrevFaceDir, entry.FaceDir, Vector3.up)
+                            / Mathf.Max(dt, 1e-4f);
+                        float bank = ray || skyGlider ? 28f : 20f; // a broad disc leans harder into a turn
+                        targetRoll = Mathf.Clamp(-turnRate * 0.25f, -bank, bank);
+                    }
+                }
+
+                entry.PrevFaceDir = entry.FaceDir;
+                entry.PitchDeg = Mathf.Lerp(entry.PitchDeg, targetPitch, 1f - Mathf.Exp(-6f * dt));
+                entry.RollDeg = Mathf.Lerp(entry.RollDeg, targetRoll, 1f - Mathf.Exp(-6f * dt));
+                if (entry.FaceDir.sqrMagnitude > 1e-4f)
+                {
+                    entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up)
+                        * Quaternion.Euler(-entry.PitchDeg, 0f, entry.RollDeg);
+                }
+            }
+        }
+
+        /// <summary>#1998: a giant turns by the server's heading (it walks in arcs and stands still to stomp), and poses by
+        /// its phase clock — the colossus lifts the announced foot, the sandworm runs its breach or rear along the curve. It
+        /// overrides the facing set just before.</summary>
+        private void PoseGiant(Entry entry, NetCreature c, float now, float dt)
+        {
+            if (c.GiantHeight > 0f)
+            {
+                float phaseTime = GiantPhaseTime(entry, c, now);
+                if (entry.Worm != null)
+                {
+                    entry.Worm.Apply(c, phaseTime, Game, Fx, now);
+                }
+                else
+                {
+                    var want = new Vector3(Mathf.Cos(c.Facing), 0f, Mathf.Sin(c.Facing));
+                    entry.FaceDir = Vector3.Slerp(entry.FaceDir.sqrMagnitude > 1e-4f ? entry.FaceDir : want, want, 1f - Mathf.Exp(-3f * dt));
+                    entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up);
+                    GiantStomp(entry, c, phaseTime);
+                    entry.Sky?.Apply(now); // #2112: the body trails the head along its own track
+                }
+            }
+        }
+
+        /// <summary>Motion class + vertical state for the animator (#1333): wings only beat in the air, legs tuck mid-jump, a
+        /// perched flier folds up, crawlers undulate. Cheap per-frame set; the animator detects the transitions itself
+        /// (landing squash). Then where to look, and how much of the rig is worth posing at this distance.</summary>
+        private void PoseAnimator(Entry entry, NetCreature c, Camera cam)
+        {
+            if (entry.Animator != null)
+            {
+                // A perched flier whose perch was dug away is falling (#1368): a current server already reports
+                // it airborne; an older one still says "perched" but sends the fall velocity — either way the
+                // wings unfold for the drop instead of a folded bird sliding down.
+                // #2665: the flags and the vertical velocity of the snapshot being DRAWN, so the pose changes with
+                // the body it belongs to (the list's flags are up to a list beat ahead of the interpolated body).
+                bool flagPerched = (entry.Flags & CreatureMotionFrame.FlagPerched) != 0;
+                bool airborne = (entry.Flags & CreatureMotionFrame.FlagAirborne) != 0 || (flagPerched && entry.Vel.y < -0.01f);
+                // A ground bird mid-bound (#1334) holds its wings spread rather than beating them — the
+                // server's own predicate, plus "not still climbing", so the spread starts at the apex.
+                bool gliding = c.Glides && airborne && entry.Vel.y <= 0.05f;
+                entry.Animator.SetMotion(c.Motion, airborne, flagPerched && !airborne, c.Asleep, gliding);
+                entry.Animator.SetLurking(c.Lurking); // #2009: an ambusher holds its crouch
+                entry.Animator.SetOwned(!string.IsNullOrEmpty(c.OwnerId)); // #3327: a tamed Schuppenhund wags
+                entry.Animator.SetBegging(c.Begging); // #2018: a beggar holds its head up and bounces
+                entry.Animator.SetCarrying(c.CarriesLight); // #3366: a Soundeling holds up the lamp it carries
+
+                // Where to look. Only bother while the player is close enough for a head turn to read;
+                // beyond that the gaze is released and the head goes back to its own idle business.
+                // #4024: over there only the animals that live there see the player — ours look through them.
+                var toPlayer = entry.Root.transform.position - Game.PlayerPosition;
+                entry.Animator.SetGazeTarget(Game.PlayerPosition,
+                    toPlayer.sqrMagnitude < 144f && Game.OtherSide.MayCreatureReact(c.SpeciesId));
+
+                // How much of the rig is worth posing at this distance.
+                float camDist = cam != null
+                    ? Vector3.Distance(cam.transform.position, entry.Root.transform.position)
+                    : toPlayer.magnitude;
+                entry.Animator.SetLod(PickLod(camDist, entry.Animator.Lod, c.GiantHeight > 0f ? Mathf.Max(1f, c.GiantHeight / 6f) : 1f));
+            }
+        }
+
+        /// <summary>Floating health bar (#692): sits just above where a companion nameplate would hang, height scaled with
+        /// the creature's size; companions read friendly cyan, wild fauna the health ramp.</summary>
+        private void PushHealthBar(Entry entry, NetCreature c, Camera cam)
+        {
+            float barHeight = 1.5f * Mathf.Clamp(c.Size, 0.4f, 8f) + 0.7f;
+            if (c.GiantHeight > 0f)
+            {
+                // #1998: a giant's bar hangs over its head and reads from far off; a buried sandworm shows none.
+                if (entry.Worm == null || entry.Worm.Surfaced)
+                {
+                    var anchor = entry.Worm != null
+                        ? entry.Worm.HeadScenePos + Vector3.up * (c.WormGirth + 2f)
+                        : entry.Root.transform.position + Vector3.up * (c.GiantHeight + 3f);
+                    EnemyHealthBars.Push(Game, cam, c.Id, anchor, c.Hull, c.HullMax, friendly: false,
+                        fadeStart: 150f, fadeEnd: 220f, occlude: true); // #2531
+                }
+            }
+            else
+            {
+                EnemyHealthBars.Push(Game, cam, c.Id,
+                    entry.Root.transform.position + Vector3.up * barHeight,
+                    c.Hull, c.HullMax, friendly: !string.IsNullOrEmpty(c.OwnerId),
+                    fadeStart: 18f, fadeEnd: 28f, occlude: true); // #2531: not through walls
+            }
+        }
+
+        /// <summary>Removes the creatures the list no longer has. #2154: a DEFEATED creature (the server said so, or its
+        /// last hull read empty) breaks apart into sparkles with its death call; one that merely left the view (despawn, out
+        /// of range, tamed away) just goes, silently — both used to share this path and the death call.</summary>
+        private void RemoveStaleCreatures(HashSet<string> seen)
+        {
             if (_creatures.Count > seen.Count)
             {
                 var stale = _staleScratch;
@@ -658,9 +701,6 @@ namespace BlocksBeyondTheStars.Client
                 foreach (var id in stale)
                 {
                     var e = _creatures[id];
-                    // #2154: a DEFEATED creature (the server said so, or its last hull read empty) breaks apart into
-                    // sparkles with its death call; one that merely left the view (despawn, out of range, tamed away)
-                    // just goes, silently — both used to share this path and the death call.
                     bool defeated = (_defeated.TryGetValue(id, out float at) && Time.time - at < 10f)
                                     || (e.HullMax > 0f && e.PrevHull <= 0f);
                     if (defeated && e.Root != null && _arrowLandings.Count > 0)
