@@ -75,7 +75,7 @@ public sealed partial class RepositoryContractTests
                 "memory" => new MemoryWorldRepository(Paths),
                 "sqlite" => new SqliteWorldRepository(Paths),
                 "postgres" => new PostgreSqlWorldRepository(Paths, _connectionString!),
-                _ => throw new ArgumentOutOfRangeException(nameof(_kind), _kind, "unknown repository kind"),
+                _ => throw new InvalidOperationException($"Unknown repository kind '{_kind}'."),
             };
             repo.Initialize();
             return repo;
