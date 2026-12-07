@@ -29,7 +29,7 @@ public sealed class GiantNaturalSpawnTests : IDisposable
     public GiantNaturalSpawnTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_giantspawn_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

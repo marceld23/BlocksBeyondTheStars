@@ -25,7 +25,7 @@ public sealed class FactoryClaimTests : IDisposable
     public FactoryClaimTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_claim_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(long seed, string world, out SqliteWorldRepository repo)

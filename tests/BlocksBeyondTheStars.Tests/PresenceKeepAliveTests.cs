@@ -28,7 +28,7 @@ public sealed class PresenceKeepAliveTests : IDisposable
     public PresenceKeepAliveTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_keepalive_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private (SvGameServer Server, RecordingTransport Transport, SqliteWorldRepository Repo) NewServer(string world)

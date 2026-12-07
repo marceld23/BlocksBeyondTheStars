@@ -71,6 +71,12 @@ feeds it a server message, `DeliverRaw(bytes)` hands it raw wire bytes no messag
 packet), `Disconnects` counts hang-ups. Do not copy it into a test class — the server suite's
 `SharedTestHelperGuardTests` scans this project too.
 
+The game content comes from [`TestContent`](../../tests/BlocksBeyondTheStars.Client.Tests/Helpers/TestContent.cs)
+(#4295), the twin of the server suite's helper: `TestContent.Shared` is loaded once per test process and only read;
+a test that changes the content (a `GameContent` setter, a write to a definition) takes `TestContent.Fresh()`. A
+tripwire fails a test that changed the shared copy, and the server suite's `ContentLoadGuardTests` fails on a direct
+`ContentLoader.LoadFromDirectory(…)` here too — details in [SERVER_TESTING.md](SERVER_TESTING.md) § "Fixtures & helpers".
+
 Some tests here are **source guards**: the Unity scripts cannot be compiled into this suite (they need `UnityEngine`),
 so a guard reads a script's text and asserts that a wiring is there. A large client class is split into partial files
 (`HudUi.cs` + `HudUi.<Widget>.cs`, `CraftingTechShipUI.cs` + `CraftingTechShipUI.<Part>.cs`, `SpaceView.cs` +

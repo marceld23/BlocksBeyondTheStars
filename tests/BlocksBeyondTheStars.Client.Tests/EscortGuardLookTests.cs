@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class EscortGuardLookTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static string Script(string file)
         => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));

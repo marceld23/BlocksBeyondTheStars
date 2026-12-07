@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class ShipRepairInteriorTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_shiprepair_int_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     [Fact]
     public void EnteringTheFloatingInterior_PushesACurrentRepairReadout()

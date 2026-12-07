@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class StructureRuinerHullTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static ushort Id(string key) => Content.GetBlock(key)!.NumericId.Value;
 

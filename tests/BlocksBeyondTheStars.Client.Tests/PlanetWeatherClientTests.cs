@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class PlanetWeatherClientTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Theory]
     [InlineData(0)]                                               // the classic tints (every save before #2692)

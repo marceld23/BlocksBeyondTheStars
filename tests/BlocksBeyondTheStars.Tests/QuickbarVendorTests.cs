@@ -25,7 +25,7 @@ public sealed class QuickbarVendorTests : IDisposable
     public QuickbarVendorTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_qbv_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string tag, out SqliteWorldRepository repo)

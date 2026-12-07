@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class RailExitTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>A halted cab on the arena's line with the player standing in it at wagon-local <paramref name="local"/>.</summary>
     private static (RailTravelArena A, Vector3f Pos, float Yaw) Aboard(string name, Vector3f local)

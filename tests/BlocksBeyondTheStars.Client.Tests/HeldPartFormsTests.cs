@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 public sealed class HeldPartFormsTests
 {
     private static readonly HeldItemShapes.Rgb Tint = new(0.5f, 0.5f, 0.5f);
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static HeldItemShapes.Part Box(float w, float h, float d, float z = 0f)
         => new(new Vector3(0f, 0f, z), new Vector3(w, h, d), Tint);

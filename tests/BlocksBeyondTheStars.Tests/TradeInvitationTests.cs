@@ -26,7 +26,7 @@ public sealed class TradeInvitationTests : IDisposable
     public TradeInvitationTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_tradeinvite_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

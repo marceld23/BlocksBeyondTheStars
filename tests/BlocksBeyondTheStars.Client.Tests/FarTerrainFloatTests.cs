@@ -21,7 +21,7 @@ public sealed class FarTerrainFloatTests
 {
     private const long Seed = 424242;
     private const int Circumference = 6000;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static FarTerrainSource SkySource() => FarTerrainSource.Create(Content, Seed, new FarTerrainWorldInfo
     {

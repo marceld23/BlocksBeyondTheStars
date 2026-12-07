@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class HullShellTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A mutable sparse copy of a station: block and packed shape per non-air cell.</summary>
     private sealed class Grid

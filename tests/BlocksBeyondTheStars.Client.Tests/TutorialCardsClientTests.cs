@@ -20,7 +20,7 @@ public sealed class TutorialCardsClientTests
 {
     private const string T = "tutorial";
 
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static StoryDefinition Pack => Content.Value.Stories[T];
 

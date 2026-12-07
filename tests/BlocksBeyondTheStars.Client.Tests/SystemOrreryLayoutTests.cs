@@ -42,7 +42,7 @@ public sealed class SystemOrreryLayoutTests
     /// <see cref="SystemChartLayoutTests"/>), with the first planet as the body you are on.</summary>
     private static IEnumerable<(NetBody[] Bodies, string ActiveId)> RealSystems(int runs = 20)
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         for (long run = 1; run <= runs * 3; run++)
         {
             long seed = ((run - 1) % runs) + 1;

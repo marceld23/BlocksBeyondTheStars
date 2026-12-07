@@ -24,7 +24,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcJobsTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static StoredContainer Crate(NpcLifeWorld w, int x, int z, params ItemStack[] items)
     {

@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcWorkTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static string Lodge(NpcLifeWorld w, string profession)
         => w.Server.SpawnLodgeForTest(NpcLifeWorld.Cx + 4, w.PadY, NpcLifeWorld.Cz - 6, profession, beds: 1);

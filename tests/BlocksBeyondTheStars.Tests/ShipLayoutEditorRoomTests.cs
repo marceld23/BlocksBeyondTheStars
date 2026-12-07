@@ -25,7 +25,7 @@ public sealed class ShipLayoutEditorRoomTests
     [Fact]
     public void EveryShippedLayout_FitsTheEditorRoom_AndUsesPaletteStations()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         int checkedLayouts = 0;
         foreach (var ship in content.Ships.Values)
         {

@@ -27,7 +27,7 @@ public sealed class MatterConverterTests : IDisposable
     public MatterConverterTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_matter_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private IEnumerable<RecipeDefinition> TransmuterRecipes()

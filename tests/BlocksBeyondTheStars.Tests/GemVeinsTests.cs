@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class GemVeinsTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private static readonly string[] GemOres = { "quartz_ore", "lapis_ore" };
 
@@ -132,7 +132,7 @@ public sealed class GemVeinsTests : IDisposable
     public void TheGate_MovesNothing_OnAGeneration52World()
     {
         // The shipped content against a copy without any generation-53 vein: an older world must not see the difference.
-        var stripped = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var stripped = TestContent.Fresh();
         int removed = 0;
         foreach (var planet in stripped.Planets.Values)
         {

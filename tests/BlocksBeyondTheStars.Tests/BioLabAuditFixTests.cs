@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class BioLabAuditFixTests : IDisposable
 {
     private const string Hull = "derelict:audit-test-0";
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly Vector3f AtTheLab = new(0, 200, 0);
     private static readonly Vector3f HullSpot = new(0f, 300f, -400f);
     private static readonly Vector3i RobotFloor = new(300, 150, 300);

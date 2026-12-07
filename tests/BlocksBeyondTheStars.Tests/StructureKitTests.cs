@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>#1873: the kit contract — loading, validation, filters, pin-only templates, the JSON fields.</summary>
 public sealed class StructureKitTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Fresh();
 
     private static StructureTemplate Module(string key, string kind, string kit, string function, string tier = "small")
     {

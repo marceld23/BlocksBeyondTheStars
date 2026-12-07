@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CityServicesTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] Machines = { "vending_machine", "return_machine", "poster_machine", "arcade_machine", "parcel_station" };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_cityservices_" + Guid.NewGuid().ToString("N"));

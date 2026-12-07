@@ -29,7 +29,7 @@ public sealed class ShipReloadPersistenceTests : IDisposable
     public ShipReloadPersistenceTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_reload_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>Opens (or re-opens) the save under <paramref name="tag"/> and starts a server on it — calling

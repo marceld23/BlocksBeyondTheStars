@@ -112,7 +112,7 @@ public sealed class StationTemplatePinTests : IDisposable
     /// station generator entry), so a fresh station's pick always lands on a template.</summary>
     private static GameContent TemplateOnlyContent()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var waystation = content.StationTemplates.First(s => s.Key == "pocket_waystation");
         var stations = StationTiers.Select(tier =>
         {

@@ -23,7 +23,7 @@ public sealed class TitasWorldTests
 {
     private const string Key = "titas";
     private const long Seed = 20260916;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlanetType Titas => Content.GetPlanet(Key)!;
 

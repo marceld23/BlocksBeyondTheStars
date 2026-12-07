@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class RefineryProgressionTests
 {
-    private readonly GameContent _c = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _c = TestContent.Shared;
 
     /// <summary>Metals whose ORE needs a Tier-2 drill (titanium_drill → titanium_plate → refinery), so they
     /// are already unreachable until the refinery exists — provably safe to smelt at the refinery.</summary>

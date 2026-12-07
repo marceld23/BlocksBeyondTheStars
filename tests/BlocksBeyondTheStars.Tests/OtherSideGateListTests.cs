@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class OtherSideGateListTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void TheCrossing_SendsTheEntryGate_AndTheReturnAnEmptyList()

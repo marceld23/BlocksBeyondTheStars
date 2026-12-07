@@ -26,7 +26,7 @@ public sealed class RuinsAndChestsTests : IDisposable
     public RuinsAndChestsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ruins_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private static int CountSolids(SettlementStructure s, int yLo, int yHi)

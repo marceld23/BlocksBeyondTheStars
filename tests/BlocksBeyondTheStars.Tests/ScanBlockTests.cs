@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// (persisted), never without a cell (an older client), and the hand scanner is throttled to two scans a second.</summary>
 public sealed class ScanBlockTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private sealed class Recorder : IGameEventListener
     {

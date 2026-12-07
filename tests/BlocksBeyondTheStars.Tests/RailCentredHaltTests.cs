@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class RailCentredHaltTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>The middle of the train along the line (the arena's line runs along X): halfway between the cab and the last wagon.</summary>
     private static float TrainMiddleX(RailTravelArena a, int wagons)

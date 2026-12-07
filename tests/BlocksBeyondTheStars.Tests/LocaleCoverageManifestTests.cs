@@ -39,7 +39,7 @@ public class LocaleCoverageManifestTests
     [Fact]
     public void Manifest_AgreesWithTheMeasuredCoverage()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var manifest = ReadManifest();
         foreach (GameLocale locale in Enum.GetValues<GameLocale>())
         {
@@ -79,7 +79,7 @@ public class LocaleCoverageManifestTests
     [Fact]
     public void Loader_WithoutAnEagerLocale_ParsesEnglishOnly()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         Assert.Equal(1, content.LoadedLocaleCount);
         Assert.Equal("Play", content.CreateLocalizer(GameLocale.English).Get("ui.menu.play"));
         Assert.Equal(1, content.LoadedLocaleCount);
@@ -88,7 +88,7 @@ public class LocaleCoverageManifestTests
     [Fact]
     public void SelectableLocales_AnswersFromTheManifest_WithoutParsingTheOtherTables()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var offered = content.SelectableLocales();
         Assert.Contains(GameLocale.English, offered);
         Assert.Contains(GameLocale.German, offered);

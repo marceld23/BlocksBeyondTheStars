@@ -34,7 +34,7 @@ public sealed class BaseAirLeakTests : IDisposable
     private static readonly Vector3f InHallByTheDoor = new(20.5f, CoreY, 0.5f);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_baseairleak_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Start(string name, RecordingTransport transport, out SqliteWorldRepository repo)
     {

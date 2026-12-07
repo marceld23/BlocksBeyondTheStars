@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class StructureRuinerZoneTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private static readonly long[] Seeds = { 1, 2, 3, 4, 5, 6, 7, 8 };
 
@@ -191,7 +191,7 @@ public sealed class StructureRuinerZoneTests
 
         // At load a broken landmark is dropped with a warning, a broken word of a settlement template reads as auto.
         var warnings = new List<string>();
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(new[] { With(t => t.Protection = "locked"), LandmarkShapes.Tower("fine") }, warnings.Add);
         Assert.Equal(new[] { "fine" }, content.Landmarks.Select(t => t.Key));
         Assert.Contains(warnings, w => w.Contains("'broken'", StringComparison.Ordinal));

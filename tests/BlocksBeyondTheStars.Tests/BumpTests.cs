@@ -34,7 +34,7 @@ public sealed class BumpTests : IDisposable
     public BumpTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_bump_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]

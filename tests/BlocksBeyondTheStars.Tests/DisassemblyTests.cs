@@ -23,7 +23,7 @@ public sealed class DisassemblyTests : IDisposable
     public DisassemblyTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_disasm_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)

@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// items and recipes, the harvest festivals' spawns, the eight challenge packs and their presents.</summary>
 public sealed class PumpkinContentTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     [Fact]
     public void ThePumpkin_IsASolidWildSpeciesOfGeneration32_WithAPalette_BeforeTheCrops()

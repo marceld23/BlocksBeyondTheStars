@@ -33,7 +33,7 @@ public sealed class VehicleRecoveryTests : IDisposable
     public VehicleRecoveryTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_vrec_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     public void Dispose()

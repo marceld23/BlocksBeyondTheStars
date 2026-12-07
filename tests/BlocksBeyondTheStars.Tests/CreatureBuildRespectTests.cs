@@ -26,7 +26,7 @@ public sealed class CreatureBuildRespectTests : IDisposable
     public CreatureBuildRespectTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_fauna_builds_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string name, out SqliteWorldRepository repo, bool ship = false)

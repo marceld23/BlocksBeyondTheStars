@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 public sealed class HeldStancesTests
 {
     private const float Frame = 1f / 60f;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static string Script(string file)
         => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));

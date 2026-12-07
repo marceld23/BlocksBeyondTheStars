@@ -32,7 +32,7 @@ public sealed class GasGiantServerTests : IDisposable
 {
     private const string Key = "gas_giant";
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_gasgiant_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private int _worlds;
 
     /// <summary>A started server on <paramref name="planet"/>. <paramref name="quiet"/>: no natural fauna, only the animals

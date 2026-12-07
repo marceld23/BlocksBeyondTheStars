@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class UserShipFileRulesTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Theory]
     [InlineData("custom", "custom_2")]

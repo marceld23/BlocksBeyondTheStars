@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// forearm runs back out of view.</summary>
 public sealed class HeldHandsTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Theory]
     [InlineData("Block", HeldGrips.Palm)]

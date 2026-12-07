@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class ServerQuickWinsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_quickwins_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Start(string tag, out SqliteWorldRepository repo, int viewDistance = 1)
     {

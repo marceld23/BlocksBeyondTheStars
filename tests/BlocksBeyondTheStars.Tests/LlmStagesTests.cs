@@ -37,7 +37,7 @@ public sealed class LlmStagesTests : IDisposable
     public LlmStagesTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_llm_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

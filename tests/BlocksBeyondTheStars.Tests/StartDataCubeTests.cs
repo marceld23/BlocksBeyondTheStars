@@ -25,7 +25,7 @@ public sealed class StartDataCubeTests : IDisposable
     public StartDataCubeTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_cube_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

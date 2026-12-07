@@ -36,7 +36,7 @@ public sealed class GuardianRobotWaterTests : IDisposable
     public GuardianRobotWaterTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_robotwater_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

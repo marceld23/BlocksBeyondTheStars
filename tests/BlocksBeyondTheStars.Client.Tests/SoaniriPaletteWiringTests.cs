@@ -79,7 +79,7 @@ public sealed class SoaniriPaletteWiringTests
     public void SoanirisRolledAnimals_WearFurAndSkin_AndTheirMarksAndTheBugsStayInThePalette()
     {
         // #3448: the "cold" theme (warm coats, soft skins) instead of the crystal world's derived crystal and armour hides.
-        var soaniri = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()).GetPlanet("sounder_world")!;
+        var soaniri = TestContent.Shared.GetPlanet("sounder_world")!;
         Assert.Equal("cold", FaunaThemes.ThemeOf(soaniri));
         Assert.Contains(FaunaThemes.Themes["cold"], f => f.Family == "warmcoat");
         Assert.Contains(FaunaThemes.Themes["cold"], f => f.Family == "softskin");

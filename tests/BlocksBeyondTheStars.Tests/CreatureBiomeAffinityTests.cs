@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CreatureBiomeAffinityTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly ITestOutputHelper _out;
 

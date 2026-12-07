@@ -35,7 +35,7 @@ public sealed class MultiplayerVisibilityTests : IDisposable
     public MultiplayerVisibilityTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_mpvis_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport, Action<ServerConfig>? configure = null)

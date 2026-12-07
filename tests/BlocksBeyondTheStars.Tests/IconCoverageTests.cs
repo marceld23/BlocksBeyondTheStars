@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class IconCoverageTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private bool HasGeneratedIcon(string key)
         => File.Exists(Path.Combine(TestPaths.ClientIconsDir(), $"item_{key}.png"));

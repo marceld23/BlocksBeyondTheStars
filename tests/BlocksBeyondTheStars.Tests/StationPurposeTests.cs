@@ -76,7 +76,7 @@ public sealed class StationPurposeTests : IDisposable
     /// more per tier and purpose).</summary>
     private static GameContent Content(bool purposeKits)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStructureTemplates(Modules(), content.SettlementTemplates);
         var kits = new List<StructureKit>();
         foreach (string tier in Tiers)
@@ -338,7 +338,7 @@ public sealed class StationPurposeTests : IDisposable
     [Fact]
     public void TheStationExchanges_AreNeverWorseThanThePlainTrade_AndNeverTravelWithTheMerchant()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var market = content.Market;
         var values = content.MarketValues;
         var ore = market.Counters[StationPurposes.OreExchange];

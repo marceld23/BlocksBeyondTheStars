@@ -22,7 +22,7 @@ public sealed class UniverseTests : IDisposable
     public UniverseTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_uni_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private static IEnumerable<string> BodyKey(Galaxy g) =>

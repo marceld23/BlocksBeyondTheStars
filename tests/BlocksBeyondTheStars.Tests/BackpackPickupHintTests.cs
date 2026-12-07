@@ -24,7 +24,7 @@ public sealed class BackpackPickupHintTests : IDisposable
     private const string HintLine = "vega.hint.backpack_pickup";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_backpackhint_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()

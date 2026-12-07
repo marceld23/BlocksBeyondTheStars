@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>#3055: which blocks get parallax depth on the High preset, and how deep.</summary>
 public sealed class BlockReliefTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Fact]
     public void DataValue_Wins_AndIsClamped()

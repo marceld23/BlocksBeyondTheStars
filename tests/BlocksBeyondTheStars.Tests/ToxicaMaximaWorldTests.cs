@@ -26,7 +26,7 @@ public sealed class ToxicaMaximaWorldTests
     private const int Gen = WorldDescription.ToxicaMaximaGeneration;
     private const long Seed = 20260927;
     private const int GreenEyes = 0x39FF14;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlanetType Toxica => Content.GetPlanet(Key)!;
 

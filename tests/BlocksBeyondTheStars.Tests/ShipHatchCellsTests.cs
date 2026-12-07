@@ -50,7 +50,7 @@ public sealed class ShipHatchCellsTests : IDisposable
     /// <summary>A server whose (free) starter ship is built from <paramref name="layoutKey"/> (null = the code box).</summary>
     private SvGameServer Started(string? layoutKey, out SqliteWorldRepository repo, IServerTransport? transport = null)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.GetShip("starter")!.Layout = layoutKey;
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "hatch_" + (layoutKey ?? "box")));
         var config = new ServerConfig { WorldName = "hatch", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = true };

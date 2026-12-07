@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class StampStepsProtectionTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static StampDesign Design(StampTarget target, string protection = "", bool ruin = false)
         => new() { Target = target, Tier = "village", Surface = "stone", Protection = protection, Ruin = ruin };

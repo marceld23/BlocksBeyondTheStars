@@ -34,7 +34,7 @@ public sealed class DerelictSpacewalkTests : IDisposable
     public DerelictSpacewalkTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_derelict_eva_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

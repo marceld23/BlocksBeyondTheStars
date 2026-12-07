@@ -22,7 +22,7 @@ public sealed class WorldEnvironmentTests : IDisposable
     public WorldEnvironmentTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_env_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)

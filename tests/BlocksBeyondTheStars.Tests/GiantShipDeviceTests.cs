@@ -19,7 +19,7 @@ public sealed class GiantShipDeviceTests
     [InlineData("fabricator")]
     public void ABlueprintLockedMachine_IsAProblem(string block)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var t = GiantShipTemplateTests.Ship();
         t.Cells.Add(LandmarkShapes.Block(4, 1, 1, block));
 
@@ -32,7 +32,7 @@ public sealed class GiantShipDeviceTests
     [InlineData("glass_clear")]
     public void AFreeMachine_OrABuildingMaterial_IsFine(string block)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var t = GiantShipTemplateTests.Ship();
         t.Cells.Add(LandmarkShapes.Block(4, 1, 1, block));
 

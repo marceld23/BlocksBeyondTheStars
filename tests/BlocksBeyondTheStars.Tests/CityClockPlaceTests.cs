@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CityClockPlaceTests : IDisposable
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private const string Village = "Clockham";
 

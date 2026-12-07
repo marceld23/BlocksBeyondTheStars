@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// swamp lying on its ground: the type's relief and the sea floor in the height sample both pulled it down).</summary>
 public class CloudBandPlacementTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Theory]
     [InlineData("swamp")]

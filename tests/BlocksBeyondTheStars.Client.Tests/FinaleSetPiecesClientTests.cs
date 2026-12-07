@@ -21,7 +21,7 @@ public sealed class FinaleSetPiecesClientTests
     private const string V = StoryRegistry.DefaultStoryId;
     private const string CoreBody = "guardian_finale-core";
 
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static StoryDefinition Pack => Content.Value.Stories[V];
 

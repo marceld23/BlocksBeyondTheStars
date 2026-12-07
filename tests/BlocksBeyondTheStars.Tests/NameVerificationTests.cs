@@ -25,7 +25,7 @@ public sealed class NameVerificationTests : IDisposable
     public NameVerificationTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_nv_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private static ServerConfig Config(string world) => new()

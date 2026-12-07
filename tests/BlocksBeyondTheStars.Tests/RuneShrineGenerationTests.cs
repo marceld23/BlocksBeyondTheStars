@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class RuneShrineGenerationTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] NormalWorlds =
     {
         "meadowlands", "savanna", "desert", "jungle", "varied", "tundra", "rocky", "swamp", "boreal", "badlands",

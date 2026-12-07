@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// primary festival when several overlap, the upcoming list, and the parsers — on the shipped file and on synthetic rows.</summary>
 public sealed class FestivalCalendarTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static DateTime Utc(int y, int m, int d) => new(y, m, d, 12, 0, 0, DateTimeKind.Utc);
 

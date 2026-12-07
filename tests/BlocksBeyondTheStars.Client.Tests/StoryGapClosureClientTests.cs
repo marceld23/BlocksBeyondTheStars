@@ -22,7 +22,7 @@ public sealed class StoryGapClosureClientTests
 {
     private const string T = "tutorial";
 
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static IEnumerable<StoryDefinition> Packs => Content.Value.Stories.Values;
 

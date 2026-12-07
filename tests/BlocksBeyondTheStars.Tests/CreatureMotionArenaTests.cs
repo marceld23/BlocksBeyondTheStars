@@ -31,7 +31,7 @@ public sealed class CreatureMotionArenaTests : IDisposable
     public CreatureMotionArenaTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_motion_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

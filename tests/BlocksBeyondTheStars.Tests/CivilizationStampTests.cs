@@ -101,7 +101,7 @@ public sealed class CivilizationStampTests : IDisposable
 
     private static GameContent Content(CivilizationDefinition civ, List<StructureTemplate> templates)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var warnings = new List<string>();
         // #3643: the shipped legacy civilizations (the G.D.S., the Sounders, the SPS — tags only) stay loaded beside the test's,
         // so the content's tags still name a civilization and the loader has nothing to warn about.

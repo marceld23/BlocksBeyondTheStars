@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SoundersItemsDataTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static Func<string, bool> Wearing(params string[] keys) => key => keys.Contains(key);
 

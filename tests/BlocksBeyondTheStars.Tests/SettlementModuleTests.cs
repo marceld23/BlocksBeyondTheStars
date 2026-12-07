@@ -32,7 +32,7 @@ public sealed class SettlementModuleTests : IDisposable
     public SettlementModuleTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_modules_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     public void Dispose()
@@ -142,7 +142,7 @@ public sealed class SettlementModuleTests : IDisposable
     [Fact]
     public void ModuleLookup_FiltersByPlanetType()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var icy = Box("icy_hut", StructureRoles.House, "village", 6, 6, 6, "gold_block", ("npc", 3, 1, 3));
         icy.PlanetTypes.Add("ice");
         content.SetStructureTemplates(content.StationTemplates, content.SettlementTemplates.Concat(new[] { icy }).ToList());
@@ -558,7 +558,7 @@ public sealed class SettlementModuleTests : IDisposable
     {
         // A content whose ONLY modules are a gold house (village style) and a gold flat (town style), so a
         // stamped module is unmistakable in the world.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var whole = content.SettlementTemplates.Where(t => !t.IsModule).ToList();
         whole.Add(Box("gold_house", StructureRoles.House, "village", 6, 7, 6, "gold_block", ("npc", 3, 1, 3), ("door_hinge", 2, 1, 0)));
         whole.Add(Box("gold_flat", StructureRoles.House, "town", 6, 9, 6, "gold_block", ("npc", 3, 1, 3), ("door_slide", 2, 1, 0)));
@@ -705,7 +705,7 @@ public sealed class SettlementModuleTests : IDisposable
         // Before #1872 a record pinned only "modules on"; the pick per plot was a hash over the pool AS LOADED, so a
         // module added to the pool (a shipped one, a user-content export) re-dealt the buildings of an existing
         // settlement on the next load. Now the record lists the module per plot and the composer replays the list.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var whole = content.SettlementTemplates.Where(t => !t.IsModule).ToList();
         whole.Add(Box("gold_house", StructureRoles.House, "village", 6, 7, 6, "gold_block", ("npc", 3, 1, 3), ("door_hinge", 2, 1, 0)));
         whole.Add(Box("gold_flat", StructureRoles.House, "town", 6, 9, 6, "gold_block", ("npc", 3, 1, 3), ("door_slide", 2, 1, 0)));
@@ -714,7 +714,7 @@ public sealed class SettlementModuleTests : IDisposable
 
         // The changed pool: a heavy iron module in FRONT of the gold ones for both styles — the hash pick over this
         // pool would land on iron on most plots.
-        var changed = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var changed = TestContent.Fresh();
         var pool2 = changed.SettlementTemplates.Where(t => !t.IsModule).ToList();
         var ironHouse = Box("iron_house", StructureRoles.House, "village", 6, 7, 6, "iron_wall", ("npc", 3, 1, 3), ("door_hinge", 2, 1, 0));
         var ironFlat = Box("iron_flat_b", StructureRoles.House, "town", 6, 9, 6, "iron_wall", ("npc", 3, 1, 3), ("door_slide", 2, 1, 0));

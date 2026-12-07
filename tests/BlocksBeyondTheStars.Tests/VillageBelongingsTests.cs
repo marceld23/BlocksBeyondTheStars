@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class VillageBelongingsTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private const int Cx = NpcLifeWorld.Cx, Cz = NpcLifeWorld.Cz;
 

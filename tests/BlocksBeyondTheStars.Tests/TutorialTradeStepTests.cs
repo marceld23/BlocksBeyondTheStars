@@ -33,7 +33,7 @@ public sealed class TutorialTradeStepTests : IDisposable
     private static readonly Vector3f Outside = new(100.5f, 200f, 100.5f);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_tutorial_trade_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()

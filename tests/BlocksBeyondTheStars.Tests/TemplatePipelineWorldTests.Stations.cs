@@ -28,7 +28,7 @@ public sealed partial class TemplatePipelineWorldTests
     [InlineData(Gen37)]
     public void AStationTemplate_SendsItsSoundToTheClient_AndItsTokensBecomeBlocks_FromGeneration38(int generation)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         Vector3i wall = default, floor = default;
         var stations = StationTiers.Select(tier =>
         {
@@ -68,7 +68,7 @@ public sealed partial class TemplatePipelineWorldTests
     [Fact]
     public void AStationGeneratorEntry_IsDrawnAndRecorded_AndBuiltByItsSource()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var entries = StationTiers.Select(tier => new StructureTemplate
         {
             Key = "test_station_entry_" + tier,

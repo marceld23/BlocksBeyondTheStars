@@ -30,7 +30,7 @@ public sealed class WorldHarmonyTests : IDisposable
     };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_harmony_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static IEnumerable<(long Seed, string Id, string Name)> Worlds(int count)
     {

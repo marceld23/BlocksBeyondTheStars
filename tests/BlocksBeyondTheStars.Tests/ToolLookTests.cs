@@ -26,7 +26,7 @@ public sealed class ToolLookTests : IDisposable
     public ToolLookTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_toollook_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

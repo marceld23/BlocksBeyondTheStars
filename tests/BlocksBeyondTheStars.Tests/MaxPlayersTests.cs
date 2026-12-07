@@ -31,7 +31,7 @@ public sealed class MaxPlayersTests : IDisposable
     public MaxPlayersTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_maxp_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string tag, LoopbackLink link, int maxPlayers = 12)

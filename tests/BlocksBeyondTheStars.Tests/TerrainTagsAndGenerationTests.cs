@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class TerrainTagsAndGenerationTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>The pre-#1644 predicates, frozen: key/style string checks the tags replaced.</summary>
     private static class Legacy

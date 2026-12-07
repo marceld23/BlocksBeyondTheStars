@@ -26,7 +26,7 @@ public sealed class BaseLifeTests : IDisposable
     public BaseLifeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_baselife_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

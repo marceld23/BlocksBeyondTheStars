@@ -26,7 +26,7 @@ public sealed class GranularBlockTests : IDisposable
     public GranularBlockTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_granular_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, string world = "granular", bool ship = false)

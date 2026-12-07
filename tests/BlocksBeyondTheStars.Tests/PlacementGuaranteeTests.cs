@@ -27,7 +27,7 @@ public sealed class PlacementGuaranteeTests : IDisposable
     public PlacementGuaranteeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_placement_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(string world, string planet, long seed, out SqliteWorldRepository repo)

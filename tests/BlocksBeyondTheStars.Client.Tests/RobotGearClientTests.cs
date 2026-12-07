@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class RobotGearClientTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void AWeaponOrAJetpackInHand_MakesEAtTheRobotAGift_AnythingElseATalk()

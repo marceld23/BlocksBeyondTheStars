@@ -27,7 +27,7 @@ public sealed class ShipInteriorReturnTests : IDisposable
     public ShipInteriorReturnTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_shipintret_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport, out SqliteWorldRepository repo)

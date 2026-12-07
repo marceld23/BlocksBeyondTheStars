@@ -28,7 +28,7 @@ public sealed class SreekmakraTests : IDisposable
     public SreekmakraTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_sreek_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string world, Action<ServerConfig>? tune = null)

@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class BiomeLookResolverTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Theory]
     [InlineData("varied", 2)]

@@ -42,7 +42,7 @@ public sealed class TutorialDeepDivesTests : IDisposable
     public TutorialDeepDivesTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_deep_dives_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

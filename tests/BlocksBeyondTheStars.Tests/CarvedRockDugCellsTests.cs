@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class CarvedRockDugCellsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_dugcells_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static ChunkData SolidChunk(ushort block)
     {

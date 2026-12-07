@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcPassingGreetingTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A base with its founding resident standing idle five blocks out, the owner three blocks from them.</summary>
     private static (NpcLifeWorld W, int NpcId, Vector3f Spot) ResidentWorld(string name, Action<ServerConfig>? configure = null)

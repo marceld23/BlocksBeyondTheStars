@@ -24,7 +24,7 @@ public sealed class OtherSideClientServerTests
     [Fact]
     public void ARealClient_Crosses_ShapesSound_AndComesBack()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         ushort sound = content.GetBlock(OtherSideRules.SoundBlockKey)!.NumericId.Value;
         using var h = new ClientServerHarness(content, c =>
         {

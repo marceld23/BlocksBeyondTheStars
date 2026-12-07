@@ -84,7 +84,7 @@ public sealed class LandmarkTuningSurveyTests : IDisposable
             return;
         }
 
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(new[] { content.Landmarks.Single(l => l.Key == key) });
         var seeds = List(Environment.GetEnvironmentVariable("BBTS_SPAN_SURVEY_SEEDS")).Select(s => long.Parse(s, CultureInfo.InvariantCulture)).ToList();
         int seated = 0, boots = 0;
@@ -121,7 +121,7 @@ public sealed class LandmarkTuningSurveyTests : IDisposable
             return;
         }
 
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         foreach (string key in keys)
         {
             var t = content.Landmarks.Single(l => l.Key == key);
@@ -176,7 +176,7 @@ public sealed class LandmarkTuningSurveyTests : IDisposable
             return;
         }
 
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var template = content.Landmarks.Single(l => l.Key == key);
         string planet = Environment.GetEnvironmentVariable("BBTS_STAMP_TIMING_PLANET") ?? "meadowlands";
         var boot = Stopwatch.StartNew();

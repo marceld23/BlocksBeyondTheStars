@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class MovedBlockChangeTests : IDisposable
 {
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_moved_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly RecordingTransport _transport = new();
     private SqliteWorldRepository? _repo;
 

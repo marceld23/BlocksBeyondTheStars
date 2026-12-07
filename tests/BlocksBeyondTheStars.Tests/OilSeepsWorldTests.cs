@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class OilSeepsWorldTests
 {
     private const int Gen = WorldDescription.OilSeepGeneration;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly long[] Seeds = { 20261007, 7, 4242, 98765, 31337, 555 };
 
     private static WorldGenerator Generator(long seed, int generation)

@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>The per-world water colour (#1758): which types opt in, what an old save keeps, what a new one rolls.</summary>
 public sealed class FluidTintTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void EveryWaterSeaTypeWithAir_OptsIntoAWaterColour()

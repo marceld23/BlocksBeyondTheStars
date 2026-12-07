@@ -25,7 +25,7 @@ public sealed class TorchTests : IDisposable
     public TorchTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_torch_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, string planetType)

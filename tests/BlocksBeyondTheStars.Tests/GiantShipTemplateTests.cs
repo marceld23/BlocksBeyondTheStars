@@ -66,7 +66,7 @@ public sealed class GiantShipTemplateTests
     [Fact]
     public void Pool_FiltersByPackPlanetTypePinAndGeneration()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var everywhere = Ship("gs_everywhere");
         var desert = Ship("gs_desert");
         desert.PlanetTypes.Add("desert");
@@ -98,7 +98,7 @@ public sealed class GiantShipTemplateTests
     [Fact]
     public void Pool_DropsABrokenGiantShip_WithAWarning_AndKeepsTheRest()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var good = Ship("good");
         var unknownBlock = Ship("unknown_block");
         unknownBlock.Cells.Add(LandmarkShapes.Block(1, 1, 1, "no_such_block"));
@@ -135,7 +135,7 @@ public sealed class GiantShipTemplateTests
     [Fact]
     public void NoShipTypeList_AndNoOtherPool_EverSeesAGiantShip()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var giant = content.GiantShips.Select(t => t.Key).ToList();
         Assert.Contains("sample_hulk", giant);
         foreach (string key in giant)
@@ -166,7 +166,7 @@ public sealed class GiantShipTemplateTests
     [Fact]
     public void AGiantShipThatStraysIntoAnotherPool_IsLeftOut_WithAWarning()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var station = Ship("stray_station");
         station.GiantShip = true;
         var settlement = Ship("stray_settlement");
@@ -233,7 +233,7 @@ public sealed class GiantShipTemplateTests
     [Fact]
     public void APlanetTypeMayWhitelistTheGiantWrecks_ButNotAnUnknownKind()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var planet = content.GetPlanet("meadowlands")!;
         planet.AllowedStructures.Add(GiantShipRules.StructureKind);
         content.Validate(); // the giant wrecks are a known whitelist kind

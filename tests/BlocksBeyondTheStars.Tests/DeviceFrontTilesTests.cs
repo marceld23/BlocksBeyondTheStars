@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class DeviceFrontTilesTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>Today's tiles: key, top, bottom, the four sides (a null slot reads as the block's own tile).</summary>
     public static TheoryData<string, string, string, string> TodaysTiles => new()

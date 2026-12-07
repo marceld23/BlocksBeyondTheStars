@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BioLabFixTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>The lab items that are nothing without what their key carries.</summary>
     private static readonly string[] BlankLabItems =

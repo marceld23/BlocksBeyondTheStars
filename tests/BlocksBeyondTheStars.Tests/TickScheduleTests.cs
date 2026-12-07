@@ -37,7 +37,7 @@ public sealed class TickScheduleTests : IDisposable
         };
         _server = new SvGameServer(
             config,
-            ContentLoader.LoadFromDirectory(TestPaths.DataDir()),
+            TestContent.Shared,
             new LoopbackServerTransport(new LoopbackLink()),
             _repo);
     }

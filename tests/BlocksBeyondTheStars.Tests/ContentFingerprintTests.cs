@@ -29,7 +29,7 @@ public sealed class ContentFingerprintTests : IDisposable
     public ContentFingerprintTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_fingerprint_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -80,7 +80,7 @@ public sealed class ContentFingerprintTests : IDisposable
         string baseline = ContentOf("air", "stone", "torch").BlockFingerprint;
 
         Assert.Equal(baseline, ContentOf("stone", "torch", "air").BlockFingerprint); // input order does not matter
-        Assert.Equal(_content.BlockFingerprint, ContentLoader.LoadFromDirectory(TestPaths.DataDir()).BlockFingerprint);
+        Assert.Equal(_content.BlockFingerprint, TestContent.Shared.BlockFingerprint);
 
         Assert.NotEqual(baseline, ContentOf("air", "bio_lab", "stone", "torch").BlockFingerprint); // a block was added
         Assert.NotEqual(baseline, ContentOf("air", "stone").BlockFingerprint);                     // one was removed

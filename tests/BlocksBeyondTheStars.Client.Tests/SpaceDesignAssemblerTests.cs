@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class SpaceDesignAssemblerTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>A design part holding cells <paramref name="from"/> … <paramref name="from"/> + <paramref name="n"/> − 1 of a
     /// row along X (block = 1 + index), with a dye on every third cell when <paramref name="dyed"/>.</summary>

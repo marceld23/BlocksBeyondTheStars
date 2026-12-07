@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SkyLightsFoundationTests : IDisposable
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_skylights_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();

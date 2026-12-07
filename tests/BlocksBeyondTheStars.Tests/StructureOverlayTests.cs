@@ -303,7 +303,7 @@ public sealed class StructureOverlayTests : IDisposable
     [Fact]
     public void TheSilhouetteFromCells_IsTheSilhouetteOfTheLayout()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         Assert.NotEmpty(content.Landmarks);
         foreach (var t in content.Landmarks.Where(t => !t.IsSource).Take(3))
         {

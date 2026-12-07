@@ -45,7 +45,7 @@ public sealed class TutorialMoreCoursesTests : IDisposable
     public TutorialMoreCoursesTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_more_courses_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

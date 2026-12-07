@@ -26,7 +26,7 @@ public sealed class GameServerCouplingTests : IDisposable
     public GameServerCouplingTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_coupling_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer StartedWithWreck(bool coupling, out SqliteWorldRepository repo)

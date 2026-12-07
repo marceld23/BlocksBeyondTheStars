@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class PadSearchSpeedTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     [Theory]
     [InlineData(0)]

@@ -155,7 +155,7 @@ public sealed class AtlasSlotAllocatorTests
     {
         // The content a player runs must never overflow the band: an overflowing face would silently show its block's
         // own tile (the atlas logs an error, but only in the player's log).
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         var keys = BlockFaceTextures.TextureOnlyKeys(content.Blocks.Values, key => content.GetBlock(key) != null);
         FaceTileBand.Deal(keys, out var overflow);
 

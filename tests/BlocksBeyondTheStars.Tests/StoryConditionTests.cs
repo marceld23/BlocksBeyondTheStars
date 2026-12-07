@@ -215,7 +215,7 @@ public sealed class StoryConditionTests : IDisposable
     {
         var config = new ServerConfig { WorldName = world, Seed = 3, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
         configure?.Invoke(config);
-        var server = new SvGameServer(config, ContentLoader.LoadFromDirectory(TestPaths.DataDir()),
+        var server = new SvGameServer(config, TestContent.Shared,
             new LoopbackServerTransport(new LoopbackLink()), new SqliteWorldRepository(new SaveGamePaths(_root, world)));
         server.Start();
         return server;

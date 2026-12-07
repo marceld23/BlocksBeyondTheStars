@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class SettlementResidentTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_residents_" + Guid.NewGuid().ToString("N"));
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private SvGameServer Start(long seed, string planet, out SqliteWorldRepository repo, Frequency templates = Frequency.Normal, int generation = 0)
     {

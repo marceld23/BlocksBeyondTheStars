@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class StructureRuinerGoldenTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly long[] Seeds = { 1, 20261112, 0x5DEECE66DL };
 

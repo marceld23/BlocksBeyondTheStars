@@ -26,7 +26,7 @@ public sealed class InventoryFullSafetyTests : IDisposable
     public InventoryFullSafetyTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_invfull_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)

@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CreatureBipedTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] Planets = { "jungle", "desert", "highland", "swamp", "savanna", "varied" };
     private static readonly string[] TropicalHosts = { "jungle", "karst", "archipelago", "coral_sea", "rainbow_sea" };
     private const int Gen16 = WorldDescription.BipedGeneration;

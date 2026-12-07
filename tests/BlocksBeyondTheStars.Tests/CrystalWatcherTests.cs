@@ -27,7 +27,7 @@ public sealed class CrystalWatcherTests : IDisposable
     public CrystalWatcherTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_watcher_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

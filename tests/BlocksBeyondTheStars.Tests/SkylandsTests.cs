@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SkylandsTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     [Fact]
     public void Skylands_GenerateFloatingIslands_WithAnAirGapBelow()

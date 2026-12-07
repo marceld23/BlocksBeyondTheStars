@@ -26,7 +26,7 @@ public sealed class HeldStanceViewTests
     private static readonly Vector3 RestPos = new Vector3(0.26f, -0.22f, 0.52f);  // Viewmodel.RestPos
     private static readonly Vector3 RestEuler = new Vector3(6f, -10f, 4f);       // Viewmodel.RestEuler
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static string Script(string file)
         => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));

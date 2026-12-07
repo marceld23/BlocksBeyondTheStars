@@ -26,7 +26,7 @@ public sealed class DyedFlowerSeedTests : IDisposable
     private const string RedSeed = "flower_seed#te03a3a";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts-dyedflowers-" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

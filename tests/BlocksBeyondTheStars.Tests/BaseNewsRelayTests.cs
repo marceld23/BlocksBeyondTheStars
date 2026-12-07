@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BaseNewsRelayTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static List<ShipAiLine> Vega(NpcLifeWorld w, string lineKey)
         => w.Transport.Sent.Where(s => s.Conn == w.Player.ConnectionId && s.Msg is ShipAiLine l && l.LineKey == lineKey)

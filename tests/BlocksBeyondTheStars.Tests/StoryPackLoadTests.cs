@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public class StoryPackLoadTests
 {
-    private static GameContent Load() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Load() => TestContent.Shared;
 
     [Fact]
     public void Loads_the_vega_protocol_pack_from_data()

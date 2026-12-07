@@ -31,7 +31,7 @@ public sealed class ShipStationCraftingTests : IDisposable
     private const string NoticeMilestone = "vega:hint:ship_station:";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_shipstation_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

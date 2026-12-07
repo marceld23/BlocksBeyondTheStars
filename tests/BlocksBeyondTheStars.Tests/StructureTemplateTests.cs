@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// structure (blocks become voxels, markers become interaction points).</summary>
 public sealed class StructureTemplateTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Fresh();
 
     [Fact]
     public void StationTemplate_BuildsVoxelsAndMarkers()

@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class PlanetTraderArrivalTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static NpcLifeWorld World(string name, Action<ServerConfig>? configure = null)
     {

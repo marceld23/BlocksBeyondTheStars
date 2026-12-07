@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class ScoutVisitVegaTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static readonly string[] ScoutLines = { "vega.sys.base_scouts", "vega.news.guard" };
 

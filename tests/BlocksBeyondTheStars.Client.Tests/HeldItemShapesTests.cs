@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 public sealed class HeldItemShapesTests
 {
     private static readonly HeldItemShapes.Rgb Tint = new(0.5f, 0.5f, 0.5f);
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static string Signature(string kind, string? item)
         => string.Join("|", HeldItemShapes.Parts(kind, Tint, item == null ? null : Content.GetItem(item)?.HeldModel)!

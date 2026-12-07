@@ -25,7 +25,7 @@ public sealed class CrateScreenTests : IDisposable
     public CrateScreenTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_cratescreen_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)

@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class StartSystemStationTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_startstation_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static WorldDescription NewWorld() => new ServerConfig().World;
 

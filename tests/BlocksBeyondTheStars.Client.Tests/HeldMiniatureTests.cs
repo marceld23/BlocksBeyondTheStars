@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// the shared vehicle designs, and the icon → voxel maths.</summary>
 public sealed class HeldMiniatureTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static HeldItemShapes.Miniature MiniatureOf(string itemKey)
     {

@@ -26,7 +26,7 @@ public sealed class EquipmentTests : IDisposable
     public EquipmentTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_equip_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, out SqliteWorldRepository repo)

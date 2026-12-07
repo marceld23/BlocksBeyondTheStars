@@ -37,7 +37,7 @@ public sealed class RessawHazardTests : IDisposable
     public RessawHazardTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ressaw_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

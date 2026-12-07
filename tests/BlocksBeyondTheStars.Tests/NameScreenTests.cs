@@ -162,7 +162,7 @@ public sealed class NameScreenTests : IDisposable
             MaxPlayers = 4,
             PlaceStarterShip = false,
         };
-        var server = new SvGameServer(config, ContentLoader.LoadFromDirectory(TestPaths.DataDir()), serverTransport, repo);
+        var server = new SvGameServer(config, TestContent.Shared, serverTransport, repo);
         server.Start();
 
         var blocked = Join(server, client, "h1tl3r");

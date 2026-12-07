@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class CutscenePacingClientTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>The gate's request for a scene of the shipped data, built the way the director builds it.</summary>
     private static SafeMomentRequest RequestFor(string pack, string id, float waited)

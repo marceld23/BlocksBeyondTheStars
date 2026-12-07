@@ -61,7 +61,7 @@ internal static class CivilizationTestWorlds
 
     private static GameContent With(CivilizationDefinition[] civilizations, StructureTemplate[] templates)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var warnings = new List<string>();
         content.SetCivilizations(civilizations, templates, warnings.Add);
         Assert.True(content.Civilizations.Count == civilizations.Length && content.CivilizationTemplates.Count == templates.Length,

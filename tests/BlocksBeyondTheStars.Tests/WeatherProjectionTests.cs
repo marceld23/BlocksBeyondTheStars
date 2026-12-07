@@ -99,7 +99,7 @@ public sealed class WeatherProjectionTests
     public void Precipitation_OnAWetSandWorld_StaysRain(string planetKey)
     {
         // #3212: a sandy surface on a world that is mostly sea rains like any tropical world — no sandstorms.
-        var planet = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).GetPlanet(planetKey)!;
+        var planet = TestContent.Shared.GetPlanet(planetKey)!;
         Assert.Equal("sand", planet.SurfaceBlock);
         Assert.False(WeatherProjection.IsDrySandWorld(planet));
         Assert.Equal("rain", WeatherProjection.Precipitation("rain", planet, 26f, "rain"));
@@ -115,7 +115,7 @@ public sealed class WeatherProjectionTests
     [InlineData("bone_desert")]
     public void Precipitation_OnADrySandWorld_BlowsSand(string planetKey)
     {
-        var planet = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).GetPlanet(planetKey)!;
+        var planet = TestContent.Shared.GetPlanet(planetKey)!;
         Assert.True(WeatherProjection.IsDrySandWorld(planet));
         Assert.Equal("sandstorm", WeatherProjection.Precipitation("rain", planet, 40f, "rain"));
         Assert.Equal("sandstorm", WeatherProjection.Precipitation("storm", planet, 40f, "rain"));
@@ -137,7 +137,7 @@ public sealed class WeatherProjectionTests
     [InlineData(WorldDescription.HashVarietyGeneration)]          // the mixed hash (#2692)
     public void SkyRgb_UsesTheTypesAuthoredSky_ElseTheSeededHue(int generation)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var toxica = content.GetPlanet("toxica_maxima")!;
         Assert.Equal(toxica.SkyColor, AtmosphereTints.SkyRgb(42, "sys0-p1", toxica, generation));
         var rocky = content.GetPlanet("rocky")!;

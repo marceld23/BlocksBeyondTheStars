@@ -13,7 +13,7 @@ public sealed class FlightManeuverTests
 {
     private const float Frame = 1f / 60f;
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void ARoll_TurnsOnceAround_AndSlidesItsWholeDistance()

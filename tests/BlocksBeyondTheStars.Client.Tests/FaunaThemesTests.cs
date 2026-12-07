@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class FaunaThemesTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void EveryFamilyMember_IsAHide_AndEveryThemeNamesKnownFamilies()

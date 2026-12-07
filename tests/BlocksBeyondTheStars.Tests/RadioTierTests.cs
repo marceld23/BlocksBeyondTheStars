@@ -31,7 +31,7 @@ public sealed class RadioTierTests : IDisposable
     public RadioTierTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_radio_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport, Action<ServerConfig>? configure = null)

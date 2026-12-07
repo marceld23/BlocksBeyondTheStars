@@ -25,7 +25,7 @@ public sealed class SpaceCombatTests : IDisposable
     public SpaceCombatTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_space_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, Action<GameRules> configure, out SqliteWorldRepository repo)

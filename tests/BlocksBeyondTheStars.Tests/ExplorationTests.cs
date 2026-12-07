@@ -27,7 +27,7 @@ public sealed class ExplorationTests : IDisposable
     public ExplorationTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_explore_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

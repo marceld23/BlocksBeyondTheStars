@@ -30,7 +30,7 @@ public sealed class PlanetBaseAndStationMapTests : IDisposable
     public PlanetBaseAndStationMapTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_basemap_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo, string name = "basemap", int basesPerWorld = 5)

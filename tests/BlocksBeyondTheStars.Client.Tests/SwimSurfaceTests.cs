@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class SwimSurfaceTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private const int Cx = 240, Cz = 240, FloorY = 100;
 

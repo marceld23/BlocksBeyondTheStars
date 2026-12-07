@@ -20,7 +20,7 @@ public sealed class AllianceTests : IDisposable
     public AllianceTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ally_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>A started server with two joined local players ("Alice", "Bob").</summary>

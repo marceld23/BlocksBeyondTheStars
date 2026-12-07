@@ -29,7 +29,7 @@ internal sealed class MarketTestWorld : IDisposable
     /// <summary>Where the players stand: open sky, nothing around.</summary>
     public static readonly Vector3f Spot = new(100.5f, 200f, 100.5f);
 
-    private static readonly GameContent SharedContent = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent SharedContent = TestContent.Shared;
 
     private readonly string _root;
     private readonly bool _ownsRoot;

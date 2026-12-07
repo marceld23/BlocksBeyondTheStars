@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class TemplatePropShapeTests
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     /// <summary>The (template key, block key) pairs allowed to carry a prop as a plain cube on purpose.</summary>
     private static readonly HashSet<(string Template, string Block)> Exceptions = new()

@@ -48,7 +48,7 @@ public sealed class LandmarkWorldTests : IDisposable
 
     private static GameContent ContentWith(params StructureTemplate[] landmarks)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(landmarks);
         Assert.Equal(landmarks.Length, content.Landmarks.Count);
         return content;
@@ -145,7 +145,7 @@ public sealed class LandmarkWorldTests : IDisposable
     [Fact]
     public void TheSilhouette_KeepsTheShape_ThinWallsCount_AStrayStoneDoesNot()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var t = new StructureTemplate { Key = "gate", Landmark = true, Width = 24, Height = 16, Length = 4 };
         for (int y = 0; y < 16; y++)
         {

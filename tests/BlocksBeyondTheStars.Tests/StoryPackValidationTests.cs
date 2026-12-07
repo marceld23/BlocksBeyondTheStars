@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class StoryPackValidationTests
 {
-    internal static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    internal static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     private static string StoriesDir => Path.Combine(TestPaths.DataDir(), "stories");
 

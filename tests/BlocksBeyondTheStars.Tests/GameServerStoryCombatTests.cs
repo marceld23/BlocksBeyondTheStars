@@ -25,7 +25,7 @@ public sealed class GameServerStoryCombatTests : IDisposable
     public GameServerStoryCombatTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_storycombat_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, out SqliteWorldRepository repo)

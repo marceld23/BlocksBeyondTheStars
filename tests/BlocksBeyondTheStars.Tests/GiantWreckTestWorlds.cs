@@ -23,7 +23,7 @@ internal static class GiantWreckTestWorlds
     /// so a test never depends on which real ships are in <c>data/giant_ships/</c>.</summary>
     public static GameContent ContentWithHulk(out StructureTemplate hulk)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         hulk = content.GetGiantShip("sample_hulk") ?? throw new Xunit.Sdk.XunitException("data/giant_ships/sample_hulk.json is missing");
         hulk.PinOnly = false;
         content.SetGiantShips(new[] { hulk });

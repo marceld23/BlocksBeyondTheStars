@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// stalk or a building form in a pool is water for the wash, the muffle and swimming; a plant on the bank is not.</summary>
 public sealed class WaterProbeTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static int Index(int x, int y, int z) => (y * WorldConstants.ChunkSize + z) * WorldConstants.ChunkSize + x;
 

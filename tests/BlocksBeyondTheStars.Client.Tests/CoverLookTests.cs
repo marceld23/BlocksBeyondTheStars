@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class CoverLookTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private const int Cloud = 0xEDEFF2;
     private const int Sky = 0x7FB2E8;

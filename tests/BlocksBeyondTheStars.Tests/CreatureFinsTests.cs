@@ -96,7 +96,7 @@ public sealed class CreatureFinsTests
     [Fact]
     public void EveryGeneratedSpeciesMatchesTheDerivation_WhichIsWhatMakesTheLiftSafe()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         foreach (string planetKey in new[] { "jungle", "ocean", "desert", "highland" })
         {
             var planet = content.GetPlanet(planetKey);
@@ -123,7 +123,7 @@ public sealed class CreatureFinsTests
     [Fact]
     public void AnOceanWorldActuallyProducesFinnedFauna()
     {
-        var planet = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).GetPlanet("ocean");
+        var planet = TestContent.Shared.GetPlanet("ocean");
         Assert.NotNull(planet);
 
         bool anyFins = false;

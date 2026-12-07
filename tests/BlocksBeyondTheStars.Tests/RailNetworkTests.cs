@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class RailNetworkTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlaceDefinition City(string key, int stations = 1) => new() { Key = key, Kind = PlaceListKinds.City, Stations = stations };
 

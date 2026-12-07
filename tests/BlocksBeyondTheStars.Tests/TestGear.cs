@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// module into the first free of the four module slots, else the first), replacing whatever was worn there.</summary>
 public static class TestGear
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     public static void Wear(PlayerState p, string key)
     {

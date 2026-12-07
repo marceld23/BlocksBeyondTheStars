@@ -29,7 +29,7 @@ public sealed class RailAutoLinkTests : IDisposable
     private const int Y = 200; // high in the air: nothing solid anywhere near the lines
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_railauto_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private int _worlds;
 
     private SvGameServer Started(RecordingTransport transport, out SqliteWorldRepository repo)

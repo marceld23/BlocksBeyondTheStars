@@ -25,7 +25,7 @@ public sealed class CityBuildingsModuleTests
     private const string Console = "tuning_console";
     private const string Dial = "travertine";
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly List<StructureTemplate> Buildings = Content.SettlementTemplates.Where(t => t.IsModule && t.Kit == Family).ToList();
 
     /// <summary>The keeper marker of each building ("" = nobody's home).</summary>

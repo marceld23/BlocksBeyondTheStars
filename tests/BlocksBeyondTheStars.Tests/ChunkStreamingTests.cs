@@ -28,7 +28,7 @@ public sealed class ChunkStreamingTests : IDisposable
     public ChunkStreamingTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_sweep_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>Chunks the streamer SENT to a fresh player in exactly one pass. Counts sends, not cache loads:

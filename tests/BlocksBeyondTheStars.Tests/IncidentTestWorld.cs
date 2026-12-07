@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 internal sealed class IncidentTestWorld : IDisposable
 {
     /// <summary>The shipped content, loaded once for every incident test.</summary>
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     private readonly string _root;
     private readonly SqliteWorldRepository _repo;

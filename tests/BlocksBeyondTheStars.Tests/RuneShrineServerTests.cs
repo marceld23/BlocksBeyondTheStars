@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class RuneShrineServerTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static NpcLifeWorld World(string name, int generation = WorldDescription.CurrentTerrainGeneration)
         => new(Content.Value, name, padHalf: 4, configure: c =>

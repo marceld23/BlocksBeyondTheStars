@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class TemplatePipelineTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_templatepipe_" + Guid.NewGuid().ToString("N"));
 
@@ -84,7 +84,7 @@ public sealed class TemplatePipelineTests : IDisposable
     [Fact]
     public void AKitEntry_NamingAGeneratorEntry_IsDropped()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var templates = content.SettlementTemplates.ToList();
         templates.Add(new StructureTemplate { Key = "camp_entry", Tier = "village", Source = "bandit_camp" });
         content.SetStructureTemplates(content.StationTemplates, templates);
@@ -206,7 +206,7 @@ public sealed class TemplatePipelineTests : IDisposable
 
         t.Cells.Add(new TemplateCell { X = 0, Y = 0, Z = 0, Kind = "block", Id = "@wal" });
         var warnings = new List<string>();
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStructureTemplates(content.StationTemplates.Concat(new[] { t }).ToList(), content.SettlementTemplates, warnings.Add);
         Assert.Contains(warnings, w => w.Contains(t.Key, StringComparison.Ordinal) && w.Contains("@wal", StringComparison.Ordinal));
     }

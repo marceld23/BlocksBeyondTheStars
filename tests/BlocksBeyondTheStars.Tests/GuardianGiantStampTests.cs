@@ -30,7 +30,7 @@ public sealed class GuardianGiantStampTests : IDisposable
 {
     private const long WorldSeed = 20261115;
 
-    private static readonly Lazy<GameContent> LazyContent = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> LazyContent = new(() => TestContent.Fresh());
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_guardiangiant_" + Guid.NewGuid().ToString("N"));
 
@@ -223,7 +223,7 @@ public sealed class GuardianGiantStampTests : IDisposable
     [Fact]
     public void TheSameSeed_LaysTheSameGiants_AndASecondGiantKeepsClearOfTheFirst()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStructureTypes(StructureTypeRules.Parse("""{ "guardian_giant": { "thresholds": [1.0] } }""")); // always a second one
         var giants = new List<List<GuardianGiantRecord>>();
         foreach (string name in new[] { "gg_twice_a", "gg_twice_b" })

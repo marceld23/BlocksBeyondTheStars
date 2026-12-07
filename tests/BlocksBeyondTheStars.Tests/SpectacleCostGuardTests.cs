@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 [Collection(RealTimeSensitiveCollection.Name)]
 public sealed class SpectacleCostGuardTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static WorldGenerator Gen(long seed, int generation)
     {

@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Tests;
 
 public class ContentTests
 {
-    private static GameContent Load() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Load() => TestContent.Fresh();
 
     [Fact]
     public void ShippedContent_LoadsAndValidates()
@@ -75,7 +75,7 @@ public class ContentTests
     {
         // #1273: the Machines crafting tab is an explicit per-item field, not BlockDefinition.Category (which
         // doubles as the airtight/settler rule). Every tagged item must place a block that is a device.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var tagged = content.Items.Values.Where(i => i.CraftTab != null).ToList();
         Assert.NotEmpty(tagged);
         foreach (var item in tagged)
@@ -104,7 +104,7 @@ public class ContentTests
     {
         // #1274: the deliberate exception to "glass is frosted" — a second, rarer block, not a shader toggle
         // on the old one. Same building rules (airtight, dyeable, not shapeable), gated by its own blueprint.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var block = content.GetBlock("glass_clear");
         Assert.NotNull(block);
         Assert.Equal("building", block!.Category);

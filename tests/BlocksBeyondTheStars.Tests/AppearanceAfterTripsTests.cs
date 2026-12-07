@@ -32,7 +32,7 @@ public sealed class AppearanceAfterTripsTests : IDisposable
     public AppearanceAfterTripsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_appearance_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport)

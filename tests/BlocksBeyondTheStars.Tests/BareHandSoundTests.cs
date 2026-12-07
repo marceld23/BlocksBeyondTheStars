@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BareHandSoundTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>The mine key's pace on the client: a hit every quarter second.</summary>
     private const double Hit = 0.25;

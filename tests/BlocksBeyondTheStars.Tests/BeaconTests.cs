@@ -26,7 +26,7 @@ public sealed class BeaconTests : IDisposable
     public BeaconTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_beacon_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo)

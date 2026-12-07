@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// pre-overhaul heuristics — and whatever the data says, the result is always a style the client can draw.</summary>
 public sealed class FxStyleResolverTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static ToolProperties Tool(ToolKind kind, float range = 0f, FxDefinition? fx = null)
         => new() { Kind = kind, Range = range, Fx = fx };

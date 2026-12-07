@@ -26,7 +26,7 @@ public sealed class ShipWeaponBehaviourTests : IDisposable
     public ShipWeaponBehaviourTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_weapons_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

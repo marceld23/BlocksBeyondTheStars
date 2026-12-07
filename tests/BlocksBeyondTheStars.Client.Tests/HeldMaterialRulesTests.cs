@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// buckets and the cube mesh, and how a tile is lifted before it is multiplied over a colour.</summary>
 public sealed class HeldMaterialRulesTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static HeldItemShapes.Rgb Hex(string hex)
     {

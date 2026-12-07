@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class CreatureMotionStreamTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Fact]
     public void ANearbyAnimal_StreamsEverySecondTick_AFarOneRidesOnlyTheList()

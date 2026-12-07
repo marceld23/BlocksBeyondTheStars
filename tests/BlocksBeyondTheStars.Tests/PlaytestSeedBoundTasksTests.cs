@@ -42,7 +42,7 @@ public sealed class PlaytestSeedBoundTasksTests : IDisposable
         "camp", "lodge", "outpost", "monument", "treasure",
     };
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_seedbound_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();

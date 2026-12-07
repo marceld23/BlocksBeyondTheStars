@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// once per festival-year. Dates are pinned far ahead so the real calendar never interferes.</summary>
 public sealed class FestivalServerTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static NpcLifeWorld World(string name, Action<ServerConfig>? configure = null)
         => new(Content.Value, name, padHalf: 12, configure: configure);

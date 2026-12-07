@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class MineAndCraftTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     private static int CountIn(InventoryUpdate? inv, string item)
     {

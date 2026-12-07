@@ -258,7 +258,7 @@ public sealed class CutscenePacingTests : IDisposable
     [Fact]
     public void AVegaChapterOpening_IsDroppedOnceALaterChapterBegan_TheCurrentOneAndTheBeatCardsPlay()
     {
-        var (server, transport) = World("vega_overtaken", ContentLoader.LoadFromDirectory(TestPaths.DataDir()), vega: true);
+        var (server, transport) = World("vega_overtaken", TestContent.Fresh(), vega: true);
         var p = Join(server, 1, "Rookie");
         Ready(server, p);
         server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new CutsceneSeenIntent { PackId = V, Ids = new[] { StoryCutsceneIds.Prologue } }));
@@ -295,7 +295,7 @@ public sealed class CutscenePacingTests : IDisposable
     [Fact]
     public void ThePlaceBoundStoryScenes_PlayInPlace_AndTheServerPlayedOnesNameTheirOvertakingStep()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var sounders = content.Stories["sounders"];
         foreach (string id in new[]
                  {

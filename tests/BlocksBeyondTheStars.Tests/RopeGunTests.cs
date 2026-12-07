@@ -34,7 +34,7 @@ public sealed class RopeGunTests : IDisposable
     public RopeGunTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_rope_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private static ServerConfig Config(string name) => new()

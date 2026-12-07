@@ -24,7 +24,7 @@ public sealed partial class StructureDecayTests
     private const int Old = WorldDescription.LandmarkGeneration; // 37
     private const int New = WorldDescription.StructurePipelineGeneration; // 38
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly long[] Seeds = { 1, 20261112, 0x5DEECE66DL };
 

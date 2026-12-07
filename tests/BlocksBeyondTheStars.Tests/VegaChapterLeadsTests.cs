@@ -42,7 +42,7 @@ public sealed class VegaChapterLeadsTests : IDisposable
     public VegaChapterLeadsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_vega_leads_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     public void Dispose()
@@ -470,7 +470,7 @@ public sealed class VegaChapterLeadsTests : IDisposable
     public void AMachinesLead_IsOnlyFeasibleWhereTheRulesFieldMachines_AndADestroyedMachineFollowsIt()
     {
         // No VEGA chapter lists "machines" — a pack copy whose chapter 1 does (a fresh content load, the shared one stays as is).
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.Stories[V].Chapters.Single(c => c.Id == "signature").Leads = new List<StoryLead> { new() { Type = StoryLeadTypes.Machines } };
 
         var (combat, _) = World("lead_machines", TutorialOff, content: content);

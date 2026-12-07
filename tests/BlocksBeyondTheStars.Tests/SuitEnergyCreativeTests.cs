@@ -24,7 +24,7 @@ public sealed class SuitEnergyCreativeTests : IDisposable
     public SuitEnergyCreativeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_suitenergy_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, GameMode mode)

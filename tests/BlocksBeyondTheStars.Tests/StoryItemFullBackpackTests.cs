@@ -30,7 +30,7 @@ public sealed class StoryItemFullBackpackTests
 {
     private const string Pack = SoundersIds.PackId;
 
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static NpcLifeWorld World(string name) => new(Content.Value, name, padHalf: 8);
 

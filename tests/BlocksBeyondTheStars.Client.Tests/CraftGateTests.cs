@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class CraftGateTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private const string Plate = "iron_plate"; // stacks to 1024
     private const string Ore = "iron_ore"; // stacks to 1024

@@ -33,7 +33,7 @@ public sealed class SandboxDamageFreeTests : IDisposable
     public SandboxDamageFreeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_sandboxsafe_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, GameMode mode, Action<GameRules>? configure = null,

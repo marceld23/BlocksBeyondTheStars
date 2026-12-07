@@ -35,7 +35,7 @@ public sealed class CompanionBondTests : IDisposable
     public CompanionBondTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_bond_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
         SvGameServer.UnixMsOverrideForTest = Now;
     }
 

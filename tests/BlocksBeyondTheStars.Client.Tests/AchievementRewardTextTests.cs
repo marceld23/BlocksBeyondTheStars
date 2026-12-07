@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class AchievementRewardTextTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static Dictionary<string, string> Table(string code)
         => ContentLoader.ParseLocaleTable(File.ReadAllText(Path.Combine(ClientTestPaths.DataDir(), "locales", code + ".json")));

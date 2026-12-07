@@ -27,7 +27,7 @@ public sealed class DoorTests : IDisposable
     public DoorTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_door_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(long seed, out SqliteWorldRepository repo)

@@ -27,7 +27,7 @@ public sealed class SettlementPadClearanceTests : IDisposable
 
     private void CheckSeeds(long first, long last)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir()); // one per worker: nothing shared between the halves
+        var content = TestContent.Fresh(); // one per worker: nothing shared between the halves
         for (long seed = first; seed <= last; seed++)
         {
             var server = _worlds.Start(content, "jungle", seed, out var repo);

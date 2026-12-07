@@ -32,7 +32,7 @@ public sealed class EnergyBowViewTests
     private static readonly Vector3 BowHandAway = new Vector3(-0.06f, -0.34f, -0.03f);
     private static readonly Vector3 OffHandFist = new Vector3(0f, 0f, 0.07f * ItemScale); // Viewmodel.Flourish.cs
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly List<HeldItemShapes.Part> Parts =
         HeldItemShapes.BowParts(new HeldItemShapes.Rgb(0.5f, 0.5f, 0.5f), Content.GetItem("energy_bow")!.HeldModel);
 

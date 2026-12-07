@@ -32,7 +32,7 @@ public sealed class StationHullServerTests : IDisposable
     /// cabins and a canteen — with the given exterior detail counts.</summary>
     private static GameContent KitContent(int solarWings, int antennas, int domes)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var hangar = StationKitComposerTests.Room("kit_hangar", "hangar", faces: new[] { "z+" }, markers: new[] { ("hangar", 3, 1, 3) });
         foreach (var c in hangar.Cells.Where(c => c.Kind == "block" && c.Z == 0 && c.X >= 1 && c.X <= 5 && c.Y >= 1 && c.Y <= 3))
         {

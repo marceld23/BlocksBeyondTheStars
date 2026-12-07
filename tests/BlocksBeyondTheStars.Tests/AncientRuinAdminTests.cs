@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class AncientRuinAdminTests : IDisposable
 {
     private const long CitySeed = 20261107;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_ressaw_" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()

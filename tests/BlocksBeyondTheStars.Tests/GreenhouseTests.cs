@@ -34,7 +34,7 @@ public sealed class GreenhouseTests : IDisposable
     public GreenhouseTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_greenhouse_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

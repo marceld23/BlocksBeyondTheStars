@@ -24,7 +24,7 @@ public sealed class CityServicesPlanTests
 {
     private const string Family = "settlement_city_services";
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly List<StructureTemplate> Pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
     private static readonly List<StructureTemplate> Services = Pool.Where(t => t.Kit == Family).ToList();
     private static readonly string[] Tiers = { "hamlet", "village", "town", "city" };

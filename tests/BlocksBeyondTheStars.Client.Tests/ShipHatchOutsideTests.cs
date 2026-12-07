@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class ShipHatchOutsideTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A closed box shell <paramref name="width"/> × 5 × <paramref name="length"/> (walls at the box edges, floor y = 0,
     /// roof y = 4), with optional openings cut into it.</summary>

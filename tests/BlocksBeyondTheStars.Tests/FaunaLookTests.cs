@@ -35,7 +35,7 @@ public sealed class FaunaLookTests : IDisposable
     private static readonly Vector3i Tank = new(1, 200, 0);
 
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_faunalook_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

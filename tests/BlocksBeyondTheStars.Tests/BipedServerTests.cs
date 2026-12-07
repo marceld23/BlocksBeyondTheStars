@@ -33,7 +33,7 @@ public sealed class BipedServerTests : IDisposable
     public BipedServerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_biped_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

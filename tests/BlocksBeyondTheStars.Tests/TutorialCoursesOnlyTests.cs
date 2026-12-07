@@ -38,7 +38,7 @@ public sealed class TutorialCoursesOnlyTests : IDisposable
     private static readonly string[] Suggested = { "c3", "c4" };
 
     /// <summary>The shipped content, loaded once for the class (every test boots its own server and save on it).</summary>
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     private readonly string _root;
     private readonly List<SqliteWorldRepository> _repos = new();

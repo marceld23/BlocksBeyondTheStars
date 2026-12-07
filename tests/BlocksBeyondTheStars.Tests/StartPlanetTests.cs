@@ -24,7 +24,7 @@ public sealed class StartPlanetTests : IDisposable
     public StartPlanetTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_startplanet_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(ServerConfig config, out SqliteWorldRepository repo)

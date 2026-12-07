@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class LandscapeWorldsTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] NewTypes = { "red_desert", "boreal", "archipelago", "glacier", "meadowlands", "ashen_ocean", "dust_bowl", "frozen_ocean" };
     private static readonly string[] NewMonuments = { "bridge", "watchtower", "tomb", "ziggurat", "colossus", "aqueduct" };
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_landscape6_" + Guid.NewGuid().ToString("N"));

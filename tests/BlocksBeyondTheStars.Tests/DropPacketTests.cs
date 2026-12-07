@@ -25,7 +25,7 @@ public sealed class DropPacketTests : IDisposable
     public DropPacketTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_drops_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, string world = "drops", int? terrainGeneration = null)

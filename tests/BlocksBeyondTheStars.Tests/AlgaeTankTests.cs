@@ -27,7 +27,7 @@ public sealed class AlgaeTankTests : IDisposable
     public AlgaeTankTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_algae_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)

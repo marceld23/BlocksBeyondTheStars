@@ -23,7 +23,7 @@ public sealed class TemplatePipelineEntryTests
 {
     private const int Gen38 = WorldDescription.StructurePipelineGeneration;
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private static StructureTemplate Entry(string source, string tier = "village", string sourceParams = "")
         => new() { Key = "test_entry", Tier = tier, Source = source, SourceParams = sourceParams };
@@ -34,8 +34,8 @@ public sealed class TemplatePipelineEntryTests
     public void ASettlementOrCityEntry_BuildsFromItsSeedAndParametersAlone_NotFromTheLiveModulePool(string source, string tier, string sourceParams)
     {
         var entry = Entry(source, tier, sourceParams);
-        var withModules = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
-        var withoutModules = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var withModules = TestContent.Fresh();
+        var withoutModules = TestContent.Fresh();
         withoutModules.SetStructureTemplates(withoutModules.StationTemplates, withoutModules.SettlementTemplates.Where(t => !t.IsModule).ToList());
         Assert.NotEmpty(withModules.SettlementTemplates.Where(t => t.IsModule));
 
@@ -112,7 +112,7 @@ public sealed class TemplatePipelineEntryTests
     public void NoTemplate_TakesAKeyThePlacementRecordsReserve(string key)
     {
         Assert.True(StructureCatalog.IsReservedTemplateKey(key));
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var village = content.SettlementTemplates.First(t => !t.IsModule && !t.IsSource);
         var copy = TemplatePipelineTests.Clone(village);
         copy.Key = key;

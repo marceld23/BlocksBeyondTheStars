@@ -23,7 +23,7 @@ public sealed class PlayerModeOverrideTests : IDisposable
     public PlayerModeOverrideTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_pmode_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]

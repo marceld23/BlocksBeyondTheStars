@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BioFixFollowUpTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>High up in the air above the origin: empty cells, everything a test places is in reach.</summary>
     private static readonly Vector3f HighUp = new(0, 200, 0);

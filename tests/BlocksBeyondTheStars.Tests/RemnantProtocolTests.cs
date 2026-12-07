@@ -27,7 +27,7 @@ public sealed class RemnantProtocolTests : IDisposable
     public RemnantProtocolTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_remnant_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string name, Action<GameRules>? rules, out SqliteWorldRepository repo, long seed = 4242)

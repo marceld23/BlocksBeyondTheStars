@@ -30,7 +30,7 @@ public sealed class TravelTests : IDisposable
     public TravelTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_travel_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private (SvGameServer server, LoopbackClientTransport client) StartedWithClient(

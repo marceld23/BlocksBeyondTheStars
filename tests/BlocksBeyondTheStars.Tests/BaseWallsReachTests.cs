@@ -39,7 +39,7 @@ public sealed class BaseWallsReachTests : IDisposable
     private const int MinCellsPerTick = 8192;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_wallsreach_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly ITestOutputHelper _output;
     private SqliteWorldRepository? _repo;
 

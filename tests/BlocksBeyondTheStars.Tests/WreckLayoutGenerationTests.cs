@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class WreckLayoutGenerationTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
     private static readonly long[] Seeds = { 1, 2, 3, 4, 5, 6 };
     private readonly ITestOutputHelper _output;
 
@@ -245,7 +245,7 @@ public sealed class WreckLayoutGenerationTests
     [Fact]
     public void LayoutDesigns_AreTheShippedLayouts_InKeyOrder_ThenTheUserShipsThatAllowWrecks()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var shipped = content.Ships.Values.Where(s => content.GetShipLayout(s.Layout) is not null).Select(s => s.Key)
             .OrderBy(k => k, StringComparer.Ordinal).ToList();
         Assert.Equal(shipped, WreckGenerator.LayoutDesigns(content, claimable: true).Select(d => d.Design.Key));

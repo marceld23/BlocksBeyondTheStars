@@ -139,7 +139,7 @@ public sealed class SystemBodyLayoutTests
     [Fact]
     public void EveryBodyKeepsItsClearGap_AcrossRealGeneratedSystems()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         int systemsChecked = 0, bodiesChecked = 0;
 
         // Replay classic worlds AND archetype-varied ones (#546): the lone giant's 8-moon ladder and the
@@ -179,7 +179,7 @@ public sealed class SystemBodyLayoutTests
         // parent planet hung at the star map's moon orbit, so the top of the climb lay inside its keep-out shell. With
         // every moon of a broad sample as the launch body, no body's shell (nor its clear margin) may reach the column,
         // and the usual clear gaps between the bodies still hold.
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         int moonsChecked = 0, firstMoons = 0;
         for (long run = 1; run <= 60; run++)
         {
@@ -210,7 +210,7 @@ public sealed class SystemBodyLayoutTests
         // The same guarantee for the classic launch from a planet: its moons hang in its own plane far below, but a
         // landable asteroid orbiting right by it, or a neighbour's moon the relax pass shoved inward, could reach the
         // column too — the relax pass holds them clear of it (#3919).
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         int checkedHomes = 0;
         for (long seed = 1; seed <= 20; seed++)
         {

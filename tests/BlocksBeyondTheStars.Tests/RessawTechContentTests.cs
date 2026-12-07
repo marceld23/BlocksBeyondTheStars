@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class RessawTechContentTests
 {
     private const string Node = "ressaw_tech";
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly string[] SuitPieces = { "ressaw_helmet", "ressaw_suit", "ressaw_leggings", "ressaw_boots" };
     private static readonly string[] Crafted = SuitPieces.Concat(new[] { "ressaw_drill", "ressaw_lamp", "ressaw_conduit" }).ToArray();

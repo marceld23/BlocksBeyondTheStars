@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// client never has to guess a shipped item's look from its name.</summary>
 public sealed class FxContentTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly Regex Hex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant, System.TimeSpan.FromSeconds(1));
 

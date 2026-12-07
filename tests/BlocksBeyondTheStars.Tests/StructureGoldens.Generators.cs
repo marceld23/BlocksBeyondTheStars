@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed partial class StructureGeneratorGoldenTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A small, a dated and a wide seed — the wide one runs through every generator's 64-bit fold.</summary>
     private static readonly long[] Seeds = { 1, 20261112, 0x5DEECE66DL };

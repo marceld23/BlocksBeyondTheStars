@@ -28,7 +28,7 @@ public sealed class UnderwaterPlacementTests : IDisposable
     public UnderwaterPlacementTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_uwplace_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo)

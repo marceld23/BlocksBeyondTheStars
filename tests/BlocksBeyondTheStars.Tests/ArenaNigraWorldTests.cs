@@ -25,7 +25,7 @@ public sealed class ArenaNigraWorldTests
     private const string Key = "arena_nigra";
     private const int Gen = WorldDescription.ArenaNigraGeneration;
     private const long Seed = 20260927;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlanetType Arena => Content.GetPlanet(Key)!;
 

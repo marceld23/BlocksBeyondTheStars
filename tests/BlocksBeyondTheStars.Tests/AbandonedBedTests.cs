@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class AbandonedBedTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_abandoned_bed_" + Guid.NewGuid().ToString("N"));
 

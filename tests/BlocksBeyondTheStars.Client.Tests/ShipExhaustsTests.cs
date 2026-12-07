@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class ShipExhaustsTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>The structure cells of an authored layout as the server stamps them: every cell but the doorway
     /// markers is solid, the layout's "engine" element is the nozzle block.</summary>

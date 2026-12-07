@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcFootingTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static int Form(BlockShape shape, int yaw = 0, int upFace = ShapeCode.UpPlusY) => ShapeCode.Pack((int)shape, yaw, upFace);
 

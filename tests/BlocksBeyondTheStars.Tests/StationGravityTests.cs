@@ -31,7 +31,7 @@ public sealed class StationGravityTests : IDisposable
     public StationGravityTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_stgrav_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

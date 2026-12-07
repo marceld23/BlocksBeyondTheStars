@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class ShipSoundscapeTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly string[] StarterModules = { "cockpit", "reactor", "life_support", "medbay", "quarters", "cargo_hold_basic" };
 

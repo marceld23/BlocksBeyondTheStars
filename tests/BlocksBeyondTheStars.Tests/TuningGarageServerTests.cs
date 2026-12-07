@@ -73,7 +73,7 @@ public sealed class TuningGarageServerTests : IDisposable
 
     private Garage NewGarage(string name, bool parkShip = true, int consoleOffsetX = 24, GameContent? content = null)
     {
-        content ??= ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        content ??= TestContent.Fresh();
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         _repos.Add(repo);
         var transport = new RecordingTransport();
@@ -258,7 +258,7 @@ public sealed class TuningGarageServerTests : IDisposable
     {
         // No tuning module is in an upgrade chain today; the test gives one of the console's offers a lower tier (another
         // offer) on its own content copy, so the garage's replace + salvage is held to the workshop path's rule.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var probe = NewGarage("tiers_probe");
         string higher = probe.Offers[0];
         string lower = probe.Offers[1];

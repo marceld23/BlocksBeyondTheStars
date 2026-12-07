@@ -36,7 +36,7 @@ public sealed class AdminObserverTests : IDisposable
     public AdminObserverTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_observer_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport, params string[] fleetAdmins)

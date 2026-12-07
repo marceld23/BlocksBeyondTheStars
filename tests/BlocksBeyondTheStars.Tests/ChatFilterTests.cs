@@ -32,7 +32,7 @@ public sealed class ChatFilterTests : IDisposable
     public ChatFilterTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_chatfilter_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport, Action<ServerConfig>? configure = null)

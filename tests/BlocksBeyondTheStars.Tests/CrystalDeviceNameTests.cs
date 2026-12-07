@@ -24,7 +24,7 @@ public sealed class CrystalDeviceNameTests : IDisposable
     private static readonly Vector3i Bridge = new(1, 200, 0);
 
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_crystalname_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

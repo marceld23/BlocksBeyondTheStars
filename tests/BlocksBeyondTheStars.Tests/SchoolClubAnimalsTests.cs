@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SchoolClubAnimalsTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private const int Gen = WorldDescription.SchoolClubAnimalsGeneration;
 
     private static readonly string[] Keys = { "fuenfbeinpferd", "glitzerpferd", "hai_schwein", "kuh_alien", "verruecktes_huhn" };

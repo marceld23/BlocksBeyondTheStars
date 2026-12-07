@@ -80,7 +80,7 @@ public sealed class BlueprintResearchTests
     [Fact]
     public void AGroupCost_CountsEveryMemberOfItsGroup()
     {
-        var content = BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         var kitchen = content.Blueprints["field_kitchen"];
         var owned = Owning(("plant_fiber", 4), ("berries", 2), ("wood_log_b", 2));
 

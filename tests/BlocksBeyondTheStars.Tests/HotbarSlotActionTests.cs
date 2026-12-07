@@ -30,7 +30,7 @@ public sealed class HotbarSlotActionTests : IDisposable
     public HotbarSlotActionTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_hotact_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

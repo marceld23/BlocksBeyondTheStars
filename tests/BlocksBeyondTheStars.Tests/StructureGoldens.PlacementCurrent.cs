@@ -45,7 +45,7 @@ public sealed class CurrentGenerationPlacementGoldenTests : IDisposable
 {
     private const int Generation = WorldDescription.HivesAndGemsGeneration; // 53
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_placegolden53_" + Guid.NewGuid().ToString("N"));
 

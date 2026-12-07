@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// the companion-only body plans (#3322) that no wild species may wear.</summary>
 public sealed class FestivalCalendarContentTests
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Fresh());
 
     [Fact]
     public void TheAdventCalendar_IsShapedAsDecided()
@@ -68,7 +68,7 @@ public sealed class FestivalCalendarContentTests
     [Fact]
     public void TheValidator_CatchesBrokenCalendars()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
 
         Assert.Contains("unknown festival", Problem(content, c => c.Festival = "no_such_festival"));
         Assert.Contains("doors must be", Problem(content, c => c.Doors = 32));
@@ -90,7 +90,7 @@ public sealed class FestivalCalendarContentTests
     [Fact]
     public void TheValidator_ChecksTheHudFramesAndSkins()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         string tile = new('1', BodyPaint.ChunkPixels);
 
         content.SetHudFrames(new HudFrameCatalog { Frames = { new HudFrameDefinition { Key = "christmas_lights", Unlock = "calendar", Corner = tile, Top = tile, Side = tile, Bottom = tile } } });
@@ -126,7 +126,7 @@ public sealed class FestivalCalendarContentTests
         // #3770: the first free template is a player's submitted skin — the three suit colours, all four paintings and
         // its painted face; the skin colour stays the wearer's own. Its name is the game's, never copied from the
         // submission — #4283 then named it after its painter's nickname, at the painter's request.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         Assert.NotEmpty(content.Skins);
         foreach (var locale in new[] { GameLocale.English, GameLocale.German })
         {
@@ -152,7 +152,7 @@ public sealed class FestivalCalendarContentTests
     {
         // #4032: the school club's "Mein Skin" (by Jafar) taken over 1:1 — the default suit colours, an unpainted suit, the
         // painted helmet and the painted blue face. Its name is the game's, never the player's.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var suit = Assert.Single(content.Skins, s => s.Key == "blue_spacesuit");
         Assert.Equal(string.Empty, suit.Unlock);
         Assert.True(suit.HasFace);
@@ -169,7 +169,7 @@ public sealed class FestivalCalendarContentTests
     {
         // #4282: Layex's second submitted skin taken over 1:1 — the dark suit with the neon-blue stripes, the tall helmet
         // with the blue visor and the black face with one green dot; the skin colour stays the wearer's own.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var suit = Assert.Single(content.Skins, s => s.Key == "sps_astronaut");
         Assert.Equal(string.Empty, suit.Unlock);
         Assert.True(suit.HasFace);

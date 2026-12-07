@@ -21,7 +21,7 @@ public sealed partial class StructureSourceTests
     private const long SeedA = 0x5EED_1234_ABCDL;
     private const long SeedB = -987_654_321_987L;
 
-    private static readonly Lazy<GameContent> LazyContent = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> LazyContent = new(() => TestContent.Shared);
 
     private static GameContent Content => LazyContent.Value;
 

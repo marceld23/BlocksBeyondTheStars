@@ -23,7 +23,7 @@ public sealed class EscortCruiserClientTests
 {
     private const string Cannon = "ship_cannon_1";
 
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     /// <summary>What the Unity client keeps of a flight with a boss, fed by the real client's events.</summary>
     private sealed class Flight

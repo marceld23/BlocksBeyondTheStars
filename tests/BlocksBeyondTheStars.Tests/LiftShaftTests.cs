@@ -26,7 +26,7 @@ public sealed class LiftShaftTests : IDisposable
     private static readonly Vector3i BottomStop = new(4, 202, 2); // the bottom landing: level with the resting platform's top
 
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_liftshaft_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly RecordingTransport _transport = new();
     private SqliteWorldRepository? _repo;
 

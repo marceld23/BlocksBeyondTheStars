@@ -21,7 +21,7 @@ public sealed class BrowserSingleplayerPersistenceTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_sp_" + Guid.NewGuid().ToString("N"));
 
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     private MemoryWorldRepository NewRepo(string world = "browser_sp")
         => new(new SaveGamePaths(_root, world));

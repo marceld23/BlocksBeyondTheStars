@@ -27,7 +27,7 @@ public sealed class PlanetMapPondTests
 
     public PlanetMapPondTests(ITestOutputHelper output) => _out = output;
 
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     private static WorldGenerator Generator(GameContent content, int generation, int circumference = PlaytestCircumference,
         string body = PlaytestBody)

@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class VillagerWishTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     internal const string Village = "Wishville";
 

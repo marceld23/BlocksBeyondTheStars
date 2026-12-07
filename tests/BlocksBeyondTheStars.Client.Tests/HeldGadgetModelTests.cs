@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// one; the emitter is left as the fallback of a gadget without a model.</summary>
 public sealed class HeldGadgetModelTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly HeldItemShapes.Rgb Tint = new(0.6f, 0.85f, 0.9f);
 
     /// <summary>The gadgets held as a gadget: not the vehicles (held as their hull) nor the rope gun (held as a gun).</summary>

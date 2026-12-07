@@ -35,7 +35,7 @@ public sealed class LandableAsteroidTests : IDisposable
     public LandableAsteroidTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ast_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]

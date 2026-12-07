@@ -28,7 +28,7 @@ public sealed class WatertightDoorTests : IDisposable
     public WatertightDoorTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_doorwater_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
         _water = _content.GetBlock("water")!.NumericId.Value;
         _stone = _content.GetBlock("stone")!.NumericId;
     }

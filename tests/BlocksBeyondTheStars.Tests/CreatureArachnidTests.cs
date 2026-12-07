@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CreatureArachnidTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] Planets = { "jungle", "desert", "highland", "swamp", "ocean" };
     private const int Gen10 = WorldDescription.ArachnidGeneration;
 

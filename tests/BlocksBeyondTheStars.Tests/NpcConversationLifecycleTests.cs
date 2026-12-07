@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcConversationLifecycleTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>The arena with the player at (Cx−1.5, Cz−1.5) and a plain settler two blocks east of them.</summary>
     private static NpcLifeWorld World(string name, out int npcId)

@@ -26,7 +26,7 @@ public sealed class MissionBoardTests : IDisposable
     public MissionBoardTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_board_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(long seed, out SqliteWorldRepository repo)

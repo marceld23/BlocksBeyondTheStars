@@ -29,7 +29,7 @@ public sealed class LandedTraderStayTests : IDisposable
     public LandedTraderStayTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_traderstay_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, IServerTransport? transport = null)

@@ -22,7 +22,7 @@ public sealed class GameServerStoryP7P8Tests : IDisposable
     public GameServerStoryP7P8Tests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_p7p8_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, Action<GameRules>? rules = null)

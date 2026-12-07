@@ -43,7 +43,7 @@ public sealed class LandmarkSchoolClubTests : IDisposable
 
     private static GameContent ContentWith(params StructureTemplate[] landmarks)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(landmarks);
         Assert.Equal(landmarks.Length, content.Landmarks.Count);
         return content;

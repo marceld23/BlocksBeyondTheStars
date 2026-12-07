@@ -33,7 +33,7 @@ public sealed class FlareGunTests : IDisposable
     public FlareGunTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_flare_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string name, out RecordingTransport transport)

@@ -28,7 +28,7 @@ public sealed class ToxicWorldServerTests : IDisposable
     public ToxicWorldServerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_toxic_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     public void Dispose()

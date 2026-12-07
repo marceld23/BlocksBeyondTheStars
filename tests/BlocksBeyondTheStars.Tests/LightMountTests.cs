@@ -30,7 +30,7 @@ public sealed class LightMountTests : IDisposable
     public LightMountTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_lightmount_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

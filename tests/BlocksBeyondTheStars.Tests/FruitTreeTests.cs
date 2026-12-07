@@ -40,7 +40,7 @@ public sealed class FruitTreeTests : IDisposable
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts-fruit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

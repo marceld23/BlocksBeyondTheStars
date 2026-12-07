@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class VehicleWorkshopTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly Localizer En = Content.CreateLocalizer(GameLocale.English);
 
     private const int Wx = NpcLifeWorld.Cx + 6, Wz = NpcLifeWorld.Cz;

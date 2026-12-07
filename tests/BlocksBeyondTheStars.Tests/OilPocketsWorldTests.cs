@@ -22,7 +22,7 @@ public sealed class OilPocketsWorldTests
 {
     private const int Gen = WorldDescription.OilGeneration;
     private const long Seed = 20260927;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static WorldGenerator Generator(int generation = Gen)
     {

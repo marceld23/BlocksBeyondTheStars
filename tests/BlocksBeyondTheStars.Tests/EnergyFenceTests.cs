@@ -29,7 +29,7 @@ public sealed class EnergyFenceTests : IDisposable
     public EnergyFenceTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_fence_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, out SqliteWorldRepository repo)

@@ -20,7 +20,7 @@ public sealed class FarTerrainAllocationTests
     private const int Columns = 64;
     private const int Passes = 40;
 
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Theory]
     [InlineData("rocky", false)]

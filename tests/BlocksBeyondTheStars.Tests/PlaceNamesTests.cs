@@ -27,7 +27,7 @@ public sealed class PlaceNamesTests : IDisposable
     public PlaceNamesTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_places_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

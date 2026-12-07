@@ -26,7 +26,7 @@ public sealed class PlaceableDoorTests : IDisposable
     public PlaceableDoorTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_door_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo)

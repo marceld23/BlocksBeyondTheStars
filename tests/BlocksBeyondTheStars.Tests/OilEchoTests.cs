@@ -31,7 +31,7 @@ public sealed class OilEchoTests : IDisposable
     public OilEchoTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_oilecho_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, long seed, out SqliteWorldRepository repo)

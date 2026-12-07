@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class NightAmbienceTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>The most inviting spot there is: plants all around and a pond in reach.</summary>
     private static readonly NightAmbience.Surroundings Lush = new(vegetation: 40, water: true, lava: false);

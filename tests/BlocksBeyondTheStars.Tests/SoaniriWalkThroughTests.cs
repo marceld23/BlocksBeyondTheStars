@@ -34,7 +34,7 @@ public sealed class SoaniriWalkThroughTests : IDisposable
     private const float ChestProbe = 0.9f; // the out-of-world guard's two probes above the feet: chest …
     private const float EyeProbe = 1.6f; // … and the standing eye (PlayerController.FirstPersonEye)
     private const string Walker = "Screelit";
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>The singing plants that stand on the ground (the harp vine hangs under an arch's lintel).</summary>
     private static readonly string[] MeadowPlants =

@@ -23,7 +23,7 @@ public sealed class ShipStructureTests : IDisposable
     public ShipStructureTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ship_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(bool placeShip, out SqliteWorldRepository repo)
@@ -287,7 +287,7 @@ public sealed class ShipStructureTests : IDisposable
             Assert.Equal(40f, pilot.State.Health);
 
             // Prompt labels resolve in both languages (the raw-key bug half of #463).
-            var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+            var content = TestContent.Shared;
             var en = content.CreateLocalizer(GameLocale.English);
             var de = content.CreateLocalizer(GameLocale.German);
             foreach (var key in new[] { "ui.station.console" })

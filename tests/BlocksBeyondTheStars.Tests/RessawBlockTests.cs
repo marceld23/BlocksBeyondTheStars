@@ -32,7 +32,7 @@ public sealed class RessawBlockTests : IDisposable
     public RessawBlockTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_ressaw_block_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

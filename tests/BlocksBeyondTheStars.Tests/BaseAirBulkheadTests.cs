@@ -31,7 +31,7 @@ public sealed class BaseAirBulkheadTests : IDisposable
     private static readonly Vector3f InTheCoreZone = new(CoreX - 2.5f, CoreY, CoreZ + 0.5f);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_baseairbulkhead_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     /// <summary>Keeps the server's warnings, so a test can count how often the brake was logged.</summary>
     private sealed class RecordingLog : IGameLogger

@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class StationPurposeKitTests
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     private static GameContent Content => Shipped.Value;
 
@@ -140,7 +140,7 @@ public sealed class StationPurposeKitTests
                     World = new WorldDescription { SpaceStations = Frequency.Frequent, StationTemplateUse = Frequency.Rare, TerrainGeneration = WorldDescription.CurrentTerrainGeneration },
                 };
                 config.Rules.FreeSpaceFlight = true;
-                var server = new SvGameServer(config, ContentLoader.LoadFromDirectory(TestPaths.DataDir()), new LoopbackServerTransport(new LoopbackLink()), repo);
+                var server = new SvGameServer(config, TestContent.Shared, new LoopbackServerTransport(new LoopbackLink()), repo);
                 server.Start();
                 server.AddLocalPlayer("Pilot");
                 server.EnterSpace("Pilot");

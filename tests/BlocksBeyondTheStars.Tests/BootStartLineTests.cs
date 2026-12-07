@@ -105,7 +105,7 @@ public sealed class BootStartLineTests : IDisposable
     public void ServerStart_AnnouncesEveryPassRightBeforeItsWork()
     {
         var log = new LockedLogger();
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var config = new ServerConfig
         {
             WorldName = "bootlines",

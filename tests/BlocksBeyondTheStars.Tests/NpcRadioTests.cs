@@ -31,7 +31,7 @@ public sealed class NpcRadioTests : IDisposable
     public NpcRadioTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_npcradio_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

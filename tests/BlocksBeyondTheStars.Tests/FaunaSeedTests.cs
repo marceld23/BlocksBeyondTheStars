@@ -32,7 +32,7 @@ public sealed class FaunaSeedTests : IDisposable
     public FaunaSeedTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_faunaseed_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

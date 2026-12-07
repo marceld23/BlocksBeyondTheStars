@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SoundersCreaturesTests
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Fresh());
 
     private static readonly string[] Keys = { SoundersIds.Soundi, SoundersIds.Soundrak, SoundersIds.Quali, SoundersIds.Soundeling };
 
@@ -79,7 +79,7 @@ public sealed class SoundersCreaturesTests
     [Fact]
     public void ARoster_HoldsThem_OnlyWhereTheTypeListsThem()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         foreach (var planet in content.Planets.Values)
         {
             for (long seed = 1; seed <= 3; seed++)

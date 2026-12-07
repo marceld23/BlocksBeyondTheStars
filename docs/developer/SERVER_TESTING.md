@@ -46,15 +46,27 @@ runs (`WorldHostApp.Create` / `ReportHostApp.Create`) in-process on a loopback p
 
 - **`TestPaths.DataDir()`** ([TestPaths.cs](../../tests/BlocksBeyondTheStars.Tests/TestPaths.cs))
   walks up from the test output directory to the repo's `data/` folder — so tests run against
-  the *real* shipped content from any build output location. The standard opener is:
+  the *real* shipped content from any build output location.
+- **`TestContent.Shared`** ([Helpers/TestContent.cs](../../tests/BlocksBeyondTheStars.Tests/Helpers/TestContent.cs))
+  is the game content of `data/`, loaded once per test process (#4295). The standard opener is:
 
   ```csharp
-  private static GameContent Load() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+  private readonly GameContent _content = TestContent.Shared;
   ```
 
   `GameContent` is the loaded form of `data/*.json` (blocks, items, recipes, planets …); most
   validators and generators take it as a parameter, and loading the real thing is both easier
-  and more honest than mocking it.
+  and more honest than mocking it. One load parses about 18 MB of JSON (0.5–1 s); the suite used to load it
+  about 5,000 times per run. **Read the shared copy, never change it.** A test that changes the content — calls a
+  `GameContent` setter (`SetLandmarks`, `SetStories`, `RegisterPlanetMap` …), writes a definition's property
+  (`content.GetPlanet("x")!.Gravity = …`) or edits one of its lists — takes its own copy with **`TestContent.Fresh()`**.
+  A tripwire guards the shared copy: every access compares the table sizes, every 20th access (and
+  `TestContentEndOfRunTests` at the end of the run) a checksum over every definition table; a mismatch fails with the
+  tables that changed and the test classes that took the copy last — switch the culprit to `Fresh()`. The on-demand
+  planet maps, the lazy category/market-value caches and the locale tables are not checked: they fill while tests
+  read. `ContentLoadGuardTests` fails on a direct `ContentLoader.LoadFromDirectory(…)` in either test project; a test of
+  the loader itself (a user content folder, the warning callbacks, an eager locale, a modified copy of `data/`) goes on
+  its allow-list. The client suite has a twin helper of the same name.
 - **`TestLocales.Load("en" | "de")`** ([TestLocales.cs](../../tests/BlocksBeyondTheStars.Tests/TestLocales.cs))
   reads the real locale tables — use it to assert a feature's keys exist in **both** languages
   (a missing key renders as literal `[some.key]` in game instead of failing loudly).

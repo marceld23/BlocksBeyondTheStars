@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class BaseResidentTalkTests
 {
     private const string Owner = NpcLifeWorld.Owner;
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static NpcDialogState? LastPanel(NpcLifeWorld w)
         => w.Transport.Sent.Where(s => s.Conn == w.Player.ConnectionId).Select(s => s.Msg).OfType<NpcDialogState>().LastOrDefault();

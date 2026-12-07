@@ -25,7 +25,7 @@ public sealed class CrateEmptyFeedbackTests : IDisposable
     public CrateEmptyFeedbackTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_crate_empty_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(RecordingTransport transport, out SqliteWorldRepository repo)

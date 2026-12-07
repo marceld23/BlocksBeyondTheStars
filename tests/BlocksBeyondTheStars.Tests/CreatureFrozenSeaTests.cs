@@ -38,7 +38,7 @@ public sealed class CreatureFrozenSeaTests : IDisposable
     public CreatureFrozenSeaTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_frozensea_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

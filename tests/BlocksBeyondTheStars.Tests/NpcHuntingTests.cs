@@ -27,7 +27,7 @@ public sealed class NpcHuntingTests
 {
     private const int Cx = NpcLifeWorld.Cx, Cz = NpcLifeWorld.Cz;
 
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static CreatureSpecies Huntable(NpcLifeWorld w, CreatureTemperament temperament = CreatureTemperament.Passive)
     {

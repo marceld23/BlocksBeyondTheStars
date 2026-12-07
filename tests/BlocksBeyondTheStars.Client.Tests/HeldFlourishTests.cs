@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 public sealed class HeldFlourishTests
 {
     private const float Frame = 1f / 60f;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly HeldItemShapes.Rgb Tint = new HeldItemShapes.Rgb(0.6f, 0.6f, 0.6f);
 
     private static readonly HeldFlourishKind[] Flourishes =

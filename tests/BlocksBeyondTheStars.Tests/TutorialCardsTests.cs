@@ -41,7 +41,7 @@ public sealed class TutorialCardsTests : IDisposable
     public TutorialCardsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_tutorial_cards_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     public void Dispose()

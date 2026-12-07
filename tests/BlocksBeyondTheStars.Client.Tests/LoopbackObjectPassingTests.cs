@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// that want the codec in the loop. Client→server stays encoded in both modes.</summary>
 public sealed class LoopbackObjectPassingTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Fact]
     public void ObjectMode_JoinsAndStreamsChunks_WithoutEncodingAnythingToTheClient()

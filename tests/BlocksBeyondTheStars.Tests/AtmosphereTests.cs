@@ -25,7 +25,7 @@ public sealed class AtmosphereTests : IDisposable
     public AtmosphereTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_atmo_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, out SqliteWorldRepository repo)

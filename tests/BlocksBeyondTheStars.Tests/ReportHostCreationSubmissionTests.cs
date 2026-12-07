@@ -213,7 +213,7 @@ public sealed class ReportHostCreationSubmissionTests : IDisposable
     [Fact]
     public void TheInboxFingerprint_IsTheGamesOwn_AndAGzipBombStaysClosed()
     {
-        Assert.Equal(ContentLoader.LoadFromDirectory(TestPaths.DataDir()).BlockFingerprint, SubmissionCard.CurrentBlockFingerprint);
+        Assert.Equal(TestContent.Shared.BlockFingerprint, SubmissionCard.CurrentBlockFingerprint);
 
         byte[] bomb = Gzip(new string(' ', SubmissionCard.MaxUnpackedBytes + 10));
         Assert.Null(SubmissionCard.Unpack(bomb, "application/gzip", out string problem));

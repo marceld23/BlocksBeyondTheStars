@@ -25,7 +25,7 @@ public sealed class CrewTests : IDisposable
     public CrewTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_crew_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo, string tag = "c", params string[] players)

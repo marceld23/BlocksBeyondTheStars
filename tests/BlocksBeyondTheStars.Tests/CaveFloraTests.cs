@@ -25,7 +25,7 @@ public sealed class CaveFloraTests
     private static readonly string[] CaveOnly = { "flora_cavecap", "flora_glowmoss", "flora_glowthread" };
     private static readonly string[] ColdAdapted = { "flora_frostflower", "flora_snowbush", "flora_icereed", "flora_lichen" };
 
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     // --- Catalog ---
 

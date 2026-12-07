@@ -31,7 +31,7 @@ public sealed class BeamTests : IDisposable
     public BeamTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_beam_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo)

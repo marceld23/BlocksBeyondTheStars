@@ -35,7 +35,7 @@ public sealed class EarthRailNetworkTests : IDisposable
 {
     private const string EarthBody = "sol-earth";
     private const int Circumference = 16000;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_railnet_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();

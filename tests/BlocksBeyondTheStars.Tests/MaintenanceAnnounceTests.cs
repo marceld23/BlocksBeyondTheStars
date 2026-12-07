@@ -28,7 +28,7 @@ public sealed class MaintenanceAnnounceTests : IDisposable
     public MaintenanceAnnounceTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_maint_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private (SvGameServer Server, LoopbackLink Link, LoopbackClientTransport Client, List<MaintenanceNotice> Notices)

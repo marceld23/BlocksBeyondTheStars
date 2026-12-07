@@ -24,7 +24,7 @@ public sealed class GasGiantWorldTests
 
     /// <summary>Sol's gas giants (#3970): fixed bodies of the Sol system that copy the gas-giant class.</summary>
     private static readonly string[] SolGasGiants = { "sol_jupiter", "sol_saturn", "sol_uranus", "sol_neptune" };
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static WorldGenerator Gen(long seed, int generation = WorldDescription.GasGiantGeneration)
     {

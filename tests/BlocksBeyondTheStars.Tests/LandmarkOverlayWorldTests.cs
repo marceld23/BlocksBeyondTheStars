@@ -50,7 +50,7 @@ public sealed class LandmarkOverlayWorldTests : IDisposable
 
     private static GameContent ContentWith(params StructureTemplate[] landmarks)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(landmarks);
         return content;
     }
@@ -218,7 +218,7 @@ public sealed class LandmarkOverlayWorldTests : IDisposable
     [Fact]
     public void APlainBlockPlacedOverAShapedOrDyedOverlayCell_StaysPlainAfterAReload()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var statue = content.Landmarks.Single(t => t.Key == "soundi_statue");
         var stone = content.GetBlock("stone")!.NumericId;
         const string name = "ov_plain";
@@ -260,7 +260,7 @@ public sealed class LandmarkOverlayWorldTests : IDisposable
     [Fact]
     public void AnAdminStampOfAGeneration39Giant_OnAnOlderWorld_IsAnOverlay()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var statue = content.Landmarks.Single(t => t.Key == "soundi_statue");
         Assert.True(statue.MinTerrainGeneration > WorldDescription.StructurePipelineGeneration);
         var server = Start(content, out var repo, "ov_admin_old", WorldDescription.StructurePipelineGeneration, landmarks: false);
@@ -327,7 +327,7 @@ public sealed class LandmarkOverlayWorldTests : IDisposable
     [Fact]
     public void EveryShippedLandmark_FitsItsOverlayInAMegabyte()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var templates = content.Landmarks.Where(t => !t.IsSource).ToList();
         Assert.NotEmpty(templates);
         var server = Start(content, out var repo, "ov_budget", WorldDescription.SchoolClubLandmarksGeneration, landmarks: false);

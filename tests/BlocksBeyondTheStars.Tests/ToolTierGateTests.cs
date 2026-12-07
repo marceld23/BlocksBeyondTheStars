@@ -34,7 +34,7 @@ public sealed class ToolTierGateTests : IDisposable
     public ToolTierGateTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_tiergate_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, IServerTransport transport)

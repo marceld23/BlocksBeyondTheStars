@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class AncientRuinsTests : IDisposable
 {
     private const string Kit = "ruin_gds_1";
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_gdsruin_" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
@@ -393,7 +393,7 @@ public sealed class AncientRuinsTests : IDisposable
     /// the only candidates of the roll slot.</summary>
     private static GameContent ContentWith(StructureKit? kit, StructureTemplate? template)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         if (template != null)
         {
             content.SetStructureTemplates(content.StationTemplates, content.SettlementTemplates.Concat(new[] { template }).ToList());

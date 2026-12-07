@@ -277,7 +277,7 @@ public sealed class BossBarStateTests
     [Fact]
     public void TheRageMark_ComesFromTheEnemyData()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         float share = BossBarState.EnrageShare(content, EscortCruiserRules.NameKey);
         Assert.Equal(content.Enemy(EnemyCatalog.EscortCruiser).Tier(EnemyTiers.Normal).EnrageAtHull, share);
         Assert.InRange(share, 0.05f, 0.95f);

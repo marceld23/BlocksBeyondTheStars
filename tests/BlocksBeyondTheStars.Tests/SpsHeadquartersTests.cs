@@ -49,7 +49,7 @@ public sealed class SpsHeadquartersTests : IDisposable
     [Fact]
     public void TheFiveTemplates_LoadPinOnly_TheHallAndTheCoreProtectedAndIntact_TheRestOpenRuins()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         foreach (string key in Keys)
         {
             var t = content.LandmarkByKey(key);
@@ -75,7 +75,7 @@ public sealed class SpsHeadquartersTests : IDisposable
     [InlineData(3)]
     public void AGiantMarker_TurnsWithItsLandmark_CellForCell(int turns)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var t = FloorWithGiant(width: 30, length: 24, facing: 3);
         var unturned = GiantCells(LandmarkGenerator.Build(t, 7, 0, content, "grass"));
         var turned = GiantCells(LandmarkGenerator.Build(t, 7, turns, content, "grass"));
@@ -92,7 +92,7 @@ public sealed class SpsHeadquartersTests : IDisposable
     [Fact]
     public void TheGreatHall_StampsOneFallenGiantThatNeverWakes_AndReplaysItAfterARestart()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         GuardianGiantRecord giant;
         using (var repo = NewRepo("hall"))
         {

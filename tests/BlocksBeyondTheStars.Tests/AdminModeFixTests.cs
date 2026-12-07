@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class AdminModeFixTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A planet in the admin's own system other than the one they stand on (the home world's location id may be its
     /// legacy alias, e.g. "rocky" — compared by the body it resolves to).</summary>

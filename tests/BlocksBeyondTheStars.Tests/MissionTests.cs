@@ -23,7 +23,7 @@ public sealed class MissionTests : IDisposable
     public MissionTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_mission_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private (SvGameServer server, LoopbackClientTransport client, SqliteWorldRepository repo) Start(string world)

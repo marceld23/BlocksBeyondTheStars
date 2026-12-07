@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class GasGiantPerSystemTests
 {
     private const string Key = UniverseGenerator.GasGiantKey;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static WorldDescription Desc(int generation) => new()
     {

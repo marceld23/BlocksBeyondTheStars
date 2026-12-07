@@ -33,7 +33,7 @@ public sealed class VillagePersonMemoryTests : IDisposable
     private const long VillageSeed = 1;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_villagers_" + Guid.NewGuid().ToString("N"));
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     public void Dispose()
     {
@@ -455,7 +455,7 @@ public sealed class VillagePersonMemoryTests : IDisposable
     [Fact]
     public void AVillageLifeFile_WithAnUnknownGiftItem_FailsValidation()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetVillageLife(new VillageLifeDefinition { FriendGifts = { new ItemAmount("no_such_item", 2) } });
         var ex = Assert.Throws<ContentValidationException>(() => content.Validate());
         Assert.Contains(ex.Problems, m => m.Contains("no_such_item", StringComparison.Ordinal));

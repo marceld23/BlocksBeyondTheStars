@@ -23,7 +23,7 @@ public sealed class PresenceTests : IDisposable
     public PresenceTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_presence_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]

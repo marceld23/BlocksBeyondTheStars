@@ -27,7 +27,7 @@ public sealed class NpcHintTests : IDisposable
     public NpcHintTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_npchints_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private ServerConfig Config(long seed, bool wrecks, bool chests) => new()

@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class TreeVarietyTests
 {
     private const int Gen = WorldDescription.TreeVarietyGeneration;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A theme and a planet that grows it (the planet only supplies the grove field's scale and the glow level).</summary>
     private static readonly (string Theme, string Planet)[] ThemePlanets =

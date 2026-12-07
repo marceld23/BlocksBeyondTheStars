@@ -25,7 +25,7 @@ public sealed class ShipLossRecoveryTests : IDisposable
     public ShipLossRecoveryTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_shiploss_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport, out SqliteWorldRepository repo)

@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SpsTowerTemplateTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private static readonly string[] Shipped = { "sps_tower_broken", "sps_tower_leaning", "sps_tower_stump" };
 

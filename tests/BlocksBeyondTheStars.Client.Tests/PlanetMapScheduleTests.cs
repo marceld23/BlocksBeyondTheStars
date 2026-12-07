@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class PlanetMapScheduleTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void LandingMap_StartsAtOnce_WhileTwoOrbitBakesRun()

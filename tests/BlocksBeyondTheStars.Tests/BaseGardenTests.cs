@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class BaseGardenTests
 {
     private const string Stranger = "Neighbour";
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static StoredContainer Crate(NpcLifeWorld w)
     {

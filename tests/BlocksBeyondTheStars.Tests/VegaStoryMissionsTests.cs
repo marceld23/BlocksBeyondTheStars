@@ -42,7 +42,7 @@ public sealed class VegaStoryMissionsTests : IDisposable
     public VegaStoryMissionsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_vega_missions_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     public void Dispose()
@@ -479,7 +479,7 @@ public sealed class VegaStoryMissionsTests : IDisposable
     public void WithoutTheDerelict_ShipsThatRemember_AsksForAWreckScan()
     {
         // A pack copy whose derelict can never be reached here (a fresh content load; the shared one stays as is).
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.Stories[V].Chapters.Single(c => c.Id == "verdict").Missions.Single(m => m.Id == "m_long_quiet").FeasibleIf = new List<string> { "world:creative" };
         var (server, t) = World("m_wrecks", TutorialOff, content);
         var p = Join(server, 1, "Pilot");
@@ -757,7 +757,7 @@ public sealed class VegaStoryMissionsTests : IDisposable
         Assert.Contains(errors, e => e.Contains("chapters[1].steps[0].objective.type") && e.Contains("missions only"));
 
         // The runtime leaves a broken mission list out (logged) — the story itself still runs.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.Stories[V].Chapters.Single(c => c.Id == "signature").Missions[0].Alternative = "m_runes"; // another chapter's
         var (server, _) = World("m_broken", TutorialOff, content);
         Assert.Empty(server.StoryMissionIdsForTest);

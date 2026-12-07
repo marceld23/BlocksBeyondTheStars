@@ -28,7 +28,7 @@ public sealed class AchievementTests : IDisposable
     public AchievementTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_achv_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, string world = "achv")

@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class CreativeCatalogTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_catalog_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Started(string world, GameMode mode, out SqliteWorldRepository repo)
     {

@@ -29,7 +29,7 @@ public sealed class WeatherEffectsTests : IDisposable
     public WeatherEffectsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_wx_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string world, string planet = "varied")

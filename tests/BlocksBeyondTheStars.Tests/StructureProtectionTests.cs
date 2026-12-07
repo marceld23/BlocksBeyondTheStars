@@ -70,7 +70,7 @@ public sealed class StructureProtectionTests : IDisposable
 
     private static GameContent LandmarkContent(StructureTemplate landmark)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(new[] { landmark });
         Assert.Single(content.Landmarks);
         return content;
@@ -167,7 +167,7 @@ public sealed class StructureProtectionTests : IDisposable
     [InlineData("auto", true, false, false, false)]     // auto, a ruin: open as always
     public void ASettlementTemplatesProtection_OverrulesItsKind(string protection, bool ruined, bool settlementRule, bool registry, bool worldRule)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SettlementTemplateByKey(Roundhouse)!.Protection = protection;
         using var w = new NpcLifeWorld(content, $"guard_village_{protection}_{ruined}");
         const int Ox = NpcLifeWorld.Cx - 20, Oz = NpcLifeWorld.Cz - 20;
@@ -185,7 +185,7 @@ public sealed class StructureProtectionTests : IDisposable
     /// station always takes it).</summary>
     private static GameContent StationContent(string protection)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var shape = content.StationTemplates.Single(t => t.Key == "pocket_waystation");
         var stations = new List<StructureTemplate>();
         foreach (string tier in new[] { "small", "medium", "large", "huge", "colossal" })

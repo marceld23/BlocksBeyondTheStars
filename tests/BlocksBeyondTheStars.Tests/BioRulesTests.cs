@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BioRulesTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static BioContext Context(BioTag tags, int points = 0, BioKind kind = BioKind.Animal, int toxicity = 0)
         => new() { Kind = kind, Tags = (ulong)tags, RarityPoints = points, Toxicity = toxicity, Carrier = BioCarrier.Tissue };

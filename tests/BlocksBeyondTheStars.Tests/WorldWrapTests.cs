@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public class WorldWrapTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     private const int C = WorldConstants.Circumference;
     private static readonly int P = WorldConstants.LatitudePeriodFor(C);

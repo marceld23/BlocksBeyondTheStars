@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// accents, calderas/escarpments, style hybrid, continents, overhang bands, cenotes, caverns, tunnels.</summary>
 public class TerrainWondersTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     private static object Invoke(WorldGenerator gen, string method, params object[] args)
         => typeof(WorldGenerator).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!

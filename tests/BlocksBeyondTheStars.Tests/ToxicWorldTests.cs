@@ -24,7 +24,7 @@ public sealed class ToxicWorldTests
     private const int Gen = WorldDescription.ToxicWorldsGeneration;
     private const string Key = "toxic_world";
 
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Fresh();
 
     private PlanetType Toxic => _content.GetPlanet(Key)!;
 

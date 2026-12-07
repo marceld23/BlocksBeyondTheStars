@@ -39,7 +39,7 @@ public sealed class HoloSystemMapTests
     /// <see cref="SystemOrreryLayoutTests"/>), with the first planet as the body the player is at.</summary>
     private static IEnumerable<(NetBody[] Bodies, string ActiveId)> RealSystems(int runs = 8)
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         for (long run = 1; run <= runs * 3; run++)
         {
             long seed = ((run - 1) % runs) + 1;

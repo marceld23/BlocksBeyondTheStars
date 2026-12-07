@@ -30,7 +30,7 @@ public sealed class GlowLevelTests
         "flora_shardbloom", "flora_cinderbush",
     };
 
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private IEnumerable<PlanetType> PlantWorlds()
         => _content.Planets.Values.Where(p => !p.IsAirless && p.FloraDensity > 0).OrderBy(p => p.Key, System.StringComparer.Ordinal);

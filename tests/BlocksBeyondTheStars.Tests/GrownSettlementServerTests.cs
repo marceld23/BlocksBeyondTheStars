@@ -24,7 +24,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class GrownSettlementServerTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_grown_" + Guid.NewGuid().ToString("N"));
     private readonly ITestOutputHelper _out;

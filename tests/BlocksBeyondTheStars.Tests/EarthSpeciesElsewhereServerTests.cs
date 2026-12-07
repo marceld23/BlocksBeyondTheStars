@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class EarthSpeciesElsewhereServerTests : IDisposable
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static readonly string[] EarthPets = { "au_dog", "au_cat" };
     private static readonly Dictionary<string, string> EarthPens = new() { ["au_cow"] = "milk", ["au_sheep"] = "wool", ["au_chicken"] = "egg" };

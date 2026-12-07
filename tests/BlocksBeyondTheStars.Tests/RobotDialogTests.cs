@@ -33,7 +33,7 @@ public sealed class RobotDialogTests : IDisposable
     private static readonly Vector3i Centre = new(300, 150, 300);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_robot_dialog_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
     private readonly Localizer _en;
 

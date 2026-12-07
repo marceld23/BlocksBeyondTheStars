@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcRoutineTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static (float Dx, float Dz) Horizontal(Vector3f a, Vector3i cell) => (a.X - (cell.X + 0.5f), a.Z - (cell.Z + 0.5f));
 
