@@ -223,6 +223,17 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   testable rules already live in Client.Core (`RopeRig`, `ClimbGrip`, `ClimbProbe`, `BodyStamina`, `SprintState`) and Shared
   (`SuitEquipment`) with tests, and the step order inside `Move()` (pull-up, rope before wall climb,
   the glide-refusal latch, the fall-start reset, then jetpack and glider) is behaviour.
+- **The per-frame `Update` methods** (#4297) of `PlayerController`, `SpaceView` (`UpdateCruise` at the helm),
+  `CreatureView` and `AppShell` read top to bottom as a list of named private steps in the same file — same order,
+  same early returns, no new components. A step that may end the frame returns `bool` (true = the frame ends) or a
+  small enum (`StepTrain`'s `TrainStep`); the caller keeps the `return`. Frame order is behaviour (#2929): which mode
+  owns the frame, which key wins, and the fixed points before the first early return stay where they were. The
+  decisions inside those steps live in Client.Core with tests: `SpawnSettleGate` (the spawn settle/reveal gate),
+  `ControlFreeze` (the UI that freezes the controls), `PadListWait` (the pad chooser's 8 s + 22 s), `SpaceKeepOut`
+  (the sphere shells and the station search, shared by the helm and the spacewalk), `CruiseInteractRules.VisitFlags`,
+  `WhatsNewAutoOpen`, `InGameCancel` (the in-game Esc priority) and `LocalServerLaunchWatch`. Two parts stay inline on
+  purpose: the middle of `CreatureView.Update` (motion, alert, attack and shape change interleave per creature) and
+  the in-game bail-outs and focus latches of `AppShell.Update`.
 - **Voxels** — `ChunkMesher.cs` builds per-chunk meshes with face culling, opaque/transparent
   submeshes, per-voxel tint/glow flood-fill (TEXCOORD3) and non-cube block shapes, plus a
   separate collision mesh; `BlockTextureAtlas.cs` paints a 32×32-tile atlas (+ derived normal
