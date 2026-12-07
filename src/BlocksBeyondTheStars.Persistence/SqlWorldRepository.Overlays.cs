@@ -2,24 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Shared.World;
-using Microsoft.Data.Sqlite;
 
 namespace BlocksBeyondTheStars.Persistence;
 
-/// <summary>The structure overlays (terrain generation 39) of the SQLite save: table <c>structure_overlay</c>, one BLOB row
-/// per placed structure, keyed by (planet, key).</summary>
-public sealed partial class SqliteWorldRepository
+/// <summary>The structure overlays (terrain generation 39): table <c>structure_overlay</c>, one binary row per placed
+/// structure, keyed by (planet, key).</summary>
+public abstract partial class SqlWorldRepository
 {
     public void SaveStructureOverlay(StoredStructureOverlay overlay)
     {
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO structure_overlay (planet, key, data) VALUES ($p, $k, $d) " +
+            cmd.CommandText = "INSERT INTO structure_overlay (planet, key, data) VALUES (@p, @k, @d) " +
                               "ON CONFLICT(planet, key) DO UPDATE SET data = excluded.data;";
-            cmd.Parameters.AddWithValue("$p", overlay.Planet);
-            cmd.Parameters.AddWithValue("$k", overlay.Key);
-            cmd.Parameters.Add("$d", SqliteType.Blob).Value = overlay.Data;
+            cmd.AddParameter("@p", overlay.Planet);
+            cmd.AddParameter("@k", overlay.Key);
+            AddBlobParameter(cmd, "@d", overlay.Data);
             cmd.ExecuteNonQuery();
         }
     }
@@ -30,8 +29,8 @@ public sealed partial class SqliteWorldRepository
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "SELECT key, data FROM structure_overlay WHERE planet = $p ORDER BY key;";
-            cmd.Parameters.AddWithValue("$p", planet);
+            cmd.CommandText = "SELECT key, data FROM structure_overlay WHERE planet = @p ORDER BY key;";
+            cmd.AddParameter("@p", planet);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
@@ -47,9 +46,9 @@ public sealed partial class SqliteWorldRepository
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "DELETE FROM structure_overlay WHERE planet = $p AND key = $k;";
-            cmd.Parameters.AddWithValue("$p", planet);
-            cmd.Parameters.AddWithValue("$k", key);
+            cmd.CommandText = "DELETE FROM structure_overlay WHERE planet = @p AND key = @k;";
+            cmd.AddParameter("@p", planet);
+            cmd.AddParameter("@k", key);
             cmd.ExecuteNonQuery();
         }
     }
@@ -83,10 +82,10 @@ public sealed partial class SqliteWorldRepository
             }
 
             using var upd = Connection.CreateCommand();
-            upd.CommandText = "UPDATE structure_overlay SET data = $d WHERE planet = $p AND key = $k;";
-            upd.Parameters.Add("$d", SqliteType.Blob).Value = remapped;
-            upd.Parameters.AddWithValue("$p", planet);
-            upd.Parameters.AddWithValue("$k", key);
+            upd.CommandText = "UPDATE structure_overlay SET data = @d WHERE planet = @p AND key = @k;";
+            AddBlobParameter(upd, "@d", remapped);
+            upd.AddParameter("@p", planet);
+            upd.AddParameter("@k", key);
             upd.ExecuteNonQuery();
         }
     }

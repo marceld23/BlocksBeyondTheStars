@@ -266,8 +266,8 @@ public sealed class StructureOverlayTests : IDisposable
     [Fact]
     public void PostgreSql_RoundTripsTheOverlays()
     {
-        string? connectionString = Environment.GetEnvironmentVariable("BBS_POSTGRES_TEST_CONNECTION_STRING");
-        if (string.IsNullOrWhiteSpace(connectionString))
+        string? connectionString = PostgresTestDatabase.ConnectionStringOrSkip();
+        if (connectionString is null)
         {
             return; // opt-in, like PostgreSqlRepositoryTests
         }
