@@ -46,8 +46,19 @@ public sealed partial class GameServer
             Samples = samples.Count, // the score's divisor is final from the start
         };
 
+        // The sea's columns first: their wet test is settled by the sea level, while a column above it may need a sealed
+        // pond's flood fill. Each sample is still tested once, and the counts and the highest water surface do not depend
+        // on the order — a losing candidate just stops before the flood fill more often.
+        var ordered = new List<(int X, int Z)>(samples.Count);
+        var above = new List<(int X, int Z)>(samples.Count);
+        foreach (var s in samples)
+        {
+            (_generator.IsSeaColumn(planet, s.X, s.Z) ? ordered : above).Add(s);
+        }
+
+        ordered.AddRange(above);
         bool seaIceIsWet = SeaIceIsWet;
-        foreach (var (x, z) in samples)
+        foreach (var (x, z) in ordered)
         {
             if (CannotWin(c, bestTier, bestScore, policy))
             {
