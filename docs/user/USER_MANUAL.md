@@ -5927,7 +5927,8 @@ look up: what a mix does follows from what goes in, and the same things always g
   wall or ceiling tilts it onto that surface. Press **R** while the shaped block is selected to override this:
   it cycles **Auto → each of the six up-faces → Auto** (a HUD message shows the current pick — "Upright",
   "Upside down", "On its side" plus the quarter-turn), giving the full set of 24 placements; **Shift+R**
-  cycles backwards. While a rotatable block is held, a **translucent preview** of the form hovers in the
+  cycles backwards. **R** is also the repair key: at your ship's cockpit or console, or at a wreck, it repairs and
+  the held block keeps its orientation; everywhere else it turns the block. While a rotatable block is held, a **translucent preview** of the form hovers in the
   target cell showing exactly how it will land — this works for the built-in shapes, **your own designed
   forms**, and furniture alike. **Furniture** (bed, campfire, rug, flower pot) rotates too, but only around
   the vertical axis — it always stays upright so beds and campfires keep working. Symmetric forms (sphere,

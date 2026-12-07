@@ -718,6 +718,10 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
+        // #4301: this frame's repair press turned the held block instead (R is both keys by default); set by
+        // OnFootViewKeys, read by OnFootToggleKeys in the same frame.
+        private bool _repairPressRotated;
+
         /// <summary>
         /// The on-foot keys read before the held item is refreshed: the ping, the camera view and the shape orientation.
         /// <para>The orientation key walks the orientations in the order a builder actually wants them: first the four
@@ -749,12 +753,18 @@ namespace BlocksBeyondTheStars.Client
                 ApplyCameraMode();
             }
 
-            // Rotate the held building shape's placement orientation (the cycle is described above).
-            // Only cycles for a rotatable block, so it never clashes with RepairWreck on the same key.
+            // Rotate the held building shape's placement orientation (the cycle is described above). One press, one
+            // action (#4301): where a repair applies (own cockpit/console, a wreck) the shared R repairs and the block
+            // keeps its orientation; elsewhere a rotatable block turns and the repair branch stays silent.
+            _repairPressRotated = false;
             if (InputMap.Down(InputAction.RotateShape))
             {
                 string held = Game != null ? Game.ItemInSlot(Game.SelectedHotbarSlot) : null;
-                if (HeldOrientable(held, out var heldCycle))
+                bool rotatable = HeldOrientable(held, out var heldCycle);
+                bool repairDown = InputMap.Down(InputAction.RepairWreck);
+                var press = RotateOrRepairKey.Resolve(true, repairDown, rotatable, CanRepairOwnShip || NearWreck);
+                _repairPressRotated = repairDown && !press.Repair;
+                if (press.Rotate)
                 {
                     bool backwards = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                     StepPlaceOrientation(backwards, heldCycle);
@@ -805,7 +815,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The on-foot keys that switch something: repair, the lamp and stealth.</summary>
         private void OnFootToggleKeys()
         {
-            if (InputMap.Down(InputAction.RepairWreck))
+            if (InputMap.Down(InputAction.RepairWreck) && !_repairPressRotated) // #4301: the press turned the held block
             {
                 // R at your own cockpit / ship console repairs the SHIP (#1561): the HUD panel's button was the
                 // only sender of the repair intent, and it cannot be clicked while the cursor is locked.
