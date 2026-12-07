@@ -1310,8 +1310,11 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (FootprintWet(planet, ox, oz, w, l) || FootprintSpread(planet, ox, oz, w, l) > maxSpread
-                || !_generator.FootprintClear(planet, ox, oz, w, l, StructureFoundationDepth)) // #2334: no arch above, no hall below
+            // The three gates are pure, so they run cheapest first (#4299): the heights, then the band/void probe (#2334: no
+            // arch above, no hall below), then the water test — on a wet world a sealed pond's level is a flood fill.
+            if (FootprintSpread(planet, ox, oz, w, l) > maxSpread
+                || !_generator.FootprintClear(planet, ox, oz, w, l, StructureFoundationDepth)
+                || FootprintWet(planet, ox, oz, w, l))
             {
                 continue;
             }
@@ -1429,7 +1432,13 @@ public sealed partial class GameServer
                     continue; // reserved, or (#2334) under a band / over a void — never a seat
                 }
 
-                var c = EvaluateFootprint(planet, cx - w / 2, cz - l / 2, w, l);
+                // #4299: a candidate that provably cannot beat the best seat so far is dropped before its wet tests end —
+                // Consider would leave it untouched (see GameServerSeatBound.cs).
+                if (EvaluateFootprintBounded(planet, cx - w / 2, cz - l / 2, w, l, bestTier, bestScore, policy) is not { } c)
+                {
+                    continue;
+                }
+
                 c.Cx = cx;
                 c.Cz = cz;
                 if (EditGate(cx - w / 2, cz - l / 2, c.MedianY))
@@ -1499,21 +1508,7 @@ public sealed partial class GameServer
         foreach (var (x, z) in FootprintSamples(ox, oz, w, l))
         {
             c.Samples++;
-            if (_generator.IsSurfaceLava(planet, x, z))
-            {
-                c.LavaSamples++;
-            }
-            else if (seaIceIsWet && _generator.TryGetIceSurface(planet, x, z, out int iceTop))
-            {
-                c.WetSamples++;
-                c.WaterTop = System.Math.Max(c.WaterTop, iceTop);
-            }
-            else if (_generator.TryGetWaterSurface(planet, x, z, out int waterTop, out _))
-            {
-                c.WetSamples++;
-                c.WaterTop = System.Math.Max(c.WaterTop, waterTop);
-            }
-
+            AddWetness(planet, c, x, z, seaIceIsWet);
             heights.Add(_generator.SurfaceHeight(planet, x, z));
         }
 
