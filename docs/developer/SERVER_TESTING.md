@@ -292,5 +292,29 @@ itself must set `ContentFingerprint = TestJoin.Fingerprint` (or the fingerprint 
 changes the block set fails `SaveCompatibilityTests.ChangedBlockSet_NeedsANewSaveVersion` — see DEVELOPER.md
 § "Adding or removing a block".
 
-`PostgreSqlRepositoryTests` run only with `BBS_POSTGRES_TEST_CONNECTION_STRING` set (for example against
-`docker run -e POSTGRES_PASSWORD=… -p 55432:5432 postgres:16-alpine`); CI does not set it.
+## PostgreSQL tests and the repository contract (#4296)
+
+The PostgreSQL tests — `PostgreSqlRepositoryTests`, the `PostgreSql_*` cases of `PlayerReportPersistenceTests` and
+`StructureOverlayTests`, and the `postgres` rows of `RepositoryContractTests` — run only with
+`BBS_POSTGRES_TEST_CONNECTION_STRING` set; without it they return at once, so an ordinary run needs no database.
+Locally, against a throwaway container:
+
+```powershell
+docker run --rm -d --name bbs-pg -e POSTGRES_PASSWORD=<pw> -p 55432:5432 postgres:16-alpine
+$env:BBS_POSTGRES_TEST_CONNECTION_STRING = 'Host=localhost;Port=55432;Username=postgres;Password=<pw>;Database=postgres'
+$env:BBS_POSTGRES_TESTS_REQUIRED = '1'
+dotnet test tests/BlocksBeyondTheStars.Tests -c Release --filter "FullyQualifiedName~.PostgreSqlRepositoryTests.|FullyQualifiedName~.RepositoryContractTests."
+docker stop bbs-pg
+```
+
+`BBS_POSTGRES_TESTS_REQUIRED=1` turns a missing connection string or a server that does not answer into a failure
+instead of a silent return; the CI job "PostgreSQL tests" (`postgres-tests` in `ci.yml`) sets both variables against
+a `postgres:16-alpine` service container, and `Tests passed` requires it. A new PostgreSQL test reads the connection
+string through `PostgresTestDatabase.ConnectionStringOrSkip()` (`Helpers/PostgresTestDatabase.cs`, which also drops the
+test's schema) and returns when it gets null — never through `Environment.GetEnvironmentVariable` directly, or the
+switch cannot reach it.
+
+`RepositoryContractTests` is the one place that runs every area of `IWorldRepository` on all three repositories —
+Memory (reopened through its snapshot blob), SQLite and PostgreSQL — writing, reopening the save and reading back.
+The two SQL repositories share their statements in `SqlWorldRepository`; a new repository method gets its round trip
+there, so it is proven on both dialects in the same PR.

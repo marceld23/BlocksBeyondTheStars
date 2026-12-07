@@ -198,12 +198,22 @@ These are the same two suites `run-tests.ps1` / `run-tests.sh` run by default. T
   gate run the whole suite), but it can redden `main` after the merge. To add a lane: one `case` arm and one
   value in `detect-doc-only.yml`, its filter in `lane-tests`, its `verify` in `tests.yml`, its name in the
   `Tests passed` fan-in.
+- **PostgreSQL runs against a real database.** The SQLite and PostgreSQL repositories share one SQL base class
+  (`SqlWorldRepository`, #4296), so a shared statement must hold on both dialects — but the matrix shards have no
+  database, and there the PostgreSQL tests return without running. The `postgres-tests` job ("PostgreSQL
+  tests") starts a throwaway `postgres:16-alpine` service container (with a `pg_isready` health check), builds
+  the server test project and runs `PostgreSqlRepositoryTests`, `RepositoryContractTests` (one round trip per
+  repository area on Memory, SQLite and PostgreSQL), `PlayerReportPersistenceTests` and `StructureOverlayTests`
+  with `BBS_POSTGRES_TEST_CONNECTION_STRING` and `BBS_POSTGRES_TESTS_REQUIRED=1` — the second makes a missing
+  connection string or a silent server fail every PostgreSQL test instead of passing it vacuously. It is gated
+  like the matrix (skipped on docs-only PRs and on the narrow lanes) and `Tests passed` requires it wherever the
+  matrix runs, so it gates merges without a change to the branch protection.
 
 It is **safe as a required status check** via the `Tests passed` fan-in job: the build-test shards are a
 matrix (names carry the shard index, so they can't serve as required checks themselves), and `Tests passed`
-runs `if: always()` and accepts exactly one combination per lane — all shards green on `full` (and on a push
-to `main`), every test job skipped on a docs-only PR, the lane's job(s) green with the matrix skipped on a
-narrow lane — always with the `changes` helper itself green. So a docs-only PR is never left waiting on a missing
+runs `if: always()` and accepts exactly one combination per lane — all shards and the PostgreSQL job green on
+`full` (and on a push to `main`), every test job skipped on a docs-only PR, the lane's job(s) green with the
+matrix and the PostgreSQL job skipped on a narrow lane — always with the `changes` helper itself green. So a docs-only PR is never left waiting on a missing
 status, the usual failure mode of a plain `paths-ignore` skip, and no PR with a code or content change
 passes without its tests having run. (Require
 `Tests passed`, **not** the shard jobs or the `Detect code changes` helper.)

@@ -131,7 +131,13 @@ It is **single-threaded and tick-driven** by design (`GameServer.Run` / `GameSer
   (`SqliteWorldRepository`, WAL mode, `synchronous=NORMAL`) is the portable default for local,
   singleplayer and self-hosted worlds; PostgreSQL (`PostgreSqlWorldRepository`) is an opt-in hosted
   backend selected by `databaseProvider` / `BBS_DATABASE_PROVIDER=postgresql` plus a connection string.
-  Both backends store world
+  The two share one abstract base, `SqlWorldRepository` (#4296, partial files by area, on
+  `DbConnection`/`DbCommand`): every statement both dialects accept is written once there with `@`
+  parameters, behind a few dialect hooks (binary parameter, inserted id, upsert-or-ignore, flush, backup
+  writer); each backend keeps its schema creation, its backups (SQLite `VACUUM INTO`, PostgreSQL a JSON
+  table dump), closing, and — SQLite — prepared commands for the hot paths (`SetBlock`, `LoadChunkEdits`,
+  the fluid/fire/sound cells, the far-tile column query) as overrides of the plain base versions. The
+  browser's `MemoryWorldRepository` stands apart (netstandard2.1, no SQL). Both backends store world
   metadata, **only player block-edit deltas** (`block_edit`, keyed by planet+xyz with
   tint/glow/shape), player/ship JSON blobs, containers, doors, beacons, beams, bases,
   alliances, story state, space structures + their per-cell edits, location statuses and
