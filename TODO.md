@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### ⚙️ CI: test-shard weights refreshed after the refactoring package — the slowest shard no longer runs twice as long as the fastest — ✅ done 2026-12-08, PR #PRNUM (CI weights + one constant + DEVELOPER.md; no code, no test change)
+### ⚙️ CI: test-shard weights refreshed after the refactoring package — the slowest shard no longer runs twice as long as the fastest — ✅ done 2026-12-08, PR #4310 (CI weights + one constant + DEVELOPER.md; no code, no test change)
 
 - **Why.** The refactoring package (#4305) made the fast tier cheaper — ~27 900 → ~19 100 test-seconds, with 86 test
   classes more — but not evenly: `CrystalNetTests`, `WorldPauseTests`, `GameEventBusTests` and others lost 150–220 s,
