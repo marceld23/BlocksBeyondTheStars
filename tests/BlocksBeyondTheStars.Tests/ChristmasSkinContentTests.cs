@@ -23,7 +23,7 @@ public sealed class ChristmasSkinContentTests
     [Fact]
     public void TheChristmasOutfit_PaintsEveryPart_AndKeepsThePlayersSkin()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         content.Validate();
         var skin = content.FindSkin("christmas");
         Assert.NotNull(skin);
@@ -44,7 +44,7 @@ public sealed class ChristmasSkinContentTests
     [Fact]
     public void TheChristmasOutfit_IsGreenWhiteAndGold_WithRedOnlyAsAnAccent()
     {
-        var skin = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).FindSkin("christmas")!;
+        var skin = TestContent.Shared.FindSkin("christmas")!;
         var indices = skin.Paint.SelectMany(p => p).Select(ch => Alphabet.IndexOf(ch)).ToList();
         double Share(int[] palette) => indices.Count(i => palette.Contains(i)) / (double)indices.Count;
 

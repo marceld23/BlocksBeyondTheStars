@@ -29,7 +29,7 @@ public sealed class DignarkdinnerServerTests : IDisposable
     public DignarkdinnerServerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_dignark_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -60,7 +60,7 @@ public sealed class DignarkdinnerServerTests : IDisposable
             StartPlanet = "jungle",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         if (enemiesOff)
         {
             config.Rules.PlanetEnemies = AlienActivity.Off;

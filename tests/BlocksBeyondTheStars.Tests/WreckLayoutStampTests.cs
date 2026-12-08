@@ -31,7 +31,7 @@ public sealed class WreckLayoutStampTests : IDisposable
     private const int Gen38 = WorldDescription.StructurePipelineGeneration;
     private const string Planet = "rocky";
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_wrecklayout_" + Guid.NewGuid().ToString("N"));
 
     private SvGameServer Boot(string name, long seed, int generation, out SqliteWorldRepository repo, GameContent? content = null)
@@ -288,7 +288,7 @@ public sealed class WreckLayoutStampTests : IDisposable
         }
 
         // A user ship that allows wrecks joins the pool with a heavy weight: a fresh plan would now size the site by it.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var cells = new List<ShipLayoutCell>();
         for (int x = 0; x < 3; x++)
         {

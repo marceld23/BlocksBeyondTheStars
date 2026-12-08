@@ -40,7 +40,7 @@ public sealed class GivenSeatTests : IDisposable
 
     private static GameContent ContentWithTower()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(new[] { LandmarkShapes.Compacted(LandmarkShapes.Tower()) });
         return content;
     }

@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class EconomyBalanceTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     // Construction-grade ores stay shallow; the rare/valuable tier sits deeper (reward deep mining + better drills).
     private static readonly string[] SurfaceTier = { "iron_ore", "copper_ore", "silicate", "carbon" };

@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SettlementModuleContentTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly string[] KnownMarkers = new[]
     {

@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class TemplateDoorMarkerContentTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void NoSettlementTemplateCarriesADoorAsABlock()

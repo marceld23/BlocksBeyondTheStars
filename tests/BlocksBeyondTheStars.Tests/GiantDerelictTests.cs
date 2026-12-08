@@ -41,7 +41,7 @@ public sealed class GiantDerelictTests : IDisposable
     public GiantDerelictTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_giant_derelict_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh(); // the test ship joins its giant pool
         GiantDerelictTestShips.AddTo(_content, GiantDerelictTestShips.Liner());
     }
 
@@ -389,7 +389,7 @@ public sealed class GiantDerelictTests : IDisposable
     {
         string id;
         string pin;
-        var changed = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var changed = TestContent.Fresh();
         GiantDerelictTestShips.AddTo(changed, GiantDerelictTestShips.Liner(w: 90)); // the same ship, a new version
         {
             var s1 = NewServer("gw_pin", out var repo1, design: GiantDerelictTestShips.Key);
@@ -675,7 +675,7 @@ public sealed class GiantDerelictTests : IDisposable
         }
 
         var lone = GiantDerelictTestShips.Liner(w: 89); // a ship of its own: no other test shares its cache key
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         GiantDerelictTestShips.AddTo(content, lone);
         var inline = NewServer("gw_nocache", out var repo2, design: GiantDerelictTestShips.Key, content: content, workers: 0);
         using (repo2)

@@ -21,7 +21,7 @@ public sealed class GalaxyChartLayoutTests
     private const float StarDisc = 22f;
     private const float MarkerPad = (StarDisc * 0.5f) + 10f;
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static (float[] X, float[] Y) Positions(Galaxy g)
         => (g.Systems.Select(s => s.MapX).ToArray(), g.Systems.Select(s => s.MapY).ToArray());

@@ -131,7 +131,13 @@ It is **single-threaded and tick-driven** by design (`GameServer.Run` / `GameSer
   (`SqliteWorldRepository`, WAL mode, `synchronous=NORMAL`) is the portable default for local,
   singleplayer and self-hosted worlds; PostgreSQL (`PostgreSqlWorldRepository`) is an opt-in hosted
   backend selected by `databaseProvider` / `BBS_DATABASE_PROVIDER=postgresql` plus a connection string.
-  Both backends store world
+  The two share one abstract base, `SqlWorldRepository` (#4296, partial files by area, on
+  `DbConnection`/`DbCommand`): every statement both dialects accept is written once there with `@`
+  parameters, behind a few dialect hooks (binary parameter, inserted id, upsert-or-ignore, flush, backup
+  writer); each backend keeps its schema creation, its backups (SQLite `VACUUM INTO`, PostgreSQL a JSON
+  table dump), closing, and — SQLite — prepared commands for the hot paths (`SetBlock`, `LoadChunkEdits`,
+  the fluid/fire/sound cells, the far-tile column query) as overrides of the plain base versions. The
+  browser's `MemoryWorldRepository` stands apart (netstandard2.1, no SQL). Both backends store world
   metadata, **only player block-edit deltas** (`block_edit`, keyed by planet+xyz with
   tint/glow/shape), player/ship JSON blobs, containers, doors, beacons, beams, bases,
   alliances, story state, space structures + their per-cell edits, location statuses and
@@ -217,9 +223,26 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   testable rules already live in Client.Core (`RopeRig`, `ClimbGrip`, `ClimbProbe`, `BodyStamina`, `SprintState`) and Shared
   (`SuitEquipment`) with tests, and the step order inside `Move()` (pull-up, rope before wall climb,
   the glide-refusal latch, the fall-start reset, then jetpack and glider) is behaviour.
+- **The per-frame `Update` methods** (#4297) of `PlayerController`, `SpaceView` (`UpdateCruise` at the helm),
+  `CreatureView` and `AppShell` read top to bottom as a list of named private steps in the same file — same order,
+  same early returns, no new components. A step that may end the frame returns `bool` (true = the frame ends) or a
+  small enum (`StepTrain`'s `TrainStep`); the caller keeps the `return`. Frame order is behaviour (#2929): which mode
+  owns the frame, which key wins, and the fixed points before the first early return stay where they were. The
+  decisions inside those steps live in Client.Core with tests: `SpawnSettleGate` (the spawn settle/reveal gate),
+  `ControlFreeze` (the UI that freezes the controls), `PadListWait` (the pad chooser's 8 s + 22 s), `SpaceKeepOut`
+  (the sphere shells and the station search, shared by the helm and the spacewalk), `CruiseInteractRules.VisitFlags`,
+  `WhatsNewAutoOpen`, `InGameCancel` (the in-game Esc priority) and `LocalServerLaunchWatch`. Two parts stay inline on
+  purpose: the middle of `CreatureView.Update` (motion, alert, attack and shape change interleave per creature) and
+  the in-game bail-outs and focus latches of `AppShell.Update`.
 - **Voxels** — `ChunkMesher.cs` builds per-chunk meshes with face culling, opaque/transparent
   submeshes, per-voxel tint/glow flood-fill (TEXCOORD3) and non-cube block shapes, plus a
-  separate collision mesh; `BlockTextureAtlas.cs` paints a 32×32-tile atlas (+ derived normal
+  separate collision mesh. Its build loop (`BuildGeometry`) keeps the hot core — the per-cell attributes, cross
+  plants, crown cells and the cube faces — and hands the rare cell kinds (bred plants, ladders, solid plants, shaped
+  blocks, device and terrain forms, spires, vents) to static methods in `ChunkMesher.CellKinds.cs` and its feature
+  partials; what the cells share (light, ambient occlusion, the water rules, the preset snapshot read once per build —
+  #4298, #4304) is a reused per-thread context (`ChunkMesher.BuildContext.cs`, with the Unity-free `OccluderWindow`,
+  `FaceCorners` and `WaterCells` in `Client.Core`). EditMode checksums pin its output on every tier
+  ([CLIENT_TESTING.md](CLIENT_TESTING.md)). `BlockTextureAtlas.cs` paints a 32×32-tile atlas (+ derived normal
   map) entirely in code (the per-block looks are the `CodeTiles` table in
   `BlockTextureAtlas.CodeTiles.cs`; how the slots are shared out between block ids, extra tiles,
   animation strips and derived tiles is `AtlasBands` in `Client.Core`); `ClientWorld` (`Client.Core`)

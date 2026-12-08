@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CivilizationBowlPropsTests
 {
-    private static readonly GameContent Shipped = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Shipped = TestContent.Fresh();
 
     [Fact]
     public void TheGiantsBowlMarkers_EachPlaceTheirRemains_OnEveryTurn()
@@ -158,7 +158,7 @@ public sealed class CivilizationBowlPropsTests
             }
         }
 
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var warnings = new List<string>();
         content.SetCivilizations(content.Civilizations.Where(c => !c.IsFramework).Append(civ).ToArray(), new[] { site, plate }, warnings.Add);
         return (content, content.GetCivilization(civ.Key)!, content.CivilizationTemplateByKey(site.Key)!);

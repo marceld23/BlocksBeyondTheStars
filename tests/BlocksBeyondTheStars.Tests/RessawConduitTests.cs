@@ -30,7 +30,7 @@ public sealed class RessawConduitTests : IDisposable
     public RessawConduitTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_ressaw_conduit_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -48,7 +48,7 @@ public sealed class RessawConduitTests : IDisposable
     private SvGameServer NewServer(out SqliteWorldRepository repo)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "ressaw_net"));
-        var config = new ServerConfig { WorldName = "ressaw_net", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "ressaw_net", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         return server;

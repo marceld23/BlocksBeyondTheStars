@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class StructureFootprintTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_footprints_" + Guid.NewGuid().ToString("N"));
     private readonly ITestOutputHelper _output;
@@ -114,7 +114,7 @@ public sealed class StructureFootprintTests : IDisposable
     [Fact]
     public void AGeneration38LandmarkWorld_KeepsEveryFootprintClearOfEveryOther()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var samples = content.Landmarks.ToList();
         foreach (var t in samples)
         {

@@ -86,7 +86,7 @@ public sealed class SystemChartLayoutTests
     /// <summary>Every generated system, launched from its first planet — the shape the chart faces.</summary>
     private static IEnumerable<(StarSystem System, CelestialBody Home)> RealSystems(int runs = 30)
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         for (long run = 1; run <= runs * 3; run++)
         {
             long seed = ((run - 1) % runs) + 1;

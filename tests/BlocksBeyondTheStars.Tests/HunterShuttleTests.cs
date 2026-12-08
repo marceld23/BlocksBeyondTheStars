@@ -30,7 +30,7 @@ public sealed class HunterShuttleTests : IDisposable
     public HunterShuttleTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_huntershuttle_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

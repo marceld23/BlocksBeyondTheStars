@@ -34,7 +34,7 @@ public sealed class IncidentAdminAndRuleTests
     [Fact]
     public void TheLaunchOption_SetsTheRule()
     {
-        var config = new ServerConfig();
+        var config = new ServerConfig().Lean();
         Assert.Equal(new[] { "incidents" }, config.ApplyCommandLine(new[] { "--incidents", "rare" }));
         Assert.Equal(IncidentFrequency.Rare, config.Rules.Incidents);
         Assert.Equal(new[] { "incidents" }, config.ApplyCommandLine(new[] { "--incidents", "OFF" }));

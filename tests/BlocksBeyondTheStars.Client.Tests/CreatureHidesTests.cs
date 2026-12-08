@@ -270,7 +270,7 @@ public sealed class CreatureHidesTests
     [Fact]
     public void OverRealRosters_NoHideDominates_AndEveryRollableHideShowsUp()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         var torsos = new Dictionary<string, int>(StringComparer.Ordinal);
         int species = 0;
         foreach (var planet in content.Planets.Values.Where(p => !p.IsAirless))

@@ -37,7 +37,7 @@ public sealed class StorySwitchTests : IDisposable
     public StorySwitchTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_story_switch_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

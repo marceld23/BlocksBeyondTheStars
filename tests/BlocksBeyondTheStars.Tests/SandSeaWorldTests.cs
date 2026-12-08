@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class SandSeaWorldTests
 {
     private const string Key = "sand_sea";
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlanetType SandSea => Content.GetPlanet(Key)!;
 

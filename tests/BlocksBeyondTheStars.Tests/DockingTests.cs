@@ -23,7 +23,7 @@ public sealed class DockingTests : IDisposable
     public DockingTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_dock_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>

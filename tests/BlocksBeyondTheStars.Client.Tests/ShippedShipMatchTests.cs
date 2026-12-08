@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class ShippedShipMatchTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static List<CreationCell> Hammerhead() => ShippedShipMatch.Of(Content.GetShipLayout(Content.Ships["hammerhead"].Layout)!);
 

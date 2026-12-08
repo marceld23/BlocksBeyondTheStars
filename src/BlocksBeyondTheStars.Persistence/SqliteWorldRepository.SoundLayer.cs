@@ -31,7 +31,7 @@ public sealed partial class SqliteWorldRepository
         _saveSoundCellCmd = _deleteSoundCellCmd = null;
     }
 
-    public void SaveSoundCell(string planet, Vector3i worldPosition, int glow, string owner)
+    public override void SaveSoundCell(string planet, Vector3i worldPosition, int glow, string owner)
     {
         lock (_gate)
         {
@@ -51,33 +51,7 @@ public sealed partial class SqliteWorldRepository
         }
     }
 
-    public IReadOnlyList<StoredSoundCell> ListSoundCells(string planet)
-    {
-        var result = new List<StoredSoundCell>();
-        lock (_gate)
-        {
-            using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "SELECT x, y, z, glow, owner FROM sound_edit WHERE planet = $p;";
-            cmd.Parameters.AddWithValue("$p", planet);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                result.Add(new StoredSoundCell
-                {
-                    Planet = planet,
-                    X = reader.GetInt32(0),
-                    Y = reader.GetInt32(1),
-                    Z = reader.GetInt32(2),
-                    Glow = reader.GetInt32(3),
-                    Owner = reader.GetString(4),
-                });
-            }
-        }
-
-        return result;
-    }
-
-    public void DeleteSoundCell(string planet, Vector3i worldPosition)
+    public override void DeleteSoundCell(string planet, Vector3i worldPosition)
     {
         lock (_gate)
         {
@@ -90,18 +64,6 @@ public sealed partial class SqliteWorldRepository
             ps[2].Value = worldPosition.Y;
             ps[3].Value = worldPosition.Z;
             cmd.ExecuteNonQuery();
-        }
-    }
-
-    public int CountSoundCells(string planet, string owner)
-    {
-        lock (_gate)
-        {
-            using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(*) FROM sound_edit WHERE planet = $p AND owner = $o;";
-            cmd.Parameters.AddWithValue("$p", planet);
-            cmd.Parameters.AddWithValue("$o", owner ?? string.Empty);
-            return Convert.ToInt32(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }

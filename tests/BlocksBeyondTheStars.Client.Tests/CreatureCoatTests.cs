@@ -306,7 +306,7 @@ public sealed class CreatureCoatTests
     {
         // #3448: Soaniri's rolled animals wear its fauna palette, and their coat patterns stay in it — no black or white bold
         // marks, the shifted shade on a palette hue; the darker and lighter shades keep the body's hue.
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         var palette = FaunaTints.PaletteOf(content.GetPlanet("sounder_world"));
         Assert.NotEmpty(palette);
         var look = FaunaThemes.For(new NetCreature { LookPlanet = "sounder_world", LookSeed = 77 }, k => content.GetPlanet(k))!;

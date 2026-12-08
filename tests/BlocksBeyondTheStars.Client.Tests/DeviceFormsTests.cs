@@ -36,7 +36,7 @@ public sealed class DeviceFormsTests
     [MemberData(nameof(FormKeys))]
     public void EveryForm_DrawsARealBlock_AndNamesTilesThatExist(string key)
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         Assert.NotNull(content.GetBlock(key));
         string res = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Resources");
         foreach (string tile in DeviceForms.Table[key].TileKeys())

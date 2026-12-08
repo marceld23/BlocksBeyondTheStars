@@ -116,7 +116,7 @@ public sealed class WorldHoldArbiterTests
     [Fact]
     public void AgainstTheRealServer_TheWorldStaysHeldUntilTheLastHolderLetsGo()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content);
         h.Join("Holder");
         Assert.NotNull(h.JoinAccepted);

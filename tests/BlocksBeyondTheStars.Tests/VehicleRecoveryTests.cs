@@ -33,7 +33,7 @@ public sealed class VehicleRecoveryTests : IDisposable
     public VehicleRecoveryTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_vrec_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     public void Dispose()
@@ -46,7 +46,7 @@ public sealed class VehicleRecoveryTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "vrec"));
         var st = transport ?? new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "vrec", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = ship };
+        var config = new ServerConfig { WorldName = "vrec", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = ship }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

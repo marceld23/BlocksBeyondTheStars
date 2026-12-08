@@ -124,7 +124,7 @@ public sealed class RangeTokensTests
     [Fact]
     public void TheGame_ShowsTheConstants_InItsTexts()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         foreach (var locale in new[] { GameLocale.English, GameLocale.German })
         {
             var loc = content.CreateLocalizer(locale);

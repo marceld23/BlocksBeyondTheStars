@@ -24,7 +24,7 @@ public sealed class EnergyBowTests
     private const string Bow = "energy_bow";
     private const float Frame = 1f / 60f;
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly HeldItemShapes.Rgb Grey = new(0.5f, 0.5f, 0.5f);
 
     private static string Script(string file)
@@ -356,7 +356,7 @@ public sealed class EnergyBowTests
     [InlineData(0f, 18f)]  // a tap: the 30 % share
     public void ARealClientsArrow_HurtsAMachineByItsDraw_OnTheRealServer(float charge, float damage)
     {
-        using var h = new ClientServerHarness(ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+        using var h = new ClientServerHarness(TestContent.Shared);
         h.Join("Archer");
         Assert.NotNull(h.JoinAccepted);
         var session = h.Server.Sessions.Values.Single(s => s.State.PlayerId == h.JoinAccepted!.PlayerId);

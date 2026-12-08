@@ -26,7 +26,7 @@ public sealed class PlayerEmoteTests : IDisposable
     public PlayerEmoteTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_emotes_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

@@ -29,7 +29,7 @@ public sealed class ArenaNigraServerTests : IDisposable
     private const string Key = "arena_nigra";
     private const int Gen = WorldDescription.ArenaNigraGeneration;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_arena_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private int _worlds;
 
     private SvGameServer Started(string planet, out SqliteWorldRepository repo, long seed = 2026, int generation = Gen)

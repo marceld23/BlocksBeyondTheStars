@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class PioneerOutpostTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A lush generation-25 world with lodges …</summary>
     private const string LushPlanet = "meadowlands";

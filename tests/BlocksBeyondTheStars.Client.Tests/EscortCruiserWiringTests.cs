@@ -88,7 +88,7 @@ public sealed class EscortCruiserWiringTests
         Assert.Contains("SpaceCombatFx.MegaLaserBeam(from, to, MegaCol, onRock);", mega);
         Assert.Contains("FxCamera.AddTrauma(", mega); // the jolt goes through FxCamera, which honours the comfort settings
 
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         Assert.True(MegaLaserAim.IsMegaLaser(content.Enemy(EnemyCatalog.EscortCruiser).Tier(EnemyTiers.Normal).HeavyShotStyle),
             "the boss's heavy shot is the style the client draws as the mega laser");
     }

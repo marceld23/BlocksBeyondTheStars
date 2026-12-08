@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class GiantRulesTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     // ---------------- world gates ----------------
 

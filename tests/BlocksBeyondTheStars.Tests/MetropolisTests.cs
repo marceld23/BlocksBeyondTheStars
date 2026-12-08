@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class MetropolisTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static MetropolisPlanner.CellGround Land => new(1, 0, 0);
     private static MetropolisPlanner.CellGround Sea => new(0, 0, 1);

@@ -86,7 +86,8 @@ public sealed partial class GameServer
             else if (!TryPlaceStructureGuaranteed(structure, RngFor(instSeed, "search"), reserved,
                          wantIsland: false, SeatPolicyOf(StructureTypeRules.SpsLab, SeatPolicy.Camp), avoidPlayerEdits: !_worlds.Active.VirginAtLoad,
                          out origin, out groundY, out onIsland, out seat,
-                         seatOk: (o, style) => SpsLabSeatOpen(structure, o, style), siteKind: StructureTypeRules.SpsLab))
+                         seatOk: (o, style) => SpsLabSeatOpen(structure, o, style), siteKind: StructureTypeRules.SpsLab,
+                         allowedSeats: SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf)) // dry ground only (#4307)
             {
                 RecordPlacementSkip("spslab", i); // #2696: no dry site under the open sky — the world has one lab fewer
                 continue;

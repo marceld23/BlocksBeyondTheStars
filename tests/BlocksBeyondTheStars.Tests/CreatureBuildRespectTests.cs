@@ -26,7 +26,7 @@ public sealed class CreatureBuildRespectTests : IDisposable
     public CreatureBuildRespectTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_fauna_builds_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string name, out SqliteWorldRepository repo, bool ship = false)
@@ -40,7 +40,7 @@ public sealed class CreatureBuildRespectTests : IDisposable
             StartPlanet = "jungle", // "many" fauna → a full species roster
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = ship,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

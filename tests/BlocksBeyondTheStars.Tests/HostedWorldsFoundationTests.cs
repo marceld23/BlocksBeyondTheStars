@@ -38,7 +38,7 @@ public sealed class HostedWorldsFoundationTests : IDisposable
     public HostedWorldsFoundationTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_hosted_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>A server transport for several network clients at once (the loopback models exactly one): a test
@@ -109,7 +109,7 @@ public sealed class HostedWorldsFoundationTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         mutate?.Invoke(config);
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();

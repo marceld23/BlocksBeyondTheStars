@@ -208,7 +208,7 @@ public sealed class VegaChoicesTests
     public void ARealClient_IsAsked_PicksTheSkip_AndHearsWhereTheTrainingWaits()
     {
         using var h = new ClientServerHarness(
-            BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()),
+            TestContent.Shared,
             c => c.Rules.StoryId = "none");
         var lines = new List<ShipAiLine>();
         h.Client.ShipAiLineReceived += lines.Add;
@@ -246,7 +246,7 @@ public sealed class VegaChoicesTests
     public void AHeadlessClient_IsNeverAsked()
     {
         using var h = new ClientServerHarness(
-            BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()),
+            TestContent.Shared,
             c => c.Rules.StoryId = "none");
         var lines = new List<ShipAiLine>();
         h.Client.ShipAiLineReceived += lines.Add;

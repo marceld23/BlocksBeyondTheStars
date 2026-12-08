@@ -25,7 +25,7 @@ public sealed class BaseHungerHintTests : IDisposable
     private const string HintMilestone = "vega:hint:base_hunger";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_basehunger_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

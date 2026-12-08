@@ -32,7 +32,7 @@ public sealed class AppearanceAfterTripsTests : IDisposable
     public AppearanceAfterTripsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_appearance_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport)
@@ -45,7 +45,7 @@ public sealed class AppearanceAfterTripsTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         config.Rules.FreeSpaceFlight = true;
         config.Rules.KeepInventoryOnDeath = true;
         var server = new SvGameServer(config, _content, transport, repo);

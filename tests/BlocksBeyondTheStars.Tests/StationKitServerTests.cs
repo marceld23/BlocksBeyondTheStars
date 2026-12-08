@@ -33,7 +33,7 @@ public sealed class StationKitServerTests : IDisposable
     /// random table always yields the kit. <paramref name="cabinsMin"/> lets a second content change the kit.</summary>
     private static GameContent KitContent(int cabinsMin, bool extraStorage)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var modules = new List<StructureTemplate>
         {
             StationKitComposerTests.Room("kit_hub", "hub", markers: new[] { ("spawn", 3, 1, 3), ("vendor", 2, 1, 4), ("mission_board", 4, 1, 4) }),

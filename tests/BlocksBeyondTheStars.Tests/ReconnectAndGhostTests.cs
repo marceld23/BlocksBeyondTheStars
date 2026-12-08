@@ -31,7 +31,7 @@ public sealed class ReconnectAndGhostTests : IDisposable
     public ReconnectAndGhostTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_reconn_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>A transport that behaves like the real ones on a hang-up (#2749): a server-initiated
@@ -86,7 +86,7 @@ public sealed class ReconnectAndGhostTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo, log);
         server.Start();
         _repos.Add(repo);

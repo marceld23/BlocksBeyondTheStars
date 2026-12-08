@@ -32,7 +32,7 @@ public sealed class TeleportToPointTests : IDisposable
     public TeleportToPointTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_tppoint_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

@@ -33,7 +33,7 @@ public sealed class CivilizationClientTests
     /// <summary>The shipped content with only the test civilization, and the stone tagged as its block.</summary>
     private static GameContent ContentWithPeople()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Fresh();
         var civ = new CivilizationDefinition
         {
             Key = Key,

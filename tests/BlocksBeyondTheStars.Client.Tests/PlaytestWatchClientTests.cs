@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class PlaytestWatchClientTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static (ClientServerHarness Harness, List<PlaytestWatchAck> Acks, List<PlaytestEvent> Events) Joined()
     {

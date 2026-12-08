@@ -12,6 +12,7 @@ CI runs two tiers: PRs skip the tests marked `[Trait("Category", "Slow")]`; push
 tests in Release, and a per-test duration guardrail (`scripts/check-test-durations.py`, PRs only) fails the gate when a non-Slow test exceeds 120 s.
 The server suite is sharded across a 12-runner matrix (`scripts/partition-tests.py` + checked-in weights; `Tests passed` is the required fan-in check) — PR gate ~10–11 min (ten shards on stale weights ran 9–17.5 min once the fast tier reached ~21 300 test-seconds; widened and re-packed 2026-11-14). The weights decay as test classes are added, so
 shard 1's verify step fails a PR once >5 % of the predicted load is guesswork (`--weight-drift-guard`) — that is the cue to refresh them (see docs/developer/DEVELOPER.md).
+Next to the matrix a **PostgreSQL tests** job runs the repository tests against a real database (a service container, #4296); `Tests passed` requires it wherever the matrix runs.
 Three kinds of PR run narrow lane jobs instead of the matrix: nothing but `data/locales/*.json` (`scripts/locale-test-filter.py`), nothing but
 the What's-new files `data/whatsnew.json` / `data-online/whatsnew/*.json`, and nothing but the client side (`client/`, `Client.Core`, `Client.Tests`;
 `scripts/lane-test-filter.py whatsnew|client`) — see docs/developer/DEVELOPER.md § CI.
@@ -25,6 +26,75 @@ code (no scene authoring). One shared world; MessagePack networking for native c
 envelope at the WebSocket edge; deterministic seed world-gen; SQLite default persistence with opt-in PostgreSQL.
 
 ---
+
+### 🧹 Refactoring package 2026-12: shared test content, one SQL base, named Update steps, a mesher in pieces, a faster server start (epic #4305, #4294–#4304, #4306, #4307) — ✅ done 2026-12-08, PR #4308 (server + Persistence + WorldGeneration + client + Client.Core + tests + CI + docs; **no change to save version 27, terrain generation 53, protocol 14, texts or assets**) (⚠ play test and visual acceptance open)
+
+- ✅ **#4294 `GameServer` may not gain state** — a second ratchet in `CodeHealthRatchetTests`: the number of instance
+  fields, field-like events and auto-properties declared directly in `partial class GameServer` (all `GameServer*.cs`
+  except `GameServer.Systems.cs`) may not grow past `Fixtures/gameserver_state_baseline.json` (714). A new feature keeps
+  its state in a subsystem class behind `IServerHost` (ADR 0019 addendum; DEVELOPER.md § "Starting a new feature as a
+  subsystem"). It stops state growth, not line count.
+- ✅ **#4295 Tests share the game content** — `TestContent.Shared` (loaded once per test process) and
+  `TestContent.Fresh()` (an own copy for a test that changes content) in both test projects; 875 plain loads replaced,
+  159 sites in 79 files take `Fresh()` (eight of them found by the pull request's first CI runs). A
+  tripwire (table sizes on every access, a deep checksum on every 20th, a final look at the end of the run) fails the
+  test that notices a changed shared copy and names the classes that took it last.
+  `ContentLoadGuardTests` forbids a direct `ContentLoader.LoadFromDirectory(` outside the helpers and 18 loader tests.
+- ✅ **#4296 One SQL base for SQLite and PostgreSQL** — `SqlWorldRepository` (+ nine partials) holds the statements both
+  backends share; `SqliteWorldRepository` 2,667 → 678 lines, `PostgreSqlWorldRepository` 2,524 → 385 (5,801 → ~3,830 in
+  all). `RepositoryContractTests` runs one round trip per repository area on Memory, SQLite and PostgreSQL. New CI job
+  **PostgreSQL tests** (a `postgres:16-alpine` service, `BBS_POSTGRES_TESTS_REQUIRED=1` so nothing passes without having
+  run) — part of the required `Tests passed` fan-in.
+- ✅ **#4297 Per-frame Update methods as named steps** — `PlayerController.Update` 504 → 60 lines,
+  `SpaceView.UpdateCruise` 419 → 57, `CreatureView.Update` 407 → 137, `AppShell.Update` 372 → 68, in the same statement
+  order (a token-by-token comparison of the old bodies with the new ones, steps inlined back, is equal). Nine decisions
+  moved to tested `Client.Core` rules (`SpawnSettleGate`, `ControlFreeze`, `SpaceKeepOut`, `PadListWait`,
+  `WhatsNewAutoOpen`, `InGameCancel`, `LocalServerLaunchWatch`, `CruiseInteractRules.VisitFlags`, `NearestInRange`).
+- ✅ **#4298 The chunk mesher in pieces** — `ChunkMesher.BuildGeometry` 1,664 → 1,003 lines (`ChunkMesher.cs` 4,083 →
+  3,414): the 19 local functions for light, AO and water live in a per-thread build context (`OccluderWindow`,
+  `FaceCorners`, `WaterCells` in `Client.Core`, tested headless), the rare cell kinds (bred plant, ladder, solid plant,
+  shaped block, device form, terrain form) are static methods of at most 60 lines; the hot core stays in the loop.
+  Pinned before the change: 5 scenes × 4 graphics tiers = 20 EditMode goldens (geometry + records) — all identical after
+  every step; the Editor A/B timing (21 rounds) shows no step slower than the noise (ratios 0.93–1.02). In the player
+  build (`-perfProbe`, Medium, view distance 6, old and new build in turn, three runs each, ~7,000 builds per run) the
+  mesher's time per chunk is the same: mean 14.00 → 14.11 ms (run-to-run spread 14.0–14.8 in both), p90 49.6 → 49.2 ms.
+- ✅ **#4299 Bounded structure search** — the guaranteed placement search measured every candidate of the wider rings
+  in full (up to 100 sample columns, each with a pond flood fill). It now stops measuring a candidate as soon as it can
+  no longer beat the best seat, and tests a candidate's sea samples first. Same placements (six fresh worlds: every save
+  table but `player`/`story_state` byte-identical; new generation-53 golden `CurrentGenerationPlacementGoldenTests`).
+  Search time of a fresh start: varied 4242 11.6–20.3 s → 3.3–3.8 s, varied 1 4.8–6.2 s → 0.4–0.6 s, jungle 1
+  2.4–3.6 s → ~1 s.
+- ✅ **#4300 Landing-pad results shared per process + a lean test world** — the pad search of a (seed, location, planet
+  definition, …) is computed once per process and content object (`GameServerPadResults`; the "landing pads" boot step
+  of a repeated start 1–3.4 s → 0–2 ms; the first start of a world is unchanged). `new ServerConfig { … }.Lean()` switches
+  every structure off for tests that need none: applied to 104 test files, those classes 2,370 → 535 test seconds.
+- ✅ **#4301 R repairs or turns, not both** — with a rotatable block in hand one R press turned the block and also
+  repaired (or showed the "go to the console" hint). At the own cockpit / ship console or next to a wreck R repairs;
+  elsewhere it only turns the block (`RotateOrRepairKey`). Keys bound apart are never split. Leftover: on a keyboard the
+  Actions list still shows "R – rotate" next to "R – repair" there.
+- ✅ **#4302 F in a train only gets off** — standing in a wagon, the F that asked for the exit (or jumped off) also swung
+  or fired the held item. That press is taken away from the fire key until it comes up (`TrainExitFireLatch`): no swing,
+  no thrown block, no arrow on release, no beam, and it does not start the weapon's cooldown. The mouse click still fires.
+- ✅ **#4303 One voice pitch rule** — a shapeshifter taking another shape, and the call from afar, each had an own copy
+  of the pitch rule that pitched a Soaniri species' recorded body voice by body size (`CreatureVoicePitch`).
+- ✅ **#4304 A chunk build reads the graphics preset once** — five places read the preset live while a chunk was built
+  on a worker thread (grass clumps, soft device edges, the shape cache key, terrain forms); a preset change mid-build
+  could mix two tiers in one chunk. The build takes one snapshot; `ChunkMesherPresetSnapshotEditModeTests` switches the
+  preset on the first world read and expects the start tier's mesh.
+- ✅ **#4306 Browser single-player: containers kept their position** — the in-memory repository stored a container as
+  JSON text, and its `Vector3i` position (public fields) was written as an empty object: every crate, cache and drop
+  packet read back at (0, 0, 0). A converter now writes X/Y/Z; a save written before still loads (position zero — it
+  is not in that save).
+- ✅ **#4307 Frozen-ocean start planet: the buried landmark's search** — on `frozen_ocean` 20260903 one search (the
+  buried landmark, which takes only a flat or sloped seat) measured 760 of 800 wider-ring candidates in full and never
+  found a seat to compare against: 15–23 s. The style a structure kind accepts is now a parameter of the search
+  (`SeatStyles`), so a candidate that can only end as a stilts, lava or shelf seat stops early; the final sweep is
+  bounded too. Search 15–23 s → 0.8–0.9 s, the whole first start 23–31 s → about 8 s; same placements (save tables of six
+  worlds identical; a frozen-ocean case joined the generation-53 golden).
+- **Not done:** batching the stamp's SQLite upserts (0.3–1.2 s per world creation — measured, left for later); parallel
+  chunk generation during the stamp; the hot core of `BuildGeometry`.
+- **Open acceptance:** play test of the four Update methods (spawn settle, vehicles, helm and pad chooser, creatures,
+  shell/Esc), of R and F; visual acceptance of the mesher on Potato / Low / Medium / High.
 
 ### 🧍 Inventory: your own figure instead of a second page bar (#4285–#4288, #4290) — ✅ released in v2026.12.7, PR #4289 (`cbf0d795`) + PR #4291 (`1cb2f8e6`) (client only; no new texts) (⚠ visual acceptance open)
 - ✅ **#4285 Figure in the right column** — while no item is picked, the Inventory's detail column showed four big buttons

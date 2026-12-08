@@ -26,7 +26,7 @@ public sealed class CreatureTamingTests : IDisposable
     public CreatureTamingTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_taming_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)
@@ -41,7 +41,7 @@ public sealed class CreatureTamingTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             World = { TerrainGeneration = 0 }, // #1645: gameplay test on the classic relief — the player sits at a fixed (0, 64, 0), which generation-1 terrain may flood or bury
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

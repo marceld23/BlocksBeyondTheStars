@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>#1821: the far view asks the server for the persisted builds of distant tiles.</summary>
 public sealed class FarTerrainTileTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_fartiles_" + Guid.NewGuid().ToString("N"));
 
     [Fact]

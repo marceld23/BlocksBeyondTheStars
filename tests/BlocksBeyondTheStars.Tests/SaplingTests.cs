@@ -28,7 +28,7 @@ public sealed class SaplingTests : IDisposable
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts-saplings-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -47,7 +47,7 @@ public sealed class SaplingTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = name, Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = name, Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

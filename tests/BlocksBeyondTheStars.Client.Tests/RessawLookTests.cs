@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class RessawLookTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static string Read(params string[] parts)
         => File.ReadAllText(Path.Combine(new[] { ClientTestPaths.RepoRoot() }.Concat(parts).ToArray()));

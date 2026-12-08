@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class TickTimingTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_ticktiming_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Start(string tag, double timingSeconds, CapturingLogger log, out SqliteWorldRepository repo)
     {
@@ -32,7 +32,7 @@ public sealed class TickTimingTests : IDisposable
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
             TickTimingLogSeconds = timingSeconds,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo, log);
         server.Start();
         return server;

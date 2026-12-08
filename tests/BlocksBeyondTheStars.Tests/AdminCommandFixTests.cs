@@ -30,7 +30,7 @@ public sealed class AdminCommandFixTests : IDisposable
     private const float AdminX = 300f;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_admincmd_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

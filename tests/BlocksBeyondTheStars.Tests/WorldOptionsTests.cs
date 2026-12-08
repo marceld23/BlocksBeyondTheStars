@@ -32,7 +32,7 @@ public sealed class WorldOptionsTests : IDisposable
     public WorldOptionsTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_wopt_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

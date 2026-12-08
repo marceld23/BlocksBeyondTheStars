@@ -30,7 +30,7 @@ public sealed class WorldHarmonyTests : IDisposable
     };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_harmony_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static IEnumerable<(long Seed, string Id, string Name)> Worlds(int count)
     {
@@ -381,7 +381,7 @@ public sealed class WorldHarmonyTests : IDisposable
             var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "harmony" + generation));
             using (repo)
             {
-                var config = new ServerConfig { WorldName = "harmony" + generation, Seed = 4242, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+                var config = new ServerConfig { WorldName = "harmony" + generation, Seed = 4242, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
                 config.World.TerrainGeneration = generation;
                 var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
                 server.Start();

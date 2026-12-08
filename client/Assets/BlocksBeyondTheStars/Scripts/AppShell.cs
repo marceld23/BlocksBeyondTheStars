@@ -1655,26 +1655,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void Update()
         {
-            // Shell-level touch latch (#1422): the first real touch flips the touch UI on for the MENUS
-            // too, not only in-game — the old latch lived in the in-game overlay's Update, so the whole
-            // pre-game phase (splash → intro → menu) ran with desktop mouse handling on tablets.
-            if (Input.touchCount > 0)
-            {
-                TouchControlsUi.NoteTouch();
-            }
-
-            // A failed content load/download shows the blocking retry overlay (#422) — handled before
-            // anything else so it appears no matter which shell phase the failure hit.
-            bool contentError = !ContentReady && !string.IsNullOrEmpty(ContentLoadError);
-            if (contentError && _uiContentError == null)
-            {
-                _uiContentError = BuildContentErrorUi();
-            }
-            else if (!contentError && _uiContentError != null)
-            {
-                Destroy(_uiContentError);
-                _uiContentError = null;
-            }
+            NoteTouchAndContentError();
 
             // Belt-and-braces (#422 M8): should Awake ever abort before these exist, a per-frame NRE
             // storm would freeze the shell with zero explanation — skip instead.
@@ -1683,221 +1664,19 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            _studio.Update();
-            _splash.Update();
-            _loading.Update();
-            _intro.Update();
-
-            // The intro renders its own space scene — park the menu backdrop (and its camera) while it
-            // plays, or both scenes' objects would show up in both cameras.
-            if (_menuBackground != null && _menuBackground.activeSelf != (Phase != ShellPhase.Intro))
+            TickShellScreens();
+            AutoStartAndRevoke();
+            SyncMainMenu();
+            SyncUpdateNotice();
+            SyncWhatsNew();
+            SuspendMenuPadFocus();
+            SyncLoadingAndServerStart();
+            if (LocalServerLaunchFailed())
             {
-                _menuBackground.SetActive(Phase != ShellPhase.Intro);
+                return;
             }
 
-            // Keep the (procedural) UI click/hover volume in step with the audio settings.
-            if (Settings != null)
-            {
-                UiSound.Volume = Mathf.Clamp01(Settings.SfxVolume) * Mathf.Clamp01(Settings.UiVolume) * 0.6f; // master: AudioListener.volume (#3237)
-            }
-
-            if (_autoJoinWhenReady && ContentReady && Phase == ShellPhase.MainMenu)
-            {
-                _autoJoinWhenReady = false;
-                StartJoin();
-            }
-
-            if (_autoSingleplayerWhenReady && ContentReady && Phase == ShellPhase.MainMenu)
-            {
-                _autoSingleplayerWhenReady = false;
-                if (string.IsNullOrWhiteSpace(PlayerName))
-                {
-                    // The deep-link skipped the menu's name gate and the save identity needs one: adopt the
-                    // saved world's player or ask — never a silent placeholder (#1322).
-                    StartCoroutine(ResolveBrowserPlayerNameThenStart());
-                }
-                else
-                {
-                    StartBrowserSingleplayer();
-                }
-            }
-
-            // glitch.fun arcade ban/license revocation (heartbeat relay answered 403): leave the world
-            // and tell the player why — the operator's live kick lever for account-less arcade guests.
-            if (GlitchIntegration.ConsumeAccessRevoked())
-            {
-                if (Phase == ShellPhase.InGame)
-                {
-                    ReturnToMenu();
-                }
-
-                _autoJoinWhenReady = false;
-                MenuNotice = L("ui.glitch.access_revoked");
-            }
-
-            // The main menu + loading are uGUI (M27): spawn each for its phase, tear it down otherwise.
-            if (Phase == ShellPhase.MainMenu && _uiMenu == null)
-            {
-                _uiMenu = UiMainMenu.Build(this);
-                UiKit.BootScreen(_uiMenu); // the HUD's boot-up feel for the shell screens too (#1796)
-                PrefetchWorldList(); // #3259: by the time "Singleplayer" is clicked, the world list is in memory
-
-                // Land the bombastic intro sting on the first menu reveal (logo + full UI), rather
-                // than during the mandatory black Unity engine splash that precedes it.
-                if (!_splashSoundDone)
-                {
-                    _splashSoundDone = true;
-                    PlaySplashSound();
-                }
-            }
-            else if (Phase != ShellPhase.MainMenu && _uiMenu != null)
-            {
-                Destroy(_uiMenu);
-                _uiMenu = null;
-                BrowserNamePromptShowing = false; // the prompt went with the menu (#1368)
-            }
-
-            // Startup update notice (#543): once the menu is up and the quiet check found a version,
-            // offer it — on its own canvas, so a result landing late needs no menu rebuild. "Later"
-            // sets NoticeDismissed and the else-branch tears the dialog down until the next launch.
-            if (Phase == ShellPhase.MainMenu && _uiUpdateNotice == null
-                && ClientUpdater.NoticeVersion.Length > 0 && !ClientUpdater.NoticeDismissed)
-            {
-                _uiUpdateNotice = UiUpdateNotice.Build(this);
-            }
-            else if ((Phase != ShellPhase.MainMenu || ClientUpdater.NoticeDismissed) && _uiUpdateNotice != null)
-            {
-                Destroy(_uiUpdateNotice);
-                _uiUpdateNotice = null;
-            }
-
-            // One-shot "What's new?" after an update (#543): once the release notes are loaded and the
-            // update notice is settled (none found, or dismissed — it has priority), compare the last
-            // seen version. A fresh install is stamped silently — its player has no "new" to catch up on.
-            if (Phase == ShellPhase.MainMenu && !_whatsNewAutoDone && WhatsNew.Entries != null
-                && _uiUpdateNotice == null
-                && (ClientUpdater.NoticeVersion.Length == 0 || ClientUpdater.NoticeDismissed))
-            {
-                _whatsNewAutoDone = true;
-                string seen = Settings.LastSeenVersion;
-                if (seen != Version)
-                {
-                    Settings.LastSeenVersion = Version;
-                    Settings.Save();
-                    if (seen.Length > 0 && WhatsNew.Entries.Count > 0)
-                    {
-                        if (BrowserNamePromptShowing && _uiMenu != null)
-                        {
-                            // The name prompt is already up (#1368): re-arm it and rebuild the menu, so it
-                            // returns once the release notes are closed instead of hiding under them.
-                            BrowserNamePromptShowing = false;
-                            BrowserNamePromptPending = true;
-                            Destroy(_uiMenu);
-                            _uiMenu = null;
-                        }
-
-                        OpenWhatsNew();
-                    }
-                }
-            }
-
-            if (Phase == ShellPhase.MainMenu && _whatsNewOpen && _uiWhatsNew == null)
-            {
-                _uiWhatsNew = UiWhatsNew.Build(this);
-            }
-            else if ((Phase != ShellPhase.MainMenu || !_whatsNewOpen) && _uiWhatsNew != null)
-            {
-                Destroy(_uiWhatsNew);
-                _uiWhatsNew = null;
-            }
-
-            // A deferred name prompt (#1368): the menu was built while the What's-new modal was up and skipped
-            // the prompt (the flag stayed set). Now that the modal is closed, rebuild the menu — the new build
-            // consumes the flag and asks.
-            if (Phase == ShellPhase.MainMenu && BrowserNamePromptPending && !_whatsNewOpen && _uiMenu != null)
-            {
-                Destroy(_uiMenu);
-                _uiMenu = null;
-            }
-
-            // A shell modal over the menu owns the pad (#2165): the menu's own pad focus is suspended while one is
-            // up, so it neither races the modal for an empty selection nor keeps one on a control hidden behind
-            // the scrim. Re-applied every frame — a rebuilt menu (late content load, #1368 re-arm) comes back with
-            // a fresh, unsuspended UiNavFocus. A no-op while nothing changes.
-            // The menu's F1 feedback form — and a developer reply it shows — is such a modal over every menu screen (#2523).
-            bool feedbackModal = FeedbackUi.ShellModalOpen;
-            if (_uiMenu != null)
-            {
-                UiNav.SetSuspended(_uiMenu, _uiWhatsNew != null || _uiUpdateNotice != null || feedbackModal);
-            }
-
-            UiNav.SetSuspended(_uiSaveSelect, feedbackModal); // no-ops while a screen is absent or unchanged
-            UiNav.SetSuspended(_uiSettings, feedbackModal);
-            UiNav.SetSuspended(_uiCredits, feedbackModal);
-            UiNav.SetSuspended(_uiEditors, feedbackModal);
-            UiNav.SetSuspended(_uiMultiplayer, feedbackModal);
-
-            if (Phase == ShellPhase.Loading && _uiLoading == null)
-            {
-                _uiLoading = UiLoading.Build(this);
-            }
-            else if (Phase != ShellPhase.Loading && _uiLoading != null)
-            {
-                Destroy(_uiLoading);
-                _uiLoading = null;
-            }
-
-            // With the loading screen now on screen, spawn the prepared local server on a background thread —
-            // so a blocking Process.Start (Defender first-scan of the freshly-built EXE) can't freeze the menu
-            // or the loading bar. The loading screen then holds until the server reports that it listens
-            // (LocalServerBooting → LoadingHandoffPolicy), so the rig dials a server that is already there.
-            if (_serverPending && _uiLoading != null)
-            {
-                _serverPending = false;
-                _serverLaunch = System.Threading.Tasks.Task.Run(() => _localServer.LaunchPrepared());
-            }
-
-            // A failed local-server launch must never strand the player in an empty void (#409): consume
-            // the launch task's result (Process.Start refused — AV/SmartScreen block, broken bundle) and
-            // watch for an early process exit (port already bound, instant crash) while nothing is
-            // connected yet. Either way: back to the menu with a notice instead of a silent chunk-less
-            // world. Once the client is connected, a dying server fires Disconnected → DisconnectScreen,
-            // so this watcher only owns the never-connected window.
-            if (_hostLocal && _serverLaunch != null && _serverLaunch.IsCompleted)
-            {
-                bool launched = _serverLaunch.Status == System.Threading.Tasks.TaskStatus.RanToCompletion
-                                && _serverLaunch.Result;
-                var bootForNet = Phase == ShellPhase.InGame ? Boot() : null;
-                bool connected = bootForNet != null && bootForNet.Network != null && bootForNet.Network.Connected;
-                if (connected)
-                {
-                    _serverLaunch = null; // handed over to the normal disconnect handling — stop watching
-                }
-                else if (!launched || !_localServer.IsRunning)
-                {
-                    _serverLaunch = null;
-                    Debug.LogError("Local server failed to launch or exited before the first connect — returning to menu.");
-                    ReturnToMenu();
-                    MenuNotice = LocalServerFailedNotice();
-                    return;
-                }
-            }
-
-            // Settings + credits are uGUI now too (the whole shell is one design).
-            SyncShellScreen(ShellPhase.Settings, ref _uiSettings, UiSettings.Build);
-            SyncShellScreen(ShellPhase.Credits, ref _uiCredits, UiCredits.Build);
-            SyncShellScreen(ShellPhase.Editors, ref _uiEditors, UiEditors.Build);
-            SyncShellScreen(ShellPhase.SaveSelect, ref _uiSaveSelect, UiSaveSelect.Build);
-            SyncShellScreen(ShellPhase.Multiplayer, ref _uiMultiplayer, UiMultiplayer.Build);
-            SyncTestPilot(); // the Test Pilot page, its "confirmed" dialog and the editors' task list (AppShell.TestPilot.cs)
-
-            // The open pause menu keeps its own status line in step with who else has (not) paused yet (#973). The
-            // keep-alive that tells the server it is still there runs in the world's hold arbiter (#2461).
-            if (_confirmQuit)
-            {
-                RefreshPauseStatus();
-                RefreshReturnShipButton(); // #2286: the cooldown on the "Back to my ship" row counts down live (#2559: the fight too, and a press's answer lands here)
-            }
+            SyncShellScreensAndPauseMenu();
 
             // Track chat focus across frames: an Esc that closes the chat clears ChatTyping in the SAME
             // frame (the InputField's end-edit), so by the time we read it here it may already be false.
@@ -1940,14 +1719,300 @@ namespace BlocksBeyondTheStars.Client
             bool fieldTypingRecent = fieldTyping || _fieldTypingPrev;
             _fieldTypingPrev = fieldTyping;
 
-            // Pad B backs out of the MENU phases too (#1198) — settings, credits, save-select and the four
-            // standalone editors had no pad exit at all. Deliberately NOT in-game: there B is crouch
-            // (GamepadInputSource.CrouchHeld), and ducking must never pop the quit dialog. The one in-game
-            // exception is the pause dialog itself: while it is UP the world is held and B is nobody's
-            // crouch, so B resumes — the pad's way in is the "Pause menu" button on the Start screen
-            // (CraftingTechShipUI → OpenPauseMenu), since every stock pad button is already spoken for.
-            // The menu's F1 feedback form (#2523) takes its own cancel first — closing it must not also leave the
-            // screen underneath (its flag covers the frame it closed in, whichever Update ran first).
+            RouteCancel(igBoot, chatActive, fieldTypingRecent);
+        }
+
+        /// <summary>
+        /// Shell-level touch latch (#1422): the first real touch flips the touch UI on for the MENUS too, not only in-game —
+        /// the old latch lived in the in-game overlay's Update, so the whole pre-game phase (splash → intro → menu) ran with
+        /// desktop mouse handling on tablets. Then a failed content load/download shows the blocking retry overlay (#422) —
+        /// handled before anything else so it appears no matter which shell phase the failure hit.
+        /// </summary>
+        private void NoteTouchAndContentError()
+        {
+            if (Input.touchCount > 0)
+            {
+                TouchControlsUi.NoteTouch();
+            }
+
+            bool contentError = !ContentReady && !string.IsNullOrEmpty(ContentLoadError);
+            if (contentError && _uiContentError == null)
+            {
+                _uiContentError = BuildContentErrorUi();
+            }
+            else if (!contentError && _uiContentError != null)
+            {
+                Destroy(_uiContentError);
+                _uiContentError = null;
+            }
+        }
+
+        /// <summary>The shell's own screens tick, the menu backdrop parks during the intro, and the UI sound follows the
+        /// audio settings.</summary>
+        private void TickShellScreens()
+        {
+            _studio.Update();
+            _splash.Update();
+            _loading.Update();
+            _intro.Update();
+
+            // The intro renders its own space scene — park the menu backdrop (and its camera) while it
+            // plays, or both scenes' objects would show up in both cameras.
+            if (_menuBackground != null && _menuBackground.activeSelf != (Phase != ShellPhase.Intro))
+            {
+                _menuBackground.SetActive(Phase != ShellPhase.Intro);
+            }
+
+            // Keep the (procedural) UI click/hover volume in step with the audio settings.
+            if (Settings != null)
+            {
+                UiSound.Volume = Mathf.Clamp01(Settings.SfxVolume) * Mathf.Clamp01(Settings.UiVolume) * 0.6f; // master: AudioListener.volume (#3237)
+            }
+        }
+
+        /// <summary>A deep link's auto-join or auto-singleplayer once the content is in and the menu is up; and the
+        /// glitch.fun arcade ban/license revocation (heartbeat relay answered 403): leave the world and tell the player
+        /// why — the operator's live kick lever for account-less arcade guests.</summary>
+        private void AutoStartAndRevoke()
+        {
+            if (_autoJoinWhenReady && ContentReady && Phase == ShellPhase.MainMenu)
+            {
+                _autoJoinWhenReady = false;
+                StartJoin();
+            }
+
+            if (_autoSingleplayerWhenReady && ContentReady && Phase == ShellPhase.MainMenu)
+            {
+                _autoSingleplayerWhenReady = false;
+                if (string.IsNullOrWhiteSpace(PlayerName))
+                {
+                    // The deep-link skipped the menu's name gate and the save identity needs one: adopt the
+                    // saved world's player or ask — never a silent placeholder (#1322).
+                    StartCoroutine(ResolveBrowserPlayerNameThenStart());
+                }
+                else
+                {
+                    StartBrowserSingleplayer();
+                }
+            }
+
+            if (GlitchIntegration.ConsumeAccessRevoked())
+            {
+                if (Phase == ShellPhase.InGame)
+                {
+                    ReturnToMenu();
+                }
+
+                _autoJoinWhenReady = false;
+                MenuNotice = L("ui.glitch.access_revoked");
+            }
+        }
+
+        /// <summary>The main menu is uGUI (M27): spawned for its phase, torn down otherwise.</summary>
+        private void SyncMainMenu()
+        {
+            if (Phase == ShellPhase.MainMenu && _uiMenu == null)
+            {
+                _uiMenu = UiMainMenu.Build(this);
+                UiKit.BootScreen(_uiMenu); // the HUD's boot-up feel for the shell screens too (#1796)
+                PrefetchWorldList(); // #3259: by the time "Singleplayer" is clicked, the world list is in memory
+
+                // Land the bombastic intro sting on the first menu reveal (logo + full UI), rather
+                // than during the mandatory black Unity engine splash that precedes it.
+                if (!_splashSoundDone)
+                {
+                    _splashSoundDone = true;
+                    PlaySplashSound();
+                }
+            }
+            else if (Phase != ShellPhase.MainMenu && _uiMenu != null)
+            {
+                Destroy(_uiMenu);
+                _uiMenu = null;
+                BrowserNamePromptShowing = false; // the prompt went with the menu (#1368)
+            }
+        }
+
+        /// <summary>Startup update notice (#543): once the menu is up and the quiet check found a version, offer it — on
+        /// its own canvas, so a result landing late needs no menu rebuild. "Later" sets NoticeDismissed and the else-branch
+        /// tears the dialog down until the next launch.</summary>
+        private void SyncUpdateNotice()
+        {
+            if (Phase == ShellPhase.MainMenu && _uiUpdateNotice == null
+                && ClientUpdater.NoticeVersion.Length > 0 && !ClientUpdater.NoticeDismissed)
+            {
+                _uiUpdateNotice = UiUpdateNotice.Build(this);
+            }
+            else if ((Phase != ShellPhase.MainMenu || ClientUpdater.NoticeDismissed) && _uiUpdateNotice != null)
+            {
+                Destroy(_uiUpdateNotice);
+                _uiUpdateNotice = null;
+            }
+        }
+
+        /// <summary>
+        /// One-shot "What's new?" after an update (#543): once the release notes are loaded and the update notice is
+        /// settled (none found, or dismissed — it has priority), compare the last seen version. A fresh install is stamped
+        /// silently — its player has no "new" to catch up on. Then the dialog's own canvas, and a deferred name prompt.
+        /// </summary>
+        private void SyncWhatsNew()
+        {
+            if (WhatsNewAutoOpen.Ready(Phase == ShellPhase.MainMenu, _whatsNewAutoDone, WhatsNew.Entries != null,
+                    _uiUpdateNotice != null, ClientUpdater.NoticeVersion.Length > 0, ClientUpdater.NoticeDismissed))
+            {
+                _whatsNewAutoDone = true;
+                var step = WhatsNewAutoOpen.Decide(Settings.LastSeenVersion, Version, WhatsNew.Entries.Count);
+                if (step != WhatsNewAutoStep.None)
+                {
+                    Settings.LastSeenVersion = Version;
+                    Settings.Save();
+                    if (step == WhatsNewAutoStep.StampAndOpen)
+                    {
+                        if (BrowserNamePromptShowing && _uiMenu != null)
+                        {
+                            // The name prompt is already up (#1368): re-arm it and rebuild the menu, so it
+                            // returns once the release notes are closed instead of hiding under them.
+                            BrowserNamePromptShowing = false;
+                            BrowserNamePromptPending = true;
+                            Destroy(_uiMenu);
+                            _uiMenu = null;
+                        }
+
+                        OpenWhatsNew();
+                    }
+                }
+            }
+
+            if (Phase == ShellPhase.MainMenu && _whatsNewOpen && _uiWhatsNew == null)
+            {
+                _uiWhatsNew = UiWhatsNew.Build(this);
+            }
+            else if ((Phase != ShellPhase.MainMenu || !_whatsNewOpen) && _uiWhatsNew != null)
+            {
+                Destroy(_uiWhatsNew);
+                _uiWhatsNew = null;
+            }
+
+            // A deferred name prompt (#1368): the menu was built while the What's-new modal was up and skipped
+            // the prompt (the flag stayed set). Now that the modal is closed, rebuild the menu — the new build
+            // consumes the flag and asks.
+            if (Phase == ShellPhase.MainMenu && BrowserNamePromptPending && !_whatsNewOpen && _uiMenu != null)
+            {
+                Destroy(_uiMenu);
+                _uiMenu = null;
+            }
+        }
+
+        /// <summary>
+        /// A shell modal over the menu owns the pad (#2165): the menu's own pad focus is suspended while one is up, so it
+        /// neither races the modal for an empty selection nor keeps one on a control hidden behind the scrim. Re-applied
+        /// every frame — a rebuilt menu (late content load, #1368 re-arm) comes back with a fresh, unsuspended UiNavFocus.
+        /// A no-op while nothing changes. The menu's F1 feedback form — and a developer reply it shows — is such a modal
+        /// over every menu screen (#2523).
+        /// </summary>
+        private void SuspendMenuPadFocus()
+        {
+            bool feedbackModal = FeedbackUi.ShellModalOpen;
+            if (_uiMenu != null)
+            {
+                UiNav.SetSuspended(_uiMenu, _uiWhatsNew != null || _uiUpdateNotice != null || feedbackModal);
+            }
+
+            UiNav.SetSuspended(_uiSaveSelect, feedbackModal); // no-ops while a screen is absent or unchanged
+            UiNav.SetSuspended(_uiSettings, feedbackModal);
+            UiNav.SetSuspended(_uiCredits, feedbackModal);
+            UiNav.SetSuspended(_uiEditors, feedbackModal);
+            UiNav.SetSuspended(_uiMultiplayer, feedbackModal);
+        }
+
+        /// <summary>The loading screen for its phase; once it is on screen, the prepared local server is spawned on a
+        /// background thread — so a blocking Process.Start (Defender first-scan of the freshly-built EXE) can't freeze the
+        /// menu or the loading bar. The loading screen then holds until the server reports that it listens
+        /// (LocalServerBooting → LoadingHandoffPolicy), so the rig dials a server that is already there.</summary>
+        private void SyncLoadingAndServerStart()
+        {
+            if (Phase == ShellPhase.Loading && _uiLoading == null)
+            {
+                _uiLoading = UiLoading.Build(this);
+            }
+            else if (Phase != ShellPhase.Loading && _uiLoading != null)
+            {
+                Destroy(_uiLoading);
+                _uiLoading = null;
+            }
+
+            if (_serverPending && _uiLoading != null)
+            {
+                _serverPending = false;
+                _serverLaunch = System.Threading.Tasks.Task.Run(() => _localServer.LaunchPrepared());
+            }
+        }
+
+        /// <summary>
+        /// A failed local-server launch must never strand the player in an empty void (#409): consume the launch task's
+        /// result (Process.Start refused — AV/SmartScreen block, broken bundle) and watch for an early process exit (port
+        /// already bound, instant crash) while nothing is connected yet. Either way: back to the menu with a notice
+        /// instead of a silent chunk-less world (true: the caller ends the frame). Once the client is connected, a dying
+        /// server fires Disconnected → DisconnectScreen, so this watcher only owns the never-connected window.
+        /// </summary>
+        private bool LocalServerLaunchFailed()
+        {
+            if (_hostLocal && _serverLaunch != null && _serverLaunch.IsCompleted)
+            {
+                bool launched = _serverLaunch.Status == System.Threading.Tasks.TaskStatus.RanToCompletion
+                                && _serverLaunch.Result;
+                var bootForNet = Phase == ShellPhase.InGame ? Boot() : null;
+                bool connected = bootForNet != null && bootForNet.Network != null && bootForNet.Network.Connected;
+                bool running = !connected && launched && _localServer.IsRunning; // asked only when the old check did
+                var watch = LocalServerLaunchWatch.Decide(connected, launched, running);
+                if (watch == LocalServerWatchStep.StopWatching)
+                {
+                    _serverLaunch = null; // handed over to the normal disconnect handling — stop watching
+                }
+                else if (watch == LocalServerWatchStep.Bail)
+                {
+                    _serverLaunch = null;
+                    Debug.LogError("Local server failed to launch or exited before the first connect — returning to menu.");
+                    ReturnToMenu();
+                    MenuNotice = LocalServerFailedNotice();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The remaining shell screens for their phases, and the open pause menu's live rows.</summary>
+        private void SyncShellScreensAndPauseMenu()
+        {
+            // Settings + credits are uGUI now too (the whole shell is one design).
+            SyncShellScreen(ShellPhase.Settings, ref _uiSettings, UiSettings.Build);
+            SyncShellScreen(ShellPhase.Credits, ref _uiCredits, UiCredits.Build);
+            SyncShellScreen(ShellPhase.Editors, ref _uiEditors, UiEditors.Build);
+            SyncShellScreen(ShellPhase.SaveSelect, ref _uiSaveSelect, UiSaveSelect.Build);
+            SyncShellScreen(ShellPhase.Multiplayer, ref _uiMultiplayer, UiMultiplayer.Build);
+            SyncTestPilot(); // the Test Pilot page, its "confirmed" dialog and the editors' task list (AppShell.TestPilot.cs)
+
+            // The open pause menu keeps its own status line in step with who else has (not) paused yet (#973). The
+            // keep-alive that tells the server it is still there runs in the world's hold arbiter (#2461).
+            if (_confirmQuit)
+            {
+                RefreshPauseStatus();
+                RefreshReturnShipButton(); // #2286: the cooldown on the "Back to my ship" row counts down live (#2559: the fight too, and a press's answer lands here)
+            }
+        }
+
+        /// <summary>
+        /// Esc / pad B. Pad B backs out of the MENU phases too (#1198) — settings, credits, save-select and the four
+        /// standalone editors had no pad exit at all. Deliberately NOT in-game: there B is crouch
+        /// (GamepadInputSource.CrouchHeld), and ducking must never pop the quit dialog. The one in-game exception is the
+        /// pause dialog itself: while it is UP the world is held and B is nobody's crouch, so B resumes — the pad's way in
+        /// is the "Pause menu" button on the Start screen (CraftingTechShipUI → OpenPauseMenu), since every stock pad
+        /// button is already spoken for. The menu's F1 feedback form (#2523) takes its own cancel first — closing it must
+        /// not also leave the screen underneath (its flag covers the frame it closed in, whichever Update ran first).
+        /// </summary>
+        private void RouteCancel(GameBootstrap igBoot, bool chatActive, bool fieldTypingRecent)
+        {
             bool cancel = Phase == ShellPhase.InGame
                 ? Input.GetKeyDown(KeyCode.Escape) || (_confirmQuit && InputMap.Down(InputAction.UiCancel))
                 : InputMap.Down(InputAction.UiCancel) && !FeedbackUi.ShellOwnsCancel && !PlaytestModal.OwnsCancel;
@@ -1955,74 +2020,87 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (Phase == ShellPhase.InGame)
                 {
-                    var boot = igBoot;
-                    if (chatActive)
-                    {
-                        // The chat handled its own Esc (or just closed) — don't quit to the menu.
-                    }
-                    else if (_confirmQuit && CallAdminDialogOpen)
-                    {
-                        CloseCallAdminDialog(); // #3508: Esc first closes the "Call an admin" box, the pause menu stays
-                    }
-                    else if (_confirmQuit)
-                    {
-                        CancelQuit(); // Esc again dismisses the confirmation
-                    }
-                    else if (PauseMenuBlocked(boot))
-                    {
-                        // The in-game menu / a modal owns this Esc press — or the death prompt is up
-                        // (#413: the quit dialog would open invisibly BEHIND its backdrop, sortingOrder
-                        // 60 vs 85; only its "Weiter" button proceeds). The first-spawn prologue (#738),
-                        // the story-resolution cinematic (#1151) and any other cutscene (#2461) also own
-                        // Esc as their skip key, independent of script execution order.
-                    }
-                    else
-                    {
-                        OpenPauseMenu();
-                    }
+                    CancelInGame(igBoot, chatActive);
                 }
-                else if (Phase == ShellPhase.Settings)
+                else
                 {
-                    // A capture owns the press (B may be the button being bound, Esc cancels the capture), and the screen's
-                    // reset question or festival list closes before the screen does.
-                    if (!UiSettings.CapturingKey && !UiSettings.CloseTopLayer())
-                    {
-                        CloseSettings();
-                    }
+                    CancelInMenuPhase(fieldTypingRecent);
                 }
-                else if (Phase == ShellPhase.Credits)
+            }
+        }
+
+        /// <summary>Esc in the world, first match wins: the chat's own Esc, the "Call an admin" box, the open pause
+        /// dialog, a menu, modal or cutscene that owns the press — else the pause menu opens.</summary>
+        private void CancelInGame(GameBootstrap igBoot, bool chatActive)
+        {
+            var boot = igBoot;
+
+            // The chat handled its own Esc (or just closed) — don't quit to the menu. A blocked pause menu: the in-game
+            // menu / a modal owns this Esc press — or the death prompt is up (#413: the quit dialog would open invisibly
+            // BEHIND its backdrop, sortingOrder 60 vs 85; only its "Weiter" button proceeds). The first-spawn prologue
+            // (#738), the story-resolution cinematic (#1151) and any other cutscene (#2461) also own Esc as their skip
+            // key, independent of script execution order. Each of the two reads happens only where the chain asks it.
+            bool callAdminOpen = !chatActive && _confirmQuit && CallAdminDialogOpen;
+            bool pauseBlocked = !chatActive && !_confirmQuit && PauseMenuBlocked(boot);
+            var step = InGameCancel.Choose(chatActive, _confirmQuit, callAdminOpen, pauseBlocked);
+            if (step == InGameCancelStep.CloseCallAdmin)
+            {
+                CloseCallAdminDialog(); // #3508: Esc first closes the "Call an admin" box, the pause menu stays
+            }
+            else if (step == InGameCancelStep.ClosePauseMenu)
+            {
+                CancelQuit(); // Esc again dismisses the confirmation
+            }
+            else if (step == InGameCancelStep.OpenPauseMenu)
+            {
+                OpenPauseMenu();
+            }
+        }
+
+        /// <summary>Esc / pad B on a shell screen: each screen backs out its own way.</summary>
+        private void CancelInMenuPhase(bool fieldTypingRecent)
+        {
+            if (Phase == ShellPhase.Settings)
+            {
+                // A capture owns the press (B may be the button being bound, Esc cancels the capture), and the screen's
+                // reset question or festival list closes before the screen does.
+                if (!UiSettings.CapturingKey && !UiSettings.CloseTopLayer())
                 {
-                    Phase = ShellPhase.MainMenu;
+                    CloseSettings();
                 }
-                else if (Phase == ShellPhase.TestPilot)
-                {
-                    BackOutOfTestPilot(); // a task's view first, then the page
-                }
-                else if (Phase == ShellPhase.Editors)
-                {
-                    Phase = ShellPhase.MainMenu;
-                }
-                else if (Phase == ShellPhase.SaveSelect || Phase == ShellPhase.Multiplayer)
-                {
-                    // My worlds: the delete question, the world options and the New-world form close first, one per press —
-                    // but not while the Esc only left a text field.
-                    bool dialogClosed = !fieldTypingRecent && Phase == ShellPhase.SaveSelect && UiSaveSelect.CloseTopLayer();
+            }
+            else if (Phase == ShellPhase.Credits)
+            {
+                Phase = ShellPhase.MainMenu;
+            }
+            else if (Phase == ShellPhase.TestPilot)
+            {
+                BackOutOfTestPilot(); // a task's view first, then the page
+            }
+            else if (Phase == ShellPhase.Editors)
+            {
+                Phase = ShellPhase.MainMenu;
+            }
+            else if (Phase == ShellPhase.SaveSelect || Phase == ShellPhase.Multiplayer)
+            {
+                // My worlds: the delete question, the world options and the New-world form close first, one per press —
+                // but not while the Esc only left a text field.
+                bool dialogClosed = !fieldTypingRecent && Phase == ShellPhase.SaveSelect && UiSaveSelect.CloseTopLayer();
 #if !UNITY_WEBGL || UNITY_EDITOR
-                    // #3665: a portal dialog first — but not while the Esc only left a dialog's text field.
-                    dialogClosed = dialogClosed
-                        || (!fieldTypingRecent && Phase == ShellPhase.Multiplayer && UiOfficialWorlds.CloseTopDialog());
+                // #3665: a portal dialog first — but not while the Esc only left a dialog's text field.
+                dialogClosed = dialogClosed
+                    || (!fieldTypingRecent && Phase == ShellPhase.Multiplayer && UiOfficialWorlds.CloseTopDialog());
 #endif
-                    if (!dialogClosed && !fieldTypingRecent)
-                    {
-                        Phase = ShellPhase.MainMenu;
-                    }
-                }
-                else if (IsMenuEditor(Phase))
+                if (!dialogClosed && !fieldTypingRecent)
                 {
-                    // One branch for every menu editor (#3690): on the editor shell the press closes the topmost layer and
-                    // never the editor (B in the ship editor's build view only leaves the view); see CancelInMenuEditor.
-                    CancelInMenuEditor(fieldTypingRecent);
+                    Phase = ShellPhase.MainMenu;
                 }
+            }
+            else if (IsMenuEditor(Phase))
+            {
+                // One branch for every menu editor (#3690): on the editor shell the press closes the topmost layer and
+                // never the editor (B in the ship editor's build view only leaves the view); see CancelInMenuEditor.
+                CancelInMenuEditor(fieldTypingRecent);
             }
         }
 

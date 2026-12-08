@@ -27,7 +27,7 @@ public sealed class LandingPadTests : IDisposable
     public LandingPadTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_pad_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string tag, int seed = 1, bool placeShip = false)

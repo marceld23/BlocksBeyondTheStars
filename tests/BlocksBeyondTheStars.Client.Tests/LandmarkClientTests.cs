@@ -206,7 +206,7 @@ public sealed class LandmarkClientTests
     [InlineData(false)] // the encoded wire, as on a socket: the model's bytes and the palette must survive MessagePack
     public void AJoiningClient_IsSentTheWorldsLandmark_ItsSilhouetteAndItsEmitter(bool passObjects)
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(new[] { Tower() });
         using var h = new ClientServerHarness(content, c =>
         {
@@ -238,7 +238,7 @@ public sealed class LandmarkClientTests
     [Fact]
     public void AWorldWithoutALandmark_SendsAnEmptyList()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Fresh();
         // No settlement either: since the lively places a settlement sends its far silhouette and its own sounds along.
         using var h = new ClientServerHarness(content, c => c.PlaceSettlements = false);
         LandmarkList? list = null;
@@ -254,7 +254,7 @@ public sealed class LandmarkClientTests
     [InlineData(false)] // the encoded wire: the place's fields must survive MessagePack
     public void AJoiningClient_IsSentTheWorldsPlaces_AndAgainWhenOneChanges(bool passObjects)
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Fresh();
         using var h = new ClientServerHarness(content, c => c.PlaceSettlements = false, passObjects: passObjects);
         var lists = new List<PlaceList>();
         h.Client.PlacesReceived += lists.Add;

@@ -27,7 +27,7 @@ public sealed class MatterConverterTests : IDisposable
     public MatterConverterTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_matter_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private IEnumerable<RecipeDefinition> TransmuterRecipes()
@@ -44,7 +44,7 @@ public sealed class MatterConverterTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

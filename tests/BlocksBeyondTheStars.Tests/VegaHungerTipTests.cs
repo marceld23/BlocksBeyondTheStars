@@ -25,7 +25,7 @@ public sealed class VegaHungerTipTests : IDisposable
     public VegaHungerTipTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_vegahunger_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -59,7 +59,7 @@ public sealed class VegaHungerTipTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             ViewDistanceChunks = 1,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
 

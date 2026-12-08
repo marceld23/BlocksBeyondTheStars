@@ -32,7 +32,7 @@ public sealed class SettlementHashVarietyTests : IDisposable
     public SettlementHashVarietyTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_hashvariety_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class RailEtaTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A meadow world on generation 40 whose two towns share a 178-block line (probed 2026-11-14 with the client
     /// harness's settings); the search behind it only runs when a content change moved the towns.</summary>

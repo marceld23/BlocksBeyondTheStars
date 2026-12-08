@@ -83,7 +83,7 @@ public class CraftDepthTests
     [Fact]
     public void ShippedContent_EveryCraftedOutputHasDepthAtLeastOne()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
 
         foreach (var recipe in content.Recipes.Values)
         {

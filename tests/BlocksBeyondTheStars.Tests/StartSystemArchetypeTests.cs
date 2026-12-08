@@ -27,7 +27,7 @@ public sealed class StartSystemArchetypeTests : IDisposable
     public StartSystemArchetypeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_startsys_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private static bool Lawless(SystemArchetype a) => a is SystemArchetype.PirateHaven or SystemArchetype.Desolate;

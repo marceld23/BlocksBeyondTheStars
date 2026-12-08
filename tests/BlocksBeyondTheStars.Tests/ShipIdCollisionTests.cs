@@ -28,7 +28,7 @@ public sealed class ShipIdCollisionTests : IDisposable
     public ShipIdCollisionTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_shipid_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

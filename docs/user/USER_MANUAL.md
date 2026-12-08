@@ -5827,7 +5827,8 @@ look up: what a mix does follows from what goes in, and the same things always g
   with a glowing bunk above it, two on each side — and the bar wagon a wooden floor, its counter and a bench opposite
   (**4 seats**). On a bench you sit across the aisle; in a berth you **lie down** and look up along the bed, like in
   any bed. Getting up — **E**, jump, crouch or any movement key — puts you back on your feet in the aisle beside your
-  seat. **Getting off:** walk out through the door, or press **F** — you are put down on the
+  seat. **Getting off:** walk out through the door, or press **F** (that press never swings or fires what you hold,
+  even though **F** is also the fire key) — you are put down on the
   nearest spot outside the door where you can stand: the ground, or a **platform** up to about a block higher than the
   wagon floor (the floor hovers a little above the pylon's top, so a platform one block higher is a step too tall to
   walk up — **F** or simply **walking into the door** of a halted train gets you onto it). The best height for a
@@ -5927,7 +5928,8 @@ look up: what a mix does follows from what goes in, and the same things always g
   wall or ceiling tilts it onto that surface. Press **R** while the shaped block is selected to override this:
   it cycles **Auto → each of the six up-faces → Auto** (a HUD message shows the current pick — "Upright",
   "Upside down", "On its side" plus the quarter-turn), giving the full set of 24 placements; **Shift+R**
-  cycles backwards. While a rotatable block is held, a **translucent preview** of the form hovers in the
+  cycles backwards. **R** is also the repair key: at your ship's cockpit or console, or at a wreck, it repairs and
+  the held block keeps its orientation; everywhere else it turns the block. While a rotatable block is held, a **translucent preview** of the form hovers in the
   target cell showing exactly how it will land — this works for the built-in shapes, **your own designed
   forms**, and furniture alike. **Furniture** (bed, campfire, rug, flower pot) rotates too, but only around
   the vertical axis — it always stays upright so beds and campfires keep working. Symmetric forms (sphere,

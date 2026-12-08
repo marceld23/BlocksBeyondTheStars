@@ -87,7 +87,7 @@ public sealed class FestivalCalendarViewTests
     [Fact]
     public void TheShippedAdventCalendar_HasA6By4LayoutOfAll24Doors()
     {
-        var content = BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         var advent = content.FindFestivalCalendar("advent");
         if (advent == null)
         {

@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class HeldModelDataTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void EveryGadget_HasAHeldModel()

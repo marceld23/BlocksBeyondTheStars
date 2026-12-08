@@ -27,7 +27,7 @@ public sealed class HyperspaceChartServerTests : IDisposable
     public HyperspaceChartServerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_hyperchart_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]

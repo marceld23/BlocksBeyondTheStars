@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class MarketLedgerTests : IDisposable
 {
-    private static readonly MarketDefinition Market = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).Market;
+    private static readonly MarketDefinition Market = TestContent.Shared.Market;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_marketledger_" + Guid.NewGuid().ToString("N"));
     private readonly SqliteWorldRepository _repo;

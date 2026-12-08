@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class WorldStoryOptionsTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static StoryDefinition Pack(string id, string kind = StoryRegistry.KindStory, string scope = "", int beats = 1, int priority = 0)
     {

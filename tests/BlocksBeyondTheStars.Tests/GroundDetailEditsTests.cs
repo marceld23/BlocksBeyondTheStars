@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class GroundDetailEditsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_groundedits_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static ChunkData SolidChunk(ushort block)
     {
@@ -132,7 +132,7 @@ public sealed class GroundDetailEditsTests : IDisposable
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
             ChunkStreamPerTick = 64,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

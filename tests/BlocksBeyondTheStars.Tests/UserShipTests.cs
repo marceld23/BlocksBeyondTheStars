@@ -225,7 +225,7 @@ public sealed class UserShipTests : IClassFixture<UserShipTests.UserShipContent>
             }
 
             Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir(), Path.Combine(_root, "usercontent"), Warnings.Add);
-            Shipped = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+            Shipped = TestContent.Shared;
         }
 
         public GameContent Content { get; }

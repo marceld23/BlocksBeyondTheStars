@@ -23,7 +23,7 @@ public sealed class SpaceWreckTests : IDisposable
     public SpaceWreckTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_swreck_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>A world whose galaxy is littered with wrecks (Frequent), free flight + mining on.</summary>

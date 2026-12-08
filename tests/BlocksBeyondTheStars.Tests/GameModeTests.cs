@@ -20,7 +20,7 @@ public sealed class GameModeTests : IDisposable
     public GameModeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_mode_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class GameModeTests : IDisposable
         using var st = new LoopbackServerTransport(link);
         using var client = new LoopbackClientTransport(link);
 
-        var config = new ServerConfig { WorldName = "cr", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = "cr", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         config.Rules.GameMode = GameMode.Creative;
 
         var server = new SvGameServer(config, _content, st, repo);
@@ -89,7 +89,7 @@ public sealed class GameModeTests : IDisposable
         using var st = new LoopbackServerTransport(link);
         using var client = new LoopbackClientTransport(link);
 
-        var config = new ServerConfig { WorldName = "crfull", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = "crfull", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         config.Rules.GameMode = GameMode.Creative;
 
         var server = new SvGameServer(config, _content, st, repo);
@@ -117,7 +117,7 @@ public sealed class GameModeTests : IDisposable
         // #662: the launcher passes --game-mode Creative only at world creation. A relaunch of the same
         // save (no flag → Survival launch default) must keep Sandbox via the baked RulesOverride.
         {
-            var config = new ServerConfig { WorldName = "sandbox", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+            var config = new ServerConfig { WorldName = "sandbox", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
             config.ApplyCommandLine(new[] { "--game-mode", "Creative" });
             using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "sandbox"));
             var st = new LoopbackServerTransport(new LoopbackLink());
@@ -128,7 +128,7 @@ public sealed class GameModeTests : IDisposable
         }
 
         {
-            var config = new ServerConfig { WorldName = "sandbox", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+            var config = new ServerConfig { WorldName = "sandbox", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
             using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "sandbox"));
             var st = new LoopbackServerTransport(new LoopbackLink());
             var server = new SvGameServer(config, _content, st, repo);
@@ -151,7 +151,7 @@ public sealed class GameModeTests : IDisposable
         ServerRules? received = null;
         client.PayloadReceived += p => { if (NetCodec.Decode(p) is ServerRules r) received = r; };
 
-        var config = new ServerConfig { WorldName = "rules", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = "rules", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         config.Rules = ServerPresets.Get("coop-survival")!;
 
         var server = new SvGameServer(config, _content, st, repo);

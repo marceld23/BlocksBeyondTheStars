@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// short reach — and that <c>Sky.Mist</c> takes the reach from <see cref="UnderwaterView"/>.</summary>
 public sealed class UnderwaterViewTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Theory]
     [InlineData(0f, 23f)]   // the clearest air: the clearest water

@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>The main menu's festival card and the HUD chip text (#3003), on the shipped calendar.</summary>
 public sealed class FestivalCardTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static DateTime Utc(int y, int m, int d) => new(y, m, d, 9, 0, 0, DateTimeKind.Utc);
 

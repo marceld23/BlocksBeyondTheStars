@@ -30,7 +30,7 @@ public sealed class HoundServerTests : IDisposable
     public HoundServerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_hound_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -59,7 +59,7 @@ public sealed class HoundServerTests : IDisposable
             StartPlanet = "jungle",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         if (enemiesOff)
         {
             config.Rules.PlanetEnemies = AlienActivity.Off;

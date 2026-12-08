@@ -158,5 +158,34 @@ namespace BlocksBeyondTheStars.Client
             tris.Add(first); tris.Add(first + 1); tris.Add(first + 2);
             tris.Add(first); tris.Add(first + 2); tris.Add(first + 3);
         }
+
+        /// <summary>Vent ground: a geyser vent at (wx, wy, wz) is drawn as the ground beside it (<see cref="VentHost"/>) —
+        /// <paramref name="id"/> becomes that ground, and everything after reads it — and its hole is laid on the top face
+        /// after the faces (<see cref="AddVentTop"/>). The cell stays a vent in the world; one with no ground beside or below
+        /// it keeps its own tile (false).</summary>
+        private static bool TakeVentHost(MeshBuild ctx, int wx, int wy, int wz, ref BlockId id)
+        {
+            var host = VentHost(ctx.Traits, ctx.World, wx, wy, wz);
+            if (host.IsAir)
+            {
+                return false;
+            }
+
+            id = host;
+            return true;
+        }
+
+        /// <summary>Vent ground: the vent's hole on the ground's top face, where that face is open.</summary>
+        private static void AddVentTop(ChunkMeshData data, MeshBuild ctx, int x, int y, int z, int wx, int wy, int wz, Rect holeUv)
+        {
+            if (!ctx.Traits.ExposesOpaqueFace(ctx.World(wx, wy + 1, wz)))
+            {
+                return;
+            }
+
+            AddVentHole(data.Verts, data.OpaqueTris, data.Colors, data.Uvs, data.Tangents, data.SkyUv, data.LeafUv, data.BlockLight,
+                data.BlockLightDir, new Vector3(x, y, z), holeUv, FaceShade(0), ctx.Light.Skylight(wx, wy + 1, wz),
+                ctx.Light.BlockLightAt(wx, wy + 1, wz), ctx.Light.BlockLightDirAt(wx, wy + 1, wz));
+        }
     }
 }

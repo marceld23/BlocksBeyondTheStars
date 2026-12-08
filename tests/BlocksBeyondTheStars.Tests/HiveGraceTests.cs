@@ -20,7 +20,7 @@ public sealed class HiveGraceTests
 {
     private const double HoldInterval = 0.25;
     private const string Visitor = "Visitor";
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     /// <summary>A held button: <paramref name="hits"/> hits <see cref="HoldInterval"/> apart on the server's clock.</summary>
     private static void Hold(NpcLifeWorld w, string player, Vector3i cell, int hits)

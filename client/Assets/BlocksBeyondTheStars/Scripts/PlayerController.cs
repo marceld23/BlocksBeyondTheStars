@@ -174,20 +174,9 @@ namespace BlocksBeyondTheStars.Client
         /// the ray starts 0.5 m up, so this allows the pad itself plus a one-block step down. A collider
         /// further down (the room under a one-block slab, in a chunk that had already meshed) used to
         /// release the settle freeze, and the player fell through the slab whose own chunk had not
-        /// streamed yet — Lyxette's beam pad on a thin second-floor ceiling (#1276).</summary>
-        private const float SnapFloorMaxDrop = 1.6f;
-
-        /// <summary>A ground hit this close under a snapped body is the floor cell the server put the feet
-        /// on — no further proof needed. Anything deeper (up to <see cref="SnapFloorMaxDrop"/>) must be backed
-        /// by a streamed chunk under the feet (#1449).</summary>
-        private const float SnapFloorOnIt = 0.6f;
-
-        /// <summary>Longest a same-world snap (heal-tank, beam, respawn) waits for the view-settle gate once
-        /// the floor is confirmed (#1462) — the world is already on screen, there is no veil to hold.</summary>
-        private const float SnapQuietCapSeconds = 1.0f;
-
-        /// <summary>Settle freezes shorter than this pass unnoticed; longer ones show the HUD hint.</summary>
-        private const float SettlingHintAfterSeconds = 0.4f;
+        /// streamed yet — Lyxette's beam pad on a thin second-floor ceiling (#1276). The settle freeze's
+        /// other limits live with this one in <see cref="SpawnSettleGate"/>.</summary>
+        private const float SnapFloorMaxDrop = SpawnSettleGate.SnapFloorMaxDrop;
         private float _awaitFloorTimer;
 
         /// <summary>Whether the client actually holds the chunk under <paramref name="feet"/> — false while it
@@ -198,16 +187,6 @@ namespace BlocksBeyondTheStars.Client
             => Game?.World == null
                || (Game.World.TryGetBlock(Mathf.FloorToInt(feet.x), Mathf.FloorToInt(feet.y - 0.05f), Mathf.FloorToInt(feet.z), out _)
                    && Game.ChunkColliderReadyAt(new Vector3(feet.x, feet.y - 0.05f, feet.z)));
-
-        // View-settle gate (#390): hold the reveal until the streamed view has finished arriving AND meshing, so
-        // the world doesn't visibly assemble after the veil lifts. "No new chunk for this long" is the reliable
-        // "server finished the frozen spawn view" signal (streaming keeps chunks arriving every tick); the backlog
-        // check confirms those last arrivals are meshed. The spawn grace below still hard-caps the wait.
-        private const float ViewSettleQuietSeconds = 0.6f;
-        private const int ViewSettleBacklog = 6; // about what the mesher starts in a frame (ChunkBuildBudget)
-
-        /// <summary>How long the spawn freeze may hold the veil up before the world is revealed regardless.</summary>
-        private const float SettleGraceSeconds = 8f;
 
         /// <summary>Upper bound on hovering while waiting for a floor that never arrives (#773). Only reached
         /// when the spawn chunk truly never streams; the server's void rescue then takes over as before.</summary>
@@ -273,6 +252,62 @@ namespace BlocksBeyondTheStars.Client
             // #2291: our own cloak, seen in third person — the figure turns to shimmering glass (a no-op unless it flips).
             Avatar?.SetStealthShimmer(Game != null && Game.Stealthed);
 
+            TakeServerSnaps(); // travel, the first spawn, a respawn, a set-down off a train
+            TickRest(); // #2823: before any early return — a snap above, the flight view or a cutscene ends the rest
+
+            if (!_spawned && Game != null) // the server has not told us where we are yet
+            {
+                HoldBeforeSpawn();
+                return;
+            }
+
+            if (_settling && Game != null && HoldSettle()) // the settle freeze after a snap
+            {
+                return;
+            }
+
+            // #3373: seated, in bed, at the helm, driving or behind a menu the movement step below never runs — rest here.
+            RestStaminaOutsideMove();
+
+            if (ViewOwnsFrame()) // the flight view or the death screen
+            {
+                return;
+            }
+
+            // #2129: aboard a train the body is a child of the moving wagon. Physics.autoSyncTransforms is off in this
+            // project, so CharacterController.Move starts from the last SIMULATED position and would throw away the
+            // wagon's motion since the last physics step — the rider drifted to the rear and fell out. Sync the moved
+            // wagon (its floor collider and our body) into physics before anything below moves us, the menu branch
+            // (the cab panel) included. TrainView runs earlier in the frame, so the wagons are already posed.
+            if (_train.Frame != null)
+            {
+                Physics.SyncTransforms();
+            }
+
+            if (ControlModeOwnsFrame()) // a menu, the speeder, a train seat or its interact, a chair, a bed
+            {
+                return;
+            }
+
+            // Just stepped out of a speeder → restore the on-foot camera + viewmodel.
+            _vehicles.FinishDismount();
+
+            if (TryVehicleKeys()) // board, pack up or recall a vehicle
+            {
+                return;
+            }
+
+            OnFootViewKeys();
+            RefreshHeldItem();
+            OnFootHandKeys();
+            OnFootToggleKeys();
+            OnFootFrame();
+        }
+
+        /// <summary>The server's snaps, read once a frame before anything else moves the body: a travel re-runs the spawn
+        /// snap, the first spawn and a respawn start the settle freeze, and a set-down off a train moves the body plainly.</summary>
+        private void TakeServerSnaps()
+        {
             // On travel the world is rebuilt at a new location: re-run the spawn snap there.
             if (Game != null && Game.WorldEpoch != _lastWorldEpoch)
             {
@@ -322,110 +357,99 @@ namespace BlocksBeyondTheStars.Client
                     SnapTo(exitAt);
                 }
             }
+        }
 
-            TickRest(); // #2823: before any early return — a snap above, the flight view or a cutscene ends the rest
+        /// <summary>
+        /// Until the server has told us where we are, the controller must not exist as far as the simulation is concerned:
+        /// the scene-default transform sits near the world origin, and letting gravity + SendMovement run from there
+        /// streamed that bogus position to the server at 10 Hz — which trusted it, overwrote the freshly computed ship
+        /// spawn, and left new players entombed in the origin column for the void rescue to dig into a random cave (#865,
+        /// the root cause of #834).
+        /// </summary>
+        private void HoldBeforeSpawn()
+        {
+            UpdateJetpack(false);
+            UpdateGlide(false);
+        }
 
-            // Until the server has told us where we are, the controller must not exist as far as the
-            // simulation is concerned: the scene-default transform sits near the world origin, and letting
-            // gravity + SendMovement run from there streamed that bogus position to the server at 10 Hz —
-            // which trusted it, overwrote the freshly computed ship spawn, and left new players entombed in
-            // the origin column for the void rescue to dig into a random cave (#865, the root cause of #834).
-            if (!_spawned && Game != null)
+        /// <summary>
+        /// The settle freeze: holds the player frozen at the spawn (no gravity, no control, no movement sent) until the
+        /// floor chunk's collider has actually streamed in below them and the view has settled — then reveals the world
+        /// and releases (the rules: <see cref="SpawnSettleGate"/>). Reacting only after a fall let a far teleport (boarding
+        /// a station, travel) drop through while chunks loaded. Releasing on the grace alone used to hand the player
+        /// straight into free fall through terrain that had not streamed yet (#773), so gravity is held off separately
+        /// until a floor exists: the veil lifts on time, the player just doesn't fall. True while the body stays frozen
+        /// (the caller ends the frame), false on the frame the freeze lets go.
+        /// </summary>
+        private bool HoldSettle()
+        {
+            // The settle freeze was the one early-return that skipped this: jetpack-thrusting onto a
+            // beam pad froze the player with the jetpack still "on" server-side, draining suit energy
+            // the whole wait (#413 N3).
+            UpdateJetpack(false);
+            UpdateGlide(false); // #2296: a teleport folds the wing too
+            transform.position = _spawnPos;
+            _verticalVelocity = 0f;
+
+            // While the "Du bist gestorben" prompt is up, stay frozen at the heal-tank and do NOT reveal
+            // the world yet — the player only "appears" in the ship once they click Weiter. Freeze the
+            // settle timer too so the void-rescue grace doesn't fire the instant they confirm.
+            bool awaitingConfirm = Game.AwaitingRespawnConfirm;
+            _settleTimer = SpawnSettleGate.Advance(_settleTimer, Time.deltaTime, awaitingConfirm);
+
+            // Publish the spawn position NOW (before the settling return below) so the world's seam-aware
+            // chunk placement (GameBootstrap.SceneX uses PlayerPosition) renders the chunks AROUND the spawn
+            // and the ground-check raycast lines up with their colliders. Without this, a spawn far from X=0
+            // (e.g. a landing pad near the longitude-wrap seam) left PlayerPosition stale at the origin, so
+            // chunks rendered far away ("only sky") and the raycast missed the ground → frozen at spawn.
+            Game.PlayerPosition = transform.position;
+
+            // Solid ground loaded below the spawn? (the chunk's MeshCollider exists) — after a server snap onto a floor
+            // cell it has to be THAT floor (#1276, #1449).
+            bool groundBelow = Physics.Raycast(_spawnPos + Vector3.up * 0.5f, Vector3.down, out var gHit, 10f, WorldRayMask)
+                               && gHit.collider != _controller
+                               && SnapFloorCounts(gHit.distance);
+
+            // The view has settled (#390), or a snap inside an already-revealed world only waits a short quiet window
+            // (#1462); "Stabilising…" shows once the freeze lasts longer than a blink.
+            bool viewSettled = SpawnSettleGate.ViewSettled(Game.TimeSinceLastChunk, Game.PendingMeshCount);
+            var gate = SpawnSettleGate.Decide(groundBelow, viewSettled, _snapOntoFloor, Game.WorldReady, awaitingConfirm,
+                _settleTimer);
+            Game.SettlingHint = gate.ShowHint;
+            if (gate.Release)
             {
-                UpdateJetpack(false);
-                UpdateGlide(false);
-                return;
+                if (!_worldRevealed)
+                {
+                    _worldRevealed = true;
+                    Game.NotifyWorldReady();
+                }
+
+                _awaitingFloor = !groundBelow;
+                _awaitFloorTimer = 0f;
+                _settling = false;
+                _settleTimer = 0f;
+                Game.SettlingHint = false;
+            }
+            else
+            {
+                return true; // stay frozen behind the veil (no fall) until the ground chunk streams in
             }
 
-            // Hold the player frozen at the spawn (no gravity, no control, no movement sent) until the
-            // floor chunk's collider has actually streamed in below them — then release. Reacting only
-            // after a fall let a far teleport (boarding a station, travel) drop through while chunks loaded.
-            if (_settling && Game != null)
-            {
-                // The settle freeze was the one early-return that skipped this: jetpack-thrusting onto a
-                // beam pad froze the player with the jetpack still "on" server-side, draining suit energy
-                // the whole wait (#413 N3).
-                UpdateJetpack(false);
-                UpdateGlide(false); // #2296: a teleport folds the wing too
-                transform.position = _spawnPos;
-                _verticalVelocity = 0f;
+            return false;
+        }
 
-                // While the "Du bist gestorben" prompt is up, stay frozen at the heal-tank and do NOT reveal
-                // the world yet — the player only "appears" in the ship once they click Weiter. Freeze the
-                // settle timer too so the void-rescue grace doesn't fire the instant they confirm.
-                bool awaitingConfirm = Game.AwaitingRespawnConfirm;
-                if (!awaitingConfirm)
-                {
-                    _settleTimer += Time.deltaTime;
-                }
+        /// <summary>Whether a ground hit <paramref name="hitDistance"/> below the settle ray's start is the floor under the
+        /// spawn (<see cref="SpawnSettleGate.FloorHit"/>); a step down asks the streamed chunk under the feet.</summary>
+        private bool SnapFloorCounts(float hitDistance)
+        {
+            var hit = SpawnSettleGate.FloorHit(_snapOntoFloor, hitDistance);
+            return hit == SnapFloorHit.Counts || (hit == SnapFloorHit.NeedsFooting && FootingKnown(_spawnPos));
+        }
 
-                // Publish the spawn position NOW (before the settling return below) so the world's seam-aware
-                // chunk placement (GameBootstrap.SceneX uses PlayerPosition) renders the chunks AROUND the spawn
-                // and the ground-check raycast lines up with their colliders. Without this, a spawn far from X=0
-                // (e.g. a landing pad near the longitude-wrap seam) left PlayerPosition stale at the origin, so
-                // chunks rendered far away ("only sky") and the raycast missed the ground → frozen at spawn.
-                Game.PlayerPosition = transform.position;
-
-                // Solid ground loaded below the spawn? (the chunk's MeshCollider exists). After a server snap
-                // onto a floor cell it has to be THAT floor — a collider metres further down is the wrong
-                // chunk answering (#1276).
-                // A step down (0.6 m < hit ≤ 1.6 m) only counts when the cell under the feet is KNOWN — its chunk
-                // has streamed and says "air". Otherwise the collider answering is terrain under a slab whose
-                // chunk has not arrived yet, and releasing on it drops the player through that slab once it
-                // does (#1449, the beam pad on a mine ceiling). A hit right under the feet is the floor itself.
-                bool groundBelow = Physics.Raycast(_spawnPos + Vector3.up * 0.5f, Vector3.down, out var gHit, 10f, WorldRayMask)
-                                   && gHit.collider != _controller
-                                   && (!_snapOntoFloor
-                                       || gHit.distance <= SnapFloorOnIt
-                                       || (gHit.distance <= SnapFloorMaxDrop && FootingKnown(_spawnPos)));
-
-                // The streamed view has finished arriving AND meshing — so the reveal shows a populated world
-                // instead of one that visibly assembles over the next few seconds (#390). While the server is
-                // still streaming, chunks keep arriving each tick and reset TimeSinceLastChunk; the gap only opens
-                // once the frozen spawn view is complete, and the backlog check confirms the last ones are meshed.
-                bool viewSettled = Game.TimeSinceLastChunk >= ViewSettleQuietSeconds
-                                   && Game.PendingMeshCount <= ViewSettleBacklog;
-
-                // A snap inside an already-revealed world (heal-tank retrieval, beam, same-world respawn) has
-                // nothing to reveal: the view-settle gate is about the veil, and a browser client meshing two
-                // chunks a frame rarely drains its backlog below the threshold — so the player stood frozen
-                // in a fully drawn ship for the whole 8 s grace with no hint why (#1462). With the floor under
-                // the feet confirmed, a short quiet window is all that snap needs.
-                bool quickSnap = _snapOntoFloor && Game.WorldReady && _settleTimer > SnapQuietCapSeconds;
-
-                // Something to read while the freeze lasts longer than a blink — "Stabilising…" beats a mute
-                // body that ignores WASD (#1462).
-                Game.SettlingHint = !awaitingConfirm && _settleTimer > SettlingHintAfterSeconds;
-
-                // Reveal the world + release control once there is real ground under the spawn AND the view has
-                // settled, or after a short grace so the veil never lingers or feels stuck. Releasing on that
-                // grace alone used to hand the player straight into free fall through terrain that had not
-                // streamed yet — an 8-second drop into the void followed by the server's rescue teleports, which
-                // is what a slow (browser) client got on every first join (#773). Gravity is therefore held off
-                // separately until a floor actually exists: the veil lifts on time, the player just doesn't fall.
-                if (!awaitingConfirm && ((groundBelow && (viewSettled || quickSnap)) || _settleTimer > SettleGraceSeconds))
-                {
-                    if (!_worldRevealed)
-                    {
-                        _worldRevealed = true;
-                        Game.NotifyWorldReady();
-                    }
-
-                    _awaitingFloor = !groundBelow;
-                    _awaitFloorTimer = 0f;
-                    _settling = false;
-                    _settleTimer = 0f;
-                    Game.SettlingHint = false;
-                }
-                else
-                {
-                    return; // stay frozen behind the veil (no fall) until the ground chunk streams in
-                }
-            }
-
-            // #3373: seated, in bed, at the helm, driving or behind a menu the movement step below never runs — rest here.
-            RestStaminaOutsideMove();
-
+        /// <summary>The flight view and the death screen own the whole frame: true when one of them did (the caller ends
+        /// the frame), false when the body is on the ground.</summary>
+        private bool ViewOwnsFrame()
+        {
             // The space view owns the camera and freezes on-foot control entirely.
             if (Game != null && Game.SpaceViewActive)
             {
@@ -438,7 +462,7 @@ namespace BlocksBeyondTheStars.Client
                     _lampOn = false;
                     UpdateLamp();
                 }
-                return;
+                return true;
             }
 
             // #3369: the deferred respawn choice (#462). The server has not moved the body yet, so no snap started the settle
@@ -448,72 +472,122 @@ namespace BlocksBeyondTheStars.Client
             {
                 _sprint.Stop(); // #3374: no run (nor its wider view) held through the death screen
                 HoldForDeathScreen();
-                return;
+                return true;
             }
 
-            // #2129: aboard a train the body is a child of the moving wagon. Physics.autoSyncTransforms is off in this
-            // project, so CharacterController.Move starts from the last SIMULATED position and would throw away the
-            // wagon's motion since the last physics step — the rider drifted to the rear and fell out. Sync the moved
-            // wagon (its floor collider and our body) into physics before anything below moves us, the menu branch
-            // (the cab panel) included. TrainView runs earlier in the frame, so the wagons are already posed.
-            if (_train.Frame != null)
-            {
-                Physics.SyncTransforms();
-            }
+            return false;
+        }
 
-            // A UI panel or the chat input is open: don't steer/interact, just settle by gravity — unless
-            // we're driving a speeder: on-foot gravity would drag the player out of hover under the menu
-            // and yank them back up on close (#413 N4). Hold the hover position instead. A running camera
-            // cinematic (#760) freezes control the same way — and by skipping the per-frame eye-pose
-            // re-assert below, it leaves the camera to the cinematic's LateUpdate.
-            //
-            // The on-screen keyboard (#1211) belongs in this list for a reason of its own: it picks letters
-            // with the SAME left stick that walks the player, so without this the pad would spell a word and
-            // wander off at once.
-            //
-            // Every cutscene freezes control the same way (#2461): the ending used to let the player walk and mine
-            // "blind" behind its darkened stage.
-            if (Game != null && (Game.MenuOpen || Game.ChatTyping || Game.CinematicCameraActive
-                                 || GameBootstrap.CutsceneActive || OnScreenKeyboardUi.IsOpen))
+        /// <summary>The modes that freeze on-foot control, first match wins: a panel, the chat or a cinematic; the speeder; a
+        /// train seat (or a train interact); a chair; a bed. True when one of them owned the frame (the caller ends it); a
+        /// rider standing in a wagon falls through to the on-foot code (false).</summary>
+        private bool ControlModeOwnsFrame()
+        {
+            if (Game != null && ControlFrozenByUi)
             {
-                // The jetpack stops (it drains energy server-side). The glider costs nothing, so a wing open when the
-                // panel came up stays open and ApplyGravityOnly keeps its slow sink (#2296) — a plunge at full gravity
-                // behind a menu would be a fall the player never chose.
-                UpdateJetpack(false);
-                // #3509: an observer (the invisible admin mode with its panel open) hovers — its controller is off for the
-                // noclip flight, and gravity has nothing to move.
-                if (string.IsNullOrEmpty(Game.InSpeeder) && _seatCell is null && _restCell is null && !Game.Spectating)
-                {
-                    StepGiantRide(); // #3467: a giant's back keeps carrying you while the inventory is open
-                    ApplyGravityOnly(); // seated: the controller is disabled and the chair holds us anyway; resting: we stand still
-                }
-
-                // Keep the position stream flowing (position simply frozen): behind an open panel this is
-                // the client's ONLY payload, and the server drops sessions silent for 90 s (#964) — browsing
-                // the crafting menu or painting an avatar must not read as a dead client (#1008).
-                SendMovement();
-                UpdateLamp(); // #3154: a cinematic taking the camera darkens the lamp (it would light the shot from the lens)
-                return;
+                HoldBehindPanel();
+                return true;
             }
 
             // Driving a hover speeder takes over movement + camera entirely (arcade hover, car-style).
             if (Game != null && !string.IsNullOrEmpty(Game.InSpeeder))
             {
-                UpdateJetpack(false);
-                UpdateGlide(false);
-                EndClimb();
-                _sprint.Stop(); // #3374: the speeder's own boost reads Shift while driving
-                _vehicles.DriveSpeeder();
-                SendMovement();
-                UpdateLamp(); // #3229: a cinematic or a dropped lamp still darkens it while driving
-                Game.PlayerPosition = transform.position;
-                Game.PlayerYaw = transform.eulerAngles.y;
-                Game.PlayerVerticalVelocity = 0f;
-                return;
+                DriveSpeederFrame();
+                return true;
             }
 
-            // #2113: aboard a train the wagon is the reference frame — the body is parented to it, so its motion carries
-            // us; a seated rider is parked on the seat, a standing one walks on with the ordinary on-foot code below.
+            if (StepTrain() == TrainStep.Consumed)
+            {
+                return true;
+            }
+
+            // Sitting on a chair (#806): control frozen, look free. Stand with E/jump/crouch/movement —
+            // or when the chair vanishes under us (mined, reshaped, chunk unloaded).
+            if (_seatCell is { } seat)
+            {
+                SeatFrame(seat);
+                return true;
+            }
+
+            // Lying in a bed (#2823): control frozen, look free. Up again with E/jump/crouch/movement — the same keys and
+            // sticks that stand you up from a chair; TickRest gets you up when the bed vanishes or anything else takes over.
+            if (_restCell is { } bed)
+            {
+                BedFrame(bed);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>A panel, the chat, a cinematic, a cutscene or the on-screen keyboard freezes on-foot control this frame
+        /// (<see cref="ControlFreeze"/>). Callers check <c>Game</c> first.</summary>
+        private bool ControlFrozenByUi
+            => ControlFreeze.Frozen(Game.MenuOpen, Game.ChatTyping, Game.CinematicCameraActive, GameBootstrap.CutsceneActive,
+                OnScreenKeyboardUi.IsOpen);
+
+        /// <summary>
+        /// Control is frozen (<see cref="ControlFrozenByUi"/>): don't steer/interact, just settle by gravity — unless
+        /// we're driving a speeder: on-foot gravity would drag the player out of hover under the menu
+        /// and yank them back up on close (#413 N4). Hold the hover position instead. A running camera
+        /// cinematic (#760) freezes control the same way — and by skipping the per-frame eye-pose
+        /// re-assert below, it leaves the camera to the cinematic's LateUpdate.
+        /// </summary>
+        private void HoldBehindPanel()
+        {
+            // The jetpack stops (it drains energy server-side). The glider costs nothing, so a wing open when the
+            // panel came up stays open and ApplyGravityOnly keeps its slow sink (#2296) — a plunge at full gravity
+            // behind a menu would be a fall the player never chose.
+            UpdateJetpack(false);
+            // #3509: an observer (the invisible admin mode with its panel open) hovers — its controller is off for the
+            // noclip flight, and gravity has nothing to move.
+            if (string.IsNullOrEmpty(Game.InSpeeder) && _seatCell is null && _restCell is null && !Game.Spectating)
+            {
+                StepGiantRide(); // #3467: a giant's back keeps carrying you while the inventory is open
+                ApplyGravityOnly(); // seated: the controller is disabled and the chair holds us anyway; resting: we stand still
+            }
+
+            // Keep the position stream flowing (position simply frozen): behind an open panel this is
+            // the client's ONLY payload, and the server drops sessions silent for 90 s (#964) — browsing
+            // the crafting menu or painting an avatar must not read as a dead client (#1008).
+            SendMovement();
+            UpdateLamp(); // #3154: a cinematic taking the camera darkens the lamp (it would light the shot from the lens)
+        }
+
+        /// <summary>Driving a hover speeder: the vehicle component moves the body, the pose is published without a fall.</summary>
+        private void DriveSpeederFrame()
+        {
+            UpdateJetpack(false);
+            UpdateGlide(false);
+            EndClimb();
+            _sprint.Stop(); // #3374: the speeder's own boost reads Shift while driving
+            _vehicles.DriveSpeeder();
+            SendMovement();
+            UpdateLamp(); // #3229: a cinematic or a dropped lamp still darkens it while driving
+            Game.PlayerPosition = transform.position;
+            Game.PlayerYaw = transform.eulerAngles.y;
+            Game.PlayerVerticalVelocity = 0f;
+        }
+
+        /// <summary>What the train frame did with this frame (<see cref="StepTrain"/>).</summary>
+        private enum TrainStep
+        {
+            /// <summary>Not aboard a train: the frame goes on.</summary>
+            NotAboard,
+
+            /// <summary>Standing in a wagon: the on-foot code below runs aboard it.</summary>
+            OnFoot,
+
+            /// <summary>Seated, or a train interact took the press: the frame ends here.</summary>
+            Consumed,
+        }
+
+        /// <summary>
+        /// #2113: aboard a train the wagon is the reference frame — the body is parented to it, so its motion carries
+        /// us; a seated rider is parked on the seat, a standing one walks on with the ordinary on-foot code below.
+        /// </summary>
+        private TrainStep StepTrain()
+        {
             if (_train.UpdateTrainFrame())
             {
                 UpdateJetpack(false);
@@ -537,11 +611,12 @@ namespace BlocksBeyondTheStars.Client
                     Game.PlayerPosition = transform.position;
                     Game.PlayerYaw = transform.eulerAngles.y;
                     Game.PlayerVerticalVelocity = 0f;
-                    return;
+                    return TrainStep.Consumed;
                 }
 
                 if (InputMap.Down(InputAction.SpeederExit))
                 {
+                    _trainExitFrame = Time.frameCount; // #4302: this press is not also a swing or a shot (OnFootHandKeys)
                     if (!_train.TryJumpOffMoving(transform.eulerAngles.y, _pitch)) // #3459: off a moving train, a jump
                     {
                         _train.RequestExit(); // #3458: the server finds a standing spot outside the door
@@ -549,96 +624,126 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else if (InputMap.Down(InputAction.Interact) && !PersonAimed() && _train.TrainInteract()) // #3474: talk wins
                 {
-                    return;
+                    return TrainStep.Consumed;
                 }
                 else
                 {
                     _train.StepDoorExit(); // #3458: walking into the door of a halted train steps out
                 }
+
+                return TrainStep.OnFoot;
             }
 
-            // Sitting on a chair (#806): control frozen, look free. Stand with E/jump/crouch/movement —
-            // or when the chair vanishes under us (mined, reshaped, chunk unloaded).
-            if (_seatCell is { } seat)
+            return TrainStep.NotAboard;
+        }
+
+        /// <summary>Sitting on a chair (#806): the look is free, the body stays on the seat until the player stands up or
+        /// the chair goes.</summary>
+        private void SeatFrame(Vector3Int seat)
+        {
+            UpdateJetpack(false);
+            UpdateGlide(false);
+            EndClimb();
+            LookAround();
+            if (Camera != null && !ThirdPerson)
             {
-                UpdateJetpack(false);
-                UpdateGlide(false);
-                EndClimb();
-                LookAround();
-                if (Camera != null && !ThirdPerson)
-                {
-                    Camera.transform.localPosition = Vector3.Lerp(Camera.transform.localPosition, SeatedEye, Time.deltaTime * 8f);
-                }
-
-                ApplySeatedAvatarDrop(); // #3475: the own avatar sits on the seat in the third-person view
-                bool chairGone = Game?.World == null
-                    || Game.Health <= 0f // dying stands you up so the respawn teleport gets a live controller
-                    || Game.SeatRejections != _seatRejectionsSeen // #2122: the server says somebody sits there (toast shown)
-                    || !FurnitureShapes.IsSeat(ShapeCode.ShapeOf(Game.World.GetShape(seat.x, seat.y, seat.z)));
-                bool wantsUp = Time.frameCount != _satFrame
-                    && (InputMap.JumpDown() || InputMap.DescendHeld() || InputMap.Down(InputAction.Interact)
-                        || Mathf.Abs(InputMap.MoveX()) > 0.3f || Mathf.Abs(InputMap.MoveY()) > 0.3f);
-                if (chairGone || wantsUp)
-                {
-                    StandUp();
-                }
-
-                SendMovement();
-                Game.PlayerPosition = transform.position;
-                Game.PlayerYaw = transform.eulerAngles.y;
-                Game.PlayerVerticalVelocity = 0f;
-                return;
+                Camera.transform.localPosition = Vector3.Lerp(Camera.transform.localPosition, SeatedEye, Time.deltaTime * 8f);
             }
 
-            // Lying in a bed (#2823): control frozen, look free. Up again with E/jump/crouch/movement — the same keys and
-            // sticks that stand you up from a chair; TickRest gets you up when the bed vanishes or anything else takes over.
-            if (_restCell is { } bed)
+            ApplySeatedAvatarDrop(); // #3475: the own avatar sits on the seat in the third-person view
+            bool chairGone = Game?.World == null
+                || Game.Health <= 0f // dying stands you up so the respawn teleport gets a live controller
+                || Game.SeatRejections != _seatRejectionsSeen // #2122: the server says somebody sits there (toast shown)
+                || !FurnitureShapes.IsSeat(ShapeCode.ShapeOf(Game.World.GetShape(seat.x, seat.y, seat.z)));
+            bool wantsUp = Time.frameCount != _satFrame
+                && (InputMap.JumpDown() || InputMap.DescendHeld() || InputMap.Down(InputAction.Interact)
+                    || Mathf.Abs(InputMap.MoveX()) > 0.3f || Mathf.Abs(InputMap.MoveY()) > 0.3f);
+            if (chairGone || wantsUp)
             {
-                UpdateJetpack(false);
-                UpdateGlide(false);
-                EndClimb();
-                LookAround();
-                HoldRestView(bed);
-                if (RestWantsUp())
-                {
-                    GetUp(instant: false);
-                }
-
-                SendMovement(); // the position stays where we stood: only the keep-alive (#964)
-                Game.PlayerPosition = transform.position;
-                Game.PlayerYaw = transform.eulerAngles.y;
-                Game.PlayerVerticalVelocity = 0f;
-                return;
+                StandUp();
             }
 
-            // Just stepped out of a speeder → restore the on-foot camera + viewmodel.
-            _vehicles.FinishDismount();
+            SendMovement();
+            Game.PlayerPosition = transform.position;
+            Game.PlayerYaw = transform.eulerAngles.y;
+            Game.PlayerVerticalVelocity = 0f;
+        }
 
-            // On foot: board a speeder you own that you're standing next to (E), or pack one up (X). Checked
-            // before the generic E interact so boarding the speeder beside you wins.
+        /// <summary>Lying in a bed (#2823): the look is free, the body stays down until the player gets up.</summary>
+        private void BedFrame(Vector3Int bed)
+        {
+            UpdateJetpack(false);
+            UpdateGlide(false);
+            EndClimb();
+            LookAround();
+            HoldRestView(bed);
+            if (RestWantsUp())
+            {
+                GetUp(instant: false);
+            }
+
+            SendMovement(); // the position stays where we stood: only the keep-alive (#964)
+            Game.PlayerPosition = transform.position;
+            Game.PlayerYaw = transform.eulerAngles.y;
+            Game.PlayerVerticalVelocity = 0f;
+        }
+
+        /// <summary>On foot: board a speeder you own that you're standing next to (E), or pack one up (X). Checked before
+        /// the generic E interact so boarding the speeder beside you wins. True when a press boarded, stowed or recalled
+        /// (the caller ends the frame).</summary>
+        private bool TryVehicleKeys()
+        {
             if (InputMap.Down(InputAction.Interact) && _vehicles.TryBoardNearbySpeeder())
             {
-                return;
+                return true;
             }
 
             if (InputMap.Down(InputAction.Interact) && _train.TryBoardNearbyTrain()) // #2113
             {
-                return;
+                return true;
             }
 
             _train.StepAboardTrain(); // #2129: walking or jumping into a wagon boards it too
 
             if (InputMap.Down(InputAction.StowVehicle) && _vehicles.TryStowNearbySpeeder())
             {
-                return;
+                return true;
             }
 
             // Same key at the own cockpit/console: ask the ship for a vehicle left out on this world (#1661).
             if (InputMap.Down(InputAction.RecallVehicle) && _vehicles.TryRecallVehiclesAtConsole())
             {
-                return;
+                return true;
             }
 
+            return false;
+        }
+
+        // #4301: this frame's repair press turned the held block instead (R is both keys by default); set by
+        // OnFootViewKeys, read by OnFootToggleKeys in the same frame.
+        private bool _repairPressRotated;
+
+        // #4302: the frame the train exit was asked for, and the latch that keeps that F press from swinging or firing.
+        private int _trainExitFrame = -1;
+        private bool _trainExitHoldsFire;
+
+        /// <summary>
+        /// The on-foot keys read before the held item is refreshed: the ping, the camera view and the shape orientation.
+        /// <para>The orientation key walks the orientations in the order a builder actually wants them: first the four
+        /// QUARTER TURNS about the current up-face (turning a staircase to face another way — what a player asked for: "Ich
+        /// will das Treppen in verschiedenen Winkeln platzierbar sind"), then on to the next up-face, and finally back to
+        /// Auto. Shift+R walks the same cycle backwards (#863) — one overshoot no longer costs a full lap through 24
+        /// states.</para>
+        /// <para>Yaw used to be taken solely from where the player was looking, so getting the turn you wanted meant
+        /// standing in a particular direction — which does not work when you are building into a corner. The shape
+        /// descriptor has always stored yaw × up-face (24 orientations); this just hands the player the controls.
+        /// Furniture (bed/campfire/rug/pot) cycles too, but yaw-only: the server pins its up-face to +Y so sit/heal/warmth
+        /// keep working — the cycle mirrors that instead of promising a tip that the place would ignore. The ladder gets
+        /// its own five-state cycle (#909): the four walls it can hug plus free-standing, because quarter turns of its
+        /// square plate are four identical states.</para>
+        /// </summary>
+        private void OnFootViewKeys()
+        {
             // "Look here!" ping (#1217): a transient marker at the crosshair for allies + crew. The server
             // owns TTL + rate limit, so mashing the key stays harmless.
             if (InputMap.Down(InputAction.PingMarker))
@@ -653,24 +758,18 @@ namespace BlocksBeyondTheStars.Client
                 ApplyCameraMode();
             }
 
-            // Rotate the held building shape's placement orientation. The key walks the orientations in the order
-            // a builder actually wants them: first the four QUARTER TURNS about the current up-face (turning a
-            // staircase to face another way — what a player asked for: "Ich will das Treppen in verschiedenen
-            // Winkeln platzierbar sind"), then on to the next up-face, and finally back to Auto. Shift+R walks
-            // the same cycle backwards (#863) — one overshoot no longer costs a full lap through 24 states.
-            //
-            // Yaw used to be taken solely from where the player was looking, so getting the turn you wanted meant
-            // standing in a particular direction — which does not work when you are building into a corner. The
-            // shape descriptor has always stored yaw × up-face (24 orientations); this just hands the player the
-            // controls. Furniture (bed/campfire/rug/pot) cycles too, but yaw-only: the server pins its up-face
-            // to +Y so sit/heal/warmth keep working — the cycle mirrors that instead of promising a tip that
-            // the place would ignore. The ladder gets its own five-state cycle (#909): the four walls it can
-            // hug plus free-standing, because quarter turns of its square plate are four identical states.
-            // Only cycles for a rotatable block, so it never clashes with RepairWreck on the same key.
+            // Rotate the held building shape's placement orientation (the cycle is described above). One press, one
+            // action (#4301): where a repair applies (own cockpit/console, a wreck) the shared R repairs and the block
+            // keeps its orientation; elsewhere a rotatable block turns and the repair branch stays silent.
+            _repairPressRotated = false;
             if (InputMap.Down(InputAction.RotateShape))
             {
                 string held = Game != null ? Game.ItemInSlot(Game.SelectedHotbarSlot) : null;
-                if (HeldOrientable(held, out var heldCycle))
+                bool rotatable = HeldOrientable(held, out var heldCycle);
+                bool repairDown = InputMap.Down(InputAction.RepairWreck);
+                var press = RotateOrRepairKey.Resolve(true, repairDown, rotatable, CanRepairOwnShip || NearWreck);
+                _repairPressRotated = repairDown && !press.Repair;
+                if (press.Rotate)
                 {
                     bool backwards = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                     StepPlaceOrientation(backwards, heldCycle);
@@ -679,11 +778,21 @@ namespace BlocksBeyondTheStars.Client
                         OrientationLabel(heldCycle)));
                 }
             }
+        }
 
-            RefreshHeldItem();
+        /// <summary>The on-foot keys that use the hand: the swing (a carried block is thrown instead), loot, feed or carry,
+        /// and deposit.</summary>
+        private void OnFootHandKeys()
+        {
+            // #4302: the F that left the train (or jumped off it) is not also a swing, a throw or a shot — held until the
+            // key comes up, because the bow shoots on the release and the beam fires while held.
+            _trainExitHoldsFire = TrainExitFireLatch.Hold(_trainExitHoldsFire, _trainExitFrame == Time.frameCount,
+                InputMap.Down(InputAction.PrimaryFire), InputMap.Held(InputAction.PrimaryFire));
 
             // #3766: a carried block is thrown instead. #4183: a draw weapon shoots on the release (PlayerController.Bow.cs).
-            if (!CarryTick() && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())
+            // #4302: the latch is asked before WeaponSwingReady, which arms the weapon's cooldown — the press that left
+            // the train must not hold the next real swing back.
+            if (!CarryTick() && !_trainExitHoldsFire && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())
             {
                 if (!OverThere) // #3906: no swing over there — the server refuses the hit
                 {
@@ -713,8 +822,12 @@ namespace BlocksBeyondTheStars.Client
             {
                 DepositToNearestCrate();
             }
+        }
 
-            if (InputMap.Down(InputAction.RepairWreck))
+        /// <summary>The on-foot keys that switch something: repair, the lamp and stealth.</summary>
+        private void OnFootToggleKeys()
+        {
+            if (InputMap.Down(InputAction.RepairWreck) && !_repairPressRotated) // #4301: the press turned the held block
             {
                 // R at your own cockpit / ship console repairs the SHIP (#1561): the HUD panel's button was the
                 // only sender of the repair intent, and it cannot be clicked while the cursor is locked.
@@ -743,7 +856,13 @@ namespace BlocksBeyondTheStars.Client
             {
                 ToggleStealth(); // #2291: on foot only — in EVA the same B deploys a station (SpaceView owns that frame)
             }
+        }
 
+        /// <summary>The on-foot frame pipeline, in its fixed order, then the published pose for the HUD minimap/compass —
+        /// and the vertical speed for the collider cook-ahead (#1583). LateUpdate reads the frame stamps this sets (the
+        /// placement ghost, the beam, the bow).</summary>
+        private void OnFootFrame()
+        {
             UpdateLamp();
             HandleHotbar();
             StepGiantRide(); // #3467: standing on a giant's back, it carries you along

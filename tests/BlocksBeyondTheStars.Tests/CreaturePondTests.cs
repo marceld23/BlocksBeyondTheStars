@@ -38,7 +38,7 @@ public sealed class CreaturePondTests : IDisposable
     public CreaturePondTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_pond_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -66,7 +66,7 @@ public sealed class CreaturePondTests : IDisposable
             StartPlanet = "jungle",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         return server;

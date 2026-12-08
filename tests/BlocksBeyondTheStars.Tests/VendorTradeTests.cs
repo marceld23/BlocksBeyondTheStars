@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class VendorTradeTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static MarketDefinition Market => Content.Market;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_vendortrade_" + Guid.NewGuid().ToString("N"));

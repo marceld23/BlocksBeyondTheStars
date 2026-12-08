@@ -24,14 +24,14 @@ public sealed class SpawnPointTests : IDisposable
     public SpawnPointTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_spawnpt_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "spawnpt"));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "spawnpt", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "spawnpt", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

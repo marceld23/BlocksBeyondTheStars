@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class ResonanceBlasterTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private sealed class Recorder : IGameEventListener
     {

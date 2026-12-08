@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class CityMachinesClientTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static string Script(string file)
         => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));

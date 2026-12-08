@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class StructureRuinerCrashTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A long hull (120 × 24 × 32: long enough to break) and a short one (48 × 24 × 32: it never breaks).</summary>
     private static readonly GiantShipTestHulls.Hull Long = GiantShipTestHulls.Build(120, 24, 32);

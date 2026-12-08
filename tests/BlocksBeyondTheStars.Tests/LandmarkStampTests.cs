@@ -43,7 +43,7 @@ public sealed class LandmarkStampTests : IDisposable
     /// <summary>The shipped content plus the given landmarks and a small loot table for the mine's chest.</summary>
     private static GameContent ContentWith(params StructureTemplate[] landmarks)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(landmarks);
         Assert.Equal(landmarks.Length, content.Landmarks.Count);
         var tables = content.LootTables.Values.ToList();

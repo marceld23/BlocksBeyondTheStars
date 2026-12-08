@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcBedAssignmentTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static Dictionary<int, (Vector3i? Bed, string Job)> Residents(NpcLifeWorld w, int baseId)
         => w.Server.BaseResidentsForTest(baseId).ToDictionary(r => r.Slot, r => (r.Bed, r.Job));

@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class ShowcaseMotifTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void ShipDesign_IsTheShippedLayout_MappedLikeTheServerHull()

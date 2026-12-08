@@ -21,7 +21,7 @@ public sealed class ShipMissionBoardTests : IDisposable
 {
     private const string Pilot = "Builder";
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_shipboard_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

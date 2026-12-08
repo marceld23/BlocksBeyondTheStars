@@ -118,3 +118,20 @@ needs from the rest of the server range from 3 (hull repair) to 31 (speeders); a
   four host interfaces — and were promoted to `IServerHost`
   ([#2931](https://github.com/marceld23/BlocksBeyondTheStars/issues/2931)): fifteen members, and the 22 duplicate
   declarations and their one-line implementations are gone.
+
+## Addendum 2026-12 — new features start as subsystems
+
+Extraction alone did not stop the growth: between the 2026-10 pass and 2026-12 the `GameServer` partials went from about
+220 files to about 550 and their private instance fields from roughly 420 to roughly 690, while only two features were
+born as systems
+(`CarriedContentsSystem`, host plain `IServerHost`, and `MarketLedger`). From 2026-12 on
+([#4294](https://github.com/marceld23/BlocksBeyondTheStars/issues/4294)):
+
+- A new feature with state of its own starts as a subsystem class with a stateless facade partial, the shape of this ADR;
+  the recipe is [DEVELOPER.md § Starting a new feature as a subsystem](../DEVELOPER.md#starting-a-new-feature-as-a-subsystem).
+- A ratchet in the code-health suite (`CodeHealthRatchetTests.GameServer_DoesNotGainStatePastTheBaseline`) counts the
+  instance fields, field-like events and auto-properties declared directly in `partial class GameServer` across all
+  `GameServer*.cs` and fails above the committed total (`tests/BlocksBeyondTheStars.Tests/Fixtures/gameserver_state_baseline.json`).
+  `GameServer.Systems.cs` is exempt — one field per system is the wanted route. The guard is on the total only, so state
+  may move between partials; a reviewed exception rebases the number in the same pull request.
+- The ratchet does not limit line growth or new `*ForTest` seams; the existing state is not moved by it.

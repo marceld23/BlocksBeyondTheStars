@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// beside the hull — the same on every client.</summary>
 public sealed class DerelictDecorPlanTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>A beta wreck's cells as the flight view gets them (the design's non-air cells).</summary>
     private static Dictionary<Vector3i, BlockId> Hull(long seed)

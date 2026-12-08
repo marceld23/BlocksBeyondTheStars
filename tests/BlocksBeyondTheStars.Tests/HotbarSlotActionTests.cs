@@ -30,7 +30,7 @@ public sealed class HotbarSlotActionTests : IDisposable
     public HotbarSlotActionTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_hotact_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -54,7 +54,7 @@ public sealed class HotbarSlotActionTests : IDisposable
         var link = new LoopbackLink();
         var st = new LoopbackServerTransport(link);
         var client = new LoopbackClientTransport(link);
-        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, Rules = new GameRules(), PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, Rules = new GameRules(), PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);

@@ -142,7 +142,7 @@ internal sealed class OtherSideStage : IDisposable
 /// </summary>
 public sealed class OtherSideTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     // ---- crossing --------------------------------------------------------------------------------------------------
 

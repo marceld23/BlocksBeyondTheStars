@@ -30,7 +30,7 @@ public sealed class HerdServerTests : IDisposable
     public HerdServerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_herd_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

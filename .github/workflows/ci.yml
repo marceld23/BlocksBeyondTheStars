@@ -66,6 +66,10 @@
 # unknown lane or on a filter that matched no test. Safety: an under-selected filter cannot reach
 # a release — the push to main after merge runs the COMPLETE suite, and release.yml re-runs it on
 # the tagged commit; the worst case is a red main.
+#
+# POSTGRESQL (#4296): the `postgres-tests` job runs the PostgreSQL repository against a real database
+# (a postgres service container) wherever the matrix runs; `tests-passed` requires it, so it gates merges
+# without a change to the branch protection. See the job's own comment.
 
 name: CI
 
@@ -223,20 +227,84 @@ jobs:
             TestResults/**/Sequence_*.xml
           if-no-files-found: ignore
 
+  # The PostgreSQL repository against a real database (#4296). The SQLite and PostgreSQL repositories share
+  # one SQL base class (SqlWorldRepository), so a change to a shared statement must be proven on both
+  # dialects; the matrix shards have no database and the PostgreSQL tests return there without running.
+  # This job starts a throwaway postgres:16-alpine service and runs the PostgreSQL classes plus
+  # RepositoryContractTests (one round trip per repository area on Memory, SQLite and PostgreSQL) with
+  # BBS_POSTGRES_TESTS_REQUIRED=1, which turns a missing connection string or a silent server into a failure
+  # instead of a vacuous pass. Gated like build-test (skipped on docs-only PRs and on the narrow lanes, whose
+  # files cannot reach the persistence code); `tests-passed` requires it wherever the matrix runs.
+  postgres-tests:
+    name: PostgreSQL tests
+    needs: changes
+    if: github.event_name != 'pull_request' || (needs.changes.outputs.nondocs == 'true' && needs.changes.outputs.lane == 'full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # the second net behind BLAME_HANG; the classes run in well under a minute
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: bbs-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Directory.Build.props
+
+      - name: Restore + build (treat warnings as errors)
+        run: |
+          dotnet restore tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj
+          dotnet build tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj --no-restore -c Release -warnaserror
+
+      # The service is a throwaway container of this job, so its password is no secret. The `ran` check
+      # refuses a run that executed no test (`dotnet test` exits 0 when a filter matches nothing).
+      - name: Run the PostgreSQL tests
+        env:
+          BBS_POSTGRES_TEST_CONNECTION_STRING: Host=localhost;Port=5432;Username=postgres;Password=bbs-ci;Database=postgres
+          BBS_POSTGRES_TESTS_REQUIRED: '1'
+        run: |
+          dotnet test tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj --no-build -c Release --filter "FullyQualifiedName~.PostgreSqlRepositoryTests.|FullyQualifiedName~.RepositoryContractTests.|FullyQualifiedName~.PlayerReportPersistenceTests.|FullyQualifiedName~.StructureOverlayTests." --logger "trx;LogFileName=postgres.trx" --results-directory TestResults $BLAME_HANG
+          python3 scripts/lane-test-filter.py ran TestResults/postgres.trx
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-postgres
+          path: |
+            TestResults/*.trx
+            TestResults/**/Sequence_*.xml
+          if-no-files-found: ignore
+
   # Fan-in for branch protection: the ONE required check standing in for the whole test matrix.
   # Required checks must not point at matrix jobs directly (names carry the shard index, and a
   # docs-only PR would leave them "Expected — Waiting for status" forever). Passing states:
   # `changes` must have succeeded in every case, so a cancelled/failed upstream can't sneak through.
   # What counts as a pass then depends on the lane it named — each lane has exactly ONE passing
   # combination, so nothing passes vacuously (e.g. with every test job skipped):
-  #   * full, or no lane at all (a push to main) → build-test == success: every shard green.
+  #   * full, or no lane at all (a push to main) → build-test AND postgres-tests == success: every shard
+  #     green and the PostgreSQL job green.
   #   * docs (the `changes` job said nondocs=false) → every test job skipped.
-  #   * whatsnew → lane-tests == success AND the matrix skipped.
-  #   * client → lane-tests AND lane-client-tests == success AND the matrix skipped.
+  #   * whatsnew → lane-tests == success AND the matrix and the PostgreSQL job skipped.
+  #   * client → lane-tests AND lane-client-tests == success AND the matrix and the PostgreSQL job skipped.
   #   * any other value fails: a lane detect-doc-only.yml learned without this job is not a pass.
   tests-passed:
     name: Tests passed
-    needs: [changes, build-test, lane-tests, lane-client-tests]
+    needs: [changes, build-test, lane-tests, lane-client-tests, postgres-tests]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -246,22 +314,23 @@ jobs:
           MATRIX: ${{ needs.build-test.result }}
           LANE_TESTS: ${{ needs.lane-tests.result }}
           LANE_CLIENT: ${{ needs.lane-client-tests.result }}
+          POSTGRES: ${{ needs.postgres-tests.result }}
           LANE: ${{ needs.changes.outputs.lane }}
         run: |
-          echo "changes: $CHANGES / lane: '$LANE' / build-test: $MATRIX / lane-tests: $LANE_TESTS / lane-client-tests: $LANE_CLIENT"
+          echo "changes: $CHANGES / lane: '$LANE' / build-test: $MATRIX / lane-tests: $LANE_TESTS / lane-client-tests: $LANE_CLIENT / postgres-tests: $POSTGRES"
           if [ "$CHANGES" != "success" ]; then exit 1; fi
           case "$LANE" in
             full|"")
-              if [ "$MATRIX" != "success" ] || [ "$LANE_TESTS" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
+              if [ "$MATRIX" != "success" ] || [ "$POSTGRES" != "success" ] || [ "$LANE_TESTS" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
               ;;
             docs)
-              if [ "$MATRIX" != "skipped" ] || [ "$LANE_TESTS" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
+              if [ "$MATRIX" != "skipped" ] || [ "$POSTGRES" != "skipped" ] || [ "$LANE_TESTS" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
               ;;
             whatsnew)
-              if [ "$LANE_TESTS" != "success" ] || [ "$MATRIX" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
+              if [ "$LANE_TESTS" != "success" ] || [ "$MATRIX" != "skipped" ] || [ "$POSTGRES" != "skipped" ] || [ "$LANE_CLIENT" != "skipped" ]; then exit 1; fi
               ;;
             client)
-              if [ "$LANE_TESTS" != "success" ] || [ "$LANE_CLIENT" != "success" ] || [ "$MATRIX" != "skipped" ]; then exit 1; fi
+              if [ "$LANE_TESTS" != "success" ] || [ "$LANE_CLIENT" != "success" ] || [ "$MATRIX" != "skipped" ] || [ "$POSTGRES" != "skipped" ]; then exit 1; fi
               ;;
             *)
               echo "::error::Unknown lane '$LANE'."

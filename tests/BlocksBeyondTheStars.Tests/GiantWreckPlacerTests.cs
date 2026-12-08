@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class GiantWreckPlacerTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private List<StarSystem> Galaxy(long seed, int systems = 12)
     {
@@ -306,7 +306,7 @@ public sealed class GiantWreckPlacerTests
     public void TheBuildCache_ServesTheSameWreck_ForTheSameShipSeedAndContent()
     {
         var t = GiantDerelictTestShips.Liner(w: 93); // a ship of its own: no other test shares its cache key
-        var other = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var other = TestContent.Shared;
         var a = BlocksBeyondTheStars.GameServer.GiantWreckBuildCache.Build(t, 4242, _content);
         var b = BlocksBeyondTheStars.GameServer.GiantWreckBuildCache.Build(t, 4242, other);
         Assert.Same(a, b);

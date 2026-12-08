@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class AdminWorldModeTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_worldmode_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static void Command(LoopbackClientTransport client, SvGameServer server, string mode)
     {

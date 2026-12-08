@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class EarthSpeciesElsewhereTests
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     private const int Gen = WorldDescription.EarthSpeciesGeneration;
     private const int OldGen = Gen - 1;

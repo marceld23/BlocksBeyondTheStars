@@ -35,7 +35,7 @@ public sealed class VegaGuardianGiantStoryTests : IDisposable
     private const string InsightLine = "story.vega.insight.guardian_giant";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_vega_giants_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()
@@ -114,7 +114,7 @@ public sealed class VegaGuardianGiantStoryTests : IDisposable
     /// <summary>A pack copy whose two derelict missions this world can never offer (the giant's turn comes at once).</summary>
     private static GameContent WithoutTheDerelictMissions()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh(); // it rewrites two missions' conditions
         foreach (var mission in content.Stories[V].Chapters.Single(c => c.Id == "verdict").Missions.Where(m => m.Id is "m_long_quiet" or "m_wrecks"))
         {
             mission.FeasibleIf = new List<string> { "world:creative" };

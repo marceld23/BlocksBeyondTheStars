@@ -40,7 +40,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
     private const string Pharmacy = "earth_pharmacy_1";
     private const string Garage = "earth_garage_1";
     private static readonly string[] BuildingDistricts = { CivicSquare, Pharmacy, Garage };
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>Blocks that work for whoever stands beside them (StationPurposeKitTests' list, + the restaurant's kiosk).</summary>
     private static readonly HashSet<string> Working = new(StringComparer.Ordinal)

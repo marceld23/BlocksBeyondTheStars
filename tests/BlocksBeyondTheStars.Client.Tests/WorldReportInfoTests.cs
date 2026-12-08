@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class WorldReportInfoTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>The real server names the world in its join; and the server's fallback for a world created without a
     /// seed — the hash of its name — is exactly what the new-world form's seed field makes of that name typed as a word

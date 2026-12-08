@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// the seeded door contents — the same on every reconnect, different per player, specials fixed.</summary>
 public sealed class FestivalCalendarRulesTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static FestivalCalendarDefinition Advent => Content.Value.FindFestivalCalendar("advent")!;
 

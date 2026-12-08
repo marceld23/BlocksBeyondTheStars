@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// Dates are pinned in 2031 so the real calendar never interferes (the dated festivals have no 2031 ranges).</summary>
 public sealed class FestivalFollowUpTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static DateTime Utc(int y, int m, int d) => new(y, m, d, 12, 0, 0, DateTimeKind.Utc);
 

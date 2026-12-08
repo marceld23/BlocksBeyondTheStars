@@ -1,0 +1,445 @@
+// Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.World;
+using UnityEngine;
+
+namespace BlocksBeyondTheStars.Client
+{
+    // ---------------------------------------------------------------- the per-build context (#4298)
+    //
+    // What one BuildGeometry call shares between its cells: the world it reads, the trait table, the output sink, and the
+    // three samplers the faces ask — light (MeshLight), ambient occlusion (MeshAo) and water (WaterCells, Client.Core).
+    // One instance per meshing thread, reused build after build (the SkylightField / TerrainFormContext pattern), and
+    // every delegate it hands out is bound once, so a build allocates none of it. End() drops the world references so the
+    // reused context never keeps a build's chunks alive.
+    public static partial class ChunkMesher
+    {
+        [System.ThreadStatic] private static MeshBuild _meshBuildScratch;
+
+        /// <summary>The per-build state of <see cref="BuildGeometry"/> and the rules its cells share.</summary>
+        private sealed class MeshBuild
+        {
+            public ChunkMeshData Data;
+            public ChunkData Chunk;
+            public GameContent Content;
+            public BlockTextureAtlas Atlas;
+            public BlockTraits Traits;
+            public System.Func<int, int, int, BlockId> World;
+            public System.Func<int, int, int, int> Shape;
+            public System.Func<BlockId, Color> FloraTint;
+
+            /// <summary>Device forms (ChunkMesher.DeviceForms.cs) are drawn: an atlas build.</summary>
+            public bool DeviceForms;
+
+            /// <summary>#1902: the content's water block (air when it has none) — the water a wet plant cell draws.</summary>
+            public BlockId WetWaterId;
+
+            /// <summary>
+            /// The preset's share of the look (GameLook.Tiers.cs), read once at the start of the build so a preset change
+            /// during the build cannot give one chunk two tiers (#4304): the near drawers' data only where they run, the crown
+            /// far forms by tier, the terrain forms, the soft edges. The cells read only these.
+            /// </summary>
+            public bool RecordCrowns, RecordPlants, RecordGrass;
+
+            /// <summary>The crown far-form tier (GameLook.CrownFarFormsTier).</summary>
+            public int CrownFarTier;
+
+            /// <summary>Crown forms are drawn (ChunkMesher.CrownForms.cs): a far-form tier, an atlas and a flora tint.</summary>
+            public bool CrownForms;
+
+            /// <summary>The tier lets the terrain forms run (GameLook.TerrainFormsNow; the caller still asks for them).</summary>
+            public bool TerrainForms;
+
+            /// <summary>Player forms and device forms get soft edges (<see cref="BlockShapeGeometry.SoftTierAllows"/>).</summary>
+            public bool SoftEdges;
+
+            /// <summary>
+            /// Collider faces are collected as per-cell direction bits and greedy-merged AFTER the main loop: the collider
+            /// mesh carries no UVs/AO, so merging coplanar faces into big rectangles is lossless — and fewer collider tris cut
+            /// exactly the costs that hurt most (the synchronous MeshCollider cook on WebGL and Physics.BakeMesh time on
+            /// desktop). Cleared at the start of every build.
+            /// </summary>
+            public byte[] ColliderFaces;
+
+            /// <summary>#2209: the forms of the bred plants met in this build (packed form → its resolved tiles and look).</summary>
+            private readonly Dictionary<int, BredLook> _bredLooks = new Dictionary<int, BredLook>();
+
+            public readonly MeshLight Light = new MeshLight();
+            public readonly MeshAo Ao = new MeshAo();
+            public readonly WaterCells Water = new WaterCells();
+
+            /// <summary>#1823: <see cref="BlocksSight"/> as a delegate, bound once.</summary>
+            public readonly System.Func<int, int, int, bool> BlocksSightFn;
+
+            public MeshBuild()
+            {
+                BlocksSightFn = BlocksSight;
+            }
+
+            /// <summary>Drops every reference to the last build's world and output.</summary>
+            public void End()
+            {
+                Light.End();
+                Ao.End();
+                Water.End();
+                Data = null;
+                Chunk = null;
+                Content = null;
+                Atlas = null;
+                Traits = null;
+                World = null;
+                Shape = null;
+                FloraTint = null;
+            }
+
+            /// <summary>A bred plant's packed form (#2209), resolved once per distinct form per build
+            /// (<see cref="ResolveBredLook"/>).</summary>
+            public BredLook BredLookOf(int packed, BlockId own)
+            {
+                if (!_bredLooks.TryGetValue(packed, out var look))
+                {
+                    look = ResolveBredLook(packed, own, Content, Atlas, Traits, FloraTint);
+                    _bredLooks[packed] = look;
+                }
+
+                return look;
+            }
+
+            /// <summary>Takes the preset's share of the look for this build, clears the collider bits and forgets the last
+            /// build's bred forms.</summary>
+            public void BeginCells()
+            {
+                RecordCrowns = GameLook.RecordCrownCells;
+                RecordPlants = GameLook.RecordPlantCells;
+                RecordGrass = GameLook.RecordGrassClumps;
+                CrownFarTier = GameLook.CrownFarFormsTier;
+                CrownForms = CrownFarTier != GameLook.CrownFarNone && Atlas != null && FloraTint != null;
+                TerrainForms = GameLook.TerrainFormsNow;
+                SoftEdges = BlockShapeGeometry.SoftTierAllows;
+                int n = WorldConstants.ChunkSize;
+                ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
+                System.Array.Clear(ColliderFaces, 0, ColliderFaces.Length);
+                if (_bredLooks.Count > 0)
+                {
+                    _bredLooks.Clear();
+                }
+            }
+
+            /// <summary>
+            /// A non-cube SHAPED neighbour doesn't fill its cell, so it cannot seal a face toward it. A torch or lantern
+            /// carrying its wall/ceiling mount (#2683) is the exception: its descriptor is a mount, not a building form, and
+            /// its cell is already handled by the slim-prop traits — a stamped light must cull its neighbours exactly as an
+            /// unstamped one does (no water sheet between a wet lantern and the pond around it). A device drawn as a form
+            /// (ChunkMesher.DeviceForms.cs) does not fill its cell either — by its block id alone, so the answer is the same
+            /// in every chunk.
+            /// </summary>
+            public bool ShapedNeighbourOpens(int px, int py, int pz)
+                => (Shape != null && !ShapeCode.IsCube(Shape(px, py, pz)) && !Traits.Has(World(px, py, pz), TraitTorchProp))
+                   || (DeviceForms && Traits.DeviceFormOf(World(px, py, pz)) != null);
+
+            /// <summary>Only a device form opens the face: the neighbour draws it, but records no collider face (the
+            /// device's collider is still the cube).</summary>
+            public bool FormOnlyOpens(int px, int py, int pz)
+                => DeviceForms && Traits.DeviceFormOf(World(px, py, pz)) != null
+                   && (Shape == null || ShapeCode.IsCube(Shape(px, py, pz)));
+
+            /// <summary>#1823: whether a cell of the chunk blocks sight for the visibility walk — only a plain opaque cube
+            /// does; air, glass, fluids, flora, foliage, props, shaped blocks and formed devices let it through.</summary>
+            private bool BlocksSight(int x, int y, int z)
+            {
+                var id = Chunk.Get(x, y, z);
+                return Traits.ExposesOpaqueFace(id) || !ShapeCode.IsCube(Chunk.GetShape(x, y, z)) // a cube with a stored front (#2124) is still a cube
+                    || (DeviceForms && Traits.DeviceFormOf(id) != null); // Device forms: a formed device has gaps to look through
+            }
+
+            /// <summary>
+            /// Corner-smoothed water weights for the water-surface corner at (cwx, cwz) (<see cref="WaterCells.CornerSums"/>):
+            /// averaged over the 4 cells meeting there, so a corner shared by neighbouring faces gets the IDENTICAL value from
+            /// each — foam, openness and the brook weights all fade in smooth gradients instead of per-block steps, and wave
+            /// displacement stays crack-free across block boundaries. Layout: x = 1 + open (the "is water" marker stays
+            /// &gt; 0.5, #1374), y = foam, z = brook along X, w = brook along Z.
+            /// </summary>
+            public Vector4 WaterCorner(BlockId waterId, int cwx, int cwy, int cwz)
+            {
+                Water.CornerSums(waterId, cwx, cwy, cwz, out float open, out float foam, out float flowX, out float flowZ);
+                return new Vector4(1f + open * 0.25f, foam * 0.25f, flowX * 0.25f, flowZ * 0.25f);
+            }
+
+            /// <summary>
+            /// #1902: the water volume of a wet plant/prop cell — the faces a water block in that cell would draw (toward open
+            /// air and dry bank plants, the inset surface on top, no flanks under water), in the transparent submesh with the
+            /// water tile and the water-surface corner weights. The plant itself is meshed afterwards as usual.
+            /// </summary>
+            public void EmitWetCellWater(int lx, int ly, int lz, int cwx, int cwy, int cwz)
+            {
+                var d = Data;
+                var cell = new Vector3(lx, ly, lz);
+                Rect waterUv = Atlas.TileUv(WetWaterId.Value);
+                var waterMat = Traits.MaterialOf(WetWaterId);
+                float waterEmission = Traits.EmissionOf(WetWaterId);
+                bool surface = Water.OpenForWater(cwx, cwy + 1, cwz);
+                bool submerged = Water.WaterContinues(cwx, cwy + 1, cwz);
+                for (int f = 0; f < Faces.Length; f++)
+                {
+                    var dir = Faces[f];
+                    int nx = cwx + dir.X, ny = cwy + dir.Y, nz = cwz + dir.Z;
+                    bool draw = Water.OpenForWater(nx, ny, nz) || ShapedNeighbourOpens(nx, ny, nz);
+                    if (!draw || (dir.Y == 0 && submerged))
+                    {
+                        continue;
+                    }
+
+                    var col = new Color(waterMat.x, waterMat.y, FaceShade(f), waterEmission);
+                    AddFace(d.Verts, d.TransparentTris, d.Colors, d.Uvs, d.Tangents, cell, f, col, col, col, col, waterUv, 0,
+                        surface && dir.Y >= 0 ? WaterSurfaceQuad(cell, f) : null);
+                    if (surface && dir.Y == 1)
+                    {
+                        Light.AddCornerLight(d.SkyUv, d.BlockLight, cwx, ny, cwz, 0, 0, 0f);
+                        Light.AddCornerLight(d.SkyUv, d.BlockLight, cwx, ny, cwz, 0, 1, 0f);
+                        Light.AddCornerLight(d.SkyUv, d.BlockLight, cwx, ny, cwz, 1, 1, 0f);
+                        Light.AddCornerLight(d.SkyUv, d.BlockLight, cwx, ny, cwz, 1, 0, 0f);
+                        d.LeafUv.Add(WaterCorner(WetWaterId, cwx, cwy, cwz));
+                        d.LeafUv.Add(WaterCorner(WetWaterId, cwx, cwy, cwz + 1));
+                        d.LeafUv.Add(WaterCorner(WetWaterId, cwx + 1, cwy, cwz + 1));
+                        d.LeafUv.Add(WaterCorner(WetWaterId, cwx + 1, cwy, cwz));
+                    }
+                    else
+                    {
+                        AddFlatFaceLight(d, Light.Skylight(nx, ny, nz), Light.BlockLightAt(nx, ny, nz));
+                    }
+
+                    Vector3 faceBlDir = Light.BlockLightDirAt(nx, ny, nz);
+                    d.BlockLightDir.Add(faceBlDir); d.BlockLightDir.Add(faceBlDir); d.BlockLightDir.Add(faceBlDir); d.BlockLightDir.Add(faceBlDir);
+                }
+            }
+
+            private static void AddFlatFaceLight(ChunkMeshData d, float sky, Vector3 faceBl)
+            {
+                d.SkyUv.Add(new Vector2(sky, 0f)); d.SkyUv.Add(new Vector2(sky, 0f));
+                d.SkyUv.Add(new Vector2(sky, 0f)); d.SkyUv.Add(new Vector2(sky, 0f));
+                d.BlockLight.Add(faceBl); d.BlockLight.Add(faceBl); d.BlockLight.Add(faceBl); d.BlockLight.Add(faceBl);
+                d.LeafUv.Add(Vector4.zero); d.LeafUv.Add(Vector4.zero); d.LeafUv.Add(Vector4.zero); d.LeafUv.Add(Vector4.zero);
+            }
+        }
+
+        /// <summary>Starts the per-build context of one <see cref="BuildGeometry"/> call.</summary>
+        private static MeshBuild BeginMeshBuild(ChunkMeshData data, ChunkData chunk, GameContent content, BlockTextureAtlas atlas,
+            BlockTraits traits, System.Func<int, int, int, BlockId> worldBlock, System.Func<int, int, int, int> worldShape,
+            System.Func<BlockId, Color> floraTint, System.Func<int, int, int, bool> worldLoaded, Vector3i origin,
+            IReadOnlyList<(Vector3i Pos, int Rgb)> lights)
+        {
+            var b = _meshBuildScratch ??= new MeshBuild();
+            b.Data = data;
+            b.Chunk = chunk;
+            b.Content = content;
+            b.Atlas = atlas;
+            b.Traits = traits;
+            b.World = worldBlock;
+            b.Shape = worldShape;
+            b.FloraTint = floraTint;
+            b.DeviceForms = atlas != null;
+            b.BeginCells();
+
+            // Coloured block-light field: a per-channel flood-fill from nearby light sources (placed glow blocks + dedicated
+            // light blocks), baked per-vertex so placed lights actually illuminate their surroundings (in caves/at night),
+            // independent of the sun + flora tint. Cost is proportional to the lit volume — chunks with no light nearby pay
+            // nothing. The skylight of the air cell a face looks into: ChunkMesher.Skylight.cs.
+            b.Light.Begin(BuildBlockLight(chunk, content, worldBlock, origin, WorldConstants.ChunkSize, lights),
+                BeginSkylight(worldBlock, traits, origin));
+
+            var wetWaterDef = content.GetBlock("water");
+            b.WetWaterId = wetWaterDef != null ? wetWaterDef.NumericId : BlockId.Air;
+            b.Water.Begin(worldBlock, worldLoaded, traits.PassableInWaterFn, traits.WaterPropFn, b.WetWaterId);
+            b.Ao.Begin(worldBlock, traits, origin, b.Light);
+            return b;
+        }
+
+        /// <summary>
+        /// The light a build's faces sample: the coloured block light of the cell a face looks into, its dominant
+        /// direction, and the skylight (1 = open sky … 0 = sealed off; ChunkMesher.Skylight.cs and the Client.Core rules
+        /// behind it — #1608 shade floor, #3265 caves and dug tunnels dark from eight blocks in).
+        /// </summary>
+        private sealed class MeshLight
+        {
+            private LightField _field;
+            private SkylightField _sky;
+
+            /// <summary>The build's block-light field; null when no light reaches the chunk.</summary>
+            public LightField Field => _field;
+
+            public void Begin(LightField field, SkylightField sky)
+            {
+                _field = field;
+                _sky = sky;
+            }
+
+            public void End()
+            {
+                _sky?.End(); // the reused field must not keep this build's chunks alive
+                _sky = null;
+                _field = null;
+            }
+
+            public Vector3 BlockLightAt(int wx, int wy, int wz) => _field != null ? _field.At(wx, wy, wz) : Vector3.zero;
+
+            /// <summary>Dominant direction TOWARD the block-light source at a cell: the gradient of the light field's luminance
+            /// (brighter neighbours pull the vector their way). Lets the shader shade placed lights with N·L + a glint +
+            /// normal-map relief instead of a flat wash. Zero where there's no light (or a perfectly uniform field) → the
+            /// shader falls back to the old flat additive look.</summary>
+            public Vector3 BlockLightDirAt(int wx, int wy, int wz)
+            {
+                if (_field == null)
+                {
+                    return Vector3.zero;
+                }
+
+                Vector3 grad = Vector3.zero;
+                for (int f = 0; f < Faces.Length; f++)
+                {
+                    var d = Faces[f];
+                    var nb = BlockLightAt(wx + d.X, wy + d.Y, wz + d.Z);
+                    float luma = nb.x * 0.299f + nb.y * 0.587f + nb.z * 0.114f;
+                    grad += new Vector3(d.X, d.Y, d.Z) * luma;
+                }
+
+                return grad.sqrMagnitude > 1e-6f ? grad.normalized : Vector3.zero;
+            }
+
+            public float Skylight(int wx, int wy, int wz) => _sky.At(wx, wy, wz);
+
+            /// <summary>#1701: per-corner light for a fluid's top face. Averages skylight and coloured block light over the
+            /// four AIR cells meeting at the corner (lx, lz) ∈ {0,1}² above the cell — a corner shared by two neighbouring
+            /// faces therefore gets the identical value from both, and a wide flat surface lights as one plane instead of a
+            /// grid of per-face tiles with hard borders. The face mode rides along unchanged in the second channel (lava
+            /// surface / falling flank / flora tint mode).</summary>
+            public void AddCornerLight(List<Vector2> skyOut, List<Vector3> blOut, int bx, int airY, int bz, int lx, int lz, float mode)
+            {
+                float skySum = 0f;
+                Vector3 blSum = Vector3.zero;
+                for (int ox = -1; ox <= 0; ox++)
+                for (int oz = -1; oz <= 0; oz++)
+                {
+                    int cx = bx + lx + ox, cz = bz + lz + oz;
+                    skySum += Skylight(cx, airY, cz);
+                    blSum += BlockLightAt(cx, airY, cz);
+                }
+
+                skyOut.Add(new Vector2(skySum * 0.25f, mode));
+                blOut.Add(blSum * 0.25f);
+            }
+        }
+
+        /// <summary>
+        /// Per-vertex ambient occlusion ("smooth lighting"): each face corner is darkened by how many of the three solid
+        /// blocks meeting at it (its two edge neighbours + the diagonal, in the outward layer) are filled. Turns the flat
+        /// per-face shade into soft contact shadows in every crevice, so the blocky world reads far more grounded/organic.
+        /// Baked into vertex-colour .b, which the atlas shader already multiplies into the lighting. Air, glass, water,
+        /// plants + slim props (torch/lantern/ladder) don't occlude; opaque solids do. The probes are cached for the chunk
+        /// (<see cref="OccluderWindow"/>, Client.Core); the corners' probe cells come from <see cref="FaceCorners"/>.
+        /// </summary>
+        private sealed class MeshAo
+        {
+            /// <summary>AO brightness of a fully occluded corner (1 = open).</summary>
+            private const float AoDark = 0.55f;
+
+            private readonly OccluderWindow _window = new OccluderWindow(WorldConstants.ChunkSize);
+            private MeshLight _light;
+
+            public void Begin(System.Func<int, int, int, BlockId> worldBlock, BlockTraits traits, Vector3i origin, MeshLight light)
+            {
+                _window.Begin(worldBlock, traits.OccludesFn, origin.X, origin.Y, origin.Z);
+                _light = light;
+            }
+
+            public void End()
+            {
+                _window.End();
+                _light = null;
+            }
+
+            /// <summary>AO brightness for a face's four corners in FaceQuad vertex order (AoDark = fully occluded .. 1 =
+            /// open). Samples the outward layer (block + face normal) offset along the face's two in-plane axes; the classic
+            /// voxel rule is that two touching side blocks fully darken the shared corner.</summary>
+            public Vector4 FaceAo(int bx, int by, int bz, int f)
+            {
+                var dir = Faces[f];
+                int cx = bx + dir.X, cy = by + dir.Y, cz = bz + dir.Z; // the outward (air) layer
+                var res = Vector4.one;
+                for (int i = 0; i < 4; i++)
+                {
+                    ref readonly var p = ref FaceCorners.Probe(f, i);
+                    bool s1 = _window.IsOccluder(cx + p.E1X, cy + p.E1Y, cz + p.E1Z);
+                    bool s2 = _window.IsOccluder(cx + p.E2X, cy + p.E2Y, cz + p.E2Z);
+                    bool cn = _window.IsOccluder(cx + p.E1X + p.E2X, cy + p.E1Y + p.E2Y, cz + p.E1Z + p.E2Z);
+                    int ao = FaceCorners.OpenLevel(s1, s2, cn);
+                    res[i] = Mathf.Lerp(AoDark, 1f, ao / 3f);
+                }
+
+                return res;
+            }
+
+            /// <summary>
+            /// #2881: per-corner coloured block light for an opaque cube face — the #1701 rule carried from fluid tops to every
+            /// opaque face. Each corner averages the outward cell with the outward-layer cells <see cref="FaceAo"/> probes at
+            /// that corner, in FaceQuad vertex order. Occluders are left out — they hold no light, and counting them would
+            /// darken every edge a second time on top of AO — and so is the diagonal when both edge cells are occluders, so no
+            /// light leaks round a wall corner. Two coplanar faces meeting at an edge sample the same cells there and agree.
+            /// </summary>
+            public void AddFaceCornerBlockLight(List<Vector3> blOut, int bx, int by, int bz, int f, Vector3 faceBl)
+            {
+                var dir = Faces[f];
+                int cx = bx + dir.X, cy = by + dir.Y, cz = bz + dir.Z; // the outward (air) layer
+                for (int i = 0; i < 4; i++)
+                {
+                    ref readonly var p = ref FaceCorners.Probe(f, i);
+                    Vector3 sum = faceBl;
+                    int count = 1;
+                    bool s1 = _window.IsOccluder(cx + p.E1X, cy + p.E1Y, cz + p.E1Z);
+                    bool s2 = _window.IsOccluder(cx + p.E2X, cy + p.E2Y, cz + p.E2Z);
+                    if (!s1)
+                    {
+                        sum += _light.BlockLightAt(cx + p.E1X, cy + p.E1Y, cz + p.E1Z);
+                        count++;
+                    }
+
+                    if (!s2)
+                    {
+                        sum += _light.BlockLightAt(cx + p.E2X, cy + p.E2Y, cz + p.E2Z);
+                        count++;
+                    }
+
+                    if (!(s1 && s2) && !_window.IsOccluder(cx + p.E1X + p.E2X, cy + p.E1Y + p.E2Y, cz + p.E1Z + p.E2Z))
+                    {
+                        sum += _light.BlockLightAt(cx + p.E1X + p.E2X, cy + p.E1Y + p.E2Y, cz + p.E1Z + p.E2Z);
+                        count++;
+                    }
+
+                    blOut.Add(sum / count);
+                }
+            }
+        }
+
+        private sealed partial class BlockTraits
+        {
+            private System.Func<BlockId, bool> _occludesFn, _passableInWaterFn, _waterPropFn;
+
+            /// <summary>Whether a block darkens the AO corners beside it: everything that does not expose an opaque
+            /// neighbour's face (see <see cref="ExposesOpaqueFace"/>). One delegate per content.</summary>
+            public System.Func<BlockId, bool> OccludesFn => _occludesFn ??= id => !ExposesOpaqueFace(id);
+
+            /// <summary>#1749: whether a water body runs through a block — a plant, a crown or a slim prop standing in it
+            /// does not bound the body (a reed is not a shore). One delegate per content.</summary>
+            public System.Func<BlockId, bool> PassableInWaterFn
+                => _passableInWaterFn ??= b => Has(b, TraitFlora) || Has(b, TraitFoliage) || Has(b, TraitSlimProp);
+
+            /// <summary>#1902: whether a block is a plant or slim prop that water can stand in. One delegate per content.</summary>
+            public System.Func<BlockId, bool> WaterPropFn
+                => _waterPropFn ??= b => (FlagsOf(b) & (TraitFloraPrefix | TraitSlimProp)) != 0;
+        }
+    }
+}

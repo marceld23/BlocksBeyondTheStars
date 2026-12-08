@@ -18,7 +18,7 @@ public sealed class MovedBlockClientTests
     [Fact]
     public void ABridgeDeck_ArrivesAsMoved_AndAHandMinedDeck_AsAnOrdinaryEdit()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content, passObjects: false);
         h.Join("Builder");
         Assert.NotNull(h.JoinAccepted);

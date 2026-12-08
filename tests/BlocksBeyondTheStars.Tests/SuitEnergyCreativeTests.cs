@@ -24,7 +24,7 @@ public sealed class SuitEnergyCreativeTests : IDisposable
     public SuitEnergyCreativeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_suitenergy_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, GameMode mode)
@@ -37,7 +37,7 @@ public sealed class SuitEnergyCreativeTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         config.Rules.GameMode = mode;
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();

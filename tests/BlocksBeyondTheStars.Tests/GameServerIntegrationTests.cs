@@ -23,7 +23,7 @@ public sealed class GameServerIntegrationTests : IDisposable
     public GameServerIntegrationTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_it_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private ServerConfig Config() => new()

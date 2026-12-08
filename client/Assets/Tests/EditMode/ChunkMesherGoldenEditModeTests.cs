@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
     /// </summary>
     public sealed class ChunkMesherGoldenEditModeTests
     {
-        private const ulong FnvOffset = 14695981039346656037UL;
+        internal const ulong FnvOffset = 14695981039346656037UL;
         private const ulong FnvPrime = 1099511628211UL;
 
         // Pinned 2026-09-04 from the pre-#1528 mesher (Windows, Unity 6000.4.9f1). 0 = not pinned yet: the test
@@ -108,7 +108,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 
-        private static GameContent LoadContentOrIgnore()
+        internal static GameContent LoadContentOrIgnore()
         {
             string dataDir = Path.Combine(Application.streamingAssetsPath, "data");
             if (!File.Exists(Path.Combine(dataDir, "blocks.json")))
@@ -119,7 +119,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             return ContentLoader.LoadFromDirectory(dataDir);
         }
 
-        private static ushort IdOf(GameContent content, string key)
+        internal static ushort IdOf(GameContent content, string key)
         {
             var def = content.GetBlock(key);
             Assert.IsNotNull(def, $"Block '{key}' missing from content.");
@@ -146,7 +146,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             => 36 + (int)(H(x >> 2, 0, z >> 2, 1) % 7) + (int)(H(x, 0, z, 2) % 2); // gentle steps, a little roughness
 
         /// <summary>The synthetic world: one block per cell, purely a function of the world position.</summary>
-        private sealed class SyntheticWorld
+        internal sealed class SyntheticWorld
         {
             private readonly ushort _stone, _dirt, _grass, _sand, _snow, _basalt, _ironWall, _water, _lava, _glass, _glassClear;
             private readonly ushort _leaves, _log, _fern, _puffball, _torch, _lantern, _ladder, _lightWhite, _flowerPot, _forceField;
@@ -263,7 +263,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             }
         }
 
-        private static ulong Mix(ulong h, ulong value)
+        internal static ulong Mix(ulong h, ulong value)
         {
             for (int i = 0; i < 8; i++)
             {
@@ -274,9 +274,9 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             return h;
         }
 
-        private static ulong MixF(ulong h, float f) => Mix(h, (ulong)(uint)System.BitConverter.SingleToInt32Bits(f));
+        internal static ulong MixF(ulong h, float f) => Mix(h, (ulong)(uint)System.BitConverter.SingleToInt32Bits(f));
 
-        private static ulong HashData(ChunkMeshData d)
+        internal static ulong HashData(ChunkMeshData d)
         {
             ulong h = FnvOffset;
             foreach (var v in d.Verts) { h = MixF(h, v.x); h = MixF(h, v.y); h = MixF(h, v.z); }

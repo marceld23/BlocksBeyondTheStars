@@ -30,14 +30,14 @@ public sealed class BedPairTests : IDisposable
     public BedPairTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_bedpair_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, RecordingTransport? transport = null)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "bedpair"));
         IServerTransport st = transport is not null ? transport : new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "bedpair", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "bedpair", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

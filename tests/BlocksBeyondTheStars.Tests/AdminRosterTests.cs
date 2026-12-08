@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class AdminRosterTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>Another landable planet than the one the players start on.</summary>
     private static CelestialBody OtherPlanet(AdminTestWorld w, string here)

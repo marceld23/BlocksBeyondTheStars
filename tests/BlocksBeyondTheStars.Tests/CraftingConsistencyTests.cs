@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CraftingConsistencyTests
 {
-    private readonly GameContent _c = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _c = TestContent.Shared;
 
     /// <summary>Items a player can come by: block drops + recipe outputs + what vendors sell + a few creature drops.</summary>
     private HashSet<string> Obtainable()

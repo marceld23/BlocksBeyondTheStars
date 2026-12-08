@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class KeeperBanterTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] Brands = { "Blocks King", "Blocks Restaurant", "Emsi Diner" };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_banter_" + Guid.NewGuid().ToString("N"));

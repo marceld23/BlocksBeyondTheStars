@@ -37,7 +37,7 @@ public sealed class GiantWreckSpacewalkDockingTests : IDisposable
     public GiantWreckSpacewalkDockingTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_gw_eva_dock_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

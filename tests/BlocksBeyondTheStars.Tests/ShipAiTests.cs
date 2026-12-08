@@ -39,7 +39,7 @@ public sealed class ShipAiTests : IDisposable
     public ShipAiTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_vega_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

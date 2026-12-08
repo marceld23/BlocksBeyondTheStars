@@ -31,7 +31,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class EarthPlacesTests : IDisposable
 {
     private const string EarthBody = "sol-earth";
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>The record kinds a rolled structure on Earth may have (its whitelist), besides the given landmarks.</summary>
     private static readonly HashSet<string> AllowedRolledKinds = new(StringComparer.Ordinal)

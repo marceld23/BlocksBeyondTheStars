@@ -27,7 +27,7 @@ public sealed class WorldTextureTests : IDisposable
     public WorldTextureTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_worldtex_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

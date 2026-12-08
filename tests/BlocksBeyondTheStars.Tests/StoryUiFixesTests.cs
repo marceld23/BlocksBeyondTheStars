@@ -38,7 +38,7 @@ public sealed class StoryUiFixesTests : IDisposable
     public StoryUiFixesTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_storyui_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

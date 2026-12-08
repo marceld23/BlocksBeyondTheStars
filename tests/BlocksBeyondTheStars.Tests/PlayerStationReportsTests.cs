@@ -31,7 +31,7 @@ public sealed class PlayerStationReportsTests : IDisposable
     public PlayerStationReportsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_pstrep_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, out SqliteWorldRepository repo, IServerTransport? transport = null, bool placeStarterShip = false,

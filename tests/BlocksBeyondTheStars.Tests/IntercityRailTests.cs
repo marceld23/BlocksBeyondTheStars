@@ -31,7 +31,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class IntercityRailTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_intercity_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     /// <summary>A meadow world whose seed carries two towns about 200 blocks apart (probed 2026-09-28); the search behind it
     /// only runs when a content change moved the towns.</summary>

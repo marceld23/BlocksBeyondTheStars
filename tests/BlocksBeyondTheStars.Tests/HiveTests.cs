@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class HiveTests
 {
     private const string Visitor = "Visitor";
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     /// <summary>A hive on the pad, set by <paramref name="owner"/> (empty: a server write — the world's own).</summary>
     internal static Vector3i Hive(NpcLifeWorld w, int x, int z, string key = HiveRules.EmptyKey, string owner = NpcLifeWorld.Owner)

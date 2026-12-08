@@ -26,7 +26,7 @@ public sealed class NotesTests : IDisposable
     public NotesTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_notes_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private static ServerConfig Config(string tag) => new() { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999 };

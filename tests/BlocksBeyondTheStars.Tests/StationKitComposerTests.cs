@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>#1874: stations assembled from docking modules — placement, joints, the seal, ladders, replay.</summary>
 public sealed class StationKitComposerTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A hollow 7×5×7 iron room with a 2 × 2 door port centred on each listed wall (y 1..2), a floor marker
     /// and optional extras. Faces: "x+", "x-", "z+", "z-", "y+" (ceiling ladder port), "y-" (floor ladder port).</summary>

@@ -20,7 +20,7 @@ public sealed class RespawnTests : IDisposable
     public RespawnTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_respawn_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private (SvGameServer server, LoopbackClientTransport client, SqliteWorldRepository repo) Start(GameRules rules, string world)

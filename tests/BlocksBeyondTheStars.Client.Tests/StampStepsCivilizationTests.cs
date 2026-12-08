@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class StampStepsCivilizationTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly ITestOutputHelper _out;
 

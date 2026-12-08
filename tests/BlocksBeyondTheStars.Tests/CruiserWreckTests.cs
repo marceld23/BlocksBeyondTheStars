@@ -40,7 +40,7 @@ public sealed class CruiserWreckTests : IDisposable
     public CruiserWreckTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_cruiser_wreck_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

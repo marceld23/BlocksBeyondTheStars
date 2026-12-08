@@ -63,7 +63,7 @@ public sealed class SoaniriWorldFixture : IDisposable
 /// </summary>
 public sealed class SoaniriSitesTests : IClassFixture<SoaniriWorldFixture>, IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
     private readonly SoaniriWorldFixture _fx;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_soaniri_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();
@@ -311,7 +311,7 @@ public sealed class SoaniriSitesTests : IClassFixture<SoaniriWorldFixture>, IDis
     public void TheSounderSiteKind_SwitchedOffInTheDataFile_StampsNoSite()
     {
         // #3517: structure_types.json's sounder_site.enabled is read like every kind's switch.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStructureTypes(StructureTypeRules.Parse("""{ "sounder_site": { "enabled": false } }"""));
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "snd_off"));
         _repos.Add(repo);

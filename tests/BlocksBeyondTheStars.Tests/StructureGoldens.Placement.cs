@@ -47,7 +47,7 @@ public sealed partial class StructurePlacementGoldenTests : IDisposable
 {
     private const int Generation = WorldDescription.LandmarkGeneration; // 37: the last generation before the refactor
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_placegolden_" + Guid.NewGuid().ToString("N"));
 
@@ -125,7 +125,7 @@ public sealed partial class StructurePlacementGoldenTests : IDisposable
     [Fact]
     public void AFreshWorldWithLandmarks_StampsThePinnedLandmark_AndReplaysIt()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var samples = content.Landmarks.Where(t => t.Key.StartsWith("sample_", StringComparison.Ordinal)).ToList();
         Assert.Equal(3, samples.Count);
         foreach (var t in samples)

@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class HudFrameTemplatesTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static IReadOnlyList<HudFrameDefinition> Templates => Content.Value.HudFrames;
 

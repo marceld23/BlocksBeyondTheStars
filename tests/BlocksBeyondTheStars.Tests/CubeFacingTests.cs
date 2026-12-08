@@ -30,7 +30,7 @@ public sealed class CubeFacingTests : IDisposable
     public CubeFacingTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_facing_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -165,7 +165,7 @@ public sealed class CubeFacingTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "facing"));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "facing", Seed = 11, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "facing", Seed = 11, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

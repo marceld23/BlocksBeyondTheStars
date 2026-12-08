@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class ToolTierProgressionTests
 {
-    private readonly GameContent _c = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _c = TestContent.Shared;
 
     /// <summary>Items reachable WITHOUT mining any Tier-2 ore: basic-drill block drops + fauna + starter kit,
     /// what the ship's trade console sells for credits (aboard, from the start: titanium ore among it — the credits come

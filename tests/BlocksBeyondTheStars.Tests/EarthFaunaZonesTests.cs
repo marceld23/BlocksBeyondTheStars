@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class EarthFaunaZonesTests
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     private readonly ITestOutputHelper _output;
 

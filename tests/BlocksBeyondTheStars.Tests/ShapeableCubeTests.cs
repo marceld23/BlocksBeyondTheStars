@@ -53,7 +53,7 @@ public sealed class ShapeableCubeTests
         ["phase_block"] = "switches between solid and open",
     };
 
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     [Fact]
     public void EveryPlaceableCubeMaterial_IsShapeable_UnlessItKeepsItsOwnForm()

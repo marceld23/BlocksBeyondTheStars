@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class AdminEventLogTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static List<NetAdminEvent> Events(AdminTestWorld w, string key)
         => w.Server.AdminEventsForTest.Where(e => e.TextKey == key).ToList();

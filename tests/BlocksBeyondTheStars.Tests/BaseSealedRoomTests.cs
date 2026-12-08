@@ -41,7 +41,7 @@ public sealed class BaseSealedRoomTests : IDisposable
     public BaseSealedRoomTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_sealedroom_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(out SqliteWorldRepository repo, string name, IServerTransport? transport = null)

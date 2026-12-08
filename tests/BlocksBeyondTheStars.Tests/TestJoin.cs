@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 public static class TestJoin
 {
     private static readonly Lazy<string> Shipped =
-        new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()).BlockFingerprint);
+        new(() => TestContent.Shared.BlockFingerprint);
 
     /// <summary>The block fingerprint of the shipped content.</summary>
     public static string Fingerprint => Shipped.Value;

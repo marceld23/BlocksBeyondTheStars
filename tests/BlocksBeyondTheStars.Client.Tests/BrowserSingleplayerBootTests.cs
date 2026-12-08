@@ -21,7 +21,7 @@ public sealed class BrowserSingleplayerBootTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_spboot_" + Guid.NewGuid().ToString("N"));
 
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Theory]
     [InlineData(1234567L)]

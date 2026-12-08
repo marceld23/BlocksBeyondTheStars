@@ -28,7 +28,7 @@ public sealed class SoaniriPaletteTests
     /// <summary>The band's upper edge in degrees: a light cornflower blue.</summary>
     private const double MaxHue = 230.0;
 
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Fresh());
     private static readonly string TexturesDir = Path.Combine(TestPaths.RepoRoot(), "client", "Assets", "Resources", "textures");
     private static readonly string[] Creatures = { SoundersIds.Soundi, SoundersIds.Soundrak, SoundersIds.Quali, SoundersIds.Soundeling };
     private static readonly string[] Plants = { "chime_moss", "chime_reed", "bell_bloom", "bell_bloom_open", "harp_vine", "echo_flower" };
@@ -103,7 +103,7 @@ public sealed class SoaniriPaletteTests
     {
         // No RNG draw is added: the same world without the palette rolls the very same species, only their colours differ —
         // and every other type has no palette, so its rosters are bit-identical to before.
-        var bareContent = ContentLoader.LoadFromDirectory(TestPaths.DataDir()); // a private copy: its Soaniri loses the palette
+        var bareContent = TestContent.Fresh(); // a private copy: its Soaniri loses the palette
         var bare = bareContent.GetPlanet(SoundersIds.PlanetType)!;
         bare.FaunaPalette = new List<string>();
         var soaniri = Shipped.Value.GetPlanet(SoundersIds.PlanetType)!;

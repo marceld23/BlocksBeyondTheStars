@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class UserTemplateFilesCivilizationTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>One look of a plain cell (a block, a cavity or an air pocket) at its place.</summary>
     private static List<string> PlainCells(StructureTemplate t)

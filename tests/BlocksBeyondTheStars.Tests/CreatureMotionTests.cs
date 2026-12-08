@@ -105,7 +105,7 @@ public sealed class CreatureMotionTests
     {
         // Every class shows up somewhere, no titan or crawler ever jumps, air species are never ground
         // classes and water species always swim — over a spread of seeds and planet types.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var seen = new HashSet<MotionClass>();
         foreach (var planet in content.Planets.Values)
         {

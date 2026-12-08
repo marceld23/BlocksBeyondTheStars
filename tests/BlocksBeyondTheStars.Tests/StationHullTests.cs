@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// station's flown hull keeps what can be seen from outside plus the hangar mouth the ship docks at.</summary>
 public sealed class StationHullTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static List<StructureKit> ShippedStationKits()
         => Content.StructureKits.Where(k => k.Kind == StructureKit.KindStation).ToList();

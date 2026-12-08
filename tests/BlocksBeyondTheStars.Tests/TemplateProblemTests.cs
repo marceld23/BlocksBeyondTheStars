@@ -102,7 +102,7 @@ public sealed class TemplateProblemTests
     [Fact]
     public void SourceEntry_And_KitComposer_NameTheirCodes_AndKeepTheirSentences()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var entry = new StructureTemplate { Key = "e", Source = "no_such_source" };
         var problem = SourceTemplates.ProblemOf(entry, StructureKit.KindSettlement, content);
         Assert.NotNull(problem);

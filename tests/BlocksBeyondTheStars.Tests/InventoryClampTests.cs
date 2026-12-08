@@ -30,7 +30,7 @@ public sealed class InventoryClampTests : IDisposable
     public InventoryClampTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_clamp_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(string tag, out SqliteWorldRepository repo, IGameLogger log)
@@ -42,7 +42,7 @@ public sealed class InventoryClampTests : IDisposable
             Seed = 1,
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo, log);
         server.Start();
         return server;

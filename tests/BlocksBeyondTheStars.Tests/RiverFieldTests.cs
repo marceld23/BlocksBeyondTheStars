@@ -24,7 +24,7 @@ public class RiverFieldTests
     private readonly ITestOutputHelper _out;
     public RiverFieldTests(ITestOutputHelper output) => _out = output;
 
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     private static int SeaLevel(PlanetType p)
     {

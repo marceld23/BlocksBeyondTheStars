@@ -35,7 +35,7 @@ public sealed class CompanionBondTests : IDisposable
     public CompanionBondTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_bond_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
         SvGameServer.UnixMsOverrideForTest = Now;
     }
 
@@ -49,7 +49,7 @@ public sealed class CompanionBondTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         _repos.Add(repo);

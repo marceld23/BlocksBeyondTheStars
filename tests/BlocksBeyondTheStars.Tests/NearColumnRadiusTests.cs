@@ -31,7 +31,7 @@ public sealed class NearColumnRadiusTests : IDisposable
     {
         _output = output;
         _root = Path.Combine(Path.GetTempPath(), "bbts_nearcol_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

@@ -32,7 +32,7 @@ public sealed class SchoolClubSoaniriLandmarkTests : IDisposable
     private const string BlocksKing = "blocks_king";
     private const string Soaniri = "sounder_world";
 
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Fresh());
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_club_soaniri_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();
@@ -262,7 +262,7 @@ public sealed class SchoolClubSoaniriLandmarkTests : IDisposable
     [Trait("Category", "Slow")] // a world boot and a stamp
     public void BlocksKing_StandsIntactAndProtected_ItsKeeperSellsBurgersInTheClosedOrderRoom()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var t = content.Landmarks.Single(l => l.Key == BlocksKing);
         t.Requires = new List<string> { LandmarkRules.RequiresAtmosphere };
         content.SetLandmarks(new[] { t });

@@ -25,7 +25,7 @@ public sealed class AdminCreatureReportTests : IDisposable
     public AdminCreatureReportTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_creaturereport_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

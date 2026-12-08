@@ -25,7 +25,7 @@ public sealed partial class MazeRuinSourceTests
 {
     private const string Key = "maze_ruin";
 
-    private static readonly Lazy<GameContent> LazyContent = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> LazyContent = new(() => TestContent.Shared);
 
     private static readonly long[] Seeds = { 1, 20261114, -987_654_321_987L, 0x5DEECE66DL };
 

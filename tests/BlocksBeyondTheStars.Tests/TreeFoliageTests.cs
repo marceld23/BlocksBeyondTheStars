@@ -29,7 +29,7 @@ public sealed class TreeFoliageTests : IDisposable
     private static readonly string[] Trunks = { "wood_log", WorldGenerator.GiantLogKey, FifiPlant.StemKey };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_treefoliage_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     [Fact]
     public void EveryCrownKey_IsAShippedFloraBlock()

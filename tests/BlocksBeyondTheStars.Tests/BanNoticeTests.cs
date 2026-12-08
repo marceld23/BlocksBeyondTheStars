@@ -258,7 +258,7 @@ public sealed class BanNoticeTests : IDisposable
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, worldName));
         var link = new LoopbackLink();
         var transport = new LoopbackServerTransport(link);
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var server = new SvGameServer(
             new ServerConfig { WorldName = worldName, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false },
             content, transport, repo);

@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class JoinAndStreamingTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Fact]
     public void RainbowStart_DeliversTheRainbowWaterModeToTheClient()

@@ -26,7 +26,7 @@ public sealed class NpcThreadTests : IDisposable
     public NpcThreadTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_npcthread_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

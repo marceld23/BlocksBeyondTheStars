@@ -151,8 +151,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool frozen = Game.MenuOpen || Game.ChatTyping || Game.CinematicCameraActive || GameBootstrap.CutsceneActive
-                          || OnScreenKeyboardUi.IsOpen;
+            bool frozen = ControlFrozenByUi;
             bool still = _seatCell is not null || _restCell is not null || Game.TrainSeat >= 0 || Game.SpaceViewActive
                          || !string.IsNullOrEmpty(Game.InSpeeder)
                          || (frozen && !_climbing && _controller != null && _controller.isGrounded);

@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class AdminReportFixTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private long _clockMs = 3_000_000;
 

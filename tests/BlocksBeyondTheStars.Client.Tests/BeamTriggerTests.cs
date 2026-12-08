@@ -222,7 +222,7 @@ public sealed class BeamTriggerTests
     [Fact]
     public void ARealClientsBeam_HurtsAMachine_AndDrainsTheSuit_OnTheRealServer()
     {
-        using var h = new ClientServerHarness(ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+        using var h = new ClientServerHarness(TestContent.Shared);
         h.Join("Beamer");
         Assert.NotNull(h.JoinAccepted);
         var session = h.Server.Sessions.Values.Single(s => s.State.PlayerId == h.JoinAccepted!.PlayerId);

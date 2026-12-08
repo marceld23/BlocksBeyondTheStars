@@ -58,8 +58,11 @@ public sealed class BlockCarryWiringTests
         string update = Script("PlayerController.cs");
         Assert.Contains("else if (InputMap.Down(InputAction.FeedCreature))", update);
         Assert.Contains("ToggleCarry();", update);
-        // No swing with the block up (and none on the press with a bow in the hand, #4183: it is drawn and let go).
-        Assert.Contains("if (!CarryTick() && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())", update);
+        // No swing with the block up (and none on the press with a bow in the hand, #4183: it is drawn and let go), and
+        // none on the press that left a train (#4302) — asked before WeaponSwingReady, which arms the cooldown.
+        Assert.Contains(
+            "if (!CarryTick() && !_trainExitHoldsFire && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())",
+            update);
 
         string carry = Script("PlayerController.Carry.cs");
         Assert.Contains("Game.Network?.SendCarryBlock(true);", carry);

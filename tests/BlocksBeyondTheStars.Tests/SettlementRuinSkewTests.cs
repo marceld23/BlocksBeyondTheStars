@@ -36,7 +36,7 @@ public sealed class SettlementRuinSkewTests : IDisposable
 
     private Counts CountSeeds(long first, long last)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir()); // one per worker: nothing shared between the halves
+        var content = TestContent.Fresh(); // one per worker: nothing shared between the halves
         var c = default(Counts);
         for (long seed = first; seed <= last; seed++)
         {

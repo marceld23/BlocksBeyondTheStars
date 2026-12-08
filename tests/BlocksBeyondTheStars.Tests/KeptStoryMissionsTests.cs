@@ -93,7 +93,7 @@ public sealed class KeptStoryMissionsTests : IDisposable
     /// <summary>The shipped content with VEGA's missions replaced by the given ones (chapter id → its missions in order).</summary>
     private static GameContent Content(params (string Chapter, StoryMission Mission)[] missions)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var vega = content.Stories[V];
         foreach (var chapter in vega.Chapters)
         {

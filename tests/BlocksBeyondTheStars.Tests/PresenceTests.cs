@@ -23,7 +23,7 @@ public sealed class PresenceTests : IDisposable
     public PresenceTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_presence_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class PresenceTests : IDisposable
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "presence"));
         var transport = new RecordingTransport();
-        var config = new ServerConfig { WorldName = "presence", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "presence", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
 
@@ -59,7 +59,7 @@ public sealed class PresenceTests : IDisposable
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "orbit"));
         var transport = new RecordingTransport();
-        var config = new ServerConfig { WorldName = "orbit", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "orbit", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         config.Rules.FreeSpaceFlight = true;
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
@@ -85,7 +85,7 @@ public sealed class PresenceTests : IDisposable
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "alone"));
         var transport = new RecordingTransport();
-        var config = new ServerConfig { WorldName = "alone", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "alone", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         server.AddLocalPlayer("Solo");

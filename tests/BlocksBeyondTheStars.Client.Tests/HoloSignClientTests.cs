@@ -29,7 +29,7 @@ public sealed class HoloSignClientTests
     [Fact]
     public void AHoloSign_GoesUpWithItsColour_AndAColourOnlyEditComesBack()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content, passObjects: false);
         var store = new ClientPosters();
         h.Client.PosterAddedReceived += store.Apply;

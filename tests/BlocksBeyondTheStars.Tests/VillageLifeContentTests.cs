@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class VillageLifeContentTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Fresh());
 
     private static readonly Regex Placeholder = new(@"\{[^{}]*\}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
@@ -112,7 +112,7 @@ public sealed class VillageLifeContentTests
                 new VillageChatterTopic { Key = "x", When = "noon", Needs = "weather_rain", Weight = 0, Lines = { "a" } },
             },
         };
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetVillageLife(bad);
         var ex = Assert.Throws<ContentValidationException>(() => content.Validate());
         Assert.Contains("unknown when 'noon'", ex.Message, StringComparison.Ordinal);

@@ -26,7 +26,7 @@ public sealed class DrinkTests : IDisposable
     private static readonly string[] Drinks = { "berry_juice", "fruit_juice", "milkshake", "leaf_tea", "hot_cocoa", "iced_tea", "honey_milk" };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_drinks_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

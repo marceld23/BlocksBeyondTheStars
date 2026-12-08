@@ -33,7 +33,7 @@ public sealed class WebSocketTransportTests : IDisposable
     public WebSocketTransportTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ws_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class WebSocketTransportTests : IDisposable
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
             ChunkStreamPerTick = 8,
-        };
+        }.Lean();
 
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();

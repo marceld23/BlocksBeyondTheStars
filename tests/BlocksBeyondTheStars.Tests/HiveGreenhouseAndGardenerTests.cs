@@ -31,7 +31,7 @@ public sealed class HiveGreenhouseAndGardenerTests : IDisposable
     private const int ShellMinX = 5, ShellMaxX = 15, ShellMinY = 119, ShellMaxY = 123, ShellMinZ = -3, ShellMaxZ = 3;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_hivegreenhouse_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

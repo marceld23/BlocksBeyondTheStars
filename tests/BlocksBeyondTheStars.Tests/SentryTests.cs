@@ -31,7 +31,7 @@ public sealed class SentryTests : IDisposable
     public SentryTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_sentry_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

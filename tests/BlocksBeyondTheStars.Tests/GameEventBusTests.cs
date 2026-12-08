@@ -54,7 +54,7 @@ public sealed class GameEventBusTests : IDisposable
     public GameEventBusTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_events_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

@@ -34,7 +34,7 @@ public sealed partial class StructureBookkeepingTests : IDisposable
 
     private const long FlipSeed = 1;
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_bookkeeping_" + Guid.NewGuid().ToString("N"));
 
@@ -212,11 +212,11 @@ public sealed partial class StructureBookkeepingTests : IDisposable
     /// <summary>The shipped content plus one whole template of the city tier (the shipped pool has none).</summary>
     private static GameContent ContentWithACityTemplate()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var whole = content.SettlementTemplates.ToList();
         Assert.DoesNotContain(whole, t => !t.IsModule && t.Tier == "city");
         // A town template of a second load (its own object) made into a city — the town tier keeps its own.
-        var city = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).SettlementTemplates.First(t => !t.IsModule && t.Tier == "town");
+        var city = TestContent.Fresh().SettlementTemplates.First(t => !t.IsModule && t.Tier == "town");
         city.Key = "test_city_whole";
         city.Tier = "city";
         city.LegacyPool = false; // a new template, as a user's would be

@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class ChunkGenerationPoolTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_genpool_" + Guid.NewGuid().ToString("N"));
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class ChunkGenerationPoolTests : IDisposable
             ViewDistanceChunks = 3,
             ChunkStreamPerTick = 16,
             ChunkGenWorkers = workers,
-        };
+        }.Lean();
         server = new SvGameServer(config, Content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         var p = server.AddLocalPlayer("Walker");
@@ -209,13 +209,13 @@ public sealed class ChunkGenerationPoolTests : IDisposable
     [Fact]
     public void ChunkGenWorkers_DefaultsToTwo_MapsFromCliAndEnv_AndClamps()
     {
-        Assert.Equal(2, new ServerConfig().ChunkGenWorkers);
-        var cli = new ServerConfig();
+        Assert.Equal(2, new ServerConfig().Lean().ChunkGenWorkers);
+        var cli = new ServerConfig().Lean();
         var applied = cli.ApplyCommandLine(new[] { "--chunk-gen-workers", "4" });
         Assert.Equal(4, cli.ChunkGenWorkers);
         Assert.Contains("chunk-gen-workers", applied);
-        Assert.Equal(ServerConfig.ChunkGenWorkersCeiling, new ServerConfig { ChunkGenWorkers = 99 }.ChunkGenWorkers);
-        Assert.Equal(0, new ServerConfig { ChunkGenWorkers = -3 }.ChunkGenWorkers);
+        Assert.Equal(ServerConfig.ChunkGenWorkersCeiling, new ServerConfig { ChunkGenWorkers = 99 }.Lean().ChunkGenWorkers);
+        Assert.Equal(0, new ServerConfig { ChunkGenWorkers = -3 }.Lean().ChunkGenWorkers);
     }
 
     public void Dispose()

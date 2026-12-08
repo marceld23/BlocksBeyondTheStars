@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class LivelyModuleContentTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly List<StructureTemplate> Pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
     private static readonly List<StructureTemplate> Lively = Pool.Where(t => t.Kit == "settlement_lively").ToList();
     private readonly ITestOutputHelper _out;

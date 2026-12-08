@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// landforms (table mountains / massifs / rifts), the new styled types and the deepened build band.</summary>
 public class TerrainExtremesTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     private static double InvokeDrama(long seed)
     {

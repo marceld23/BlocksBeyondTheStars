@@ -1996,6 +1996,39 @@ after it took 6.8 s, after a 10 s pause 4.1 s, with the same 583 000 uncached he
 same burst before them, or pause between the phases. The net result on that laptop: 14.8 s → ~10 s; a cooled server keeps
 the whole 5–6 s of the river grid.
 
+**One search per process (#4300, 2026-12).** The pins and `_padCache` only help the same save and the same server; a test
+process starts hundreds of servers on fresh saves, many on the same seed and start planet, and each one searched the same
+pads again (0.3–3 s). `ComputeLandingPadsShared` (`GameServerPadResults.cs`) keeps the searched pads per `GameContent`
+object (a `ConditionalWeakTable`, so another content object never shares and nothing keeps one alive) under a key that holds
+**every input of the search**: world seed, location id, planet key plus a digest of the planet definition as it stands,
+celestial kind, circumference, airless-moon cratering, `ServerConfig.MaxPlayers` (the pad-count floor) and the generator's
+`GlobalSettings` (what `SharesGlobalSettingsWith` compares). Rules for anyone touching the search: a new input of
+`ComputeLandingPadsUncached` (a config value, a server field, a world option) **must go into `PadSearchKey`**, or the cache
+hands out another world's pads; only computed results are stored, never pinned ones; every caller gets fresh `LandingPad`
+copies. A type whose place list names pads (#3981) is not cached (decided, not searched). Players see no change — a game
+process creates its world once. `SharedPadResultsTests` prove the sharing and its boundaries.
+
+**The structure search is bounded too (#4299, 2026-12).** On a wet start world the first ring of
+`TryPlaceStructureGuaranteed` fails its wet test and the wider rings measured every candidate in full — up to 100 sample
+columns, each with a lava, an ice and a water test, and the water test on a sealed pond is a flood fill over up to 4 096
+columns (`PondLevelAt`). The first ring now runs its three pure gates cheapest first (spread, band/void, wet). The wider
+rings use `EvaluateFootprintBounded` (`GameServerSeatBound.cs`): heights first (spread, median and maximum exact), then the
+wet tests sample by sample, stopping once the candidate provably cannot beat the best seat so far under `Consider`'s
+ranking (tier, then score — the counts only grow, the spread is final). A candidate that may still win is measured in
+full, so the winner, its seat and every random draw stay the same. **If you change `Consider`'s ranking, change
+`CannotWin` with it.** Proof: `CurrentGenerationPlacementGoldenTests` (generation 53, three wet start worlds) and the
+older placement goldens hold, and the save tables of six fresh worlds were identical before and after.
+
+That bound needs a best seat to compare with, and a kind that refuses whole seat styles never had one where every
+candidate was of a refused style: on a frozen ocean a buried landmark (dry flat or sloped ground only) measured 760
+candidates in full and then walked the terminal sweep, 10–20 s of one world's creation (#4307). A kind's style rule is
+therefore a parameter of the search, `allowedSeats` (`SeatStyles`), not part of its `seatOk` test: the search refuses
+a seat of another style before it asks `seatOk`, and `StyleRuledOut` stops measuring a candidate whose style is already
+out — a lava sample makes a lava seat, a wet sample stilts (or lava), and a dry candidate's spread fixes flat, slope or
+shelf. The terminal sweep uses the same bounded evaluation. `seatOk` is for what the search cannot see (a lab's open
+sky, a tower's atmosphere line, a wreck's shallow water). **A new kind with a style rule passes `allowedSeats`; if you
+change how `Classify` names a seat, change `DryStyleOf`/`StyleRuledOut` with it.**
+
 ## 23. A structure is stamped once (#1990, 2026-09-24)
 
 A vault, a monument, a ruin and a bandit camp have always been written into the world exactly once, guarded by

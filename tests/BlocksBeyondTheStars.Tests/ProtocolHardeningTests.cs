@@ -33,7 +33,7 @@ public sealed class ProtocolHardeningTests : IDisposable
     public ProtocolHardeningTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_hardening_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, DrivenTransport transport)
@@ -47,7 +47,7 @@ public sealed class ProtocolHardeningTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

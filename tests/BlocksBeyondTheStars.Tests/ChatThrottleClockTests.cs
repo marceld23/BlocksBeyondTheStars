@@ -26,7 +26,7 @@ public sealed class ChatThrottleClockTests : IDisposable
     private const long OldClockAfterThirtyDays = -1_900_000_000;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_chatclock_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()
@@ -43,7 +43,7 @@ public sealed class ChatThrottleClockTests : IDisposable
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         var server = new SvGameServer(
-            new ServerConfig { WorldName = name, Seed = 7, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false },
+            new ServerConfig { WorldName = name, Seed = 7, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean(),
             _content, transport, repo);
         server.Start();
         _repos.Add(repo);

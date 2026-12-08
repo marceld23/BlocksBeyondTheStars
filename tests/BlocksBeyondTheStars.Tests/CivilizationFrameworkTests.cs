@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CivilizationFrameworkTests
 {
-    private static readonly GameContent Shipped = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Shipped = TestContent.Fresh();
 
     internal static CivilizationDefinition Civ(string key, string[]? types = null, string[]? atmospheres = null, int min = 1, int max = 1,
         int perSystem = 1, string start = CivilizationRules.StartAllowed, bool underwater = false) => new()
@@ -41,7 +41,7 @@ public sealed class CivilizationFrameworkTests
 
     private static GameContent ContentWith(params CivilizationDefinition[] civs)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetCivilizations(civs, System.Array.Empty<StructureTemplate>());
         return content;
     }
@@ -122,7 +122,7 @@ public sealed class CivilizationFrameworkTests
         broken.HomeBody.Suppress.Add("settlement");
         broken.Materials["@wall"] = "no_such_block";
         broken.Vega.Add(new CivilizationVegaLine { Trigger = CivilizationRules.VegaBlock, Key = "x" });
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetCivilizations(new[] { broken, Civ("fine") }, System.Array.Empty<StructureTemplate>(), warnings.Add);
         Assert.Null(content.GetCivilization("broken"));
         Assert.NotNull(content.GetCivilization("fine"));

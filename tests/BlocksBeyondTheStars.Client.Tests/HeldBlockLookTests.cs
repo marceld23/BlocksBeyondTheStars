@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// world would not draw.</summary>
 public sealed class HeldBlockLookTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly BlockDefinition Stone = new BlockDefinition { Key = "stone", Shapeable = true, Tintable = true };
     private static readonly BlockDefinition Plain = new BlockDefinition { Key = "machine_core", Shapeable = false };

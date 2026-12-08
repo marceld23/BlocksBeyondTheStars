@@ -366,7 +366,7 @@ public sealed class SpsTowerLifeTests : IDisposable
 /// the towers by hand), nothing else placed unless asked.</summary>
 internal sealed class SpsTowerLifeWorlds : IDisposable
 {
-    internal static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    internal static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root;
     private readonly List<SqliteWorldRepository> _repos = new();

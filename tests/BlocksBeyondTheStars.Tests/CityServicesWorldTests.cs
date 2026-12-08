@@ -31,7 +31,7 @@ public sealed class CityServicesWorldTests : IDisposable
     /// <summary>The middles of two neighbouring fields: a square of 17 and a lane of 2.</summary>
     private const int FieldPitch = CityLandingFields.Size + 2;
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_cityworld_" + Guid.NewGuid().ToString("N"));
 

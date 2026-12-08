@@ -32,7 +32,7 @@ public sealed class PlanetWeatherServerTests : IDisposable
     public PlanetWeatherServerTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_pw_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport)
@@ -46,7 +46,7 @@ public sealed class PlanetWeatherServerTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         config.Rules.FreeSpaceFlight = true;
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();

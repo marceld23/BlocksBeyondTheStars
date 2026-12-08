@@ -31,7 +31,7 @@ public sealed class StationDoorTests : IDisposable
     public StationDoorTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_stdoor_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

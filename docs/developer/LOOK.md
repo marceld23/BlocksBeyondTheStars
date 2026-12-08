@@ -715,9 +715,10 @@ hash of the world cell and the world seed (`GameLook.TerrainFormsSalt`, set on j
   A neighbour in the same chunk is read micro cell by micro cell (`TerrainFormContext.FormAt`), so a groove or a step runs
   on into it; a neighbour in another chunk counts as full, because the build cannot see that chunk's edited marks — a back
   wall too many, never a hole.
-- **Mesher** (`Scripts/ChunkMesher.TerrainForms.cs`, the branch after the device forms in `ChunkMesher.BuildGeometry`): only
-  the planet streamer passes `terrainForms: true`; ships, stations, editors, miniatures and the tests keep the cube (the
-  mesher golden hashes do not move). The formed cell records its collider faces with the cube rule (as a device form) and
+- **Mesher** (`Scripts/ChunkMesher.TerrainForms.cs`; `AddTerrainCell` in `Scripts/ChunkMesher.CellKinds.cs`, called right
+  after the device forms in `ChunkMesher.BuildGeometry`, with the six-face probe the device forms share): only
+  the planet streamer passes `terrainForms: true`; ships, stations, editors and miniatures keep the cube (the classic
+  mesher golden does too; the tier goldens pin a formed scene on every tier, CLIENT_TESTING.md). The formed cell records its collider faces with the cube rule (as a device form) and
   emits its faces into the opaque submesh with the device-form face streams: each face shows the tile the cube shows on
   the side it looks to, sliced by position (the grass sod's side tile on the sides); faces on the cell's surface take that
   cube face's light and corner AO, inner faces the light of the cell's first open side and the inner shade of the device

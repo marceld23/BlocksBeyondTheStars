@@ -63,7 +63,7 @@ public sealed class StoryPackGuardTests : IDisposable
     [Fact]
     public void SetStories_AlwaysInstallsTheBuiltInVega_WhenTheDataLacksIt()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStories(new[] { TutorialPack() });
 
         Assert.True(content.Stories.ContainsKey(StoryRegistry.DefaultStoryId));
@@ -79,7 +79,7 @@ public sealed class StoryPackGuardTests : IDisposable
     [Fact]
     public void ABeatlessVegaDataCopy_IsReplacedByTheBuiltIn()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStories(new[] { new StoryDefinition { Id = StoryRegistry.DefaultStoryId } });
 
         Assert.Same(StoryRegistry.Default, content.Stories[StoryRegistry.DefaultStoryId]);
@@ -96,7 +96,7 @@ public sealed class StoryPackGuardTests : IDisposable
         var pack = WithBeats("side_arc", kind, scope);
         Assert.Equal(world, StoryRegistry.CanBeWorldStory(pack));
 
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStories(content.Stories.Values.Append(pack));
         Assert.Equal(world, content.TryGetWorldStory("side_arc", out _));
         Assert.True(content.TryGetStory("side_arc", out _));
@@ -124,7 +124,7 @@ public sealed class StoryPackGuardTests : IDisposable
         Assert.False(StoryRegistry.IsReservedPackId("vega_protocol"));
         Assert.False(StoryRegistry.IsReservedPackId("tutorial"));
 
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStories(new[] { WithBeats("none"), WithBeats("mem"), WithBeats("tutorial_two") });
         Assert.False(content.Stories.ContainsKey("none"));
         Assert.False(content.Stories.ContainsKey("mem"));
@@ -135,7 +135,7 @@ public sealed class StoryPackGuardTests : IDisposable
 
     private GameContent ContentWithTutorial()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetStories(content.Stories.Values.Append(TutorialPack()));
         return content;
     }
@@ -306,7 +306,7 @@ public sealed class StoryPackGuardTests : IDisposable
     [Fact]
     public void ASaveWhosePackFailedToLoad_KeepsItsActiveRow_ForWhenThePackLoadsAgain()
     {
-        var broken = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var broken = TestContent.Fresh();
         broken.SetFailedStoryPacks(new[] { "my_arc" });
         var repo = Repo("held_row");
         repo.Initialize();
@@ -327,7 +327,7 @@ public sealed class StoryPackGuardTests : IDisposable
         Assert.Equal(3, vega.Milestones);
 
         // The pack is repaired: the save's own story and progress are back.
-        var repaired = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var repaired = TestContent.Fresh();
         repaired.SetStories(repaired.Stories.Values.Append(WithBeats("my_arc")));
         var again = Started(repaired, "held_row", repo: Repo("held_row"));
         Assert.Equal("my_arc", again.StorySnapshot.StoryId);
@@ -348,7 +348,7 @@ public sealed class StoryPackGuardTests : IDisposable
     [Fact]
     public void ASaveWhoseVegaPackFailedToLoad_RunsTheBuiltInStandIn_WithoutWritingItsRow()
     {
-        var broken = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var broken = TestContent.Fresh();
         broken.SetStories(broken.Stories.Values.Where(s => s.Id != StoryRegistry.DefaultStoryId).ToList());
         broken.SetFailedStoryPacks(new[] { StoryRegistry.DefaultStoryId });
         Assert.Same(StoryRegistry.Default, broken.Stories[StoryRegistry.DefaultStoryId]);
@@ -373,7 +373,7 @@ public sealed class StoryPackGuardTests : IDisposable
     [Fact]
     public void WhileTheVegaPackFailedToLoad_ASwitchOffAndBack_NeverWritesTheStandInOverTheRow()
     {
-        var broken = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var broken = TestContent.Fresh();
         broken.SetStories(broken.Stories.Values.Where(s => s.Id != StoryRegistry.DefaultStoryId).ToList());
         broken.SetFailedStoryPacks(new[] { StoryRegistry.DefaultStoryId });
         var repo = Repo("held_vega_switch");

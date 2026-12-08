@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class BreakProtectionTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_breakprotect_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Start(string save, long seed, out SqliteWorldRepository repo, string? planet = null)
     {

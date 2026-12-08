@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BioLabAccessTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_bioaccess_" + Guid.NewGuid().ToString("N"));
 
@@ -49,7 +49,7 @@ public sealed class BioLabAccessTests : IDisposable
     private SvGameServer NewServer(string world, Action<ServerConfig>? tune = null, IServerTransport? transport = null)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
-        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         tune?.Invoke(config);
         var server = new SvGameServer(config, Content, transport ?? new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();

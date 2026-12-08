@@ -34,10 +34,10 @@ public sealed class TickScheduleTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
-        };
+        }.Lean();
         _server = new SvGameServer(
             config,
-            ContentLoader.LoadFromDirectory(TestPaths.DataDir()),
+            TestContent.Shared,
             new LoopbackServerTransport(new LoopbackLink()),
             _repo);
     }

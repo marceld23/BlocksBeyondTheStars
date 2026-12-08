@@ -77,7 +77,7 @@ public sealed class StoryPackClientTests
     {
         // #2469: a current client joining a world with the basic training gets its first step, and the client's own UI
         // flag (what GameMenu sends when the Tab menu opens) completes the step that waits for it.
-        using var h = new ClientServerHarness(BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+        using var h = new ClientServerHarness(TestContent.Shared);
         var lines = new List<ShipAiLine>();
         h.Client.ShipAiLineReceived += lines.Add;
         h.Join("Kid");

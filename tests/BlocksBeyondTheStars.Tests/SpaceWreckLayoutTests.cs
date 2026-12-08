@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// save; an older world keeps the box of the design it always drew.</summary>
 public sealed class SpaceWreckLayoutTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_swrecklayout_" + Guid.NewGuid().ToString("N"));
 
     private SvGameServer NewServer(string name, int generation, out SqliteWorldRepository repo, IGameLogger? logger = null)

@@ -24,7 +24,7 @@ public sealed class HashVarietyWorldsTests : IDisposable
     private const int OldGen = Gen - 1;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_hashworlds_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     [Fact]
     public void NewWorlds_AreCreatedWithTheHashVarietyGeneration()

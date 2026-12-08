@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SchoolClubLandmarkTests : IDisposable
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Fresh());
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_club_landmarks_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();
@@ -192,7 +192,7 @@ public sealed class SchoolClubLandmarkTests : IDisposable
     public void OnAGeneration39World_ItIsSeated_AsOneOverlayUnderTheBudget_ProtectedOnlyWhenIntact(string key, string planet,
         long seed, int maxOverlayBytes)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var t = content.Landmarks.Single(l => l.Key == key);
         content.SetLandmarks(new[] { t });
         var server = Start(content, "club_" + key, planet, seed);

@@ -395,7 +395,7 @@ public sealed class MissionBoardVarietyTests : IClassFixture<MissionBoardVariety
 
         public BoardWorld()
         {
-            var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+            var content = TestContent.Shared;
             Server = _worlds.Start(content, "jungle", Seed, out _repo);
             Assert.True(Server.InhabitedSettlementCount > 0, $"jungle seed {Seed} should carry an inhabited settlement");
             BoardPos = Server.SettlementMarkers.First(m => m.Type == "mission_board").Pos;

@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class DisconnectGhostSessionTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_ghostsession_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()
@@ -41,7 +41,7 @@ public sealed class DisconnectGhostSessionTests : IDisposable
     private SvGameServer NewServer(string name, RecordingTransport transport, CapturingLogger log)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
-        var config = new ServerConfig { WorldName = name, Seed = 1, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = name, Seed = 1, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo, log);
         server.Start();
         _repos.Add(repo);

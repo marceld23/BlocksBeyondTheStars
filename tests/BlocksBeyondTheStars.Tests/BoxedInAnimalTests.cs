@@ -35,7 +35,7 @@ public sealed class BoxedInAnimalTests : IDisposable
     public BoxedInAnimalTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_boxed_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

@@ -29,7 +29,7 @@ public sealed class StationBodyIdentityTests : IDisposable
     public StationBodyIdentityTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_stbody_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>A save whose home system carries a real (galaxy) station — the boarding tests' configuration.</summary>

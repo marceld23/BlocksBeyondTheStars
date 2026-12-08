@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class ShippedTemplateMatchTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static IEnumerable<StructureTemplate> WithCells(IReadOnlyList<StructureTemplate> pool) => pool.Where(t => t.Cells.Count > 0);
 

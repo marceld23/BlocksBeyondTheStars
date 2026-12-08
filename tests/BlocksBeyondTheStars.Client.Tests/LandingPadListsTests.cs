@@ -63,7 +63,7 @@ public sealed class LandingPadListsTests
     [Fact]
     public void TheServersReplyForAnotherBody_LeavesTheActiveBodysPadsUntouched()
     {
-        using var h = new ClientServerHarness(ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+        using var h = new ClientServerHarness(TestContent.Shared);
         var book = new LandingPadLists();
         LandingPadList? last = null;
         h.Client.LandingPadsReceived += m =>

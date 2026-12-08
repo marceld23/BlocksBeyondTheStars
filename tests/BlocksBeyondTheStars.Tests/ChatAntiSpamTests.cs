@@ -31,7 +31,7 @@ public sealed class ChatAntiSpamTests : IDisposable
     public ChatAntiSpamTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_antispam_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -56,7 +56,7 @@ public sealed class ChatAntiSpamTests : IDisposable
                 StartPlanet = "rocky",
                 AutoSaveIntervalMinutes = 9999,
                 PlaceStarterShip = false,
-            },
+            }.Lean(),
             _content, transport, repo);
         server.Start();
         _repos.Add(repo);

@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class ContentFingerprintClientTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Fact]
     public void Join_CarriesTheClientsFingerprint()
@@ -37,8 +37,9 @@ public sealed class ContentFingerprintClientTests
     public void Join_WithoutAnExplicitFingerprint_NamesTheContentTheProcessLoaded()
     {
         // The game's client is never handed a fingerprint: it loads one content set and the join names that one.
-        // (Every content this test process loads is the shipped data, so "the one built last" is this one.)
-        var content = LoadContent();
+        // An own copy, built right here: "the one built last" must be this one, and the shared copy was built long
+        // before other tests made their small contents of their own.
+        var content = TestContent.Fresh();
         var transport = new RecordingClientTransport();
         using var client = new NetworkClient(transport);
 

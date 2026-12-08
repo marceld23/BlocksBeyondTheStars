@@ -25,7 +25,7 @@ public class RiverNetworkSpikeTests
     private readonly ITestOutputHelper _out;
     public RiverNetworkSpikeTests(ITestOutputHelper output) => _out = output;
 
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     /// <summary>Replicates <c>WorldGenerator.ResolveSeaFluid</c>'s water sea-level formula so the spike
     /// can inject the same sink height the real generator floods to.</summary>

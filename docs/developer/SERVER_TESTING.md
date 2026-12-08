@@ -46,15 +46,27 @@ runs (`WorldHostApp.Create` / `ReportHostApp.Create`) in-process on a loopback p
 
 - **`TestPaths.DataDir()`** ([TestPaths.cs](../../tests/BlocksBeyondTheStars.Tests/TestPaths.cs))
   walks up from the test output directory to the repo's `data/` folder — so tests run against
-  the *real* shipped content from any build output location. The standard opener is:
+  the *real* shipped content from any build output location.
+- **`TestContent.Shared`** ([Helpers/TestContent.cs](../../tests/BlocksBeyondTheStars.Tests/Helpers/TestContent.cs))
+  is the game content of `data/`, loaded once per test process (#4295). The standard opener is:
 
   ```csharp
-  private static GameContent Load() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+  private readonly GameContent _content = TestContent.Shared;
   ```
 
   `GameContent` is the loaded form of `data/*.json` (blocks, items, recipes, planets …); most
   validators and generators take it as a parameter, and loading the real thing is both easier
-  and more honest than mocking it.
+  and more honest than mocking it. One load parses about 18 MB of JSON (0.5–1 s); the suite used to load it
+  about 5,000 times per run. **Read the shared copy, never change it.** A test that changes the content — calls a
+  `GameContent` setter (`SetLandmarks`, `SetStories`, `RegisterPlanetMap` …), writes a definition's property
+  (`content.GetPlanet("x")!.Gravity = …`) or edits one of its lists — takes its own copy with **`TestContent.Fresh()`**.
+  A tripwire guards the shared copy: every access compares the table sizes, every 20th access (and
+  `TestContentEndOfRunTests` at the end of the run) a checksum over every definition table; a mismatch fails with the
+  tables that changed and the test classes that took the copy last — switch the culprit to `Fresh()`. The on-demand
+  planet maps, the lazy category/market-value caches and the locale tables are not checked: they fill while tests
+  read. `ContentLoadGuardTests` fails on a direct `ContentLoader.LoadFromDirectory(…)` in either test project; a test of
+  the loader itself (a user content folder, the warning callbacks, an eager locale, a modified copy of `data/`) goes on
+  its allow-list. The client suite has a twin helper of the same name.
 - **`TestLocales.Load("en" | "de")`** ([TestLocales.cs](../../tests/BlocksBeyondTheStars.Tests/TestLocales.cs))
   reads the real locale tables — use it to assert a feature's keys exist in **both** languages
   (a missing key renders as literal `[some.key]` in game instead of failing loudly).
@@ -92,6 +104,13 @@ runs (`WorldHostApp.Create` / `ReportHostApp.Create`) in-process on a loopback p
   structures stamped after them (rail, ruins, camps, factories …), which only read the settlement list.
   Use it for sweeps over many seeds (#2456); a sweep of independent boots can also split its seeds over
   `Parallel.Invoke` workers, each with its own `GameContent` (see `SettlementRuinSkewTests`).
+- **`new ServerConfig { … }.Lean()`** ([Helpers/LeanServerConfig.cs](../../tests/BlocksBeyondTheStars.Tests/Helpers/LeanServerConfig.cs),
+  #4300) builds a lean test world: every structure switch (each `Place…` bool of `ServerConfig` but `PlaceStarterShip`)
+  off, so a server start costs the landing-pad search and little else — a full start spends 0.3–18 s stamping
+  settlements, wrecks, ruins, camps, rail and landmarks. Keep the ones a test needs by name:
+  `.Lean(nameof(ServerConfig.PlaceSettlements))`. Use it in a test that needs no structure; never in one that asserts
+  something about a structure or what lives in one (a vendor, a chest, a mission giver) — there the lean world can make
+  an `Assert.Empty` or a "not found" pass for the wrong reason.
 - **The festivals' clock is pinned.** Every `GameServer` a test builds reads the festival calendar (#3001) at
   [`TestFestivalClock.QuietDay`](../../tests/BlocksBeyondTheStars.Tests/TestFestivalClock.cs) — a day with no festival, set
   once by a module initializer through `GameServer.FestivalClockDefaultForTest` — so the suite never depends on the real date
@@ -239,6 +258,12 @@ first-PR traps:
   `WorldDataCache<T>` (the lock only guards the bookkeeping; a missing entry is built outside it, once
   per key) plus an instance `WorldSlot<T>` for the lock-free hit
   ([WorldGenerator.SharedCaches.cs](../../src/BlocksBeyondTheStars.WorldGeneration/WorldGenerator.SharedCaches.cs)).
+- **Landing pads are searched once per content object and key** (#4300): a second server built on the same
+  `GameContent` with the same seed, start body, `MaxPlayers` and world settings takes the first one's pads instead of
+  searching. A test that times or counts the pad search (pond-level searches, river-field builds during "landing pads")
+  must load its own content or call `GameServer.ForgetSharedPadResultsForTest(content)` first. Changing a planet
+  definition on a content object is safe (it is part of the key); other content changes need their own content object
+  anyway. Details: [WORLD_GENERATION.md](WORLD_GENERATION.md) § 22.
 - **Open every SQLite connection with `Pooling=False`, and never call `SqliteConnection.ClearAllPools()` in
   production code.** `ClearAllPools()` clears the pools of the *whole process*: a pooled connection that
   another test class is just opening can lose its native handle to it — an `ObjectDisposedException:
@@ -283,6 +308,18 @@ first-PR traps:
   `client/Assets/BlocksBeyondTheStars/Editor`, `client/Assets/Tests` and the git-ignored `*.Generated.cs` files are
   not scanned. A parse error fails the gate too: if the compiler accepts newer C# than the parser knows, raise
   `Microsoft.CodeAnalysis.CSharp` in the test project to the SDK's Roslyn version.
+- **`GameServer` may not gain state (#4294).** The same class holds a second gate,
+  `GameServer_DoesNotGainStatePastTheBaseline`
+  ([CodeHealthRatchetTests.GameServerState.cs](../../tests/BlocksBeyondTheStars.Tests/CodeHealthRatchetTests.GameServerState.cs)):
+  it counts the instance fields, field-like events and auto-properties declared directly in `partial class GameServer`
+  over every `src/BlocksBeyondTheStars.GameServer/GameServer*.cs` (`GameServer.Systems.cs` exempt; `const`, `static` and
+  nested types not counted) and fails when the **total** rises above the one number in
+  [`Fixtures/gameserver_state_baseline.json`](../../tests/BlocksBeyondTheStars.Tests/Fixtures/gameserver_state_baseline.json).
+  A new feature keeps its state in a subsystem class behind `IServerHost`
+  ([DEVELOPER.md § Starting a new feature as a subsystem](DEVELOPER.md#starting-a-new-feature-as-a-subsystem)). It
+  shrinks and rebases like the code-health baseline, with the same `BBS_CODE_HEALTH_REBASE` variable and its own filter
+  (`FullyQualifiedName~CodeHealthRatchetTests.GameServer_DoesNotGainStatePastTheBaseline`) — the test prints both
+  commands. `--filter FullyQualifiedName~CodeHealthRatchetTests` runs both gates and the counter's own tests.
 
 ## Joins built by hand need the content fingerprint (#2222)
 
@@ -292,5 +329,29 @@ itself must set `ContentFingerprint = TestJoin.Fingerprint` (or the fingerprint 
 changes the block set fails `SaveCompatibilityTests.ChangedBlockSet_NeedsANewSaveVersion` — see DEVELOPER.md
 § "Adding or removing a block".
 
-`PostgreSqlRepositoryTests` run only with `BBS_POSTGRES_TEST_CONNECTION_STRING` set (for example against
-`docker run -e POSTGRES_PASSWORD=… -p 55432:5432 postgres:16-alpine`); CI does not set it.
+## PostgreSQL tests and the repository contract (#4296)
+
+The PostgreSQL tests — `PostgreSqlRepositoryTests`, the `PostgreSql_*` cases of `PlayerReportPersistenceTests` and
+`StructureOverlayTests`, and the `postgres` rows of `RepositoryContractTests` — run only with
+`BBS_POSTGRES_TEST_CONNECTION_STRING` set; without it they return at once, so an ordinary run needs no database.
+Locally, against a throwaway container:
+
+```powershell
+docker run --rm -d --name bbs-pg -e POSTGRES_PASSWORD=<pw> -p 55432:5432 postgres:16-alpine
+$env:BBS_POSTGRES_TEST_CONNECTION_STRING = 'Host=localhost;Port=55432;Username=postgres;Password=<pw>;Database=postgres'
+$env:BBS_POSTGRES_TESTS_REQUIRED = '1'
+dotnet test tests/BlocksBeyondTheStars.Tests -c Release --filter "FullyQualifiedName~.PostgreSqlRepositoryTests.|FullyQualifiedName~.RepositoryContractTests."
+docker stop bbs-pg
+```
+
+`BBS_POSTGRES_TESTS_REQUIRED=1` turns a missing connection string or a server that does not answer into a failure
+instead of a silent return; the CI job "PostgreSQL tests" (`postgres-tests` in `ci.yml`) sets both variables against
+a `postgres:16-alpine` service container, and `Tests passed` requires it. A new PostgreSQL test reads the connection
+string through `PostgresTestDatabase.ConnectionStringOrSkip()` (`Helpers/PostgresTestDatabase.cs`, which also drops the
+test's schema) and returns when it gets null — never through `Environment.GetEnvironmentVariable` directly, or the
+switch cannot reach it.
+
+`RepositoryContractTests` is the one place that runs every area of `IWorldRepository` on all three repositories —
+Memory (reopened through its snapshot blob), SQLite and PostgreSQL — writing, reopening the save and reading back.
+The two SQL repositories share their statements in `SqlWorldRepository`; a new repository method gets its round trip
+there, so it is proven on both dialects in the same PR.

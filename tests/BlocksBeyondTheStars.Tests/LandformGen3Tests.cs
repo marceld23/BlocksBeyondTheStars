@@ -24,7 +24,7 @@ namespace BlocksBeyondTheStars.Tests;
 [Collection(RealTimeSensitiveCollection.Name)] // the cost guard below is a wall-clock ratio (#1735)
 public sealed class LandformGen3Tests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static WorldGenerator Gen(long seed, int generation)
     {

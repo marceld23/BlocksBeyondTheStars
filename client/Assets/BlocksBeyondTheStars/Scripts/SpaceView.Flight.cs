@@ -161,6 +161,16 @@ namespace BlocksBeyondTheStars.Client
             return bestSq != float.MaxValue;
         }
 
+        /// <summary>
+        /// The helm's frame, as a list of steps in their fixed order (#4297). After the always-on part the ship holds
+        /// position while a menu is open (e.g. the Tab star map, used to hyperspace-jump to another system), while the
+        /// ship-destruction "Weiter" prompt is up, or while the player is typing (the chat box, any focused field — #1858:
+        /// "E" typed into the chat used to dock the ship), so flight input doesn't fight the UI / swing the camera behind
+        /// the modal; #2724: and while a visit to the docked friend's ship is on its way behind the veil. Landing opens a
+        /// pad chooser (item 38): pick a free landing pad with a number key, Esc cancels — no accidental drop to the
+        /// surface, you choose where you touch down. The thrust is decided here, in one place, before the throttle, the
+        /// manoeuvres and the flight step read it.
+        /// </summary>
         private void UpdateCruise()
         {
             if (_ship == null)
@@ -168,180 +178,26 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            // Report our position so the server runs authoritative collisions against asteroids/entities and
-            // the other players in this instance can see our ship. Sent BEFORE the menu/prompt early-outs
-            // below: behind the star map, the pad chooser or the destruction prompt this is the client's only
-            // payload, and the server drops sessions silent for 90 s (#964/#1008). After the ship was
-            // destroyed the server has already removed us from the instance and ignores the intent — but
-            // receiving it still stamps the heartbeat.
-            _moveSendTimer -= Time.deltaTime;
-            if (_moveSendTimer <= 0f)
-            {
-                _moveSendTimer = 0.08f; // ~12 Hz
-                Game.Network?.SendShipMove(_ship.transform.localPosition, _yaw);
-            }
-
-            // #2724: whom K docks with and what the visit prompt says — kept current behind a menu too, so the docked line
-            // and the Actions list never read a stale frame. E's share of it is decided below, beside the station and body.
-            UpdateVisit(_ship.transform.localPosition);
-            _interactGoesOver = false;
-            _interactAsksPartner = false;
-
-            // #2277: the target lock follows the instance every cruise frame (destroyed, gone, out of range, a new
-            // attacker); its keys are read only while the helm takes input — not behind a menu, the chat or the pad map.
-            UpdateTargetLock(Time.deltaTime, FlightInputAllowed && !_confirmLand);
-
-            // Hold position while a menu is open (e.g. the Tab star map, used to hyperspace-jump to another
-            // system), while the ship-destruction "Weiter" prompt is up, or while the player is typing (the
-            // chat box, any focused field — #1858: "E" typed into the chat used to dock the ship), so flight
-            // input doesn't fight the UI / swing the camera behind the modal. #2724: and while a visit to the docked
-            // friend's ship is on its way behind the veil.
+            CruiseBeforeTheGates(); // the keep-alive, the visit and the target lock — behind a menu too
             if (!FlightInputAllowed || _visitWait >= 0f)
             {
                 return;
             }
 
-            // Landing opens a pad chooser (item 38): pick a free landing pad with a number key, Esc cancels.
-            // No accidental drop to the surface — you choose where you touch down.
             if (_confirmLand)
             {
-                // Esc — or pad B (#1043): the land map is stick-navigable, so the pad needs a back-out too.
-                if (InputMap.Down(InputAction.UiCancel))
-                {
-                    Game.MarkMenuInputHandled(); // this Esc is consumed — don't also pop the quit prompt (#413 N1)
-                    if (!CloseBasePadList()) // #3070: an open base's pad list closes first, back to the map
-                    {
-                        CancelLandChooser();
-                    }
-
-                    return;
-                }
-
-                var pads = Game.LandingPadsBody == _choosePadBody ? Game.LandingPads : null;
-                if (pads == null)
-                {
-                    ShowPadLoading(); // #3151: the chooser is there at once, with a spinner, while the list comes
-                }
-
-                // #3151: a first approach makes the server search the body's pads first — ~10 s on a slow laptop (#3068),
-                // which the old 5 s + 5 s gave up on. With the panel saying what happens, it waits up to 30 s in all.
-                if (pads == null && Time.time - _padRequestAt > (_padRequestRetried ? 22f : 8f))
-                {
-                    // No reply — one silent re-request, then give control back instead of freezing
-                    // the flight on "Reading landing pads…" forever (#956).
-                    if (!_padRequestRetried)
-                    {
-                        _padRequestRetried = true;
-                        _padRequestAt = Time.time;
-                        Game.Network?.SendRequestLandingPads(_choosePadBody);
-                    }
-                    else
-                    {
-                        Game.ShowMessage(Loc("ui.space.pad_timeout", "No landing data from the server - please try again."));
-                        CancelLandChooser();
-                        return;
-                    }
-                }
-
-                if (pads != null)
-                {
-                    // Show the planet map with the landing pads on it; the player clicks a free pad to touch down
-                    // there. Number keys 1–9 mirror clicking, for keyboard players.
-                    ShowLandMap(pads);
-                    RefreshLandWeather(force: false); // #2176: the weather layer follows the server's snapshots
-                    for (int i = 0; i < pads.Length && i < 9; i++)
-                    {
-                        // #999: key N selects the pad LABELLED N (Index + 1), not array slot N — today the
-                        // server sends pads in index order so both agree, but any reordered/filtered list
-                        // would silently land the ship on the wrong pad.
-                        // #3070: base pads (Index -1, addressed by their cell) never take a number key.
-                        var pad = System.Array.Find(pads, p => !p.Base && p.Index == i);
-                        if (pad != null && _basePadListGo == null
-                            && (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) && !pad.Occupied)
-                        {
-                            LandOnPad(pad.Index);
-                            break;
-                        }
-                    }
-                }
-
+                UpdatePadChooser();
                 return; // hold position while choosing
             }
 
-            // L opens the pad chooser for the body you launched from (landing on a nearby body is E).
-            if (InputMap.Down(InputAction.FlightPadChooser))
+            if (TryHelmExitKeys()) // L, M and F leave the cruise frame
             {
-                OpenPadChooser(Game.StarMap != null ? Game.StarMap.ActiveLocationId : string.Empty);
                 return;
             }
 
-            // M: the system chart (#597) — a clickable top-down map of this system to set a nav waypoint.
-            // Opening it takes menu ownership, so the ship holds position until it closes (like Tab).
-            if (Map != null && InputMap.Down(InputAction.FlightMap))
-            {
-                Map.Open();
-                return;
-            }
-
-            // F: leave the helm and step inside the ship — walk around its interior while it floats here.
-            // (From inside, the airlock starts an EVA — there is no direct cockpit→EVA any more.)
-            if (InputMap.Down(InputAction.FlightEnterInterior))
-            {
-                _enteringInterior = true;
-                Game.BeginWorldTransition(); // veil immediately — stepping inside has no descent to mask (B34)
-                Game.Network?.SendEnterShip();
-                return;
-            }
-
-            // P: VEGA autopilot (needs an AI Core Mk2 aboard) — flies toward the nearest station, else the
-            // nearest landable body, and hands back control on arrival or any manual input.
-            if (InputMap.Down(InputAction.FlightAutopilot))
-            {
-                if (_autopilot)
-                {
-                    SetAutopilot(false);
-                }
-                else if (Game.AiCoreTier >= 2)
-                {
-                    SetAutopilot(true);
-                }
-                else
-                {
-                    Game.ShowMessage(Loc("ui.vega.autopilot.none", "Autopilot requires an AI Core Mk2"));
-                }
-            }
-
-            // #4155: the main drive failed (an incident) — no autopilot while it is down.
-            bool driveDown = Game.IncidentEffects.ShipFault;
-            if (driveDown && _autopilot)
-            {
-                SetAutopilot(false);
-            }
-
+            bool driveDown = AutopilotKeyAndDriveFault(); // P, and #4155: no autopilot while the main drive is down
             float fwd, strafe;
-            if (_autopilot && TryAutopilotTarget(out var apTarget, out float apArriveSq))
-            {
-                // Manual input takes the helm back instantly.
-                if (Mathf.Abs(InputMap.MoveY()) > 0.25f || Mathf.Abs(InputMap.MoveX()) > 0.25f)
-                {
-                    SetAutopilot(false);
-                }
-                else if ((apTarget - _ship.transform.localPosition).sqrMagnitude <= apArriveSq)
-                {
-                    SetAutopilot(false); // arrived — the E dock/land prompt takes over
-                    StopFlightDrift();   // the autopilot parks the ship: no coasting on past the dock range
-                }
-                else
-                {
-                    // Steer the nose onto the target and cruise at full throttle.
-                    Vector3 to = (apTarget - _ship.transform.localPosition).normalized;
-                    float wantYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
-                    float wantPitch = -Mathf.Asin(Mathf.Clamp(to.y, -1f, 1f)) * Mathf.Rad2Deg;
-                    _yaw = Mathf.MoveTowardsAngle(_yaw, wantYaw, 60f * Time.deltaTime);
-                    _pitch = Mathf.MoveTowards(_pitch, Mathf.Clamp(wantPitch, -80f, 80f), 45f * Time.deltaTime);
-                }
-            }
-
+            SteerAutopilot();
             if (_autopilot)
             {
                 fwd = 1f;
@@ -366,8 +222,206 @@ namespace BlocksBeyondTheStars.Client
             ApplyHelmThrottle(fwd); // #3920: the flame, the engine sound and THR show this, never the raw stick (SpaceView.EngineFx.cs)
             UpdateManeuvers(fwd, strafe); // #3753/#3754: the barrel roll and the boost (SpaceView.Maneuvers.cs)
 
-            // The ship has mass: the thrust builds up, a let-go stick coasts out, the hull leans into the turn. The
-            // heading it FLIES on is the unrolled one.
+            var pos = FlyCruiseStep(fwd, strafe);
+            FindCruiseTargets(pos);
+            CruiseInteractKey();
+            SelectShipSystem();
+            UseShipSystem();
+        }
+
+        /// <summary>The part of the cruise frame that runs before the input gates, behind a menu, the chooser or a prompt too.</summary>
+        private void CruiseBeforeTheGates()
+        {
+            // Report our position so the server runs authoritative collisions against asteroids/entities and
+            // the other players in this instance can see our ship. Sent BEFORE the menu/prompt early-outs
+            // below: behind the star map, the pad chooser or the destruction prompt this is the client's only
+            // payload, and the server drops sessions silent for 90 s (#964/#1008). After the ship was
+            // destroyed the server has already removed us from the instance and ignores the intent — but
+            // receiving it still stamps the heartbeat.
+            _moveSendTimer -= Time.deltaTime;
+            if (_moveSendTimer <= 0f)
+            {
+                _moveSendTimer = 0.08f; // ~12 Hz
+                Game.Network?.SendShipMove(_ship.transform.localPosition, _yaw);
+            }
+
+            // #2724: whom K docks with and what the visit prompt says — kept current behind a menu too, so the docked line
+            // and the Actions list never read a stale frame. E's share of it is decided below, beside the station and body.
+            UpdateVisit(_ship.transform.localPosition);
+            _interactGoesOver = false;
+            _interactAsksPartner = false;
+
+            // #2277: the target lock follows the instance every cruise frame (destroyed, gone, out of range, a new
+            // attacker); its keys are read only while the helm takes input — not behind a menu, the chat or the pad map.
+            UpdateTargetLock(Time.deltaTime, FlightInputAllowed && !_confirmLand);
+        }
+
+        /// <summary>The pad chooser's frame (item 38): Esc or pad B backs out, the list (or its spinner while it comes),
+        /// the re-request and the give-up when no list arrives, the map with the pads, and the number keys. The ship holds
+        /// position meanwhile.</summary>
+        private void UpdatePadChooser()
+        {
+            // Esc — or pad B (#1043): the land map is stick-navigable, so the pad needs a back-out too.
+            if (InputMap.Down(InputAction.UiCancel))
+            {
+                Game.MarkMenuInputHandled(); // this Esc is consumed — don't also pop the quit prompt (#413 N1)
+                if (!CloseBasePadList()) // #3070: an open base's pad list closes first, back to the map
+                {
+                    CancelLandChooser();
+                }
+
+                return;
+            }
+
+            var pads = Game.LandingPadsBody == _choosePadBody ? Game.LandingPads : null;
+            if (pads == null)
+            {
+                ShowPadLoading(); // #3151: the chooser is there at once, with a spinner, while the list comes
+            }
+
+            // #3151: a first approach makes the server search the body's pads first — the waits are PadListWait's.
+            // No reply — one silent re-request, then give control back instead of freezing the flight on "Reading
+            // landing pads…" forever (#956).
+            var wait = pads == null ? PadListWait.Next(Time.time - _padRequestAt, _padRequestRetried) : PadListWaitStep.Wait;
+            if (wait == PadListWaitStep.Retry)
+            {
+                _padRequestRetried = true;
+                _padRequestAt = Time.time;
+                Game.Network?.SendRequestLandingPads(_choosePadBody);
+            }
+            else if (wait == PadListWaitStep.GiveUp)
+            {
+                Game.ShowMessage(Loc("ui.space.pad_timeout", "No landing data from the server - please try again."));
+                CancelLandChooser();
+                return;
+            }
+
+            if (pads != null)
+            {
+                ShowPadMapKeys(pads);
+            }
+        }
+
+        /// <summary>Shows the planet map with the landing pads on it; the player clicks a free pad to touch down there.
+        /// Number keys 1–9 mirror clicking, for keyboard players.</summary>
+        private void ShowPadMapKeys(BlocksBeyondTheStars.Networking.Messages.NetLandingPad[] pads)
+        {
+            ShowLandMap(pads);
+            RefreshLandWeather(force: false); // #2176: the weather layer follows the server's snapshots
+            for (int i = 0; i < pads.Length && i < 9; i++)
+            {
+                // #999: key N selects the pad LABELLED N (Index + 1), not array slot N — today the
+                // server sends pads in index order so both agree, but any reordered/filtered list
+                // would silently land the ship on the wrong pad.
+                // #3070: base pads (Index -1, addressed by their cell) never take a number key.
+                var pad = System.Array.Find(pads, p => !p.Base && p.Index == i);
+                if (pad != null && _basePadListGo == null
+                    && (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) && !pad.Occupied)
+                {
+                    LandOnPad(pad.Index);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>The helm keys that leave the cruise frame: L opens the pad chooser, M the system chart, F steps inside.
+        /// True when one of them did (the caller ends the frame).</summary>
+        private bool TryHelmExitKeys()
+        {
+            // L opens the pad chooser for the body you launched from (landing on a nearby body is E).
+            if (InputMap.Down(InputAction.FlightPadChooser))
+            {
+                OpenPadChooser(Game.StarMap != null ? Game.StarMap.ActiveLocationId : string.Empty);
+                return true;
+            }
+
+            // M: the system chart (#597) — a clickable top-down map of this system to set a nav waypoint.
+            // Opening it takes menu ownership, so the ship holds position until it closes (like Tab).
+            if (Map != null && InputMap.Down(InputAction.FlightMap))
+            {
+                Map.Open();
+                return true;
+            }
+
+            // F: leave the helm and step inside the ship — walk around its interior while it floats here.
+            // (From inside, the airlock starts an EVA — there is no direct cockpit→EVA any more.)
+            if (InputMap.Down(InputAction.FlightEnterInterior))
+            {
+                _enteringInterior = true;
+                Game.BeginWorldTransition(); // veil immediately — stepping inside has no descent to mask (B34)
+                Game.Network?.SendEnterShip();
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>P: VEGA autopilot (needs an AI Core Mk2 aboard) — flies toward the nearest station, else the
+        /// nearest landable body, and hands back control on arrival or any manual input. Returns whether the main drive is
+        /// down (#4155, an incident): the autopilot disengages then, and the cruise step takes the thrust away.</summary>
+        private bool AutopilotKeyAndDriveFault()
+        {
+            if (InputMap.Down(InputAction.FlightAutopilot))
+            {
+                if (_autopilot)
+                {
+                    SetAutopilot(false);
+                }
+                else if (Game.AiCoreTier >= 2)
+                {
+                    SetAutopilot(true);
+                }
+                else
+                {
+                    Game.ShowMessage(Loc("ui.vega.autopilot.none", "Autopilot requires an AI Core Mk2"));
+                }
+            }
+
+            // #4155: the main drive failed (an incident) — no autopilot while it is down.
+            bool driveDown = Game.IncidentEffects.ShipFault;
+            if (driveDown && _autopilot)
+            {
+                SetAutopilot(false);
+            }
+
+            return driveDown;
+        }
+
+        /// <summary>The engaged autopilot's frame: manual input takes the helm back at once, arrival parks the ship, else
+        /// the nose turns onto the target (the thrust itself is set by the cruise step).</summary>
+        private void SteerAutopilot()
+        {
+            if (_autopilot && TryAutopilotTarget(out var apTarget, out float apArriveSq))
+            {
+                // Manual input takes the helm back instantly.
+                if (Mathf.Abs(InputMap.MoveY()) > 0.25f || Mathf.Abs(InputMap.MoveX()) > 0.25f)
+                {
+                    SetAutopilot(false);
+                }
+                else if ((apTarget - _ship.transform.localPosition).sqrMagnitude <= apArriveSq)
+                {
+                    SetAutopilot(false); // arrived — the E dock/land prompt takes over
+                    StopFlightDrift();   // the autopilot parks the ship: no coasting on past the dock range
+                }
+                else
+                {
+                    // Steer the nose onto the target and cruise at full throttle.
+                    Vector3 to = (apTarget - _ship.transform.localPosition).normalized;
+                    float wantYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                    float wantPitch = -Mathf.Asin(Mathf.Clamp(to.y, -1f, 1f)) * Mathf.Rad2Deg;
+                    _yaw = Mathf.MoveTowardsAngle(_yaw, wantYaw, 60f * Time.deltaTime);
+                    _pitch = Mathf.MoveTowards(_pitch, Mathf.Clamp(wantPitch, -80f, 80f), 45f * Time.deltaTime);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The flight step: the ship has mass — the thrust builds up, a let-go stick coasts out, the hull leans into the
+        /// turn (the heading it FLIES on is the unrolled one). Then what is solid, in this order: the flight bounds, the
+        /// bodies' keep-out spheres, the stations, the rocks. Returns the ship's new position.
+        /// </summary>
+        private Vector3 FlyCruiseStep(float fwd, float strafe)
+        {
             var rot = Quaternion.Euler(_pitch, _yaw, 0f);
             var move = FlightStep(rot, fwd, strafe);
             _ship.transform.localRotation = BankedRotation(rot);
@@ -382,12 +436,7 @@ namespace BlocksBeyondTheStars.Client
             // that stops you from getting too close / accidentally dropping onto the planet.
             foreach (var ob in _keepOut)
             {
-                Vector3 d = pos - ob.Pos;
-                float dist = d.magnitude;
-                if (dist < ob.Radius && dist > 0.0001f)
-                {
-                    pos = ob.Pos + d / dist * ob.Radius;
-                }
+                pos = KeepOutOfSphere(pos, ob.Pos, ob.Radius);
             }
 
             // Stations are solid too. A station whose voxel hull is here (#1917) blocks block by block — the ship
@@ -404,14 +453,8 @@ namespace BlocksBeyondTheStars.Client
                         continue;
                     }
 
-                    Vector3 sp = new Vector3(e.X, e.Y, e.Z);
-                    Vector3 d = pos - sp;
-                    float dist = d.magnitude;
                     float keep = StationKeepOut * Mathf.Max(1f, e.Scale); // bigger tiers have a bigger hull shell
-                    if (dist < keep && dist > 0.0001f)
-                    {
-                        pos = sp + d / dist * keep;
-                    }
+                    pos = KeepOutOfSphere(pos, new Vector3(e.X, e.Y, e.Z), keep);
                 }
             }
 
@@ -421,7 +464,13 @@ namespace BlocksBeyondTheStars.Client
 
             SettleFlightVelocity(_ship.transform.localPosition, pos); // what a body, a hull or a rock blocked is gone
             _ship.transform.localPosition = pos;
+            return pos;
+        }
 
+        /// <summary>What is in reach of the ship at <paramref name="pos"/>: the land target, the station to board, a
+        /// wormhole and an anomaly.</summary>
+        private void FindCruiseTargets(Vector3 pos)
+        {
             // System-scale flight: the nearest other body within approach range is the land target; press E
             // to land on it. With none in range, L returns you to the body you launched from.
             _landTargetId = null;
@@ -439,54 +488,32 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            // Boarding: find the nearest station in range — measured to its hull (#1917); E boards it (the server
+            // Boarding: the nearest station in range — measured to its hull (#1917); E boards it (the server
             // validates the range the same way).
-            _nearStationId = null;
-            _nearStationSq = float.MaxValue;
-            var space = Game.Space;
-            if (space != null)
-            {
-                float best = BoardRange;
-                foreach (var e in space.Entities)
-                {
-                    if (e.Kind != "SpaceStation")
-                    {
-                        continue;
-                    }
-
-                    float dist = StationDistance(e, _ship.transform.localPosition);
-                    if (dist < best)
-                    {
-                        best = dist;
-                        _nearStationId = e.Id;
-                        _nearStationName = StationLabel(e.Name, e.Id); // the lively places: with its purpose, once known
-                        _boardTargetPos = new Vector3(e.X, e.Y, e.Z);
-                        _nearStationSq = dist * dist;
-                    }
-                }
-            }
+            FindNearStation(_ship.transform.localPosition);
 
             // #2242: a wormhole within reach takes E before anything else (rifts open far from planets and stations).
             UpdateNearWormhole(pos);
             UpdateNearAnomaly(pos); // #2588: flying up to an anomaly says what it is (it is not a wormhole)
+        }
 
+        /// <summary>
+        /// E is the context action while flying: fly through a wormhole, go over to the docked friend's ship, dock with a
+        /// station you're next to, or — like docking — land on a planet/moon you've flown up close to (the server flies
+        /// the descent). CruiseInteractChoice is the one rule; the board prompt asks it too (#2934). L stays as the
+        /// "return to the body you launched from" shortcut.
+        /// </summary>
+        private void CruiseInteractKey()
+        {
             // #2724: docked with a friend whose ship floats parked within reach, E goes over to it — unless a station or a
             // body is closer (the same "whichever you're closest to" rule). A friend at the helm can only be asked: E then
             // tells them (the server's toast) while nothing else wants the key.
             if (_nearWormholeId == null)
             {
-                float visitSq = _visit.Distance * _visit.Distance;
-                bool visitCloser = (_nearStationId == null || visitSq <= _nearStationSq) && (_landTargetId == null || visitSq <= _landTargetSq);
-                _interactGoesOver = _visit.Prompt == BlocksBeyondTheStars.Client.Core.ShipVisitPrompt.GoOver && visitCloser;
-                _interactAsksPartner = _visit.Prompt == BlocksBeyondTheStars.Client.Core.ShipVisitPrompt.PartnerFlying
-                    && _visit.Distance <= BlocksBeyondTheStars.Client.Core.ShipVisitRules.VisitRange
-                    && _nearStationId == null && _landTargetId == null;
+                CruiseInteractRules.VisitFlags(_visit.Prompt, _visit.Distance, _nearStationId != null, _nearStationSq,
+                    _landTargetId != null, _landTargetSq, out _interactGoesOver, out _interactAsksPartner);
             }
 
-            // E is the context action while flying: fly through a wormhole, go over to the docked friend's ship, dock with a
-            // station you're next to, or — like docking — land on a planet/moon you've flown up close to (the server flies
-            // the descent). CruiseInteractChoice is the one rule; the board prompt asks it too (#2934). L stays as the
-            // "return to the body you launched from" shortcut.
             if (InputMap.Down(InputAction.Interact))
             {
                 switch (CruiseInteractChoice())
@@ -517,9 +544,14 @@ namespace BlocksBeyondTheStars.Client
                         break;
                 }
             }
+        }
 
-            // Ship-systems quick-bar: 1–9 pick the active system, LMB uses it. The laser auto-locks the best
-            // target ahead (mines asteroids + fights hostiles); the tractor beam sweeps in nearby salvage.
+        /// <summary>
+        /// Ship-systems quick-bar: 1–9 pick the active system, LMB uses it. The laser auto-locks the best
+        /// target ahead (mines asteroids + fights hostiles); the tractor beam sweeps in nearby salvage.
+        /// </summary>
+        private void SelectShipSystem()
+        {
             RebuildSystems();
             MaybeSayAnomalyHint(); // #2238: an unscanned anomaly nearby — VEGA points at the scanner
             MaybeSayScannerHints(Time.deltaTime); // #2247: "every ship has a scanner" on an early flight, whatever is selected
@@ -546,7 +578,11 @@ namespace BlocksBeyondTheStars.Client
                     _selectedSystem = (_selectedSystem + 1) % _systems.Count;
                 }
             }
+        }
 
+        /// <summary>Uses the selected ship system: the laser, the scanner or the tractor beam.</summary>
+        private void UseShipSystem()
+        {
             var sys = _systems[_selectedSystem];
             if (sys.Kind != "scanner")
             {
@@ -579,6 +615,43 @@ namespace BlocksBeyondTheStars.Client
                     ActivateTractor(drop);
                 }
             }
+        }
+
+        /// <summary>The nearest station within board range of <paramref name="from"/> — measured to its hull, like the
+        /// server (#1917) — into the board fields (none: the id is null). The helm and the spacewalk share it.</summary>
+        private void FindNearStation(Vector3 from)
+        {
+            _nearStationId = null;
+            _nearStationSq = float.MaxValue;
+            var space = Game.Space;
+            if (space != null)
+            {
+                var nearest = new NearestInRange(BoardRange);
+                foreach (var e in space.Entities)
+                {
+                    if (e.Kind != "SpaceStation")
+                    {
+                        continue;
+                    }
+
+                    float dist = StationDistance(e, from);
+                    if (nearest.Offer(dist))
+                    {
+                        _nearStationId = e.Id;
+                        _nearStationName = StationLabel(e.Name, e.Id); // the lively places: with its purpose, once known
+                        _boardTargetPos = new Vector3(e.X, e.Y, e.Z);
+                        _nearStationSq = dist * dist;
+                    }
+                }
+            }
+        }
+
+        /// <summary><paramref name="p"/> put back on the surface of the sphere around <paramref name="centre"/> when it is
+        /// inside (<see cref="SpaceKeepOut"/>); the ship and the suit slide around a body instead of flying in.</summary>
+        private static Vector3 KeepOutOfSphere(Vector3 p, Vector3 centre, float radius)
+        {
+            var q = SpaceKeepOut.PushOutOfSphere(ToNumerics(p), ToNumerics(centre), radius);
+            return new Vector3(q.X, q.Y, q.Z);
         }
 
         /// <summary>Places the flight camera, then adds the shared camera feel (#2152): trauma shake, kick and FOV punch.</summary>

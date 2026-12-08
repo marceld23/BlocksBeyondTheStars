@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class OtherSideVisibilityTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlayerSession Friend(OtherSideStage w, string name = "Friend", float dx = 6f)
         => w.Player(name, new Vector3f(OtherSideStage.Cx + 0.5f + dx, w.PadY + 1, OtherSideStage.Cz + 0.5f));

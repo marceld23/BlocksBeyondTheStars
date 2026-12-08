@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class SpaceFlightClientTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     /// <summary>The harness client's flight: the newest <see cref="SpaceState"/> addressed to it. The loopback has one
     /// client, so the states the server sends to the in-process partner players arrive here too — those list the

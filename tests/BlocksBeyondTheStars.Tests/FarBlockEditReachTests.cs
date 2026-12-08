@@ -26,7 +26,7 @@ public sealed class FarBlockEditReachTests : IDisposable
     private const int Far = 9_871; // odd: a chunk-aligned world size never wraps it back beside the player
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_farreach_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()
@@ -42,7 +42,7 @@ public sealed class FarBlockEditReachTests : IDisposable
     private (SvGameServer Server, PlayerSession Player) Started(string name, RecordingTransport transport, CapturingLogger? log = null)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
-        var config = new ServerConfig { WorldName = name, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = name, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo, log);
         server.Start();
         _repos.Add(repo);

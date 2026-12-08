@@ -112,12 +112,7 @@ namespace BlocksBeyondTheStars.Client
             else
             {
                 _evaPos += delta;
-                Vector3 toShip = _evaPos - _ship.transform.localPosition;
-                float shipDist = toShip.magnitude;
-                if (shipDist < ShipKeepOut && shipDist > 0.0001f)
-                {
-                    _evaPos = _ship.transform.localPosition + toShip / shipDist * ShipKeepOut;
-                }
+                _evaPos = KeepOutOfSphere(_evaPos, _ship.transform.localPosition, ShipKeepOut);
             }
 
             // Stay inside the flight bounds and don't drift into a body — slide along its keep-out shell.
@@ -128,12 +123,7 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var ob in _keepOut)
             {
-                Vector3 d = _evaPos - ob.Pos;
-                float dist = d.magnitude;
-                if (dist < ob.Radius && dist > 0.0001f)
-                {
-                    _evaPos = ob.Pos + d / dist * ob.Radius;
-                }
+                _evaPos = KeepOutOfSphere(_evaPos, ob.Pos, ob.Radius);
             }
 
             // Hotbar select (number keys + scroll) so you can pick the block/tool to build with out here.
@@ -152,30 +142,7 @@ namespace BlocksBeyondTheStars.Client
             _evaShipDist = EvaShipHullDistance(_evaPos);
             _evaNearShip = _evaShipDist <= EvaShipBoardReach;
 
-            _nearStationId = null;
-            _nearStationSq = float.MaxValue;
-            var space = Game.Space;
-            if (space != null)
-            {
-                float best = BoardRange;
-                foreach (var e in space.Entities)
-                {
-                    if (e.Kind != "SpaceStation")
-                    {
-                        continue;
-                    }
-
-                    float dist = StationDistance(e, _evaPos); // #1917: to the hull, like the server
-                    if (dist < best)
-                    {
-                        best = dist;
-                        _nearStationId = e.Id;
-                        _nearStationName = StationLabel(e.Name, e.Id); // the lively places: with its purpose, once known
-                        _boardTargetPos = new Vector3(e.X, e.Y, e.Z);
-                        _nearStationSq = dist * dist;
-                    }
-                }
-            }
+            FindNearStation(_evaPos); // #1917: to the hull, like the server
 
             var evaChoice = EvaBoardChoice();
             _interactGoesOver = evaChoice == EvaBoardTarget.PartnerShip; // #2724: the Actions list offers "go over" then

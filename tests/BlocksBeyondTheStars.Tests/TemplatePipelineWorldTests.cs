@@ -193,7 +193,7 @@ public sealed partial class TemplatePipelineWorldTests : IDisposable
     [Fact]
     public void ALandmarkGeneratorEntry_IsBuiltByItsSource_PinnedWithItsSource_AndReplayed()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetLandmarks(new[] { new StructureTemplate { Key = "test_monument_entry", Source = "monument", Weight = 1 } });
         Assert.Single(content.Landmarks);
         static void Landmarks(ServerConfig c)
@@ -223,7 +223,7 @@ public sealed partial class TemplatePipelineWorldTests : IDisposable
     /// pool (the modules stay), no settlement kits, and the loot table <c>test_table</c>.</summary>
     private static GameContent SettlementContent(Func<string, StructureTemplate?> make)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var pool = content.SettlementTemplates.Where(t => t.IsModule).ToList();
         pool.AddRange(Tiers.Select(make).OfType<StructureTemplate>());
         content.SetStructureTemplates(content.StationTemplates, pool);

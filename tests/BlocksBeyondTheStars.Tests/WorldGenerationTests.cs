@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Tests;
 
 public class WorldGenerationTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     [Fact]
     public void Generation_IsDeterministic_ForSameSeedAndCoord()

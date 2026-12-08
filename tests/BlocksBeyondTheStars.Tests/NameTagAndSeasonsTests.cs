@@ -32,7 +32,7 @@ public sealed class NameTagAndSeasonsTests : IDisposable
     public NameTagAndSeasonsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_tagseason_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -68,7 +68,7 @@ public sealed class NameTagAndSeasonsTests : IDisposable
             StartPlanet = startPlanet,
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        }, _content, transport, repo);
+        }.Lean(), _content, transport, repo);
         server.Start();
         return server;
     }

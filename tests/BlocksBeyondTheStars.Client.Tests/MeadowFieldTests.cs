@@ -73,7 +73,7 @@ public sealed class MeadowFieldTests
     [Fact]
     public void FlowerSpecies_AreRealFloralBlocks()
     {
-        var content = BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         Assert.Equal(4, MeadowField.FlowerSpeciesKeys.Length);
         Assert.All(MeadowField.FlowerSpeciesKeys, key => Assert.True(content.Blocks.ContainsKey(key), key));
     }

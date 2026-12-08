@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class NpcAiLineTests : IDisposable
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_ailines_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();

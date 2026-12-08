@@ -41,7 +41,7 @@ public sealed class VegaFinaleSetPiecesTests : IDisposable
     public VegaFinaleSetPiecesTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_vega_finale_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

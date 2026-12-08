@@ -25,7 +25,7 @@ public sealed class DetoxifierTests : IDisposable
     public DetoxifierTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_detox_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo)
@@ -39,7 +39,7 @@ public sealed class DetoxifierTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

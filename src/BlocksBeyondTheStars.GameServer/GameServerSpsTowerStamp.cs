@@ -190,12 +190,10 @@ public sealed partial class GameServer
         var policy = new SeatPolicy(AllowStilts: false, AllowLava: false, PreferRugged: false);
         int rise = SpsTowerRules.HeightAboveGround(plan.Template);
         double line = _world.Planet.AtmosphereHeight;
-        bool SeatOk(Vector3i origin, string seat)
-            => seat is "flat" or "slope" or "shelf" && SpsTowerFitsUnderSky(origin.Y, rise, line);
-
         if (!TryPlaceStructureGuaranteed(s, RngFor(plan.Seed, "search"), KeepClearFor(StructureTypeRules.SpsTower, LandmarkReserved()),
                 wantIsland: false, policy, avoidPlayerEdits: false, out var origin, out int groundY, out _, out string seatStyle,
-                seatOk: SeatOk, siteKind: StructureTypeRules.SpsTower))
+                seatOk: (o, _) => SpsTowerFitsUnderSky(o.Y, rise, line), siteKind: StructureTypeRules.SpsTower,
+                allowedSeats: SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf))
         {
             return false;
         }

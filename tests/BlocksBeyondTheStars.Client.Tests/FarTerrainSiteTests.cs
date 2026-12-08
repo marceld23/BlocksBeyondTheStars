@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class FarTerrainSiteTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private const long Seed = 777;
     private const string Body = "sys0-p2";

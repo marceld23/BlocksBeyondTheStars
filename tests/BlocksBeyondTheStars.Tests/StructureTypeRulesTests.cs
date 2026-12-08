@@ -59,7 +59,7 @@ public sealed class StructureTypeRulesTests
     [Fact]
     public void TheLoadedContent_CarriesTheShippedRules()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
 
         Assert.All(StructureTypeRules.Kinds, kind => Assert.True(content.StructureTypes.Get(kind).SameAs(StructureTypeRules.Defaults.Get(kind))));
     }

@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 [Trait("Suite", "ClientCore")]
 public sealed class ShipVisitClientTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Fact]
     public void TheGuest_GoesOver_SeesTheHostsShipAndTheHost_AndComesHome()

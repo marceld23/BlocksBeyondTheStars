@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class NpcProfessionTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_professions_" + Guid.NewGuid().ToString("N"));
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     [Fact]
     public void TheTable_IsUnique_AndEveryProfessionHasItsRoomItsBuildingAndItsKeys()
@@ -368,7 +368,7 @@ public sealed class NpcProfessionTests : IDisposable
     public void AFreshStation_StaffsItsProfessionRooms_BeforeTheSettlerPosts()
     {
         // Every station kit made to require the clinic and the newsroom — the server staffs both.
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var kits = content.StructureKits.Select(k =>
         {
             var copy = System.Text.Json.JsonSerializer.Deserialize<StructureKit>(System.Text.Json.JsonSerializer.Serialize(k), ContentLoader.JsonOptions)!;

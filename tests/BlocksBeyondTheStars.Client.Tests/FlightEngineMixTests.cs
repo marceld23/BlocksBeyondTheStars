@@ -362,7 +362,7 @@ public sealed class FlightEngineMixTests
     [Fact]
     public void TheShipWeaponsOfTheData_SoundAsIntended()
     {
-        var content = BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         string Cue(string module) => FlightWeaponCue.For(FxStyleResolver.ForShipModule(module, content.GetShipModule(module)).Style, mining: false);
 
         Assert.Equal(FlightWeaponCue.Laser, Cue("ship_laser_basic"));

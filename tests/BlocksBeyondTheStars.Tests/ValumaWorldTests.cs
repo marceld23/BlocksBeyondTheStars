@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class ValumaWorldTests
 {
     private const string Key = "valuma";
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlanetType Valuma => Content.GetPlanet(Key)!;
 

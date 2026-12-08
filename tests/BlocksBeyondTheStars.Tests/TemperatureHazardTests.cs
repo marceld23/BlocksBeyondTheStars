@@ -24,7 +24,7 @@ public sealed class TemperatureHazardTests : IDisposable
     public TemperatureHazardTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_temp_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     // ---- Pure band math -------------------------------------------------------------------------
@@ -81,7 +81,7 @@ public sealed class TemperatureHazardTests : IDisposable
         var link = new LoopbackLink();
         var st = new LoopbackServerTransport(link);
         client = new LoopbackClientTransport(link);
-        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "ice", AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "ice", AutoSaveIntervalMinutes = 9999 }.Lean();
         tune?.Invoke(config);
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();

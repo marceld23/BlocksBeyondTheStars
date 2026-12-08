@@ -24,7 +24,7 @@ public sealed class PlanetMapTerrainTests
     private const int MapW = 128, MapH = 64;
     private const int Circumference = 4096; // 32 blocks per cell; the latitude period is 2048
     private const long Seed = 20261123;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
     private static readonly string[] BiomeBlocks = { "ice", "snow", "mud", "grass", "dirt", "sand", "grass", "stone" };
     private static readonly string[] GiantRows =
     {
@@ -130,7 +130,7 @@ public sealed class PlanetMapTerrainTests
     [Fact]
     public void TheContent_ReadsAMap_OnFirstUse_AndKeepsIt()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         int reads = 0;
         byte[] bytes = PlanetMapCodec.Encode(SyntheticMap());
         content.SetPlanetMapSource(key =>

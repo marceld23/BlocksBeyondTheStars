@@ -31,7 +31,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class VillageFestivalTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Fresh());
 
     private const string Village = "Testville";
     private const double Day = 0.40;
@@ -623,7 +623,7 @@ public sealed class VillageFestivalTests
                 Cheers = { "village.festival.cheer.1", "village.festival.cheer.1", " " },
             },
         };
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetVillageLife(bad);
         var ex = Assert.Throws<ContentValidationException>(() => content.Validate());
         Assert.Contains("Village life festival gift references unknown item 'unobtainium'", ex.Message, StringComparison.Ordinal);

@@ -42,7 +42,7 @@ public sealed class TutorialPackTests : IDisposable
     public TutorialPackTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_tutorial_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

@@ -660,7 +660,7 @@ public sealed class StoryJournalTests : IDisposable
     [Fact]
     public void TheDockLesson_SetsTheStationAsTheFlightTarget_AfterTheMarkerTime()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Shared;
         var transport = new RecordingTransport();
         var server = Boot("dock_marker", transport, content, c => c.Rules.FreeSpaceFlight = true);
         var p = server.AddLocalPlayer("Kid");

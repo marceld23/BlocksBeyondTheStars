@@ -129,7 +129,7 @@ public sealed class SoundersFaunaServerTests : IDisposable
 {
     private const int Cx = 300, Cz = 300;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_sounders_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose() => SoundersStage.Delete(_root);
 

@@ -27,7 +27,7 @@ public sealed class SpsLabPlacementTests : IDisposable
     public SpsLabPlacementTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_spslab_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(string world, long seed, out SqliteWorldRepository repo)

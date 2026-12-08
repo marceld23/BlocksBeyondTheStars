@@ -33,7 +33,7 @@ public sealed class BipedServerTests : IDisposable
     public BipedServerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_biped_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -62,7 +62,7 @@ public sealed class BipedServerTests : IDisposable
             StartPlanet = planet,
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class FireworkVillageTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private const string Village = "Sparkleton";
     private const double Day = 0.40;

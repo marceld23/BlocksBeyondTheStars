@@ -25,14 +25,14 @@ public sealed class CrewTests : IDisposable
     public CrewTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_crew_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo, string tag = "c", params string[] players)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, tag));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         foreach (var p in players.Length > 0 ? players : new[] { "Alice", "Bob", "Cara" })
@@ -238,7 +238,7 @@ public sealed class CrewTests : IDisposable
         using (var repo = new SqliteWorldRepository(paths))
         {
             var st = new LoopbackServerTransport(new LoopbackLink());
-            var server = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+            var server = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
             server.Start();
             server.AddLocalPlayer("Alice");
             server.AddLocalPlayer("Bob");
@@ -251,7 +251,7 @@ public sealed class CrewTests : IDisposable
         using (var repo2 = new SqliteWorldRepository(paths))
         {
             var st2 = new LoopbackServerTransport(new LoopbackLink());
-            var server2 = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st2, repo2);
+            var server2 = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st2, repo2);
             server2.Start();
 
             Assert.True(server2.SameCrew("Alice", "Bob")); // restored at Start, no join needed

@@ -28,7 +28,7 @@ public sealed class MonumentTests : IDisposable
     public MonumentTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_monument_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(string world, string planet, long seed, out SqliteWorldRepository repo)

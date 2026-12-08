@@ -30,7 +30,7 @@ public sealed class TutorialDeepDivesClientTests
     public void ARealClient_TakesTheOfferedCourse_ThroughTheJournalsButtons_ToItsEnd()
     {
         using var h = new ClientServerHarness(
-            BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()),
+            TestContent.Shared,
             c => c.Rules.StoryId = "none");
         var states = new List<StoryPackStates>();
         var lines = new List<ShipAiLine>();

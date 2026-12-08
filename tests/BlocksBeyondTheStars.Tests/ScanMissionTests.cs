@@ -27,7 +27,7 @@ public sealed class ScanMissionTests : IDisposable
     public ScanMissionTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_scanmission_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

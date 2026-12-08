@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class WorldGenerationGoldenTests
 {
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     /// <summary>One pinned group: a generator configuration whose chunks are hashed together in a fixed order.
     /// <see cref="Circumference"/> 0 = the generator's default mode (no <c>SetWorldMode</c> call, the legacy

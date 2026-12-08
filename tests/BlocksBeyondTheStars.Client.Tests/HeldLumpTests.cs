@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// shows them as their block. Now they are held as a small lump of that block, its shape fixed per item.</summary>
 public sealed class HeldLumpTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly HeldItemShapes.Rgb Grey = new(0.5f, 0.5f, 0.5f);
 
     private static List<ItemDefinition> LumpItems() => Content.Items.Values

@@ -45,7 +45,7 @@ public sealed class BioTankFixTests : IDisposable
     public BioTankFixTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_biotank_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

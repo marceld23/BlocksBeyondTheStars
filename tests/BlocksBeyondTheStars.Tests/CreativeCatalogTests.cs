@@ -15,12 +15,12 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class CreativeCatalogTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_catalog_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Started(string world, GameMode mode, out SqliteWorldRepository repo)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
-        var config = new ServerConfig { WorldName = world, Seed = 5, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 5, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         config.Rules.GameMode = mode;
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();

@@ -29,7 +29,7 @@ public sealed class KubaWTests : IDisposable
 {
     private const string Key = "asteroid_kuba_w";
     private const int Gen = WorldDescription.KubaWGeneration;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_kubaw_" + Guid.NewGuid().ToString("N"));
     private int _worlds;
 

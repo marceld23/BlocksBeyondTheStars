@@ -25,7 +25,7 @@ public sealed class AtmosphereTests : IDisposable
     public AtmosphereTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_atmo_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, out SqliteWorldRepository repo)
@@ -40,7 +40,7 @@ public sealed class AtmosphereTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             World = { TerrainGeneration = 0 }, // #1645: gameplay test on the classic relief — the player sits at a fixed (0, 64, 0), which generation-1 terrain may flood or bury
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;
@@ -416,7 +416,7 @@ public sealed class AtmosphereTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             World = { TerrainGeneration = 0 },
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);

@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class MissionValidatorTests
 {
     private static GameContent Load() =>
-        ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        TestContent.Shared;
 
     [Fact]
     public void Validate_RejectsEmptyMissionId()

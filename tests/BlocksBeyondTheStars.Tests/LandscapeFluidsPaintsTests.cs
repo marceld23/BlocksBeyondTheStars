@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class LandscapeFluidsPaintsTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] NewBlocks = { "moss_stone", "tar", "bone", "sandstone", "scree" };
 
     private static WorldGenerator Gen(long seed, int generation)

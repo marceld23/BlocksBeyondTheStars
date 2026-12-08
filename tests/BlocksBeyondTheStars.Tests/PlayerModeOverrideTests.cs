@@ -23,7 +23,7 @@ public sealed class PlayerModeOverrideTests : IDisposable
     public PlayerModeOverrideTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_pmode_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class PlayerModeOverrideTests : IDisposable
         using var st = new LoopbackServerTransport(link);
         using var client = new LoopbackClientTransport(link);
 
-        var config = new ServerConfig { WorldName = "cmd", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = "cmd", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);
@@ -145,7 +145,7 @@ public sealed class PlayerModeOverrideTests : IDisposable
             }
         };
 
-        var config = new ServerConfig { WorldName = "mix", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = "mix", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);
@@ -193,7 +193,7 @@ public sealed class PlayerModeOverrideTests : IDisposable
             var link = new LoopbackLink();
             using var st = new LoopbackServerTransport(link);
             using var client = new LoopbackClientTransport(link);
-            var server = new SvGameServer(new ServerConfig { WorldName = "keep", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+            var server = new SvGameServer(new ServerConfig { WorldName = "keep", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
             server.Start();
             client.Connect("loopback", 0);
             client.Send(NetCodec.Encode(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Papa" }), DeliveryMode.ReliableOrdered);
@@ -213,7 +213,7 @@ public sealed class PlayerModeOverrideTests : IDisposable
             var link = new LoopbackLink();
             using var st = new LoopbackServerTransport(link);
             using var client = new LoopbackClientTransport(link);
-            var server = new SvGameServer(new ServerConfig { WorldName = "keep", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+            var server = new SvGameServer(new ServerConfig { WorldName = "keep", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
             server.Start();
             client.Connect("loopback", 0);
             client.Send(NetCodec.Encode(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Papa" }), DeliveryMode.ReliableOrdered);

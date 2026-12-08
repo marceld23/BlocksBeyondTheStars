@@ -179,7 +179,7 @@ public sealed class AdminTeleportSitesTests : IDisposable
         };
         config.Rules.FreeSpaceFlight = true;
         var transport = new RecordingTransport();
-        var server = Start(ContentLoader.LoadFromDirectory(TestPaths.DataDir()), config, transport, design: "sample_hulk");
+        var server = Start(TestContent.Shared, config, transport, design: "sample_hulk");
         Assert.Empty(server.GiantWrecksForTest);
         string system = server.Galaxy.FindBody(server.Metadata.ActiveLocationId)!.SystemId;
         return (server, transport, Admin(server), GiantWreckPlacer.BodyId(system, 0));

@@ -22,7 +22,7 @@ public sealed class SpaceTraderTests : IDisposable
     public SpaceTraderTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_trader_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, out SqliteWorldRepository repo, bool ship = false)

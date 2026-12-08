@@ -26,7 +26,7 @@ public sealed class PlaytestFixes20260808Tests : IDisposable
     public PlaytestFixes20260808Tests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_pt0808_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

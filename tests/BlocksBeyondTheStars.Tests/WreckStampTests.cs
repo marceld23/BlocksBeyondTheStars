@@ -24,7 +24,7 @@ public sealed class WreckStampTests : IDisposable
     public WreckStampTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_wreckstamp_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, long seed, out SqliteWorldRepository repo)

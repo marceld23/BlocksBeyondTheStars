@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class LandmarkTemplateTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     private static List<(int X, int Y, int Z, bool Cavity, string Id, bool Keep)> Plain(StructureTemplate t)
     {
@@ -181,7 +181,7 @@ public sealed class LandmarkTemplateTests
     [Fact]
     public void LandmarkPool_FiltersByPackPlanetAndCondition_AndKeepsOutOfEveryOtherPool()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var everywhere = LandmarkShapes.Tower("lm_everywhere");
         var soaniri = LandmarkShapes.Tower("lm_soaniri");
         soaniri.PlanetTypes.Add("sounder_world");
@@ -220,7 +220,7 @@ public sealed class LandmarkTemplateTests
     [Fact]
     public void LandmarkPool_DropsABrokenLandmark_WithAWarning()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var good = LandmarkShapes.Tower("good");
         var unknownBlock = LandmarkShapes.Tower("unknown_block");
         unknownBlock.Cells.Add(LandmarkShapes.Block(2, 2, 2, "no_such_block"));
@@ -253,7 +253,7 @@ public sealed class LandmarkTemplateTests
     [Fact]
     public void SettlementPool_LeavesOutALandmarkThatStrayedIntoIt()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var stray = LandmarkShapes.Tower("stray");
         stray.Tier = "village";
         var warnings = new List<string>();

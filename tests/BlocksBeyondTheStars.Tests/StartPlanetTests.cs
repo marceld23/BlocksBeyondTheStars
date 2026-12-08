@@ -24,7 +24,7 @@ public sealed class StartPlanetTests : IDisposable
     public StartPlanetTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_startplanet_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(ServerConfig config, out SqliteWorldRepository repo)
@@ -41,7 +41,7 @@ public sealed class StartPlanetTests : IDisposable
     {
         // The out-of-the-box start experience: air to breathe (no suit-oxygen drain on the surface),
         // plants that can grow (food loop) — not the old toxic "rocky" survival-pressure start.
-        var config = new ServerConfig { WorldName = "sp_default", Seed = 21, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "sp_default", Seed = 21, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = Started(config, out var repo);
         using (repo)
         {
@@ -64,7 +64,7 @@ public sealed class StartPlanetTests : IDisposable
         // A galaxy of only ice worlds, but the start planet is configured "varied": the terrain is
         // always generated from the configured type, so the chosen start body must be RETYPED to it —
         // otherwise travelling away and back would regenerate the same body as a different world.
-        var config = new ServerConfig { WorldName = "sp_retype", Seed = 22, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "sp_retype", Seed = 22, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         config.World.PlanetTypeFrequencies["ice"] = Frequency.Normal;
         var server = Started(config, out var repo);
         using (repo)
@@ -82,7 +82,7 @@ public sealed class StartPlanetTests : IDisposable
     {
         // A typo'd --start-planet used to crash LoadWorld ("Unknown planet type"). Now the server
         // adopts the first breathable planet that grows flora, keeping the start criteria intact.
-        var config = new ServerConfig { WorldName = "sp_unknown", Seed = 23, StartPlanet = "no_such_type", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "sp_unknown", Seed = 23, StartPlanet = "no_such_type", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = Started(config, out var repo);
         using (repo)
         {

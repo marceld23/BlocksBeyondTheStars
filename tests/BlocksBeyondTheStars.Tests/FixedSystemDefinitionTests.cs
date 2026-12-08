@@ -34,7 +34,7 @@ public sealed class FixedSystemDefinitionTests
 
     private static GameContent ContentWith(out List<string> warnings, params FixedSystemDefinition[] systems)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var seen = new List<string>();
         content.SetFixedSystems(systems, seen.Add);
         warnings = seen;

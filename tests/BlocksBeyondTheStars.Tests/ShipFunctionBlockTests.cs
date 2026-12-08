@@ -86,7 +86,7 @@ public sealed class ShipFunctionBlockTests : IDisposable
     private static readonly string[] SpacewalkParts = { "light_white", "sentry_post", "energy_gate", "hydro_tray" };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_shipfn_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

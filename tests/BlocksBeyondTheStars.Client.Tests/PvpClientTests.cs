@@ -20,7 +20,7 @@ public sealed class PvpClientTests
     [Fact]
     public void TheClient_HearsWhomItMayHit_AndItsAttackHurtsThatPlayer()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content, c =>
         {
             c.StartPlanet = "rocky";

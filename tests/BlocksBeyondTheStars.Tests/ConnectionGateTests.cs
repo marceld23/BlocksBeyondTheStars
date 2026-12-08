@@ -362,7 +362,7 @@ public sealed class ConnectionGateWebSocketTests : IDisposable
 internal sealed class GateTestServers : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_conngate_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public SvGameServer Start(string name, IServerTransport transport, CapturingLogger? log = null, Action<ServerConfig>? configure = null)
@@ -377,7 +377,7 @@ internal sealed class GateTestServers : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
-        };
+        }.Lean();
         configure?.Invoke(config);
         var server = new SvGameServer(config, _content, transport, repo, log);
         server.Start();

@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BaseResidentsUpstairsTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private const int Cx = NpcLifeWorld.Cx, Cz = NpcLifeWorld.Cz;
 

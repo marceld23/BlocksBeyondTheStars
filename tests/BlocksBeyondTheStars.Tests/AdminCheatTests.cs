@@ -21,7 +21,7 @@ public sealed class AdminCheatTests : IDisposable
     public AdminCheatTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_cheat_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private (SvGameServer server, LoopbackClientTransport client) Start(GameRules rules, string world)

@@ -32,7 +32,7 @@ public sealed class PlayerReports20260909Tests : IDisposable
     public PlayerReports20260909Tests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_reports0909_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(out SqliteWorldRepository repo, bool withShip)

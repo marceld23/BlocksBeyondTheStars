@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class StationCrewBedTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_crewbeds_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     /// <summary>The internal wall between the two rooms (build z).</summary>
     private const int WallZ = 3;

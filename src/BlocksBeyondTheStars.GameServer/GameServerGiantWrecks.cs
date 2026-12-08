@@ -198,16 +198,12 @@ public sealed partial class GameServer
     {
         var s = plan.Layout!.Structure;
         var policy = new SeatPolicy(AllowStilts: false, AllowLava: false, PreferRugged: false);
-        bool SeatOk(Vector3i origin, string seat) => seat switch
-        {
-            "flat" or "slope" or "shelf" => true,
-            "stilts" => GiantWreckWaterShallow(origin, s.Width, s.Length),
-            _ => false,
-        };
+        bool SeatOk(Vector3i origin, string seat) => seat != "stilts" || GiantWreckWaterShallow(origin, s.Width, s.Length);
 
         if (!TryPlaceStructureGuaranteed(s, RngFor(plan.Seed, "search"), KeepClearFor(StructureTypeRules.GiantWreck, LandmarkReserved()),
                 wantIsland: false, policy, avoidPlayerEdits: false, out var origin, out int groundY, out _, out string seatStyle,
-                seatOk: SeatOk, siteKind: StructureTypeRules.GiantWreck))
+                seatOk: SeatOk, siteKind: StructureTypeRules.GiantWreck,
+                allowedSeats: SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf | SeatStyles.Stilts))
         {
             return false;
         }

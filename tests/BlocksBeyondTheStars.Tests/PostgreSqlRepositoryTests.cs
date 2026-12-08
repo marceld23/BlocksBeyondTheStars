@@ -12,28 +12,27 @@ using Xunit;
 namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
-/// Real PostgreSQL smoke tests. They are opt-in because ordinary local/CI runs should not require Docker or a
-/// hosted database; set BBS_POSTGRES_TEST_CONNECTION_STRING to run them against an actual PostgreSQL server.
+/// Real PostgreSQL smoke tests. They are opt-in because ordinary local runs should not require Docker or a
+/// hosted database; set BBS_POSTGRES_TEST_CONNECTION_STRING to run them against an actual PostgreSQL server. The CI job
+/// "PostgreSQL tests" runs them with BBS_POSTGRES_TESTS_REQUIRED=1 (see <see cref="PostgresTestDatabase"/>).
 /// </summary>
 public sealed class PostgreSqlRepositoryTests
 {
-    private const string ConnectionStringEnv = "BBS_POSTGRES_TEST_CONNECTION_STRING";
-
     [Fact]
     public void PostgreSqlRepository_RoundTripsAgainstRealDatabase()
     {
-        string? connectionString = Environment.GetEnvironmentVariable(ConnectionStringEnv);
-        if (string.IsNullOrWhiteSpace(connectionString))
+        string? connectionString = PostgresTestDatabase.ConnectionStringOrSkip();
+        if (connectionString is null)
         {
             return;
         }
 
         string world = "pg_" + Guid.NewGuid().ToString("N");
         string root = Path.Combine(Path.GetTempPath(), "bbts_pg_" + Guid.NewGuid().ToString("N"));
-        string schema = SchemaNameFor(world);
+        string schema = PostgresTestDatabase.SchemaNameFor(world);
         try
         {
-            AssertPostgreSqlServerResponds(connectionString);
+            PostgresTestDatabase.AssertServerResponds(connectionString);
 
             var paths = new SaveGamePaths(root, world);
             using var repo = new PostgreSqlWorldRepository(paths, connectionString);
@@ -65,7 +64,7 @@ public sealed class PostgreSqlRepositoryTests
         }
         finally
         {
-            DropSchema(connectionString, schema);
+            PostgresTestDatabase.DropSchema(connectionString, schema);
             try
             {
                 if (Directory.Exists(root))
@@ -87,20 +86,20 @@ public sealed class PostgreSqlRepositoryTests
     [InlineData("""{"Id":"p1"}""")]
     public void Postgres_Player_DamagedJson_ThrowsInvalidDataExceptionAndPreservesRow(string json)
     {
-        string? connectionString = Environment.GetEnvironmentVariable(ConnectionStringEnv);
-        if (string.IsNullOrWhiteSpace(connectionString))
+        string? connectionString = PostgresTestDatabase.ConnectionStringOrSkip();
+        if (connectionString is null)
         {
             return;
         }
 
         string world = "pg_" + Guid.NewGuid().ToString("N");
         string root = Path.Combine(Path.GetTempPath(), "bbts_pg_" + Guid.NewGuid().ToString("N"));
-        string schema = SchemaNameFor(world);
-        string quotedTable = QuoteIdentifier(schema) + ".player";
+        string schema = PostgresTestDatabase.SchemaNameFor(world);
+        string quotedTable = PostgresTestDatabase.QuoteIdentifier(schema) + ".player";
 
         try
         {
-            AssertPostgreSqlServerResponds(connectionString);
+            PostgresTestDatabase.AssertServerResponds(connectionString);
 
             var paths = new SaveGamePaths(root, world);
             using (var repo = new PostgreSqlWorldRepository(paths, connectionString))
@@ -142,7 +141,7 @@ public sealed class PostgreSqlRepositoryTests
         }
         finally
         {
-            DropSchema(connectionString, schema);
+            PostgresTestDatabase.DropSchema(connectionString, schema);
             try
             {
                 if (Directory.Exists(root))
@@ -162,23 +161,23 @@ public sealed class PostgreSqlRepositoryTests
     /// <summary>Runs <paramref name="body"/> against a throwaway world schema, or not at all without a database.</summary>
     private static void WithRealDatabase(Action<SaveGamePaths, string, string> body)
     {
-        string? connectionString = Environment.GetEnvironmentVariable(ConnectionStringEnv);
-        if (string.IsNullOrWhiteSpace(connectionString))
+        string? connectionString = PostgresTestDatabase.ConnectionStringOrSkip();
+        if (connectionString is null)
         {
             return;
         }
 
         string world = "pg_" + Guid.NewGuid().ToString("N");
         string root = Path.Combine(Path.GetTempPath(), "bbts_pg_" + Guid.NewGuid().ToString("N"));
-        string schema = SchemaNameFor(world);
+        string schema = PostgresTestDatabase.SchemaNameFor(world);
         try
         {
-            AssertPostgreSqlServerResponds(connectionString);
+            PostgresTestDatabase.AssertServerResponds(connectionString);
             body(new SaveGamePaths(root, world), connectionString, schema);
         }
         finally
         {
-            DropSchema(connectionString, schema);
+            PostgresTestDatabase.DropSchema(connectionString, schema);
             try
             {
                 if (Directory.Exists(root))
@@ -220,7 +219,7 @@ public sealed class PostgreSqlRepositoryTests
             }
 
             // A field a later build added to the row: the remap rewrites one property, not the row.
-            string shipTable = QuoteIdentifier(schema) + ".ship";
+            string shipTable = PostgresTestDatabase.QuoteIdentifier(schema) + ".ship";
             using (var conn = new NpgsqlConnection(connectionString))
             {
                 conn.Open();
@@ -294,6 +293,10 @@ public sealed class PostgreSqlRepositoryTests
             repo.SaveCustomShape(new StoredCustomShape { Id = 70, OwnerId = "pilot", OwnerName = "Pilot", Name = "Arch", Voxels = "ff00" });
             repo.SaveWorldTexture(new StoredWorldTexture { Key = "stone", Frames = 1, Data = "AAAA", OwnerId = "pilot", OwnerName = "Pilot", CreatedUnix = 1_790_000_000 });
             repo.SaveStructureOverlay(new StoredStructureOverlay { Planet = "ice", Key = "landmark:0", Data = new byte[] { 1, 2, 3 } }); // generation 39
+            repo.SaveBasePad(new StoredBasePad { Planet = "ice", X = 1, Y = 1, Z = 7, Name = "Pad", OwnerId = "pilot", Access = 1 }); // #3069
+            repo.AddPlayerReport(new StoredPlayerReport { Kind = "help", ReporterId = "pilot", ReporterName = "Pilot", Note = "stuck", CreatedUnix = 1_790_000_000 }); // #3508
+            repo.SaveSoundCell("ice", new Vector3i(1, 1, 8), 5, "pilot"); // #3907
+            repo.SavePoster(new StoredPoster { Scope = "ice", Id = 1, X = 1, Y = 1, Z = 9, W = 1, H = 1, Palette = "000000", Pixels = "0", OwnerId = "pilot" }); // #4141
 
             string backup = repo.CreateBackup("backup_pg");
 
@@ -380,45 +383,4 @@ public sealed class PostgreSqlRepositoryTests
             Assert.Equal(1, BackupRotation.Prune(paths.BackupsDirectory, BackupRotation.AutoPrefix, keep: 1));
             Assert.Equal("auto_20261003_130000.postgresql.json", Path.GetFileName(Assert.Single(Directory.GetFiles(paths.BackupsDirectory))));
         });
-
-    private static void AssertPostgreSqlServerResponds(string connectionString)
-    {
-        using var conn = new NpgsqlConnection(connectionString);
-        conn.Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SHOW server_version;";
-        string? version = cmd.ExecuteScalar() as string;
-        Assert.False(string.IsNullOrWhiteSpace(version));
-    }
-
-    private static void DropSchema(string connectionString, string schema)
-    {
-        try
-        {
-            using var conn = new NpgsqlConnection(connectionString);
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "DROP SCHEMA IF EXISTS " + QuoteIdentifier(schema) + " CASCADE;";
-            cmd.ExecuteNonQuery();
-        }
-        catch
-        {
-            // Best-effort cleanup; the test world schema is unique and harmless if left behind.
-        }
-    }
-
-    private static string SchemaNameFor(string worldName)
-    {
-        char[] chars = worldName.ToLowerInvariant().ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-        {
-            bool ok = (chars[i] >= 'a' && chars[i] <= 'z') || (chars[i] >= '0' && chars[i] <= '9');
-            chars[i] = ok ? chars[i] : '_';
-        }
-
-        return "bbs_" + new string(chars).Trim('_');
-    }
-
-    private static string QuoteIdentifier(string value)
-        => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
 }

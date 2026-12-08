@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// point (the crater smoke) and whether a world's geyser vents are volcanic (ash) or water geysers (steam).</summary>
 public class VolcanoCraterQueryTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static (WorldGenerator Gen, PlanetType Planet, int Circ) NewWorld(string planetKey, long seed, string body = "probe")
     {

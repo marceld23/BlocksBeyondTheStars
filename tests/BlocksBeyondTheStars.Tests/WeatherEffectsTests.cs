@@ -29,7 +29,7 @@ public sealed class WeatherEffectsTests : IDisposable
     public WeatherEffectsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_wx_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string world, string planet = "varied")
@@ -44,7 +44,7 @@ public sealed class WeatherEffectsTests : IDisposable
             Seed = 4242,
             StartPlanet = planet,
             AutoSaveIntervalMinutes = 9999,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);

@@ -21,7 +21,7 @@ public sealed class MistProfileTests
 {
     private const long Seed = 4242;
 
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static IEnumerable<string> Worlds(int count) => Enumerable.Range(0, count).Select(i => $"sys{i % 40}-p{i / 40}");
 

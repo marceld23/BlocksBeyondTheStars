@@ -40,7 +40,7 @@ public sealed class FruitTreeTests : IDisposable
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts-fruit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -65,7 +65,7 @@ public sealed class FruitTreeTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             StartPlanet = "jungle", // a tree world; a new save is the current generation
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         server.SeasonsOffForTest = true; // #3041: regrowth timed to the second — the season's factor would depend on the seed

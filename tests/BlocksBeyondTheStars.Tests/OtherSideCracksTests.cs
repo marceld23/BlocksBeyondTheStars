@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class OtherSideCracksTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly string[] BloomPlants = { FloraCatalog.ChimeReedKey, FloraCatalog.BellBloomKey, FloraCatalog.EchoFlowerKey };
 

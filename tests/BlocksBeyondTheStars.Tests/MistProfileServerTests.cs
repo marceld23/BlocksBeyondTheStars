@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class MistProfileServerTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_mist_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     private SvGameServer NewServer(string name, string planet, RecordingTransport transport)
@@ -36,7 +36,7 @@ public sealed class MistProfileServerTests : IDisposable
             StartPlanet = planet,
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

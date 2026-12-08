@@ -57,7 +57,7 @@ public sealed class CargoStackPickerTests
     [Fact]
     public void TheNewFields_CrossTheWire_AndAnOlderCallStillMovesEveryStack()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content, passObjects: false);
         h.Join("Pilot");
         var state = h.Server.Sessions.Values.First(s => s.State.PlayerId == h.JoinAccepted!.PlayerId).State;

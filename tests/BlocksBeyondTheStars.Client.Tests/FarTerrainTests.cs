@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>#1820–#1823: the far terrain, its haze, the build overlay, chunk visibility and the build order.</summary>
 public sealed class FarTerrainTests
 {
-    private static GameContent LoadContent() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static GameContent LoadContent() => TestContent.Shared;
 
     [Fact]
     public void FarViewRange_DefaultsPerPlatform_Normalizes_Cycles_AndClampsToSmallWorlds()

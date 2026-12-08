@@ -537,7 +537,7 @@ public sealed class JournalViewTests
     [Fact]
     public void ARealClient_ReceivesTheStoriesAndTheObjectives_AtTheJoinAndOnRequest()
     {
-        using var h = new ClientServerHarness(BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+        using var h = new ClientServerHarness(TestContent.Shared);
         var states = new List<StoryPackStates>();
         var objectives = new List<ObjectiveList>();
         h.Client.StoryPackStatesReceived += states.Add;

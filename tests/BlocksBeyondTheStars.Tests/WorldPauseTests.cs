@@ -30,7 +30,7 @@ public sealed class WorldPauseTests : IDisposable
     public WorldPauseTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_pause_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(out SqliteWorldRepository repo, IServerTransport? transport = null)

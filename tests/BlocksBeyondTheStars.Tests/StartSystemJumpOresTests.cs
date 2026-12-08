@@ -20,10 +20,10 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class StartSystemJumpOresTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_jumpores_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static CelestialBody? StartOf(Galaxy galaxy)
-        => galaxy.AllBodies().FirstOrDefault(b => b.Kind == CelestialKind.Planet && b.PlanetType == new ServerConfig().StartPlanet);
+        => galaxy.AllBodies().FirstOrDefault(b => b.Kind == CelestialKind.Planet && b.PlanetType == new ServerConfig().Lean().StartPlanet);
 
     private bool Grows(StarSystem system, string ore)
         => system.Bodies.Any(b => b.PlanetType is { } t && _content.GetPlanet(t) is { } p && p.Ores.Exists(o => o.Block == ore));
@@ -34,9 +34,9 @@ public sealed class StartSystemJumpOresTests : IDisposable
         int retyped = 0, checkedSeeds = 0;
         for (long seed = 1; seed <= 80; seed++)
         {
-            var desc = new ServerConfig().World;
+            var desc = new ServerConfig().Lean().World;
             Assert.Equal(WorldDescription.CurrentTerrainGeneration, desc.TerrainGeneration);
-            var galaxy = new UniverseGenerator(seed, desc, _content, new ServerConfig().StartPlanet).Generate();
+            var galaxy = new UniverseGenerator(seed, desc, _content, new ServerConfig().Lean().StartPlanet).Generate();
             if (StartOf(galaxy) is not { } start)
             {
                 continue;
@@ -69,9 +69,9 @@ public sealed class StartSystemJumpOresTests : IDisposable
     {
         for (long seed = 1; seed <= 30; seed++)
         {
-            var desc = new ServerConfig().World;
+            var desc = new ServerConfig().Lean().World;
             desc.TerrainGeneration = WorldDescription.StartSystemJumpOresGeneration - 1;
-            var galaxy = new UniverseGenerator(seed, desc, _content, new ServerConfig().StartPlanet).Generate();
+            var galaxy = new UniverseGenerator(seed, desc, _content, new ServerConfig().Lean().StartPlanet).Generate();
             if (StartOf(galaxy) is not { } start)
             {
                 continue;
@@ -109,7 +109,7 @@ public sealed class StartSystemJumpOresTests : IDisposable
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "jumpores"));
         using (repo)
         {
-            var config = new ServerConfig { WorldName = "jumpores", Seed = seed, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+            var config = new ServerConfig { WorldName = "jumpores", Seed = seed, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
             var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
             server.Start();
 
@@ -131,7 +131,7 @@ public sealed class StartSystemJumpOresTests : IDisposable
     {
         for (long seed = 1; seed <= 200; seed++)
         {
-            var galaxy = new UniverseGenerator(seed, new ServerConfig().World, _content, new ServerConfig().StartPlanet).Generate();
+            var galaxy = new UniverseGenerator(seed, new ServerConfig().Lean().World, _content, new ServerConfig().Lean().StartPlanet).Generate();
             if (StartOf(galaxy) is { } start
                 && UniverseGenerator.JumpOres.Any(ore => !Grows(galaxy.Systems.Single(s => s.Id == start.SystemId), ore)))
             {

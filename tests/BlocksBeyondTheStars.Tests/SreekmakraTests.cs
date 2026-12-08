@@ -28,7 +28,7 @@ public sealed class SreekmakraTests : IDisposable
     public SreekmakraTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_sreek_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string world, Action<ServerConfig>? tune = null)
@@ -37,7 +37,7 @@ public sealed class SreekmakraTests : IDisposable
         var link = new LoopbackLink();
         var st = new LoopbackServerTransport(link);
         var client = new LoopbackClientTransport(link);
-        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "valuma", AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "valuma", AutoSaveIntervalMinutes = 9999 }.Lean();
         tune?.Invoke(config);
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();

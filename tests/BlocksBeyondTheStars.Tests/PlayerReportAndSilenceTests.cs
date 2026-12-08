@@ -34,7 +34,7 @@ public sealed class PlayerReportAndSilenceTests : IDisposable
     public PlayerReportAndSilenceTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_report_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport)
@@ -47,7 +47,7 @@ public sealed class PlayerReportAndSilenceTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         _repos.Add(repo);

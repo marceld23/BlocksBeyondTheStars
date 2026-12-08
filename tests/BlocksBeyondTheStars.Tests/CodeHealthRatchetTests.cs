@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <c>BBS_CODE_HEALTH_REBASE=1 dotnet test tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj --filter
 /// FullyQualifiedName~CodeHealthRatchetTests.SourceTree_DoesNotGrowPastTheBaseline</c>. The baseline is never edited by hand.
 /// </summary>
-public sealed class CodeHealthRatchetTests
+public sealed partial class CodeHealthRatchetTests
 {
     private const string Indent = "    ";
     private const string ServerSample = "src/Sample.cs";

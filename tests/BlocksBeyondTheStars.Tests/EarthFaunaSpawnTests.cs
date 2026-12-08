@@ -36,7 +36,7 @@ public sealed class EarthFaunaSpawnTests : IDisposable
     private const int Circumference = 16000;
     private const int TicksPerPlace = 240; // a game minute at 0.25 s
     private const float SeenRadius = 120f;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_earthfauna_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();

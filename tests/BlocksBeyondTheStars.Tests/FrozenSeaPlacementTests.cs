@@ -26,7 +26,7 @@ public sealed class FrozenSeaPlacementTests : IDisposable
     private const int OldGen = Gen - 1;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_frozensea_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Start(string planet, long seed, int generation, out SqliteWorldRepository repo)
     {

@@ -60,7 +60,7 @@ public sealed class IncidentContentTests
     [Fact]
     public void TheValidation_TurnsAwayABrokenFile()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         content.SetIncidents(new List<IncidentDefinition>
         {
             new() { Key = "twice" },

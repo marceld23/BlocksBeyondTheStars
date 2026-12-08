@@ -84,4 +84,28 @@ public static class CruiseInteractRules
 
         return partnerFlying ? CruiseInteractTarget.PartnerFlying : CruiseInteractTarget.None;
     }
+
+    /// <summary>
+    /// The flight view's two visit picks for <see cref="Choose"/> (#2724), made once there is no wormhole in reach: go
+    /// over to the docked friend's parked ship when it floats at least as close as the station and the body in range
+    /// (the same "whichever you're closest to" rule), and ask the friend at the helm only while they fly within
+    /// <see cref="ShipVisitRules.VisitRange"/> and no station and no body is in range.
+    /// </summary>
+    /// <param name="prompt">The visit prompt of this frame.</param>
+    /// <param name="visitDistance">Distance to the friend's ship (<see cref="ShipVisitView.Distance"/>).</param>
+    /// <param name="stationInRange">A station is within board range.</param>
+    /// <param name="stationSq">Squared distance to that station's hull (ignored without one).</param>
+    /// <param name="bodyInRange">A planet or moon is within approach range.</param>
+    /// <param name="bodySq">Squared distance to that body (ignored without one).</param>
+    /// <param name="goesOver">E goes over to the friend's parked ship.</param>
+    /// <param name="asksPartner">E asks the friend at the helm to let us over.</param>
+    public static void VisitFlags(ShipVisitPrompt prompt, float visitDistance, bool stationInRange, float stationSq,
+        bool bodyInRange, float bodySq, out bool goesOver, out bool asksPartner)
+    {
+        float visitSq = visitDistance * visitDistance;
+        bool visitCloser = (!stationInRange || visitSq <= stationSq) && (!bodyInRange || visitSq <= bodySq);
+        goesOver = prompt == ShipVisitPrompt.GoOver && visitCloser;
+        asksPartner = prompt == ShipVisitPrompt.PartnerFlying && visitDistance <= ShipVisitRules.VisitRange
+            && !stationInRange && !bodyInRange;
+    }
 }

@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class CreatureWormTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly string[] Planets = { "jungle", "desert", "highland", "swamp", "savanna", "varied", "sand_sea" };
     private const int Gen18 = WorldDescription.WormGeneration;
 

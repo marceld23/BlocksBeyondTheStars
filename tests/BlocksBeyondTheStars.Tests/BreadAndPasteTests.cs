@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BreadAndPasteTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static float Hunger(string item) => Content.GetItem(item)!.ConsumeHunger;
 

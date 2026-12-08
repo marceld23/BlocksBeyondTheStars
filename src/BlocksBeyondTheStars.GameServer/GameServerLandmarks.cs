@@ -346,10 +346,11 @@ public sealed partial class GameServer
         var layout = plan.Layout!;
         bool buried = layout.GroundRow > 0;
         var policy = new SeatPolicy(AllowStilts: !buried, AllowLava: false, PreferRugged: false);
-        bool SeatOk(Vector3i origin, string seat) => !buried || seat is "flat" or "slope";
+        var seats = buried ? SeatStyles.Flat | SeatStyles.Slope : SeatStyles.Any;
         if (!TryPlaceStructureGuaranteed(layout.Structure, RngFor(plan.Seed, "search"),
                 KeepClearFor(StructureTypeRules.Landmark, LandmarkReserved()), wantIsland: false, policy, // #3514: generation 38: the registry
-                avoidPlayerEdits, out var origin, out int groundY, out _, out string seat, seatOk: SeatOk, siteKind: StructureTypeRules.Landmark))
+                avoidPlayerEdits, out var origin, out int groundY, out _, out string seat, siteKind: StructureTypeRules.Landmark,
+                allowedSeats: seats))
         {
             return false;
         }

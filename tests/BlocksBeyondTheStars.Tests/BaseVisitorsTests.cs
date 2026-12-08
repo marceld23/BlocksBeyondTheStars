@@ -34,7 +34,7 @@ public sealed class BaseVisitorsTests : IDisposable
     public BaseVisitorsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_visitors_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>A Survival world with robbers on, nothing else stamped, and no world tick — so the only bandits

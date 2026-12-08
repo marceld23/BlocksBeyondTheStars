@@ -20,7 +20,7 @@ public sealed class FifiWorldShareTests
 {
     private const int Gen = WorldDescription.TreeVarietyGeneration;
 
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     [Fact]
     public void AboutEveryThirdWorld_GrowsTheFifiPlant_AndEveryOlderWorldDoes()

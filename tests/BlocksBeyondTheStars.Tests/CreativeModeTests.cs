@@ -22,7 +22,7 @@ public sealed class CreativeModeTests : IDisposable
     public CreativeModeTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_creative_" + System.Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(string name, out SqliteWorldRepository repo, bool creative, bool placeShip = true)
@@ -38,7 +38,7 @@ public sealed class CreativeModeTests : IDisposable
             CreativeUnlockAllBlueprints = creative,
             CreativeStartAllShips = creative,
             CreativeStarterKit = creative,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

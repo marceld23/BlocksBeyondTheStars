@@ -28,7 +28,7 @@ public sealed class SideStoryPilotClientTests
     /// <summary>The shipped content plus the pilot pack (the server sends keys; the test localizes with the pack's English table).</summary>
     private static (GameContent Content, Dictionary<string, string> English) ContentWithPilot()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Fresh();
         var pilot = JsonSerializer.Deserialize<StoryDefinition>(File.ReadAllText(Path.Combine(PilotDir(), "story.json")), ContentLoader.JsonOptions)!;
         pilot.Cutscenes.AddRange(ContentLoader.LoadPackCutscenes(PilotDir()));
         content.SetStories(content.Stories.Values.Append(pilot).ToList());

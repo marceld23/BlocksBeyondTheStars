@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SuitEquipmentTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static System.Func<string, bool> Carrying(params string[] keys) => key => keys.Contains(key);
 

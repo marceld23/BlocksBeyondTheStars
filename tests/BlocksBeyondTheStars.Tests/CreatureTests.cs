@@ -29,7 +29,7 @@ public sealed class CreatureTests : IDisposable
     public CreatureTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_creature_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Fresh();
     }
 
     private SvGameServer Started(string planet, out SqliteWorldRepository repo, Action<ServerConfig>? configure = null)
@@ -109,7 +109,7 @@ public sealed class CreatureTests : IDisposable
     [Fact]
     public void Abundance_ControlsSpeciesCount()
     {
-        var planet = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).GetPlanet("jungle")!;
+        var planet = TestContent.Fresh().GetPlanet("jungle")!;
 
         planet.CreatureAbundance = "none";
         Assert.Empty(CreatureGenerator.GenerateRoster(planet, 7));
@@ -308,7 +308,7 @@ public sealed class CreatureTests : IDisposable
         // at/above the legacy count. Proof: the same planet at "few" (legacy prefix 3) and "many"
         // (legacy prefix 6) must produce identical species in slots 0–2 — which is exactly why worlds
         // created before the bump keep the animals their players know.
-        var planet = ContentLoader.LoadFromDirectory(TestPaths.DataDir()).GetPlanet("jungle")!;
+        var planet = TestContent.Fresh().GetPlanet("jungle")!;
         for (long seed = 1; seed <= 10; seed++)
         {
             planet.CreatureAbundance = "few";

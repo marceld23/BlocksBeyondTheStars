@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class WindGritTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     [Fact]
     public void Grit_IsAThinStreak_AndRainKeepsItsShape()

@@ -25,7 +25,7 @@ public class BeachGenerationTests
     private readonly ITestOutputHelper _out;
     public BeachGenerationTests(ITestOutputHelper output) => _out = output;
 
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     private static int FloorDiv(int a, int b) => (int)Math.Floor((double)a / b);
 

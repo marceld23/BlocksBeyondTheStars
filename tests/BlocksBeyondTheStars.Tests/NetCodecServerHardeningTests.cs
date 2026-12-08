@@ -32,7 +32,7 @@ public sealed class NetCodecServerHardeningTests : IDisposable
     public NetCodecServerHardeningTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_netcodec_server_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, DrivenTransport transport)
@@ -40,7 +40,7 @@ public sealed class NetCodecServerHardeningTests : IDisposable
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         _repos.Add(repo);
 
-        var config = new ServerConfig { WorldName = name, Seed = 1, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = name, Seed = 1, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

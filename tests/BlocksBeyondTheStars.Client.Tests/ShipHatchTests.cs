@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class ShipHatchTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     // The starter box as the server builds it (halfX 2, halfZ 3, height 4): a 5 × 5 × 7 shell, the rear hatch a 3 × 3
     // hole in the z = 0 wall (x 1…3, y 1…3), two nozzles behind the rear corners. Design box 5 × 5 × 7 (Height = 5).

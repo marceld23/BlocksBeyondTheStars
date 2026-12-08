@@ -21,7 +21,7 @@ public sealed class WaterSealGenerationTests
 
     public WaterSealGenerationTests(ITestOutputHelper output) => _out = output;
 
-    private static GameContent Content() => ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static GameContent Content() => TestContent.Shared;
 
     /// <summary>A chunk cache over one generator, so a neighbour across a chunk border reads like any other cell.</summary>
     private sealed class Blocks

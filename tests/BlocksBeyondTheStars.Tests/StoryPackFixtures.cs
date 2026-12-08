@@ -54,7 +54,7 @@ internal static class StoryPackFixtures
     /// tutorial), so a fixture's runtime mechanics run alone and its chip is not outranked by the real basic training.</summary>
     public static GameContent ContentWith(params string[] ids)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var shippedWorldPacks = content.Stories.Values.Where(d => StoryRegistry.EffectiveScope(d) != StoryRegistry.ScopePlayer);
         content.SetStories(shippedWorldPacks.Concat(ids.Select(Load)).ToList());
         return content;

@@ -28,14 +28,14 @@ public sealed class PresenceKeepAliveTests : IDisposable
     public PresenceKeepAliveTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_keepalive_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private (SvGameServer Server, RecordingTransport Transport, SqliteWorldRepository Repo) NewServer(string world)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         var transport = new RecordingTransport();
-        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return (server, transport, repo);

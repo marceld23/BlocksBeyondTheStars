@@ -35,7 +35,7 @@ public sealed class SpaceBossMultiplayerTests : IDisposable
     public SpaceBossMultiplayerTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_bossmp_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

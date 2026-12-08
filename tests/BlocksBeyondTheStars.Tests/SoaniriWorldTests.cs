@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class SoaniriWorldTests
 {
     private const string Key = SoundersIds.PlanetType;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static readonly string[] Plants =
     {

@@ -25,7 +25,7 @@ public sealed class ShipInteriorTests : IDisposable
     public ShipInteriorTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_shipint_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()
@@ -54,7 +54,7 @@ public sealed class ShipInteriorTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = true, // we need the ship stamped so EnterShipInterior has a hull + heal-tank
-        };
+        }.Lean();
         config.Rules.FreeSpaceFlight = true;
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();

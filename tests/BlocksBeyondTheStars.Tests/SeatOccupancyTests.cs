@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SeatOccupancyTests : IDisposable
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_seats_" + Guid.NewGuid().ToString("N"));
 
     private static ActionRejected? LastRejection(NpcLifeWorld w, BlocksBeyondTheStars.GameServer.PlayerSession who)

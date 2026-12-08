@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// the dated festivals.</summary>
 public sealed class FestivalContentTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     /// <summary>Words that would make a festival text a statement of faith rather than a description of what people do.</summary>
     private static readonly Regex Rite = new(@"\b(god|gods|goddess|pray|prayer|prayers|worship|sacrifice|holy|sacred|sin|devil|blood)\b",

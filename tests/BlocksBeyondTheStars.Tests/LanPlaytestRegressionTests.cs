@@ -34,7 +34,7 @@ public sealed class LanPlaytestRegressionTests : IDisposable
     public LanPlaytestRegressionTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_lanreg_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(string name, RecordingTransport transport, bool placeShip = true)

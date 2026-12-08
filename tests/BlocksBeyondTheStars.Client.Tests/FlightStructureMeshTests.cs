@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class FlightStructureMeshTests
 {
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static SpaceShipDesign Part(string id, int serial, int index, int count, params int[] xs) => new()
     {

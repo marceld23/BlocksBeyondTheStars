@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// coined proper names for landmark worlds, and no baked-in English kind words anywhere.</summary>
 public sealed class UniverseNamingTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private static WorldDescription Desc(int systems, bool variance = true) => new()
     {

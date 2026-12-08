@@ -35,7 +35,7 @@ public sealed class LandableAsteroidTests : IDisposable
     public LandableAsteroidTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ast_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public sealed class LandableAsteroidTests : IDisposable
             StartPlanet = "asteroid",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
 
@@ -240,7 +240,7 @@ public sealed class LandableAsteroidTests : IDisposable
                 StartPlanet = "asteroid",
                 AutoSaveIntervalMinutes = 9999,
                 PlaceStarterShip = false,
-            };
+            }.Lean();
             var s1 = new SvGameServer(config1, _content, st1, repo1);
             s1.Start();
 
@@ -279,7 +279,7 @@ public sealed class LandableAsteroidTests : IDisposable
             StartPlanet = "asteroid",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var s2 = new SvGameServer(config2, _content, st2, repo2);
         s2.Start();
         s2.AddLocalPlayer("Miner");

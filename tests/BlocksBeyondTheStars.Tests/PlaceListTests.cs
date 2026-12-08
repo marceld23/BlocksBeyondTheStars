@@ -21,7 +21,7 @@ public sealed class PlaceListTests
 {
     private const string Earth = "sol_earth";
     private const int EarthCircumference = 16000;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static PlaceListDefinition EarthPlaces => Content.PlacesFor(Earth) ?? throw new InvalidOperationException("no Earth list");
 

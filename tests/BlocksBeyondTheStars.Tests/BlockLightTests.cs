@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class BlockLightTests
 {
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private int LightOf(string key)
     {

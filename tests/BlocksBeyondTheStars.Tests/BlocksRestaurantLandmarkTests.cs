@@ -46,7 +46,7 @@ public sealed class BlocksRestaurantLandmarkTests : IDisposable
         "return_machine", "poster_machine", "arcade_machine", "parcel_station",
     };
 
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Fresh());
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_blocks_restaurant_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();
@@ -331,7 +331,7 @@ public sealed class BlocksRestaurantLandmarkTests : IDisposable
     public void AWorldOf51OrOlder_PicksExactlyWhatItPickedBefore_From52TheRestaurantIsRolled(long seed)
     {
         var withIt = Shipped.Value.LandmarksFor(null, "meadowlands", atmosphere: true, inhabited: true);
-        var absent = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var absent = TestContent.Fresh();
         absent.SetLandmarks(absent.Landmarks.Where(l => l.Key != Key).ToList());
         var without = absent.LandmarksFor(null, "meadowlands", atmosphere: true, inhabited: true);
         Assert.Contains(withIt, l => l.Key == Key);
@@ -404,7 +404,7 @@ public sealed class BlocksRestaurantLandmarkTests : IDisposable
     [Trait("Category", "Slow")] // a world boot and a stamp
     public void OnAGeneration52World_ItStandsIntact_ItsKeeperSellsInTheClosedOrderRoom_TheKiosksToo()
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var t = content.Landmarks.Single(l => l.Key == Key);
         t.Requires = new List<string> { LandmarkRules.RequiresAtmosphere };
         content.SetLandmarks(new[] { t });

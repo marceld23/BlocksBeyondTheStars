@@ -63,7 +63,7 @@ public sealed class IntentDispatchRegistryTests : IDisposable
                 PlaceStarterShip = false,
                 PlaceSettlements = false,
             },
-            ContentLoader.LoadFromDirectory(TestPaths.DataDir()),
+            TestContent.Shared,
             new LoopbackServerTransport(new LoopbackLink()),
             repo);
         server.Start();

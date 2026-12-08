@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class LandingWorldOrderTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_landorder_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     [Fact]
     public void LandingOnAColdWorld_ClosesTheFlightOnlyOnceTheWorldIsBuilt()

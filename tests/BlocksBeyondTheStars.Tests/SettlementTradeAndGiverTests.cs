@@ -33,7 +33,7 @@ public sealed class SettlementTradeAndGiverTests : IDisposable
             .ToArray();
 
     private readonly SettlementTestWorlds _worlds = new();
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()

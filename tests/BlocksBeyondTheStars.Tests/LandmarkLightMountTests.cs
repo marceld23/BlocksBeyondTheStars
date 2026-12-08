@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class LandmarkLightMountTests
 {
-    private static readonly Lazy<GameContent> Shipped = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Shipped = new(() => TestContent.Shared);
 
     /// <summary>The framework's samples are pinned byte for byte as they shipped (StructureGeneratorGoldenTests), so they keep
     /// their unmounted lights — the pass is switched off for them in tools/gen_landmarks.py.</summary>

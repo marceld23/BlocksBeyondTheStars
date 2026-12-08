@@ -46,7 +46,7 @@ public sealed class FloraGroupsTests : IClassFixture<FloraGroupsTests.Samples>
     /// <summary>The generated plant maps, shared by the tests of the class (each world is generated once).</summary>
     public sealed class Samples
     {
-        public readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        public readonly GameContent Content = TestContent.Shared;
         private readonly ConcurrentDictionary<(string, int), Sample> _cache = new();
         private HashSet<ushort>? _wild;
 

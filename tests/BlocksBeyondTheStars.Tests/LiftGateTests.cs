@@ -28,7 +28,7 @@ public sealed class LiftGateTests : IDisposable
     private static readonly Vector3i UpperGate = new(4, 205, 3);  // in the ring beside the upper stop
 
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_liftgate_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {
@@ -45,7 +45,7 @@ public sealed class LiftGateTests : IDisposable
 
     private (SvGameServer Server, BlocksBeyondTheStars.GameServer.PlayerSession Player) Lift(SqliteWorldRepository repo, bool build = true)
     {
-        var config = new ServerConfig { WorldName = "liftgate", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "liftgate", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         var p = server.AddLocalPlayer("Builder");

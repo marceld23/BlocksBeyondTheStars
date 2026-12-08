@@ -22,7 +22,7 @@ public sealed class FenceAirspaceTests
 {
     private const int Cx = NpcLifeWorld.Cx, Cz = NpcLifeWorld.Cz;
 
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(TestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static BlockId Id(string key) => Content.Value.GetBlock(key)!.NumericId;
 

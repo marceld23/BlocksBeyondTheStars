@@ -27,7 +27,7 @@ public sealed class CrateRefreshAcrossWorldsTests : IDisposable
     public CrateRefreshAcrossWorldsTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_crateworlds_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

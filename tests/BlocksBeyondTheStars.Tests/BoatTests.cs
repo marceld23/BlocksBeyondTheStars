@@ -36,7 +36,7 @@ public sealed class BoatTests : IDisposable
     public BoatTests()
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_boat_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer NewServer(out SqliteWorldRepository repo, string startPlanet = "varied", IServerTransport? transport = null)

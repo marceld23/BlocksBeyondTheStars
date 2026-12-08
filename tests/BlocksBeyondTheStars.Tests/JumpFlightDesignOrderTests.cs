@@ -24,7 +24,7 @@ public sealed class JumpFlightDesignOrderTests : IDisposable
     private static readonly HashSet<string> SceneryKinds = new(StringComparer.Ordinal) { "asteroid", "station", "wreck", "debris" };
 
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_jumporder_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly List<SqliteWorldRepository> _repos = new();
 
     public void Dispose()

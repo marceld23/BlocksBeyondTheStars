@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class SettlementKitTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_setkits_" + Guid.NewGuid().ToString("N"));
-    private static readonly GameContent Base = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Base = TestContent.Fresh();
 
     private static StructureTemplate Box(string key, string function, string tier, int w, int h, int l, string material,
         params (string Id, int X, int Y, int Z)[] markers)
@@ -194,7 +194,7 @@ public sealed class SettlementKitTests : IDisposable
 
     private static GameContent KitContent(int houseMax, int plot)
     {
-        var content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var content = TestContent.Fresh();
         var settlements = new List<StructureTemplate>(content.SettlementTemplates);
         settlements.AddRange(Pool());
         content.SetStructureTemplates(content.StationTemplates, settlements);

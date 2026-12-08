@@ -31,7 +31,7 @@ public sealed class BaseOxygenTests : IDisposable
     public BaseOxygenTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_baseoxy_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(out SqliteWorldRepository repo, string name)

@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>#1631: volcanoes on every world with a lava core, and sea-mount cones that rise out of the sea.</summary>
 public class VolcanoLavaCoreTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static (WorldGenerator Gen, PlanetType Planet) NewWorld(string planetKey, long seed, string body = "probe")
     {

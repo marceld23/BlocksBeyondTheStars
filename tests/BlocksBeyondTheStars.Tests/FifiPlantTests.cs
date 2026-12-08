@@ -37,7 +37,7 @@ public sealed class FifiPlantTests : IDisposable
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts-fifi-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

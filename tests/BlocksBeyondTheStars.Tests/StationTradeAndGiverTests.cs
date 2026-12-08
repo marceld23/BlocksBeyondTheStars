@@ -37,7 +37,7 @@ public sealed class StationTradeAndGiverTests : IDisposable
             .ToArray();
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_stationgiver_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     public void Dispose()
     {

@@ -21,7 +21,7 @@ public sealed class AiMissionTests : IDisposable
     public AiMissionTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_ai_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private sealed class FakeProvider : IAiMissionProvider

@@ -214,7 +214,7 @@ public sealed class VegaTextTests
     [Fact]
     public void TheShippedTutorialPack_MapsADoneStep_ToItsLine()
     {
-        var content = BlocksBeyondTheStars.Shared.Content.ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         var keys = VegaText.JournalKeys(new[] { "story:tutorial:step:b3.1", "vega:hint:night" }, content.Stories.Values);
         Assert.Equal(new[] { "story.tutorial.b3.mine.start", "vega.hint.night" }, keys); // the lessons first, then the hints
     }

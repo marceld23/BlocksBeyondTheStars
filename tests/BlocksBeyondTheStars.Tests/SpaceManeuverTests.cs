@@ -28,7 +28,7 @@ public sealed class SpaceManeuverTests : IDisposable
     public SpaceManeuverTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_maneuver_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     public void Dispose()

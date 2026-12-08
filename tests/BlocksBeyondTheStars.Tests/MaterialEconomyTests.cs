@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class MaterialEconomyTests
 {
-    private readonly GameContent _c = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _c = TestContent.Shared;
 
     /// <summary>The metals the roadmap's H2 target names — each ore family must matter past its first use.</summary>
     private static readonly string[] Metals =

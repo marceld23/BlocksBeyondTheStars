@@ -35,7 +35,7 @@ public sealed class FloraMixedMeadowsTests
 
     private static readonly HashSet<string> BerrySpecies = new() { "flora_berrybush", "flora_frostberry" };
 
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     // --- Catalog + blocks ---
 

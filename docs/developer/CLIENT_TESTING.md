@@ -71,6 +71,12 @@ feeds it a server message, `DeliverRaw(bytes)` hands it raw wire bytes no messag
 packet), `Disconnects` counts hang-ups. Do not copy it into a test class — the server suite's
 `SharedTestHelperGuardTests` scans this project too.
 
+The game content comes from [`TestContent`](../../tests/BlocksBeyondTheStars.Client.Tests/Helpers/TestContent.cs)
+(#4295), the twin of the server suite's helper: `TestContent.Shared` is loaded once per test process and only read;
+a test that changes the content (a `GameContent` setter, a write to a definition) takes `TestContent.Fresh()`. A
+tripwire fails a test that changed the shared copy, and the server suite's `ContentLoadGuardTests` fails on a direct
+`ContentLoader.LoadFromDirectory(…)` here too — details in [SERVER_TESTING.md](SERVER_TESTING.md) § "Fixtures & helpers".
+
 Some tests here are **source guards**: the Unity scripts cannot be compiled into this suite (they need `UnityEngine`),
 so a guard reads a script's text and asserts that a wiring is there. A large client class is split into partial files
 (`HudUi.cs` + `HudUi.<Widget>.cs`, `CraftingTechShipUI.cs` + `CraftingTechShipUI.<Part>.cs`, `SpaceView.cs` +
@@ -106,6 +112,19 @@ Three EditMode suites pin the client's code-built structure (#2910, #2913, #2914
 - **`UiPanelEditModeTests`** opens the `UiPanel` pilots without a `Game` (sort order, pad focus, overlay count) and pins
   `ClientContext`'s register/unregister rules; **`RigViewsEditModeTests`** pins `RigViews` (null while unset, the
   registered view, null again once that view is destroyed). See [UI_PANELS.md](UI_PANELS.md#tests).
+
+The **chunk mesher** is pinned by checksums (#1528, #4298). `ChunkMesherGoldenEditModeTests` meshes a synthetic world
+on the Editor's default tier; `ChunkMesherTierGoldenEditModeTests` meshes that world and the hand-placed
+`ChunkMesherFeatureWorld` (vents, spires, palms, vines, bred plants, pots, shapes, painted designs, device and terrain
+forms, gas, Ressaw, hull paint) on **Potato, Low, Medium and High** as a desktop client, and pins two FNV-1a hashes per
+scene and tier: every mesh stream, and the records the near drawers and the streamer read (crown and plant cells,
+grass, scrub, relief runs, connectivity, collider hash). `FeatureScenes_ReachTheRareSections` keeps the feature world
+honest (each rare cell kind is still reached), and `ChunkMesherPresetSnapshotEditModeTests` switches the preset in the
+middle of a build to prove the cells read only the build's snapshot of it (#4304). A refactor of the mesher must
+reproduce every pin; a change of the look re-pins on purpose (the failing test prints the whole table). The hashes
+follow the block ids, so adding or removing a block re-pins them too. `ChunkMesherTimingEditModeTests` is an
+**explicit** (not run by default), non-asserting A/B timing loop: run it by its full name, with a temporary copy of
+the old method renamed `BuildGeometryReference` in the client scripts, to compare a change against the code before it.
 
 This tier is also where **asset-level** rules are checked, because they need the `AssetDatabase`:
 `ShaderSrpBatcherEditModeTests` asserts that the project's shaders compile and that every per-material property

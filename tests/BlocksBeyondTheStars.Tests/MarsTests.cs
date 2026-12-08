@@ -32,7 +32,7 @@ public sealed class MarsTests : IDisposable
     private const string MarsType = "sol_mars";
     private const string MarsBody = "sol-mars";
     private const int MarsCircumference = 8512;
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_mars_" + Guid.NewGuid().ToString("N"));
     private readonly List<SqliteWorldRepository> _repos = new();

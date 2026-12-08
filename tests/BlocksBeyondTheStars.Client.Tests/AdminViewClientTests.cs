@@ -20,7 +20,7 @@ public sealed class AdminViewClientTests
     [Fact]
     public void TheWorldsAdmin_SeesTheAdminView_AndTalksToAPlayer()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content, c => c.PlaceStarterShip = false, passObjects: false);
         var said = new System.Collections.Generic.List<string>();
         h.Client.ServerMessageReceived += m => said.Add(m.Text);
@@ -66,7 +66,7 @@ public sealed class AdminViewClientTests
     [Fact]
     public void CallAnAdmin_IsOfferedOnlyWhenTheServerFilesIt_AndOnlyToAPlayer()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content, c => { c.PlaceStarterShip = false; c.NoPlayerAdmins = true; }, passObjects: false);
         var said = new System.Collections.Generic.List<string>();
         h.Client.ServerMessageReceived += m => said.Add(m.Text);
@@ -92,7 +92,7 @@ public sealed class AdminViewClientTests
     [Fact]
     public void InSingleplayer_TheWorldsAdmin_GetsNeitherTheAdminView_NorCallAnAdmin()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var h = new ClientServerHarness(content, c => { c.PlaceStarterShip = false; c.MaxPlayers = 1; }, passObjects: false);
         var said = new System.Collections.Generic.List<string>();
         h.Client.ServerMessageReceived += m => said.Add(m.Text);

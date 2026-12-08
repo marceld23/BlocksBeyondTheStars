@@ -26,7 +26,7 @@ public sealed class SettlementStampTests : IDisposable
     public SettlementStampTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_settle_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Started(string planet, long seed, out SqliteWorldRepository repo)

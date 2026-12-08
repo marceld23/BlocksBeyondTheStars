@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class SpectacleWorldsTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_spectacle_" + Guid.NewGuid().ToString("N"));
 
     private static readonly string[] Types = { "arch_lands", "pillar_world", "hollow_world", "bone_desert" };

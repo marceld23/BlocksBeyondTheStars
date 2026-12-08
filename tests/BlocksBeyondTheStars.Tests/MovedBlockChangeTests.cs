@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class MovedBlockChangeTests : IDisposable
 {
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bbts_moved_" + Guid.NewGuid().ToString("N"));
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
     private readonly RecordingTransport _transport = new();
     private SqliteWorldRepository? _repo;
 
@@ -50,7 +50,7 @@ public sealed class MovedBlockChangeTests : IDisposable
     private (SvGameServer Server, BlocksBeyondTheStars.GameServer.PlayerSession Player) Builder(Vector3f at, params string[] items)
     {
         _repo = new SqliteWorldRepository(new SaveGamePaths(_root, "moved"));
-        var config = new ServerConfig { WorldName = "moved", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "moved", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, _transport, _repo);
         server.Start();
         var p = server.AddLocalPlayer("Builder");

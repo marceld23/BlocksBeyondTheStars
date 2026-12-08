@@ -36,6 +36,11 @@ namespace BlocksBeyondTheStars.Client
             var tool = HeldTool();
             bool beamWeapon = BeamWeaponRules.IsBeamWeapon(tool);
             bool held = InputMap.Held(InputAction.PrimaryFire) || InputMap.PrimaryHeld();
+            if (_trainExitHoldsFire)
+            {
+                held = InputMap.PrimaryHeld(); // #4302: the F that left the train does not fire (the click still does)
+            }
+
             bool canBeam = beamWeapon && Camera != null && Game.Network != null && !CarryHoldsHands && !BinocularsRaised && Game.Health > 0f
                 && !OverThere; // #3906: no weapon fires over there (the server refuses the beam)
             bool canPay = beamWeapon && BeamWeaponRules.CanPayTick(tool, Game.SuitEnergy, Game.SuitEnergyMax);

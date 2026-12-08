@@ -32,7 +32,7 @@ public sealed class WaterModelTests : IDisposable
     {
         _out = output;
         _root = Path.Combine(Path.GetTempPath(), "bbts_water_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
         _water = _content.GetBlock("water")!.NumericId.Value;
         _stone = _content.GetBlock("stone")!.NumericId;
     }

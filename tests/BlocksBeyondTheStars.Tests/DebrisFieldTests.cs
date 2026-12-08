@@ -25,7 +25,7 @@ public sealed class DebrisFieldTests : IDisposable
     public DebrisFieldTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_debris_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     // ---------------- The placer (pure) ----------------

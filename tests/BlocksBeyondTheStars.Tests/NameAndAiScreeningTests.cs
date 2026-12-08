@@ -38,7 +38,7 @@ public sealed class NameAndAiScreeningTests : IDisposable
     public NameAndAiScreeningTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_namescreen_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     /// <summary>An AI backend that always answers with the same text — the point is what the SERVER does

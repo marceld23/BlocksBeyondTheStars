@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class DeviceFormFrontTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     public static IEnumerable<object[]> FormKeys() => DeviceForms.Table.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => new object[] { k });
 

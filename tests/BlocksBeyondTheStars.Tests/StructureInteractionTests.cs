@@ -26,7 +26,7 @@ public sealed class StructureInteractionTests : IDisposable
     public StructureInteractionTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bbts_structint_" + Guid.NewGuid().ToString("N"));
-        _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        _content = TestContent.Shared;
     }
 
     private SvGameServer Start(string planet, long seed, bool wrecks, bool settlements, out SqliteWorldRepository repo)

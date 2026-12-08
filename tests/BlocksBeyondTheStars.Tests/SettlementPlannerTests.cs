@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// with its door on a footpath to a connected road net, the plaza's functions present, the heights stepping by one block.</summary>
 public sealed class SettlementPlannerTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
     private static readonly List<StructureTemplate> Pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
     private readonly ITestOutputHelper _out;
 

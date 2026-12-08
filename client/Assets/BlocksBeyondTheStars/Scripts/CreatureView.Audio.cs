@@ -625,8 +625,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var far = SampleKit.Variant(src, null, VoiceOp.Dull, 1, tail: 2);
-            float pitch = voice.Own != null ? 0.96f + voice.PitchStep / 37f * 0.08f // #3973: a recorded call keeps its pitch
-                : Mathf.Clamp(Mathf.Clamp(1.5f - 0.35f * sp.Size, 0.7f, 1.6f) * (0.82f + voice.PitchStep / 37f * 0.45f), 0.6f, 1.85f);
+            // #4303: the same pitch rule as the creature nearby — a recorded voice keeps its pitch (#3973), and so does the
+            // recorded body voice of a Soaniri species, which this call used to pitch by body size.
+            float pitch = CreatureVoicePitch.For(voice, sp.BodyPlan, sp.Size);
             var dir = new Vector3(Mathf.Cos(call.AngleRadians), 0.15f, Mathf.Sin(call.AngleRadians)).normalized;
             audio.AtClip(far, Game.PlayerPosition + dir * 12f, pitch * PitchJitter(), call.Volume01 * 0.55f, "creature_distant");
         }

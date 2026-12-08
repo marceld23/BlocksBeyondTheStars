@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 public sealed class SettlementOverhaulTests : IDisposable
 {
     private readonly SettlementTestWorlds _worlds = new();
-    private readonly GameContent _content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private readonly GameContent _content = TestContent.Shared;
 
     private SvGameServer Started(string planet, long seed, out SqliteWorldRepository repo)
         => _worlds.Start(_content, planet, seed, out repo);

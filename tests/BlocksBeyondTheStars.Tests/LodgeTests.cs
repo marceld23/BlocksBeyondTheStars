@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class LodgeTests : IDisposable
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Fresh();
 
     /// <summary>A lush generation-25 world with three lodges (a woodcutter, a hunter and a miner at the time of writing).</summary>
     private const string LushPlanet = "meadowlands";
@@ -107,7 +107,7 @@ public sealed class LodgeTests : IDisposable
     [Fact]
     public void TheValidation_RejectsUnknownWorkYardTraitThemeAndAMiningPartner()
     {
-        var copy = ContentLoader.LoadFromDirectory(TestPaths.DataDir());
+        var copy = TestContent.Fresh();
         copy.SetLodges(new[]
         {
             new LodgeProfessionDefinition { Key = "x", Held = "npc_axe", Theme = "nobody", Activity = "a", Work = "dig", Yard = "moat", Weights = { ["gold"] = 1.0 } },

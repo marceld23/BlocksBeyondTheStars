@@ -20,7 +20,7 @@ public sealed class CutsceneVoiceTests
     private const string V = StoryRegistry.DefaultStoryId;
     private const float Dt = 1f / 30f;
 
-    private static readonly Lazy<GameContent> Content = new(() => ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir()));
+    private static readonly Lazy<GameContent> Content = new(() => TestContent.Shared);
 
     private static StoryDefinition Vega => Content.Value.Stories[V];
 
