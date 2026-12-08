@@ -161,7 +161,10 @@ problems are caught locally instead of at release time:
    the failure message). A change that shrank the counts rebases too — the passing test prints the command. It
    lives in `BlocksBeyondTheStars.Tests` but also measures `client/Assets/BlocksBeyondTheStars/Scripts`, so a
    client-only change runs `dotnet test tests/BlocksBeyondTheStars.Tests --filter FullyQualifiedName~CodeHealthRatchetTests`
-   too.
+   too. The same class holds the **`GameServer` state ratchet** (#4294): the number of instance fields and
+   auto-properties declared directly in `partial class GameServer` may not grow. A new feature keeps its state in a
+   subsystem class behind `IServerHost` with a one-line facade partial (ADR 0019;
+   [docs/developer/DEVELOPER.md](docs/developer/DEVELOPER.md) § "Starting a new feature as a subsystem").
 2. **Warning check** — a clean rebuild (`dotnet build --no-incremental`) and confirm **0 warnings / 0 errors**.
    The Roslyn analyzers are on and CI builds with `-warnaserror`, so a warning fails CI. Don't rely on the
    `dotnet test -v minimal` output — it hides warnings.

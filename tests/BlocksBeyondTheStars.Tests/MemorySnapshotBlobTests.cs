@@ -96,7 +96,11 @@ public sealed class MemorySnapshotBlobTests : IDisposable
         using var source = NewRepo();
         source.SaveContainer(new StoredContainer
         {
-            Id = "crate", Planet = "terra", Kind = "crate", Position = new Vector3i(12, 70, -4), Items = { new ItemStack("iron_ore", 3) },
+            Id = "crate",
+            Planet = "terra",
+            Kind = "crate",
+            Position = new Vector3i(12, 70, -4),
+            Items = { new ItemStack("iron_ore", 3) },
         });
         string json = Inflate(source.ExportSnapshotBlob());
         const string Kept = "\"Position\":{\"X\":12,\"Y\":70,\"Z\":-4}";

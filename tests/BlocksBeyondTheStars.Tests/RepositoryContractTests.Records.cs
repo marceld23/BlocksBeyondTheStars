@@ -26,8 +26,15 @@ public sealed partial class RepositoryContractTests
 
         store.Repo.SaveContainer(new StoredContainer
         {
-            Id = "crate1", Planet = "ice", Kind = "drop", Position = A, Items = { new ItemStack("iron_ore", 3) },
-            Filter = { "iron_ore" }, LifetimeLeft = 1.5, Owner = "pilot", OwnerName = "Pilot",
+            Id = "crate1",
+            Planet = "ice",
+            Kind = "drop",
+            Position = A,
+            Items = { new ItemStack("iron_ore", 3) },
+            Filter = { "iron_ore" },
+            LifetimeLeft = 1.5,
+            Owner = "pilot",
+            OwnerName = "Pilot",
         });
         store.Repo.SaveContainer(new StoredContainer { Id = "crate2", Planet = "ice", Position = B });
         store.Repo.SaveDoor(new StoredDoor { Planet = "ice", X = 1, Y = 2, Z = 3, Kind = "slide", AxisX = true, Owner = "pilot" });
@@ -120,8 +127,19 @@ public sealed partial class RepositoryContractTests
 
         store.Repo.SaveSpaceStructure(new StoredSpaceStructure
         {
-            Id = "pstation:1", OwnerId = "pilot", Name = "Station", Location = "sys0-p1", PosX = 1.5f, PosY = -2.25f, PosZ = 3f,
-            Boardable = true, Blocks = "0:0:0:42", Stamped = true, StampMinX = -1, StampMinY = 2, StampMinZ = -3,
+            Id = "pstation:1",
+            OwnerId = "pilot",
+            Name = "Station",
+            Location = "sys0-p1",
+            PosX = 1.5f,
+            PosY = -2.25f,
+            PosZ = 3f,
+            Boardable = true,
+            Blocks = "0:0:0:42",
+            Stamped = true,
+            StampMinX = -1,
+            StampMinY = 2,
+            StampMinZ = -3,
         });
         store.Repo.SaveSpaceStructure(new StoredSpaceStructure { Id = "pstation:2", OwnerId = "wing", Name = "Other", Location = "sys0-p2" });
 
@@ -182,8 +200,19 @@ public sealed partial class RepositoryContractTests
 
         long first = store.Repo.AddPlayerReport(new StoredPlayerReport
         {
-            Kind = "player", ReporterId = "wing", ReporterName = "Wing", TargetId = "pilot", TargetName = "Pilot", Note = "rude",
-            Planet = "ice", HasPosition = true, X = 1.5f, Y = -2f, Z = 3f, Evidence = "a\nb", CreatedUnix = 1_790_000_000,
+            Kind = "player",
+            ReporterId = "wing",
+            ReporterName = "Wing",
+            TargetId = "pilot",
+            TargetName = "Pilot",
+            Note = "rude",
+            Planet = "ice",
+            HasPosition = true,
+            X = 1.5f,
+            Y = -2f,
+            Z = 3f,
+            Evidence = "a\nb",
+            CreatedUnix = 1_790_000_000,
         });
         long second = store.Repo.AddPlayerReport(new StoredPlayerReport { Kind = "help", ReporterId = "pilot", Note = "stuck" });
         Assert.True(second > first && first > 0);
