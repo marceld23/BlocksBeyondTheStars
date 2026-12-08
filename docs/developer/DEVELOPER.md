@@ -125,7 +125,10 @@ drift guard stayed silent, because it only counts classes without a weight. Pric
 refresh takes the fast tier from 918–2 285 test-s per shard (2.49×) to 1 645–1 656 (1.01×) and the full tier from
 1 355–2 212 (1.63×) to 1 808–1 828 (1.01×). `SHARD1_FIXED_COST` went 600 → 800: Client.Tests has grown to 6 369
 tests (2.4 min), and shard 1 also runs the lane-filter check. So refresh after a change that makes many tests
-cheaper, not only after one that adds heavy ones.
+cheaper, not only after one that adds heavy ones. And do not expect the predicted 1.01×: the first real run delivered
+1.57× (shards of 8:44–13:03, before 6:29–13:44), because the three longest shards sat on the three slowest runners
+(a build step of 3:02–3:12 against 2:13–2:27 on the others) and a slow runner stretches every test's seconds. A
+refresh lifts the short shards towards the middle; the tail belongs to the runner.
 
 `run-tests.ps1` selects suites via `-Suites` (`Dotnet`, `ClientCore`, `UnityEdit`, `UnityPlay`, `All`); the
 Unity suites are opt-in so they don't slow the common loop, and need `Unity.exe` (pass `-UnityPath` if not at
