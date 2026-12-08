@@ -4,6 +4,7 @@
 
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -176,6 +177,38 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return sides >= 2;
+        }
+
+        /// <summary>
+        /// Crown forms: a generated conifer ends in a bare trunk block above its last ring of needles. The spire that closes
+        /// its cone is drawn in the cell above — display only, in the needles' colour: recorded for the clusters where they
+        /// run, and as its far form (ChunkMesher.CrownFar.cs), so the cone closes beyond the clusters' range too (and on Low,
+        /// which draws no clusters). No collider, like the spire. Not on Potato (no crown forms): its conifer keeps the leaf
+        /// shell it had before the look.
+        /// </summary>
+        private static void AddConiferSpire(ChunkMeshData data, MeshBuild ctx, int x, int y, int z, int wx, int wy, int wz)
+        {
+            var light = ctx.Light;
+            var atlas = ctx.Atlas;
+            var needleId = new BlockId(ctx.Traits.NeedlesOf());
+            if (ctx.RecordCrowns)
+            {
+                data.CrownCells.Add(new CrownCell
+                {
+                    Local = new Vector3(x, y + 1, z), Hash = unchecked(wx * 92837111 ^ (wy + 1) * 689287499 ^ wz * 283923481),
+                    Inner = false, Tint = ctx.FloraTint(needleId), TintMode = 1f, Sky = light.Skylight(wx, wy + 1, wz),
+                    Light = light.BlockLightAt(wx, wy + 1, wz), LightDir = light.BlockLightDirAt(wx, wy + 1, wz),
+                    Tile = atlas.TileUv(needleId.Value).center, Metal = 0f, Emission = 0f,
+                    Form = (byte)BlockShapeGeometry.CrownFormNeedleTip,
+                });
+            }
+
+            int tipHash = unchecked(wx * 92837111 ^ (wy + 1) * 689287499 ^ wz * 283923481);
+            AddShapedBlock(data.Verts, data.OpaqueTris, data.ColliderTris, data.ColliderVerts, data.Colors, data.Uvs, data.Tangents, data.SkyUv,
+                data.LeafUv, data.BlockLight, data.BlockLightDir,
+                0, 0, ShapeCode.UpPlusY, new Vector3(x, y + 1, z), atlas.TileUv(needleId.Value), ctx.Traits.MaterialOf(needleId).x, 0f, 0f,
+                ctx.FloraTint(needleId), 1f, light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz),
+                leafCode: LeafCodeCrown, cluster: CrownFarFaces(CrownFarForms.NeedleTip, 0, CrownFarYaw(CrownFarForms.NeedleTip, 0f, tipHash)));
         }
     }
 }

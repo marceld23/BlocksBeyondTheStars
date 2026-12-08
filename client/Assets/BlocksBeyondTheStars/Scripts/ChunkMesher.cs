@@ -180,9 +180,6 @@ namespace BlocksBeyondTheStars.Client
         [System.ThreadStatic] private static List<int> _ladderColliderTrisDump;
         [System.ThreadStatic] private static List<Vector3> _ladderColliderVertsDump;
 
-        // #2209: the forms of the bred plants met in this build (packed form → its resolved tiles and look).
-        [System.ThreadStatic] private static Dictionary<int, BredLook> _bredLookScratch;
-
         /// <summary>A bred plant in a flower pot (#2209) stands in the cell above the pot: drawn this much lower and
         /// at this scale it sits in the pot, where the pot's own decorative flower would be.</summary>
         private const float BredPotDrop = 0.6f;
@@ -355,19 +352,15 @@ namespace BlocksBeyondTheStars.Client
             var origin = WorldConstants.ChunkOrigin(chunk.Coord);
             int n = WorldConstants.ChunkSize;
 
-            // Collider faces are collected as per-cell direction bits and greedy-merged AFTER the main loop:
-            // the collider mesh carries no UVs/AO, so merging coplanar faces into big rectangles is lossless —
-            // and fewer collider tris cut exactly the costs that hurt most (the synchronous MeshCollider cook
-            // on WebGL and Physics.BakeMesh time on desktop).
-            var colliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
-            System.Array.Clear(colliderFaces, 0, colliderFaces.Length);
-
             var traits = TraitsFor(content); // #1528: every block classification below is a table read
             // The per-build context (ChunkMesher.BuildContext.cs): the coloured block light and the skylight the faces
             // sample, the ambient occlusion probes, the water rules (Client.Core WaterCells: wet plants #1902/#4075, water
             // faces toward the bank, surface classification #1749, the loaded-cell rule #987) and the neighbour rules of
-            // shaped blocks and device forms. Read through locals in the loop below.
+            // shaped blocks and device forms, the preset's share of the look (read once per build, so a preset change during
+            // the build cannot give one chunk two tiers) and the collider face bits. Read through locals in the loop below;
+            // the rare cell kinds (ChunkMesher.CellKinds.cs) take the context itself.
             var build = BeginMeshBuild(data, chunk, content, atlas, traits, worldBlock, worldShape, floraTint, worldLoaded, origin, lights);
+            var colliderFaces = build.ColliderFaces;
             var light = build.Light;
             var occlusion = build.Ao;
             var water = build.Water;
@@ -375,22 +368,17 @@ namespace BlocksBeyondTheStars.Client
             bool deviceForms = build.DeviceForms;
             var terrainCtx = BeginTerrainForms(terrainForms && atlas != null && GameLook.TerrainFormsNow, chunk, origin, worldBlock, traits, worldDug);
 
-            // #2209: a bred plant's form is resolved once per distinct form per build (the scratch is taken and
-            // cleared at the first one — most chunks hold none).
-            Dictionary<int, BredLook> bredLooks = null;
-
             // #2856: the grove colour drift is read once per column per build (a tree's crown and trunk share their
             // columns) — taken and cleared at the first tree cell, so a chunk without trees pays nothing.
             Vector2[] groveDrift = null;
             bool[] groveKnown = null;
 
+            bool recordCrowns = build.RecordCrowns, recordPlants = build.RecordPlants, recordGrass = build.RecordGrass;
+            int crownFarTier = build.CrownFarTier;
+            bool crownForms = build.CrownForms;
+
             // Vent ground: the vent's block id and the atlas tile of its hole — 0 = the
             // content has no vent, or the hole got no slot. Planet chunks with an atlas only.
-            // The preset's share of the look (GameLook.Tiers.cs), read once per build so a preset change during the build
-            // cannot give one chunk two tiers: the near drawers' data only where they run, the crown far forms by tier.
-            bool recordCrowns = GameLook.RecordCrownCells, recordPlants = GameLook.RecordPlantCells, recordGrass = GameLook.RecordGrassClumps;
-            int crownFarTier = GameLook.CrownFarFormsTier;
-            bool crownForms = crownFarTier != GameLook.CrownFarNone && atlas != null && floraTint != null; // ChunkMesher.CrownForms.cs
             ushort ventId = 0;
             Rect ventHoleUv = default;
             if (GameLook.VentGround && atlas != null && floraTint != null
@@ -413,16 +401,7 @@ namespace BlocksBeyondTheStars.Client
                 // Vent ground, ChunkMesher.Vent.cs: a geyser vent is drawn as the ground beside it — everything
                 // below reads the ground block — and its hole is laid on the top face after the faces. The cell stays a
                 // vent in the world; one with no ground beside or below it keeps its own tile.
-                bool ventHole = false;
-                if (ventId != 0 && id.Value == ventId)
-                {
-                    var host = VentHost(traits, worldBlock, origin.X + x, origin.Y + y, origin.Z + z);
-                    if (!host.IsAir)
-                    {
-                        id = host;
-                        ventHole = true;
-                    }
-                }
+                bool ventHole = ventId != 0 && id.Value == ventId && TakeVentHost(build, origin.X + x, origin.Y + y, origin.Z + z, ref id);
 
                 // See-through blocks (glass, force fields) render in a separate alpha-blended submesh and
                 // don't hide the world behind them, so windows + energy barriers show space through.
@@ -521,31 +500,11 @@ namespace BlocksBeyondTheStars.Client
                 bool collidable = (tf & TraitCollidable) != 0;
                 int wx = origin.X + x, wy = origin.Y + y, wz = origin.Z + z;
 
-                // Crown forms: a generated conifer ends in a bare trunk block above its last ring of needles.
-                // The spire that closes its cone is drawn in the cell above — display only, in the needles' colour. Not on
-                // Potato (crownForms off): its conifer keeps the leaf shell it had before the look.
+                // Crown forms: the spire of a conifer, in the cell above its bare top (ChunkMesher.CrownForms.cs). Not on Potato
+                // (crownForms off): its conifer keeps the leaf shell it had before the look.
                 if (crownForms && isWood && GameLook.StagedCrowns && ConiferTopAt(traits, worldBlock, wx, wy, wz))
                 {
-                    var needleId = new BlockId(traits.NeedlesOf());
-                    if (recordCrowns)
-                    {
-                        data.CrownCells.Add(new CrownCell
-                        {
-                            Local = new Vector3(x, y + 1, z), Hash = unchecked(wx * 92837111 ^ (wy + 1) * 689287499 ^ wz * 283923481),
-                            Inner = false, Tint = floraTint(needleId), TintMode = 1f, Sky = light.Skylight(wx, wy + 1, wz),
-                            Light = light.BlockLightAt(wx, wy + 1, wz), LightDir = light.BlockLightDirAt(wx, wy + 1, wz),
-                            Tile = atlas.TileUv(needleId.Value).center, Metal = 0f, Emission = 0f,
-                            Form = (byte)BlockShapeGeometry.CrownFormNeedleTip,
-                        });
-                    }
-
-                    // Crown far forms (ChunkMesher.CrownFar.cs): the spire's far form, so the cone closes beyond the
-                    // clusters' range too (and on Low, which draws no clusters). No collider, like the spire.
-                    int tipHash = unchecked(wx * 92837111 ^ (wy + 1) * 689287499 ^ wz * 283923481);
-                    AddShapedBlock(verts, tris, colliderTris, colliderVerts, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
-                        0, 0, ShapeCode.UpPlusY, new Vector3(x, y + 1, z), atlas.TileUv(needleId.Value), traits.MaterialOf(needleId).x, 0f, 0f,
-                        floraTint(needleId), 1f, light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz),
-                        leafCode: LeafCodeCrown, cluster: CrownFarFaces(CrownFarForms.NeedleTip, 0, CrownFarYaw(CrownFarForms.NeedleTip, 0f, tipHash)));
+                    AddConiferSpire(data, build, x, y, z, wx, wy, wz);
                 }
 
                 // Per-cell flora tint jitter (#675): a deterministic ±8 % brightness wobble on the species
@@ -704,121 +663,12 @@ namespace BlocksBeyondTheStars.Client
                     build.EmitWetCellWater(x, y, z, wx, wy, wz);
                 }
 
-                // The bred plant (#2209): the one block of every plant the bio lab grows. Its colour rides in the
-                // cell's tint channel and its form — the two species it is drawn from, a layout, a size class and a
-                // glow level — packed in the glow channel (FloraForm). A clone is its wild species again (body =
-                // crown, plain layout); a cross puts the tiles of two species together into a plant that looks like
-                // neither parent. Render-only like every cross plant, except a solid body, which collides like its
-                // wild species. A cell that carries no form falls through to the plain cross plant below (own tile).
+                // The bred plant (#2209, ChunkMesher.CellKinds.cs): the one block of every plant the bio lab grows, its form packed
+                // in the glow channel. A cell that carries no form falls through to the plain cross plant below (own tile).
                 if (atlas != null && bred && FloraForm.IsForm(modGlow))
                 {
-                    if (bredLooks == null)
-                    {
-                        bredLooks = _bredLookScratch ??= new Dictionary<int, BredLook>();
-                        bredLooks.Clear();
-                    }
-
-                    if (!bredLooks.TryGetValue(modGlow, out var look))
-                    {
-                        look = ResolveBredLook(modGlow, id, content, atlas, traits, floraTint);
-                        bredLooks[modGlow] = look;
-                    }
-
-                    var body = look.Body;
-                    var crown = look.Crown;
-                    // The plant's own colour is drawn in the dye mode (3): the very recolour the flora mode (1) does,
-                    // but not switched off together with the planet's flora hue — so a bred plant keeps its colour
-                    // in a base, aboard a ship and on a station. The value is converted like the per-species tints
-                    // and takes their per-column wobble (#675), so a clone matches its wild original. No colour of
-                    // its own = each part in the colour (and the mode) of the species it is drawn from.
-                    if (modTint != 0)
-                    {
-                        float tintJit = CrossPlantScale(wx, 0, wz, 0x9, 0.08f);
-                        var own = SrgbTint(modTint);
-                        own = new Color(Mathf.Clamp01(own.r * tintJit), Mathf.Clamp01(own.g * tintJit), Mathf.Clamp01(own.b * tintJit));
-                        body.Tint = crown.Tint = own;
-                        body.TintMode = crown.TintMode = 3f;
-                    }
-
-                    // A glowing form shines itself (the light it casts is the light index's business); a part drawn
-                    // from a species that glows by nature keeps at least that glow.
-                    body.Emission = Mathf.Max(body.Emission, look.Glow);
-                    crown.Emission = Mathf.Max(crown.Emission, look.Glow);
-
-                    // In a flower pot the plant stands in the cell above the pot: smaller, lowered into it, dead centre.
-                    bool potted = traits.Has(worldBlock(wx, wy - 1, wz), TraitFlowerPot);
-                    float potScale = potted ? BredPotScale : 1f;
-                    var bredCell = new Vector3(x, potted ? y - BredPotDrop : y, z);
-                    float bredSky = light.Skylight(wx, wy + 1, wz);
-                    Vector3 bredBl = light.BlockLightAt(wx, wy, wz);
-                    Vector3 bredBlDir = light.BlockLightDirAt(wx, wy, wz);
-
-                    // The size class sets the height (0.65 … 1.9 of a plain plant — a giant rises above its cell like
-                    // the tall wild plants do) and the width follows it; a small per-plant wobble keeps a bed of
-                    // clones from standing like a row of stamps. Lean, offset and spin are the wild plants' own
-                    // deterministic rolls; a solid body stands on the cell centre like every solid plant.
-                    float bredH = Mathf.Clamp(look.Height * FloraScale(wx, wy, wz, 0x1, 0.12f), 0.45f, 2.1f) * potScale;
-                    float bredW = Mathf.Clamp(look.Height * FloraScale(wx, wy, wz, 0x2, 0.10f), 0.55f, 1.2f) * potScale;
-                    var bredLean = new Vector2(
-                        (CrossPlantScale(wx, wy, wz, 0x4, 1f) - 1f) * 0.12f,
-                        (CrossPlantScale(wx, wy, wz, 0x8, 1f) - 1f) * 0.12f) * potScale;
-                    var bredOffset = potted || body.SolidShape >= 0 ? Vector2.zero : new Vector2(
-                        (CrossPlantScale(wx, 0, wz, 0x10, 1f) - 1f) * 0.13f,
-                        (CrossPlantScale(wx, 0, wz, 0x20, 1f) - 1f) * 0.13f);
-                    float bredSpin = (CrossPlantScale(wx, 0, wz, 0x40, 1f) - 1f) * 30f;
-
-                    // Plant bodies: on a planet the leafy parts are recorded as bodies (AddBredPart).
-                    _bredStage = recordPlants && floraTint != null;
-                    _bredHash = unchecked((wx * 92837111) ^ (wy * 689287499) ^ (wz * 283923481));
-
-                    if (body.SolidShape >= 0)
-                    {
-                        // A solid body (cactus, cap, crystal …) is its 3D form with its collider, like the solid
-                        // flora below; every layout but the plain one sets the crown on top of it.
-                        float bodyTop = AddBredPart(data, body, bredCell, bredH, bredW, bredSky, bredBl, bredBlDir,
-                            Vector2.zero, bredOffset, bredSpin, collide: true);
-                        if (look.Layout != FloraForm.LayoutPlain)
-                        {
-                            AddBredPart(data, crown, bredCell + new Vector3(0f, bodyTop, 0f), bredH * 0.45f, bredW * 0.6f,
-                                bredSky, bredBl, bredBlDir, bredLean, bredOffset, bredSpin, collide: false);
-                        }
-                    }
-                    else if (look.Layout == FloraForm.LayoutStar)
-                    {
-                        // Star: the body twice — the second rosette turned by half a plane spacing and a little
-                        // wider, so six planes ring the stem.
-                        AddBredPart(data, body, bredCell, bredH, bredW, bredSky, bredBl, bredBlDir,
-                            bredLean, bredOffset, bredSpin, collide: false);
-                        AddBredPart(data, body, bredCell, bredH, bredW * 1.15f, bredSky, bredBl, bredBlDir,
-                            bredLean, bredOffset, bredSpin + 30f, collide: false);
-                    }
-                    else if (look.Layout == FloraForm.LayoutTiered)
-                    {
-                        // Tiered: the body fills the lower two thirds, the crown stands narrower on its tip (the
-                        // tip of a leaning body sits off the root by exactly its lean).
-                        float bodyTop = AddBredPart(data, body, bredCell, bredH * 0.65f, bredW, bredSky, bredBl, bredBlDir,
-                            bredLean, bredOffset, bredSpin, collide: false);
-                        AddBredPart(data, crown, bredCell + new Vector3(0f, bodyTop, 0f), bredH * 0.35f, bredW * 0.6f,
-                            bredSky, bredBl, bredBlDir, bredLean * 0.5f, bredOffset + bredLean, bredSpin + 30f, collide: false);
-                    }
-                    else if (look.Layout == FloraForm.LayoutFan)
-                    {
-                        // Fan: the body twice, leaning apart, and a small crown in the gap between the two.
-                        float fanRad = bredSpin * Mathf.Deg2Rad;
-                        var fan = new Vector2(Mathf.Cos(fanRad), Mathf.Sin(fanRad)) * Mathf.Min(0.3f * bredH, 0.4f);
-                        AddBredPart(data, body, bredCell, bredH * 0.9f, bredW, bredSky, bredBl, bredBlDir,
-                            bredLean + fan, bredOffset, bredSpin, collide: false);
-                        AddBredPart(data, body, bredCell, bredH * 0.9f, bredW, bredSky, bredBl, bredBlDir,
-                            bredLean - fan, bredOffset, bredSpin + 30f, collide: false);
-                        AddBredPart(data, crown, bredCell, bredH * 0.55f, bredW * 0.5f, bredSky, bredBl, bredBlDir,
-                            bredLean, bredOffset, bredSpin + 15f, collide: false);
-                    }
-                    else
-                    {
-                        AddBredPart(data, body, bredCell, bredH, bredW, bredSky, bredBl, bredBlDir,
-                            bredLean, bredOffset, bredSpin, collide: false);
-                    }
-
+                    AddBredPlant(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
+                        modTint, modGlow);
                     continue;
                 }
 
@@ -942,88 +792,18 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                // Ladder (#803): a thin wall plate WITHOUT a collider, so the player can step into the cell
-                // and the climb detection (PlayerController.OnLadder) can actually engage — the old full
-                // collidable cube made the climb state unreachable from the side. Collider tris go to a
-                // throwaway list on purpose.
-                //
-                // Which wall it hugs is STORED since #909: a ladder placed by a player carries its own form
-                // (plate + mount face, or the free-standing pole) in the shape descriptor, so it keeps the
-                // side it was given and no longer flips when a neighbouring wall is mined. A ladder with no
-                // descriptor — placed before #909, by worldgen, or inside a ship layout — falls back to the
-                // original heuristic: lean on the first solid horizontal neighbour, else stand as a pole.
+                // Ladder (#803, #909, ChunkMesher.CellKinds.cs): a thin wall plate or a pole WITHOUT a collider.
                 if (atlas != null && (tf & TraitLadder) != 0)
                 {
-                    var dumpTris = _ladderColliderTrisDump ??= new List<int>();
-                    var dumpVerts = _ladderColliderVertsDump ??= new List<Vector3>();
-                    dumpTris.Clear();
-                    dumpVerts.Clear();
-                    float ladSky = light.Skylight(wx, wy + 1, wz);
-                    Vector3 ladBl = light.BlockLightAt(wx, wy, wz);
-                    Vector3 ladBlDir = light.BlockLightDirAt(wx, wy, wz);
-                    int ladDesc = chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z));
-                    int ladShape = ShapeCode.ShapeOf(ladDesc);
-                    int ladUp = ladShape == (int)BlockShape.Panel ? ShapeCode.UpFaceOf(ladDesc)
-                        : ladShape == (int)BlockShape.Post ? -1
-                        : LadderMountUpFace(content, worldBlock, wx, wy, wz);
-                    // #2439: the plate's picture is projected top-down (u = x, v = z) and rides the tilt. Tilting onto a ±X
-                    // wall (up-faces 2 and 3) maps the picture's u axis onto world Y, so the rails lay flat and the rungs
-                    // stood up on those two walls; a quarter turn before the tilt puts the rungs back across. The ±Z walls
-                    // tilt about X and keep v vertical — they were fine.
-                    int ladYaw = ladUp == 2 || ladUp == 3 ? 1 : 0;
-                    AddShapedBlock(verts, tris, dumpTris, dumpVerts, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
-                        ladUp >= 2 ? (int)BlockShape.Panel : (int)BlockShape.Post,
-                        ladYaw, ladUp >= 2 ? ladUp : ShapeCode.UpPlusY, new Vector3(x, y, z), uv,
-                        matR, matG, emission, Color.black, 0f, ladSky, ladBl, ladBlDir,
-                        slots: ShapeFaceTextures.SlotsFor(content, id), slotAtlas: atlas);
+                    AddLadder(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint));
                     continue;
                 }
 
-                // Solid flora (cactus/crystal/mushroom/puffball/…): render as a fitting 3D form (cylinder/cone/
-                // dome/sphere) via the tested building-shape geometry instead of a plain cube — a big step up in
-                // "plant" read at ~cube cost, carrying the same flora tint (mode 1) + emission (glowcaps etc.).
+                // Solid flora (cactus/crystal/mushroom/puffball/…, ChunkMesher.CellKinds.cs): a fitting 3D form instead of a cube.
                 if (atlas != null && (tf & TraitSolidFlora) != 0)
                 {
-                    // #2519: ONE skylight value for the whole form — the shader scales the flora sway by it
-                    // (BbtsSwayShelter), so per-face values would move the faces apart. Keep solid flora on this path.
-                    float flSky = light.Skylight(wx, wy + 1, wz);
-                    Vector3 flBl = light.BlockLightAt(wx, wy + 1, wz);
-                    Vector3 flBlDir = light.BlockLightDirAt(wx, wy + 1, wz);
-                    Color flTint = dyed ? dye : floraTinted ? speciesTint : Color.black;
-                    float flMode = dyed ? 3f : floraTinted ? 1f : 0f;
-                    // Per-plant scale + squash (#675): solid flora used to stamp the identical full-cell shape
-                    // for every individual — the single strongest "all flora is the same size" tell. A patchy
-                    // bell (FloraScale) × rare runt/giant outliers gives ~0.45..1.0 overall size, and an
-                    // independent height-vs-radius squash makes cones read tall-thin vs short-fat. SHRINK-ONLY
-                    // (≤ the cell), anchored at the cell-floor centre; AddShapedBlock scales the collider with
-                    // the visual, so no invisible walls. Building shapes are untouched (they pass 1/1 below).
-                    // All rolls per COLUMN (wy = 0): if a solid species ever stacks, the segments agree.
-                    float flOutlier = FloraOutlier(wx, wz);
-                    float flBase = Mathf.Clamp(0.82f * FloraScale(wx, 0, wz, 0x1, 0.22f) * flOutlier, 0.45f, 1f);
-                    float flSquash = CrossPlantScale(wx, 0, wz, 0x3, 0.20f) - 1f; // ±0.2
-                    float flSizeY = Mathf.Clamp(flBase * (1f + flSquash), 0.4f, 1f);
-                    float flSizeXZ = Mathf.Clamp(flBase * (1f - flSquash * 0.6f), 0.4f, 1f);
-                    // Plant bodies: a solid plant has a generated body too (PlantForms.Solid). Its plain form
-                    // stays in the mesh — it is the far picture, marked like a crossed picture, and it is the COLLIDER,
-                    // which is why the body is scaled exactly like it (width and height apart).
-                    float flCode = accentCode;
-                    if (recordPlants && floraTint != null && traits.PlantFamilyOf(id) >= 0)
-                    {
-                        int flHash = unchecked((wx * 92837111) ^ (wy * 689287499) ^ (wz * 283923481));
-                        data.PlantCells.Add(new PlantCell
-                        {
-                            Local = new Vector3(x, y, z), Block = id.Value, Hash = flHash, Column = flHash,
-                            Tint = flTint, Accent = dyed ? 0 : Mathf.RoundToInt(accentCode * 10f), Size = flSizeY, Width = flSizeXZ,
-                            Sky = flSky, Light = flBl, Emission = emission,
-                            Flags = (byte)(PlantCell.Solid | (flMode < 0.5f || flTint == Color.black ? PlantCell.OwnColour : 0)),
-                        });
-                        flCode += PlantBodies.StagedMark;
-                    }
-
-                    AddShapedBlock(verts, tris, colliderTris, colliderVerts, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
-                        traits.SolidFloraShapeOf(id), 0, ShapeCode.UpPlusY, new Vector3(x, y, z), uv,
-                        matR, matG, emission, flTint, flMode, flSky, flBl, flBlDir, flSizeXZ, flSizeY, animCode: animCode,
-                        leafCode: flCode);
+                    AddSolidFlora(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
+                        accentCode);
                     continue;
                 }
 
@@ -1049,50 +829,9 @@ namespace BlocksBeyondTheStars.Client
 
                 if (!ShapeCode.IsCube(shapeDesc))
                 {
-                    float shSky = light.Skylight(wx, wy + 1, wz);          // open sky above the shaped block
-                    Vector3 shBl = light.BlockLightAt(wx, wy + 1, wz);     // coloured block-light reaching it
-                    Vector3 shBlDir = light.BlockLightDirAt(wx, wy + 1, wz);
-                    Color shTint = designId != 0 ? Color.black : dyed ? dye : (isWood || floraTinted) ? speciesTint : Color.black;
-                    float shTintMode = designId != 0 ? 0f : dyed ? 3f : isWood ? 4f : floraTinted ? 1f : 0f; // 3 dye, 4 bark, 1 flora (matches cubes)
-                    // #3287: a shaped see-through block (a glass stair or sphere) goes to the transparent submesh like a
-                    // glass cube does, and clear glass keeps its clear-pane code — otherwise it would be drawn opaque.
-                    AddShapedBlock(verts, designId != 0 ? trisP : transparent ? trisT : tris, colliderTris, colliderVerts, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
-                        ShapeCode.ShapeOf(shapeDesc), ShapeCode.OrientationOf(shapeDesc), ShapeCode.UpFaceOf(shapeDesc), new Vector3(x, y, z),
-                        designId != 0 ? designRect : uv,
-                        matR, matG, emission, shTint, shTintMode, shSky, shBl, shBlDir,
-                        slots: designId != 0 ? null : ShapeFaceTextures.SlotsFor(content, id), slotAtlas: atlas, // a painted design IS the surface
-                        formCell: ShapeCode.CellOf(shapeDesc), // #1961: which block of a form over several blocks this is
-                        animCode: designId != 0 ? 0f : animCode, ownTile: uv, leafCode: transparent ? leafFlag : 0f,
-                        colourSlots: designId == 0 && !transparent); // Painted and see-through forms as today
-
-                    // Flower pot (#809): a small cross-billboard flower sits on the shaped planter, tinted
-                    // like wild flora on this world (per-world species hue). Purely visual — no collider.
-                    // A bred plant planted in the pot (#2209 — the cell above) takes the flower's place.
-                    if ((tf & TraitFlowerPot) != 0 && !traits.Has(worldBlock(wx, wy + 1, wz), TraitBredPlant)
-                        && content.GetBlock("flora_flower") is { } potFlower
-                        && potFlower.NumericId.Value != 0)
-                    {
-                        var flowerUv = atlas.TileUv(potFlower.NumericId.Value);
-                        Color flowerTint = floraTint != null ? floraTint(potFlower.NumericId) : Color.black;
-                        // Plant bodies: the flower in the pot is a small body too (half size, dead centre).
-                        float potCode = LeafCodePlant;
-                        if (recordPlants && floraTint != null && traits.PlantFamilyOf(potFlower.NumericId) >= 0)
-                        {
-                            int potHash = unchecked((wx * 92837111) ^ (wy * 689287499) ^ (wz * 283923481));
-                            data.PlantCells.Add(new PlantCell
-                            {
-                                Local = new Vector3(x, y + 0.4f, z), Block = potFlower.NumericId.Value, Hash = potHash, Column = potHash,
-                                Tint = flowerTint, Accent = Mathf.RoundToInt(AccentCodeAt(wx, wz) * 10f), Size = 0.5f, Sky = shSky, Light = shBl,
-                                Flags = (byte)(PlantCell.Exact | (flowerTint == Color.black ? PlantCell.OwnColour : 0)),
-                            });
-                            potCode += PlantBodies.StagedMark;
-                        }
-
-                        AddCrossPlant(verts, tris, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
-                            new Vector3(x, y + 0.4f, z), new Color(0.05f, 0f, 0.9f, 0f), flowerUv, shSky, flowerTint,
-                            shBl, shBlDir, Vector2.zero, Vector2.zero, 0f, 0.5f, 0.45f, 1f, leafCode: potCode);
-                    }
-
+                    // ChunkMesher.CellKinds.cs: the shape's own geometry and collider, a flower pot's flower (#809).
+                    AddShapedCell(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
+                        tf, shapeDesc, designId, designRect, isWood, transparent, leafFlag);
                     continue;
                 }
 
@@ -1224,74 +963,26 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                // Device forms, ChunkMesher.DeviceForms.cs: a device with a form is drawn from the form's boxes
-                // instead of its six cube faces (a painted design keeps the cube). Its collider faces are recorded with the
-                // cube loop's rule below — a full unit face toward each neighbour that leaves it open, a formed neighbour not
-                // counting — so the collision body is the cube of today. A device without a front turns its form toward the
-                // side the cube path would make its front (CubeFacing.DeriveFront); its tiles stay the cube's (front -1).
+                // Device forms, ChunkMesher.DeviceForms.cs: a device with a form is drawn from the form's boxes instead of its six
+                // cube faces (a painted design keeps the cube). #3964 terrain forms (ChunkMesher.TerrainForms.cs): a natural terrain
+                // cell drawn as its form. Both record their collider faces with the cube loop's rule below, so the collision body is
+                // the cube of today (ChunkMesher.CellKinds.cs); a terrain form over its budget falls through to the cube path.
                 var dfInfo = deviceForms && designId == 0 && !transparent ? traits.DeviceFormOf(id) : null;
                 if (dfInfo != null)
                 {
-                    var dfCell = DeviceCellScratch();
-                    for (int df = 0; df < Faces.Length; df++)
-                    {
-                        var dd = Faces[df];
-                        int ox = wx + dd.X, oy = wy + dd.Y, oz = wz + dd.Z;
-                        bool dfOpen = traits.ExposesOpaqueFace(worldBlock(ox, oy, oz)) || build.ShapedNeighbourOpens(ox, oy, oz);
-                        if (dfOpen && collidable && !build.FormOnlyOpens(ox, oy, oz))
-                        {
-                            colliderFaces[WorldConstants.LocalIndex(x, y, z)] |= (byte)(1 << df);
-                        }
-
-                        dfCell.Set(df, dfOpen, light.Skylight(ox, oy, oz), light.BlockLightAt(ox, oy, oz), light.BlockLightDirAt(ox, oy, oz),
-                            dfOpen ? occlusion.FaceAo(wx, wy, wz, df) : Vector4.one);
-                    }
-
-                    int dfFront = front >= 0 ? front : CubeFacing.DeriveFront(
-                        traits.ExposesOpaqueFace(worldBlock(wx + 1, wy, wz)), traits.ExposesOpaqueFace(worldBlock(wx - 1, wy, wz)),
-                        traits.ExposesOpaqueFace(worldBlock(wx, wy, wz + 1)), traits.ExposesOpaqueFace(worldBlock(wx, wy, wz - 1)));
-                    dfCell.SetCubeTiles(atlas, uv, hasCap, capUv, uvRot, cubeTiles, front);
-                    var dfTint = dyed ? dye : painted ? paint : speciesTint;
-                    AddDeviceForm(data, atlas, dfInfo, new Vector3(x, y, z), DeviceFormFaces.YawForFront(dfFront), dfCell,
-                        matR, matG, emission, floraFlag, animCode, new Vector4(leafFlag, dfTint.r, dfTint.g, dfTint.b));
+                    AddFormedDevice(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
+                        dfInfo, new CubeLook(hasCap, capUv, uvRot, cubeTiles, front, floraFlag, leafFlag, dyed ? dye : painted ? paint : speciesTint),
+                        collidable);
                     continue;
                 }
 
-                // #3964 terrain forms (ChunkMesher.TerrainForms.cs): a natural terrain cell drawn as its form; collider
-                // faces by the cube rule, exactly as the device forms above.
-                if (terrFormed && designId == 0 && !transparent)
+                if (terrFormed && designId == 0 && !transparent
+                    && AddTerrainCell(data, build, terrainCtx,
+                        new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
+                        new CubeLook(hasCap, capUv, uvRot, cubeTiles, front, floraFlag, leafFlag, dyed ? dye : painted ? paint : speciesTint),
+                        collidable))
                 {
-                    var tCell = DeviceCellScratch();
-                    int exposed = 0;
-                    for (int tfc6 = 0; tfc6 < Faces.Length; tfc6++)
-                    {
-                        var td = Faces[tfc6];
-                        int ox = wx + td.X, oy = wy + td.Y, oz = wz + td.Z;
-                        bool tOpen = traits.ExposesOpaqueFace(worldBlock(ox, oy, oz)) || build.ShapedNeighbourOpens(ox, oy, oz);
-                        if (tOpen)
-                        {
-                            exposed |= 1 << tfc6;
-                            if (collidable && !build.FormOnlyOpens(ox, oy, oz))
-                            {
-                                colliderFaces[WorldConstants.LocalIndex(x, y, z)] |= (byte)(1 << tfc6);
-                            }
-                        }
-
-                        tCell.Set(tfc6, tOpen, light.Skylight(ox, oy, oz), light.BlockLightAt(ox, oy, oz), light.BlockLightDirAt(ox, oy, oz),
-                            tOpen ? occlusion.FaceAo(wx, wy, wz, tfc6) : Vector4.one);
-                    }
-
-                    if (terrainCtx.BuildFaces(wx, wy, wz, exposed))
-                    {
-                        ShareTerrainLight(tCell);
-                        tCell.SetCubeTiles(atlas, uv, hasCap, capUv, uvRot, cubeTiles, -1);
-                        var tTint = dyed ? dye : painted ? paint : speciesTint;
-                        AddTerrainForm(data, terrainCtx.Rects, new Vector3(x, y, z), tCell, matR, matG, emission, floraFlag, animCode,
-                            new Vector4(leafFlag, tTint.r, tTint.g, tTint.b));
-                        continue;
-                    }
-
-                    colliderFaces[WorldConstants.LocalIndex(x, y, z)] = 0; // over budget: the cube path below records them again
+                    continue;
                 }
 
                 // Edge bevel (T0): plain opaque cubes get their exposed convex edges chamfered. Fluids, glass/
@@ -1585,11 +1276,10 @@ namespace BlocksBeyondTheStars.Client
                         light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz));
                 }
 
-                // Vent ground: the vent's hole on the ground's top face, where that face is open.
-                if (ventHole && traits.ExposesOpaqueFace(worldBlock(wx, wy + 1, wz)))
+                // Vent ground: the vent's hole on the ground's top face, where that face is open (ChunkMesher.Vent.cs).
+                if (ventHole)
                 {
-                    AddVentHole(verts, tris, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir, new Vector3(x, y, z),
-                        ventHoleUv, FaceShade(0), light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz));
+                    AddVentTop(data, build, x, y, z, wx, wy, wz, ventHoleUv);
                 }
             }
 

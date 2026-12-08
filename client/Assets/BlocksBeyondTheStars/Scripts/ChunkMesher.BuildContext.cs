@@ -39,6 +39,30 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>#1902: the content's water block (air when it has none) — the water a wet plant cell draws.</summary>
             public BlockId WetWaterId;
 
+            /// <summary>
+            /// The preset's share of the look (GameLook.Tiers.cs), read once at the start of the build so a preset change
+            /// during the build cannot give one chunk two tiers: the near drawers' data only where they run, the crown far
+            /// forms by tier.
+            /// </summary>
+            public bool RecordCrowns, RecordPlants, RecordGrass;
+
+            /// <summary>The crown far-form tier (GameLook.CrownFarFormsTier).</summary>
+            public int CrownFarTier;
+
+            /// <summary>Crown forms are drawn (ChunkMesher.CrownForms.cs): a far-form tier, an atlas and a flora tint.</summary>
+            public bool CrownForms;
+
+            /// <summary>
+            /// Collider faces are collected as per-cell direction bits and greedy-merged AFTER the main loop: the collider
+            /// mesh carries no UVs/AO, so merging coplanar faces into big rectangles is lossless — and fewer collider tris cut
+            /// exactly the costs that hurt most (the synchronous MeshCollider cook on WebGL and Physics.BakeMesh time on
+            /// desktop). Cleared at the start of every build.
+            /// </summary>
+            public byte[] ColliderFaces;
+
+            /// <summary>#2209: the forms of the bred plants met in this build (packed form → its resolved tiles and look).</summary>
+            private readonly Dictionary<int, BredLook> _bredLooks = new Dictionary<int, BredLook>();
+
             public readonly MeshLight Light = new MeshLight();
             public readonly MeshAo Ao = new MeshAo();
             public readonly WaterCells Water = new WaterCells();
@@ -65,6 +89,37 @@ namespace BlocksBeyondTheStars.Client
                 World = null;
                 Shape = null;
                 FloraTint = null;
+            }
+
+            /// <summary>A bred plant's packed form (#2209), resolved once per distinct form per build
+            /// (<see cref="ResolveBredLook"/>).</summary>
+            public BredLook BredLookOf(int packed, BlockId own)
+            {
+                if (!_bredLooks.TryGetValue(packed, out var look))
+                {
+                    look = ResolveBredLook(packed, own, Content, Atlas, Traits, FloraTint);
+                    _bredLooks[packed] = look;
+                }
+
+                return look;
+            }
+
+            /// <summary>Takes the preset's share of the look for this build, clears the collider bits and forgets the last
+            /// build's bred forms.</summary>
+            public void BeginCells()
+            {
+                RecordCrowns = GameLook.RecordCrownCells;
+                RecordPlants = GameLook.RecordPlantCells;
+                RecordGrass = GameLook.RecordGrassClumps;
+                CrownFarTier = GameLook.CrownFarFormsTier;
+                CrownForms = CrownFarTier != GameLook.CrownFarNone && Atlas != null && FloraTint != null;
+                int n = WorldConstants.ChunkSize;
+                ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
+                System.Array.Clear(ColliderFaces, 0, ColliderFaces.Length);
+                if (_bredLooks.Count > 0)
+                {
+                    _bredLooks.Clear();
+                }
             }
 
             /// <summary>
@@ -180,6 +235,7 @@ namespace BlocksBeyondTheStars.Client
             b.Shape = worldShape;
             b.FloraTint = floraTint;
             b.DeviceForms = atlas != null;
+            b.BeginCells();
 
             // Coloured block-light field: a per-channel flood-fill from nearby light sources (placed glow blocks + dedicated
             // light blocks), baked per-vertex so placed lights actually illuminate their surroundings (in caves/at night),
