@@ -27,6 +27,23 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔊 Geysers fade out with distance and no longer whoosh every two seconds; recorded animal voices join the creature budget (#4314, #4315) — ✅ done 2026-12-08 (Client.Core mix table + tests + SOUND_DESIGN.md; no Unity file, no asset, no text) (⚠ listening test open)
+
+- **Why.** A player report (v2026.12.8, a geyser world): geyser and animal sounds are often too loud, and it did not
+  feel as if distance counted. Distance does count for every 3D one-shot (#3249), but the geyser eruption sat on the
+  giants' Large profile (full to 10 m, silent at 80 m) while eruptions only happen within 48 m, so every audible
+  eruption played at ≥ 46 % amplitude. A geyser world has ≈ 11 vents within 48 m (`StampGeysers`: 0.15 % per surface
+  column; up to 12 drawn on High), each erupting every 8–40 s, with no voice budget: a 2.5 s whoosh about every 2 s.
+- ✅ **#4314** `geyser_erupt` gets its own `Wide` profile (6–40 m: −4.6 dB at 20 m, −11 dB at 30 m, silent at 40 m) and
+  an own `Geyser` voice budget of 2 (the nearest two win). The eruption's base level (0.5–0.95) is unchanged, so the
+  listening test judges one change at a time.
+- ✅ **#4315** The recorded creature voices (`animal_*`, #3973; the Sounders' `soundi_call_*`, `soundrak_scream_*`,
+  `quali_song_*`, `soundeling_coo_*`, #3363) count against the creature budget of 4 like the generated `creature_*`
+  calls. Before, they had none, so a herd of cows could all moo at once.
+- **Open.** Listening test by the maintainer. If animals are still too loud at mid distance: a creature-only curve
+  (full volume only up to 2 m instead of 4 m). Not planned: the geysers and animals on the Ambience slider (an animal's
+  alarm and a hostile's growl are warnings), fewer vents (a world-generation change).
+
 ### ⚙️ CI: test-shard weights refreshed after the refactoring package — the packing is even again, the tail still belongs to the runner — ✅ done 2026-12-08, PR #4310 (CI weights + one constant + DEVELOPER.md; no code, no test change)
 
 - **Why.** The refactoring package (#4305) made the fast tier cheaper — ~27 900 → ~19 100 test-seconds, with 86 test

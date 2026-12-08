@@ -617,11 +617,18 @@ Every 3D one-shot goes through one path (`ClientAudio.PlayAt` in ClientAudio.Mix
   |---|---|---|
   | small | 2–14 m | steps, wings, slither, splashes, breath, climbing |
   | medium | 4–20 m | the default |
+  | wide | 6–40 m | geyser eruptions (#4314) |
   | large | 10–80 m | giants, blasts, warps, horns, other ships' shots |
   | huge | 20–160 m | ship launch/landing/touchdown, engine thrust, explosions, the sky giant |
 
-- **Voice budget per category:** creature calls 4, creature foley 6, other players' steps 3. A refused request is
-  dropped, never queued. At the cap a nearer sound replaces the farthest one of its kind.
+  The geysers had the large profile until #4314. Eruptions only happen within 48 m (`VentRules.EruptionRange`), so every
+  eruption the player heard played at 46 % amplitude or more. A geyser world has about eleven vents in that radius (a
+  0.15 % chance per surface column), so on High a whoosh started roughly every two seconds.
+- **Voice budget per category:** creature calls 4, creature foley 6, other players' steps 3, geyser eruptions 2 (#4314).
+  A refused request is dropped, never queued. At the cap a nearer sound replaces the farthest one of its kind. Creature
+  calls are every creature voice: the generated `creature_*` calls and, since #4315, the recorded ones (`animal_*`, the
+  Sounders' `soundi_call_*`, `soundrak_scream_*`, `quali_song_*`, `soundeling_coo_*`). Before #4315 the recorded voices
+  had no budget, so a herd of cows could all moo at once.
 - **Roof occlusion:** a sound with a roof (or a parked ship's hull) on exactly one side, the listener's or its own, plays
   its baked muffled copy (`SampleKit.Muffle`, so the browser hears it too) at half level. Nothing within 6 m is occluded.
   This is the weather beds' rule (#2805) applied to one-shots.

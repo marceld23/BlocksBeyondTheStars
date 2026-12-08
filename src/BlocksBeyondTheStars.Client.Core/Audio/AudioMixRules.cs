@@ -12,6 +12,7 @@ namespace BlocksBeyondTheStars.Client
         Medium, // the default: voices, tools, devices (the old 4–20 m curve)
         Large,  // giants, blasts, warp flashes
         Huge,   // a ship launching or landing, an explosion in space
+        Wide,   // #4314: a geyser's eruption — heard across a clearing, gone long before the giants' 80 m
     }
 
     /// <summary>The voice budget a one-shot counts against (#3249).</summary>
@@ -21,6 +22,7 @@ namespace BlocksBeyondTheStars.Client
         Creature,     // creature calls and combat cues
         Foley,        // creature footfalls, wing beats, slither, splashes
         RemotePlayer, // other players' footsteps and landings
+        Geyser,       // #4314: geyser eruptions — a geyser field has a dozen vents within earshot
     }
 
     /// <summary>
@@ -53,7 +55,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly string[] LargePrefixes =
         {
             "giant_", // the creature giants' stomp and every guardian giant cue (#3676: a 14-block robot is heard from afar)
-            "sandworm_", "leviathan_", "thumper_", "terrain_blast", "geyser_", "horn_", "tank_spider_burst",
+            "sandworm_", "leviathan_", "thumper_", "terrain_blast", "horn_", "tank_spider_burst",
             "guardian_bay", "asteroid_break", "tree_fall", "raider_warp_in", "hunter_shuttle_warp",
             "ship_laser", "ship_weapon", "ship_mine", // #3248: other ships' shots carry across the flight scale
             "flare_launch", // #4105: the Signal Pistol's whistle climbs 40 blocks up
@@ -67,7 +69,21 @@ namespace BlocksBeyondTheStars.Client
             "firework_", // #4105: a firework bursts 40 blocks overhead and is a signal to be heard across the land
         };
 
+        /// <summary>#4314: a geyser's whoosh used the giants' Large profile, so every eruption within the 48 m eruption range
+        /// played at half volume or more.</summary>
+        private static readonly string[] WidePrefixes = { "geyser_" };
+
         private static readonly string[] FoleyPrefixes = { "wing_flap", "slither", "creature_step", "creature_splash" };
+
+        /// <summary>#4315: every creature voice counts against the creature budget: the generated calls (<c>creature_</c>)
+        /// and the recorded ones, the species' own calls (<c>animal_</c>, #3973) and the Sounders' animals (#3363). It is the
+        /// same list <c>tools/audio/level_clips.py</c> levels as the creature class.</summary>
+        private static readonly string[] CreaturePrefixes =
+        {
+            "creature_", "animal_", "soundi_call_", "soundrak_scream_", "quali_song_", "soundeling_coo_",
+        };
+
+        private static readonly string[] GeyserPrefixes = { "geyser_" };
 
         /// <summary>The distance profile for a cue id.</summary>
         public static AudioRange RangeFor(string? id)
@@ -83,6 +99,11 @@ namespace BlocksBeyondTheStars.Client
                 return AudioRange.Large;
             }
 
+            if (StartsWithAny(k, WidePrefixes))
+            {
+                return AudioRange.Wide;
+            }
+
             return StartsWithAny(k, SmallPrefixes) ? AudioRange.Small : AudioRange.Medium;
         }
 
@@ -90,6 +111,7 @@ namespace BlocksBeyondTheStars.Client
         public static (float Min, float Max) Distances(AudioRange range) => range switch
         {
             AudioRange.Small => (2f, 14f),
+            AudioRange.Wide => (6f, 40f), // #4314: −4.6 dB at 20 m, −11 dB at 30 m, silent at 40 m
             AudioRange.Large => (10f, 80f),
             AudioRange.Huge => (20f, 160f),
             _ => (4f, 20f),
@@ -105,7 +127,12 @@ namespace BlocksBeyondTheStars.Client
                 return AudioCategory.Foley;
             }
 
-            return k.StartsWith("creature_", StringComparison.Ordinal) ? AudioCategory.Creature : AudioCategory.Other;
+            if (StartsWithAny(k, CreaturePrefixes))
+            {
+                return AudioCategory.Creature;
+            }
+
+            return StartsWithAny(k, GeyserPrefixes) ? AudioCategory.Geyser : AudioCategory.Other;
         }
 
         /// <summary>How many one-shots of a category may play at once.</summary>
@@ -114,6 +141,7 @@ namespace BlocksBeyondTheStars.Client
             AudioCategory.Creature => 4,
             AudioCategory.Foley => 6,
             AudioCategory.RemotePlayer => 3,
+            AudioCategory.Geyser => 2, // #4314: the two nearest eruptions, so a geyser field no longer whooshes every two seconds
             _ => int.MaxValue,
         };
 

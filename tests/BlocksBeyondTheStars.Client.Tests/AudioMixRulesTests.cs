@@ -25,6 +25,8 @@ public sealed class AudioMixRulesTests
     [InlineData("mega_laser_fire", AudioRange.Huge)]
     [InlineData("cruiser_warp_in", AudioRange.Huge)]
     [InlineData("heavy_shot_charge", AudioRange.Medium)] // the classic heavy shot keeps its curve
+    [InlineData("geyser_erupt", AudioRange.Wide)] // #4314: no longer the giants' Large profile
+    [InlineData("animal_cow_moo_a", AudioRange.Medium)] // #4315: a recorded voice keeps the voices' curve
     [InlineData(null, AudioRange.Medium)]
     public void Range_IsPickedByCueId(string? id, AudioRange expected) => Assert.Equal(expected, AudioMixRules.RangeFor(id));
 
@@ -33,7 +35,7 @@ public sealed class AudioMixRulesTests
     {
         Assert.Equal((4f, 20f), AudioMixRules.Distances(AudioRange.Medium));
         float last = 0f;
-        foreach (var r in new[] { AudioRange.Small, AudioRange.Medium, AudioRange.Large, AudioRange.Huge })
+        foreach (var r in new[] { AudioRange.Small, AudioRange.Medium, AudioRange.Wide, AudioRange.Large, AudioRange.Huge })
         {
             var (min, max) = AudioMixRules.Distances(r);
             Assert.True(min < max);
@@ -48,7 +50,33 @@ public sealed class AudioMixRulesTests
     [InlineData("wing_flap_2", AudioCategory.Foley)]
     [InlineData("slither_loop", AudioCategory.Foley)]
     [InlineData("mine_metal", AudioCategory.Other)]
+    [InlineData("creature_step", AudioCategory.Foley)] // the generated creatures' footfalls stay foley
+    [InlineData("animal_cow_moo_a", AudioCategory.Creature)] // #4315: the recorded voices join the creature budget
+    [InlineData("animal_dog_bark_b", AudioCategory.Creature)]
+    [InlineData("soundi_call_07", AudioCategory.Creature)]
+    [InlineData("soundrak_scream_2", AudioCategory.Creature)]
+    [InlineData("quali_song_1", AudioCategory.Creature)]
+    [InlineData("soundeling_coo_3", AudioCategory.Creature)]
+    [InlineData("geyser_erupt", AudioCategory.Geyser)] // #4314
     public void Category_IsPickedByCueId(string id, AudioCategory expected) => Assert.Equal(expected, AudioMixRules.CategoryFor(id));
+
+    /// <summary>#4314: the eruption profile. Every eruption plays within 48 m (<see cref="VentRules.EruptionRange"/>); on the old
+    /// Large profile (10–80 m) the farthest one was still at 46 % amplitude. Now it is silent inside the eruption range, and
+    /// at most two eruptions sound at once.</summary>
+    [Fact]
+    public void Geysers_FadeOutInsideTheEruptionRange_AndAtMostTwoSoundAtOnce()
+    {
+        var (min, max) = AudioMixRules.Distances(AudioMixRules.RangeFor("geyser_erupt"));
+        Assert.Equal((6f, 40f), (min, max));
+        Assert.True(max < VentRules.EruptionRange, "an eruption at the edge of the eruption range must be silent");
+        float at20 = 1f - (20f - min) / (max - min); // Unity's linear rolloff
+        Assert.InRange(at20, 0.55f, 0.62f); // ≈ −4.6 dB (the Large profile gave 0.86)
+
+        int budget = AudioMixRules.BudgetFor(AudioCategory.Geyser);
+        Assert.Equal(2, budget);
+        Assert.False(AudioMixRules.Admit(budget, budget, 30f, 12f)); // a third, farther eruption stays silent
+        Assert.True(AudioMixRules.Admit(budget, budget, 8f, 30f)); // a nearer one replaces the farthest
+    }
 
     [Fact]
     public void Budget_AdmitsUnderTheCap_AndAtTheCapOnlyNearer()
