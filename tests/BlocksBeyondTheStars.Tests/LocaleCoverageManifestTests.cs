@@ -79,7 +79,7 @@ public class LocaleCoverageManifestTests
     [Fact]
     public void Loader_WithoutAnEagerLocale_ParsesEnglishOnly()
     {
-        var content = TestContent.Shared;
+        var content = TestContent.Fresh(); // counts the tables parsed so far: another test's localizer would count too
         Assert.Equal(1, content.LoadedLocaleCount);
         Assert.Equal("Play", content.CreateLocalizer(GameLocale.English).Get("ui.menu.play"));
         Assert.Equal(1, content.LoadedLocaleCount);
@@ -88,7 +88,7 @@ public class LocaleCoverageManifestTests
     [Fact]
     public void SelectableLocales_AnswersFromTheManifest_WithoutParsingTheOtherTables()
     {
-        var content = TestContent.Shared;
+        var content = TestContent.Fresh(); // counts the tables parsed so far, as above
         var offered = content.SelectableLocales();
         Assert.Contains(GameLocale.English, offered);
         Assert.Contains(GameLocale.German, offered);

@@ -4,7 +4,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
+using System.Threading;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
@@ -135,12 +135,30 @@ public sealed class SharedPadResultsTests : IDisposable
     }
 
     [Fact]
-    public async Task ServersStartingSideBySide_AllGetTheSamePadsAsync()
+    public void ServersStartingSideBySide_AllGetTheSamePads()
     {
         var content = NewContent();
         string searched = StartAndReadPads(content, "alone");
-        string[] results = await Task.WhenAll(Enumerable.Range(0, 4)
-            .Select(i => Task.Run(() => StartAndReadPads(content, "parallel" + i))));
+
+        // Four threads of its own, joined. Awaited tasks would do the same work, but the continuation of an await goes to
+        // the end of xunit's parallel queue and waits there for minutes while the suite is busy (#1362).
+        var results = new string?[4];
+        var failures = new Exception?[4];
+        var threads = Enumerable.Range(0, 4).Select(i => new Thread(() =>
+        {
+            try
+            {
+                results[i] = StartAndReadPads(content, "parallel" + i);
+            }
+            catch (Exception ex)
+            {
+                failures[i] = ex; // reported below, on the test's thread
+            }
+        })).ToList();
+        threads.ForEach(t => t.Start());
+        threads.ForEach(t => t.Join());
+
+        Assert.All(failures, Assert.Null);
         Assert.All(results, r => Assert.Equal(searched, r));
         Assert.Equal(4, SvGameServer.SharedPadResultHitsForTest(content));
     }

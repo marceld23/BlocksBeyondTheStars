@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class LivelyPlacesFoundationTests
 {
-    private static readonly GameContent Content = TestContent.Shared;
+    private static readonly GameContent Content = TestContent.Fresh(); // one test switches a kit's NoMirror for a moment
     private static readonly List<StructureTemplate> Pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
 
     [Fact]

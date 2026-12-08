@@ -114,7 +114,7 @@ public sealed class VegaGuardianGiantStoryTests : IDisposable
     /// <summary>A pack copy whose two derelict missions this world can never offer (the giant's turn comes at once).</summary>
     private static GameContent WithoutTheDerelictMissions()
     {
-        var content = TestContent.Shared;
+        var content = TestContent.Fresh(); // it rewrites two missions' conditions
         foreach (var mission in content.Stories[V].Chapters.Single(c => c.Id == "verdict").Missions.Where(m => m.Id is "m_long_quiet" or "m_wrecks"))
         {
             mission.FeasibleIf = new List<string> { "world:creative" };
