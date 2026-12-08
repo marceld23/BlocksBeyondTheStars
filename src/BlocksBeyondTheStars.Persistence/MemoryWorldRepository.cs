@@ -173,7 +173,12 @@ public sealed class MemoryWorldSnapshot
 /// </summary>
 public sealed partial class MemoryWorldRepository : IWorldRepository
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
+    // The converter keeps a container's position (#4306): a Vector3i is public fields, which the serializer skips.
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = false,
+        Converters = { new Vector3iJsonConverter() },
+    };
 
     private readonly Lock _gate = new();
     private readonly SaveGamePaths _paths;

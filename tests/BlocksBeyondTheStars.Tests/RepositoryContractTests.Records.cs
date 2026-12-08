@@ -35,13 +35,7 @@ public sealed partial class RepositoryContractTests
         var repo = store.Reopen();
         var crate = repo.ListContainers("ice").Single(c => c.Id == "crate1");
         Assert.Equal(("drop", 1.5, "pilot", "Pilot"), (crate.Kind, crate.LifetimeLeft, crate.Owner, crate.OwnerName));
-        if (kind != "memory")
-        {
-            // The in-memory repository keeps a container as System.Text.Json text, which leaves out Vector3i (public
-            // fields, no properties): its Position reads back as (0, 0, 0). A known gap of that repository, not of the SQL ones.
-            Assert.Equal(A, crate.Position);
-        }
-
+        Assert.Equal(A, crate.Position); // the in-memory repository too (#4306): it keeps the record as JSON text
         Assert.Equal(("iron_ore", 3), (Assert.Single(crate.Items).Item, crate.Items[0].Count));
         Assert.Equal("iron_ore", Assert.Single(crate.Filter));
         var door = Assert.Single(repo.ListDoors("ice"));
