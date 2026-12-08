@@ -2019,6 +2019,16 @@ full, so the winner, its seat and every random draw stay the same. **If you chan
 `CannotWin` with it.** Proof: `CurrentGenerationPlacementGoldenTests` (generation 53, three wet start worlds) and the
 older placement goldens hold, and the save tables of six fresh worlds were identical before and after.
 
+That bound needs a best seat to compare with, and a kind that refuses whole seat styles never had one where every
+candidate was of a refused style: on a frozen ocean a buried landmark (dry flat or sloped ground only) measured 760
+candidates in full and then walked the terminal sweep, 10–20 s of one world's creation (#4307). A kind's style rule is
+therefore a parameter of the search, `allowedSeats` (`SeatStyles`), not part of its `seatOk` test: the search refuses
+a seat of another style before it asks `seatOk`, and `StyleRuledOut` stops measuring a candidate whose style is already
+out — a lava sample makes a lava seat, a wet sample stilts (or lava), and a dry candidate's spread fixes flat, slope or
+shelf. The terminal sweep uses the same bounded evaluation. `seatOk` is for what the search cannot see (a lab's open
+sky, a tower's atmosphere line, a wreck's shallow water). **A new kind with a style rule passes `allowedSeats`; if you
+change how `Classify` names a seat, change `DryStyleOf`/`StyleRuledOut` with it.**
+
 ## 23. A structure is stamped once (#1990, 2026-09-24)
 
 A vault, a monument, a ruin and a bandit camp have always been written into the world exactly once, guarded by
