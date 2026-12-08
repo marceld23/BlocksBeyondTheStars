@@ -366,7 +366,7 @@ namespace BlocksBeyondTheStars.Client
             var water = build.Water;
             var blockLightField = light.Field;
             bool deviceForms = build.DeviceForms;
-            var terrainCtx = BeginTerrainForms(terrainForms && atlas != null && GameLook.TerrainFormsNow, chunk, origin, worldBlock, traits, worldDug);
+            var terrainCtx = BeginTerrainForms(terrainForms && atlas != null && build.TerrainForms, chunk, origin, worldBlock, traits, worldDug);
 
             // #2856: the grove colour drift is read once per column per build (a tree's crown and trunk share their
             // columns) — taken and cleared at the first tree cell, so a chunk without trees pays nothing.
@@ -589,7 +589,7 @@ namespace BlocksBeyondTheStars.Client
                     && ShapeCode.IsCube(chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z))))
                 {
                     AddGroundDetail(data, traits, id, x, y, z, wx, wz, light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz),
-                        chunk.IsEditedLocal(WorldConstants.LocalIndex(x, y, z)), under > 0);
+                        chunk.IsEditedLocal(WorldConstants.LocalIndex(x, y, z)), under > 0, recordGrass);
 
                     // Grass clumps: the sides where the ground drops away beside a carpet top — the clumps'
                     // fringe hangs over them. One entry per GrassTops entry (AddGroundDetail adds one per carpet host).
@@ -1685,11 +1685,12 @@ namespace BlocksBeyondTheStars.Client
             List<Vector3> blockLightDir, int shapeIndex, int orientation, int upFace, Vector3 cell, Rect uv, float matR, float matG,
             float emission, Color tint, float tintMode, float sky, Vector3 bl, Vector3 blDir, float sizeXZ = 1f, float sizeY = 1f,
             FaceSlot[] slots = null, BlockTextureAtlas slotAtlas = null, int formCell = 0, float animCode = 0f, Rect ownTile = default,
-            float leafCode = 0f, List<BlockShapeGeometry.Face> cluster = null, bool colourSlots = false)
+            float leafCode = 0f, List<BlockShapeGeometry.Face> cluster = null, bool colourSlots = false, bool? softEdges = null)
         {
             // `cluster` = a crown cluster's ready faces (BlockShapeGeometry.CrownCluster) instead of a form —
             // display only (no collider: crowns are walked through), every cube with its own shade, tint and flutter phase.
-            var faces = cluster ?? BlockShapeGeometry.Build(shapeIndex, orientation, upFace, formCell);
+            // softEdges: the build's tier (#4304); null = the preset of the moment, for a caller outside a chunk build.
+            var faces = cluster ?? BlockShapeGeometry.Build(shapeIndex, orientation, upFace, formCell, softEdges);
             if (faces == null)
             {
                 return;
@@ -1697,7 +1698,7 @@ namespace BlocksBeyondTheStars.Client
 
             // A player form may draw other faces (colour slots, soft edges) than it collides with; the
             // collider keeps today's boxes. A painted or see-through form (`colourSlots` false) draws today's faces as well.
-            var plainFaces = cluster == null ? BlockShapeGeometry.ColliderFaces(shapeIndex, orientation, upFace, formCell, faces) : faces;
+            var plainFaces = cluster == null ? BlockShapeGeometry.ColliderFaces(shapeIndex, orientation, upFace, formCell, faces, softEdges) : faces;
             if (!colourSlots)
             {
                 faces = plainFaces;

@@ -105,13 +105,15 @@ namespace BlocksBeyondTheStars.Client
         /// (0..3 quarter-turns about the vertical centre) THEN tilted so the shape's local +Y points to
         /// <paramref name="upFace"/> (0 = +Y = the original behaviour → yaw-only, unchanged). yaw × up-face give
         /// the full 24 cube orientations. Returns null for cube/unknown. <paramref name="cell"/> picks the cell of
-        /// a player form that spans several blocks (#1961, <see cref="ShapeCode.CellOf"/>); 0 for everything else.</summary>
-        public static List<Face> Build(int shapeIndex, int orientation, int upFace = 0, int cell = 0)
+        /// a player form that spans several blocks (#1961, <see cref="ShapeCode.CellOf"/>); 0 for everything else.
+        /// <paramref name="softTier"/>: whether a player form gets soft edges, as a chunk build read it once (#4304); null =
+        /// the preset of the moment (<see cref="SoftEdgesNow"/>).</summary>
+        public static List<Face> Build(int shapeIndex, int orientation, int upFace = 0, int cell = 0, bool? softTier = null)
         {
             // Built once per (form, yaw, up-face) and then shared: the mesher asks for this on every shaped
             // cell of every remesh, and a player-designed form can be dozens of boxes. Callers must treat the
             // returned list as read-only (nothing has ever mutated it).
-            int cacheKey = CacheKey(shapeIndex, orientation, upFace, cell, out bool soft); // + the soft-edge bit
+            int cacheKey = CacheKey(shapeIndex, orientation, upFace, cell, softTier, out bool soft); // + the soft-edge bit
             if (_faceCache.TryGetValue(cacheKey, out var cached))
             {
                 return cached;

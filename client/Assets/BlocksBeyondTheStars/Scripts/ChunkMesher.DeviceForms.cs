@@ -122,9 +122,10 @@ namespace BlocksBeyondTheStars.Client
         /// carries (gloss/metal, shade × AO and emission in the colour; skylight and tint mode; tint; block light and its
         /// direction). A face on the cell's surface toward a neighbour that seals that cube face is left out.</summary>
         private static void AddDeviceForm(ChunkMeshData data, BlockTextureAtlas atlas, DeviceFormInfo info, Vector3 cell, int yaw,
-            DeviceCell c, float matR, float matG, float emission, float tintMode, float animCode, Vector4 leaf)
+            DeviceCell c, float matR, float matG, float emission, float tintMode, float animCode, Vector4 leaf, bool soft)
         {
-            if (info.SoftFaces != null && LookDeviceSoft.Now)
+            // soft: the build's tier (LookDeviceSoft.Now, read once per build — #4304)
+            if (info.SoftFaces != null && soft)
             {
                 // Soft edges (ChunkMesher.DeviceSoft.cs, Medium and High on a desktop): the chamfered polygons instead, same tiles, light and culling.
                 AddSoftDeviceForm(data, atlas, info, cell, yaw, c, matR, matG, emission, tintMode, animCode, leaf);

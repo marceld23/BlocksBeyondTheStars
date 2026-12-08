@@ -36,7 +36,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Potato and Low agree on every scene but the feature world's crowns (Low draws the outer far forms, Potato the
         // shell); Medium and High mesh alike (High's extras are drawn, not meshed). The Potato and Low rows of the synthetic
         // deep and surface chunks equal the classic golden's pins.
-        private static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
+        internal static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
         {
             ["synthetic deep @ Potato"] = (0x94743e9ebb74bde1UL, 0xb1641faa162e5201UL),
             ["synthetic surface @ Potato"] = (0xd1b18a0ee48ba1f5UL, 0xb86d174562ed3a72UL),

@@ -41,8 +41,8 @@ namespace BlocksBeyondTheStars.Client
 
             /// <summary>
             /// The preset's share of the look (GameLook.Tiers.cs), read once at the start of the build so a preset change
-            /// during the build cannot give one chunk two tiers: the near drawers' data only where they run, the crown far
-            /// forms by tier.
+            /// during the build cannot give one chunk two tiers (#4304): the near drawers' data only where they run, the crown
+            /// far forms by tier, the terrain forms, the soft edges. The cells read only these.
             /// </summary>
             public bool RecordCrowns, RecordPlants, RecordGrass;
 
@@ -51,6 +51,12 @@ namespace BlocksBeyondTheStars.Client
 
             /// <summary>Crown forms are drawn (ChunkMesher.CrownForms.cs): a far-form tier, an atlas and a flora tint.</summary>
             public bool CrownForms;
+
+            /// <summary>The tier lets the terrain forms run (GameLook.TerrainFormsNow; the caller still asks for them).</summary>
+            public bool TerrainForms;
+
+            /// <summary>Player forms and device forms get soft edges (<see cref="BlockShapeGeometry.SoftTierAllows"/>).</summary>
+            public bool SoftEdges;
 
             /// <summary>
             /// Collider faces are collected as per-cell direction bits and greedy-merged AFTER the main loop: the collider
@@ -113,6 +119,8 @@ namespace BlocksBeyondTheStars.Client
                 RecordGrass = GameLook.RecordGrassClumps;
                 CrownFarTier = GameLook.CrownFarFormsTier;
                 CrownForms = CrownFarTier != GameLook.CrownFarNone && Atlas != null && FloraTint != null;
+                TerrainForms = GameLook.TerrainFormsNow;
+                SoftEdges = BlockShapeGeometry.SoftTierAllows;
                 int n = WorldConstants.ChunkSize;
                 ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
                 System.Array.Clear(ColliderFaces, 0, ColliderFaces.Length);

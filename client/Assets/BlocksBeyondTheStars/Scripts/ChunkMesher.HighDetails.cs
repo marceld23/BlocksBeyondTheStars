@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Client
         /// remesh. <paramref name="skylight"/> and <paramref name="light"/> (the placed block light, display-ready) are those
         /// of the air cell above — what lights a tuft and the carpet at night next to a torch (#3120).</summary>
         private static void AddGroundDetail(ChunkMeshData data, BlockTraits traits, BlockId id, int x, int y, int z,
-            int wx, int wz, float skylight, Vector3 light, bool edited, bool underPlant = false)
+            int wx, int wz, float skylight, Vector3 light, bool edited, bool underPlant, bool recordGrass)
         {
             // Cover under plants: under a plant only the carpet grows — no loose tuft, no dry scrub, no pebble
             // (those would poke through the plant, and under a water plant they would be plain wrong).
@@ -46,8 +46,9 @@ namespace BlocksBeyondTheStars.Client
 
             // Ground cover: bare natural ground under the open sky grows dry tufts in loose patches and
             // carries a few round pebbles — drawn by GrassClumps in the ground's own colour, so recorded only where the
-            // clumps run (GameLook.RecordGrassClumps).
-            int scrub = GameLook.GroundCover && GameLook.RecordGrassClumps && !underPlant ? traits.ScrubOf(id) : 0;
+            // clumps run (<paramref name="recordGrass"/>: the build's snapshot of GameLook.RecordGrassClumps — #4304, a
+            // preset change during the build must not record the cover for some cells and not for others).
+            int scrub = GameLook.GroundCover && recordGrass && !underPlant ? traits.ScrubOf(id) : 0;
             if (scrub > 0 && GroundScatterRules.Accepts(skylight, edited))
             {
                 uint h = unchecked((uint)((wx * 83492791) ^ (wz * 19349663) ^ (id.Value * 73856093)));

@@ -320,7 +320,8 @@ namespace BlocksBeyondTheStars.Client
                 slots: designId != 0 ? null : ShapeFaceTextures.SlotsFor(ctx.Content, cell.Id), slotAtlas: ctx.Atlas, // a painted design IS the surface
                 formCell: ShapeCode.CellOf(shapeDesc), // #1961: which block of a form over several blocks this is
                 animCode: designId != 0 ? 0f : cell.AnimCode, ownTile: cell.Uv, leafCode: transparent ? leafFlag : 0f,
-                colourSlots: designId == 0 && !transparent); // Painted and see-through forms as today
+                colourSlots: designId == 0 && !transparent, // Painted and see-through forms as today
+                softEdges: ctx.SoftEdges); // #4304: the build's tier, not the preset of the moment
 
             // Flower pot (#809): a small cross-billboard flower sits on the shaped planter, tinted like wild flora on this
             // world (per-world species hue). Purely visual — no collider. A bred plant planted in the pot (#2209 — the cell
@@ -413,7 +414,7 @@ namespace BlocksBeyondTheStars.Client
                 traits.ExposesOpaqueFace(world(wx, wy, wz + 1)), traits.ExposesOpaqueFace(world(wx, wy, wz - 1)));
             c.SetCubeTiles(ctx.Atlas, cell.Uv, look.HasCap, look.CapUv, look.UvRot, look.Tiles, look.Front);
             AddDeviceForm(data, ctx.Atlas, info, cell.Local, DeviceFormFaces.YawForFront(front), c,
-                cell.MatR, cell.MatG, cell.Emission, look.TintMode, cell.AnimCode, look.Leaf);
+                cell.MatR, cell.MatG, cell.Emission, look.TintMode, cell.AnimCode, look.Leaf, ctx.SoftEdges);
         }
 
         /// <summary>

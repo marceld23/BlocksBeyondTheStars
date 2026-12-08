@@ -48,9 +48,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private static int CacheKey(int shapeIndex, int orientation, int upFace, int cell, out bool soft)
+        /// <summary>The face-cache key of a form; <paramref name="softTier"/> = the tier a chunk build read once (#4304), null =
+        /// the preset of the moment.</summary>
+        private static int CacheKey(int shapeIndex, int orientation, int upFace, int cell, bool? softTier, out bool soft)
         {
-            soft = ShapeCode.IsCustomShape(shapeIndex) && SoftEdgesNow;
+            soft = ShapeCode.IsCustomShape(shapeIndex) && (softTier ?? SoftEdgesNow);
             int key = ((cell & 0xF) << 11) | (shapeIndex << 5) | ((upFace & 7) << 2) | (orientation & 3);
             return soft ? key | SoftKeyBit : key;
         }
@@ -87,14 +89,15 @@ namespace BlocksBeyondTheStars.Client
         /// visible ones). When those are the same as the visible faces the visible list comes back, so the mesher keeps
         /// its single pass.
         /// </summary>
-        public static List<Face> ColliderFaces(int shapeIndex, int orientation, int upFace, int cell, List<Face> visible)
+        public static List<Face> ColliderFaces(int shapeIndex, int orientation, int upFace, int cell, List<Face> visible,
+            bool? softTier = null)
         {
             if (visible == null || !ShapeCode.IsCustomShape(shapeIndex))
             {
                 return visible;
             }
 
-            int key = CacheKey(shapeIndex, orientation, upFace, cell, out _);
+            int key = CacheKey(shapeIndex, orientation, upFace, cell, softTier, out _);
             if (_colliderCache.TryGetValue(key, out var cached))
             {
                 return cached;
