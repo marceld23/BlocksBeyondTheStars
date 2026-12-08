@@ -236,7 +236,13 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   the in-game bail-outs and focus latches of `AppShell.Update`.
 - **Voxels** — `ChunkMesher.cs` builds per-chunk meshes with face culling, opaque/transparent
   submeshes, per-voxel tint/glow flood-fill (TEXCOORD3) and non-cube block shapes, plus a
-  separate collision mesh; `BlockTextureAtlas.cs` paints a 32×32-tile atlas (+ derived normal
+  separate collision mesh. Its build loop (`BuildGeometry`) keeps the hot core — the per-cell attributes, cross
+  plants, crown cells and the cube faces — and hands the rare cell kinds (bred plants, ladders, solid plants, shaped
+  blocks, device and terrain forms, spires, vents) to static methods in `ChunkMesher.CellKinds.cs` and its feature
+  partials; what the cells share (light, ambient occlusion, the water rules, the preset snapshot read once per build —
+  #4298, #4304) is a reused per-thread context (`ChunkMesher.BuildContext.cs`, with the Unity-free `OccluderWindow`,
+  `FaceCorners` and `WaterCells` in `Client.Core`). EditMode checksums pin its output on every tier
+  ([CLIENT_TESTING.md](CLIENT_TESTING.md)). `BlockTextureAtlas.cs` paints a 32×32-tile atlas (+ derived normal
   map) entirely in code (the per-block looks are the `CodeTiles` table in
   `BlockTextureAtlas.CodeTiles.cs`; how the slots are shared out between block ids, extra tiles,
   animation strips and derived tiles is `AtlasBands` in `Client.Core`); `ClientWorld` (`Client.Core`)
