@@ -28,7 +28,7 @@ public sealed class AllianceTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, tag));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         server.AddLocalPlayer("Alice");
@@ -117,7 +117,7 @@ public sealed class AllianceTests : IDisposable
         using (var repo = new SqliteWorldRepository(paths))
         {
             var st = new LoopbackServerTransport(new LoopbackLink());
-            var config = new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+            var config = new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
             var server = new SvGameServer(config, _content, st, repo);
             server.Start();
             server.AddLocalPlayer("Alice");
@@ -132,7 +132,7 @@ public sealed class AllianceTests : IDisposable
         using (var repo2 = new SqliteWorldRepository(paths))
         {
             var st2 = new LoopbackServerTransport(new LoopbackLink());
-            var config2 = new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+            var config2 = new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
             var server2 = new SvGameServer(config2, _content, st2, repo2);
             server2.Start();
 

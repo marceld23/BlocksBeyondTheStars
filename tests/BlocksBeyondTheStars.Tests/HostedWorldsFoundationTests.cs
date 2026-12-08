@@ -109,7 +109,7 @@ public sealed class HostedWorldsFoundationTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         mutate?.Invoke(config);
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();

@@ -123,7 +123,7 @@ public sealed class DyedFlowerSeedTests : IDisposable
     private SvGameServer Started(out SqliteWorldRepository repo)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "garden"));
-        var config = new ServerConfig { WorldName = "garden", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "garden", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         return server;
@@ -156,7 +156,7 @@ public sealed class DyedFlowerSeedTests : IDisposable
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         var link = new LoopbackLink();
         var client = new LoopbackClientTransport(link);
-        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(link), repo);
         server.Start();
         client.Connect("loopback", 0);

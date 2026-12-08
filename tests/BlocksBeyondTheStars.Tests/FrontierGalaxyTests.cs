@@ -66,7 +66,7 @@ public sealed class FrontierGalaxyTests : IDisposable
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "tier"));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var server = new SvGameServer(new ServerConfig { WorldName = "tier", Seed = 7, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+        var server = new SvGameServer(new ServerConfig { WorldName = "tier", Seed = 7, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
         server.Start();
 
         Assert.Equal(0, server.FrontierTierForTest("sys0"));
@@ -91,7 +91,7 @@ public sealed class FrontierGalaxyTests : IDisposable
             var link = new LoopbackLink();
             using var st = new LoopbackServerTransport(link);
             using var client = new LoopbackClientTransport(link);
-            var config = new ServerConfig { WorldName = "grow", Seed = 42, AutoSaveIntervalMinutes = 9999 };
+            var config = new ServerConfig { WorldName = "grow", Seed = 42, AutoSaveIntervalMinutes = 9999 }.Lean();
             config.World.GalaxyGrowth = true; // creation-time choice, baked into the save's metadata
             var server = new SvGameServer(config, _content, st, repo);
             server.Start();
@@ -120,7 +120,7 @@ public sealed class FrontierGalaxyTests : IDisposable
         {
             using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "grow"));
             var st = new LoopbackServerTransport(new LoopbackLink());
-            var server = new SvGameServer(new ServerConfig { WorldName = "grow", Seed = 42, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+            var server = new SvGameServer(new ServerConfig { WorldName = "grow", Seed = 42, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
             server.Start();
 
             // Only the COUNT persists — the restart regenerates the grown system byte-identically.
@@ -135,13 +135,13 @@ public sealed class FrontierGalaxyTests : IDisposable
         // Old saves: a metadata blob without the field deserializes to false — the galaxy stays fixed.
         var legacy = System.Text.Json.JsonSerializer.Deserialize<WorldDescription>("{}")!;
         Assert.False(legacy.GalaxyGrowth);
-        Assert.False(new ServerConfig().World.GalaxyGrowth); // and new worlds only grow when CHOSEN at creation
+        Assert.False(new ServerConfig().Lean().World.GalaxyGrowth); // and new worlds only grow when CHOSEN at creation
 
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "fixed"));
         var link = new LoopbackLink();
         using var st = new LoopbackServerTransport(link);
         using var client = new LoopbackClientTransport(link);
-        var server = new SvGameServer(new ServerConfig { WorldName = "fixed", Seed = 42, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+        var server = new SvGameServer(new ServerConfig { WorldName = "fixed", Seed = 42, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);
         client.Send(NetCodec.Encode(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Scout" }), DeliveryMode.ReliableOrdered);
@@ -167,7 +167,7 @@ public sealed class FrontierGalaxyTests : IDisposable
             if (NetCodec.Decode(p) is ServerMessage m && m.Text.Contains("frontier_quiet")) { quiet = m; }
         };
 
-        var config = new ServerConfig { WorldName = "cap", Seed = 42, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = "cap", Seed = 42, AutoSaveIntervalMinutes = 9999 }.Lean();
         config.World.GalaxyGrowth = true;
         config.World.StarSystemCount = 48; // already at the soft cap
         var server = new SvGameServer(config, _content, st, repo);
@@ -251,7 +251,7 @@ public sealed class FrontierGalaxyTests : IDisposable
         ServerRules? rules = null;
         client.PayloadReceived += p => { if (NetCodec.Decode(p) is ServerRules r) { rules = r; } };
 
-        var server = new SvGameServer(new ServerConfig { WorldName = "rule", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+        var server = new SvGameServer(new ServerConfig { WorldName = "rule", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);
         client.Send(NetCodec.Encode(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Admin" }), DeliveryMode.ReliableOrdered);

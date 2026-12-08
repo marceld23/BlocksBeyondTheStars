@@ -45,7 +45,7 @@ public sealed class MaxPlayersTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             MaxPlayers = maxPlayers,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(link), repo);
         server.Start();
         _repos.Add(repo);
@@ -58,7 +58,7 @@ public sealed class MaxPlayersTests : IDisposable
     public void DefaultMaxPlayers_IsTwelve()
     {
         // Guards the default bump (4 -> 12). A new self-hosted world allows 12 without any config.
-        Assert.Equal(12, new ServerConfig().MaxPlayers);
+        Assert.Equal(12, new ServerConfig().Lean().MaxPlayers);
     }
 
     [Fact]

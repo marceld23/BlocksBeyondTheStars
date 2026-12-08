@@ -40,7 +40,7 @@ public sealed class NetCodecServerHardeningTests : IDisposable
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         _repos.Add(repo);
 
-        var config = new ServerConfig { WorldName = name, Seed = 1, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = name, Seed = 1, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

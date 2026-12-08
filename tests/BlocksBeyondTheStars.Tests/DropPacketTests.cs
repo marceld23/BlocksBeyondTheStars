@@ -39,7 +39,7 @@ public sealed class DropPacketTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         if (terrainGeneration is int generation)
         {
             config.World.TerrainGeneration = generation;

@@ -47,7 +47,7 @@ public sealed class PlayerReportAndSilenceTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         _repos.Add(repo);

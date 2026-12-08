@@ -51,7 +51,7 @@ public sealed class RessawBlockTests : IDisposable
     private SvGameServer NewServer(out SqliteWorldRepository repo, RecordingTransport? transport = null)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "ressaw_blocks"));
-        var config = new ServerConfig { WorldName = "ressaw_blocks", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "ressaw_blocks", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport ?? new RecordingTransport(), repo);
         server.Start();
         for (int x = -6; x <= 6; x++)

@@ -38,7 +38,7 @@ public sealed class CreativeModeTests : IDisposable
             CreativeUnlockAllBlueprints = creative,
             CreativeStartAllShips = creative,
             CreativeStarterKit = creative,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

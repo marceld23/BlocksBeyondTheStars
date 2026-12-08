@@ -33,7 +33,7 @@ public sealed class MarkerTests : IDisposable
 
     private static ServerConfig Config(string tag)
     {
-        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean();
         config.Rules.FreeSpaceFlight = true; // the world-switch test travels
         return config;
     }
@@ -224,7 +224,7 @@ public sealed class MarkerTests : IDisposable
         using (var repo = new SqliteWorldRepository(paths))
         {
             var st = new LoopbackServerTransport(new LoopbackLink());
-            var server = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+            var server = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st, repo);
             server.Start();
             server.AddLocalPlayer("Alice");
             server.SetMarkerForTest("Alice", 10, 64, 10, "still here", icon: 5, color: 3, shared: true);
@@ -235,7 +235,7 @@ public sealed class MarkerTests : IDisposable
         using (var repo2 = new SqliteWorldRepository(paths))
         {
             var st2 = new LoopbackServerTransport(new LoopbackLink());
-            var server2 = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st2, repo2);
+            var server2 = new SvGameServer(new ServerConfig { WorldName = "persist", Seed = 1, AutoSaveIntervalMinutes = 9999 }.Lean(), _content, st2, repo2);
             server2.Start();
             var p = server2.AddLocalPlayer("Alice");
 

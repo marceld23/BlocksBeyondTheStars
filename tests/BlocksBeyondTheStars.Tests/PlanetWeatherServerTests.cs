@@ -46,7 +46,7 @@ public sealed class PlanetWeatherServerTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         config.Rules.FreeSpaceFlight = true;
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();

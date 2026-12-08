@@ -86,7 +86,7 @@ public sealed class ReconnectAndGhostTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo, log);
         server.Start();
         _repos.Add(repo);

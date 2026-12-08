@@ -38,7 +38,7 @@ public sealed class BeamTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "beam"));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "beam", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "beam", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;
@@ -173,7 +173,7 @@ public sealed class BeamTests : IDisposable
         // feet/floor chunks are sent BEFORE the snap message.
         var transport = new RecordingTransport();
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "beam_probe"));
-        var config = new ServerConfig { WorldName = "beam_probe", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "beam_probe", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         using (repo)

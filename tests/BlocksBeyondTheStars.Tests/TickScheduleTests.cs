@@ -34,7 +34,7 @@ public sealed class TickScheduleTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
-        };
+        }.Lean();
         _server = new SvGameServer(
             config,
             TestContent.Shared,

@@ -43,7 +43,7 @@ public sealed class TamingAttemptEndTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             World = { TerrainGeneration = 0 }, // the classic relief, as in CreatureTamingTests
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

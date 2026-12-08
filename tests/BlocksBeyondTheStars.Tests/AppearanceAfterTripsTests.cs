@@ -45,7 +45,7 @@ public sealed class AppearanceAfterTripsTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         config.Rules.FreeSpaceFlight = true;
         config.Rules.KeepInventoryOnDeath = true;
         var server = new SvGameServer(config, _content, transport, repo);

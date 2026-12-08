@@ -45,7 +45,7 @@ public sealed class LiftGateTests : IDisposable
 
     private (SvGameServer Server, BlocksBeyondTheStars.GameServer.PlayerSession Player) Lift(SqliteWorldRepository repo, bool build = true)
     {
-        var config = new ServerConfig { WorldName = "liftgate", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "liftgate", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         var p = server.AddLocalPlayer("Builder");

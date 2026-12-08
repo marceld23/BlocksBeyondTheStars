@@ -32,7 +32,7 @@ public sealed class TickTimingTests : IDisposable
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
             TickTimingLogSeconds = timingSeconds,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo, log);
         server.Start();
         return server;

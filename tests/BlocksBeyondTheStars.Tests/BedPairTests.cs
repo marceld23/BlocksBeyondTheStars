@@ -37,7 +37,7 @@ public sealed class BedPairTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "bedpair"));
         IServerTransport st = transport is not null ? transport : new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "bedpair", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "bedpair", Seed = 7, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

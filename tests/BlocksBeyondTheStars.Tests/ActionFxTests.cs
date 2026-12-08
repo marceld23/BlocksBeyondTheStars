@@ -49,7 +49,7 @@ public sealed class ActionFxTests : IDisposable
             StartPlanet = planet,
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         configure?.Invoke(config);
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();

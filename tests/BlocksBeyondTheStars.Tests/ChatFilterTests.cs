@@ -45,7 +45,7 @@ public sealed class ChatFilterTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         configure?.Invoke(config);
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
@@ -183,7 +183,7 @@ public sealed class ChatFilterTests : IDisposable
         using (var repo = new SqliteWorldRepository(paths))
         {
             var st = new LoopbackServerTransport(new LoopbackLink());
-            var config = new ServerConfig { WorldName = "chat_lift", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+            var config = new ServerConfig { WorldName = "chat_lift", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
             var server = new SvGameServer(config, _content, st, repo);
             server.Start();
             Assert.Equal(ChatMode.Filtered, server.EffectiveChatMode); // the default floor, baked into the save
@@ -192,7 +192,7 @@ public sealed class ChatFilterTests : IDisposable
         using (var repo2 = new SqliteWorldRepository(paths))
         {
             var st2 = new LoopbackServerTransport(new LoopbackLink());
-            var config2 = new ServerConfig { WorldName = "chat_lift", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+            var config2 = new ServerConfig { WorldName = "chat_lift", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
             config2.Rules.ChatMode = ChatMode.Safe; // e.g. the family preset or --chat-mode safe
             var server2 = new SvGameServer(config2, _content, st2, repo2);
             server2.Start();

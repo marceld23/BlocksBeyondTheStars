@@ -42,7 +42,7 @@ public sealed class FarBlockEditReachTests : IDisposable
     private (SvGameServer Server, PlayerSession Player) Started(string name, RecordingTransport transport, CapturingLogger? log = null)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
-        var config = new ServerConfig { WorldName = name, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = name, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo, log);
         server.Start();
         _repos.Add(repo);

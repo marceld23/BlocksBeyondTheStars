@@ -161,7 +161,7 @@ public sealed class NameScreenTests : IDisposable
             ViewDistanceChunks = 1,
             MaxPlayers = 4,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, TestContent.Shared, serverTransport, repo);
         server.Start();
 

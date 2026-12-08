@@ -35,7 +35,7 @@ public sealed class PresenceKeepAliveTests : IDisposable
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         var transport = new RecordingTransport();
-        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return (server, transport, repo);

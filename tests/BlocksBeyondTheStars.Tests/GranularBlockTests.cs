@@ -33,7 +33,7 @@ public sealed class GranularBlockTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = ship };
+        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = ship }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

@@ -62,7 +62,7 @@ public sealed class SchoolClubAnimalsServerTests : IDisposable
             StartPlanet = "jungle",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         if (enemiesOff)
         {
             config.Rules.PlanetEnemies = AlienActivity.Off;

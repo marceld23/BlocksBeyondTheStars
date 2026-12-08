@@ -377,7 +377,7 @@ internal sealed class GateTestServers : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
-        };
+        }.Lean();
         configure?.Invoke(config);
         var server = new SvGameServer(config, _content, transport, repo, log);
         server.Start();

@@ -44,7 +44,7 @@ public sealed class ToolLookTests : IDisposable
     private SvGameServer NewServer(out SqliteWorldRepository repo, string world = "toollook")
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
-        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         return server;

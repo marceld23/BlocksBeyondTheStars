@@ -40,7 +40,7 @@ public sealed class ToolTierGateTests : IDisposable
     private SvGameServer Started(out SqliteWorldRepository repo, IServerTransport transport)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "tiergate"));
-        var config = new ServerConfig { WorldName = "tiergate", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "tiergate", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

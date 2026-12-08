@@ -190,7 +190,7 @@ public sealed class CarvedRockDugCellsTests : IDisposable
             PlaceStarterShip = false,
             ViewDistanceChunks = 1,
             ChunkStreamPerTick = 64,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
         return server;

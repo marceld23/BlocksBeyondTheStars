@@ -59,7 +59,7 @@ public sealed class VegaHungerTipTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             ViewDistanceChunks = 1,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
 

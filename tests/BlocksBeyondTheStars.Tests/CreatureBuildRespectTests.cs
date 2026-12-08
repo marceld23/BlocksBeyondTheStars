@@ -40,7 +40,7 @@ public sealed class CreatureBuildRespectTests : IDisposable
             StartPlanet = "jungle", // "many" fauna → a full species roster
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = ship,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

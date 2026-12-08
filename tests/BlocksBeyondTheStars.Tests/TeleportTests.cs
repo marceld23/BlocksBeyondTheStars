@@ -33,7 +33,7 @@ public sealed class TeleportTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "tp"));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "tp", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "tp", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;
@@ -88,7 +88,7 @@ public sealed class TeleportTests : IDisposable
             var link = new LoopbackLink();
             var st = new LoopbackServerTransport(link);
             var client = new LoopbackClientTransport(link);
-            var config = new ServerConfig { WorldName = "tpsnap", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+            var config = new ServerConfig { WorldName = "tpsnap", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
             var server = new SvGameServer(config, _content, st, repo);
             server.Start();
             client.Connect("loopback", 0);

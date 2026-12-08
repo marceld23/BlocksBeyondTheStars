@@ -54,7 +54,7 @@ public sealed class ShipInteriorTests : IDisposable
             StartPlanet = "rocky",
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = true, // we need the ship stamped so EnterShipInterior has a hull + heal-tank
-        };
+        }.Lean();
         config.Rules.FreeSpaceFlight = true;
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();

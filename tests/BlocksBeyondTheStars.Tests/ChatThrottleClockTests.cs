@@ -43,7 +43,7 @@ public sealed class ChatThrottleClockTests : IDisposable
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         var server = new SvGameServer(
-            new ServerConfig { WorldName = name, Seed = 7, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false },
+            new ServerConfig { WorldName = name, Seed = 7, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean(),
             _content, transport, repo);
         server.Start();
         _repos.Add(repo);

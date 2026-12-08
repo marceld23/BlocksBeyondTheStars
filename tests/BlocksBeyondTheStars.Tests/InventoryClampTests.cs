@@ -42,7 +42,7 @@ public sealed class InventoryClampTests : IDisposable
             Seed = 1,
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo, log);
         server.Start();
         return server;

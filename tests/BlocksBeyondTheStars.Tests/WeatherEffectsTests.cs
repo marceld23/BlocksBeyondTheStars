@@ -44,7 +44,7 @@ public sealed class WeatherEffectsTests : IDisposable
             Seed = 4242,
             StartPlanet = planet,
             AutoSaveIntervalMinutes = 9999,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         client.Connect("loopback", 0);

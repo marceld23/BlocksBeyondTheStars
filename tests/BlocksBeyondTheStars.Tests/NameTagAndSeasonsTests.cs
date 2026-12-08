@@ -68,7 +68,7 @@ public sealed class NameTagAndSeasonsTests : IDisposable
             StartPlanet = startPlanet,
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
-        }, _content, transport, repo);
+        }.Lean(), _content, transport, repo);
         server.Start();
         return server;
     }

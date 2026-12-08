@@ -52,7 +52,7 @@ public sealed class LiftShaftTests : IDisposable
     {
         var motor = at ?? Motor;
         _repo = new SqliteWorldRepository(new SaveGamePaths(_root, "liftshaft"));
-        var config = new ServerConfig { WorldName = "liftshaft", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false, StartPlanet = planet };
+        var config = new ServerConfig { WorldName = "liftshaft", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false, StartPlanet = planet }.Lean();
         var server = new SvGameServer(config, _content, _transport, _repo);
         server.Start();
         var p = server.AddLocalPlayer("Builder");

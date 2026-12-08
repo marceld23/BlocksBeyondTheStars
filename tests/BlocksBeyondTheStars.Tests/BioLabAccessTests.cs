@@ -49,7 +49,7 @@ public sealed class BioLabAccessTests : IDisposable
     private SvGameServer NewServer(string world, Action<ServerConfig>? tune = null, IServerTransport? transport = null)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
-        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = world, Seed = 77, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         tune?.Invoke(config);
         var server = new SvGameServer(config, Content, transport ?? new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();

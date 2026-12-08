@@ -37,7 +37,7 @@ public sealed class ShipRepairInteriorTests : IDisposable
                 Seed = 1,
                 AutoSaveIntervalMinutes = 9999,
                 PlaceStarterShip = true,
-            };
+            }.Lean();
             config.Rules.FreeSpaceFlight = true;
             var server = new SvGameServer(config, _content, transport, repo);
             server.Start();

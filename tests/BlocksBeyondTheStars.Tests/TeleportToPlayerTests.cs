@@ -32,7 +32,7 @@ public sealed class TeleportToPlayerTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, tag));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = tag, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         if (rules is not null)
         {
             config.Rules = rules;

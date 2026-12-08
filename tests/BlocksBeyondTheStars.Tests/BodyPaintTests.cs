@@ -35,7 +35,7 @@ public sealed class BodyPaintTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "bodypaint"));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "bodypaint", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "bodypaint", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;

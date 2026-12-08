@@ -44,7 +44,7 @@ public sealed class HiddenStarMapTests : IDisposable
     private SvGameServer NewServer(string tag, out SqliteWorldRepository repo, bool hidden = true, int systems = 36, long seed = 42)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, tag));
-        var config = new ServerConfig { WorldName = tag, Seed = seed, AutoSaveIntervalMinutes = 9999 };
+        var config = new ServerConfig { WorldName = tag, Seed = seed, AutoSaveIntervalMinutes = 9999 }.Lean();
         if (hidden)
         {
             config.ApplyNewWorldDefaults();
@@ -291,8 +291,8 @@ public sealed class HiddenStarMapTests : IDisposable
     [Fact]
     public void NewWorldDefaults_ComeFromStartup_NotFromAPlainConfig()
     {
-        Assert.False(new ServerConfig().World.HiddenStarMap); // hundreds of tests rely on the open 12-system galaxy
-        Assert.Equal(12, new ServerConfig().World.StarSystemCount);
+        Assert.False(new ServerConfig().Lean().World.HiddenStarMap); // hundreds of tests rely on the open 12-system galaxy
+        Assert.Equal(12, new ServerConfig().Lean().World.StarSystemCount);
 
         var fromCode = ServerConfig.LoadForStartup(new[] { "--no-config", "true" }, Path.Combine(_root, "none", "server.json"));
         Assert.True(fromCode.World.HiddenStarMap);

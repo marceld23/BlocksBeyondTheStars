@@ -126,7 +126,7 @@ public sealed class ContentFingerprintTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             ViewDistanceChunks = 1,
             PlaceStarterShip = false,
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(link), repo, _log);
         server.Start();
         return (server, new LoopbackClientTransport(link), repo);

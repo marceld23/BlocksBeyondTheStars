@@ -381,7 +381,7 @@ public sealed class WorldHarmonyTests : IDisposable
             var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "harmony" + generation));
             using (repo)
             {
-                var config = new ServerConfig { WorldName = "harmony" + generation, Seed = 4242, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+                var config = new ServerConfig { WorldName = "harmony" + generation, Seed = 4242, StartPlanet = "jungle", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
                 config.World.TerrainGeneration = generation;
                 var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
                 server.Start();

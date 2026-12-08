@@ -104,6 +104,13 @@ runs (`WorldHostApp.Create` / `ReportHostApp.Create`) in-process on a loopback p
   structures stamped after them (rail, ruins, camps, factories …), which only read the settlement list.
   Use it for sweeps over many seeds (#2456); a sweep of independent boots can also split its seeds over
   `Parallel.Invoke` workers, each with its own `GameContent` (see `SettlementRuinSkewTests`).
+- **`new ServerConfig { … }.Lean()`** ([Helpers/LeanServerConfig.cs](../../tests/BlocksBeyondTheStars.Tests/Helpers/LeanServerConfig.cs),
+  #4300) builds a lean test world: every structure switch (each `Place…` bool of `ServerConfig` but `PlaceStarterShip`)
+  off, so a server start costs the landing-pad search and little else — a full start spends 0.3–18 s stamping
+  settlements, wrecks, ruins, camps, rail and landmarks. Keep the ones a test needs by name:
+  `.Lean(nameof(ServerConfig.PlaceSettlements))`. Use it in a test that needs no structure; never in one that asserts
+  something about a structure or what lives in one (a vendor, a chest, a mission giver) — there the lean world can make
+  an `Assert.Empty` or a "not found" pass for the wrong reason.
 - **The festivals' clock is pinned.** Every `GameServer` a test builds reads the festival calendar (#3001) at
   [`TestFestivalClock.QuietDay`](../../tests/BlocksBeyondTheStars.Tests/TestFestivalClock.cs) — a day with no festival, set
   once by a module initializer through `GameServer.FestivalClockDefaultForTest` — so the suite never depends on the real date

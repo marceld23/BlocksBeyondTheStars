@@ -35,7 +35,7 @@ public sealed class ServerHardeningTests : IDisposable
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "harden"));
         var st = new LoopbackServerTransport(new LoopbackLink());
-        var config = new ServerConfig { WorldName = "harden", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "harden", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;
@@ -117,7 +117,7 @@ public sealed class ServerHardeningTests : IDisposable
         // used to stall the server once per message. A save a moment ago already holds everyone's state.
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "save_spam"));
         var log = new InfoLog();
-        var config = new ServerConfig { WorldName = "save_spam", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var config = new ServerConfig { WorldName = "save_spam", Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
         var server = new SvGameServer(config, _content, new RecordingTransport(), repo, log);
         server.Start();
         var spammer = server.AddLocalPlayer("Spammer");

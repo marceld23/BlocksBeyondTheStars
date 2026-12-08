@@ -43,7 +43,7 @@ public sealed class MaintenanceAnnounceTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             Rules = new GameRules { AdminCheats = cheats },
-        };
+        }.Lean();
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(link), repo);
         server.Start();
 
