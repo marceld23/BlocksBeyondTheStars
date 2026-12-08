@@ -54,7 +54,9 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   `FaceCorners`, `WaterCells` in `Client.Core`, tested headless), the rare cell kinds (bred plant, ladder, solid plant,
   shaped block, device form, terrain form) are static methods of at most 60 lines; the hot core stays in the loop.
   Pinned before the change: 5 scenes × 4 graphics tiers = 20 EditMode goldens (geometry + records) — all identical after
-  every step; the Editor A/B timing (21 rounds) shows no step slower than the noise (ratios 0.93–1.02).
+  every step; the Editor A/B timing (21 rounds) shows no step slower than the noise (ratios 0.93–1.02). In the player
+  build (`-perfProbe`, Medium, view distance 6, old and new build in turn, three runs each, ~7,000 builds per run) the
+  mesher's time per chunk is the same: mean 14.00 → 14.11 ms (run-to-run spread 14.0–14.8 in both), p90 49.6 → 49.2 ms.
 - ✅ **#4299 Bounded structure search** — the guaranteed placement search measured every candidate of the wider rings
   in full (up to 100 sample columns, each with a pond flood fill). It now stops measuring a candidate as soon as it can
   no longer beat the best seat, and tests a candidate's sea samples first. Same placements (six fresh worlds: every save
@@ -89,8 +91,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   bounded too. Search 15–23 s → 0.8–0.9 s, the whole first start 23–31 s → about 8 s; same placements (save tables of six
   worlds identical; a frozen-ocean case joined the generation-53 golden).
 - **Not done:** batching the stamp's SQLite upserts (0.3–1.2 s per world creation — measured, left for later); parallel
-  chunk generation during the stamp; the hot core of `BuildGeometry`. A player-build `PerfProbe` comparison of the mesher
-  is listed under the open acceptance.
+  chunk generation during the stamp; the hot core of `BuildGeometry`.
 - **Open acceptance:** play test of the four Update methods (spawn settle, vehicles, helm and pad chooser, creatures,
   shell/Esc), of R and F; visual acceptance of the mesher on Potato / Low / Medium / High.
 
