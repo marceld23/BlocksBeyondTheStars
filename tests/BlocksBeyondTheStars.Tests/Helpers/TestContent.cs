@@ -208,7 +208,7 @@ public static class TestContent
     }
 
     /// <summary>The test class that asked for <see cref="Shared"/>: the outermost type of the first frame outside this
-    /// class and the framework (a property getter cannot take a <c>[CallerFilePath]</c>).</summary>
+    /// class and the framework (a property getter cannot take a caller-info parameter).</summary>
     private static string CallingClass()
     {
         foreach (var frame in new StackTrace(2, false).GetFrames())
