@@ -36,7 +36,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   subsystem"). It stops state growth, not line count.
 - ✅ **#4295 Tests share the game content** — `TestContent.Shared` (loaded once per test process) and
   `TestContent.Fresh()` (an own copy for a test that changes content) in both test projects; 875 plain loads replaced,
-  158 sites in 78 files take `Fresh()` (seven of them found by the tripwire in the pull request's first CI run). A
+  159 sites in 79 files take `Fresh()` (eight of them found by the pull request's first CI runs). A
   tripwire (table sizes on every access, a deep checksum on every 20th, a final look at the end of the run) fails the
   test that notices a changed shared copy and names the classes that took it last.
   `ContentLoadGuardTests` forbids a direct `ContentLoader.LoadFromDirectory(` outside the helpers and 18 loader tests.
