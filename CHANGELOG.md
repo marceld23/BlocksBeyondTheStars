@@ -11,6 +11,50 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.9] — 2026-12-09
+
+**Quieter geysers, and the controls line names R only where it turns a block.** While playing we noticed that geyser
+and animal sounds were often too loud, as if distance did not count. Distance does count for every sound with a place
+in the world, but a geyser's eruption used the rules of the giants and explosions: full volume up to 10 m, silent only
+at 80 m. Geysers only erupt within 48 m of you, so every eruption you could hear played at half its volume or more —
+and on a world with geysers there are about a dozen of them in that circle, so on the **High** preset a whoosh started
+roughly every two seconds. Now an eruption **fades out within 40 m**, and only the **two nearest** can be heard at
+once. **Recorded animal voices** (cows, dogs, cats, horses and the other animals with real calls) now count toward the
+limit of four animal calls at once, like all other animal calls. And the controls line no longer shows **"R rotate"**
+at the ship console or next to a wreck, where R only repairs since 2026.12.8.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 27**, the **terrain generation at 53**
+and the **network protocol at version 14**, and the list of blocks is the same, so a game on 2026.12.8 can still join a
+server on 2026.12.9. There is no new text and no new picture or sound in this release.
+
+### 🔊 Sound (#4314, #4315)
+
+- **Geysers fade out with distance (#4314):** an eruption now has a distance profile of its own: full volume up to
+  **6 m**, then quieter with every metre, and **silent at 40 m** (about −4.6 dB at 20 m and −11 dB at 30 m). Before, it
+  was at full volume up to 10 m and silent only at 80 m, while eruptions only happen within 48 m — so even the farthest
+  eruption you could hear was still at 46 % of its volume. Right beside a vent it roars as before.
+- **At most two eruptions at once (#4314):** a world with geysers has about eleven vents within 48 m, and each erupts
+  every 8–40 seconds. With no limit, a whoosh started about every two seconds on the High preset. Now only the **two
+  nearest** eruptions sound at the same time; the others stay silent.
+- **Recorded animal voices share the limit (#4315):** at most four animal calls sound at once, and the nearest win. That
+  limit only covered the generated voices. The recorded calls — the Earth animals such as cows, dogs, cats and horses, a
+  few alien creatures with calls of their own, and the Sounders' animals — had no limit, so a whole herd could call at
+  once. They now count toward the same four.
+- How loud an eruption or a call is right next to you has not changed.
+
+### 🐛 Fixes
+
+- **"R rotate" on the controls line where R repairs (#4312, #4313):** since 2026.12.8, R at your own cockpit, at the
+  **ship console** and next to a **wreck** only repairs, and the block in your hand keeps its direction. The controls
+  line at the bottom of the screen still showed "R rotate · Shift+R back" there. It now names the rotate key only where
+  pressing it turns the block. With a gamepad, or if you have put rotate and repair on different keys, the hint stays,
+  because there the key still turns the block.
+
+### 🔧 Under the hood
+
+- **Test shards re-balanced (#4310):** the timings the CI uses to split the test suite across its runners were measured
+  again after the refactoring package of 2026.12.8, so every runner gets an even share again.
+
 ## [2026.12.8] — 2026-12-08
 
 **New worlds start faster, and five bugs are gone.** When the game creates a new world, it looks for good places for
@@ -13248,7 +13292,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.8...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.9...HEAD
+[2026.12.9]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.8...v2026.12.9
 [2026.12.8]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.7...v2026.12.8
 [2026.12.7]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.6...v2026.12.7
 [2026.12.6]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.5...v2026.12.6

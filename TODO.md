@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🔊 Geysers fade out with distance and no longer whoosh every two seconds; recorded animal voices join the creature budget (#4314, #4315) — ✅ done 2026-12-08 (Client.Core mix table + tests + SOUND_DESIGN.md; no Unity file, no asset, no text) (⚠ listening test open)
+### 🔊 Geysers fade out with distance and no longer whoosh every two seconds; recorded animal voices join the creature budget (#4314, #4315) — ✅ released in v2026.12.9, PR #4316 (`027d30a5`) (Client.Core mix table + tests + SOUND_DESIGN.md; no Unity file, no asset, no text) (⚠ listening test open)
 
 - **Why.** A player report (v2026.12.8, a geyser world): geyser and animal sounds are often too loud, and it did not
   feel as if distance counted. Distance does count for every 3D one-shot (#3249), but the geyser eruption sat on the
@@ -44,7 +44,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   (full volume only up to 2 m instead of 4 m). Not planned: the geysers and animals on the Ambience slider (an animal's
   alarm and a hostile's growl are warnings), fewer vents (a world-generation change).
 
-### ⚙️ CI: test-shard weights refreshed after the refactoring package — the packing is even again, the tail still belongs to the runner — ✅ done 2026-12-08, PR #4310 (CI weights + one constant + DEVELOPER.md; no code, no test change)
+### ⚙️ CI: test-shard weights refreshed after the refactoring package — the packing is even again, the tail still belongs to the runner — ✅ released in v2026.12.9, PR #4310 (`eae58bf2`) (CI weights + one constant + DEVELOPER.md; no code, no test change)
 
 - **Why.** The refactoring package (#4305) made the fast tier cheaper — ~27 900 → ~19 100 test-seconds, with 86 test
   classes more — but not evenly: `CrystalNetTests`, `WorldPauseTests`, `GameEventBusTests` and others lost 150–220 s,
@@ -133,7 +133,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **Open acceptance:** play test of the four Update methods (spawn settle, vehicles, helm and pad chooser, creatures,
   shell/Esc), of R and F; visual acceptance of the mesher on Potato / Low / Medium / High.
 
-### 🔁 Controls line: no "R rotate" where R only repairs (#4312) — ✅ done 2026-12-08, PR #4313 (client + Client.Core + tests + docs; no new texts, no server change) (⚠ play test open)
+### 🔁 Controls line: no "R rotate" where R only repairs (#4312) — ✅ released in v2026.12.9, PR #4313 (`f3d7d4d0`) (client + Client.Core + tests + docs; no new texts, no server change) (⚠ play test open)
 
 - **Why:** since #4301 (v2026.12.8) the stock **R** only repairs at the own cockpit / ship console and next to a wreck;
   a held block keeps its orientation there. The controls line did not follow: it still appended "R rotate · Shift+R
