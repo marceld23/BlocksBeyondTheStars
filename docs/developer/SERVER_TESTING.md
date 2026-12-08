@@ -251,6 +251,12 @@ first-PR traps:
   `WorldDataCache<T>` (the lock only guards the bookkeeping; a missing entry is built outside it, once
   per key) plus an instance `WorldSlot<T>` for the lock-free hit
   ([WorldGenerator.SharedCaches.cs](../../src/BlocksBeyondTheStars.WorldGeneration/WorldGenerator.SharedCaches.cs)).
+- **Landing pads are searched once per content object and key** (#4300): a second server built on the same
+  `GameContent` with the same seed, start body, `MaxPlayers` and world settings takes the first one's pads instead of
+  searching. A test that times or counts the pad search (pond-level searches, river-field builds during "landing pads")
+  must load its own content or call `GameServer.ForgetSharedPadResultsForTest(content)` first. Changing a planet
+  definition on a content object is safe (it is part of the key); other content changes need their own content object
+  anyway. Details: [WORLD_GENERATION.md](WORLD_GENERATION.md) § 22.
 - **Open every SQLite connection with `Pooling=False`, and never call `SqliteConnection.ClearAllPools()` in
   production code.** `ClearAllPools()` clears the pools of the *whole process*: a pooled connection that
   another test class is just opening can lose its native handle to it — an `ObjectDisposedException:
