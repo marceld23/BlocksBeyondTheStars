@@ -159,6 +159,11 @@ public sealed partial class WorldGenerator
             && _continentsEnabled == other._continentsEnabled && _lavaCoreVolcanoes == other._lavaCoreVolcanoes
             && _terrainGeneration == other._terrainGeneration;
 
+    /// <summary>#4300: the galaxy-global settings <see cref="SharesGlobalSettingsWith"/> compares, as one value — the part of a
+    /// cache key that says "a sibling of this generator answers every terrain query the same way".</summary>
+    public (long Seed, double FloraFactor, double OreFactor, bool Continents, bool LavaCoreVolcanoes, int TerrainGeneration) GlobalSettings
+        => (_worldSeed, _floraFactor, _oreFactor, _continentsEnabled, _lavaCoreVolcanoes, _terrainGeneration);
+
     /// <summary>Rare-vein multiplier for the CURRENT body (#1122), set per world via
     /// <see cref="SetWorldMode"/>. 1.0 = home/near systems and all legacy callers.</summary>
     private double _frontierOreBoost = 1.0;

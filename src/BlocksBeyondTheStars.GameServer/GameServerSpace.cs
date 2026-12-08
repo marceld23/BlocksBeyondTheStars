@@ -68,6 +68,9 @@ public sealed partial class GameServer
         /// <summary>A player-built base pad (#3069) handed out by <see cref="PlayerPad"/>: <see cref="Index"/> is -1, the
         /// centre is the pad block's cell and <see cref="CenterY"/> its height (the ship's floor stands one above).</summary>
         public bool BasePad;
+
+        /// <summary>A field-for-field copy (#4300): the process-wide pad results hand every server pads of its own.</summary>
+        public LandingPad Copy() => (LandingPad)MemberwiseClone();
     }
 
     /// <summary>How far above the sea an islet pad's surface sits (a dry beach, not a tidal flat).</summary>
@@ -226,7 +229,7 @@ public sealed partial class GameServer
             return pinned;
         }
 
-        var computed = ComputeLandingPadsUncached(planet, kind, locationId, circ);
+        var computed = ComputeLandingPadsShared(planet, kind, locationId, circ); // #4300: another server may have searched them
         _padCache[locationId] = computed;
         PinPads(locationId, computed);
         return computed;
