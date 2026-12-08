@@ -102,7 +102,10 @@ CLASS_FLOOR = 0.5
 # (PR #3637): Client.Tests 3 682 tests in 1.9 min wall plus ~0.7 min more build and the verify step
 # ≈ 160 s wall → 600. It was 60 (~16 s, the suite's size in October) — shard 1 then ran 17.5 min
 # while the lightest shard took 9: re-measure it whenever the weights are refreshed (clientcore.trx).
-SHARD1_FIXED_COST = 600.0
+# Re-measured 2026-12-08 (PR #4308): Client.Tests 6 369 tests in 2.4 min wall, a build 35 s longer than
+# the other shards' and 46 s for the two verify steps (the lane-filter check is newer than the last
+# measurement) ≈ 223 s wall; that run's ratio was 3.6 (19 063 test-s over 5 302 s of wall clock) → 800.
+SHARD1_FIXED_COST = 800.0
 
 # Share of the predicted load that may come from classes the weight files have never seen before
 # `verify --weight-drift-guard` fails. Weights go stale silently: a feature batch adds test classes,

@@ -27,6 +27,26 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### ⚙️ CI: test-shard weights refreshed after the refactoring package — the packing is even again, the tail still belongs to the runner — ✅ done 2026-12-08, PR #4310 (CI weights + one constant + DEVELOPER.md; no code, no test change)
+
+- **Why.** The refactoring package (#4305) made the fast tier cheaper — ~27 900 → ~19 100 test-seconds, with 86 test
+  classes more — but not evenly: `CrystalNetTests`, `WorldPauseTests`, `GameEventBusTests` and others lost 150–220 s,
+  `StoryPackRuntimeTests` and `CutsceneLedgerTests` gained 140–190 s. On the old weights the PR gate's shards ran
+  6:29–13:44 and the main run's 9:39–15:12. The drift guard could not see it: it counts classes without a weight.
+- **What.** `scripts/test-shard-weights*.json` rebuilt with `partition-tests.py weights` from main CI 47969803444
+  (full tier, `da9f93db`) and PR CI 47967787060 (fast tier, the last run of PR #4308); the `Slow` list taken as the
+  tests of the full run that the PR run does not have (74 tests, 34 classes). Priced with the measured seconds, the
+  fast tier goes from 918–2 285 test-s per shard (2.49×) to 1 645–1 656 (1.01×) and the full tier from 1 355–2 212
+  (1.63×) to 1 808–1 828 (1.01×). `SHARD1_FIXED_COST` 600 → 800: Client.Tests has grown to 6 369 tests (2.4 min wall),
+  shard 1's build takes 35 s longer and its two verify steps 46 s (≈ 223 s wall at that run's ratio of 3.6).
+- **First real runs** (this PR's own checks, fast tier, twice): the shards took 8:44–13:03 and 8:16–14:25 (before
+  6:29–13:44), their test steps 6:07–9:29 and 5:38–10:44 (before 4:17–10:14). The tail did not move: it follows the
+  runner, not the packing. GitHub's runners differed by up to 1.7× within one run (a build step of 1:58–3:16), and a
+  slow runner stretches every test's seconds. Divided by the build time of the same runner, the test steps spread
+  1.27× and 1.29× (before 1.56×). So the refresh lifts the short shards towards the middle; it cannot shorten a
+  shard that lands on a slow runner.
+- **Open.** Nothing to do; a single run's weights carry the speed of the runner each class happened to run on.
+
 ### 🧹 Refactoring package 2026-12: shared test content, one SQL base, named Update steps, a mesher in pieces, a faster server start (epic #4305, #4294–#4304, #4306, #4307) — ✅ released in v2026.12.8, PR #4308 (`da9f93db`) (server + Persistence + WorldGeneration + client + Client.Core + tests + CI + docs; **no change to save version 27, terrain generation 53, protocol 14, texts or assets**) (⚠ play test and visual acceptance open)
 
 - ✅ **#4294 `GameServer` may not gain state** — a second ratchet in `CodeHealthRatchetTests`: the number of instance
