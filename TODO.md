@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧹 Refactoring package 2026-12: shared test content, one SQL base, named Update steps, a mesher in pieces, a faster server start (epic #4305, #4294–#4304, #4306, #4307) — ✅ done 2026-12-08, branch refactor/package-2026-12 (server + Persistence + WorldGeneration + client + Client.Core + tests + CI + docs; **no change to save version 27, terrain generation 53, protocol 14, texts or assets**) (⚠ play test and visual acceptance open)
+### 🧹 Refactoring package 2026-12: shared test content, one SQL base, named Update steps, a mesher in pieces, a faster server start (epic #4305, #4294–#4304, #4306, #4307) — ✅ done 2026-12-08, PR #4308 (server + Persistence + WorldGeneration + client + Client.Core + tests + CI + docs; **no change to save version 27, terrain generation 53, protocol 14, texts or assets**) (⚠ play test and visual acceptance open)
 
 - ✅ **#4294 `GameServer` may not gain state** — a second ratchet in `CodeHealthRatchetTests`: the number of instance
   fields, field-like events and auto-properties declared directly in `partial class GameServer` (all `GameServer*.cs`
