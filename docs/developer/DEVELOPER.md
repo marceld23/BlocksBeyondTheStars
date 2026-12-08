@@ -117,6 +117,16 @@ packer still credited it with 16 s. Refreshed weights, `SHARD1_FIXED_COST` 60 �
 ~1 800 test-s each, ≈ 8 min of tests plus ~2–3 min build. A PR run now launches about 23 jobs across its
 workflows; with GitHub's concurrency limit a second PR running at the same time queues a few of them.
 
+**2026-12-08: weights go stale in the other direction too.** The refactoring package (#4305) let the tests share one
+copy of the game content and gave the tests that need no structures a lean world. The fast tier came down from
+~27 900 test-seconds to **~19 100** although 86 test classes were added — but not evenly: some classes lost 150–220 s,
+others gained 100–190 s. On the old weights the PR gate's shards ran 6:29–13:44 and the main run's 9:39–15:12; the
+drift guard stayed silent, because it only counts classes without a weight. Priced with the measured seconds, the
+refresh takes the fast tier from 918–2 285 test-s per shard (2.49×) to 1 645–1 656 (1.01×) and the full tier from
+1 355–2 212 (1.63×) to 1 808–1 828 (1.01×). `SHARD1_FIXED_COST` went 600 → 800: Client.Tests has grown to 6 369
+tests (2.4 min), and shard 1 also runs the lane-filter check. So refresh after a change that makes many tests
+cheaper, not only after one that adds heavy ones.
+
 `run-tests.ps1` selects suites via `-Suites` (`Dotnet`, `ClientCore`, `UnityEdit`, `UnityPlay`, `All`); the
 Unity suites are opt-in so they don't slow the common loop, and need `Unity.exe` (pass `-UnityPath` if not at
 the path `scripts/resolve-unity.ps1` finds). The client is tested against the **real** server at three tiers — the design,
