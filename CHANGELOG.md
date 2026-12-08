@@ -11,6 +11,76 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.8] — 2026-12-08
+
+**New worlds start faster, and five bugs are gone.** When the game creates a new world, it looks for good places for
+the buildings and landmarks of the start planet. On planets with a lot of water that search took far too long — on a
+**Frozen Sea World** we measured up to 23 seconds for one landmark alone. The search now gives up on a place as soon as
+it can no longer win, and the same worlds get **exactly the same buildings in the same places** as before. The five
+fixes: the **R key** no longer repairs and turns a block at the same time, **F in a train** only gets you off, creatures
+of **Soaniri** sound the same from afar as nearby, a **graphics preset** switched while the terrain is still loading no
+longer mixes two looks, and the **browser's single-player** remembers where your crates stand. The rest of this release
+is tidying up inside the game's code — nothing you would see.
+
+ℹ️ **Compatibility:** your worlds stay exactly as they are — nothing is converted. The **save version stays at 27**, the
+**terrain generation at 53** and the **network protocol at version 14**, and the list of blocks is the same, so a game
+on 2026.12.7 can still join a server on 2026.12.8. There is no new text and no new picture or sound in this release.
+
+### 🚀 New worlds start faster (#4299, #4300, #4307)
+
+- **The search for building places stops early (#4299):** for every candidate place the server measured up to 100
+  ground samples in full, each with a water test — and on a sealed pond that test walks the whole pond. Now it measures
+  the heights first and stops as soon as the place can no longer beat the best one found so far. Measured on a developer
+  PC, the search on a fresh world went from **11.6–20.3 s to 3.3–3.8 s** (Varied World, seed 4242), from **4.8–6.2 s to
+  0.4–0.6 s** (Varied World, seed 1) and from **2.4–3.6 s to about 1 s** (Jungle Planet, seed 1).
+- **Frozen Sea Worlds (#4307):** one buried landmark accepts only flat or sloped ground, but the search did not know
+  that rule and measured 760 of 800 candidates that could never win. The rule is now part of the search: **15–23 s →
+  under 1 s** for that landmark, and the whole start of that world went from 23–31 s to about 8 s.
+- **Same worlds as before:** the search only skips places that could not have won. Six freshly created worlds were
+  compared before and after — every building, every loot spot, every landing pad and every changed block is identical.
+- **What was measured:** all times above are from the first start of a freshly created world, where every building is
+  placed for the first time.
+
+### 🐛 Fixes
+
+- **R repaired and turned a block at once (#4301):** *Rotate shape* and *Repair (ship / wreck)* share the R key. With a
+  rotatable block in your hand at the cockpit, at the **ship console** or next to a **wreck**, one press did both. Now R
+  repairs there and your block keeps its direction; everywhere else R only turns the block, and the hint to go to the
+  console no longer appears. If you have put the two actions on different keys, nothing changes for you. Known
+  leftover: at a console, the **Actions** list still shows "rotate" beside "repair" for R.
+- **F in a train also swung your tool (#4302):** the F that gets you off a train could swing the pickaxe, fire the
+  bow or throw the block you carried in the same moment. That press now only gets you off; the next one works as
+  usual. A mouse click fires as before.
+- **Soaniri voices at the wrong pitch (#4303):** a creature of Soaniri calling from afar, and the shapeshifter in the
+  shape of one, were pitched by body size although their voices are recorded per species — so they sounded different
+  from the same creature nearby. All three places now use one rule.
+- **Two graphics presets in one piece of terrain (#4304):** switching the graphics preset while terrain was still being
+  built could give one chunk grass and soft edges of two different presets. Each chunk is now built with the preset
+  that was set when its build began.
+- **Browser single-player forgot where containers stand (#4306):** in the browser, a saved single-player world did not
+  keep the position of **crates, loot caches and drop packets**, so after a reload or a change of planet a crate could
+  no longer find what you had put into it. The position is saved now. Worlds saved before still load, but positions
+  that were already lost are not in the save and cannot be brought back. The desktop game and servers were never
+  affected. (We found this by reading the code and with a test; we did not see it happen in a browser.)
+
+### 🔧 Under the hood
+
+- **Tests share the game content (#4295):** the test suite loaded the 18 MB of game data about 5,000 times per run. It
+  now loads them once per test process; tests that change the content get their own copy, and a tripwire names any
+  test that changes the shared one.
+- **One database layer for SQLite and PostgreSQL (#4296):** what both shared is now written once (5,801 → about 3,830
+  lines), one contract test runs against all three stores, and the **PostgreSQL tests run in CI for the first time**.
+- **The big per-frame methods are lists of named steps (#4297):** `PlayerController.Update` 504 → 60 lines,
+  `SpaceView.UpdateCruise` 419 → 57, `CreatureView.Update` 407 → 137, `AppShell.Update` 372 → 68 — same order of
+  statements, nine decisions moved into tested rules.
+- **The terrain mesher in pieces (#4298):** its main method went from 1,664 to 1,003 lines. Twenty reference checks of
+  the geometry (5 scenes × the 4 graphics presets) give the same result before and after, and the time per chunk in the
+  player build is the same (14.0 ms before, 14.1 ms after, within the run-to-run spread).
+- **The server's core class may not grow (#4294):** a second code-health guard counts the state of `GameServer` and
+  fails when a change adds to it; new features go into a subsystem class.
+- **Landing pads are searched once per process and a lean test world (#4300):** both make the test suite faster (the
+  105 test classes on the lean world: 2,370 → 535 test-seconds). Players see no change from these two.
+
 ## [2026.12.7] — 2026-12-06
 
 **Your own figure in the Inventory, and a new skin by Justus.** The Inventory's right column no longer repeats the page
@@ -13178,7 +13248,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.7...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.8...HEAD
+[2026.12.8]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.7...v2026.12.8
 [2026.12.7]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.6...v2026.12.7
 [2026.12.6]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.5...v2026.12.6
 [2026.12.5]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.4...v2026.12.5
