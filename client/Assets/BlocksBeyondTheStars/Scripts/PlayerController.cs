@@ -790,15 +790,14 @@ namespace BlocksBeyondTheStars.Client
                 InputMap.Down(InputAction.PrimaryFire), InputMap.Held(InputAction.PrimaryFire));
 
             // #3766: a carried block is thrown instead. #4183: a draw weapon shoots on the release (PlayerController.Bow.cs).
-            if (!CarryTick() && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())
+            // #4302: the latch is asked before WeaponSwingReady, which arms the weapon's cooldown — the press that left
+            // the train must not hold the next real swing back.
+            if (!CarryTick() && !_trainExitHoldsFire && InputMap.Down(InputAction.PrimaryFire) && !HoldingDrawWeapon() && WeaponSwingReady())
             {
                 if (!OverThere) // #3906: no swing over there — the server refuses the hit
                 {
-                    if (!_trainExitHoldsFire)
-                    {
-                        TriggerSwing(); // first: the gloves pick the punching hand the effect starts at (#2278)
-                        AttackNearestEnemy();
-                    }
+                    TriggerSwing(); // first: the gloves pick the punching hand the effect starts at (#2278)
+                    AttackNearestEnemy();
                 }
             }
 
