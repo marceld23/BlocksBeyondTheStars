@@ -165,7 +165,7 @@ public sealed partial class GameServer
         var rng = RngFor(GuardianGiantSites.SearchSeed(_meta.Seed, body, index), "search");
         var reserved = KeepClearFor(StructureTypeRules.GuardianGiant, new List<(int Cx, int Cz, int Hw, int Hl)>()); // generation 44: the registry
         if (!TryPlaceStructureGuaranteed(box, rng, reserved, wantIsland: false, policy, avoidPlayerEdits: false, out var origin,
-                out int groundY, out _, out _, seatOk: (_, seat) => seat == "flat", siteKind: StructureTypeRules.GuardianGiant))
+                out int groundY, out _, out _, siteKind: StructureTypeRules.GuardianGiant, allowedSeats: SeatStyles.Flat))
         {
             return null;
         }

@@ -68,11 +68,11 @@ public sealed partial class GameServer
         var policy = new SeatPolicy(AllowStilts: false, AllowLava: false, PreferRugged: false);
         // Only a graded seat: on stilts (over water) the site grade levels nothing, and the writer clears a column only up to
         // its top block — a maze's passages (their top is the paving) would stay full of the land under them.
-        bool SeatOk(Vector3i origin, string seat) => buried ? seat is "flat" or "slope" : seat is "flat" or "slope" or "shelf";
+        var seats = SeatStyles.Flat | SeatStyles.Slope | (buried ? SeatStyles.None : SeatStyles.Shelf);
         if (!TryPlaceStructureGuaranteed(layout.Structure, RngFor(plan.Seed, "search"),
                 KeepClearFor(StructureTypeRules.Civilization, LandmarkReserved()), wantIsland: false, policy,
-                avoidPlayerEdits: false, out var origin, out int groundY, out _, out string seatStyle, seatOk: SeatOk,
-                siteKind: StructureTypeRules.Civilization))
+                avoidPlayerEdits: false, out var origin, out int groundY, out _, out string seatStyle,
+                siteKind: StructureTypeRules.Civilization, allowedSeats: seats))
         {
             return false;
         }

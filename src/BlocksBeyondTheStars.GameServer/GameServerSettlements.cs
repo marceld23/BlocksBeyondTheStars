@@ -1215,11 +1215,16 @@ public sealed partial class GameServer
     /// <para><paramref name="seatOk"/> (#2696) is a caller's last word on a classified seat — the footprint origin at its
     /// ground level and the seat style: a candidate it refuses is never chosen and the search walks on, so a kind whose
     /// test no reachable spot passes gets no spot (false) rather than a bad one. The SPS labs use it to keep their pads
-    /// under the open sky. Without it the search is unchanged.</para></summary>
+    /// under the open sky. Without it the search is unchanged.</para>
+    /// <para><paramref name="allowedSeats"/> (#4307) are the only seat styles the kind accepts; a seat of any other style is
+    /// refused before <paramref name="seatOk"/> is asked (so the test may assume an accepted style), and a candidate whose
+    /// style is already out stops being measured. A kind with a style rule states it here, not only in its seat test —
+    /// there the search cannot see it and measures every refused candidate in full.</para></summary>
     private bool TryPlaceStructureGuaranteed(SettlementStructure s, System.Random rng,
         List<(int Cx, int Cz, int Hw, int Hl)> reserved, bool wantIsland, SeatPolicy policy,
         bool avoidPlayerEdits, out Vector3i origin, out int groundY, out bool onIsland, out string seat,
-        int nearDistance = 0, System.Func<Vector3i, string, bool>? seatOk = null, string? siteKind = null)
+        int nearDistance = 0, System.Func<Vector3i, string, bool>? seatOk = null, string? siteKind = null,
+        SeatStyles allowedSeats = SeatStyles.Any)
     {
         origin = default;
         groundY = 0;
@@ -1243,7 +1248,7 @@ public sealed partial class GameServer
             // #2112: on a gas giant the islands are the only ground — a build too big for one has no spot, and nothing
             // ever seats on the gas. The first-fit island search is the whole search here.
             if (!canIsland || !TryPlaceSettlement(s, rng, reserved, wantIsland: true, out origin, out groundY, out onIsland)
-                || (seatOk is not null && !seatOk(origin, "island")))
+                || !SeatAccepted(origin, "island"))
             {
                 return false;
             }
@@ -1254,6 +1259,10 @@ public sealed partial class GameServer
 
         bool Blocked(int cx, int cz, int margin)
             => OverlapsFootprint(cx, cz, hw, hl, reserved, margin);
+
+        // The kind's last word on a classified seat: its style rule (#4307), then its seat test (#2696).
+        bool SeatAccepted(Vector3i at, string style)
+            => AllowsSeat(allowedSeats, style) && (seatOk is null || seatOk(at, style));
 
         bool EditGate(int ox, int oz, int gy)
             => avoidPlayerEdits && FootprintHasPlayerEdits(ox, oz, gy, w, s.Height, l);
@@ -1298,7 +1307,7 @@ public sealed partial class GameServer
             if (canIsland)
             {
                 if (TryIslandFootprint(planet, ox, oz, w, l, out int itop) && !EditGate(ox, oz, itop)
-                    && (seatOk is null || seatOk(new Vector3i(ox, itop, oz), "island")))
+                    && SeatAccepted(new Vector3i(ox, itop, oz), "island"))
                 {
                     origin = new Vector3i(ox, itop, oz);
                     groundY = itop;
@@ -1326,7 +1335,7 @@ public sealed partial class GameServer
             }
 
             string ring1Seat = FootprintSpread(planet, ox, oz, w, l) <= 4 ? "flat" : "slope";
-            if (seatOk is not null && !seatOk(new Vector3i(ox, gy, oz), ring1Seat))
+            if (!SeatAccepted(new Vector3i(ox, gy, oz), ring1Seat))
             {
                 continue; // #2696: the caller refuses this seat (e.g. a lab's pad under a frozen sea)
             }
@@ -1348,6 +1357,9 @@ public sealed partial class GameServer
         // dry-land kind on stilts than a world missing its rolled structure), then lava if allowed.
         SeatCandidate? best = null;
         int bestTier = int.MaxValue, bestScore = int.MaxValue;
+
+        // What the next candidate must beat or match to be worth measuring in full (#4299, #4307).
+        SeatBound Bound() => new(bestTier, bestScore, policy, allowedSeats, maxSpread);
 
         void Consider(SeatCandidate c)
         {
@@ -1376,11 +1388,11 @@ public sealed partial class GameServer
 
             if (tier < bestTier || (tier == bestTier && score < bestScore))
             {
-                if (seatOk is not null)
+                if (seatOk is not null || allowedSeats != SeatStyles.Any)
                 {
                     // #2696: asked only of a would-be winner, so the caller's (column-reading) test stays cheap.
                     var (cy, cseat) = Classify(c);
-                    if (!seatOk(new Vector3i(c.Cx - w / 2, cy, c.Cz - l / 2), cseat))
+                    if (!SeatAccepted(new Vector3i(c.Cx - w / 2, cy, c.Cz - l / 2), cseat))
                     {
                         return;
                     }
@@ -1405,17 +1417,12 @@ public sealed partial class GameServer
                 return (c.WaterTop + 1, "stilts"); // platform just above the water line
             }
 
-            if (c.Spread <= 4)
+            return DryStyleOf(c.Spread, maxSpread) switch
             {
-                return (_generator.SurfaceHeight(planet, c.Cx, c.Cz), "flat");
-            }
-
-            if (c.Spread <= maxSpread)
-            {
-                return (_generator.SurfaceHeight(planet, c.Cx, c.Cz), "slope");
-            }
-
-            return (c.MedianY, "shelf"); // cut & fill around the median so the shelf splits the relief evenly
+                SeatStyles.Flat => (_generator.SurfaceHeight(planet, c.Cx, c.Cz), "flat"),
+                SeatStyles.Slope => (_generator.SurfaceHeight(planet, c.Cx, c.Cz), "slope"),
+                _ => (c.MedianY, "shelf"), // cut & fill around the median so the shelf splits the relief evenly
+            };
         }
 
         foreach (var (scale, margin, tries) in new[] { (1.0, 6, attempts), (1.5, 6, attempts), (2.0, 6, attempts), (2.0, 2, attempts * 2) })
@@ -1434,7 +1441,7 @@ public sealed partial class GameServer
 
                 // #4299: a candidate that provably cannot beat the best seat so far is dropped before its wet tests end —
                 // Consider would leave it untouched (see GameServerSeatBound.cs).
-                if (EvaluateFootprintBounded(planet, cx - w / 2, cz - l / 2, w, l, bestTier, bestScore, policy) is not { } c)
+                if (EvaluateFootprintBounded(planet, cx - w / 2, cz - l / 2, w, l, Bound()) is not { } c)
                 {
                     continue;
                 }
@@ -1457,7 +1464,8 @@ public sealed partial class GameServer
 
         // Terminal sweep — deterministic longitude walk on three latitude lines. Only reachable when even
         // the widened rings found nothing rankable (tiny bodies saturated with reservations) or the caller's
-        // seatOk refused every ranked seat (#2696). Bounded: one candidate per 16 blocks of longitude per line.
+        // seatOk refused every ranked seat (#2696). Bounded: one candidate per 16 blocks of longitude per line;
+        // #4307: a candidate is measured only as far as its style can still be accepted (nothing is ranked yet).
         if (best is null)
         {
             foreach (int cz in new[] { 0, latBand / 2, -latBand / 2 })
@@ -1470,7 +1478,11 @@ public sealed partial class GameServer
                         continue;
                     }
 
-                    var c = EvaluateFootprint(planet, wxc - w / 2, cz - l / 2, w, l);
+                    if (EvaluateFootprintBounded(planet, wxc - w / 2, cz - l / 2, w, l, Bound()) is not { } c)
+                    {
+                        continue;
+                    }
+
                     c.Cx = wxc;
                     c.Cz = cz;
                     if (EditGate(wxc - w / 2, cz - l / 2, c.MedianY))
