@@ -516,6 +516,17 @@ namespace BlocksBeyondTheStars.Client
                 _desktop.ActionDown(InputAction.ContextActions) || _touch.ActionDown(InputAction.ContextActions),
                 runPossible, MoveX(), MoveY());
 
+        /// <summary>#4312: "rotate the held shape" and "repair" answer to the same input on the device in use — the stock
+        /// R on a keyboard, where one press is split between them (<see cref="RotateOrRepairKey"/>). A pad turns on the
+        /// d-pad and repairs from the Actions list unless the player put both on one button; touch has a key for neither.</summary>
+        public static bool RotateSharesRepairInput => ActiveDevice switch
+        {
+            InputDeviceKind.KeyboardMouse => Key(InputAction.RotateShape) == Key(InputAction.RepairWreck),
+            InputDeviceKind.Gamepad => GamepadInputSource.ButtonFor(InputAction.RotateShape) != KeyCode.None
+                && GamepadInputSource.ButtonFor(InputAction.RotateShape) == GamepadInputSource.ButtonFor(InputAction.RepairWreck),
+            _ => false,
+        };
+
         // ---- Continuous locomotion / camera / interaction core -------------------------------------------
         // Each merges the backends. Movement + look are additive (mouse delta + stick delta + touch); the
         // button verbs OR together. This is what the migrated PlayerController/SpaceView call sites read
