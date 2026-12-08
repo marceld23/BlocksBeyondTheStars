@@ -68,12 +68,15 @@ public sealed class CurrentGenerationPlacementGoldenTests : IDisposable
     /// <summary>Wet start worlds where the first ring fails for some structures and the wider rings seat them (each has a
     /// stilts seat, which only the wider rings give). A first boot took 10–16 s when these pins were taken (the settlement
     /// search and the landing-pad search), so the cases are Slow: they run on every push to main, and locally with
-    /// <c>--filter FullyQualifiedName~CurrentGenerationPlacementGoldenTests</c>.</summary>
+    /// <c>--filter FullyQualifiedName~CurrentGenerationPlacementGoldenTests</c>.
+    /// <para>The frozen ocean (#4307) seats a buried landmark that takes only dry, flat or sloped ground: every candidate of
+    /// the rings is a refused style there, so its seat comes from the terminal sweep — the path the style bound prunes.</para></summary>
     [Theory]
     [Trait("Category", "Slow")]
     [InlineData("varied", 4242L)]
     [InlineData("varied", 1L)]
     [InlineData("jungle", 1L)]
+    [InlineData("frozen_ocean", 20260903L)]
     public void AFreshWetStartWorld_PlacesThePinnedStructures_AndReplaysThem(string planet, long seed)
     {
         string name = $"{planet}_{seed}";
@@ -196,9 +199,15 @@ public sealed class CurrentGenerationPlacementGoldenTests : IDisposable
         return StructureGoldens.Cells(Content, cells);
     }
 
-    /// <summary>Taken from main @ 066e85f28 (Windows 11, .NET 10) before the placement search was bounded (#4299).</summary>
+    /// <summary>Taken from main @ 066e85f28 (Windows 11, .NET 10) before the placement search was bounded (#4299); the
+    /// frozen-ocean case before the seat-style bound (#4307).</summary>
     private static readonly Dictionary<string, string> Pins = new(StringComparer.Ordinal)
     {
+        ["frozen_ocean_20260903:edits"] = "3979bb1e03386bf5",
+        ["frozen_ocean_20260903:features"] = "19f629d546e93bd5",
+        ["frozen_ocean_20260903:loot"] = "678fb513099f4ce5",
+        ["frozen_ocean_20260903:pads"] = "958adbae847c6ee1",
+        ["frozen_ocean_20260903:records"] = "7551267adc5a1eff",
         ["jungle_1:edits"] = "baa94b59c1d3b08a",
         ["jungle_1:features"] = "d500c1d1c66a7ff2",
         ["jungle_1:loot"] = "02c5158f6788947b",
