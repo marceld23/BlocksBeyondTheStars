@@ -108,7 +108,9 @@ namespace BlocksBeyondTheStars.Client
             // nothing else in the game ever said the key exists. Appended only while it applies, like the
             // fly hint, so the always-on line stays short.
             // On a pad only the first half: "Shift+{key} back" is the keyboard's alone.
-            string rotate = Game.HoldingRotatableBlock
+            // #4312: not where the same key only repairs (the own cockpit or console, a wreck — #4301): the line would
+            // name a job the key does not do there.
+            string rotate = RotateOrRepairKey.ShowsRotateHint(Game.HoldingRotatableBlock, RepairAppliesHere(), InputMap.RotateSharesRepairInput)
                 ? loc.Get("ui.hud.hint_rotate").Replace("{key}", RotateGlyph(loc))
                 : null;
             if (InputMap.ActiveDevice == InputDeviceKind.Gamepad)
@@ -167,6 +169,19 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return ActionGlyph(loc, InputAction.RotateShape);
+        }
+
+        /// <summary>#4312: a repair applies where the player stands — the own cockpit or console with the repair panel up,
+        /// or a wreck registered for repair. The same condition the shared key is split on (PlayerController's
+        /// <see cref="RotateOrRepairKey.Resolve"/> call).</summary>
+        private bool RepairAppliesHere()
+        {
+            if (_playerRig == null)
+            {
+                _playerRig = FindAnyObjectByType<PlayerController>(); // the rig WorldRig creates; null in the menu
+            }
+
+            return _playerRig != null && (_playerRig.CanRepairOwnShip || _playerRig.NearWreck);
         }
 
         // "R rotate · Shift+R back" → "R rotate": one slot, one key.

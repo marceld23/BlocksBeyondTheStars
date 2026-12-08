@@ -90,8 +90,8 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   every structure off for tests that need none: applied to 104 test files, those classes 2,370 → 535 test seconds.
 - ✅ **#4301 R repairs or turns, not both** — with a rotatable block in hand one R press turned the block and also
   repaired (or showed the "go to the console" hint). At the own cockpit / ship console or next to a wreck R repairs;
-  elsewhere it only turns the block (`RotateOrRepairKey`). Keys bound apart are never split. Leftover: on a keyboard the
-  Actions list still shows "R – rotate" next to "R – repair" there.
+  elsewhere it only turns the block (`RotateOrRepairKey`). Keys bound apart are never split. The leftover — the controls
+  line still said "R rotate" there, next to "Repair" on the same key in the Actions list — is #4312 (section below).
 - ✅ **#4302 F in a train only gets off** — standing in a wagon, the F that asked for the exit (or jumped off) also swung
   or fired the held item. That press is taken away from the fire key until it comes up (`TrainExitFireLatch`): no swing,
   no thrown block, no arrow on release, no beam, and it does not start the weapon's cooldown. The mouse click still fires.
@@ -115,6 +115,21 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   chunk generation during the stamp; the hot core of `BuildGeometry`.
 - **Open acceptance:** play test of the four Update methods (spawn settle, vehicles, helm and pad chooser, creatures,
   shell/Esc), of R and F; visual acceptance of the mesher on Potato / Low / Medium / High.
+
+### 🔁 Controls line: no "R rotate" where R only repairs (#4312) — ✅ done 2026-12-08, PR #4313 (client + Client.Core + tests + docs; no new texts, no server change) (⚠ play test open)
+
+- **Why:** since #4301 (v2026.12.8) the stock **R** only repairs at the own cockpit / ship console and next to a wreck;
+  a held block keeps its orientation there. The controls line did not follow: it still appended "R rotate · Shift+R
+  back" whenever a rotatable block was held — in the one place where the Actions list names "Repair" on the same key.
+- **What:** the line asks the rule that splits the key. `RotateOrRepairKey.ShowsRotateHint` is the `Rotate` half of
+  `Resolve` for a press of the rotate input, so the hint shows exactly when that press would turn the block and the two
+  cannot drift apart. `InputMap.RotateSharesRepairInput` says whether rotate and repair answer to one input on the
+  device in use: the stock R on a keyboard does; a pad (d-pad ▼ turns, the Actions list repairs) and a key bound apart
+  do not — there the hint stays at the console too, because the press still turns the block.
+- **Tests:** `RotateOrRepairKeyTests` — the hint is gone where the shared key repairs, stays with an input of its own,
+  and equals the press's `Rotate` in all eight combinations.
+- **Open:** the rule "at the console or a wreck, repairing wins" was a solo decision of #4301 and still waits for the
+  maintainer's word; if it changes, the hint follows by itself. Play test of the line at a console and a wreck.
 
 ### 🧍 Inventory: your own figure instead of a second page bar (#4285–#4288, #4290) — ✅ released in v2026.12.7, PR #4289 (`cbf0d795`) + PR #4291 (`1cb2f8e6`) (client only; no new texts) (⚠ visual acceptance open)
 - ✅ **#4285 Figure in the right column** — while no item is picked, the Inventory's detail column showed four big buttons

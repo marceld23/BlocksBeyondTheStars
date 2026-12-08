@@ -40,4 +40,16 @@ public static class RotateOrRepairKey
         bool repair = repairDown && !(rotateDown && holdsRotatable && !repairApplies);
         return new RotateOrRepair(rotate, repair);
     }
+
+    /// <summary>
+    /// #4312: whether the HUD names the rotate key right now — exactly when a press of it would turn the held block.
+    /// Where the shared key only repairs, the hint would name a job the key does not do there. Asked of
+    /// <see cref="Resolve"/> itself, so the hint and the key cannot drift apart.
+    /// </summary>
+    /// <param name="holdsRotatable">The selected hotbar item has a placement orientation to cycle.</param>
+    /// <param name="repairApplies">At the own cockpit/console with the repair panel up, or at a registered wreck.</param>
+    /// <param name="sharedInput">Rotate and repair answer to the same input on the device in use (the stock R on a
+    /// keyboard). A pad turns on the d-pad and repairs from the Actions list; a rebound key is a key of its own.</param>
+    public static bool ShowsRotateHint(bool holdsRotatable, bool repairApplies, bool sharedInput)
+        => Resolve(rotateDown: true, repairDown: sharedInput, holdsRotatable, repairApplies).Rotate;
 }
