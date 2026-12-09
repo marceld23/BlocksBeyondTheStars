@@ -1,0 +1,23 @@
+{
+  "_comment": "Client class state ratchet (CodeHealthRatchetTests): instance fields, field-like events and auto-properties per top-level class under client/Assets/BlocksBeyondTheStars/Scripts, summed over its partial files, for the classes above the threshold. Counts may only shrink and no class may newly cross the threshold. Rebase: BBS_CODE_HEALTH_REBASE=1 dotnet test tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj --filter FullyQualifiedName~CodeHealthRatchetTests.ClientClasses_DoNotGainStatePastTheBaseline",
+  "threshold": 60,
+  "classes": {
+    "AppShell": 80,
+    "ClientAudio": 71,
+    "CraftingTechShipUI": 86,
+    "CreatureAnimator": 93,
+    "FaceEditor": 127,
+    "GameBootstrap": 405,
+    "HudUi": 274,
+    "PlayerAvatar": 205,
+    "PlayerController": 264,
+    "ShipEditor": 64,
+    "Sky": 73,
+    "SpaceView": 388,
+    "StructureEditor": 126,
+    "TextureEditor": 68,
+    "TransitionDirector": 65,
+    "VegaPanel": 69,
+    "Viewmodel": 61
+  }
+}

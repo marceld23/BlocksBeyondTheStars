@@ -125,40 +125,108 @@ internal static class CodeHealthScanner
     public const string GameServerSystemsFile = "GameServer.Systems.cs";
 
     /// <summary>
-    /// The state members declared directly in <c>partial class GameServer</c> in <paramref name="text"/> (#4294): every
-    /// instance field (each variable of a multi-variable declaration), field-like event and auto-property (a property with
-    /// an accessor without body, or one that reads the <c>field</c> keyword). <c>const</c> and <c>static</c> members, members
-    /// of nested types and members of other classes are not counted. Returns the member names in source order.
+    /// The state members declared directly in <c>partial class GameServer</c> in <paramref name="text"/> (#4294) — see
+    /// <see cref="StateMembersByClass"/> for what counts. Returns the member names in source order.
     /// </summary>
     public static IReadOnlyList<string> GameServerStateMembers(string text)
+        => StateMembersByClass(text, ServerParseOptions).TryGetValue("GameServer", out List<string>? members)
+            ? members
+            : Array.Empty<string>();
+
+    /// <summary>
+    /// The state members of every top-level class in <paramref name="text"/>, by class name (#4294, #4319): every instance
+    /// field (each variable of a multi-variable declaration), field-like event and auto-property (a property with an accessor
+    /// without body, or one that reads the <c>field</c> keyword). <c>const</c> and <c>static</c> members are not counted, and
+    /// neither are nested types — neither as entries of their own nor toward the class that holds them. Two parts of one
+    /// partial class in the same text add up; the names are in source order.
+    /// </summary>
+    public static IReadOnlyDictionary<string, List<string>> StateMembersByClass(string text, CSharpParseOptions options)
     {
-        SyntaxTree tree = CSharpSyntaxTree.ParseText(text, ServerParseOptions);
-        var members = new List<string>();
-        IEnumerable<ClassDeclarationSyntax> parts = tree.GetRoot().DescendantNodes()
-            .OfType<ClassDeclarationSyntax>()
-            .Where(c => c.Identifier.Text == "GameServer" && c.Parent is not TypeDeclarationSyntax);
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(text, options);
+        var byClass = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        IEnumerable<ClassDeclarationSyntax> parts = tree.GetRoot()
+            .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+            .OfType<ClassDeclarationSyntax>();
         foreach (ClassDeclarationSyntax part in parts)
         {
-            foreach (MemberDeclarationSyntax member in part.Members)
+            if (!byClass.TryGetValue(part.Identifier.Text, out List<string>? members))
             {
-                if (member.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword) || m.IsKind(SyntaxKind.ConstKeyword)))
+                members = new List<string>();
+                byClass[part.Identifier.Text] = members;
+            }
+
+            members.AddRange(StateMembersOf(part));
+        }
+
+        return byClass;
+    }
+
+    private static IEnumerable<string> StateMembersOf(ClassDeclarationSyntax part)
+    {
+        foreach (MemberDeclarationSyntax member in part.Members)
+        {
+            if (member.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword) || m.IsKind(SyntaxKind.ConstKeyword)))
+            {
+                continue;
+            }
+
+            switch (member)
+            {
+                case BaseFieldDeclarationSyntax field:
+                    foreach (VariableDeclaratorSyntax variable in field.Declaration.Variables)
+                    {
+                        yield return variable.Identifier.Text;
+                    }
+
+                    break;
+                case PropertyDeclarationSyntax property when IsAutoProperty(property):
+                    yield return property.Identifier.Text;
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The Unity client scripts the class-state count reads (#4319), relative to the repository root.</summary>
+    public const string ClientScriptsDirectory = "client/Assets/BlocksBeyondTheStars/Scripts";
+
+    /// <summary>One client class with its state members summed over all its partial files, and those files (paths sorted).</summary>
+    public sealed record ClassState(string Name, IReadOnlyList<string> Members, IReadOnlyList<string> Files);
+
+    /// <summary>
+    /// The state of every top-level class under <see cref="ClientScriptsDirectory"/> (#4319), summed over its partial files
+    /// (counted as in <see cref="StateMembersByClass"/>, parsed with the desktop player's symbols), ordered by class name.
+    /// Classes without state are left out.
+    /// </summary>
+    public static IReadOnlyList<ClassState> ScanClientClassState(string repoRoot)
+    {
+        string directory = Path.Combine(repoRoot, ClientScriptsDirectory.Replace('/', Path.DirectorySeparatorChar));
+        var perFile = TestPaths.SourceFiles(directory)
+            .Where(file => !IsGenerated(file))
+            .AsParallel()
+            .Select(file => (Path: Path.GetRelativePath(repoRoot, file).Replace('\\', '/'),
+                ByClass: StateMembersByClass(File.ReadAllText(file), ClientParseOptions)))
+            .OrderBy(scan => scan.Path, StringComparer.Ordinal)
+            .ToList();
+
+        var members = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+        var files = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach ((string path, IReadOnlyDictionary<string, List<string>> byClass) in perFile)
+        {
+            foreach ((string name, List<string> declared) in byClass.Where(entry => entry.Value.Count > 0))
+            {
+                if (!members.TryGetValue(name, out List<string>? all))
                 {
-                    continue;
+                    all = new List<string>();
+                    members[name] = all;
+                    files[name] = new List<string>();
                 }
 
-                switch (member)
-                {
-                    case BaseFieldDeclarationSyntax field:
-                        members.AddRange(field.Declaration.Variables.Select(v => v.Identifier.Text));
-                        break;
-                    case PropertyDeclarationSyntax property when IsAutoProperty(property):
-                        members.Add(property.Identifier.Text);
-                        break;
-                }
+                all.AddRange(declared);
+                files[name].Add(path);
             }
         }
 
-        return members;
+        return members.Select(entry => new ClassState(entry.Key, entry.Value, files[entry.Key])).ToList();
     }
 
     /// <summary>The <c>GameServer</c> state members per partial file (<see cref="GameServerSystemsFile"/> exempt), ordered

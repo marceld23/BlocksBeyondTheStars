@@ -938,6 +938,38 @@ prints — the same `BBS_CODE_HEALTH_REBASE` variable as the code-health ratchet
 `GameServer`, the test passes and prints the rebase command: record the lower number in the same pull request. The
 ratchet stops state growth only — not line growth (the code-health ratchet does that) and not new `*ForTest` seams.
 
+## Starting a new client feature as its own class
+
+The client counterpart (#4319): the big client classes (`SpaceView`, `PlayerController`, `HudUi`, `GameBootstrap`,
+`PlayerAvatar`, `CraftingTechShipUI`, …) grew as partial files past every file and method limit, so a new concern with
+state of its own no longer joins them as one more partial. `CodeHealthRatchetTests.ClientClasses_DoNotGainStatePastTheBaseline`
+counts, per top-level class under `client/Assets/BlocksBeyondTheStars/Scripts`, the instance fields, field-like events
+and auto-properties of all its partial files together. Every class above **60** is listed with its count in
+`tests/BlocksBeyondTheStars.Tests/Fixtures/client_class_state_baseline.json`; the gate fails when a listed class grows or
+another class newly crosses 60. `const` and `static` members and nested types do not count; a member that moves between
+partials of one class changes nothing. Exempt by design: `ClientSettings` (the flat data class `JsonUtility` persists — a
+new setting is a new field) and `RigViews` (the registry of the rig's views).
+
+This replaces, for **new** code, the #2929 rule that HUD widgets and the player's movement gear stay partial files: the
+existing partials stay, a new widget or ability with state of its own starts as one of these instead —
+
+- **Mirrored server state and its rules → a Unity-free class in `Client.Core`** with tests in `Client.Tests`.
+  `StoryClientState`, `BioClientState` and the five slices of #4320 (`GameBootstrap.PlayerState.cs` and its siblings)
+  show the shape: the class holds the state and one method per network message; the `GameBootstrap` partial keeps one
+  field initializer, forwards the members under their old names, and keeps in the subscription what touches the rest of
+  the client (the status line, views, sound).
+- **Behaviour inside a view or the player → a sibling class with a back-reference**, called at the statement where the
+  owner calls it today, never with an own `Update`: `PlayerVehicleDrive` and `PlayerTrainRider` on `PlayerController`,
+  and the five `SpaceView` slices of #4321 (`SpaceFlightAudio`, `SpaceEngineFx`, `SpaceEscortCruisers`, `SpaceScanner`,
+  `SpaceTargetLock`). The owner's members the slice reads become `internal`.
+- **Something on screen of its own → a view or panel class** (`UiPanel` for the modal in-world panels, see the next
+  section; a `RigViews` entry for a world view).
+
+A pure rule with no state of its own (a HUD timing rule, a filter) goes into `Client.Core` as before (`HudToastPolicy`,
+`DamageFeedback`). If a change really must add state to a listed class, say why in the pull request and rebase with the
+command the failing test prints (the same `BBS_CODE_HEALTH_REBASE` variable). When a change moves state out, the test
+passes and prints the rebase command: record the lower numbers in the same pull request.
+
 ## Adding an in-world panel
 
 A modal panel that opens next to the player in a world (a device's dialog, a picker, a list) derives from `UiPanel`

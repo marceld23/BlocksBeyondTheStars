@@ -94,12 +94,14 @@ jobs:
               # The client side: the Unity project, the Unity-free client library and its test
               # suite. The server test project references none of it, so its compiled inputs
               # are unchanged; the lane runs the whole Client.Tests suite plus the server
-              # classes that read repository files. The code-health baseline belongs here
-              # because a client refactor moves it (CodeHealthRatchetTests is in the lane).
+              # classes that read repository files. The code-health baseline and the client
+              # class-state baseline (#4319) belong here because a client refactor moves them
+              # (CodeHealthRatchetTests is in the lane).
               # Images under client/ never get this far — the image arm above already took
               # them, as it did before this lane existed.
               client/*|src/BlocksBeyondTheStars.Client.Core/*|tests/BlocksBeyondTheStars.Client.Tests/*) hasclient=true ;;
               tests/BlocksBeyondTheStars.Tests/Fixtures/code_health_baseline.json) hasclient=true ;;
+              tests/BlocksBeyondTheStars.Tests/Fixtures/client_class_state_baseline.json) hasclient=true ;;
               *) hascode=true; break ;;
             esac
           done <<< "$files"
