@@ -46,7 +46,7 @@ public sealed class ScanLockWiringTests
         int lockHud = late.IndexOf("DrawTargetHud();", StringComparison.Ordinal);
         Assert.True(scan >= 0 && lockHud > scan, "LateUpdate draws the scan frame, then the target lock's HUD");
 
-        string scanner = Script("SpaceView.Scanner.cs");
+        string scanner = Script("SpaceScanner.cs");
         string update = Method(scanner, "private void UpdateScanner(float dt)");
         Assert.DoesNotContain("DrawScanLock(", update); // no longer in Update, before PlaceCamera
         Assert.Contains("_scanDrawFrame = Time.frameCount;", update);
@@ -63,7 +63,7 @@ public sealed class ScanLockWiringTests
     [Fact]
     public void TheFrameItsLabelAndItsEffects_SitOnTheDrawnModel_TheTargetChoiceOnTheServersData()
     {
-        string scanner = Script("SpaceView.Scanner.cs");
+        string scanner = Script("SpaceScanner.cs");
         string anchor = Method(scanner, "private Vector3 ScanDrawWorld(ScanTarget target)");
         Assert.Contains("SpaceTargeting.ScanAnchorFor(target.IsBody, modelShown, hullShown)", anchor);
         Assert.Contains("_entities.TryGetValue(target.Id, out model) && model != null && model.activeSelf", anchor);
