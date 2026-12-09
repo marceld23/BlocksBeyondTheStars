@@ -27,6 +27,33 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧹 Client refactoring 2026-12: a class guard, the client state under test, five SpaceView slices, a chat parser, the long builders in sections (epic #4324, #4319–#4323) — 🚧 in progress (branch `refactor/client-2026-12`)
+
+- **Why.** The code-health ratchet keeps methods and files in check, but the big client classes keep growing as partial
+  files: `SpaceView` 10 280 → 15 173 lines since v2026.10.25, `PlayerController` 6 747 → 10 318, `HudUi` 4 510 → 7 494,
+  `GameBootstrap` 5 779 → 7 769 — and they are the most-changed client files (`GameBootstrap` and `PlayerController`
+  111 commits in 90 days each). `GameBootstrap` mirrors the server state the client receives in 131 network
+  subscriptions, 115 of them lambdas with rules no test runs, because the PR checks never compile the Unity client.
+- 🚧 **#4320 `GameBootstrap`'s mirrored state into `Client.Core`** — five slices (player state, knowledge, space,
+  entities, structures) after the `StoryClientState` pattern (#2933): a Unity-free state class with tests, the partial
+  forwards every member under its old name, subscription and statement order unchanged.
+- 🚧 **#4321 Five `SpaceView` slices become classes** — flight audio, engine look, escort cruisers, scanner, target
+  lock; after the `PlayerVehicleDrive` pattern: a back-reference, never an own `Update`, called where the method is
+  called today; method bodies identical.
+- 🚧 **#4322 Chat slash commands as a tested parser** — the 64 words of `ChatUi.TryAdminCommand` become a table in
+  `Client.Core` with one test per word; the completeness guard reads the table instead of source text.
+- 🚧 **#4323 Twelve long builders in named sections** — `WorldRig.Build` (802 lines), `BuildCharacterList` (552) and
+  ten more, same file, same order, each section ≤ 60 lines.
+- 🚧 **#4319 A strict guard against state growth in the big client classes** — the counterpart of the `GameServer`
+  guard (#4294), pinned last. A new HUD widget or player ability with state of its own starts as its own class; this
+  changes the #2929 rule for new code only.
+- **Unchanged.** Save version, world generation, protocol, text, locales, assets, shaders, the picture on every tier,
+  frame order, subscriber order, the member names other code uses.
+- **Out of scope (looked at).** The tab menu as page objects (already a shell with one partial per tab), the editors'
+  direct input (by design, INPUT_AND_CONTROLLER.md), the `UiPanel` roll-out (done in October), `ClientSettings` (the
+  persisted format), per-frame long methods (frame order is behaviour).
+- **Acceptance.** Local Unity build and EditMode suite; the maintainer's play test before the merge.
+
 ### 🔊 Geysers fade out with distance and no longer whoosh every two seconds; recorded animal voices join the creature budget (#4314, #4315) — ✅ released in v2026.12.9, PR #4316 (`027d30a5`) (Client.Core mix table + tests + SOUND_DESIGN.md; no Unity file, no asset, no text) (⚠ listening test open)
 
 - **Why.** A player report (v2026.12.8, a geyser world): geyser and animal sounds are often too loud, and it did not
