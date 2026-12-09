@@ -105,6 +105,17 @@ public sealed class SpaceClientStateTests
     }
 
     [Fact]
+    public void WarpFlashes_SurviveTheFlightClosingAndAWorldReset()
+    {
+        // Today's behaviour: only the flight view drains the queue — neither leaving space nor a world change clears it.
+        var space = Flying();
+        space.OnSpaceWarp(new SpaceWarpFx());
+        space.OnSpaceClosed();
+        space.OnWorldReset(null);
+        Assert.Single(space.PendingWarpFx);
+    }
+
+    [Fact]
     public void Repairs_AClaimedWreckAndAnIntactShipShowNothing()
     {
         var space = new SpaceClientState();
