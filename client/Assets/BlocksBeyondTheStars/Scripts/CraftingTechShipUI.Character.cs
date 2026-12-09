@@ -70,6 +70,51 @@ namespace BlocksBeyondTheStars.Client
                 SyncAvatarPreview(wearGear: false);
             }
 
+            y = AddAppearanceCard(cols, y);
+            y = AddVolumeAndVisorRows(y);
+            y = AddTextureRows(y);
+
+            // World rules (world options, live edit): creatures + the three enemy activities. The server
+            // enforces the admin gate (non-admins get a reject toast); the rows re-render when the
+            // re-broadcast ServerRules lands.
+            UiKit.AddText(_listContent, 16, y, 760, 30, L("ui.worldopt.live_title"), 22, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            y += 40f;
+            var rules = Game?.Rules;
+            y = AddActivityRuleRows(rules, y);
+            y = AddMachineCatchUpRow(rules, y);
+            y = AddBaseRuleRows(rules, y);
+            y = AddMainStoryRow(rules, y);
+            y = AddTutorialAndPaceRows(rules, y);
+            y = AddInstantTravelAndKeepShipRows(rules, y);
+            y = AddAutoAimAndStarterTeleporterRows(rules, y);
+            y = AddReturnToShipAndWorldTexturesRows(rules, y);
+            y = AddPosterRuleRow(rules, y); // #4144: who may hang photo posters (CraftingTechShipUI.PosterRule.cs)
+            y = AddSignRuleRow(rules, y); // #4249: who may put up signs (same file)
+            y = AddFrontierAndBaseVisitorsRows(rules, y);
+            y = AddFriendlyVisitorsAndIncidentsRows(rules, y);
+            y = AddFestivalsRow(rules, y);
+            y = AddPlayerModeRows(rules, y);
+
+            y += 16f;
+
+            y = AddVegaHintsAndObjectivesRows(y);
+            y = AddTutorialRows(y);
+
+            // Explicit save (on top of the periodic autosave).
+            var save = UiKit.AddButton(_listContent, 0, y, 780, 78, L("ui.settings.save_game"), () =>
+            {
+                Game.Network?.SendSaveGame();
+                if (_feedback != null) _feedback.text = L("ui.settings.saved");
+            });
+            save.GetComponent<Image>().color = new Color(0.2f, 0.5f, 0.36f);
+            y += 96f;
+
+            return y;
+        }
+
+        /// <summary>The one appearance card (the four base colours at a glance) and the festival calendar row. Returns the y below.</summary>
+        private float AddAppearanceCard(Color[] cols, float y)
+        {
             // ONE appearance card (#899). This list used to carry nine: four "cycle this colour" rows and five
             // "open that editor" rows — the colour of a part and the painting on it edited two menu levels
             // apart, though they are the same decision (unpainted pixels ARE the base colour). The editor now
@@ -84,7 +129,12 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(card.transform, 600, 0, 170, 78, L("ui.face.open"), 18, UiKit.Cyan, TextAnchor.MiddleLeft);
             y += 96f;
             y = AddCalendarRow(y); // #3316: the festival calendar (the Advent calendar), while one is on for this player
+            return y;
+        }
 
+        /// <summary>The master volume − / + row and the visor effect switch. Returns the y below.</summary>
+        private float AddVolumeAndVisorRows(float y)
+        {
             // Master volume — − / + adjust the audio bus live (and persist).
             int pct = Mathf.RoundToInt((Menu?.Settings?.MasterVolume ?? 0.8f) * 100f);
             UiKit.AddText(_listContent, 16, y, 380, 78, $"{L("ui.settings.volume")}: {pct}%", 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -107,7 +157,12 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(visorBtn.transform, 560, 0, 200, 78, visorOn ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
                 visorOn ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 96f;
+            return y;
+        }
 
+        /// <summary>The textures header, the texture editor and the two per-player texture switches. Returns the y below.</summary>
+        private float AddTextureRows(float y)
+        {
             // Textures (#1959): the editor, and the two per-player switches. "Show this world's textures" is the
             // safety valve — whatever an admin published, a player (or a parent) can turn it off for themselves.
             UiKit.AddText(_listContent, 16, y, 760, 30, L("ui.settings.textures_title"), 22, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -117,156 +172,93 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(texEditorBtn.transform, 600, 0, 170, 78, L("ui.face.open"), 18, UiKit.Cyan, TextAnchor.MiddleLeft);
             y += 96f;
 
-            void TextureToggle(string label, bool on, System.Action<bool> apply)
-            {
-                var btn = UiKit.AddButton(_listContent, 0, y, 780, 78, string.Empty, () =>
-                {
-                    if (Menu?.Settings != null)
-                    {
-                        apply(!on);
-                        Menu.Settings.Save();
-                        RebuildList();
-                    }
-                });
-                UiKit.AddText(btn.transform, 16, 0, 520, 78, label, 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
-                UiKit.AddText(btn.transform, 560, 0, 200, 78, on ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
-                    on ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
-                y += 96f;
-            }
-
-            TextureToggle(string.Format(L("ui.settings.use_texture_pack"), GameTextures.LocalCount), Menu?.Settings?.UseTexturePack ?? true, v =>
+            y = TextureToggle(y, string.Format(L("ui.settings.use_texture_pack"), GameTextures.LocalCount), Menu?.Settings?.UseTexturePack ?? true, v =>
             {
                 Menu.Settings.UseTexturePack = v;
                 GameTextures.UseLocalPack = v;
             });
-            TextureToggle(string.Format(L("ui.settings.show_world_textures"), GameTextures.WorldCount), Menu?.Settings?.ShowWorldTextures ?? true, v =>
+            y = TextureToggle(y, string.Format(L("ui.settings.show_world_textures"), GameTextures.WorldCount), Menu?.Settings?.ShowWorldTextures ?? true, v =>
             {
                 Menu.Settings.ShowWorldTextures = v;
                 GameTextures.ShowWorldTextures = v;
             });
+            return y;
+        }
 
-            // World rules (world options, live edit): creatures + the three enemy activities. The server
-            // enforces the admin gate (non-admins get a reject toast); the rows re-render when the
-            // re-broadcast ServerRules lands.
-            UiKit.AddText(_listContent, 16, y, 760, 30, L("ui.worldopt.live_title"), 22, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-            y += 40f;
-            void StepRow(string label, string[] steps, string labelPrefix, string current, System.Action<string> send)
-            {
-                int idx = System.Array.IndexOf(steps, current);
-                if (idx < 0) idx = 2;
-                string stepName = L(labelPrefix + idx);
-                UiKit.AddText(_listContent, 16, y, 360, 56, label, 20, UiKit.TextCol, TextAnchor.MiddleLeft);
-                UiKit.AddText(_listContent, 380, y, 180, 56, stepName, 20, UiKit.Cyan, TextAnchor.MiddleCenter);
-                UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
-                {
-                    if (idx > 0) { send(steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-                UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
-                {
-                    if (idx < steps.Length - 1) { send(steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-                y += 62f;
-            }
-
-            void RuleRow(string label, string current, System.Action<string> send)
-                => StepRow(label, WorldCreationOptions.Activity, "ui.worldopt.aa.", current, send);
-
-            var rules = Game?.Rules;
-            RuleRow(L("ui.worldopt.creatures"), rules?.CreatureAbundance ?? "Normal", v => Game?.Network?.SendSetWorldRules(creatures: v));
-            RuleRow(L("ui.worldopt.planet_enemies"), rules?.PlanetEnemies ?? "Normal", v => Game?.Network?.SendSetWorldRules(planetEnemies: v));
-            RuleRow(L("ui.worldopt.space_npcs"), rules?.SpaceNpcEnemies ?? "Normal", v => Game?.Network?.SendSetWorldRules(spaceNpcs: v));
-            RuleRow(L("ui.worldopt.ufos"), rules?.AlienUfos ?? "Off", v => Game?.Network?.SendSetWorldRules(ufos: v));
-            RuleRow(L("ui.worldopt.bandits"), rules?.Bandits ?? "Normal", v => Game?.Network?.SendSetWorldRules(bandits: v));
+        /// <summary>The live world-rule steps: creatures, the enemy activities, PvP and friendly fire, hazards. Returns the y below.</summary>
+        private float AddActivityRuleRows(ServerRules rules, float y)
+        {
+            y = RuleRow(y, L("ui.worldopt.creatures"), rules?.CreatureAbundance ?? "Normal", v => Game?.Network?.SendSetWorldRules(creatures: v));
+            y = RuleRow(y, L("ui.worldopt.planet_enemies"), rules?.PlanetEnemies ?? "Normal", v => Game?.Network?.SendSetWorldRules(planetEnemies: v));
+            y = RuleRow(y, L("ui.worldopt.space_npcs"), rules?.SpaceNpcEnemies ?? "Normal", v => Game?.Network?.SendSetWorldRules(spaceNpcs: v));
+            y = RuleRow(y, L("ui.worldopt.ufos"), rules?.AlienUfos ?? "Off", v => Game?.Network?.SendSetWorldRules(ufos: v));
+            y = RuleRow(y, L("ui.worldopt.bandits"), rules?.Bandits ?? "Normal", v => Game?.Network?.SendSetWorldRules(bandits: v));
             // #2972: on-foot PvP and friendly fire, live. An older server sends no friendly-fire value — then neither row shows.
             if (!string.IsNullOrEmpty(rules?.FriendlyFire))
             {
-                StepRow(L("ui.worldopt.pvp"), new[] { "Off", "DuelsOnly", "GroupBased", "On" }, "ui.worldopt.pvp.", rules.Pvp,
+                y = StepRow(y, L("ui.worldopt.pvp"), new[] { "Off", "DuelsOnly", "GroupBased", "On" }, "ui.worldopt.pvp.", rules.Pvp,
                     v => Game?.Network?.SendSetPvpRules(pvp: v));
-                StepRow(L("ui.worldopt.friendly_fire"), new[] { "Off", "On" }, "ui.worldopt.ff.", rules.FriendlyFire,
+                y = StepRow(y, L("ui.worldopt.friendly_fire"), new[] { "Off", "On" }, "ui.worldopt.ff.", rules.FriendlyFire,
                     v => Game?.Network?.SendSetPvpRules(friendlyFire: v));
             }
             // Environmental hazards (#670): the live switch for the temperature survival hazard — Off
             // disables it on a running world, Light/Hard soften/sharpen the drain and exposure damage.
-            StepRow(L("ui.worldopt.hazards"), WorldCreationOptions.HazardSteps, "ui.worldopt.hz.",
+            y = StepRow(y, L("ui.worldopt.hazards"), WorldCreationOptions.HazardSteps, "ui.worldopt.hz.",
                 rules?.EnvironmentalHazards ?? "Normal", v => Game?.Network?.SendSetWorldRules(hazards: v));
+            return y;
+        }
 
+        /// <summary>#2269: the machines' catch-up row and its hint. Returns the y below.</summary>
+        private float AddMachineCatchUpRow(ServerRules rules, float y)
+        {
             // #2269: how long the machines that were running catch up when someone comes back (Off = they wait).
+            var steps = BlocksBeyondTheStars.Shared.Definitions.CrystalNetRules.CatchUpChoicesMinutes;
+            int minutes = rules != null && rules.MachineCatchUpMinutes >= 0
+                ? rules.MachineCatchUpMinutes
+                : BlocksBeyondTheStars.Shared.Definitions.CrystalNetRules.CatchUpDefaultMinutes;
+            int idx = System.Array.IndexOf(steps, minutes);
+            if (idx < 0) idx = System.Array.IndexOf(steps, BlocksBeyondTheStars.Shared.Definitions.CrystalNetRules.CatchUpDefaultMinutes);
+            UiKit.AddText(_listContent, 16, y, 360, 56, L("ui.rules.machine_catchup"), 20, UiKit.TextCol, TextAnchor.MiddleLeft);
+            UiKit.AddText(_listContent, 380, y, 180, 56, L("ui.rules.machine_catchup." + steps[idx]), 20, UiKit.Cyan, TextAnchor.MiddleCenter);
+            UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
             {
-                var steps = BlocksBeyondTheStars.Shared.Definitions.CrystalNetRules.CatchUpChoicesMinutes;
-                int minutes = rules != null && rules.MachineCatchUpMinutes >= 0
-                    ? rules.MachineCatchUpMinutes
-                    : BlocksBeyondTheStars.Shared.Definitions.CrystalNetRules.CatchUpDefaultMinutes;
-                int idx = System.Array.IndexOf(steps, minutes);
-                if (idx < 0) idx = System.Array.IndexOf(steps, BlocksBeyondTheStars.Shared.Definitions.CrystalNetRules.CatchUpDefaultMinutes);
-                UiKit.AddText(_listContent, 16, y, 360, 56, L("ui.rules.machine_catchup"), 20, UiKit.TextCol, TextAnchor.MiddleLeft);
-                UiKit.AddText(_listContent, 380, y, 180, 56, L("ui.rules.machine_catchup." + steps[idx]), 20, UiKit.Cyan, TextAnchor.MiddleCenter);
-                UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
-                {
-                    if (idx > 0) { Game?.Network?.SendSetWorldRules(machineCatchUpMinutes: steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-                UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
-                {
-                    if (idx < steps.Length - 1) { Game?.Network?.SendSetWorldRules(machineCatchUpMinutes: steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-                y += 50f;
-                UiKit.AddText(_listContent, 16, y, 760, 30, L("ui.rules.machine_catchup.hint"), 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
-                y += 40f;
-            }
+                if (idx > 0) { Game?.Network?.SendSetWorldRules(machineCatchUpMinutes: steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
+            UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
+            {
+                if (idx < steps.Length - 1) { Game?.Network?.SendSetWorldRules(machineCatchUpMinutes: steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
+            y += 50f;
+            UiKit.AddText(_listContent, 16, y, 760, 30, L("ui.rules.machine_catchup.hint"), 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            y += 40f;
+            return y;
+        }
 
+        /// <summary>#2996/#2999: the bases-per-world and base-yield rows (each only when the server sends a value). Returns the y below.</summary>
+        private float AddBaseRuleRows(ServerRules rules, float y)
+        {
             // #2996/#2999: how many base cores one player may found on one body, and how fast bases and stations gather. An
             // older server sends no value (-1) — then the row is not there.
-            void IntRuleRow(string label, int[] steps, int current, int fallback, System.Func<int, string> name, System.Action<int> send, string hint)
-            {
-                int idx = System.Array.IndexOf(steps, current);
-                if (idx < 0) idx = System.Array.IndexOf(steps, fallback);
-                UiKit.AddText(_listContent, 16, y, 360, 56, label, 20, UiKit.TextCol, TextAnchor.MiddleLeft);
-                UiKit.AddText(_listContent, 380, y, 180, 56, name(steps[idx]), 20, UiKit.Cyan, TextAnchor.MiddleCenter);
-                UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
-                {
-                    if (idx > 0) { send(steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-                UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
-                {
-                    if (idx < steps.Length - 1) { send(steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-                y += 50f;
-                UiKit.AddText(_listContent, 16, y, 760, 30, hint, 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
-                y += 40f;
-            }
-
             if (rules != null && rules.BasesPerWorld > 0)
             {
-                IntRuleRow(L("ui.rules.bases_per_world"), BlocksBeyondTheStars.Shared.Definitions.BaseRules.BasesPerWorldChoices, rules.BasesPerWorld,
+                y = IntRuleRow(y, L("ui.rules.bases_per_world"), BlocksBeyondTheStars.Shared.Definitions.BaseRules.BasesPerWorldChoices, rules.BasesPerWorld,
                     BlocksBeyondTheStars.Shared.Definitions.BaseRules.BasesPerWorldDefault, n => n.ToString(),
                     n => Game?.Network?.SendSetWorldRules(basesPerWorld: n), L("ui.rules.bases_per_world.hint"));
             }
 
             if (rules != null && rules.BaseYieldPercent >= 0)
             {
-                IntRuleRow(L("ui.rules.base_yield"), BlocksBeyondTheStars.Shared.Definitions.BaseRules.YieldChoicesPercent, rules.BaseYieldPercent,
+                y = IntRuleRow(y, L("ui.rules.base_yield"), BlocksBeyondTheStars.Shared.Definitions.BaseRules.YieldChoicesPercent, rules.BaseYieldPercent,
                     BlocksBeyondTheStars.Shared.Definitions.BaseRules.YieldDefaultPercent, n => L("ui.rules.base_yield." + n),
                     n => Game?.Network?.SendSetWorldRules(baseYieldPercent: n), L("ui.rules.base_yield.hint"));
             }
 
-            // #2472: the stories' world rules, live — the tutorial (Auto / Short courses only / On request / Off, #2498, with
-            // the chosen rule's one-line explanation) and the story pace. The same words and order as the world-creation
-            // Stories page (WorldStoryOptions); the server checks the admin role. An older server sends no value — then the
-            // row is not there.
-            void StoryRuleRow(string label, string[] steps, string[] nameKeys, int idx, System.Action<string> send)
-            {
-                UiKit.AddText(_listContent, 16, y, 360, 56, label, 20, UiKit.TextCol, TextAnchor.MiddleLeft);
-                var ruleName = UiKit.AddText(_listContent, 380, y, 180, 56, L(nameKeys[idx]), 20, UiKit.Cyan, TextAnchor.MiddleCenter);
-                UiKit.FitLabel(ruleName, 12, 20); // "Short courses only" is the longest step name
-                UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
-                {
-                    if (idx > 0) { send(steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-                UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
-                {
-                    if (idx < steps.Length - 1) { send(steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
-                });
-            }
+            return y;
+        }
 
+        /// <summary>#2506: the main story row (only when the server names the running story). Returns the y below.</summary>
+        private float AddMainStoryRow(ServerRules rules, float y)
+        {
             // #2506: the main story, live — the world stories this client knows and None (today VEGA / None). Only a server
             // whose switch keeps progress names the running story (ServerRules.MainStory, sent to world admins only); an older
             // server would start the story over, so without the field the row is not there. Leaving a running story asks first
@@ -291,10 +283,20 @@ namespace BlocksBeyondTheStars.Client
                 y += 62f;
             }
 
+            return y;
+        }
+
+        /// <summary>#2472: the tutorial rule with its explanation and the story pace. Returns the y below.</summary>
+        private float AddTutorialAndPaceRows(ServerRules rules, float y)
+        {
+            // #2472: the stories' world rules, live — the tutorial (Auto / Short courses only / On request / Off, #2498, with
+            // the chosen rule's one-line explanation) and the story pace. The same words and order as the world-creation
+            // Stories page (WorldStoryOptions); the server checks the admin role. An older server sends no value — then the
+            // row is not there.
             int tutorialIdx = WorldStoryOptions.TutorialIndex(rules?.TutorialPolicy);
             if (tutorialIdx >= 0)
             {
-                StoryRuleRow(L("ui.worldopt.tutorial"), WorldStoryOptions.TutorialSteps, WorldStoryOptions.TutorialNameKeys, tutorialIdx,
+                StoryRuleRow(y, L("ui.worldopt.tutorial"), WorldStoryOptions.TutorialSteps, WorldStoryOptions.TutorialNameKeys, tutorialIdx,
                     v => Game?.Network?.SendSetWorldRules(tutorialPolicy: v));
                 y += 50f;
                 var tutorialHint = UiKit.AddText(_listContent, 16, y, 760, 30, L(WorldStoryOptions.TutorialHintKeys[tutorialIdx]), 15,
@@ -306,11 +308,17 @@ namespace BlocksBeyondTheStars.Client
             int paceIdx = WorldStoryOptions.DensityIndex(rules?.StoryDensity);
             if (paceIdx >= 0)
             {
-                StoryRuleRow(L("ui.worldopt.story_density"), WorldStoryOptions.DensitySteps, WorldStoryOptions.DensityNameKeys, paceIdx,
+                StoryRuleRow(y, L("ui.worldopt.story_density"), WorldStoryOptions.DensitySteps, WorldStoryOptions.DensityNameKeys, paceIdx,
                     v => Game?.Network?.SendSetWorldRules(storyDensity: v));
                 y += 62f;
             }
 
+            return y;
+        }
+
+        /// <summary>The Instant Travel and Keep ship switches. Returns the y below.</summary>
+        private float AddInstantTravelAndKeepShipRows(ServerRules rules, float y)
+        {
             // Instant Travel (world option): when on, the travel screen may quick-travel anywhere; when off
             // (default) it is limited to worlds you've already landed on. The server enforces the admin gate.
             bool instant = rules?.InstantTravel ?? false;
@@ -336,7 +344,12 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(keepShipBtn.transform, 560, 0, 200, 78, keepShip ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
                 keepShip ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 96f;
+            return y;
+        }
 
+        /// <summary>The Auto-aim and Starter teleporter switches. Returns the y below.</summary>
+        private float AddAutoAimAndStarterTeleporterRows(ServerRules rules, float y)
+        {
             // Auto-aim (world option, #693): when on (default) weapons acquire targets in a forward cone by
             // themselves; when off only what is actually under the crosshair can be hit — for everyone in
             // this world. The server enforces the admin gate and validates shots accordingly.
@@ -364,7 +377,12 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(starterTpBtn.transform, 560, 0, 200, 78, starterTp ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
                 starterTp ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 96f;
+            return y;
+        }
 
+        /// <summary>The "Back to my ship" and world textures switches (each only when the server sends a value). Returns the y below.</summary>
+        private float AddReturnToShipAndWorldTexturesRows(ServerRules rules, float y)
+        {
             // "Back to my ship" (world option, #2286): the pause menu's rescue teleport for a stuck player on foot —
             // free, three minutes apart, never in a fight or while falling, only to the own ship landed on this body.
             // On by default; a hard world switches it off. An older server sends no value — then there is nothing to switch.
@@ -399,9 +417,13 @@ namespace BlocksBeyondTheStars.Client
                 y += 96f;
             }
 
-            y = AddPosterRuleRow(rules, y); // #4144: who may hang photo posters (CraftingTechShipUI.PosterRule.cs)
-            y = AddSignRuleRow(rules, y); // #4249: who may put up signs (same file)
+            return y;
+        }
 
+        /// <summary>The frontier danger and base visitors switches (only with planet enemies, and bandits for the visitors). Returns the y
+        /// below.</summary>
+        private float AddFrontierAndBaseVisitorsRows(ServerRules rules, float y)
+        {
             // Frontier danger (#1122, opt-in): tougher machines out in the frontier tier. Only offered
             // when planet enemies exist at all — on peaceful/family worlds (PlanetEnemies Off) the row is
             // hidden, matching "richness only, never danger" for those setups.
@@ -438,6 +460,12 @@ namespace BlocksBeyondTheStars.Client
                 y += 96f;
             }
 
+            return y;
+        }
+
+        /// <summary>The friendly visitors and incidents switches (each only when the server sends a value). Returns the y below.</summary>
+        private float AddFriendlyVisitorsAndIncidentsRows(ServerRules rules, float y)
+        {
             // Friendly visitors (#2602, default on): now and then a neighbour from the village, a travelling merchant or a
             // lost traveller walks up to a base whose owner is home. Not tied to any enemy setting, so the row is always
             // there — only an older server sends no value, and then there is nothing to switch.
@@ -472,6 +500,12 @@ namespace BlocksBeyondTheStars.Client
                 y += 96f;
             }
 
+            return y;
+        }
+
+        /// <summary>The festivals switch (only when the server sends a value). Returns the y below.</summary>
+        private float AddFestivalsRow(ServerRules rules, float y)
+        {
             // Festivals (#3001, default on): the real-world calendar's festivals on this world — their mood, their spawns, their
             // challenges. The value names the festival that is on (or the manual /festival pick) so the admin sees what the
             // switch is doing; an older server sends no value, and then there is nothing to switch.
@@ -493,6 +527,12 @@ namespace BlocksBeyondTheStars.Client
                 y += 96f;
             }
 
+            return y;
+        }
+
+        /// <summary>#1121: one mode row per online player (world admins only). Returns the y below.</summary>
+        private float AddPlayerModeRows(ServerRules rules, float y)
+        {
             // Per-player mode overrides (#1121): one row per online player, cycling World / Survival /
             // Creative. The server fills the roster ONLY for world admins, so the section simply is not
             // there for everyone else — same admin gating as the rule rows above, but without the noise.
@@ -507,14 +547,18 @@ namespace BlocksBeyondTheStars.Client
                     string playerName = modeNames[i];
                     string current = rules.PlayerModeValues != null && i < rules.PlayerModeValues.Length
                         ? rules.PlayerModeValues[i] : "None";
-                    StepRow(playerName, modeSteps, "ui.worldopt.pmode.", current,
+                    y = StepRow(y, playerName, modeSteps, "ui.worldopt.pmode.", current,
                         v => Game?.Network?.SendAdminCommand("set_mode",
                             stringArg: v == "None" ? "world" : v.ToLowerInvariant(), targetPlayer: playerName));
                 }
             }
 
-            y += 16f;
+            return y;
+        }
 
+        /// <summary>The VEGA hints and "Show all objectives" switches. Returns the y below.</summary>
+        private float AddVegaHintsAndObjectivesRows(float y)
+        {
             // VEGA advisor hints on/off — mutes the ship AI's optional coaching (onboarding chip stays).
             bool vegaOn = Menu?.Settings?.VegaHints ?? true;
             var vegaBtn = UiKit.AddButton(_listContent, 0, y, 780, 78, string.Empty, () =>
@@ -549,7 +593,13 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(showAllBtn.transform, 560, 0, 200, 78, showAll ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
                 showAll ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 96f;
+            return y;
+        }
 
+        /// <summary>#2471/#2498: the tutorial switch and "Open the Journal" (the old skip / restart button for an older server). Returns
+        /// the y below.</summary>
+        private float AddTutorialRows(float y)
+        {
             // The tutorial (#2471): "Tutorial & courses: on / off" (#2498 named the courses — the player's own switch for the
             // whole pack, optOut / optIn; an opt-in world's tutorial starts with it) plus "Open the Journal", where its parts are skipped, restarted and replayed. Lives HERE (not on
             // the HUD chip) because gameplay captures the mouse — the menu is where the cursor is free to click. An older
@@ -597,16 +647,88 @@ namespace BlocksBeyondTheStars.Client
                 y += 96f;
             }
 
-            // Explicit save (on top of the periodic autosave).
-            var save = UiKit.AddButton(_listContent, 0, y, 780, 78, L("ui.settings.save_game"), () =>
-            {
-                Game.Network?.SendSaveGame();
-                if (_feedback != null) _feedback.text = L("ui.settings.saved");
-            });
-            save.GetComponent<Image>().color = new Color(0.2f, 0.5f, 0.36f);
-            y += 96f;
-
             return y;
+        }
+
+        /// <summary>A per-player texture switch row (#1959). Returns the y below.</summary>
+        private float TextureToggle(float y, string label, bool on, System.Action<bool> apply)
+        {
+            var btn = UiKit.AddButton(_listContent, 0, y, 780, 78, string.Empty, () =>
+            {
+                if (Menu?.Settings != null)
+                {
+                    apply(!on);
+                    Menu.Settings.Save();
+                    RebuildList();
+                }
+            });
+            UiKit.AddText(btn.transform, 16, 0, 520, 78, label, 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.AddText(btn.transform, 560, 0, 200, 78, on ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
+                on ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+            y += 96f;
+            return y;
+        }
+
+        /// <summary>A − / + row over named steps; the server re-sends the rules and the list follows. Returns the y below.</summary>
+        private float StepRow(float y, string label, string[] steps, string labelPrefix, string current, System.Action<string> send)
+        {
+            int idx = System.Array.IndexOf(steps, current);
+            if (idx < 0) idx = 2;
+            string stepName = L(labelPrefix + idx);
+            UiKit.AddText(_listContent, 16, y, 360, 56, label, 20, UiKit.TextCol, TextAnchor.MiddleLeft);
+            UiKit.AddText(_listContent, 380, y, 180, 56, stepName, 20, UiKit.Cyan, TextAnchor.MiddleCenter);
+            UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
+            {
+                if (idx > 0) { send(steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
+            UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
+            {
+                if (idx < steps.Length - 1) { send(steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
+            y += 62f;
+            return y;
+        }
+
+        /// <summary>A world-rule activity row (the world-creation words). Returns the y below.</summary>
+        private float RuleRow(float y, string label, string current, System.Action<string> send)
+            => StepRow(y, label, WorldCreationOptions.Activity, "ui.worldopt.aa.", current, send);
+
+        /// <summary>A − / + row over numbers with a hint line under it (#2996/#2999). Returns the y below.</summary>
+        private float IntRuleRow(float y, string label, int[] steps, int current, int fallback, System.Func<int, string> name,
+            System.Action<int> send, string hint)
+        {
+            int idx = System.Array.IndexOf(steps, current);
+            if (idx < 0) idx = System.Array.IndexOf(steps, fallback);
+            UiKit.AddText(_listContent, 16, y, 360, 56, label, 20, UiKit.TextCol, TextAnchor.MiddleLeft);
+            UiKit.AddText(_listContent, 380, y, 180, 56, name(steps[idx]), 20, UiKit.Cyan, TextAnchor.MiddleCenter);
+            UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
+            {
+                if (idx > 0) { send(steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
+            UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
+            {
+                if (idx < steps.Length - 1) { send(steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
+            y += 50f;
+            UiKit.AddText(_listContent, 16, y, 760, 30, hint, 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            y += 40f;
+            return y;
+        }
+
+        /// <summary>A − / + row of a story rule (#2472); the caller moves the cursor.</summary>
+        private void StoryRuleRow(float y, string label, string[] steps, string[] nameKeys, int idx, System.Action<string> send)
+        {
+            UiKit.AddText(_listContent, 16, y, 360, 56, label, 20, UiKit.TextCol, TextAnchor.MiddleLeft);
+            var ruleName = UiKit.AddText(_listContent, 380, y, 180, 56, L(nameKeys[idx]), 20, UiKit.Cyan, TextAnchor.MiddleCenter);
+            UiKit.FitLabel(ruleName, 12, 20); // "Short courses only" is the longest step name
+            UiKit.AddButton(_listContent, 570, y + 6, 80, 44, "−", () =>
+            {
+                if (idx > 0) { send(steps[idx - 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
+            UiKit.AddButton(_listContent, 660, y + 6, 80, 44, "+", () =>
+            {
+                if (idx < steps.Length - 1) { send(steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
+            });
         }
 
         /// <summary>Builds (once) the live faced-avatar preview rig, coloured from the player's current settings.</summary>

@@ -531,6 +531,23 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(_detail, 8, y, 620, 28, $"{L("ui.craft.source")}: {Owned(item)}", 20, UiKit.Cyan, TextAnchor.UpperLeft);
             y += 40f;
 
+            y = AddPreparationUseButton(item, y);
+
+            y = AddOpenBagButton(item, y); // #3099
+
+            y = AddWearButton(item, y);
+            y = AddCargoTransferRows(item, y);
+            y = AddDiscardButton(item, y);
+            y = AddQuickBarRows(item, y);
+            y = AddDisassemblyRows(item, y);
+
+            y = BelongsToRow(Cats.OfItem(item), y + 6f, PickCategory); // #3108: picks the page's category filter
+            return NeededForSection(item, y); // #3112
+        }
+
+        /// <summary>#2202: "Use" for a preparation in the backpack (not the coating). Returns the y below.</summary>
+        private float AddPreparationUseButton(string item, float y)
+        {
             // #2202: a preparation is taken from here too (the right-click of the held one, as a button). The full key
             // goes out — the compound rides in it and the server finds the stack by it. Not from the hold, and not the
             // coating (that goes onto a tool in the lab).
@@ -545,8 +562,12 @@ namespace BlocksBeyondTheStars.Client
                 y += 54f;
             }
 
-            y = AddOpenBagButton(item, y); // #3099
+            return y;
+        }
 
+        /// <summary>#2110: "Wear" for a wearable piece in the backpack, "Take off" for a worn one. Returns the y below.</summary>
+        private float AddWearButton(string item, float y)
+        {
             // #2110: wear / take off. A wearable piece in the backpack gets "Wear" (its own slot; a module the first free
             // module slot); a worn piece gets "Take off" (into the first free backpack slot).
             if (_category != "cargo" && Game.Content.GetItem(BlocksBeyondTheStars.Shared.State.ItemKey.Base(item)) is { EquipSlot: { Length: > 0 } })
@@ -567,6 +588,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            return y;
+        }
+
+        /// <summary>Aboard: this stack / all of this kind / how many between the backpack and the ship's hold (#2729). Returns the y below.</summary>
+        private float AddCargoTransferRows(string item, float y)
+        {
             // Cargo transfer: move this item between the personal inventory and the ship's hold (aboard only).
             // Direction follows the tab you're viewing it from — cargo view pulls it out, personal view stows it.
             // #2729 (Lyxette: "take 5 along, the other 15 into the hold"): "This stack" moves the one picked (the backpack
@@ -608,6 +635,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            return y;
+        }
+
+        /// <summary>#599/#1484: the two-step discard button (with its warning once armed). Returns the y below.</summary>
+        private float AddDiscardButton(string item, float y)
+        {
             // Discard (#599): the only action that actually destroys an item — every other one just moves it
             // somewhere else. Two-step, because it cannot be undone: the first click arms the button, the second
             // one sends. The starter kit gets no button at all (and the server refuses it anyway — it never
@@ -662,6 +695,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            return y;
+        }
+
+        /// <summary>B58: the quick-bar slots a backpack item can be put on, and stowing it back. Returns the y below.</summary>
+        private float AddQuickBarRows(string item, float y)
+        {
             // Quick-bar assignment (B58): for a personal-inventory item, let the player drop it onto a quick-slot
             // (the quick-bar = inventory slots 0..8). Click a slot to assign/swap; the ✕ stows it to the backpack.
             if (_category != "cargo")
@@ -708,6 +747,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            return y;
+        }
+
+        /// <summary>Disassembly: what one piece yields and the (workshop-gated) button. Returns the y below.</summary>
+        private float AddDisassemblyRows(string item, float y)
+        {
             // Disassembly: if a recipe builds this item from inputs, offer to break one back down into a
             // portion of its components at a workshop. Mirrors GameServer.Disassemble.
             var (recipe, perCraft) = DisassembleRecipe(item);
@@ -749,8 +794,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            y = BelongsToRow(Cats.OfItem(item), y + 6f, PickCategory); // #3108: picks the page's category filter
-            return NeededForSection(item, y); // #3112
+            return y;
         }
     }
 }
