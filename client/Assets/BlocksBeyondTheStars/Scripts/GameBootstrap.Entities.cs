@@ -21,25 +21,28 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class GameBootstrap
     {
+        /// <summary>The living things' mirrored state as the server sent it (#4320) — the members below forward to it.</summary>
+        private readonly EntityClientState _entities = new EntityClientState();
+
         /// <summary>This player's tamed-creature roster, for the Companions menu tab. Refreshed by the server.</summary>
-        public CompanionList Companions { get; private set; } = new CompanionList();
+        public CompanionList Companions => _entities.Companions;
 
         /// <summary>Live taming-ritual state (decoded mood + what the creature wants now), or null when no
         /// attempt is in progress. Drives the HUD taming prompt + response buttons.</summary>
-        public TameProgress TameState { get; private set; }
+        public TameProgress TameState => _entities.TameState;
 
         /// <summary>Badge flag: a creature was tamed since the player last opened the Companions tab.</summary>
-        public bool NewCompanionUnseen { get; private set; }
-        public void MarkCompanionsSeen() => NewCompanionUnseen = false;
+        public bool NewCompanionUnseen => _entities.NewCompanionUnseen;
+        public void MarkCompanionsSeen() => _entities.MarkCompanionsSeen();
 
-        public NetCombatEntity[] PlanetEnemies { get; private set; } = System.Array.Empty<NetCombatEntity>();
+        public NetCombatEntity[] PlanetEnemies => _entities.PlanetEnemies;
 
         /// <summary>#2670: the server clock of the tick <see cref="PlanetEnemies"/> belongs to (0 = an older server).</summary>
-        public double PlanetEnemiesServerTime { get; private set; }
+        public double PlanetEnemiesServerTime => _entities.PlanetEnemiesServerTime;
 
         /// <summary>#2670: that list's stamp on the render clock — taken ONCE when the list arrived (the clock sync learns from
         /// every call, so stamping per enemy would drag its offset).</summary>
-        public double PlanetEnemiesLocalTime { get; private set; }
+        public double PlanetEnemiesLocalTime => _entities.PlanetEnemiesLocalTime;
 
         /// <summary>#3676: the guardian giant fights near the player — every <see cref="GuardianGiantStatus"/>, stamped on
         /// <see cref="WorldTime"/> as it arrives. The giant's view animates from it, the HUD's boss bar and the music read it.</summary>
@@ -73,34 +76,32 @@ namespace BlocksBeyondTheStars.Client
         public readonly HitSourceTracker LastHit = new HitSourceTracker();
 
         /// <summary>Live procedural creatures near the player (fauna), with their species descriptor.</summary>
-        public NetCreature[] Creatures { get; private set; } = System.Array.Empty<NetCreature>();
+        public NetCreature[] Creatures => _entities.Creatures;
 
         /// <summary>#2665: the server clock of the tick <see cref="Creatures"/> belongs to (0 = an older server).</summary>
-        public double CreaturesServerTime { get; private set; }
+        public double CreaturesServerTime => _entities.CreaturesServerTime;
 
         /// <summary>#2665: that list's stamp on the render clock — taken ONCE when the list arrived (see
         /// <see cref="PlanetEnemiesLocalTime"/>).</summary>
-        public double CreaturesLocalTime { get; private set; }
+        public double CreaturesLocalTime => _entities.CreaturesLocalTime;
 
         /// <summary>#1998: world effects (thumps, stomps, breaches) waiting for the creature view to play them.</summary>
-        public readonly System.Collections.Generic.List<WorldFx> PendingWorldFx = new System.Collections.Generic.List<WorldFx>();
+        public System.Collections.Generic.List<WorldFx> PendingWorldFx => _entities.PendingWorldFx;
 
         /// <summary>Settlement / station NPCs (vendors, quartermasters, settlers) near the player.</summary>
-        public NetNpc[] Npcs { get; private set; } = System.Array.Empty<NetNpc>();
+        public NetNpc[] Npcs => _entities.Npcs;
 
         /// <summary>Relationship stage per live NPC id (#1118, locale keys like <c>npc.stage.known</c>) —
         /// per receiver, absent = stranger. Nameplates append it so a known face reads as one.</summary>
-        public readonly System.Collections.Generic.Dictionary<int, string> NpcStandings
-            = new System.Collections.Generic.Dictionary<int, string>();
+        public System.Collections.Generic.Dictionary<int, string> NpcStandings => _entities.NpcStandings;
 
         /// <summary>#2601: villagers with a personal wish for this player, per live NPC id — 1 = an offer (a gold "!" over
         /// the head), 2 = a held wish ready to hand over ("?"). Arrives with the standings; empty from an older server.</summary>
-        public readonly System.Collections.Generic.Dictionary<int, byte> NpcWishMarks
-            = new System.Collections.Generic.Dictionary<int, byte>();
+        public System.Collections.Generic.Dictionary<int, byte> NpcWishMarks => _entities.NpcWishMarks;
 
         /// <summary>The "People you know" roster (#1118), friendliest first — filled on request
         /// (<c>SendRequestKnownNpcs</c>) for the Character tab.</summary>
-        public NetKnownNpc[] KnownNpcs { get; private set; } = System.Array.Empty<NetKnownNpc>();
+        public NetKnownNpc[] KnownNpcs => _entities.KnownNpcs;
 
         /// <summary>#2613: the person E talks to right now — the nearest NPC within <see cref="InteractReach.TalkReach"/>,
         /// measured the short way round both seams (NPCs arrive canonical, the player's position runs unbounded), or null.
@@ -137,7 +138,7 @@ namespace BlocksBeyondTheStars.Client
         /// a suggested name ("Muffin" for the Soundi) — the prompt says so and has it filled in.</summary>
         private void OnCompanionTamed(TameResult m)
         {
-            NewCompanionUnseen = true;
+            _entities.OnCompanionTamed();
             string id = m.CompanionId, given = m.CompanionName ?? string.Empty;
             if (string.IsNullOrEmpty(id))
             {
@@ -161,59 +162,27 @@ namespace BlocksBeyondTheStars.Client
         /// effects and NPCs. Called once from <see cref="Start"/>, before the transport connects.</summary>
         private void WireEntities()
         {
-            Network.CompanionsReceived += m => Companions = m ?? new CompanionList();
-            Network.TameProgressReceived += m => TameState = (m != null && m.Active) ? m : null;
+            Network.CompanionsReceived += m => _entities.OnCompanions(m);
+            Network.TameProgressReceived += m => _entities.OnTameProgress(m);
             Network.TameResultReceived += m =>
             {
-                TameState = null; // the ritual ended — close the HUD prompt
+                _entities.OnTameEnded(); // the ritual ended — close the HUD prompt
                 if (m == null) return;
                 if (m.Success) OnCompanionTamed(m); // badge the Companions tab, ask for its name (#3034)
                 if (!string.IsNullOrEmpty(m.MessageKey)) ShowMessage(Localizer?.Get(m.MessageKey) ?? m.MessageKey);
             };
-            Network.PlanetEnemiesReceived += m =>
-            {
-                PlanetEnemies = m.Enemies;
-                PlanetEnemiesServerTime = m.ServerTime;
-                PlanetEnemiesLocalTime = EntityClock.ToLocal(m.ServerTime, WorldTime); // #2670: one stamp per list
-            };
+            // #2670: one render-clock stamp per list
+            Network.PlanetEnemiesReceived += m => _entities.OnPlanetEnemies(m, t => EntityClock.ToLocal(t, WorldTime));
             Network.GuardianGiantStatusReceived += m => GuardianGiantFight.Receive(m, WorldTime); // #3676
             Network.BossStatusReceived += m => BossBar.Receive(m, WorldTime); // #3901: the generic boss bar's feed
             Network.SpaceClosed += _ => BossBar.Leave(BossSources.Space); // the flight closed: its boss's bar goes with it
-            Network.CreaturesReceived += m =>
-            {
-                Creatures = m.Creatures;
-                CreaturesServerTime = m.ServerTime;
-                CreaturesLocalTime = EntityClock.ToLocal(m.ServerTime, WorldTime); // #2665: one stamp per list
-            };
-            Network.WorldFxReceived += m =>
-            {
-                if (PendingWorldFx.Count < 64)
-                {
-                    PendingWorldFx.Add(m);
-                }
-            };
-            Network.NpcsReceived += m => Npcs = m.Npcs;
-            Network.NpcStandingsReceived += m =>
-            {
-                NpcStandings.Clear();
-                for (int i = 0; i < m.NpcIds.Length && i < m.StageKeys.Length; i++)
-                {
-                    NpcStandings[m.NpcIds[i]] = m.StageKeys[i];
-                }
-
-                // #2601: the wish markers ride on the same per-player message (null from an older server's payload).
-                NpcWishMarks.Clear();
-                foreach (int id in m.WishNpcIds ?? System.Array.Empty<int>())
-                {
-                    NpcWishMarks[id] = 1;
-                }
-
-                foreach (int id in m.WishReadyNpcIds ?? System.Array.Empty<int>())
-                {
-                    NpcWishMarks[id] = 2;
-                }
-            };
-            Network.KnownNpcsReceived += m => KnownNpcs = m.People ?? System.Array.Empty<NetKnownNpc>();
+            // #2665: one render-clock stamp per list
+            Network.CreaturesReceived += m => _entities.OnCreatures(m, t => EntityClock.ToLocal(t, WorldTime));
+            Network.WorldFxReceived += m => _entities.OnWorldFx(m);
+            Network.NpcsReceived += m => _entities.OnNpcs(m);
+            // #2601: the wish markers ride on the same per-player message (null from an older server's payload).
+            Network.NpcStandingsReceived += m => _entities.OnNpcStandings(m);
+            Network.KnownNpcsReceived += m => _entities.OnKnownNpcs(m);
         }
     }
 }

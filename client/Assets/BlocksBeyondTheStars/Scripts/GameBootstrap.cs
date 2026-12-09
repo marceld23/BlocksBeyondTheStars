@@ -689,11 +689,7 @@ namespace BlocksBeyondTheStars.Client
             // world's robots keep growling/firing here, stale beacons/bases/factories linger on the map, and
             // ghost speeders keep offering their board prompt (issue #412 M5). The views prune ids missing
             // from these arrays, so clearing despawns the stale objects.
-            PlanetEnemies = System.Array.Empty<NetCombatEntity>();
-            Creatures = System.Array.Empty<NetCreature>();
-            Npcs = System.Array.Empty<NetNpc>();
-            NpcStandings.Clear(); // #1118: per-world NPC ids — the new world re-sends its own standings
-            NpcWishMarks.Clear(); // #2601: same ids, same reason
+            _entities.ResetWorld(); // enemies, creatures, NPCs and their per-world standings/wishes (#1118, #2601)
             Containers = System.Array.Empty<NetContainer>();
             Beacons = System.Array.Empty<NetBeacon>();
             _knowledge.ClearMarkers(); // per-world — the server re-sends the new body's set (#1217)
