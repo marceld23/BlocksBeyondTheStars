@@ -26,7 +26,7 @@ public sealed class FlightEngineWiringTests
         Assert.Contains("UpdateEngineFlame(throttle);", view);
         Assert.Contains("UpdateFlightFx(throttle);", view);
 
-        string audio = Script("SpaceView.Audio.cs");
+        string audio = Script("SpaceFlightAudio.cs");
         Assert.DoesNotContain("CaptureForward()", audio);
         Assert.DoesNotContain("MoveYRaw()", audio);
         Assert.Contains("Mathf.Clamp01(Mathf.Abs(HelmThrottle))", audio);
@@ -58,7 +58,7 @@ public sealed class FlightEngineWiringTests
         Assert.Contains("private float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;", fx);
         Assert.Contains("_helmThrottleFrame = Time.frameCount;", fx);
         Assert.Contains("private bool BoostBurning => _boost.Active && _maneuverFrame == Time.frameCount;", fx);
-        foreach (string other in new[] { "SpaceView.cs", "SpaceView.Audio.cs", "SpaceView.Hud.cs", "SpaceView.Flight.cs" })
+        foreach (string other in new[] { "SpaceView.cs", "SpaceFlightAudio.cs", "SpaceView.Hud.cs", "SpaceView.Flight.cs" })
         {
             Assert.DoesNotContain("_helmThrottle =", Script(other)); // only EngineFx writes the field
         }

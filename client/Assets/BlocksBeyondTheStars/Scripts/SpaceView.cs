@@ -618,7 +618,7 @@ namespace BlocksBeyondTheStars.Client
                 ClientAudio.Instance?.Cue("ship_launch");
             }
 
-            StartFlightAudio(); // #3248: the engine layers + the cockpit bed (SpaceView.Audio.cs)
+            StartFlightAudio(); // #3248: the engine layers + the cockpit bed (SpaceFlightAudio.cs)
 
             _camPrevParent = Camera.transform.parent;
             _camPrevLocalPos = Camera.transform.localPosition;

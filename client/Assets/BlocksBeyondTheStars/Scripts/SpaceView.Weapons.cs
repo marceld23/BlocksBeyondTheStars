@@ -209,7 +209,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            PlayOwnShotSound(look.Style, mining); // #3238: a cannon fires the recorded ship-weapon shot (SpaceView.Audio.cs)
+            PlayOwnShotSound(look.Style, mining); // #3238: a cannon fires the recorded ship-weapon shot (SpaceFlightAudio.cs)
             // #2158: the other pilots in this flight instance see the shot too (cosmetic, instance-frame positions).
             Game.Network?.SendFx(FxActionKinds.Shot, weaponKey, shipPos, end, true);
         }
