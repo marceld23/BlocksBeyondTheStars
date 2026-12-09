@@ -31,6 +31,41 @@ namespace BlocksBeyondTheStars.Client
             var shader = Shader.Find("BlocksBeyondTheStars/VertexColorOpaque") ?? Shader.Find("Unlit/Color");
             var material = new Material(shader);
 
+            var boot = AddServerLink(shell, root, material);
+            DisableSceneCamerasAndListeners();
+            var (player, cam, ears) = AddPlayerBody(shell, root);
+            var (avatar, pc) = AddVisorAvatarAndController(shell, root, boot, player, cam, ears);
+            var chat = AddHudAndChat(shell, root, boot);
+            AddToolScreens(root, boot);
+            AddDeviceViewsAndPanels(root, boot, pc);
+            var vega = AddStoryReaderAndVega(shell, root, boot, cam);
+            var trains = AddShipsAndVehicles(root, boot);
+            AddTransitionsAndLoading(root, boot, cam);
+            var (menu, remotes) = AddMenuTouchAndRemotes(shell, root, boot, avatar, pc, chat, vega, trains);
+            AddWorldObjectViews(root, boot, trains);
+            AddCutscenesAndPrompts(shell, root, boot, cam, pc);
+            var interactions = AddDialogsAndInteractions(shell, root, boot, pc, vega, menu, remotes);
+            AddEntitiesAudioAndSpaceViews(shell, root, boot, cam, interactions);
+            var (probe, sky) = AddProbeAndSky(shell, root, boot, cam);
+            AddLightAndMist(shell, root, boot, cam, probe, sky);
+            AddFarTerrainAndAirFx(shell, root, boot, cam);
+            AddSkyBackdropsAndClouds(shell, root, boot, cam, probe, sky);
+            AddWeatherAndNatureFx(shell, root, boot, cam);
+            AddShipDecorAndSoundscapes(root, boot, cam);
+            AddPostAndOverlays(shell, root, boot, cam, pc, remotes);
+            AddPlayerFx(root, boot, cam, pc, remotes);
+
+            // Jetpack thrust flames for the local third-person avatar would render via the player's own VFX.
+
+            // The "last played" picture of a local world for My worlds and the Continue card (none for a remote world).
+            WorldPreviewCapture.Attach(root, boot, cam, shell);
+
+            return root;
+        }
+
+        /// <summary>Server link + world streaming/meshing, the pad rumble, and the join settings handed to the link.</summary>
+        private static GameBootstrap AddServerLink(AppShell shell, GameObject root, Material material)
+        {
             // Server link + world streaming/meshing.
             var linkGo = new GameObject("Server Link");
             linkGo.transform.SetParent(root.transform);
@@ -74,7 +109,12 @@ namespace BlocksBeyondTheStars.Client
                 boot.BodyPaintPixels[part] = shell.Settings.GetBodyPaint(part); // body paintings, ditto (#874)
             }
             boot.Settings = shell.Settings; // live read for the auto-stow comfort option
+            return boot;
+        }
 
+        /// <summary>Disables any pre-existing scene camera and audio listener: only the rig's own see and hear.</summary>
+        private static void DisableSceneCamerasAndListeners()
+        {
             // Only our camera should render in-game; disable any pre-existing scene cameras.
             foreach (var existing in Camera.allCameras)
             {
@@ -86,7 +126,11 @@ namespace BlocksBeyondTheStars.Client
             {
                 al.enabled = false;
             }
+        }
 
+        /// <summary>The first-person player body: character controller, camera, ears and the URP camera look.</summary>
+        private static (GameObject player, Camera cam, GameObject ears) AddPlayerBody(AppShell shell, GameObject root)
+        {
             // First-person player rig. Starts high and falls onto the streamed terrain until
             // the server spawn snaps it into place (PlayerController).
             var player = new GameObject("Player");
@@ -138,6 +182,13 @@ namespace BlocksBeyondTheStars.Client
                 shell.Settings.ApplyCameraLook();
             }
 
+            return (player, cam, ears);
+        }
+
+        /// <summary>The visor HUD pass, the blocky avatar and the player controller.</summary>
+        private static (PlayerAvatar avatar, PlayerController pc) AddVisorAvatarAndController(AppShell shell, GameObject root,
+            GameBootstrap boot, GameObject player, Camera cam, GameObject ears)
+        {
             // Holographic visor HUD: render the diegetic HUD through a UI camera + a BlocksBeyondTheStars/Visor pass.
             // Created before the HUD components so UiKit.HudCamera is set when they build their canvases.
             var visor = root.AddComponent<VisorHud>();
@@ -166,7 +217,12 @@ namespace BlocksBeyondTheStars.Client
             pc.CameraMotion = shell.Settings.CameraMotion;
             pc.ThirdPerson = shell.Settings.ThirdPerson;
             pc.ThirdPersonView = ThirdPersonRig.Normalize((int)shell.Settings.ThirdPersonView); // #4027
+            return (avatar, pc);
+        }
 
+        /// <summary>The HUD, its frame, the planet map, chat, voice chat and the feedback form.</summary>
+        private static ChatUi AddHudAndChat(AppShell shell, GameObject root, GameBootstrap boot)
+        {
             // Localized vitals HUD + hotbar.
             var hud = root.AddComponent<HudUi>(); // modern uGUI HUD
             boot.Views.Hud = hud;
@@ -199,7 +255,12 @@ namespace BlocksBeyondTheStars.Client
             boot.Views.Feedback = feedback; // #4209: the mayor opens it too
             feedback.Game = boot;
             feedback.Settings = shell.Settings;
+            return chat;
+        }
 
+        /// <summary>The tool and storage screens: beacon names, blueprints, crates, bags, posters, paint, shapes, hotbar actions.</summary>
+        private static void AddToolScreens(GameObject root, GameBootstrap boot)
+        {
             // Beacon name/rename overlay (item 37): opens when placing or renaming a radio beacon.
             var beaconLabel = root.AddComponent<BeaconLabelUi>();
             beaconLabel.Game = boot;
@@ -240,7 +301,11 @@ namespace BlocksBeyondTheStars.Client
             var hotbarActions = root.AddComponent<HotbarActionUi>();
             hotbarActions.Game = boot;
             root.AddComponent<EmoteWheelUi>().Game = boot; // the emote wheel (wave, dance, sit …)
+        }
 
+        /// <summary>The views and panels of placed devices (beacons, beams, the Crystal Net, lifts, labs, cabs, pads) and the admin view.</summary>
+        private static void AddDeviceViewsAndPanels(GameObject root, GameBootstrap boot, PlayerController pc)
+        {
             // Floating beacon labels above their blocks in the world (item 37).
             var beaconView = root.AddComponent<BeaconView>();
             beaconView.Game = boot;
@@ -285,7 +350,11 @@ namespace BlocksBeyondTheStars.Client
             var adminPanel = root.AddComponent<AdminPanelUi>();
             adminPanel.Game = boot;
             adminPanel.Player = pc;
+        }
 
+        /// <summary>The story reader, VEGA, the prologue cinematic and the memory flashback.</summary>
+        private static VegaPanel AddStoryReaderAndVega(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
+        {
             // Story reader (#1110): fragments, memories and lore texts open in a modal reader, re-readable
             // from the Story tab. Must exist before the network handlers fire their first reveal.
             var reader = root.AddComponent<StoryReaderUi>();
@@ -307,7 +376,12 @@ namespace BlocksBeyondTheStars.Client
             var flashback = root.AddComponent<MemoryFlashback>();
             flashback.Game = boot;
             vega.Flashback = flashback;
+            return vega;
+        }
 
+        /// <summary>Landing and landed ships, speeders and the monorail.</summary>
+        private static TrainView AddShipsAndVehicles(GameObject root, GameBootstrap boot)
+        {
             // Other players' ships landing/launching at pads, in multiplayer (item 38).
             var shipTransit = root.AddComponent<ShipTransitView>();
             shipTransit.Game = boot;
@@ -333,7 +407,12 @@ namespace BlocksBeyondTheStars.Client
             var boards = root.AddComponent<StationBoardView>(); // #3633: the intercity stations' departure boards
             boards.Game = boot;
             boards.Rails = rails;
+            return trains;
+        }
 
+        /// <summary>The seamless transitions, the hyperspace warp and the loading curtain.</summary>
+        private static void AddTransitionsAndLoading(GameObject root, GameBootstrap boot, Camera cam)
+        {
             // #3139–#3142: the seamless transitions — the cover (clouds, glare, hangar doors) that replaces the loading veil
             // for landings and dockings, and the director that flies the touchdown and the lift-off on the surface.
             var transitionCover = root.AddComponent<TransitionCover>();
@@ -355,7 +434,12 @@ namespace BlocksBeyondTheStars.Client
             // rig never flashes its raw scene (the star system, then the bare surface) during entry. It holds
             // until the join confirms and the world is ready, then fades to reveal the world.
             loading.PrimeForInitialLoad();
+        }
 
+        /// <summary>The Tab menu, the touch controls, the other players and the suit teleporter.</summary>
+        private static (GameMenu menu, RemotePlayers remotes) AddMenuTouchAndRemotes(AppShell shell, GameObject root,
+            GameBootstrap boot, PlayerAvatar avatar, PlayerController pc, ChatUi chat, VegaPanel vega, TrainView trains)
+        {
             // In-game gameplay menu (inventory / crafting / tech / ship / map / missions), Tab.
             var menu = root.AddComponent<GameMenu>();
             menu.Game = boot;
@@ -382,7 +466,12 @@ namespace BlocksBeyondTheStars.Client
             var teleporter = root.AddComponent<TeleporterUi>();
             teleporter.Game = boot;
             teleporter.Remotes = remotes;
+            return (menu, remotes);
+        }
 
+        /// <summary>NPCs, doors, shields, data cubes, factories, drop packets, net fragments and the finale.</summary>
+        private static void AddWorldObjectViews(GameObject root, GameBootstrap boot, TrainView trains)
+        {
             // Render settlement + space-station NPCs.
             var npcs = root.AddComponent<NpcView>();
             boot.Views.Npcs = npcs;
@@ -423,7 +512,11 @@ namespace BlocksBeyondTheStars.Client
             var finale = root.AddComponent<FinaleView>();
             boot.Views.Finale = finale;
             finale.Game = boot;
+        }
 
+        /// <summary>The ending, the story-pack cutscenes, death feedback and the prompts.</summary>
+        private static void AddCutscenesAndPrompts(AppShell shell, GameObject root, GameBootstrap boot, Camera cam, PlayerController pc)
+        {
             // The ending (#1124): resolution card + credits roll + epilogue, played when the server says
             // the story is resolved (win, join catch-up, or the Story tab's replay button).
             var resolution = root.AddComponent<ResolutionCinematic>();
@@ -465,7 +558,12 @@ namespace BlocksBeyondTheStars.Client
             var vendorChoice = root.AddComponent<VendorChoicePrompt>();
             boot.Views.VendorChoice = vendorChoice;
             vendorChoice.Game = boot;
+        }
 
+        /// <summary>The interview, maintenance, bandit and dialogue panels, the disconnect gate, docking/trade and the context actions.</summary>
+        private static PlayerInteractions AddDialogsAndInteractions(AppShell shell, GameObject root, GameBootstrap boot,
+            PlayerController pc, VegaPanel vega, GameMenu menu, RemotePlayers remotes)
+        {
             // The reporter's interview box (2026-09 NPC professions).
             var interview = root.AddComponent<InterviewUi>();
             interview.Game = boot;
@@ -500,7 +598,13 @@ namespace BlocksBeyondTheStars.Client
             contextActions.Player = pc;
             contextActions.Interactions = interactions;
             contextActions.Vega = vega;
+            return interactions;
+        }
 
+        /// <summary>Planet enemies, the sound effects, the space view, its radar and the flight system chart.</summary>
+        private static void AddEntitiesAudioAndSpaceViews(AppShell shell, GameObject root, GameBootstrap boot, Camera cam,
+            PlayerInteractions interactions)
+        {
             // Render planet enemies (M25).
             var entities = root.AddComponent<WorldEntities>();
             entities.Game = boot;
@@ -531,7 +635,11 @@ namespace BlocksBeyondTheStars.Client
             spaceMap.SpaceView = space;
             spaceMap.Camera = cam;
             space.Map = spaceMap;
+        }
 
+        /// <summary>The atmosphere probe and the sky (day/night, weather, sun colour, fog).</summary>
+        private static (AtmosphereProbe probe, Sky sky) AddProbeAndSky(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
+        {
             // Day/night + weather + sun colour (World systems).
             // Atmosphere package (#2408): the surroundings probe feeds the height fog's floor, the camera exposure and
             // the eye adaptation; the Sky owns the haze / cloud-shadow / flicker globals.
@@ -562,7 +670,12 @@ namespace BlocksBeyondTheStars.Client
             sky.TextureSoftEnabled = shell.Settings == null || shell.Settings.DistanceSoftness; // #3480: and the texture softening
             sky.ReducedEffects = shell.Settings.ReducedEffects;
             probe.BubblesEnabled = sky.UnderwaterEnabled;
+            return (probe, sky);
+        }
 
+        /// <summary>Light shafts, mist cards, the volumetric sun light, the soft distance and the lamp volume.</summary>
+        private static void AddLightAndMist(AppShell shell, GameObject root, GameBootstrap boot, Camera cam, AtmosphereProbe probe, Sky sky)
+        {
             // Light-shaft cards at cave mouths and canopy gaps (#2402): Medium 6, High 12, off below.
             var shafts = root.AddComponent<LightShafts>();
             shafts.Game = boot;
@@ -597,7 +710,11 @@ namespace BlocksBeyondTheStars.Client
             var lampVolume = root.AddComponent<LampVolume>();
             lampVolume.Game = boot;
             lampVolume.Camera = cam;
+        }
 
+        /// <summary>The far terrain, the nebula, the atmosphere glow, the air motes and the micro-fauna.</summary>
+        private static void AddFarTerrainAndAirFx(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
+        {
             // Far terrain (#1820): the low-resolution horizon beyond the streamed chunks, and the haze that reaches it (#1822).
             var farView = root.AddComponent<FarTerrainView>();
             farView.Game = boot;
@@ -629,7 +746,12 @@ namespace BlocksBeyondTheStars.Client
             microFauna.Game = boot;
             microFauna.Camera = cam;
             microFauna.ReducedEffects = shell.Settings.ReducedEffects;
+        }
 
+        /// <summary>Stars, shooting stars, the planet ring, the station backdrop, clouds and the sea of clouds.</summary>
+        private static void AddSkyBackdropsAndClouds(AppShell shell, GameObject root, GameBootstrap boot, Camera cam,
+            AtmosphereProbe probe, Sky sky)
+        {
             // Twinkling stars behind the world (space, airless skies, station windows, planet nights).
             var starfield = root.AddComponent<Starfield>();
             starfield.Game = boot;
@@ -663,7 +785,11 @@ namespace BlocksBeyondTheStars.Client
             cloudSea.Probe = probe;
             cloudSea.Sky = sky;
             cloudSea.Enabled = CloudSea.EnabledFor(shell.Settings);
+        }
 
+        /// <summary>Weather, creatures, geysers, volcano smoke, falls and campfires.</summary>
+        private static void AddWeatherAndNatureFx(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
+        {
             // Weather overlay (screen wash + lightning, M27 polish).
             var weather = root.AddComponent<WeatherFx>();
             weather.Game = boot;
@@ -699,7 +825,11 @@ namespace BlocksBeyondTheStars.Client
             // Campfire sparks + a thin smoke column over every lit campfire within 24 blocks (#2821).
             var campfires = root.AddComponent<CampfireFx>();
             campfires.Game = boot;
+        }
 
+        /// <summary>Ship decor and damage, the soundscapes of ships, plants, landmarks and places, and the ship build sweep.</summary>
+        private static void AddShipDecorAndSoundscapes(GameObject root, GameBootstrap boot, Camera cam)
+        {
             // Ship-station decor (cockpit console + holo map, medbay tank, terminals, workshop sparks).
             var stationDecor = root.AddComponent<StationDecorView>();
             stationDecor.Game = boot;
@@ -737,7 +867,12 @@ namespace BlocksBeyondTheStars.Client
             // Ship-restamp materialize sweep (holo ring + shimmer when the hull is swapped at a pad).
             var shipBuild = root.AddComponent<ShipBuildFx>();
             shipBuild.Game = boot;
+        }
 
+        /// <summary>URP post-processing, the ore scan, thermal vision, auroras, heat shimmer and the sky bodies.</summary>
+        private static void AddPostAndOverlays(AppShell shell, GameObject root, GameBootstrap boot, Camera cam, PlayerController pc,
+            RemotePlayers remotes)
+        {
             // URP post-processing volume (bloom/tonemap/vignette/grade + menu blur); no-op under Built-in RP.
             var urpPost = root.AddComponent<UrpScenePost>();
             urpPost.Game = boot;
@@ -777,7 +912,11 @@ namespace BlocksBeyondTheStars.Client
             // each on its own deterministic per-planet sky cycle.
             var skyBodies = root.AddComponent<SkyBodiesView>();
             skyBodies.Game = boot;
+        }
 
+        /// <summary>The player's block and weapon effects, other players' effects, decals and the lift ride.</summary>
+        private static void AddPlayerFx(GameObject root, GameBootstrap boot, Camera cam, PlayerController pc, RemotePlayers remotes)
+        {
             // Block selection outline + mining/placing particle feedback (M27 polish).
             var miningFx = root.AddComponent<MiningFx>();
             boot.Views.Mining = miningFx;
@@ -810,13 +949,6 @@ namespace BlocksBeyondTheStars.Client
             weaponBeams.Player = pc;
             root.AddComponent<FxDecals>().Game = boot; // #3058: High (desktop) — scorch marks and craters on the block faces
             root.GetComponent<LiftView>().Player = pc; // #2266: a player on a platform rides along
-
-            // Jetpack thrust flames for the local third-person avatar would render via the player's own VFX.
-
-            // The "last played" picture of a local world for My worlds and the Continue card (none for a remote world).
-            WorldPreviewCapture.Attach(root, boot, cam, shell);
-
-            return root;
         }
 
         /// <summary>How many light-shaft cards (#2402) a preset affords: High 12, Medium 6, Potato/Low none — and 0
