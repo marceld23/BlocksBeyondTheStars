@@ -471,6 +471,39 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool isStation = body.Kind == "SpaceStation";
+            y = AddBodyTitleAndKind(body, isStation, y);
+            bool here = body.Id == map.ActiveLocationId;
+            y = AddBodyStatusAndPlans(sys, body, isStation, here, y);
+
+            // A space station: show its owner, board it (if visited), and rename it (if it's yours).
+            if (isStation)
+            {
+                return AddStationDetail(body, here, y);
+            }
+
+            y = AddMyClaims(body, y);
+
+            // The system's derelict (#1664): not a place you travel to but one you fly to — its manifest is
+            // read on approach and its plating carved in flight. Say so instead of silently offering nothing.
+            if (body.Kind == "Wreck")
+            {
+                UiKit.AddText(_detail, 8, y, 600, 90, HudUi.ExpandKeyTokens(Game?.Localizer, L(body.Salvaged ? "ui.map.wreck_salvaged_detail" : "ui.map.wreck_detail")), 18, new Color(1f, 0.8f, 0.45f), TextAnchor.UpperLeft); // "flight chart ({key:FlightMap})" (#2502)
+                return y + 98f;
+            }
+
+            // A debris field (#2353): the same kind of place — flown to, read on approach, carved and pulled in flight.
+            if (body.Kind == "DebrisField")
+            {
+                UiKit.AddText(_detail, 8, y, 600, 110, HudUi.ExpandKeyTokens(Game?.Localizer, L("ui.map.debris_detail")), 18, new Color(0.95f, 0.7f, 0.45f), TextAnchor.UpperLeft);
+                return y + 118f;
+            }
+
+            return AddTravelRow(map, body, here, y);
+        }
+
+        /// <summary>The picked body's name (and real name), kind and planet type. Returns the y below.</summary>
+        private float AddBodyTitleAndKind(NetBody body, bool isStation, float y)
+        {
             UiKit.AddText(_detail, 8, y, 620, 40, body.Shown(), 30, UiKit.TextCol, TextAnchor.UpperLeft, FontStyle.Bold);
             y = AddOriginalNameLine(y + 40f, body.IsRenamed() ? body.Name : null) + 8f; // #2952: the real name, small
             UiKit.AddText(_detail, 8, y, 620, 28, $"{L("ui.map.kind")}: {(isStation ? StationKindLabel(body.Id, body.Purpose) : IdLabel("ui.map.kind_", body.Kind))}", 20, UiKit.CyanDim, TextAnchor.UpperLeft);
@@ -481,7 +514,12 @@ namespace BlocksBeyondTheStars.Client
                 y += 32f;
             }
 
-            bool here = body.Id == map.ActiveLocationId;
+            return y;
+        }
+
+        /// <summary>The picked body's status, its own name, its colour mark, the flight plan and the planet scanner. Returns the y below.</summary>
+        private float AddBodyStatusAndPlans(NetStarSystem sys, NetBody body, bool isStation, bool here, float y)
+        {
             UiKit.AddText(_detail, 8, y, 620, 28, here ? L("ui.map.here") : IdLabel("ui.map.status_", body.Status), 20, here ? UiKit.Cyan : UiKit.CyanDim, TextAnchor.UpperLeft);
             y += 40f;
             if (body.Kind is "Planet" or "Moon" && (here || Game.HasLandedOn(body.Id)))
@@ -506,57 +544,63 @@ namespace BlocksBeyondTheStars.Client
                 y = AddPlanetScanSection(y, body.Id);
             }
 
-            // A space station: show its owner, board it (if visited), and rename it (if it's yours).
-            if (isStation)
+            return y;
+        }
+
+        /// <summary>A space station's detail: a derelict's paragraph, its owner, boarding, renaming it and its relay. Returns the y below.</summary>
+        private float AddStationDetail(NetBody body, bool here, float y)
+        {
+            // #2632: a derelict station — what it is and what waits aboard (no air where the hull is broken).
+            // #3615: a giant ship wreck has its own, longer paragraph (seven lines of room) — and so has an escort
+            // cruiser's wreck (#3902), which is no "old station" either.
+            if (BlocksBeyondTheStars.Client.Core.SpaceTargeting.IsDerelictId(body.Id))
             {
-                // #2632: a derelict station — what it is and what waits aboard (no air where the hull is broken).
-                // #3615: a giant ship wreck has its own, longer paragraph (seven lines of room) — and so has an escort
-                // cruiser's wreck (#3902), which is no "old station" either.
-                if (BlocksBeyondTheStars.Client.Core.SpaceTargeting.IsDerelictId(body.Id))
-                {
-                    float h = BlocksBeyondTheStars.Client.Core.GiantWreckText.IsShipWreck(body.Id) ? GiantWreckDetailH : 110f;
-                    UiKit.AddText(_detail, 8, y, 600, h, L(BlocksBeyondTheStars.Client.Core.GiantWreckText.DerelictDetail(body.Id)), 18,
-                        new Color(0.85f, 0.65f, 0.35f), TextAnchor.UpperLeft);
-                    y += h + 8f;
-                }
-
-                bool mine = !string.IsNullOrEmpty(body.OwnerName) && body.OwnerName == Game.LocalPlayerId;
-                if (!string.IsNullOrEmpty(body.OwnerName))
-                {
-                    UiKit.AddText(_detail, 8, y, 620, 28,
-                        mine ? "◆ " + L("ui.map.your_station") : $"{L("ui.map.owner")}: {body.OwnerName}",
-                        20, mine ? UiKit.Cyan : UiKit.CyanDim, TextAnchor.UpperLeft);
-                    y += 36f;
-                }
-
-                if (!here)
-                {
-                    if (TravelUnlocked(body))
-                    {
-                        var boardBtn = UiKit.AddButton(_detail, 8, y, 280, 56, L("ui.map.board"), () => Game.Network?.SendTravel(body.Id));
-                        if (!AboardShipNow())
-                        {
-                            SetInteractable(boardBtn, false); // board your ship before travelling
-                        }
-
-                        y += 64f;
-                    }
-                    else
-                    {
-                        UiKit.AddText(_detail, 8, y, 600, 50, L("ui.map.visit_to_unlock"), 18, new Color(1f, 0.8f, 0.45f), TextAnchor.UpperLeft);
-                        y += 58f;
-                    }
-                }
-
-                if (mine)
-                {
-                    y = AddRenameRow(y, body.Name, L("ui.map.rename"), name => Game.Network?.SendSetStationName(body.Id, name));
-                }
-
-                y = BuildRelaySection(y, body);
-                return y;
+                float h = BlocksBeyondTheStars.Client.Core.GiantWreckText.IsShipWreck(body.Id) ? GiantWreckDetailH : 110f;
+                UiKit.AddText(_detail, 8, y, 600, h, L(BlocksBeyondTheStars.Client.Core.GiantWreckText.DerelictDetail(body.Id)), 18,
+                    new Color(0.85f, 0.65f, 0.35f), TextAnchor.UpperLeft);
+                y += h + 8f;
             }
 
+            bool mine = !string.IsNullOrEmpty(body.OwnerName) && body.OwnerName == Game.LocalPlayerId;
+            if (!string.IsNullOrEmpty(body.OwnerName))
+            {
+                UiKit.AddText(_detail, 8, y, 620, 28,
+                    mine ? "◆ " + L("ui.map.your_station") : $"{L("ui.map.owner")}: {body.OwnerName}",
+                    20, mine ? UiKit.Cyan : UiKit.CyanDim, TextAnchor.UpperLeft);
+                y += 36f;
+            }
+
+            if (!here)
+            {
+                if (TravelUnlocked(body))
+                {
+                    var boardBtn = UiKit.AddButton(_detail, 8, y, 280, 56, L("ui.map.board"), () => Game.Network?.SendTravel(body.Id));
+                    if (!AboardShipNow())
+                    {
+                        SetInteractable(boardBtn, false); // board your ship before travelling
+                    }
+
+                    y += 64f;
+                }
+                else
+                {
+                    UiKit.AddText(_detail, 8, y, 600, 50, L("ui.map.visit_to_unlock"), 18, new Color(1f, 0.8f, 0.45f), TextAnchor.UpperLeft);
+                    y += 58f;
+                }
+            }
+
+            if (mine)
+            {
+                y = AddRenameRow(y, body.Name, L("ui.map.rename"), name => Game.Network?.SendSetStationName(body.Id, name));
+            }
+
+            y = BuildRelaySection(y, body);
+            return y;
+        }
+
+        /// <summary>The player's own claims on a landable world: a station orbiting it and the bases on it. Returns the y below.</summary>
+        private float AddMyClaims(NetBody body, float y)
+        {
             // A landable world: show your own claims on it (a station orbiting and/or a base on the surface).
             if (Game.HasMyStation(body.Id))
             {
@@ -578,21 +622,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            // The system's derelict (#1664): not a place you travel to but one you fly to — its manifest is
-            // read on approach and its plating carved in flight. Say so instead of silently offering nothing.
-            if (body.Kind == "Wreck")
-            {
-                UiKit.AddText(_detail, 8, y, 600, 90, HudUi.ExpandKeyTokens(Game?.Localizer, L(body.Salvaged ? "ui.map.wreck_salvaged_detail" : "ui.map.wreck_detail")), 18, new Color(1f, 0.8f, 0.45f), TextAnchor.UpperLeft); // "flight chart ({key:FlightMap})" (#2502)
-                return y + 98f;
-            }
+            return y;
+        }
 
-            // A debris field (#2353): the same kind of place — flown to, read on approach, carved and pulled in flight.
-            if (body.Kind == "DebrisField")
-            {
-                UiKit.AddText(_detail, 8, y, 600, 110, HudUi.ExpandKeyTokens(Game?.Localizer, L("ui.map.debris_detail")), 18, new Color(0.95f, 0.7f, 0.45f), TextAnchor.UpperLeft);
-                return y + 118f;
-            }
-
+        /// <summary>The travel (or hyperjump) button of a reachable world, or the locked hint and the system jump. Returns the y below.</summary>
+        private float AddTravelRow(StarMapData map, NetBody body, bool here, float y)
+        {
             if (here || string.IsNullOrEmpty(body.PlanetType))
             {
                 return y; // you're already here, or it isn't a landable world (belts dock differently)

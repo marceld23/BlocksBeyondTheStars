@@ -320,7 +320,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            Containers = m.Containers;
+            _structures.OnContainers(m);
         }
 
         /// <summary>The "you made something" toast. Names the crafted ITEM in the player's language — this used to
@@ -383,18 +383,17 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else if (m.Action == "visit")
                 {
-                    VisitRefusals++; // #2724: the flight view drops the veil it raised for the visit
+                    _space.OnVisitRefused(); // #2724: the flight view drops the veil it raised for the visit
                 }
                 else if (m.Action is "land" or "travel")
                 {
-                    LandRefusals++; // #3152: the flight view calls off a descent it started on the pad pick
+                    _space.OnLandRefused(); // #3152: the flight view calls off a descent it started on the pad pick
                 }
                 else if (m.Action == "return_ship")
                 {
                     // #2559: the open pause menu shows why instead of closing — and a fight refusal carries the seconds
                     // left, so the row greys out at once even if no state update said so yet.
-                    ReturnToShipRefusalText = LastMessage;
-                    ReturnToShipRefusals++;
+                    _player.OnReturnToShipRefused(LastMessage);
                     float fight = (float)BlocksBeyondTheStars.Shared.Definitions.ReturnToShipRules.FightSecondsOf(m.Reason);
                     if (fight > 0f)
                     {

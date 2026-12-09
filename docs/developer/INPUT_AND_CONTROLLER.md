@@ -170,7 +170,7 @@ cluster.
   injected press (the context-actions list, `PerfProbe`) is a tap. A click or tap on either pill picks it directly.
   `UiCancel` (Esc / pad B) never answers a button — Esc is a reflex, and a skip must be deliberate.
 - **Flight target lock (#2277).** At the helm **LB = `FlightTargetNext`** (tap = next target, hold ~0.6 s =
-  clear — `SpaceView.Targeting` fires the cycle on the release so the hold can win) and **RS = `FlightTargetHostile`**
+  clear — `SpaceTargetLock` fires the cycle on the release so the hold can win) and **RS = `FlightTargetHostile`**
   (nearest enemy, again = the next nearest). Both buttons are shared on purpose, like `FlightEnterInterior`'s
   rule above in reverse: LB is *place* on foot and in an EVA, where the lock is not read; RS is `HotbarAction`,
   whose pie never opens at the helm (`HotbarActionUi.CanOpen`). Holding LB also slows the pad look

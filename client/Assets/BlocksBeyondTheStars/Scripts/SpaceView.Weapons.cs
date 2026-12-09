@@ -56,7 +56,7 @@ namespace BlocksBeyondTheStars.Client
         /// nose points. Without one, a pull of the trigger says how to get one.</summary>
         private NetCombatEntity HomingTarget(string weaponKey, float range, Vector3 shipPos)
         {
-            if (TryLockedEntity(out var locked))
+            if (TargetLock.TryLockedEntity(out var locked))
             {
                 bool hostile = locked.Hostile && SpaceTargeting.IsHostileShipKind(locked.Kind);
                 if (hostile && (new Vector3(locked.X, locked.Y, locked.Z) - shipPos).sqrMagnitude <= range * range)
@@ -209,7 +209,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            PlayOwnShotSound(look.Style, mining); // #3238: a cannon fires the recorded ship-weapon shot (SpaceView.Audio.cs)
+            SpaceFlightAudio.PlayOwnShotSound(look.Style, mining); // #3238: a cannon fires the recorded ship-weapon shot (SpaceFlightAudio.cs)
             // #2158: the other pilots in this flight instance see the shot too (cosmetic, instance-frame positions).
             Game.Network?.SendFx(FxActionKinds.Shot, weaponKey, shipPos, end, true);
         }

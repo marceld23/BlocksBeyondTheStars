@@ -130,6 +130,6 @@ public sealed class IncidentClientTests
 
         Assert.Contains("Game.IncidentEffects.Starfall", Script("ShootingStars.cs"));
         Assert.Contains("SendSetWorldRules(incidents: IncidentRuleRow.Next(incidents))", Script("CraftingTechShipUI.Character.cs"));
-        Assert.Contains("L(\"ui.admin.help_incident\")", Script("ChatUi.cs"));
+        Assert.Contains("ui.admin.help_incident", ChatSlashCommands.AdminHelpKeys(hasAdminView: false, adminCallSupported: false));
     }
 }

@@ -45,7 +45,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             SpaceFx.Fire(look, av.Root.transform, new Bounds(Vector3.zero, new Vector3(2.4f, 1.2f, 4f)), target, look.Is("drill_beam"));
-            PlayRemoteShotSound(look.Style, av.Root.transform.position); // #3248: heard where their ship is
+            SpaceFlightAudio.PlayRemoteShotSound(look.Style, av.Root.transform.position); // #3248: heard where their ship is
         }
 
         /// <summary>A space entity was destroyed (#2156): hostiles explode, salvage drops just go (the tractor shows
@@ -66,7 +66,7 @@ namespace BlocksBeyondTheStars.Client
             _entityKinds.TryGetValue(m.Id, out var kind);
             float scale = kind switch
             {
-                "Cruiser" => CruiserExplosionScale(m.Id), // 2.2; #3900: the escort cruiser by its model's scale
+                "Cruiser" => EscortCruisers.CruiserExplosionScale(m.Id), // 2.2; #3900: the escort cruiser by its model's scale
                 "BanditShip" => 1.5f,
                 "HunterShuttle" => 1.3f, // #3097: shot down before it could land
                 "Ufo" => 1.2f,
@@ -234,7 +234,7 @@ namespace BlocksBeyondTheStars.Client
 
                 if (fx.Style == BlocksBeyondTheStars.Shared.Definitions.EscortCruiserRules.WarpStyle)
                 {
-                    EscortCruiserWarp(at, fx.Arriving); // #3900: the boss's arrival and its jump away — the same streak, much bigger
+                    EscortCruisers.EscortCruiserWarp(at, fx.Arriving); // #3900: the boss's arrival and its jump away — the same streak, much bigger
                     continue;
                 }
 
@@ -287,7 +287,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #2237: every ship's scanner — the cockpit carries tier 1 — on the LAST slot, so the weapon numbers stay.
-            var scanner = CurrentScanner();
+            var scanner = Scanner.CurrentScanner();
             _systems.Add(new ShipSystem { Label = Loc("ui.space.sys_scanner", "Scanner"), Kind = "scanner", WeaponKey = scanner.ModuleKey });
 
             _selectedSystem = Mathf.Clamp(_selectedSystem, 0, _systems.Count - 1);
@@ -308,7 +308,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Vector3 shipPos = _ship.transform.localPosition;
-            if (TryLockedDrop(shipPos, TractorLockRange, out var lockedDrop))
+            if (TargetLock.TryLockedDrop(shipPos, TractorLockRange, out var lockedDrop))
             {
                 return lockedDrop; // #2277: a drop locked with "target ahead" is the one the beam pulls
             }
@@ -367,7 +367,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #2277: the locked target first — in range and inside ±40° with AutoAim on (the server allows ±60°).
-            if (TryLockAssist(weaponKey, range, shipPos, fwd, out var lockedTarget))
+            if (TargetLock.TryLockAssist(weaponKey, range, shipPos, fwd, out var lockedTarget))
             {
                 return lockedTarget;
             }
@@ -436,7 +436,7 @@ namespace BlocksBeyondTheStars.Client
                 new BlocksBeyondTheStars.Shared.Geometry.Vector3f(fwd.x, fwd.y, fwd.z));
             Game.LastShotTargetId = target.Id;
             Game.LastShotTime = Time.time;
-            OnShotFired(target); // #2327: a shot at a rock with nothing locked locks it
+            TargetLock.OnShotFired(target); // #2327: a shot at a rock with nothing locked locks it
 
             // #2156: every module its own look (data-driven fx) — they all drew the same 0.16-unit cube. #3758: a shot
             // at a shield, a station, several targets at once (SpaceView.Weapons.cs).
@@ -478,7 +478,7 @@ namespace BlocksBeyondTheStars.Client
                 _shield?.Shatter(); // #2156: the shield breaks — the bubble bursts into hex sparkles
             }
 
-            PlayShieldRechargeCue(s); // #3248: the first rise after a drop hums once
+            FlightAudio.PlayShieldRechargeCue(s); // #3248: the first rise after a drop hums once
             _lastHull = s.Hull;
             _lastShield = s.Shield;
         }
@@ -590,7 +590,7 @@ namespace BlocksBeyondTheStars.Client
 
             _ = to;
             var wFrom = _root.transform.TransformPoint(from);
-            PlayHostileShotSound(wFrom); // #3248: the enemy's shot is heard at the enemy, not only seen
+            FlightAudio.PlayHostileShotSound(wFrom); // #3248: the enemy's shot is heard at the enemy, not only seen
             if (Evading)
             {
                 // #3753: the roll's evade window — the bolt passes the ship and runs on into space.

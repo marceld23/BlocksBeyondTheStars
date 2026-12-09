@@ -48,7 +48,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The distance the scanner's range is checked against: to a giant wreck's hull box (the server's rule), else
         /// the <paramref name="centreDistance"/> every other contact uses.</summary>
-        private float ScanRangeDistance(NetCombatEntity e, Vector3 shipPos, float centreDistance) => HullDistance(e, shipPos, centreDistance);
+        internal float ScanRangeDistance(NetCombatEntity e, Vector3 shipPos, float centreDistance) => HullDistance(e, shipPos, centreDistance);
 
         /// <summary>How far a contact is from a root-local point: to a ship wreck's hull box (a giant wreck's or, #3915, an
         /// escort cruiser's — the server measures both so) while the flight view holds its hull, else
@@ -60,7 +60,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>A giant wreck's size for the brackets and the aim cone: the half diagonal of its hull's box, or
         /// <paramref name="fallback"/> while its hull is not here (and for every other station).</summary>
-        private float GiantWreckRadius(NetCombatEntity e, float fallback)
+        internal float GiantWreckRadius(NetCombatEntity e, float fallback)
             => GiantWreckText.IsGiantWreck(e.Id) && TryHeldHullBox(e.Id, out _, out var half) ? Mathf.Max(fallback, half.magnitude) : fallback;
 
         /// <summary>The box of a station hull the flight view holds (root-local centre and half size).</summary>

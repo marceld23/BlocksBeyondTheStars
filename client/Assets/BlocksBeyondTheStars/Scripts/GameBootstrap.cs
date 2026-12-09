@@ -430,13 +430,10 @@ namespace BlocksBeyondTheStars.Client
         {
             Network.JoinAccepted += m =>
             {
-                _inventoryBaselined = false; // next InventoryUpdate is the join baseline, not a pickup (#745)
+                // The next InventoryUpdate is the join baseline, not a pickup (#745); the pickup, research and achievement
+                // queues start empty (#2597, #3082: the join's own settle tells again what still waits); our own id.
+                _player.OnJoin(m.PlayerId);
                 ResetWalletBaseline(); // #4236: and its balance is no wallet change either
-                PickupGains.Clear();
-                ResearchAvailable.Clear();
-                AchievementsUnlocked.Clear(); // #2597
-                AchievementRewardsWaiting.Clear(); // #3082: the join's own settle tells again what still waits
-                LocalPlayerId = m.PlayerId;
                 LocationName = string.IsNullOrEmpty(m.SystemName)
                     ? m.PlanetName
                     : $"{m.SystemName} · {m.PlanetName}";
@@ -678,7 +675,7 @@ namespace BlocksBeyondTheStars.Client
             LocationName = string.IsNullOrEmpty(m.SystemName) ? m.PlanetName : $"{m.SystemName} · {m.PlanetName}";
             LocationId = m.LocationId ?? string.Empty; // generation 48: the colour harmony hashes the body's id
             // #2725: a docked friend's ship interior names its owner — we walk in it as a guest; every other world clears it.
-            VisitingHost = m.ShipOwnerId ?? string.Empty;
+            _space.OnWorldReset(m.ShipOwnerId);
             EntityClock.Reset(); // #2665: a world change may mean another server clock (a hosted world, a reconnect)
             RebuildFloraTints(m.PlanetType); // a new world ⇒ its own per-species flora colours (#3423: its type's palette)
             SessionExploredCells.Clear(); // #1113: live-explored cells are per body
@@ -692,26 +689,14 @@ namespace BlocksBeyondTheStars.Client
             // world's robots keep growling/firing here, stale beacons/bases/factories linger on the map, and
             // ghost speeders keep offering their board prompt (issue #412 M5). The views prune ids missing
             // from these arrays, so clearing despawns the stale objects.
-            PlanetEnemies = System.Array.Empty<NetCombatEntity>();
-            Creatures = System.Array.Empty<NetCreature>();
-            Npcs = System.Array.Empty<NetNpc>();
-            NpcStandings.Clear(); // #1118: per-world NPC ids — the new world re-sends its own standings
-            NpcWishMarks.Clear(); // #2601: same ids, same reason
-            Containers = System.Array.Empty<NetContainer>();
-            Beacons = System.Array.Empty<NetBeacon>();
-            Markers = System.Array.Empty<NetMarker>(); // per-world — the server re-sends the new body's set (#1217)
-            Beams = System.Array.Empty<NetBeam>();
+            _entities.ResetWorld(); // enemies, creatures, NPCs and their per-world standings/wishes (#1118, #2601)
+            // Containers, beacons, beams, lifts, bases, factories, data cubes, speeders, rails and trains (#2113), and the
+            // queued one-shot speeder FX that would play at old-world coordinates.
+            _structures.ResetWorld();
+            _knowledge.ClearMarkers(); // per-world — the server re-sends the new body's set (#1217)
             Crystal.Clear();
-            Lifts = System.Array.Empty<NetLift>();
-            Bases = System.Array.Empty<NetBase>();
-            Factories = System.Array.Empty<NetFactory>();
             ResetPosters(); // #4143: the world's posters and the landed ships' (GameBootstrap.Posters.cs)
-            DataCubes = System.Array.Empty<NetDataCube>();
             _story.ResetWorld(); // the net fragments; the story's logs and the Journal stay (#2933)
-            Speeders = System.Array.Empty<NetSpeeder>();
-            Rails = System.Array.Empty<NetRailLine>(); // #2113: per-world — the new world re-sends its lines and trains
-            Trains = System.Array.Empty<NetTrain>();
-            PendingSpeederFx.Clear(); // queued one-shot FX would play at old-world coordinates
             Waypoint = null; // a map-click waypoint is old-world coordinates too — without this the HUD
                              // compass kept pointing at a meaningless spot on every next planet (#592)
             // #1308: the landed-ship position is old-world coordinates as well, and the server sends NO

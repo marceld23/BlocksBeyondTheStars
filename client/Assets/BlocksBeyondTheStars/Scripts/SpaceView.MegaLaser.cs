@@ -25,13 +25,13 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class SpaceView
     {
-        private static readonly Color MegaCol = new Color(1f, 0.22f, 0.14f);
+        internal static readonly Color MegaCol = new Color(1f, 0.22f, 0.14f);
 
-        private int _megaRun; // counts up with every charge, shot and closed flight: an older charge's picture ends
-        private string _megaEntityId = string.Empty;
-        private string _megaTargetId = string.Empty;
-        private float _megaUntil;     // on the world clock: the barrel points at the charge's target until then
-        private float _megaWarnUntil; // on the world clock: the warning's countdown runs until then
+        internal int _megaRun; // counts up with every charge, shot and closed flight: an older charge's picture ends
+        internal string _megaEntityId = string.Empty;
+        internal string _megaTargetId = string.Empty;
+        internal float _megaUntil;     // on the world clock: the barrel points at the charge's target until then
+        internal float _megaWarnUntil; // on the world clock: the warning's countdown runs until then
         private string _megaWarnText = string.Empty;
         private int _megaWarnShown = -1;
 
@@ -56,7 +56,7 @@ namespace BlocksBeyondTheStars.Client
         /// drawn without one, null once the cruiser is gone (destroyed, or out of the scene).</summary>
         private Vector3? MegaMuzzle(string entityId)
         {
-            var rig = EscortRig(entityId);
+            var rig = EscortCruisers.EscortRig(entityId);
             if (rig != null && rig.gameObject.activeSelf)
             {
                 return rig.Muzzle;
@@ -191,7 +191,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Per frame while the warning shows: the countdown beside the line (the text changes once a second, not
         /// every frame). The widget is the heavy shot's — once that sets another end time, the widget is its again.</summary>
-        private void UpdateMegaLaserWarning()
+        internal void UpdateMegaLaserWarning()
         {
             if (_heavyWarn == null || _megaWarnUntil <= 0f || _megaWarnUntil != _heavyWarnUntil)
             {

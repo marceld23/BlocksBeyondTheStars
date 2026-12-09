@@ -51,7 +51,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>One meshed chunk of a structure: its object and the two meshes ChunkMesher made for it (Unity does not free
         /// a mesh with its GameObject, so they are kept to be destroyed with it).</summary>
-        private sealed class StructChunk
+        internal sealed class StructChunk
         {
             public GameObject Go;
             public Mesh Render;
@@ -59,7 +59,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         // item 20 S3: voxel structures — asteroids, stations, wrecks, debris — static bodies at their flight positions.
-        private sealed class VoxStruct
+        internal sealed class VoxStruct
         {
             public Dictionary<Vector3i, BlockId> Cells;
             public Vector3 Centre;

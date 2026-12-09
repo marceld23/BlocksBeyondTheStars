@@ -436,7 +436,7 @@ namespace BlocksBeyondTheStars.Client
         private void ForgetScannerReadings()
         {
             LastForecast = null;
-            LastOreScan = null;
+            _knowledge.ClearOreScan();
         }
 
         /// <summary>True when the player has open sky overhead (no roof/cave ceiling). Drives weather

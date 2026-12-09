@@ -208,7 +208,13 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   (#2933: the story progress, the Story Log, the Journal's stories, objectives and badge, the VEGA
   log; tested in `Client.Tests/StoryClientStateTests`), like `BioClientState` for the bio lab:
   `GameBootstrap.Story.cs` holds one as a field initializer, forwards its members under their old
-  names and passes the content to each handler. Two extractions were dropped by decision (#2929): the station
+  names and passes the content to each handler. Five more slices follow the same shape (#4320, each tested in
+  `Client.Tests/<Name>Tests`): `PlayerClientState` (`GameBootstrap.PlayerState.cs`: vitals, inventory, blueprints,
+  the pickup feed and the research toasts), `KnowledgeClientState` (`.Knowledge.cs`: star map, markers, scans),
+  `SpaceClientState` (`.Space.cs`: the flight state, the ship designs, the queued warp flashes),
+  `EntityClientState` (`.Entities.cs`: enemies, creatures, NPCs) and `StructureClientState` (`.Structures.cs`:
+  containers, beacons, lifts, bases, speeders, rails, the ride). What touches the rest of the client (the status
+  line, views, sound, `Vector3` poses) stays in the partial. Two extractions were dropped by decision (#2929): the station
   affordances stay a partial (two short handlers whose events have no subscriber), and so does the
   chunk pipeline (Unity-bound, reads host state throughout, WorldRig sets its `FarView` before
   `Start`, and the player and the far terrain query it from their own updates).
@@ -219,10 +225,12 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   speeder or boat (`PlayerVehicleDrive`) and riding the monorail (`PlayerTrainRider`) are sibling
   components the controller adds in `Awake` and calls at the old call sites; the screenshot/clip pose
   search (`PlayerCapture`) is added on first use through `PlayerController.Capture`, so normal play
-  never creates it. The movement gear stays in partials, not components, by decision (#2929): its
+  never creates it. The existing movement gear stays in partials, not components, by decision (#2929): its
   testable rules already live in Client.Core (`RopeRig`, `ClimbGrip`, `ClimbProbe`, `BodyStamina`, `SprintState`) and Shared
   (`SuitEquipment`) with tests, and the step order inside `Move()` (pull-up, rope before wall climb,
-  the glide-refusal latch, the fall-start reset, then jetpack and glider) is behaviour.
+  the glide-refusal latch, the fall-start reset, then jetpack and glider) is behaviour. A *new* ability with state of
+  its own starts as a sibling class like `PlayerVehicleDrive` instead (#4319, guarded by the client class-state
+  ratchet; see [DEVELOPER.md](DEVELOPER.md) § "Starting a new client feature as its own class").
 - **The per-frame `Update` methods** (#4297) of `PlayerController`, `SpaceView` (`UpdateCruise` at the helm),
   `CreatureView` and `AppShell` read top to bottom as a list of named private steps in the same file — same order,
   same early returns, no new components. A step that may end the frame returns `bool` (true = the frame ends) or a
@@ -292,10 +300,11 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   `CraftingTechShipUI`, `ChatUi`, `ScreenLabelLayer` (nameplates). The big screens are partial
   classes split by concern: `HudUi.cs` composes the HUD and each widget is a `HudUi.<Widget>.cs`
   file (hotbar, vitals, compass, toasts, scan panel, …; the toast timing rules are the pure
-  `HudToastPolicy.cs`). The widgets stay partials by decision (#2929): when a HUD rule needs a test,
+  `HudToastPolicy.cs`). The existing widgets stay partials by decision (#2929): when a HUD rule needs a test,
   extract the *rule* into a pure class (like `HudToastPolicy`, or `DamageFeedback` and `HitDirection`
   in Client.Core); widget classes are reopened only when a second consumer needs a widget as an
-  object. `CraftingTechShipUI.cs` is the screen's shell with one
+  object. A *new* widget with state of its own no longer joins `HudUi` as one more partial: it starts as a class of
+  its own (#4319, the client class-state ratchet). `CraftingTechShipUI.cs` is the screen's shell with one
   `CraftingTechShipUI.<Part>.cs` file per tab or page plus the shared `.Recipes`, `.Stations` and
   `.Scaffolding` parts. `ChatUi.cs` holds the chat history, the network events and the slash commands;
   `ChatUi.Lane.cs` is the compact lane of incoming lines at the left edge and `ChatUi.Window.cs` /
@@ -318,8 +327,12 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   ship is a client-side voxel grid you can pilot, EVA, walk and rebuild; parked ships render via
   `LandedShipView` (not part of the world block grid). `SpaceView.cs` keeps the enter/exit and
   per-frame shell; the rest is split into `SpaceView.<Concern>.cs` partials (`Flight`, `Docking`,
-  `Combat`, `Targeting`, `Eva`, `Scene`, `Hud`, `LandMap`, `Models`, …). See
-  [STATION_AS_LOCATION.md](STATION_AS_LOCATION.md).
+  `Combat`, `Eva`, `Scene`, `Hud`, `LandMap`, `Models`, …). Five concerns with state of their own are sibling
+  classes instead (#4321): `SpaceFlightAudio` (the flight sounds), `SpaceEngineFx` (flame, trail, boost look),
+  `SpaceEscortCruisers` (the escort cruisers and their model, also the Codex portrait), `SpaceScanner` (the ship
+  scanner) and `SpaceTargetLock` (the flight target lock). Each holds a back-reference to the view, is created on
+  first use and is called at the statement where the view called its old partial — none has an `Update` of its
+  own, so the frame order is unchanged. See [STATION_AS_LOCATION.md](STATION_AS_LOCATION.md).
 - **Presence & A/V** — `RemotePlayers.cs` interpolates other players (`RemoteEntityInterpolator`);
   `CreatureView.cs`, `NpcView.cs` and `WorldEntities.cs` draw animals, NPCs, machines and bandits from buffered
   server-clock snapshots along Hermite curves (`MotionInterpolator`, see [ENTITY_MOTION.md](ENTITY_MOTION.md));

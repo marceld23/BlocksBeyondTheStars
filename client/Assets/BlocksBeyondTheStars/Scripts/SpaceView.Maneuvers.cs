@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client
     /// slide), the client's own cooldown clock and the intent to the server, which decides whether it evades;</item>
     /// <item>the <b>boost</b> — the same <see cref="ShipBoostMeter"/> the server runs, so the ship is exactly as fast as
     /// the server allows; the keyboard holds it, the pad and the tablet switch it on (its hot look, #3925, is in
-    /// <c>SpaceView.EngineFx.cs</c>);</item>
+    /// <c>SpaceEngineFx.cs</c>);</item>
     /// <item>their <b>gauge</b> above the flight instruments;</item>
     /// <item>a hostile's <b>heavy shot</b>: the charge the server announces (the warning to roll) and the beam that
     /// hits or misses.</item>
@@ -28,13 +28,13 @@ namespace BlocksBeyondTheStars.Client
         public static bool BoostLit;
 
         private ShipRollState _roll;
-        private ShipBoostMeter _boost;
+        internal ShipBoostMeter _boost;
         private ShipManeuverStats _maneuver = ShipManeuverStats.Default;
         private bool _boostLatched;    // the pad's / the tablet's switch
         private bool _boostSpent;      // ran dry while still asked for: a new boost needs a new press
         private bool _boostWant;       // what the helm asked for this frame
         private bool _boostSent;       // what the server was told last
-        private int _maneuverFrame = -10;
+        internal int _maneuverFrame = -10;
         private float _slideShare;     // the share of the roll's slide to move this frame
         private Vector3 _slideStep;    // … as the step FlightStep added
         private Vector3 _thrustVel;    // the ship's own velocity before that step
@@ -65,7 +65,7 @@ namespace BlocksBeyondTheStars.Client
             _boostLatched = _boostSpent = _boostWant = _boostSent = false;
             _slideShare = 0f;
             _slideStep = Vector3.zero;
-            _boostLook.Reset(); // #3925: a new flight starts with a cold flame
+            EngineFx._boostLook.Reset(); // #3925: a new flight starts with a cold flame
             BoostLit = false;
         }
 
@@ -145,11 +145,11 @@ namespace BlocksBeyondTheStars.Client
                 if (_boostSent)
                 {
                     ClientAudio.Instance?.Cue(ClientAudio.Instance.Has("ship_boost") ? "ship_boost" : "engine_ignite", 1f);
-                    BoostIgnition(); // #3925: the view widens with a jolt, the nozzles flare (SpaceView.EngineFx.cs)
+                    EngineFx.BoostIgnition(); // #3925: the view widens with a jolt, the nozzles flare (SpaceEngineFx.cs)
                 }
             }
 
-            TickBoostLook(BoostBurning); // #3925: the hot flame, the speed lines and the wider view while it burns
+            EngineFx.TickBoostLook(EngineFx.BoostBurning); // #3925: the hot flame, the speed lines and the wider view while it burns
 
             BoostLit = _boost.Active;
             UpdateManeuverHud();
@@ -339,7 +339,7 @@ namespace BlocksBeyondTheStars.Client
             // Below the share a boost needs to start the bar dims: pressing the key now does nothing yet.
             bool canStart = _boost.Active || _boost.Charge >= _maneuver.BoostSeconds * ShipManeuverRules.BoostStartShare;
             _boostFill.color = !canStart ? new Color(BoostCol.r, BoostCol.g, BoostCol.b, 0.4f)
-                : _boost.Active ? BoostGaugeColour(BoostCol) : BoostCol; // #3925: it pulses gently while the boost burns
+                : _boost.Active ? EngineFx.BoostGaugeColour(BoostCol) : BoostCol; // #3925: it pulses gently while the boost burns
             float ready = _roll.Readiness(_maneuver.RollCooldown);
             _rollFill.fillAmount = ready;
             _rollFill.color = ready >= 1f ? RollCol : new Color(RollCol.r, RollCol.g, RollCol.b, 0.45f);
@@ -439,7 +439,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The ship a heavy shot is aimed at: the own one, or another pilot's.</summary>
-        private bool TryHeavyTarget(string playerId, bool atMe, out Transform target)
+        internal bool TryHeavyTarget(string playerId, bool atMe, out Transform target)
         {
             target = null;
             if (atMe)

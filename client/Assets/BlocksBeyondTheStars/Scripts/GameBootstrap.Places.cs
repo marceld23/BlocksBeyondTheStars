@@ -35,8 +35,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The server's list of the current world's places (an empty one clears the last world's).</summary>
         private void OnPlaces(PlaceList m)
         {
-            Places = m.Places ?? NoPlaces;
-            PlacesVersion++;
+            _structures.OnPlaces(m);
         }
 
         /// <summary>Update's step for the places: looks where the player is and queues a greeting when one is due.</summary>

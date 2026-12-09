@@ -6,6 +6,7 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using UnityEngine;
 using static BlocksBeyondTheStars.Client.ModelKit;
+using static BlocksBeyondTheStars.Client.SpaceView;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -19,9 +20,19 @@ namespace BlocksBeyondTheStars.Client
     /// The model turns its barrel toward the pilot it hunts — presentation only, the server sends no heading for it. In
     /// its second phase the windows pulse brighter and the engines burn hotter. Its brackets, plumes and explosion
     /// follow the model's scale; the HUD's boss bar shows its hull, so no small health bar floats over it.
+    /// A part of <see cref="SpaceView"/> with a reference back to it (#4321): the view calls
+    /// <see cref="UpdateEscortCruisers"/> once a frame and <see cref="ResetEscortCruisers"/> when its scene closes; the
+    /// mega laser's state stays on the view.
     /// </summary>
-    public sealed partial class SpaceView
+    internal sealed class SpaceEscortCruisers
     {
+        private readonly SpaceView _view;
+
+        internal SpaceEscortCruisers(SpaceView view)
+        {
+            _view = view;
+        }
+
         /// <summary>The barrel's muzzle in the boss model's own frame — effects start at
         /// <c>model.transform.TransformPoint(EscortCruiserMuzzleLocal)</c> (<see cref="EscortCruiserRig.Muzzle"/>).</summary>
         internal static readonly Vector3 EscortCruiserMuzzleLocal =
@@ -238,17 +249,17 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The model of an entity of kind <c>Cruiser</c>: the escort cruiser when it is the boss, else the plain
         /// cruiser as ever. Runs inside <see cref="BuildEntityModel"/>'s owned scope like every entity builder.</summary>
-        private GameObject BuildCruiserEntityModel(Transform parent, NetCombatEntity e)
+        internal GameObject BuildCruiserEntityModel(Transform parent, NetCombatEntity e)
         {
-            float now = Game.WorldTime;
-            if (!EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, Game.BossBar.IsSpaceBoss(e.Id, now)))
+            float now = _view.Game.WorldTime;
+            if (!EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, _view.Game.BossBar.IsSpaceBoss(e.Id, now)))
             {
                 return BuildCruiserModel(parent);
             }
 
             var go = BuildEscortCruiserModel(parent, EscortCruiserLook.ModelScale(e.Scale));
             var rig = go.GetComponent<EscortCruiserRig>();
-            rig.SetEnraged(Game.BossBar.PhaseOf(e.Id, now) >= EscortCruiserRules.PhaseEnraged); // a pilot who joins late sees the phase it is in
+            rig.SetEnraged(_view.Game.BossBar.PhaseOf(e.Id, now) >= EscortCruiserRules.PhaseEnraged); // a pilot who joins late sees the phase it is in
             AttachEscortPlumes(go, rig);
             _escortRigs[e.Id] = rig;
             return go;
@@ -256,15 +267,15 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Per frame: the mega laser's countdown, then every boss model — its phase from the boss status (the
         /// change gets a flash) and its barrel turned toward its quarry.</summary>
-        private void UpdateEscortCruisers()
+        internal void UpdateEscortCruisers()
         {
-            UpdateMegaLaserWarning();
+            _view.UpdateMegaLaserWarning();
             if (_escortRigs.Count == 0)
             {
                 return;
             }
 
-            float now = Game.WorldTime;
+            float now = _view.Game.WorldTime;
             _escortGone.Clear();
             foreach (var kv in _escortRigs)
             {
@@ -275,7 +286,7 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                if (rig.SetEnraged(Game.BossBar.PhaseOf(kv.Key, now) >= EscortCruiserRules.PhaseEnraged))
+                if (rig.SetEnraged(_view.Game.BossBar.PhaseOf(kv.Key, now) >= EscortCruiserRules.PhaseEnraged))
                 {
                     EscortEnrageFx(rig);
                 }
@@ -324,21 +335,21 @@ namespace BlocksBeyondTheStars.Client
         private bool TryEscortQuarry(string id, Vector3 from, out Vector3 quarry)
         {
             quarry = default;
-            if (_megaEntityId == id && Game.WorldTime < _megaUntil
-                && TryHeavyTarget(_megaTargetId, _megaTargetId == Game.LocalPlayerId, out var aimed))
+            if (_view._megaEntityId == id && _view.Game.WorldTime < _view._megaUntil
+                && _view.TryHeavyTarget(_view._megaTargetId, _view._megaTargetId == _view.Game.LocalPlayerId, out var aimed))
             {
                 quarry = aimed.position;
                 return true;
             }
 
             float best = float.MaxValue;
-            if (_ship != null)
+            if (_view._ship != null)
             {
-                quarry = _ship.transform.position;
+                quarry = _view._ship.transform.position;
                 best = (quarry - from).sqrMagnitude;
             }
 
-            foreach (var kv in _remotePlayers)
+            foreach (var kv in _view._remotePlayers)
             {
                 var root = kv.Value.Root;
                 if (root == null || kv.Key.StartsWith("npc:", System.StringComparison.Ordinal))
@@ -360,9 +371,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3900: the escort cruiser comes out of hyperspace, or jumps away: the warp streak of every ship, much
         /// bigger, and its own sound. It arrives more than 200 units out — further than any positional cue carries — so
         /// the sound is a 2D cue, softer with the distance. A missing clip falls back to the raider's sting.</summary>
-        private void EscortCruiserWarp(Vector3 at, bool arriving)
+        internal void EscortCruiserWarp(Vector3 at, bool arriving)
         {
-            var dir = Camera != null ? (at - Camera.transform.position) : Vector3.forward;
+            var dir = _view.Camera != null ? (at - _view.Camera.transform.position) : Vector3.forward;
             float distance = dir.magnitude;
             dir = Vector3.Cross(distance > 0.01f ? dir / distance : Vector3.forward, Vector3.up);
             SpaceFx.WarpZip(at, dir.sqrMagnitude > 1e-4f ? dir : Vector3.right, arriving, EscortWarpSize);
@@ -389,39 +400,39 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The boss model of an entity, or null (it is no boss, or its model is gone).</summary>
-        private EscortCruiserRig EscortRig(string id)
+        internal EscortCruiserRig EscortRig(string id)
             => id != null && _escortRigs.TryGetValue(id, out var rig) && rig != null ? rig : null;
 
         /// <summary>A cruiser's rough radius: the plain one's 4.5, the boss's by its model's scale.</summary>
-        private float CruiserTargetRadius(NetCombatEntity e)
+        internal float CruiserTargetRadius(NetCombatEntity e)
         {
             var rig = EscortRig(e.Id);
             return rig != null ? EscortCruiserLook.TargetRadius(rig.Scale) : 4.5f;
         }
 
         /// <summary>A destroyed cruiser's explosion size: the plain one's 2.2, the boss's by its model's scale.</summary>
-        private float CruiserExplosionScale(string id)
+        internal float CruiserExplosionScale(string id)
         {
             var rig = EscortRig(id);
             return rig != null ? EscortCruiserLook.ExplosionScale(rig.Scale) : 2.2f;
         }
 
         /// <summary>What the lock-on label calls a cruiser: the boss by its own name.</summary>
-        private string CruiserName(NetCombatEntity e)
+        internal string CruiserName(NetCombatEntity e)
             => EscortRig(e.Id) != null
-                ? Loc(EscortCruiserRules.NameKey, "Escort cruiser")
-                : Loc("ui.scan.subject.cruiser", "Guardian cruiser");
+                ? _view.Loc(EscortCruiserRules.NameKey, "Escort cruiser")
+                : _view.Loc("ui.scan.subject.cruiser", "Guardian cruiser");
 
         /// <summary>Whether the HUD's boss bar shows this entity's hull — then no small health bar floats over it.</summary>
-        private bool BossBarSpeaksFor(string id) => Game.BossBar.SpeaksFor(id, Game.WorldTime);
+        internal bool BossBarSpeaksFor(string id) => _view.Game.BossBar.SpeaksFor(id, _view.Game.WorldTime);
 
         /// <summary>The flight view closes: no boss model is left, and a mega laser still charging ends with the scene.</summary>
-        private void ResetEscortCruisers()
+        internal void ResetEscortCruisers()
         {
             _escortRigs.Clear();
-            _megaRun++;
-            _megaUntil = 0f;
-            _megaWarnUntil = 0f;
+            _view._megaRun++;
+            _view._megaUntil = 0f;
+            _view._megaWarnUntil = 0f;
         }
     }
 }

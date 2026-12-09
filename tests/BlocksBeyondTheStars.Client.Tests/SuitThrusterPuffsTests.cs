@@ -80,7 +80,7 @@ public sealed class SuitThrusterPuffsTests
     [Fact]
     public void TheSpacewalk_FeedsThePuffs()
     {
-        string eva = string.Join("\n", ClientTestPaths.ScriptParts("SpaceView"));
+        string eva = ClientTestPaths.SpaceViewSources();
         Assert.Contains("EvaThrusterPuff(strafe, lift, fwd);", eva);
         Assert.Contains("new SuitThrusterPuffs(", eva);
         Assert.Contains(".PlayOwn(puff.Id, puff.Volume, puff.Pitch)", eva);

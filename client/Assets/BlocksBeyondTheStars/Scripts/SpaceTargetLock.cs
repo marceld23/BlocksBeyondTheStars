@@ -7,6 +7,7 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using UnityEngine;
 using UnityEngine.UI;
+using static BlocksBeyondTheStars.Client.SpaceView;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -36,9 +37,19 @@ namespace BlocksBeyondTheStars.Client
     /// arc is ±60°), the tractor pulls a locked drop, the scanner reads a locked object in range when nothing is on its
     /// nose. The server validates all of them exactly as before. The pure rules (order, range, edge placement) live in
     /// <see cref="SpaceTargeting"/>.
+    /// A part of <see cref="SpaceView"/> with a reference back to it (#4321): the view calls
+    /// <see cref="UpdateTargetLock"/> in its flight update, <see cref="DrawTargetHud"/> in its LateUpdate and
+    /// <see cref="ResetTargetLock"/> when the scene closes; <see cref="OnLockedEntityDestroyed"/> listens to the network.
     /// </summary>
-    public sealed partial class SpaceView
+    internal sealed class SpaceTargetLock
     {
+        private readonly SpaceView _view;
+
+        internal SpaceTargetLock(SpaceView view)
+        {
+            _view = view;
+        }
+
         private enum LockSource { None, Entity, Pilot, Body }
 
         private const float TargetClearHoldSeconds = 0.6f;
@@ -115,29 +126,29 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The radar's range — what the radar shows can be locked (130, 300 with the radar array).</summary>
         private float TargetLockRange()
-            => Game.ShipCombat != null && Game.ShipCombat.RadarRange > 1f ? Game.ShipCombat.RadarRange : 130f;
+            => _view.Game.ShipCombat != null && _view.Game.ShipCombat.RadarRange > 1f ? _view.Game.ShipCombat.RadarRange : 130f;
 
         /// <summary>The Quantum scanner's system ping is running: everything is lockable, like on the radar.</summary>
-        private bool TargetPingActive() => Game.SpaceSystemPingUntil > Time.time;
+        private bool TargetPingActive() => _view.Game.SpaceSystemPingUntil > Time.time;
 
-        private string KmFmt() => Game.Localizer != null ? Game.Localizer.Get("ui.space.km_fmt") : null;
+        private string KmFmt() => _view.Game.Localizer != null ? _view.Game.Localizer.Get("ui.space.km_fmt") : null;
 
         /// <summary>True when <paramref name="id"/> is the locked space entity.</summary>
-        private bool IsLockedEntity(string id) => _lockSource == LockSource.Entity && id != null && id == _lockId;
+        internal bool IsLockedEntity(string id) => _lockSource == LockSource.Entity && id != null && id == _lockId;
 
         // ---------------- Per frame ----------------
 
         /// <summary>One cruise frame of the lock: read the target keys (only when the helm takes input), keep the lock
         /// honest (destroyed, gone, out of range), and lock an attacker by itself when nothing is locked.</summary>
-        private void UpdateTargetLock(float dt, bool inputAllowed)
+        internal void UpdateTargetLock(float dt, bool inputAllowed)
         {
-            if (_ship == null || Game.Space == null)
+            if (_view._ship == null || _view.Game.Space == null)
             {
                 return;
             }
 
             CollectTargetCandidates();
-            Vector3 ship = _ship.transform.localPosition;
+            Vector3 ship = _view._ship.transform.localPosition;
             string newcomer = _attackWatch.Update(_tgtCandidates, ship.x, ship.y, ship.z);
 
             if (inputAllowed)
@@ -163,7 +174,7 @@ namespace BlocksBeyondTheStars.Client
         private void CollectTargetCandidates()
         {
             _tgtCandidates.Clear();
-            var space = Game.Space;
+            var space = _view.Game.Space;
             if (space == null)
             {
                 return;
@@ -261,7 +272,7 @@ namespace BlocksBeyondTheStars.Client
             var next = SpaceTargeting.Next(current, _tgtOrdered);
             if (next == null)
             {
-                ShowTargetStatus(Loc("ui.space.target.none", "No target in range"));
+                ShowTargetStatus(_view.Loc("ui.space.target.none", "No target in range"));
                 return;
             }
 
@@ -276,7 +287,7 @@ namespace BlocksBeyondTheStars.Client
             var enemy = SpaceTargeting.NearestHostile(current, _tgtOrdered);
             if (enemy == null)
             {
-                ShowTargetStatus(Loc("ui.space.target.no_enemy", "No enemy in range"));
+                ShowTargetStatus(_view.Loc("ui.space.target.no_enemy", "No enemy in range"));
                 return;
             }
 
@@ -287,9 +298,9 @@ namespace BlocksBeyondTheStars.Client
         /// Asteroids, salvage drops and planets are reached this way only. Nothing there clears the lock.</summary>
         private void LockTargetAhead(Vector3 ship)
         {
-            var space = Game.Space;
-            Vector3 fwd = _ship.transform.localRotation * Vector3.forward;
-            float cone = Game.AutoAimOn ? 12f : 4f;
+            var space = _view.Game.Space;
+            Vector3 fwd = _view._ship.transform.localRotation * Vector3.forward;
+            float cone = _view.Game.AutoAimOn ? 12f : 4f;
             float lockRange = TargetLockRange();
             bool ping = TargetPingActive();
             bool found = false;
@@ -299,7 +310,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 Vector3 to = new Vector3(e.X, e.Y, e.Z) - ship;
                 if (SpaceTargeting.InLockRange(e.Kind, to.magnitude, lockRange, ping)
-                    && SpaceTargeting.AheadScore(to.x, to.y, to.z, fwd.x, fwd.y, fwd.z, TargetRadius(e), cone, out float score)
+                    && SpaceTargeting.AheadScore(to.x, to.y, to.z, fwd.x, fwd.y, fwd.z, _view.Scanner.TargetRadius(e), cone, out float score)
                     && score < bestScore)
                 {
                     bestScore = score;
@@ -346,9 +357,9 @@ namespace BlocksBeyondTheStars.Client
 
             // Only with no object on the nose do the planets get a chance (like the scanner).
             int bodyIndex = -1;
-            for (int i = 0; i < _landables.Count; i++)
+            for (int i = 0; i < _view._landables.Count; i++)
             {
-                var body = _landables[i];
+                var body = _view._landables[i];
                 Vector3 to = body.Pos - ship;
                 if (SpaceTargeting.AheadScore(to.x, to.y, to.z, fwd.x, fwd.y, fwd.z, body.Radius, cone, out float score) && score < bestScore)
                 {
@@ -359,7 +370,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (bodyIndex >= 0)
             {
-                var body = _landables[bodyIndex];
+                var body = _view._landables[bodyIndex];
                 LockBody(body.Id ?? string.Empty, body.Name, body.Pos, body.Radius);
                 return;
             }
@@ -392,8 +403,8 @@ namespace BlocksBeyondTheStars.Client
             _lockAnchorBody = null;
             if (source == LockSource.Entity && TryLockedEntity(out var e))
             {
-                _lockName = TargetName(e);
-                _lockRadius = TargetRadius(e);
+                _lockName = _view.Scanner.TargetName(e);
+                _lockRadius = _view.Scanner.TargetRadius(e);
             }
             else if (source == LockSource.Pilot && TryLockedPilot(out var p))
             {
@@ -475,14 +486,14 @@ namespace BlocksBeyondTheStars.Client
                 _implausibleLockLogged = key;
                 _implausibleLockLoggedAt = Time.time;
                 Debug.LogWarning($"[SpaceView] Dropped an implausible target lock (#2450): source {_lockSource}, id '{_lockId}', "
-                    + $"kind '{_lockKind}', name '{_lockName}', distance {dist:G6} units (flight clamp {FlightClamp:F0}), "
-                    + $"locked world position {world}, last local {_lockLocal}, ship local {_ship.transform.localPosition}.");
+                    + $"kind '{_lockKind}', name '{_lockName}', distance {dist:G6} units (flight clamp {_view.FlightClamp:F0}), "
+                    + $"locked world position {world}, last local {_lockLocal}, ship local {_view._ship.transform.localPosition}.");
             }
 
             ClearTargetLock(sound: true);
         }
 
-        private void ClearTargetLock(bool sound)
+        internal void ClearTargetLock(bool sound)
         {
             bool had = HasTargetLock;
             _lockSource = LockSource.None;
@@ -503,7 +514,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The flight view closes (landing, docking, the ship's interior, a jump, a new instance): no lock, no
         /// remembered attackers and nothing of the targeting HUD outlive it.</summary>
-        private void ResetTargetLock()
+        internal void ResetTargetLock()
         {
             ClearTargetLock(sound: false);
             _attackWatch.Reset();
@@ -544,7 +555,7 @@ namespace BlocksBeyondTheStars.Client
 
                         if (destroyed)
                         {
-                            ShowTargetStatus(Loc("ui.space.target.destroyed", "Target destroyed"));
+                            ShowTargetStatus(_view.Loc("ui.space.target.destroyed", "Target destroyed"));
                             // Keep the fight flowing: on to the nearest hostile attacking right now, else nothing.
                             SpaceTargeting.Order(_tgtCandidates, ship.x, ship.y, ship.z, TargetLockRange(), TargetPingActive(), _tgtOrdered);
                             var next = SpaceTargeting.FirstAttacking(_tgtOrdered, goneId);
@@ -566,7 +577,7 @@ namespace BlocksBeyondTheStars.Client
                         }
                         else
                         {
-                            ShowTargetStatus(Loc("ui.space.target.lost", "Target lost"));
+                            ShowTargetStatus(_view.Loc("ui.space.target.lost", "Target lost"));
                         }
                     }
 
@@ -580,11 +591,11 @@ namespace BlocksBeyondTheStars.Client
                         var c = TargetCandidate.FromPilot(p);
                         UpdateLockRange(SpaceTargeting.StillValid(c, ship.x, ship.y, ship.z, TargetLockRange(), TargetPingActive()));
                     }
-                    else if (!_remotePlayers.ContainsKey(_lockId))
+                    else if (!_view._remotePlayers.ContainsKey(_lockId))
                     {
                         // A pose can miss a snapshot or two (#955); only once the avatar is gone has the pilot left.
                         ClearTargetLock(sound: true);
-                        ShowTargetStatus(Loc("ui.space.target.lost", "Target lost"));
+                        ShowTargetStatus(_view.Loc("ui.space.target.lost", "Target lost"));
                     }
 
                     break;
@@ -615,12 +626,12 @@ namespace BlocksBeyondTheStars.Client
             else if (Time.time - _lockLostAt >= TargetLostSeconds)
             {
                 ClearTargetLock(sound: false);
-                ShowTargetStatus(Loc("ui.space.target.lost", "Target lost"));
+                ShowTargetStatus(_view.Loc("ui.space.target.lost", "Target lost"));
             }
         }
 
         /// <summary>The server destroyed an entity — if it is the locked one, the lock moves on (see RefreshTargetLock).</summary>
-        private void OnLockedEntityDestroyed(SpaceEntityDestroyed m)
+        internal void OnLockedEntityDestroyed(SpaceEntityDestroyed m)
         {
             if (m != null && IsLockedEntity(m.Id))
             {
@@ -628,10 +639,10 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private bool TryLockedEntity(out NetCombatEntity entity)
+        internal bool TryLockedEntity(out NetCombatEntity entity)
         {
             entity = null;
-            var space = Game.Space;
+            var space = _view.Game.Space;
             if (_lockSource != LockSource.Entity || space == null)
             {
                 return false;
@@ -654,7 +665,7 @@ namespace BlocksBeyondTheStars.Client
         private bool TryLockedPilot(out NetSpacePlayer pilot)
         {
             pilot = null;
-            var space = Game.Space;
+            var space = _view.Game.Space;
             if (_lockSource != LockSource.Pilot || space == null)
             {
                 return false;
@@ -691,9 +702,9 @@ namespace BlocksBeyondTheStars.Client
                 return false;
             }
 
-            for (int i = 0; i < _landables.Count; i++)
+            for (int i = 0; i < _view._landables.Count; i++)
             {
-                if ((_landables[i].Id ?? string.Empty) == _lockId)
+                if ((_view._landables[i].Id ?? string.Empty) == _lockId)
                 {
                     index = i;
                     return true;
@@ -717,20 +728,20 @@ namespace BlocksBeyondTheStars.Client
             switch (_lockSource)
             {
                 case LockSource.Entity:
-                    if (_entities.TryGetValue(_lockId, out var go) && go != null && go.activeSelf)
+                    if (_view._entities.TryGetValue(_lockId, out var go) && go != null && go.activeSelf)
                     {
                         return go.transform.position;
                     }
 
-                    if (_structs.TryGetValue(_lockId, out var vs) && vs != null)
+                    if (_view._structs.TryGetValue(_lockId, out var vs) && vs != null)
                     {
-                        return _root.transform.TransformPoint(vs.Pos);
+                        return _view._root.transform.TransformPoint(vs.Pos);
                     }
 
                     break;
 
                 case LockSource.Pilot:
-                    if (_remotePlayers.TryGetValue(_lockId, out var av) && av != null && av.Root != null)
+                    if (_view._remotePlayers.TryGetValue(_lockId, out var av) && av != null && av.Root != null)
                     {
                         return av.Root.transform.position;
                     }
@@ -740,13 +751,13 @@ namespace BlocksBeyondTheStars.Client
                 case LockSource.Body:
                     if (TryLockedBody(out int bi))
                     {
-                        return _root.transform.TransformPoint(_landables[bi].Pos);
+                        return _view._root.transform.TransformPoint(_view._landables[bi].Pos);
                     }
 
                     break;
             }
 
-            return _root.transform.TransformPoint(_lockLocal);
+            return _view._root.transform.TransformPoint(_lockLocal);
         }
 
         // ---------------- Hooks for the ship systems ----------------
@@ -755,10 +766,10 @@ namespace BlocksBeyondTheStars.Client
         /// ±40° of the nose is preferred over whatever else is better aligned. AutoAim off keeps the lock display-only —
         /// the boresight rule stays honest — and nothing behind the ship is ever offered (the server would refuse it), nor
         /// a target the weapon is not built for (the breaker on a drone).</summary>
-        private bool TryLockAssist(string weaponKey, float range, Vector3 shipPos, Vector3 fwd, out NetCombatEntity target)
+        internal bool TryLockAssist(string weaponKey, float range, Vector3 shipPos, Vector3 fwd, out NetCombatEntity target)
         {
             target = null;
-            if (!Game.AutoAimOn || _lockLostAt >= 0f || !TryLockedEntity(out var locked)
+            if (!_view.Game.AutoAimOn || _lockLostAt >= 0f || !TryLockedEntity(out var locked)
                 || !SpaceTargeting.WeaponSuits(WeaponClassFor(weaponKey), locked.Kind))
             {
                 return false;
@@ -779,7 +790,7 @@ namespace BlocksBeyondTheStars.Client
         /// default too).</summary>
         private int WeaponClassFor(string weaponKey)
         {
-            var stats = Game.Content?.GetShipModule(weaponKey)?.Stats;
+            var stats = _view.Game.Content?.GetShipModule(weaponKey)?.Stats;
             return stats != null && stats.TryGetValue("weapon_class", out var v) ? (int)v : 1;
         }
 
@@ -789,19 +800,19 @@ namespace BlocksBeyondTheStars.Client
         /// "In range" only in this context, so the ship-systems bar says what the lock is for.</summary>
         private float MiningCycleRange()
         {
-            if (_systems.Count == 0 || _selectedSystem >= _systems.Count || _systems[_selectedSystem].Kind != "laser")
+            if (_view._systems.Count == 0 || _view._selectedSystem >= _view._systems.Count || _view._systems[_view._selectedSystem].Kind != "laser")
             {
                 return 0f;
             }
 
-            string key = _systems[_selectedSystem].WeaponKey;
-            return SpaceTargeting.CanMine(WeaponClassFor(key)) ? WeaponRangeFor(key) : 0f;
+            string key = _view._systems[_view._selectedSystem].WeaponKey;
+            return SpaceTargeting.CanMine(WeaponClassFor(key)) ? _view.WeaponRangeFor(key) : 0f;
         }
 
         /// <summary>#2327: a shot at a rock or the wreck with nothing locked locks it — the ship marks what the beam carves.
         /// It never swaps a lock the pilot chose (a lock on a station stays through a shot at a rock), and only fills an
         /// empty lock: clearing it and firing again is the pilot mining again.</summary>
-        private void OnShotFired(NetCombatEntity target)
+        internal void OnShotFired(NetCombatEntity target)
         {
             if (!HasTargetLock && target != null && SpaceTargeting.IsMiningKind(target.Kind))
             {
@@ -810,7 +821,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The tractor pulls a locked salvage drop in its reach (#2277).</summary>
-        private bool TryLockedDrop(Vector3 shipPos, float reach, out NetCombatEntity drop)
+        internal bool TryLockedDrop(Vector3 shipPos, float reach, out NetCombatEntity drop)
         {
             drop = null;
             if (!TryLockedEntity(out var locked) || !SpaceTargeting.IsCollectableKind(locked.Kind) // a drop or a salvage capsule (#2353)
@@ -826,26 +837,26 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The scanner reads a locked object it can scan, in its range, without precise aiming (#2277 — the
         /// server checks only the range); a locked planet is read from anywhere, like a planet on the nose. Only the
         /// fallback: whatever is on the nose comes first (<see cref="BestScanTarget"/>).</summary>
-        private bool TryLockedScanTarget(ShipScannerSpec scanner, Vector3 shipPos, out ScanTarget target)
+        internal bool TryLockedScanTarget(ShipScannerSpec scanner, Vector3 shipPos, out SpaceScanner.ScanTarget target)
         {
             target = default;
-            if (_lockSource == LockSource.Entity && TryLockedEntity(out var e) && IsScannableKind(e.Kind))
+            if (_lockSource == LockSource.Entity && TryLockedEntity(out var e) && SpaceScanner.IsScannableKind(e.Kind))
             {
                 var pos = new Vector3(e.X, e.Y, e.Z);
                 float dist = (pos - shipPos).magnitude;
-                if (ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f) // #3615: a giant wreck to its hull
+                if (_view.ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f) // #3615: a giant wreck to its hull
                 {
                     return false;
                 }
 
-                target = new ScanTarget
+                target = new SpaceScanner.ScanTarget
                 {
                     Key = _lockScanKey,
                     Id = e.Id,
                     Kind = e.Kind,
-                    Name = TargetName(e),
+                    Name = _view.Scanner.TargetName(e),
                     Local = pos,
-                    Radius = TargetRadius(e),
+                    Radius = _view.Scanner.TargetRadius(e),
                     Hostile = e.Hostile,
                 };
                 return true;
@@ -853,8 +864,8 @@ namespace BlocksBeyondTheStars.Client
 
             if (_lockSource == LockSource.Body && TryLockedBody(out int bi))
             {
-                var body = _landables[bi];
-                target = new ScanTarget
+                var body = _view._landables[bi];
+                target = new SpaceScanner.ScanTarget
                 {
                     Key = _lockScanKey,
                     Id = _lockId,
@@ -871,20 +882,20 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The crosshair turns red while the locked ENEMY is the weapon's firing solution — "shoot now".</summary>
-        private bool LockedEnemyInSights()
-            => _fireTargetId != null && IsLockedEntity(_fireTargetId) && LockDisposition() == TargetDisposition.Hostile
-               && _systems.Count > 0 && _selectedSystem < _systems.Count && _systems[_selectedSystem].Kind == "laser";
+        internal bool LockedEnemyInSights()
+            => _view._fireTargetId != null && IsLockedEntity(_view._fireTargetId) && LockDisposition() == TargetDisposition.Hostile
+               && _view._systems.Count > 0 && _view._selectedSystem < _view._systems.Count && _view._systems[_view._selectedSystem].Kind == "laser";
 
         /// <summary>The scanner is drawing its own frame (with the hold ring) on the locked object — one frame, not two.</summary>
         private bool ScannerShowsLock()
-            => _lockScanKey != null && _scanFrame != null && _scanFrame.Visible && _scanTargetKey == _lockScanKey;
+            => _lockScanKey != null && _view.Scanner._scanFrame != null && _view.Scanner._scanFrame.Visible && _view.Scanner._scanTargetKey == _lockScanKey;
 
         /// <summary>The scanner frames something else: the lock frame steps back (thinner, dimmer).</summary>
-        private bool ScannerBusyElsewhere() => _scanFrame != null && _scanFrame.Visible && _scanTargetKey != _lockScanKey;
+        private bool ScannerBusyElsewhere() => _view.Scanner._scanFrame != null && _view.Scanner._scanFrame.Visible && _view.Scanner._scanTargetKey != _lockScanKey;
 
         private void MaybeSayTargetLockHint()
         {
-            var settings = Game.Settings;
+            var settings = _view.Game.Settings;
             if (settings == null || settings.TargetLockHintShown)
             {
                 return;
@@ -892,7 +903,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Spent only when the line comes up (#2462, B31; #2551): with the hints muted, or dropped unseen after waiting
             // behind other lines, it waits for the next lock.
-            Game.Views.Vega?.SayLocal("vega.hint.target_lock", () =>
+            _view.Game.Views.Vega?.SayLocal("vega.hint.target_lock", () =>
             {
                 settings.TargetLockHintShown = true;
                 settings.Save();
@@ -903,12 +914,12 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The targeting layer of the flight overlay: a full-screen nested canvas for the lock frame, the scanner
         /// frame, the edge arrows and ticks (#2283).</summary>
-        private RectTransform TargetLayer()
+        internal RectTransform TargetLayer()
         {
-            if (_tgtLayer == null && _ui != null)
+            if (_tgtLayer == null && _view._ui != null)
             {
                 var go = new GameObject("TargetLayer", typeof(RectTransform));
-                go.transform.SetParent(_ui.transform, false);
+                go.transform.SetParent(_view._ui.transform, false);
                 var rt = go.GetComponent<RectTransform>();
                 rt.anchorMin = Vector2.zero;
                 rt.anchorMax = Vector2.one;
@@ -946,7 +957,7 @@ namespace BlocksBeyondTheStars.Client
         private void HideTargetHud()
         {
             _lockFrame?.Hide();
-            _scanFrame?.Hide(); // #3153: drawn only while the scanner runs in cruise — it stood frozen through the landing
+            _view.Scanner._scanFrame?.Hide(); // #3153: drawn only while the scanner runs in cruise — it stood frozen through the landing
             _lockArrow?.Hide();
             _wpArrow?.Hide();
             for (int i = 0; i < _threatTicks.Length; i++)
@@ -981,7 +992,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>LateUpdate: the lock frame or its edge arrow, the threat ticks and the waypoint arrow — free flight
         /// only (no EVA, no pad chooser, no menu).</summary>
-        private void DrawTargetHud()
+        internal void DrawTargetHud()
         {
             EnsureTargetUi();
             if (_lockFrame == null)
@@ -989,15 +1000,15 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool show = _active && _phase == Phase.Cruise && !_eva && !_confirmLand && !Game.MenuOpen && Camera != null && _ship != null && _root != null;
+            bool show = _view._active && _view._phase == Phase.Cruise && !_view._eva && !_view._confirmLand && !_view.Game.MenuOpen && _view.Camera != null && _view._ship != null && _view._root != null;
             if (!show)
             {
                 HideTargetHud();
                 return;
             }
 
-            var canvasRect = (RectTransform)_ui.transform;
-            float scale = Mathf.Max(0.01f, _ui.scaleFactor);
+            var canvasRect = (RectTransform)_view._ui.transform;
+            float scale = Mathf.Max(0.01f, _view._ui.scaleFactor);
             float margin = 28f * scale; // a target this close to the screen edge already gets the arrow
             DrawLockMarker(canvasRect, scale, margin);
             DrawThreatTicks(canvasRect, margin);
@@ -1020,7 +1031,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Vector3 world = LockedWorldPosition();
-            Vector3 screen = Camera.WorldToScreenPoint(world);
+            Vector3 screen = _view.Camera.WorldToScreenPoint(world);
             var place = SpaceTargeting.EdgePlacement(screen.x, screen.y, screen.z, Screen.width, Screen.height, margin: margin);
             var disposition = LockDisposition();
             bool lost = _lockLostAt >= 0f;
@@ -1030,9 +1041,9 @@ namespace BlocksBeyondTheStars.Client
                 col.a = 0.55f;
             }
 
-            Vector3 delta = _root.transform.InverseTransformPoint(world) - _ship.transform.localPosition;
+            Vector3 delta = _view._root.transform.InverseTransformPoint(world) - _view._ship.transform.localPosition;
             float dist = delta.magnitude;
-            if (!SpaceDistance.IsPlausible(dist, FlightClamp * ImplausibleLockReachFactor))
+            if (!SpaceDistance.IsPlausible(dist, _view.FlightClamp * ImplausibleLockReachFactor))
             {
                 DropImplausibleLock(world, dist);
                 return;
@@ -1048,8 +1059,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out var anchored);
-                float r = _lockRadius * _root.transform.lossyScale.x;
-                Vector3 edge = Camera.WorldToScreenPoint(world + Camera.transform.right * r);
+                float r = _lockRadius * _view._root.transform.lossyScale.x;
+                Vector3 edge = _view.Camera.WorldToScreenPoint(world + _view.Camera.transform.right * r);
                 float half = SpaceTargeting.LockFrameHalf(Vector2.Distance(screen, edge) / scale); // #3659: capped, never screen-sized
                 float snap = FxKit.ReduceFlashes ? 1f : Mathf.Clamp01((Time.time - _lockSince) / 0.16f);
                 half *= Mathf.Lerp(1.8f, 1f, 1f - (1f - snap) * (1f - snap));
@@ -1083,7 +1094,7 @@ namespace BlocksBeyondTheStars.Client
         {
             // Whole flight units (= 10 km steps), like the radar's readouts: the same object reads the same number on
             // both, and the text is rebuilt when that step changes, not every frame of a fly-by.
-            var loc = Game.Localizer;
+            var loc = _view.Game.Localizer;
             int units = Mathf.RoundToInt(dist);
             int vertUnits = Mathf.RoundToInt(dy);
             if (units != _lockLabelUnits || vertUnits != _lockLabelVert || disposition != _lockLabelDisp
@@ -1129,21 +1140,21 @@ namespace BlocksBeyondTheStars.Client
                 switch (sub)
                 {
                     case 4:
-                        string bodyName = FindStarMapBody(_lockAnchorBody, out _)?.Name;
-                        _lockSubText = string.Format(Loc("ui.space.target.other_flight", "Flying near {0}"),
+                        string bodyName = _view.FindStarMapBody(_lockAnchorBody, out _)?.Name;
+                        _lockSubText = string.Format(_view.Loc("ui.space.target.other_flight", "Flying near {0}"),
                             string.IsNullOrEmpty(bodyName) ? "?" : bodyName);
                         _lockSubCol = UiKit.TextCol;
                         break;
                     case 1:
-                        _lockSubText = Loc("ui.space.target.in_range", "In range");
+                        _lockSubText = _view.Loc("ui.space.target.in_range", "In range");
                         _lockSubCol = TargetInRangeCol;
                         break;
                     case 2:
-                        _lockSubText = Loc("ui.space.target.too_far", "Too far — fly closer");
+                        _lockSubText = _view.Loc("ui.space.target.too_far", "Too far — fly closer");
                         _lockSubCol = TargetTooFarCol;
                         break;
                     case 3:
-                        _lockSubText = Loc("ui.space.target.lost", "Target lost");
+                        _lockSubText = _view.Loc("ui.space.target.lost", "Target lost");
                         _lockSubCol = UiKit.TextCol;
                         break;
                     default:
@@ -1159,22 +1170,22 @@ namespace BlocksBeyondTheStars.Client
         /// 0 on an unarmed ship (no "in range" line then).</summary>
         private float LockWeaponRange()
         {
-            if (_systems.Count == 0)
+            if (_view._systems.Count == 0)
             {
                 return 0f;
             }
 
-            if (_selectedSystem < _systems.Count && _systems[_selectedSystem].Kind == "laser")
+            if (_view._selectedSystem < _view._systems.Count && _view._systems[_view._selectedSystem].Kind == "laser")
             {
-                return WeaponRangeFor(_systems[_selectedSystem].WeaponKey);
+                return _view.WeaponRangeFor(_view._systems[_view._selectedSystem].WeaponKey);
             }
 
             float best = 0f;
-            foreach (var s in _systems)
+            foreach (var s in _view._systems)
             {
                 if (s.Kind == "laser")
                 {
-                    best = Mathf.Max(best, WeaponRangeFor(s.WeaponKey));
+                    best = Mathf.Max(best, _view.WeaponRangeFor(s.WeaponKey));
                 }
             }
 
@@ -1185,17 +1196,17 @@ namespace BlocksBeyondTheStars.Client
         /// four, nearest first, no text) — only for those off screen; one in view shows itself and its health bar.</summary>
         private void DrawThreatTicks(RectTransform canvasRect, float margin)
         {
-            Vector3 ship = _ship.transform.localPosition;
+            Vector3 ship = _view._ship.transform.localPosition;
             SpaceTargeting.NearestAttackers(_tgtCandidates, ship.x, ship.y, ship.z, _lockSource == LockSource.Entity ? _lockId : null,
                 MaxThreatTicks, _tgtThreats);
             int shown = 0;
             for (int i = 0; i < _tgtThreats.Count && shown < _threatTicks.Length; i++)
             {
                 var t = _tgtThreats[i];
-                Vector3 world = _entities.TryGetValue(t.Id, out var go) && go != null
+                Vector3 world = _view._entities.TryGetValue(t.Id, out var go) && go != null
                     ? go.transform.position
-                    : _root.transform.TransformPoint(new Vector3(t.X, t.Y, t.Z));
-                Vector3 s = Camera.WorldToScreenPoint(world);
+                    : _view._root.transform.TransformPoint(new Vector3(t.X, t.Y, t.Z));
+                Vector3 s = _view.Camera.WorldToScreenPoint(world);
                 var p = SpaceTargeting.EdgePlacement(s.x, s.y, s.z, Screen.width, Screen.height, margin: margin);
                 if (p.OnScreen)
                 {
@@ -1216,14 +1227,14 @@ namespace BlocksBeyondTheStars.Client
         /// view just the glyph and distance on the point. Not when the waypoint IS the locked target (one arrow, not two).</summary>
         private void DrawWaypointArrow(RectTransform canvasRect, float margin)
         {
-            if (!TryResolveSpaceWaypoint(out var wpLocal, out _) || WaypointIsLock())
+            if (!_view.TryResolveSpaceWaypoint(out var wpLocal, out _) || WaypointIsLock())
             {
                 _wpArrow.Hide();
                 return;
             }
 
-            Vector3 world = _root.transform.TransformPoint(wpLocal);
-            Vector3 s = Camera.WorldToScreenPoint(world);
+            Vector3 world = _view._root.transform.TransformPoint(wpLocal);
+            Vector3 s = _view.Camera.WorldToScreenPoint(world);
             var p = SpaceTargeting.EdgePlacement(s.x, s.y, s.z, Screen.width, Screen.height, margin: margin);
             if (p.OnScreen)
             {
@@ -1236,7 +1247,7 @@ namespace BlocksBeyondTheStars.Client
                 _wpArrow.Place(at, p.AngleDeg, TargetWaypointCol, hollow: false, doubled: false);
             }
 
-            int units = Mathf.RoundToInt((wpLocal - _ship.transform.localPosition).magnitude);
+            int units = Mathf.RoundToInt((wpLocal - _view._ship.transform.localPosition).magnitude);
             if (units != _wpArrowUnits)
             {
                 _wpArrowUnits = units;
@@ -1246,7 +1257,7 @@ namespace BlocksBeyondTheStars.Client
 
         private bool WaypointIsLock()
         {
-            string wp = Game.SpaceWaypointId;
+            string wp = _view.Game.SpaceWaypointId;
             if (!HasTargetLock || string.IsNullOrEmpty(wp))
             {
                 return false;
@@ -1281,20 +1292,20 @@ namespace BlocksBeyondTheStars.Client
             switch (d)
             {
                 case TargetDisposition.Hostile:
-                    return Loc("ui.space.target.hostile", "Enemy");
+                    return _view.Loc("ui.space.target.hostile", "Enemy");
                 case TargetDisposition.Caution:
-                    return Loc("ui.space.target.caution", "Demands cargo");
+                    return _view.Loc("ui.space.target.caution", "Demands cargo");
                 case TargetDisposition.Friendly:
-                    return Loc("ui.space.target.friendly", "Friendly");
+                    return _view.Loc("ui.space.target.friendly", "Friendly");
                 default:
                     if (_lockSource == LockSource.Entity && SpaceTargeting.IsDerelictTarget(_lockKind, _lockId))
                     {
-                        return Loc("ui.space.target.wreck", "Wreck"); // #3659: a derelict or a giant ship wreck
+                        return _view.Loc("ui.space.target.wreck", "Wreck"); // #3659: a derelict or a giant ship wreck
                     }
 
                     return _lockSource == LockSource.Pilot && SpaceTargeting.IsTraderId(_lockId)
-                        ? Loc("ui.space.target.trader", "Trader")
-                        : Loc("ui.space.target.neutral", "Neutral");
+                        ? _view.Loc("ui.space.target.trader", "Trader")
+                        : _view.Loc("ui.space.target.neutral", "Neutral");
             }
         }
     }

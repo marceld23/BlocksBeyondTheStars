@@ -319,7 +319,17 @@ first-PR traps:
   ([DEVELOPER.md § Starting a new feature as a subsystem](DEVELOPER.md#starting-a-new-feature-as-a-subsystem)). It
   shrinks and rebases like the code-health baseline, with the same `BBS_CODE_HEALTH_REBASE` variable and its own filter
   (`FullyQualifiedName~CodeHealthRatchetTests.GameServer_DoesNotGainStatePastTheBaseline`) — the test prints both
-  commands. `--filter FullyQualifiedName~CodeHealthRatchetTests` runs both gates and the counter's own tests.
+  commands.
+- **The big client classes may not gain state (#4319).** A third gate,
+  `ClientClasses_DoNotGainStatePastTheBaseline`
+  ([CodeHealthRatchetTests.ClientClassState.cs](../../tests/BlocksBeyondTheStars.Tests/CodeHealthRatchetTests.ClientClassState.cs)),
+  counts the same kinds of members per top-level class under `client/Assets/BlocksBeyondTheStars/Scripts`, summed over
+  its partial files, and lists every class above 60 in
+  [`Fixtures/client_class_state_baseline.json`](../../tests/BlocksBeyondTheStars.Tests/Fixtures/client_class_state_baseline.json).
+  It fails when a listed class grows or another class newly crosses 60 (`ClientSettings` and `RigViews` exempt). Routes
+  for new state: [DEVELOPER.md § Starting a new client feature as its own class](DEVELOPER.md#starting-a-new-client-feature-as-its-own-class).
+  Rebase filter: `FullyQualifiedName~CodeHealthRatchetTests.ClientClasses_DoNotGainStatePastTheBaseline`.
+  `--filter FullyQualifiedName~CodeHealthRatchetTests` runs all three gates and the counters' own tests.
 
 ## Joins built by hand need the content fingerprint (#2222)
 

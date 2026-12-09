@@ -296,7 +296,7 @@ public sealed class AdminCommandGateTests : IDisposable
     }
 
     /// <summary>The command table: every verb and the gate each one sits behind. A new verb is a line here too — and a chat
-    /// case plus a help line (<see cref="AdminChatCoverageTests"/>, #3391).</summary>
+    /// row (<c>ChatSlashCommands</c> in Client.Core) plus a help line (<c>AdminChatCoverageTests</c> in the client suite, #3391).</summary>
     [Fact]
     public void Table_ListsExactlyItsVerbsWithTheirGates()
     {

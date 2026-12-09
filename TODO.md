@@ -27,6 +27,42 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧹 Client refactoring 2026-12: a class guard, the client state under test, five SpaceView slices, a chat parser, the long builders in sections (epic #4324, #4319–#4323) — ✅ done on branch `refactor/client-2026-12`, ⏳ the maintainer's play test before the merge
+
+- **Why.** The code-health ratchet keeps methods and files in check, but the big client classes keep growing as partial
+  files: `SpaceView` 10 280 → 15 173 lines since v2026.10.25, `PlayerController` 6 747 → 10 318, `HudUi` 4 510 → 7 494,
+  `GameBootstrap` 5 779 → 7 769 — and they are the most-changed client files (`GameBootstrap` and `PlayerController`
+  111 commits in 90 days each). `GameBootstrap` mirrors the server state the client receives in 131 network
+  subscriptions, 115 of them lambdas with rules no test runs, because the PR checks never compile the Unity client.
+- ✅ **#4320 `GameBootstrap`'s mirrored state into `Client.Core`** — five slices after the `StoryClientState` pattern
+  (#2933): `PlayerClientState`, `KnowledgeClientState`, `SpaceClientState`, `EntityClientState`,
+  `StructureClientState`. 131 state members moved, 70 new tests; the partials forward every member under its old name.
+  `GameBootstrap`'s instance state 405 → 272.
+- ✅ **#4321 Five `SpaceView` slices become classes** — `SpaceFlightAudio`, `SpaceEngineFx`, `SpaceEscortCruisers`,
+  `SpaceScanner`, `SpaceTargetLock`; after the `PlayerVehicleDrive` pattern: a back-reference, created on first use,
+  never an own `Update`, called where the old partial was called; method bodies identical (a token proof per member).
+  `SpaceView`'s instance state 388 → 297.
+- ✅ **#4322 Chat slash commands as a tested parser** — `ChatSlashCommands` + `ChatCommandResult` in `Client.Core`:
+  64 words and 5 aliases in one table, one test per word; `ChatUi` 946 → 508 lines. `AdminChatCoverageTests` moved
+  to `Client.Tests` and reads the table (and the server's command table) instead of source text. Four old argument
+  quirks the parser now pins are #4325.
+- ✅ **#4323 Long builders in named sections** — 11 of 12: `WorldRig.Build` (802 → 46 lines), `BuildCharacterList`
+  (552 → 55), `SpaceMap.BuildSystemTab`, `DetailInventory`, `SkyBodiesView.Rebuild`, `DetailMap`, `BuildStoryList`, the
+  browser menu, `WorldMap.Build`, `SpaceView.ShowLandMap`, `BuildSystemBodies`; same file, same statement order (a
+  token proof per method). `UiWorldOptions.Build` stays whole: its row helpers capture six locals and two late-bound
+  refreshers, and no split under 60 lines keeps the layout test's row shape.
+- ✅ **#4319 A strict guard against state growth in the big client classes** —
+  `CodeHealthRatchetTests.ClientClasses_DoNotGainStatePastTheBaseline`, the counterpart of the `GameServer` guard
+  (#4294): instance fields, events and auto-properties per class over all its partials, threshold 60, pinned last
+  (`client_class_state_baseline.json`). A new HUD widget or player ability with state of its own starts as its own
+  class; this changes the #2929 rule for new code only (DEVELOPER.md § "Starting a new client feature as its own class").
+- **Unchanged.** Save version, world generation, protocol, text, locales, assets, shaders, the picture on every tier,
+  frame order, subscriber order, the member names other code uses.
+- **Out of scope (looked at).** The tab menu as page objects (already a shell with one partial per tab), the editors'
+  direct input (by design, INPUT_AND_CONTROLLER.md), the `UiPanel` roll-out (done in October), `ClientSettings` (the
+  persisted format), per-frame long methods (frame order is behaviour).
+- **Acceptance.** Local Unity build and EditMode suite; the maintainer's play test before the merge.
+
 ### 🔊 Geysers fade out with distance and no longer whoosh every two seconds; recorded animal voices join the creature budget (#4314, #4315) — ✅ released in v2026.12.9, PR #4316 (`027d30a5`) (Client.Core mix table + tests + SOUND_DESIGN.md; no Unity file, no asset, no text) (⚠ listening test open)
 
 - **Why.** A player report (v2026.12.8, a geyser world): geyser and animal sounds are often too loud, and it did not
@@ -3545,7 +3581,7 @@ festivals, the Advent calendar, the Sounders' finale?
 - **#3389** `/festival` and `/shapewipe` existed on the server but had no chat case — typed, they went out as chat.
 - **#3390** `/help admin`: creatures, festivals (christmas = Advent calendar), published-content wipes, `/basewalls`,
   `/ai`, the full `/settime`/`/setweather`/`/cutscene` forms; `/help` names `/mute` and the report helpers.
-- **#3391** `AdminChatCoverageTests`: every server admin verb has a chat case, every chat command a help line.
+- **#3391** `AdminChatCoverageTests`: every server admin verb has a chat case, every chat command a help line (since #4322 in Client.Tests, reading the `ChatSlashCommands` table).
 - **#3392** `/tp ancient` (buried G.D.S. ruins); USER_MANUAL §7 in sync (festival / Advent / finale test routes).
 - **#3393** `/gotocore` and `/sounders tower` moved the player only on the server — now through `SnapPlayerTo`.
 - **#3394–#3396** the hunter robot talks: E on your own robot → a line in VEGA's panel under its own name (light blue),
@@ -8349,7 +8385,7 @@ space — the float above the line is made readable and survivable instead of cl
   Weapon assist ±40° with AutoAim on (server arc ±60°) and only for targets the weapon is built for (`weapon_class` —
   never the breaker onto a drone), display-only with AutoAim off; the tractor pulls a locked drop; the scanner reads a
   locked object in range without aiming. Shared kind lists + rules in `Client.Core/SpaceTargeting.cs`
-  (`SpaceTargetingTests`, 45 tests); `SpaceView.Targeting.cs`; contract test `AimValidationTests` (40° lands, 70° is
+  (`SpaceTargetingTests`, 45 tests); `SpaceTargetLock.cs`; contract test `AimValidationTests` (40° lands, 70° is
   refused); EditMode test for the bindings. Side fix: the scanner label printed raw flight units as "m" — now instrument
   km like the radar. Docs: USER_MANUAL §3 *Target lock* + controls / touch / pad, INPUT_AND_CONTROLLER, SPACE_COMBAT_CONCEPT
   ("target lock is client presentation"), SHIP_SCANNER.
@@ -8581,7 +8617,7 @@ without a jump drive, never into the story system. Three server bugs go first. A
 - **✅ Ship scanner in every ship (#2237):** the flight hotbar always ends with the scanner (the old fallback laser is gone).
   Hold fire on a target: corner brackets lock, a ring fills, the scan lands with a fan of beams, a holo sweep and a scan
   wave in the scanner's `fx` colour; other players see it through the ship-FX relay. Five ElevenLabs clips, an OpenAI icon.
-  VEGA explains it once. Code: `SpaceView.Scanner.cs`, `ShipScannerRules`.
+  VEGA explains it once. Code: `SpaceScanner.cs`, `ShipScannerRules`.
 - **✅ Readouts for every space object (#2238):** asteroids, stations, wrecks, life pods, raiders and Guardian machines
   answer the scanner with a sentence and traits; the server checks the scannable kind, the tier's range and a per-target
   cooldown, and pays knowledge once (`Scanned` ledger, `SpaceState.ScannedIds`). The asteroid survey and the

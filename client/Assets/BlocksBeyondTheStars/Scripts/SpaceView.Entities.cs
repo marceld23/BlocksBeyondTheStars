@@ -363,7 +363,7 @@ namespace BlocksBeyondTheStars.Client
 
                     // Stations (and the derelict wreck, #1664) are static scenery — everything else the server
                     // moves gets the snapshot buffer (#756). Rotation stays driven by Spin (no yaw on the entity wire).
-                    if (e.Kind != "SpaceStation" && e.Kind != "Wreck" && !IsStaticEncounter(e.Kind))
+                    if (e.Kind != "SpaceStation" && e.Kind != "Wreck" && !SpaceScanner.IsStaticEncounter(e.Kind))
                     {
                         if (fresh)
                         {
@@ -465,7 +465,7 @@ namespace BlocksBeyondTheStars.Client
                     "SpaceStation" => BuildStationModel(_root.transform),
                     "Drone" => BuildDroneModel(_root.transform),
                     "Ufo" => BuildUfoModel(_root.transform),
-                    "Cruiser" => BuildCruiserEntityModel(_root.transform, e), // #3900: the escort cruiser when it is the boss
+                    "Cruiser" => EscortCruisers.BuildCruiserEntityModel(_root.transform, e), // #3900: the escort cruiser when it is the boss
                     "BanditShip" => BuildBanditShipModel(_root.transform, e), // #2357: its real voxel hull once the design is here
                     "HunterShuttle" => BuildHunterShuttleModel(_root.transform, e), // #3097: the same, in Guardian steel and red
                     "EscapePod" => BuildEscapePodModel(_root.transform, e),   // #2241: a little lifeboat, not a red cube

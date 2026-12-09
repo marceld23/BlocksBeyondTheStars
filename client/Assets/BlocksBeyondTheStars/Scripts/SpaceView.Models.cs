@@ -24,7 +24,7 @@ namespace BlocksBeyondTheStars.Client
         /// planet entities got in #711. Before, these hulls used the black <c>carbon</c> coal tile at a dark tint
         /// and LitColor's default 0.35 floor, so the shadow side sank to a black silhouette. Falls back to the
         /// plain <c>iron_wall</c> hull plate at a darker tint if the tile is missing (stripped build).</summary>
-        private static Material GuardianPlating(Color tint)
+        internal static Material GuardianPlating(Color tint)
         {
             var tex = LoadTex("enemy_robot");
             return GuardianLift(tex != null

@@ -275,7 +275,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether this pilot has read the anomaly — the server's per-pilot list (an earlier visit: the bubble
         /// is calm), or a scan this flight sent that the list has not caught up with yet (the VEGA tip's test).</summary>
         private bool AnomalyScanned(SpaceState space, string id)
-            => _scannedThisFlight.Contains("e:" + id) || (space.ScannedIds != null && System.Array.IndexOf(space.ScannedIds, id) >= 0);
+            => Scanner._scannedThisFlight.Contains("e:" + id) || (space.ScannedIds != null && System.Array.IndexOf(space.ScannedIds, id) >= 0);
 
         private void ShowAnomalyLine(string key)
         {

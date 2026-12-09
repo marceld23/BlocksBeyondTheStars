@@ -343,34 +343,11 @@ namespace BlocksBeyondTheStars.Client
 
             if (storyOn)
             {
-                int pct = s.ProgressTarget > 0 ? Mathf.Clamp(Mathf.RoundToInt(100f * s.Progress / s.ProgressTarget), 0, 100) : 0;
-                UiKit.AddText(_listContent, 8, y, 760, 36, L("ui.story.meter") + ": " + pct + "%", 24, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-                y += 40f;
-                // #2471: the meter as a bar too (the achievement rows' look).
-                float frac = s.ProgressTarget > 0 ? Mathf.Clamp01((float)s.Progress / s.ProgressTarget) : 0f;
-                UiKit.AddImage(_listContent, 8, y, 744f, 10f, null, new Color(1f, 1f, 1f, 0.10f));
-                if (frac > 0f)
-                {
-                    UiKit.AddImage(_listContent, 8, y, 744f * frac, 10f, null, UiKit.Cyan);
-                }
-
-                y += 20f;
-                UiKit.AddText(_listContent, 8, y, 760, 28,
-                    L("ui.story.fragments") + ": " + s.FragmentsFound + "   ·   " + L("ui.story.kills") + ": " + s.MachineKills + "   ·   " + L("ui.story.beats") + ": " + s.BeatsRevealed,
-                    16, UiKit.CyanDim, TextAnchor.MiddleLeft);
-                y += 40f;
+                y = AddStoryMeter(s, y);
 
                 // #2471: pin the story's lead to the objective display — once the player's own story has started.
                 var entry = Game?.StoryPackStates?.Packs.FirstOrDefault(p => string.Equals(p.Id, s.StoryId, System.StringComparison.OrdinalIgnoreCase));
-                if (entry != null && entry.Started)
-                {
-                    y = JournalButtons(y, 0f, entry.Id, new List<JournalAction>
-                    {
-                        entry.Tracked
-                            ? new JournalAction("ui.journal.tracked", StoryPackActions.Untrack)
-                            : new JournalAction("ui.journal.track", StoryPackActions.Track),
-                    });
-                }
+                y = AddStoryTrackSwitch(entry, y);
 
                 // #2470: the player's story track. A current server always names the world's chapter; before the track
                 // starts (VEGA begins after the basic training) the story is held for this player.
@@ -385,128 +362,14 @@ namespace BlocksBeyondTheStars.Client
                 // current server it replays the whole ending (the stand-down, then the ending), which "Watch again" below then
                 // leaves out — the ending is listed once.
                 endingButton = s.GuardianDefeated && started;
-                if (endingButton)
-                {
-                    string storyId = s.StoryId;
-                    var endingIds = BlocksBeyondTheStars.Client.Cutscenes.CutsceneCatalog.EndingIds(pack);
-                    UiKit.AddButton(_listContent, 0, y, 780, 56, L("ui.story.view_ending"), () =>
-                    {
-                        Game?.Network?.SendRequestStoryResolution();
-                        Game?.Views.Director?.NoteReplayWaits(storyId, endingIds); // #2497: "Plays when you land" in flight
-                        Hide();
-                    });
-                    y += 66f;
-                }
+                y = AddEndingReplayButton(s, pack, endingButton, y);
 
                 y = StoryTrackBlock(y, s, pack, started);
 
-                // #2476: the chapter's story missions VEGA handed out — running (●) or done (✔), each with its steps (done ✔, on the
-                // chip ●, ahead ○) and "Skip mission" under a running one. Sent once the player's story track started; an older
-                // server sends none.
-                var missions = JournalPackPage.MissionsOf(entry);
-                if (missions.Count > 0 && entry != null)
-                {
-                    y = AllianceSection(L("ui.journal.missions"), y);
-                    foreach (var mission in missions)
-                    {
-                        bool running = mission.State == StoryChapterStates.Active;
-                        y = JournalRow(y, 8f, 760f, JournalPackPage.MissionTitle(mission, L, HasLoc), 18,
-                            running ? UiKit.Cyan : UiKit.Ok, FontStyle.Bold);
-                        foreach (var step in mission.Steps)
-                        {
-                            y = JournalRow(y, 32f, 736f, JournalPackPage.MissionStepLine(step, L, HasLoc), 17,
-                                step.OnChip ? UiKit.Cyan : step.State == StoryChapterStates.Done ? UiKit.Ok : UiKit.CyanDim,
-                                step.OnChip ? FontStyle.Bold : FontStyle.Normal);
-                        }
-
-                        y = JournalButtons(y, 32f, entry.Id, JournalPackPage.MissionActions(mission));
-                    }
-
-                    y += 8f;
-                }
-
-                // #2475: the current chapter's leads as tasks — followed (✔), on the chip now (●), open (○). The server sends them
-                // only once the player's story track started; an older server sends none.
-                var leads = JournalPackPage.LeadsOf(entry);
-                if (leads.Count > 0)
-                {
-                    y = AllianceSection(L("ui.journal.leads"), y);
-                    foreach (var lead in leads)
-                    {
-                        y = JournalRow(y, 8f, 760f, JournalPackPage.LeadLine(lead, L, HasLoc), 17,
-                            lead.Current ? UiKit.Cyan : lead.Done ? UiKit.Ok : UiKit.CyanDim, lead.Current ? FontStyle.Bold : FontStyle.Normal);
-                    }
-
-                    y += 8f;
-                }
-
-                var chapters = BlocksBeyondTheStars.Client.Core.StoryChapterList.Build(pack, Game.StoryHeardBeats, s.Chapter, started, s.WorldChapter);
-                if (chapters.Count > 0)
-                {
-                    // The chapter list (#2470): reached chapters titled with their heard beats, future ones "???".
-                    y = AllianceSection(L("ui.story.chapters"), y);
-                    foreach (var row in chapters)
-                    {
-                        var color = row.State == BlocksBeyondTheStars.Client.Core.StoryChapterRowState.Current ? UiKit.Cyan
-                            : row.State == BlocksBeyondTheStars.Client.Core.StoryChapterRowState.Done ? UiKit.TextCol : UiKit.CyanDim;
-                        UiKit.AddText(_listContent, 8, y, 760, 28, BlocksBeyondTheStars.Client.Core.StoryChapterList.Label(row, L), 18, color,
-                            TextAnchor.MiddleLeft, row.State == BlocksBeyondTheStars.Client.Core.StoryChapterRowState.Current ? FontStyle.Bold : FontStyle.Normal);
-                        y += 32f;
-                        foreach (string key in row.BeatKeys)
-                        {
-                            y = StoryEntry(y, StoryText(key));
-                        }
-                    }
-                }
-                else
-                {
-                    y = AllianceSection(L("ui.story.beats"), y);
-                    y = StoryEntries(y, Game.StoryLogBeats);
-                }
-
-                y += 10f;
-                y = AllianceSection(L("ui.story.fragments"), y);
-                if (Game.StoryLogFragments == null || Game.StoryLogFragments.Count == 0)
-                {
-                    y = StoryEmpty(y);
-                }
-                else
-                {
-                    foreach (var (cat, key) in Game.StoryLogFragments)
-                    {
-                        y = StoryReadableEntry(y, L("ui.reader.fragment"), IdLabel("lore.cat.", cat), key);
-                    }
-                }
-
-                y += 10f;
-                y = AllianceSection(L("ui.story.memories"), y);
-                if (Game.StoryLogMemories == null || Game.StoryLogMemories.Count == 0)
-                {
-                    y = StoryEmpty(y);
-                }
-                else
-                {
-                    foreach (var key in Game.StoryLogMemories)
-                    {
-                        y = StoryReadableEntry(y, L("ui.reader.memory"), string.Empty, key);
-                    }
-                }
-
-                // Field records (#1111): rune inscriptions, wreck logs, ruin notes — what the world itself
-                // told this player. Re-readable like the fragments.
-                y += 10f;
-                y = AllianceSection(L("ui.story.lore"), y);
-                if (Game.StoryLogLore == null || Game.StoryLogLore.Count == 0)
-                {
-                    y = StoryEmpty(y);
-                }
-                else
-                {
-                    foreach (var (site, key) in Game.StoryLogLore)
-                    {
-                        y = StoryReadableEntry(y, L("ui.lore.site." + site), string.Empty, key);
-                    }
-                }
+                y = AddStoryMissions(entry, y);
+                y = AddStoryLeads(entry, y);
+                y = AddStoryChapters(s, pack, started, y);
+                y = AddStoryFinds(y);
             }
             else
             {
@@ -523,6 +386,195 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return y + 12f;
+        }
+
+        /// <summary>The story meter as a number and a bar, and the found fragments, kills and beats. Returns the y below.</summary>
+        private float AddStoryMeter(StoryStateMessage s, float y)
+        {
+            int pct = s.ProgressTarget > 0 ? Mathf.Clamp(Mathf.RoundToInt(100f * s.Progress / s.ProgressTarget), 0, 100) : 0;
+            UiKit.AddText(_listContent, 8, y, 760, 36, L("ui.story.meter") + ": " + pct + "%", 24, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            y += 40f;
+            // #2471: the meter as a bar too (the achievement rows' look).
+            float frac = s.ProgressTarget > 0 ? Mathf.Clamp01((float)s.Progress / s.ProgressTarget) : 0f;
+            UiKit.AddImage(_listContent, 8, y, 744f, 10f, null, new Color(1f, 1f, 1f, 0.10f));
+            if (frac > 0f)
+            {
+                UiKit.AddImage(_listContent, 8, y, 744f * frac, 10f, null, UiKit.Cyan);
+            }
+
+            y += 20f;
+            UiKit.AddText(_listContent, 8, y, 760, 28,
+                L("ui.story.fragments") + ": " + s.FragmentsFound + "   ·   " + L("ui.story.kills") + ": " + s.MachineKills + "   ·   " + L("ui.story.beats") + ": " + s.BeatsRevealed,
+                16, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            y += 40f;
+            return y;
+        }
+
+        /// <summary>#2471: the Track / Tracked switch, once the player's own story has started. Returns the y below.</summary>
+        private float AddStoryTrackSwitch(NetStoryPack entry, float y)
+        {
+            if (entry != null && entry.Started)
+            {
+                y = JournalButtons(y, 0f, entry.Id, new List<JournalAction>
+                {
+                    entry.Tracked
+                        ? new JournalAction("ui.journal.tracked", StoryPackActions.Untrack)
+                        : new JournalAction("ui.journal.track", StoryPackActions.Track),
+                });
+            }
+
+            return y;
+        }
+
+        /// <summary>#1124/#2497: "Watch the ending again" when <paramref name="endingButton"/> is set. Returns the y below.</summary>
+        private float AddEndingReplayButton(StoryStateMessage s, BlocksBeyondTheStars.Shared.Story.StoryDefinition pack, bool endingButton, float y)
+        {
+            if (endingButton)
+            {
+                string storyId = s.StoryId;
+                var endingIds = BlocksBeyondTheStars.Client.Cutscenes.CutsceneCatalog.EndingIds(pack);
+                UiKit.AddButton(_listContent, 0, y, 780, 56, L("ui.story.view_ending"), () =>
+                {
+                    Game?.Network?.SendRequestStoryResolution();
+                    Game?.Views.Director?.NoteReplayWaits(storyId, endingIds); // #2497: "Plays when you land" in flight
+                    Hide();
+                });
+                y += 66f;
+            }
+
+            return y;
+        }
+
+        /// <summary>#2476: the chapter's story missions with their steps and actions. Returns the y below.</summary>
+        private float AddStoryMissions(NetStoryPack entry, float y)
+        {
+            // #2476: the chapter's story missions VEGA handed out — running (●) or done (✔), each with its steps (done ✔, on the
+            // chip ●, ahead ○) and "Skip mission" under a running one. Sent once the player's story track started; an older
+            // server sends none.
+            var missions = JournalPackPage.MissionsOf(entry);
+            if (missions.Count > 0 && entry != null)
+            {
+                y = AllianceSection(L("ui.journal.missions"), y);
+                foreach (var mission in missions)
+                {
+                    bool running = mission.State == StoryChapterStates.Active;
+                    y = JournalRow(y, 8f, 760f, JournalPackPage.MissionTitle(mission, L, HasLoc), 18,
+                        running ? UiKit.Cyan : UiKit.Ok, FontStyle.Bold);
+                    foreach (var step in mission.Steps)
+                    {
+                        y = JournalRow(y, 32f, 736f, JournalPackPage.MissionStepLine(step, L, HasLoc), 17,
+                            step.OnChip ? UiKit.Cyan : step.State == StoryChapterStates.Done ? UiKit.Ok : UiKit.CyanDim,
+                            step.OnChip ? FontStyle.Bold : FontStyle.Normal);
+                    }
+
+                    y = JournalButtons(y, 32f, entry.Id, JournalPackPage.MissionActions(mission));
+                }
+
+                y += 8f;
+            }
+
+            return y;
+        }
+
+        /// <summary>#2475: the current chapter's leads as tasks. Returns the y below.</summary>
+        private float AddStoryLeads(NetStoryPack entry, float y)
+        {
+            // #2475: the current chapter's leads as tasks — followed (✔), on the chip now (●), open (○). The server sends them
+            // only once the player's story track started; an older server sends none.
+            var leads = JournalPackPage.LeadsOf(entry);
+            if (leads.Count > 0)
+            {
+                y = AllianceSection(L("ui.journal.leads"), y);
+                foreach (var lead in leads)
+                {
+                    y = JournalRow(y, 8f, 760f, JournalPackPage.LeadLine(lead, L, HasLoc), 17,
+                        lead.Current ? UiKit.Cyan : lead.Done ? UiKit.Ok : UiKit.CyanDim, lead.Current ? FontStyle.Bold : FontStyle.Normal);
+                }
+
+                y += 8f;
+            }
+
+            return y;
+        }
+
+        /// <summary>#2470: the chapter list with the heard beats (or the plain beat log). Returns the y below.</summary>
+        private float AddStoryChapters(StoryStateMessage s, BlocksBeyondTheStars.Shared.Story.StoryDefinition pack, bool started, float y)
+        {
+            var chapters = BlocksBeyondTheStars.Client.Core.StoryChapterList.Build(pack, Game.StoryHeardBeats, s.Chapter, started, s.WorldChapter);
+            if (chapters.Count > 0)
+            {
+                // The chapter list (#2470): reached chapters titled with their heard beats, future ones "???".
+                y = AllianceSection(L("ui.story.chapters"), y);
+                foreach (var row in chapters)
+                {
+                    var color = row.State == BlocksBeyondTheStars.Client.Core.StoryChapterRowState.Current ? UiKit.Cyan
+                        : row.State == BlocksBeyondTheStars.Client.Core.StoryChapterRowState.Done ? UiKit.TextCol : UiKit.CyanDim;
+                    UiKit.AddText(_listContent, 8, y, 760, 28, BlocksBeyondTheStars.Client.Core.StoryChapterList.Label(row, L), 18, color,
+                        TextAnchor.MiddleLeft, row.State == BlocksBeyondTheStars.Client.Core.StoryChapterRowState.Current ? FontStyle.Bold : FontStyle.Normal);
+                    y += 32f;
+                    foreach (string key in row.BeatKeys)
+                    {
+                        y = StoryEntry(y, StoryText(key));
+                    }
+                }
+            }
+            else
+            {
+                y = AllianceSection(L("ui.story.beats"), y);
+                y = StoryEntries(y, Game.StoryLogBeats);
+            }
+
+            return y;
+        }
+
+        /// <summary>The fragments, memories and field records (#1111), each re-readable. Returns the y below.</summary>
+        private float AddStoryFinds(float y)
+        {
+            y += 10f;
+            y = AllianceSection(L("ui.story.fragments"), y);
+            if (Game.StoryLogFragments == null || Game.StoryLogFragments.Count == 0)
+            {
+                y = StoryEmpty(y);
+            }
+            else
+            {
+                foreach (var (cat, key) in Game.StoryLogFragments)
+                {
+                    y = StoryReadableEntry(y, L("ui.reader.fragment"), IdLabel("lore.cat.", cat), key);
+                }
+            }
+
+            y += 10f;
+            y = AllianceSection(L("ui.story.memories"), y);
+            if (Game.StoryLogMemories == null || Game.StoryLogMemories.Count == 0)
+            {
+                y = StoryEmpty(y);
+            }
+            else
+            {
+                foreach (var key in Game.StoryLogMemories)
+                {
+                    y = StoryReadableEntry(y, L("ui.reader.memory"), string.Empty, key);
+                }
+            }
+
+            // Field records (#1111): rune inscriptions, wreck logs, ruin notes — what the world itself
+            // told this player. Re-readable like the fragments.
+            y += 10f;
+            y = AllianceSection(L("ui.story.lore"), y);
+            if (Game.StoryLogLore == null || Game.StoryLogLore.Count == 0)
+            {
+                y = StoryEmpty(y);
+            }
+            else
+            {
+                foreach (var (site, key) in Game.StoryLogLore)
+                {
+                    y = StoryReadableEntry(y, L("ui.lore.site." + site), string.Empty, key);
+                }
+            }
+
+            return y;
         }
 
         /// <summary>The story-track block of the Story tab (#2470): before the player's track starts a hint and "Start the story

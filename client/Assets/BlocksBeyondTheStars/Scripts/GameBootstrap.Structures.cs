@@ -21,17 +21,20 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class GameBootstrap
     {
+        /// <summary>The world's structures as the server sent them (#4320) — the members below forward to it.</summary>
+        private readonly StructureClientState _structures = new StructureClientState();
+
         /// <summary>Interactive ship stations, and the one the player is currently next to (or empty).</summary>
-        public NetShipStation[] Stations { get; private set; } = System.Array.Empty<NetShipStation>();
+        public NetShipStation[] Stations => _structures.Stations;
 
         /// <summary>Planet points of interest (settlement, …) for the world map.</summary>
-        public NetPoi[] PlanetPois { get; private set; } = System.Array.Empty<NetPoi>();
+        public NetPoi[] PlanetPois => _structures.PlanetPois;
 
         /// <summary>Placed radio beacons (labelled waypoints) for the world map + compass (item 37).</summary>
-        public NetBeacon[] Beacons { get; private set; } = System.Array.Empty<NetBeacon>();
+        public NetBeacon[] Beacons => _structures.Beacons;
 
         /// <summary>Placed beam blocks (teleporter pads) on the current world, for the map + the transporter panel.</summary>
-        public NetBeam[] Beams { get; private set; } = System.Array.Empty<NetBeam>();
+        public NetBeam[] Beams => _structures.Beams;
 
         /// <summary>#2046 / #2268: the Crystal Net of the current world and of the own ships parked on it, composed in world
         /// cells (Unity-free bookkeeping in <see cref="ClientCrystalNet"/>).</summary>
@@ -61,10 +64,10 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#2266: the lifts of the current world — <see cref="LiftView"/> draws and moves their platforms.</summary>
-        public NetLift[] Lifts { get; private set; } = System.Array.Empty<NetLift>();
+        public NetLift[] Lifts => _structures.Lifts;
 
         /// <summary>When <see cref="Lifts"/> last arrived (unscaled time) — a moving platform eases on from there.</summary>
-        public float LiftsReceivedAt { get; private set; }
+        public float LiftsReceivedAt => _structures.LiftsReceivedAt;
 
         /// <summary>#2049: the Crystal Net device the player is looking at this frame (set by PlayerController, read by the HUD prompt).</summary>
         public NetCrystalDevice AimedCrystalDevice { get; set; }
@@ -75,41 +78,22 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Live hover speeders on the current world (parked + driven). <see cref="SpeederView"/> renders
         /// them; <see cref="PlayerController"/> reads them to board/drive. Server-authoritative.</summary>
-        public NetSpeeder[] Speeders { get; private set; } = System.Array.Empty<NetSpeeder>();
+        public NetSpeeder[] Speeders => _structures.Speeders;
 
         /// <summary>Id of the speeder the local player is currently driving ("" = on foot) — from the authoritative
         /// player state. Drives the vehicle HUD + the drive controls.</summary>
-        public string InSpeeder { get; private set; } = string.Empty;
+        public string InSpeeder => _structures.InSpeeder;
 
         /// <summary>#2113: the monorail's rail lines and trains on the current world (<see cref="RailView"/> draws the lines,
         /// <see cref="TrainView"/> the wagons), and the train frame the local player rides in ("" = on foot) with the seat.</summary>
-        public NetRailLine[] Rails { get; private set; } = System.Array.Empty<NetRailLine>();
-        public NetTrain[] Trains { get; private set; } = System.Array.Empty<NetTrain>();
-        public double TrainsReceivedAt { get; private set; }
-        public string InTrain { get; private set; } = string.Empty;
-        public int TrainSeat { get; private set; } = -1;
+        public NetRailLine[] Rails => _structures.Rails;
+        public NetTrain[] Trains => _structures.Trains;
+        public double TrainsReceivedAt => _structures.TrainsReceivedAt;
+        public string InTrain => _structures.InTrain;
+        public int TrainSeat => _structures.TrainSeat;
 
         /// <summary>The train the local player rides (null on foot).</summary>
-        public NetTrain RiddenTrain
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(InTrain) || !RailRules.TryParseFrame(InTrain, out string trainId, out _))
-                {
-                    return null;
-                }
-
-                foreach (var t in Trains)
-                {
-                    if (t != null && t.Id == trainId)
-                    {
-                        return t;
-                    }
-                }
-
-                return null;
-            }
-        }
+        public NetTrain RiddenTrain => _structures.RiddenTrain;
 
         /// <summary>Current local speeder ground speed (m/s, signed), published by <see cref="PlayerController"/>
         /// while driving so the vehicle HUD can show it.</summary>
@@ -120,30 +104,11 @@ namespace BlocksBeyondTheStars.Client
         public bool VehicleAground;
 
         /// <summary>The local player's driven speeder (null if not driving), for the HUD gauges + drive physics.</summary>
-        public NetSpeeder DrivenSpeeder
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(InSpeeder))
-                {
-                    return null;
-                }
-
-                foreach (var s in Speeders)
-                {
-                    if (s != null && s.Id == InSpeeder)
-                    {
-                        return s;
-                    }
-                }
-
-                return null;
-            }
-        }
+        public NetSpeeder DrivenSpeeder => _structures.DrivenSpeeder;
 
         /// <summary>Pending one-shot speeder effects (deploy shimmer / destruction burst). <see cref="SpeederView"/>
         /// drains this each frame and plays each at its position.</summary>
-        public readonly System.Collections.Generic.List<SpeederFx> PendingSpeederFx = new();
+        public System.Collections.Generic.List<SpeederFx> PendingSpeederFx => _structures.PendingSpeederFx;
 
         /// <summary>True if the local player may use this beam block as a source/destination: they own it or are
         /// allied with the owner (admins are handled server-side). Drives the transporter's destination list.</summary>
@@ -199,29 +164,29 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Player-founded planet bases (Grundstein) on the current world, for the planet map markers.</summary>
-        public NetBase[] Bases { get; private set; } = System.Array.Empty<NetBase>();
+        public NetBase[] Bases => _structures.Bases;
 
         /// <summary>Fixed landing pads + occupancy of the most recent <see cref="LandingPadList"/> (item 38) — the pad
         /// chooser's slot: it gates on <see cref="LandingPadsBody"/> matching the body it asked about. The world map reads
         /// <see cref="LandingPadsFor"/> instead (#2740), since any list — a padless body the chooser looked at — lands here.</summary>
-        public NetLandingPad[] LandingPads { get; private set; } = System.Array.Empty<NetLandingPad>();
-        public string LandingPadsBody { get; private set; } = string.Empty;
+        public NetLandingPad[] LandingPads => _structures.LandingPads;
+        public string LandingPadsBody => _structures.LandingPadsBody;
 
         /// <summary>The day fraction (0..1) the player arrives at when landing on <see cref="LandingPadsBody"/> —
         /// drives the day/night terminator on the pad chooser map (local time at a pad = this + padX/circ).</summary>
-        public float LandingPadsTimeOfDay { get; private set; } = 0.35f;
+        public float LandingPadsTimeOfDay => _structures.LandingPadsTimeOfDay;
 
         /// <summary>#2740: every body's last pad list, keyed by body id — a list for one body never overwrites another's.</summary>
-        public LandingPadLists LandingPadBook { get; } = new LandingPadLists();
+        public LandingPadLists LandingPadBook => _structures.LandingPadBook;
 
         /// <summary>#2740: the pads of <paramref name="bodyId"/> (the world map passes the active body), or null when no
         /// list for it has arrived yet.</summary>
-        public NetLandingPad[] LandingPadsFor(string bodyId) => LandingPadBook.PadsFor(bodyId);
+        public NetLandingPad[] LandingPadsFor(string bodyId) => _structures.LandingPadsFor(bodyId);
 
         /// <summary>#3070: the pad list of the body the player is on — communal pads and base pads (<see cref="BasePadView"/>
         /// tells them apart). Before the first star map arrives there is only the world-entry list to go by; null while no
         /// list for the body has arrived.</summary>
-        public NetLandingPad[] CurrentBodyPads => StarMap != null ? LandingPadsFor(StarMap.ActiveLocationId) : LandingPads;
+        public NetLandingPad[] CurrentBodyPads => _structures.CurrentBodyPads(StarMap);
 
         /// <summary>#3070: the base landing pad block in the crosshair (a scene cell), or null — drives the HUD prompt and
         /// what E opens. Set by PlayerController.</summary>
@@ -274,51 +239,47 @@ namespace BlocksBeyondTheStars.Client
         public bool HeldItemDirty;
 
         /// <summary>Lootable containers on the planet (salvage capsules / corpses).</summary>
-        public NetContainer[] Containers { get; private set; } = System.Array.Empty<NetContainer>();
+        public NetContainer[] Containers => _structures.Containers;
 
         /// <summary>Data cubes on the current world (synced from the server) — rendered by <c>DataCubeView</c>.</summary>
-        public NetDataCube[] DataCubes { get; private set; } = System.Array.Empty<NetDataCube>();
+        public NetDataCube[] DataCubes => _structures.DataCubes;
 
         /// <summary>Factories on the current world (synced from the server) — rendered by <c>FactoryView</c>
         /// (animated machines) and used for the roster-filtered production terminal.</summary>
-        public NetFactory[] Factories { get; private set; } = System.Array.Empty<NetFactory>();
+        public NetFactory[] Factories => _structures.Factories;
 
         /// <summary>#3497: the landmarks of the current world with their far silhouette models — drawn by
         /// <c>LandmarkSilhouetteView</c> beyond the streamed chunks.</summary>
-        public NetLandmark[] Landmarks { get; private set; } = System.Array.Empty<NetLandmark>();
+        public NetLandmark[] Landmarks => _structures.Landmarks;
 
         /// <summary>#3494: the sound emitters of the current world — played by <c>SoundEmitterView</c>.</summary>
-        public NetSoundEmitter[] SoundEmitters { get; private set; } = System.Array.Empty<NetSoundEmitter>();
+        public NetSoundEmitter[] SoundEmitters => _structures.SoundEmitters;
 
         /// <summary>Bumped whenever <see cref="Landmarks"/> / <see cref="SoundEmitters"/> are replaced, so the views rebuild.</summary>
-        public int LandmarksVersion { get; private set; }
+        public int LandmarksVersion => _structures.LandmarksVersion;
 
         /// <summary>The lively places: the inhabited places of the current world (bounds, colour, door signs, effect points,
         /// market day) — the place greeting, the door signs, the place's sound layer and its lights from afar read these.</summary>
-        public NetPlace[] Places { get; private set; } = System.Array.Empty<NetPlace>();
+        public NetPlace[] Places => _structures.Places;
 
         /// <summary>Bumped whenever <see cref="Places"/> is replaced, so the views rebuild.</summary>
-        public int PlacesVersion { get; private set; }
+        public int PlacesVersion => _structures.PlacesVersion;
 
         /// <summary>Start's subscriptions for the world's structures: ship stations, POIs, beacons, beams, the crystal
         /// net, lifts, bases, factories, landing pads, data cubes, speeders and trains. Called once from
         /// <see cref="Start"/>, before the transport connects.</summary>
         private void WireStructures()
         {
-            Network.ShipStationsReceived += m => Stations = m.Stations;
-            Network.PlanetPoisReceived += m => PlanetPois = m.Pois;
-            Network.BeaconsReceived += m => Beacons = m.Beacons ?? System.Array.Empty<NetBeacon>();
-            Network.BeamsReceived += m => Beams = m.Beams ?? System.Array.Empty<NetBeam>();
+            Network.ShipStationsReceived += m => _structures.OnStations(m);
+            Network.PlanetPoisReceived += m => _structures.OnPois(m);
+            Network.BeaconsReceived += m => _structures.OnBeacons(m);
+            Network.BeamsReceived += m => _structures.OnBeams(m);
             Crystal.FrameOrigin = frame => LandedShips.TryGetValue(frame, out var parked) ? parked.Origin : (Vector3i?)null;
             Crystal.Circumference = () => Circumference;
             Network.CrystalNetsReceived += Crystal.OnNets;
             Network.CrystalDevicesReceived += Crystal.OnDevices;
             Network.CrystalDeviceDeltaReceived += Crystal.OnDelta; // #2267
-            Network.LiftsReceived += m =>
-            {
-                Lifts = m.Lifts ?? System.Array.Empty<NetLift>();
-                LiftsReceivedAt = Time.unscaledTime;
-            };
+            Network.LiftsReceived += m => _structures.OnLifts(m, Time.unscaledTime);
             LandedShipsChanged += () =>
             {
                 if (Crystal.HasFrames)
@@ -326,41 +287,20 @@ namespace BlocksBeyondTheStars.Client
                     Crystal.Recompose(); // #2268: a ship arrived, moved or left — its net follows it
                 }
             };
-            Network.BasesReceived += m => Bases = m.Bases ?? System.Array.Empty<NetBase>();
-            Network.FactoriesReceived += m => Factories = m.Factories ?? System.Array.Empty<NetFactory>();
-            Network.LandmarksReceived += m =>
-            {
-                // #3494/#3497: the world's landmark silhouettes and sound emitters (an empty list clears the last world's)
-                Landmarks = m.Landmarks ?? System.Array.Empty<NetLandmark>();
-                SoundEmitters = m.Emitters ?? System.Array.Empty<NetSoundEmitter>();
-                LandmarksVersion++;
-            };
+            Network.BasesReceived += m => _structures.OnBases(m);
+            Network.FactoriesReceived += m => _structures.OnFactories(m);
+            // #3494/#3497: the world's landmark silhouettes and sound emitters (an empty list clears the last world's)
+            Network.LandmarksReceived += m => _structures.OnLandmarks(m);
             Network.PlacesReceived += OnPlaces; // GameBootstrap.Places.cs
             WirePosters(); // #4143: the photo posters of the world and the landed ships (GameBootstrap.Posters.cs)
-            Network.LandingPadsReceived += m =>
-            {
-                LandingPads = m.Pads ?? System.Array.Empty<NetLandingPad>();
-                LandingPadsBody = m.BodyId ?? string.Empty;
-                LandingPadsTimeOfDay = m.TimeOfDay;
-                LandingPadBook.Apply(m); // #2740: per body — the world map reads the active body's list from here
-            };
-            Network.DataCubesReceived += m => DataCubes = m.Cubes ?? System.Array.Empty<NetDataCube>();
-            Network.SpeedersReceived += m => Speeders = m.Speeders ?? System.Array.Empty<NetSpeeder>();
+            // #2740: per body — the world map reads the active body's list from the book
+            Network.LandingPadsReceived += m => _structures.OnLandingPads(m);
+            Network.DataCubesReceived += m => _structures.OnDataCubes(m);
+            Network.SpeedersReceived += m => _structures.OnSpeeders(m);
             Network.VehicleDesignsReceived += OnVehicleDesigns; // #4260 (GameBootstrap.VehicleWorkshop.cs)
-            Network.RailsReceived += m => Rails = m.Lines ?? System.Array.Empty<NetRailLine>(); // #2113
-            Network.TrainsReceived += m =>
-            {
-                Trains = m.Trains ?? System.Array.Empty<NetTrain>();
-                TrainsReceivedAt = Time.timeAsDouble;
-            };
-            Network.SpeederFxReceived += m =>
-            {
-                PendingSpeederFx.Add(m);
-                if (PendingSpeederFx.Count > 24)
-                {
-                    PendingSpeederFx.RemoveAt(0); // safety cap — never let a backlog grow
-                }
-            };
+            Network.RailsReceived += m => _structures.OnRails(m); // #2113
+            Network.TrainsReceived += m => _structures.OnTrains(m, Time.timeAsDouble);
+            Network.SpeederFxReceived += m => _structures.OnSpeederFx(m); // capped — never let a backlog grow
         }
     }
 }

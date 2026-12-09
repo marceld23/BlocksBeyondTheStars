@@ -37,36 +37,15 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Places the other bodies of the current star system at their (scaled) system coordinates,
-        /// relative to the body you launched from, so you can fly between them and land on any one.</summary>
+        /// relative to the body you launched from, so you can fly between them and land on any one. Built in named
+        /// steps (#4323): the launch body, the star, the home body, then the system's other bodies.</summary>
         private void BuildSystemBodies()
         {
             _landables.Clear();
             _asteroidBodies.Clear();
             _bounds = Bounds;
 
-            var map = Game?.StarMap;
-            BlocksBeyondTheStars.Networking.Messages.NetBody current = null;
-            BlocksBeyondTheStars.Networking.Messages.NetStarSystem system = null;
-            if (map?.Systems != null)
-            {
-                foreach (var sys in map.Systems)
-                {
-                    foreach (var b in sys.Bodies)
-                    {
-                        if (b.Id == map.ActiveLocationId)
-                        {
-                            current = b;
-                            system = sys;
-                            break;
-                        }
-                    }
-
-                    if (system != null)
-                    {
-                        break;
-                    }
-                }
-            }
+            var (current, system) = FindLaunchBody();
 
             // The star sits at the system origin; the scene is centred on the body you launched from, so the
             // star renders at -currentSystemPos·scale. Bodies are sun-lit from here (true per-body phase), and
@@ -101,7 +80,52 @@ namespace BlocksBeyondTheStars.Client
             _keepOut.Add((homePos, homeDiameter * 0.5f + KeepOutMargin));
             float maxDist = homePos.magnitude;
 
-            // The system's other planets/moons at their (scaled) orbit coords — all real, all landable.
+            maxDist = PlaceSystemBodies(current, system, homeType, homePos, homeDiameter, homeCirc, maxDist);
+            _bounds = Mathf.Max(Bounds, maxDist + 140f); // keep the whole system reachable
+        }
+
+        /// <summary>The body the flight launched from (the star map's active location) and its star system — both null
+        /// without a star map.</summary>
+        private (BlocksBeyondTheStars.Networking.Messages.NetBody Current,
+            BlocksBeyondTheStars.Networking.Messages.NetStarSystem System) FindLaunchBody()
+        {
+            var map = Game?.StarMap;
+            BlocksBeyondTheStars.Networking.Messages.NetBody current = null;
+            BlocksBeyondTheStars.Networking.Messages.NetStarSystem system = null;
+            if (map?.Systems != null)
+            {
+                foreach (var sys in map.Systems)
+                {
+                    foreach (var b in sys.Bodies)
+                    {
+                        if (b.Id == map.ActiveLocationId)
+                        {
+                            current = b;
+                            system = sys;
+                            break;
+                        }
+                    }
+
+                    if (system != null)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            return (current, system);
+        }
+
+        /// <summary>Plans one body of the system for <see cref="PlaceSystemBodies"/>: its id, name, kind, position,
+        /// drawn diameter, planet type, circumference and ring seed.</summary>
+        private delegate void BodyPlanner(string id, string name, string kind, Vector3 pos, float diameter, string type,
+            int circumference, int ringSeed = 0);
+
+        /// <summary>The system's other planets/moons at their (scaled) orbit coords — all real, all landable.
+        /// Returns the farthest body's distance, at least <paramref name="maxDist"/>.</summary>
+        private float PlaceSystemBodies(BlocksBeyondTheStars.Networking.Messages.NetBody current,
+            BlocksBeyondTheStars.Networking.Messages.NetStarSystem system, string homeType, Vector3 homePos, float homeDiameter, int homeCirc, float maxDist)
+        {
             if (current != null && system != null)
             {
                 // Plan every body first (positions + radii), then nudge any overlaps apart, THEN spawn — so no
@@ -135,150 +159,185 @@ namespace BlocksBeyondTheStars.Client
                 };
                 var planetIndexById = new Dictionary<string, int> { [current.Id ?? string.Empty] = 0 };
                 var moonLadder = new Dictionary<int, (float Orbit, float Radius)>(); // parent → outermost slot so far (pass 2)
-                // #3919: launched from a moon, the planet it orbits would hang at the star map's moon orbit — 21.6 units
-                // from the launch column for a first moon, inside the planet's keep-out shell, so the climb ended in it
-                // and the keep-out threw the ship away. It keeps its true direction at a clear distance (the server
-                // lays it out the same way for its traders), and the moon you launched from holds that first orbit
-                // slot, so the planet's other moons ring above it.
-                string homeParentId = current.Kind == "Moon" && !string.IsNullOrEmpty(current.ParentId) ? current.ParentId : null;
-                float homeTrueRadius = BodySize.VisibleDiameterOf(current, homeCirc) * 0.5f;
-                foreach (var b in system.Bodies)
-                {
-                    // Render every real planet in the system — even one whose PlanetType string didn't come
-                    // through (fall back to the home type for colour); only skip the body you launched from.
-                    if (b.Id == current.Id || b.Kind != "Planet")
-                    {
-                        continue;
-                    }
-
-                    string type = string.IsNullOrEmpty(b.PlanetType) ? homeType : b.PlanetType;
-                    var pos = new Vector3((b.SystemX - current.SystemX) * SystemViewScale, 0f, (b.SystemZ - current.SystemZ) * SystemViewScale);
-                    int circ = BodySize.CircumferenceOf(b); // #2691: the server's size of the body
-                    float diameter = BodySize.VisibleDiameterOf(b, circ); // #3970: the server's fixed drawn size, else from circ
-                    if (b.Id == homeParentId)
-                    {
-                        var (px, pz) = SystemBodyLayout.HomeParentPosition(pos.x, pos.z, diameter * 0.5f, homeTrueRadius);
-                        pos = new Vector3(px, 0f, pz);
-                        moonLadder[planets.Count] = (pos.magnitude, homeTrueRadius); // the launch moon's slot is taken
-                    }
-
-                    Plan(b.Id, b.Name, b.Kind, pos, diameter, type, circ, b.RingSeed);
-                    planetIndexById[b.Id] = planets.Count;
-                    planets.Add((b.SystemX, b.SystemZ, pos, diameter * 0.5f));
-                }
-
-                // Pass 2: moons, each placed just outside its parent planet's surface. The star map's ParentId
-                // is authoritative (#548) — the old nearest-planet scan attached a moon to whichever planet
-                // happened to render closest, which breaks as soon as sizes/orbits vary. Because ALL moons
-                // orbit below any planet's rendered radius, each parent hands out ascending orbit SLOTS: the
-                // first moon sits at the minimum clear orbit, every further one a clear gap above the last —
-                // a Lone Giant's 8 moons read as a family of rings instead of one crowded shell.
-                foreach (var b in system.Bodies)
-                {
-                    if (b.Id == current.Id || b.Kind != "Moon")
-                    {
-                        continue;
-                    }
-
-                    string type = string.IsNullOrEmpty(b.PlanetType) ? homeType : b.PlanetType;
-                    int parentIndex;
-                    if (string.IsNullOrEmpty(b.ParentId) || !planetIndexById.TryGetValue(b.ParentId, out parentIndex))
-                    {
-                        // Fallback for maps without ParentId (old servers): the nearest planet, as before.
-                        parentIndex = 0;
-                        float bestSq = float.MaxValue;
-                        for (int p = 0; p < planets.Count; p++)
-                        {
-                            float dx = b.SystemX - planets[p].Sx, dz = b.SystemZ - planets[p].Sz;
-                            float dsq = dx * dx + dz * dz;
-                            if (dsq < bestSq) { bestSq = dsq; parentIndex = p; }
-                        }
-                    }
-
-                    var parent = planets[parentIndex];
-
-                    var rel = new Vector3((b.SystemX - parent.Sx) * SystemViewScale, 0f, (b.SystemZ - parent.Sz) * SystemViewScale);
-                    int moonCirc = BodySize.CircumferenceOf(b);
-                    float moonDia = BodySize.VisibleDiameterOf(b, moonCirc);
-                    // Outside the planet's surface, with room to spare — and above this parent's previous
-                    // moon's ring, so siblings stack outward instead of sharing one radius (#548).
-                    float minClear = moonLadder.TryGetValue(parentIndex, out var last)
-                        ? SystemBodyLayout.NextMoonOrbit(parent.Radius, moonDia * 0.5f, last.Orbit, last.Radius)
-                        : SystemBodyLayout.MinOrbitFor(parent.Radius, moonDia * 0.5f);
-
-                    if (rel.magnitude < minClear)
-                    {
-                        Vector3 dir = rel.sqrMagnitude > 0.0001f ? rel.normalized : Vector3.right;
-                        rel = dir * minClear;
-                    }
-
-                    moonLadder[parentIndex] = (rel.magnitude, moonDia * 0.5f);
-
-                    Plan(b.Id, b.Name, b.Kind, parent.Render + rel, moonDia, type, moonCirc);
-                    if (parentIndex == 0)
-                    {
-                        // A moon of the body you launched from: planned in HOME'S plane (far below the flight
-                        // plane), so it is the one case where the relax pass can shove a body back into home.
-                        homeMoons.Add(positions.Count - 1);
-                    }
-                }
-
-                // Pass 3: large landable asteroids — scattered like planets; you fly up + press E to land on
-                // them (ship or EVA → a small walkable asteroid world). The small mineable rocks are separate
-                // space entities; these are the sized, landable bodies.
-                foreach (var b in system.Bodies)
-                {
-                    if (b.Id == current.Id || b.Kind != "AsteroidField")
-                    {
-                        continue;
-                    }
-
-                    string type = string.IsNullOrEmpty(b.PlanetType) ? "asteroid" : b.PlanetType;
-                    var pos = new Vector3((b.SystemX - current.SystemX) * SystemViewScale, 0f, (b.SystemZ - current.SystemZ) * SystemViewScale);
-                    int circ = BodySize.CircumferenceOf(b, b.Id, b.Kind, type);
-                    float diameter = BodySize.VisibleDiameterOf(b, circ); // #3970: the server's fixed drawn size, else from circ
-                    Plan(b.Id, b.Name, b.Kind, pos, diameter, type, circ);
-                }
-
-                // Separation pass: nudge any overlapping pair apart in the x-z plane until every body has
-                // its clear gap (SystemBodyLayout — shared with the tests that assert the guarantee).
-                // Home is passed as the fixed body: it never moves (the scene is centred on it) and its
-                // own moons are the ones laid out in its plane, so they are the ones it has to push out.
-                // The launch column never gives way either (#3919): every other body is held clear of it.
-                var flatX = new float[positions.Count];
-                var flatZ = new float[positions.Count];
-                for (int k = 0; k < positions.Count; k++)
-                {
-                    flatX[k] = positions[k].x;
-                    flatZ[k] = positions[k].z;
-                }
-
-                SystemBodyLayout.SeparateXZ(
-                    flatX, flatZ, radii.ToArray(),
-                    homePos.x, homePos.z, homeDiameter * 0.5f, homeMoons.ToArray());
-
-                for (int k = 0; k < positions.Count; k++)
-                {
-                    positions[k] = new Vector3(flatX[k], positions[k].y, flatZ[k]);
-                }
-
-                // Spawn the separated bodies + register them as landable / keep-out.
-                for (int k = 0; k < positions.Count; k++)
-                {
-                    var bodyGo = SpawnBody("SystemBody_" + ids[k], ids[k], kinds[k], locKeys[k], positions[k], radii[k] * 2f, bodyTypes[k], circs[k], rings[k]);
-                    if (kinds[k] == "AsteroidField")
-                    {
-                        _asteroidBodies.Add((bodyGo.transform, radii[k] * 2f)); // #1663: held findable from afar
-                    }
-
-                    var shown = Game?.FindMapBody(ids[k]); // #2952: label with the player's own name; locKeys keep the generated one
-                    _landables.Add((ids[k], shown.IsRenamed() ? shown.Shown() : names[k], positions[k], radii[k]));
-                    _keepOut.Add((positions[k], radii[k] + KeepOutMargin)); // can't fly into it — slide + press E to land
-                    maxDist = Mathf.Max(maxDist, positions[k].magnitude);
-                }
+                PlanSystemPlanets(current, system, homeType, homeCirc, planets, planetIndexById, moonLadder, Plan);
+                PlanSystemMoons(current, system, homeType, planets, planetIndexById, moonLadder, homeMoons, positions, Plan);
+                PlanSystemAsteroids(current, system, Plan);
+                SeparatePlannedBodies(positions, radii, homePos, homeDiameter, homeMoons);
+                maxDist = SpawnPlannedBodies(ids, names, kinds, locKeys, positions, radii, bodyTypes, circs, rings, maxDist);
             }
 
-            _bounds = Mathf.Max(Bounds, maxDist + 140f); // keep the whole system reachable
+            return maxDist;
+        }
+
+        /// <summary>Pass 1: the system's planets at their scaled orbit coords, after the planet a launch moon orbits
+        /// was moved clear of the launch column (#3919).</summary>
+        private static void PlanSystemPlanets(BlocksBeyondTheStars.Networking.Messages.NetBody current,
+            BlocksBeyondTheStars.Networking.Messages.NetStarSystem system, string homeType, int homeCirc,
+            List<(float Sx, float Sz, Vector3 Render, float Radius)> planets, Dictionary<string, int> planetIndexById,
+            Dictionary<int, (float Orbit, float Radius)> moonLadder, BodyPlanner plan)
+        {
+            // #3919: launched from a moon, the planet it orbits would hang at the star map's moon orbit — 21.6 units
+            // from the launch column for a first moon, inside the planet's keep-out shell, so the climb ended in it
+            // and the keep-out threw the ship away. It keeps its true direction at a clear distance (the server
+            // lays it out the same way for its traders), and the moon you launched from holds that first orbit
+            // slot, so the planet's other moons ring above it.
+            string homeParentId = current.Kind == "Moon" && !string.IsNullOrEmpty(current.ParentId) ? current.ParentId : null;
+            float homeTrueRadius = BodySize.VisibleDiameterOf(current, homeCirc) * 0.5f;
+            foreach (var b in system.Bodies)
+            {
+                // Render every real planet in the system — even one whose PlanetType string didn't come
+                // through (fall back to the home type for colour); only skip the body you launched from.
+                if (b.Id == current.Id || b.Kind != "Planet")
+                {
+                    continue;
+                }
+
+                string type = string.IsNullOrEmpty(b.PlanetType) ? homeType : b.PlanetType;
+                var pos = new Vector3((b.SystemX - current.SystemX) * SystemViewScale, 0f, (b.SystemZ - current.SystemZ) * SystemViewScale);
+                int circ = BodySize.CircumferenceOf(b); // #2691: the server's size of the body
+                float diameter = BodySize.VisibleDiameterOf(b, circ); // #3970: the server's fixed drawn size, else from circ
+                if (b.Id == homeParentId)
+                {
+                    var (px, pz) = SystemBodyLayout.HomeParentPosition(pos.x, pos.z, diameter * 0.5f, homeTrueRadius);
+                    pos = new Vector3(px, 0f, pz);
+                    moonLadder[planets.Count] = (pos.magnitude, homeTrueRadius); // the launch moon's slot is taken
+                }
+
+                plan(b.Id, b.Name, b.Kind, pos, diameter, type, circ, b.RingSeed);
+                planetIndexById[b.Id] = planets.Count;
+                planets.Add((b.SystemX, b.SystemZ, pos, diameter * 0.5f));
+            }
+        }
+
+        /// <summary>Pass 2: moons, each placed just outside its parent planet's surface. The star map's ParentId
+        /// is authoritative (#548) — the old nearest-planet scan attached a moon to whichever planet
+        /// happened to render closest, which breaks as soon as sizes/orbits vary. Because ALL moons
+        /// orbit below any planet's rendered radius, each parent hands out ascending orbit SLOTS: the
+        /// first moon sits at the minimum clear orbit, every further one a clear gap above the last —
+        /// a Lone Giant's 8 moons read as a family of rings instead of one crowded shell.</summary>
+        private static void PlanSystemMoons(BlocksBeyondTheStars.Networking.Messages.NetBody current,
+            BlocksBeyondTheStars.Networking.Messages.NetStarSystem system, string homeType,
+            List<(float Sx, float Sz, Vector3 Render, float Radius)> planets, Dictionary<string, int> planetIndexById,
+            Dictionary<int, (float Orbit, float Radius)> moonLadder, List<int> homeMoons, List<Vector3> positions, BodyPlanner plan)
+        {
+            foreach (var b in system.Bodies)
+            {
+                if (b.Id == current.Id || b.Kind != "Moon")
+                {
+                    continue;
+                }
+
+                string type = string.IsNullOrEmpty(b.PlanetType) ? homeType : b.PlanetType;
+                int parentIndex;
+                if (string.IsNullOrEmpty(b.ParentId) || !planetIndexById.TryGetValue(b.ParentId, out parentIndex))
+                {
+                    // Fallback for maps without ParentId (old servers): the nearest planet, as before.
+                    parentIndex = 0;
+                    float bestSq = float.MaxValue;
+                    for (int p = 0; p < planets.Count; p++)
+                    {
+                        float dx = b.SystemX - planets[p].Sx, dz = b.SystemZ - planets[p].Sz;
+                        float dsq = dx * dx + dz * dz;
+                        if (dsq < bestSq) { bestSq = dsq; parentIndex = p; }
+                    }
+                }
+
+                var parent = planets[parentIndex];
+
+                var rel = new Vector3((b.SystemX - parent.Sx) * SystemViewScale, 0f, (b.SystemZ - parent.Sz) * SystemViewScale);
+                int moonCirc = BodySize.CircumferenceOf(b);
+                float moonDia = BodySize.VisibleDiameterOf(b, moonCirc);
+                // Outside the planet's surface, with room to spare — and above this parent's previous
+                // moon's ring, so siblings stack outward instead of sharing one radius (#548).
+                float minClear = moonLadder.TryGetValue(parentIndex, out var last)
+                    ? SystemBodyLayout.NextMoonOrbit(parent.Radius, moonDia * 0.5f, last.Orbit, last.Radius)
+                    : SystemBodyLayout.MinOrbitFor(parent.Radius, moonDia * 0.5f);
+
+                if (rel.magnitude < minClear)
+                {
+                    Vector3 dir = rel.sqrMagnitude > 0.0001f ? rel.normalized : Vector3.right;
+                    rel = dir * minClear;
+                }
+
+                moonLadder[parentIndex] = (rel.magnitude, moonDia * 0.5f);
+
+                plan(b.Id, b.Name, b.Kind, parent.Render + rel, moonDia, type, moonCirc);
+                if (parentIndex == 0)
+                {
+                    // A moon of the body you launched from: planned in HOME'S plane (far below the flight
+                    // plane), so it is the one case where the relax pass can shove a body back into home.
+                    homeMoons.Add(positions.Count - 1);
+                }
+            }
+        }
+
+        /// <summary>Pass 3: large landable asteroids — scattered like planets; you fly up + press E to land on
+        /// them (ship or EVA → a small walkable asteroid world). The small mineable rocks are separate
+        /// space entities; these are the sized, landable bodies.</summary>
+        private static void PlanSystemAsteroids(BlocksBeyondTheStars.Networking.Messages.NetBody current,
+            BlocksBeyondTheStars.Networking.Messages.NetStarSystem system, BodyPlanner plan)
+        {
+            foreach (var b in system.Bodies)
+            {
+                if (b.Id == current.Id || b.Kind != "AsteroidField")
+                {
+                    continue;
+                }
+
+                string type = string.IsNullOrEmpty(b.PlanetType) ? "asteroid" : b.PlanetType;
+                var pos = new Vector3((b.SystemX - current.SystemX) * SystemViewScale, 0f, (b.SystemZ - current.SystemZ) * SystemViewScale);
+                int circ = BodySize.CircumferenceOf(b, b.Id, b.Kind, type);
+                float diameter = BodySize.VisibleDiameterOf(b, circ); // #3970: the server's fixed drawn size, else from circ
+                plan(b.Id, b.Name, b.Kind, pos, diameter, type, circ);
+            }
+        }
+
+        /// <summary>Separation pass: nudge any overlapping pair apart in the x-z plane until every body has
+        /// its clear gap (SystemBodyLayout — shared with the tests that assert the guarantee).
+        /// Home is passed as the fixed body: it never moves (the scene is centred on it) and its
+        /// own moons are the ones laid out in its plane, so they are the ones it has to push out.
+        /// The launch column never gives way either (#3919): every other body is held clear of it.</summary>
+        private static void SeparatePlannedBodies(List<Vector3> positions, List<float> radii, Vector3 homePos, float homeDiameter,
+            List<int> homeMoons)
+        {
+            var flatX = new float[positions.Count];
+            var flatZ = new float[positions.Count];
+            for (int k = 0; k < positions.Count; k++)
+            {
+                flatX[k] = positions[k].x;
+                flatZ[k] = positions[k].z;
+            }
+
+            SystemBodyLayout.SeparateXZ(
+                flatX, flatZ, radii.ToArray(),
+                homePos.x, homePos.z, homeDiameter * 0.5f, homeMoons.ToArray());
+
+            for (int k = 0; k < positions.Count; k++)
+            {
+                positions[k] = new Vector3(flatX[k], positions[k].y, flatZ[k]);
+            }
+        }
+
+        /// <summary>Spawns the separated bodies and registers them as landable and keep-out; returns the farthest
+        /// body's distance, at least <paramref name="maxDist"/>.</summary>
+        private float SpawnPlannedBodies(List<string> ids, List<string> names, List<string> kinds, List<string> locKeys,
+            List<Vector3> positions, List<float> radii, List<string> bodyTypes, List<int> circs, List<int> rings, float maxDist)
+        {
+            for (int k = 0; k < positions.Count; k++)
+            {
+                var bodyGo = SpawnBody("SystemBody_" + ids[k], ids[k], kinds[k], locKeys[k], positions[k], radii[k] * 2f, bodyTypes[k], circs[k], rings[k]);
+                if (kinds[k] == "AsteroidField")
+                {
+                    _asteroidBodies.Add((bodyGo.transform, radii[k] * 2f)); // #1663: held findable from afar
+                }
+
+                var shown = Game?.FindMapBody(ids[k]); // #2952: label with the player's own name; locKeys keep the generated one
+                _landables.Add((ids[k], shown.IsRenamed() ? shown.Shown() : names[k], positions[k], radii[k]));
+                _keepOut.Add((positions[k], radii[k] + KeepOutMargin)); // can't fly into it — slide + press E to land
+                maxDist = Mathf.Max(maxDist, positions[k].magnitude);
+            }
+
+            return maxDist;
         }
 
         /// <summary>#1663: holds every landable asteroid body at a minimum apparent size. A rock's true orbit

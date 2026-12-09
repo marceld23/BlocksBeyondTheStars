@@ -325,6 +325,47 @@ namespace BlocksBeyondTheStars.Client
 
         private void BuildSystemTab(Transform root)
         {
+            AddChartFrame(root);
+
+            // The chart centres on the system's STAR, so an orbit is a real circle around the middle of the
+            // chart (#623) and the star no longer has to be pinned to the rim. It costs some zoom where the
+            // launch body sits inside a far-flung asteroid's orbit — measured at up to 1.72× across real
+            // systems, bounded by a test, and absorbed by the 12-unit minimum disc size. Without a star map
+            // there is no star and nothing to orbit — fall back to the launch-body-centred chart.
+            var landables = SpaceView != null ? SpaceView.Landables : null;
+            bool starCentred = SpaceView != null && SpaceView.HasStar;
+            _centre = starCentred ? SpaceView.StarPosition : Vector3.zero;
+
+            FitChartScale(landables);
+
+            // The star, at the true centre with a soft corona. Drawn before the orbit paths so the rings
+            // read on top of the glow rather than being swallowed by it.
+            if (starCentred)
+            {
+                Centered(_chart, Vector2.zero, new Vector2(64f, 64f), UiKit.DiscSprite, new Color(1f, 0.86f, 0.5f, 0.14f));
+                Centered(_chart, Vector2.zero, new Vector2(38f, 38f), UiKit.DiscSprite, new Color(1f, 0.89f, 0.58f, 0.45f));
+                Centered(_chart, Vector2.zero, new Vector2(24f, 24f), UiKit.DiscSprite, new Color(1f, 0.94f, 0.74f));
+            }
+
+            var beltMembers = AddAsteroidBelts(landables, starCentred);
+            AddOrbitRings(landables, starCentred, beltMembers);
+            AddBodyMarkers(landables);
+            AddDerelictMarkers();
+            AddEncounterMarkers();
+
+            // Ship marker (updated live), on top of the bodies.
+            _ship = Centered(_chart, Vector2.zero, new Vector2(30f, 30f), UiKit.Icon("map_ship") ?? UiKit.SolidSprite, new Color(0.5f, 0.9f, 1f)).rectTransform;
+
+            // Waypoint marker (shown when set).
+            _waypoint = Centered(_chart, Vector2.zero, new Vector2(34f, 34f), UiKit.Icon("map_waypoint") ?? UiKit.SolidSprite, WaypointCol).rectTransform;
+            _waypoint.gameObject.SetActive(false);
+
+            AddInfoPanel(root);
+        }
+
+        /// <summary>The square chart on the left with its faint projection disc (the orrery look).</summary>
+        private void AddChartFrame(Transform root)
+        {
             // Square chart on the left; a faint projection disc gives it the orrery look.
             const float ax = 40f, ay = 100f;
             UiKit.AddPanel(root, ax - 6, ay - 6, ChartSize + 12, ChartSize + 12, UiKit.Panel);
@@ -337,16 +378,11 @@ namespace BlocksBeyondTheStars.Client
             bg.raycastTarget = false;
             _chart = chartGo.GetComponent<RectTransform>();
             Centered(_chart, Vector2.zero, new Vector2(ChartSize - 8f, ChartSize - 8f), UiKit.DiscSprite, new Color(0.10f, 0.16f, 0.24f, 0.35f));
+        }
 
-            // The chart centres on the system's STAR, so an orbit is a real circle around the middle of the
-            // chart (#623) and the star no longer has to be pinned to the rim. It costs some zoom where the
-            // launch body sits inside a far-flung asteroid's orbit — measured at up to 1.72× across real
-            // systems, bounded by a test, and absorbed by the 12-unit minimum disc size. Without a star map
-            // there is no star and nothing to orbit — fall back to the launch-body-centred chart.
-            var landables = SpaceView != null ? SpaceView.Landables : null;
-            bool starCentred = SpaceView != null && SpaceView.HasStar;
-            _centre = starCentred ? SpaceView.StarPosition : Vector3.zero;
-
+        /// <summary>Fits the chart's scale to everything whose position has to fit: the bodies, the fixed markers and the ship.</summary>
+        private void FitChartScale(IReadOnlyList<(string Id, string Name, Vector3 Pos, float Radius)> landables)
+        {
             // Everything whose position has to fit: the bodies, the stations and the ship. Marker sizes are
             // held back as a flat chart-unit margin instead of per-body scene radii — see FitScale.
             var fitX = new List<float>();
@@ -380,16 +416,11 @@ namespace BlocksBeyondTheStars.Client
 
             _scale = SystemChartLayout.FitScale(
                 ChartHalf, fitX.ToArray(), fitZ.ToArray(), _centre.x, _centre.z, MarkerPad);
+        }
 
-            // The star, at the true centre with a soft corona. Drawn before the orbit paths so the rings
-            // read on top of the glow rather than being swallowed by it.
-            if (starCentred)
-            {
-                Centered(_chart, Vector2.zero, new Vector2(64f, 64f), UiKit.DiscSprite, new Color(1f, 0.86f, 0.5f, 0.14f));
-                Centered(_chart, Vector2.zero, new Vector2(38f, 38f), UiKit.DiscSprite, new Color(1f, 0.89f, 0.58f, 0.45f));
-                Centered(_chart, Vector2.zero, new Vector2(24f, 24f), UiKit.DiscSprite, new Color(1f, 0.94f, 0.74f));
-            }
-
+        /// <summary>#683: the asteroid belts as one translucent band each; returns the bodies a band covers (they get no ring).</summary>
+        private HashSet<string> AddAsteroidBelts(IReadOnlyList<(string Id, string Name, Vector3 Pos, float Radius)> landables, bool starCentred)
+        {
             // Asteroid belts (#683): belt members share (nearly) one orbit radius, so per-member rings
             // would stack into a smeared blob. Group the star-orbiting asteroid bodies by projected
             // orbit radius; three or more within a belt-tight spread read as ONE belt — drawn as a
@@ -435,6 +466,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            return beltMembers;
+        }
+
+        /// <summary>The orbit paths of the bodies that circle the star (no moons, no belt members).</summary>
+        private void AddOrbitRings(IReadOnlyList<(string Id, string Name, Vector3 Pos, float Radius)> landables, bool starCentred, HashSet<string> beltMembers)
+        {
             // Orbit paths: one ring per body that circles the star — planets and the landable asteroid
             // bodies. Moons are deliberately left out: they are re-laddered onto clearance slots just
             // outside their parent's drawn radius, so their rings would collapse into the planet's disc
@@ -462,7 +499,11 @@ namespace BlocksBeyondTheStars.Client
                     UiOrbitRing.Create(_chart, Vector2.zero, new Vector2(r * 2f, r * 2f), ringCol, OrbitThickness);
                 }
             }
+        }
 
+        /// <summary>The bodies: a named coloured disc each, with rings, the kind word, the live weather and a snap target.</summary>
+        private void AddBodyMarkers(IReadOnlyList<(string Id, string Name, Vector3 Pos, float Radius)> landables)
+        {
             // Bodies: a coloured disc on a dark backing, radius-proportional, named — the same legibility
             // rules as the reworked surface map (#592: white-on-dark, no thin cyan hairlines).
             if (landables != null)
@@ -507,7 +548,11 @@ namespace BlocksBeyondTheStars.Client
                     _targets.Add((string.IsNullOrEmpty(b.Id) ? SpaceView.HomeWaypointId : b.Id, p, b.Name));
                 }
             }
+        }
 
+        /// <summary>#1664/#2632/#3615: the system's derelicts as fixed, named salvage spots.</summary>
+        private void AddDerelictMarkers()
+        {
             // The system's derelict (#1664): a static wreck entity at its chart position — a small disc of
             // scorched plating with its coined name + the localized kind, and a snap target, so a click sets it
             // as the waypoint (the autopilot then flies you into salvage range). It never moves, so it is drawn
@@ -535,7 +580,11 @@ namespace BlocksBeyondTheStars.Client
                     _targets.Add((e.Id, p, e.Name));
                 }
             }
+        }
 
+        /// <summary>#2241/#2242: life pods, anomalies and the wormhole as fixed chart markers.</summary>
+        private void AddEncounterMarkers()
+        {
             // #2241/#2242: a life pod, an anomaly and the wormhole are fixed chart markers too — a click sets the waypoint.
             if (Game.Space != null)
             {
@@ -554,14 +603,11 @@ namespace BlocksBeyondTheStars.Client
                     _targets.Add((e.Id, p, label));
                 }
             }
+        }
 
-            // Ship marker (updated live), on top of the bodies.
-            _ship = Centered(_chart, Vector2.zero, new Vector2(30f, 30f), UiKit.Icon("map_ship") ?? UiKit.SolidSprite, new Color(0.5f, 0.9f, 1f)).rectTransform;
-
-            // Waypoint marker (shown when set).
-            _waypoint = Centered(_chart, Vector2.zero, new Vector2(34f, 34f), UiKit.Icon("map_waypoint") ?? UiKit.SolidSprite, WaypointCol).rectTransform;
-            _waypoint.gameObject.SetActive(false);
-
+        /// <summary>The waypoint info panel on the right with the place area, the hint and the buttons.</summary>
+        private void AddInfoPanel(Transform root)
+        {
             // Info panel on the right.
             UiKit.AddPanel(root, 980, 100, 900, 900, UiKit.Panel);
             float ix = 1010f;

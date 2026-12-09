@@ -310,25 +310,7 @@ namespace BlocksBeyondTheStars.Client
                 // "Connect to a server…" stays as the manual fallback. A name is required so players never
                 // join the public realm anonymously. The whole block is guarded so the native client (the
                 // #else below) is byte-for-byte unchanged.
-                _webName = _shell.PlayerName;
-                if (string.IsNullOrWhiteSpace(_webName))
-                {
-                    // No name in the settings (fresh browser, settings lost) but a world on disk: its one player
-                    // IS this player — the name is the save key — so offer it instead of an empty field (#1322).
-                    _webName = BrowserLocalServer.PeekSavedPlayerName() ?? "";
-                }
-                // Accented like the native menu: the name gates every play action (#221); panel edges flush
-                // with the button column, content inset — see the native branch below.
-                var webNameBox = UiHolo.AddPanel(_root, bx, by - 10f, bw, 100f, new Color(0.12f, 0.45f, 0.62f, 0.22f), 14f, 1.2f, 0.8f);
-                // A fresh browser has no name yet: while the field is empty the box around it carries the running light of
-                // the "Join in" button, as the native profile chip does (the panel's corner radius is 14).
-                UiNameChipMark.Attach(webNameBox.rectTransform, () => _webName, 14f);
-                UiKit.AddText(_root, bx + 16f, by, bw - 32f, 24f, _shell.L("ui.menu.connect_name"), 17, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-                // Capped at the server's join limit (#1368): a longer name was truncated server-side, so the settings
-                // remembered a name that was not the player's actual id.
-                _webNameInput = UiKit.AddInput(_root, bx + 16f, by + 30f, bw - 32f, 46f, _webName, v => _webName = v, maxLength: Protocol.MaxPlayerNameLength);
-                var webWarn = UiKit.AddText(_root, bx, by + 80f, bw, 22f, "", 14,
-                    new Color(1f, 0.55f, 0.4f), TextAnchor.MiddleLeft, FontStyle.Bold);
+                var webWarn = AddBrowserNameBox();
                 float wby = by + 112f;
 
                 // glitch.fun context (install_id in the URL): the player NEVER picks a server here — the
@@ -348,6 +330,40 @@ namespace BlocksBeyondTheStars.Client
                 // there the player explicitly chose a server to join.
                 float joinY = onGlitch ? wby + gap : wby;
                 float spY = onGlitch || bareMenu ? wby : wby + gap;
+                AddBrowserJoinButton(webWarn, onGlitch, bareMenu, joinY);
+                AddBrowserSingleplayerButtons(webWarn, onGlitch, spY);
+                AddBrowserMoreButtons(wby, onGlitch, bareMenu);
+            }
+
+            /// <summary>The browser menu's name box (the saved name, else the one of the world on disk, #1322) and the warning line
+            /// under it, which the play buttons fill when the name is missing.</summary>
+            private Text AddBrowserNameBox()
+            {
+                _webName = _shell.PlayerName;
+                if (string.IsNullOrWhiteSpace(_webName))
+                {
+                    // No name in the settings (fresh browser, settings lost) but a world on disk: its one player
+                    // IS this player — the name is the save key — so offer it instead of an empty field (#1322).
+                    _webName = BrowserLocalServer.PeekSavedPlayerName() ?? "";
+                }
+                // Accented like the native menu: the name gates every play action (#221); panel edges flush
+                // with the button column, content inset — see the native branch below.
+                var webNameBox = UiHolo.AddPanel(_root, bx, by - 10f, bw, 100f, new Color(0.12f, 0.45f, 0.62f, 0.22f), 14f, 1.2f, 0.8f);
+                // A fresh browser has no name yet: while the field is empty the box around it carries the running light of
+                // the "Join in" button, as the native profile chip does (the panel's corner radius is 14).
+                UiNameChipMark.Attach(webNameBox.rectTransform, () => _webName, 14f);
+                UiKit.AddText(_root, bx + 16f, by, bw - 32f, 24f, _shell.L("ui.menu.connect_name"), 17, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+                // Capped at the server's join limit (#1368): a longer name was truncated server-side, so the settings
+                // remembered a name that was not the player's actual id.
+                _webNameInput = UiKit.AddInput(_root, bx + 16f, by + 30f, bw - 32f, 46f, _webName, v => _webName = v, maxLength: Protocol.MaxPlayerNameLength);
+                var webWarn = UiKit.AddText(_root, bx, by + 80f, bw, 22f, "", 14,
+                    new Color(1f, 0.55f, 0.4f), TextAnchor.MiddleLeft, FontStyle.Bold);
+                return webWarn;
+            }
+
+            /// <summary>Play / "Multiplayer (Arcade)" — not built on a bare /play page, which has nothing to join (#1322).</summary>
+            private void AddBrowserJoinButton(Text webWarn, bool onGlitch, bool bareMenu, float joinY)
+            {
                 if (!bareMenu)
                 {
                     UiKit.AddButton(_root, bx, joinY, bw, bh, _shell.L(onGlitch ? "ui.menu.arcade" : "ui.menu.play"), () =>
@@ -371,7 +387,11 @@ namespace BlocksBeyondTheStars.Client
                         }
                     }, "btn_join");
                 }
+            }
 
+            /// <summary>In-browser Singleplayer, "New world…" (#1181) and, on glitch.fun, the cloud-save hint (#1178).</summary>
+            private void AddBrowserSingleplayerButtons(Text webWarn, bool onGlitch, float spY)
+            {
                 // In-browser singleplayer: the REAL authoritative server runs in-process (LoopbackTransport,
                 // MemoryWorldRepository) — one persistent world per browser, synced to the Glitch cloud when
                 // the build runs on glitch.fun with a logged-in account. A name is still required: it is the
@@ -423,7 +443,11 @@ namespace BlocksBeyondTheStars.Client
                         UiKit.CyanDim, TextAnchor.MiddleLeft);
                     hint.horizontalOverflow = HorizontalWrapMode.Wrap;
                 }
+            }
 
+            /// <summary>The manual server picker (bare menu only), My Worlds / Account (#272), Settings, Credits and the primary styling.</summary>
+            private void AddBrowserMoreButtons(float wby, bool onGlitch, bool bareMenu)
+            {
                 // The manual server picker only helps when /play was opened WITHOUT a deep-linked server —
                 // players arriving through the portal already have host/port preconfigured, and on
                 // glitch.fun there is nothing to pick at all (#221). On the bare menu it takes the row the

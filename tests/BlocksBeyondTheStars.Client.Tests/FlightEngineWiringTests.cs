@@ -22,19 +22,19 @@ public sealed class FlightEngineWiringTests
         string view = Script("SpaceView.cs");
         Assert.DoesNotContain("Clamp01(CaptureForward())", view);
         Assert.DoesNotContain("MoveYRaw()", view);
-        Assert.Contains("float throttle = _phase == Phase.Cruise ? Mathf.Clamp01(HelmThrottle) : 0f;", view);
+        Assert.Contains("float throttle = _phase == Phase.Cruise ? Mathf.Clamp01(EngineFx.HelmThrottle) : 0f;", view);
         Assert.Contains("UpdateEngineFlame(throttle);", view);
         Assert.Contains("UpdateFlightFx(throttle);", view);
 
-        string audio = Script("SpaceView.Audio.cs");
+        string audio = Script("SpaceFlightAudio.cs");
         Assert.DoesNotContain("CaptureForward()", audio);
         Assert.DoesNotContain("MoveYRaw()", audio);
-        Assert.Contains("Mathf.Clamp01(Mathf.Abs(HelmThrottle))", audio);
-        Assert.Contains("(cruise && BoostBurning)", audio); // the afterburner layer, not the meter's bare state
+        Assert.Contains("Mathf.Clamp01(Mathf.Abs(_view.EngineFx.HelmThrottle))", audio);
+        Assert.Contains("(cruise && _view.EngineFx.BoostBurning)", audio); // the afterburner layer, not the meter's bare state
 
         string hud = Script("SpaceView.Hud.cs");
         Assert.DoesNotContain("Clamp01(InputMap.MoveY())", hud);
-        Assert.Contains("int thr = Mathf.RoundToInt(Mathf.Clamp01(HelmThrottle) * 100f);", hud);
+        Assert.Contains("int thr = Mathf.RoundToInt(Mathf.Clamp01(EngineFx.HelmThrottle) * 100f);", hud);
     }
 
     [Fact]
@@ -53,12 +53,12 @@ public sealed class FlightEngineWiringTests
             "the applied throttle is recorded once the thrust is decided, before the manoeuvres fly with it");
         Assert.Equal(applied, flight.LastIndexOf("ApplyHelmThrottle(", StringComparison.Ordinal));
 
-        string fx = Script("SpaceView.EngineFx.cs");
+        string fx = Script("SpaceEngineFx.cs");
         // Stamped with the frame: any frame the cruise step did not fly (a menu, the chooser, a spacewalk, a landing) is 0.
-        Assert.Contains("private float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;", fx);
+        Assert.Contains("internal float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;", fx);
         Assert.Contains("_helmThrottleFrame = Time.frameCount;", fx);
-        Assert.Contains("private bool BoostBurning => _boost.Active && _maneuverFrame == Time.frameCount;", fx);
-        foreach (string other in new[] { "SpaceView.cs", "SpaceView.Audio.cs", "SpaceView.Hud.cs", "SpaceView.Flight.cs" })
+        Assert.Contains("internal bool BoostBurning => _view._boost.Active && _view._maneuverFrame == Time.frameCount;", fx);
+        foreach (string other in new[] { "SpaceView.cs", "SpaceFlightAudio.cs", "SpaceView.Hud.cs", "SpaceView.Flight.cs" })
         {
             Assert.DoesNotContain("_helmThrottle =", Script(other)); // only EngineFx writes the field
         }
@@ -68,14 +68,14 @@ public sealed class FlightEngineWiringTests
     public void TheBoost_LooksHot_ThroughTheTestedModel_AndHonoursTheComfortSettings()
     {
         string maneuvers = Script("SpaceView.Maneuvers.cs");
-        Assert.Contains("TickBoostLook(BoostBurning);", maneuvers);
+        Assert.Contains("TickBoostLook(EngineFx.BoostBurning);", maneuvers);
         Assert.Contains("BoostIgnition();", maneuvers);
         Assert.Contains("_boostLook.Reset();", maneuvers);
         Assert.Contains("BoostGaugeColour(BoostCol)", maneuvers);
         Assert.Contains("\"ship_boost\"", maneuvers); // the one-shot sound stays, no new clip
         Assert.DoesNotContain("FxCamera.FovPunch(4f)", maneuvers); // the old hold moved into the boost look
 
-        string fx = Script("SpaceView.EngineFx.cs");
+        string fx = Script("SpaceEngineFx.cs");
         Assert.Contains("_boostLook.Tick(Time.deltaTime, burning);", fx);
         Assert.Contains("FxCamera.FovPunch(BoostLook.IgnitionFovDegrees);", fx);
         Assert.Contains("FxCamera.FovPunch(BoostLook.BurnFovDegrees);", fx);
@@ -93,7 +93,7 @@ public sealed class FlightEngineWiringTests
         Assert.Contains("FlightBoost = 0f;", dust);
 
         string shipFx = Script("SpaceView.ShipFx.cs");
-        Assert.Contains("* FxKit.Density * TrailBoost", shipFx);
-        Assert.Contains("FxLights.Set(_engineLight, EngineLightColour,", shipFx);
+        Assert.Contains("* FxKit.Density * EngineFx.TrailBoost", shipFx);
+        Assert.Contains("FxLights.Set(_engineLight, EngineFx.EngineLightColour,", shipFx);
     }
 }

@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Client.Feel;
 using UnityEngine;
+using static BlocksBeyondTheStars.Client.SpaceView;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -22,12 +23,22 @@ namespace BlocksBeyondTheStars.Client
     /// the light, the streaks, the camera and the sound but no extra particles and no ignition burst. The camera parts
     /// go through <see cref="FxCamera"/>, so "Camera motion" off removes them; "Reduce flashes" drops the ignition glow and
     /// the gauge's pulse.
+    /// A part of <see cref="SpaceView"/> with a reference back to it (#4321): the cruise step records the thrust
+    /// (<see cref="ApplyHelmThrottle"/>), the manoeuvres tick the boost look, and the view's Update draws the flame
+    /// (<see cref="UpdateEngineFlame"/>) at the end of the frame's flight step.
     /// </summary>
-    public sealed partial class SpaceView
+    internal sealed class SpaceEngineFx
     {
+        private readonly SpaceView _view;
+
+        internal SpaceEngineFx(SpaceView view)
+        {
+            _view = view;
+        }
+
         private float _helmThrottle;          // #3920: the forward thrust (-1…1) the cruise step applied …
         private int _helmThrottleFrame = -10; // … on this frame; on every other frame the helm applied none
-        private BoostLook _boostLook;         // #3925: how hot the boost looks, 0…1
+        internal BoostLook _boostLook;         // #3925: how hot the boost looks, 0…1
 
         private float _flameLookShown = -1f;  // the boost look the thrusters' colours were last set for
         private ParticleSystem _flameLookFor; // … and the thruster they were set on (a rebuilt ship gets its colours again)
@@ -55,10 +66,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3920: the forward thrust (-1…1) the helm really applied this frame — 0 behind a menu or a dialog, the
         /// pad chooser, a visit on its way, on a spacewalk and in every phase but cruising; the autopilot's full thrust
         /// while it flies.</summary>
-        private float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;
+        internal float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;
 
         /// <summary>#3920: the cruise step flies with <paramref name="fwd"/> this frame.</summary>
-        private void ApplyHelmThrottle(float fwd)
+        internal void ApplyHelmThrottle(float fwd)
         {
             _helmThrottle = Mathf.Clamp(fwd, -1f, 1f);
             _helmThrottleFrame = Time.frameCount;
@@ -66,26 +77,26 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The boost is on AND the helm flew with it this frame — behind a menu that holds the world the meter
         /// keeps its state, but nothing burns.</summary>
-        private bool BoostBurning => _boost.Active && _maneuverFrame == Time.frameCount;
+        internal bool BoostBurning => _view._boost.Active && _view._maneuverFrame == Time.frameCount;
 
         /// <summary>The share of the boost's extra particles this graphics tier gets (none on Potato).</summary>
         private static float BoostParticleShare => BoostLook.ParticleShare(FxKit.Preset == QualityPreset.Potato, FxKit.Density);
 
         /// <summary>The engine light's colour: cold blue, orange while the boost burns.</summary>
-        private Color EngineLightColour => Color.Lerp(EngineLightCold, EngineLightHot, _boostLook.Value);
+        internal Color EngineLightColour => Color.Lerp(EngineLightCold, EngineLightHot, _boostLook.Value);
 
         /// <summary>The factor on the engine light's brightness (1 when cold).</summary>
-        private float EngineLightBoost => _boostLook.Scale(BoostLook.LightBrightness);
+        internal float EngineLightBoost => _boostLook.Scale(BoostLook.LightBrightness);
 
         /// <summary>The factor on the trail's mote rate (1 when cold; the tier's share of ×2 at full boost).</summary>
-        private float TrailBoost => _boostLook.Scale(BoostLook.TrailRate, BoostParticleShare);
+        internal float TrailBoost => _boostLook.Scale(BoostLook.TrailRate, BoostParticleShare);
 
         /// <summary>A trail mote's colour: <paramref name="cold"/>, turning orange with the boost.</summary>
-        private Color TrailColour(Color cold) => Color.Lerp(cold, Color.Lerp(TrailHot, Color.white, Random.value * 0.3f), _boostLook.Value);
+        internal Color TrailColour(Color cold) => Color.Lerp(cold, Color.Lerp(TrailHot, Color.white, Random.value * 0.3f), _boostLook.Value);
 
         /// <summary>The boost gauge's colour while the boost burns: its orange, pulsing gently toward orange-white (steady
         /// with reduced effects or reduce flashes).</summary>
-        private Color BoostGaugeColour(Color baseColour)
+        internal Color BoostGaugeColour(Color baseColour)
         {
             float pulse = BoostLook.BarPulse(Time.time, UiKit.ReducedMotion || FxKit.ReduceFlashes);
             return Color.Lerp(baseColour, BoostGaugeHot, 0.5f * pulse * _boostLook.Value);
@@ -94,7 +105,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The frame's boost picture (from <see cref="TickManeuvers"/>): the look eases on the frame clock, so it
         /// also cools behind a pause menu that holds the world; the speed lines follow it, and the view stays wider while
         /// the boost burns.</summary>
-        private void TickBoostLook(bool burning)
+        internal void TickBoostLook(bool burning)
         {
             _boostLook.Tick(Time.deltaTime, burning);
             if (burning)
@@ -102,28 +113,28 @@ namespace BlocksBeyondTheStars.Client
                 FxCamera.FovPunch(BoostLook.BurnFovDegrees); // held: a punch only ever grows to its value, then eases back
             }
 
-            FxSpaceDust.FlightBoost = _phase == Phase.Cruise && !_eva ? BoostLook.DustShare * _boostLook.Value : 0f;
+            FxSpaceDust.FlightBoost = _view._phase == Phase.Cruise && !_view._eva ? BoostLook.DustShare * _boostLook.Value : 0f;
         }
 
         /// <summary>The boost lights (from <see cref="TickManeuvers"/>, after the server was told): the view widens with a
         /// small jolt — through <see cref="FxCamera"/>, so "Camera motion" off removes it; the kick rumbles the pad — and
         /// each nozzle throws out a burst of hot motes with a short glow (no glow with "Reduce flashes", no burst on Potato).</summary>
-        private void BoostIgnition()
+        internal void BoostIgnition()
         {
             FxCamera.FovPunch(BoostLook.IgnitionFovDegrees);
             FxCamera.Kick(0.7f);
             FxCamera.AddTrauma(BoostLook.IgnitionTrauma, rumble: false); // the kick already rumbles the pad
-            if (_ship == null || !BoostLook.IgnitionBurst(FxKit.Preset == QualityPreset.Potato, FxKit.Density))
+            if (_view._ship == null || !BoostLook.IgnitionBurst(FxKit.Preset == QualityPreset.Potato, FxKit.Density))
             {
                 return;
             }
 
-            var back = -_ship.transform.forward;
-            int count = Mathf.Min(_nozzles.Count, 4);
+            var back = -_view._ship.transform.forward;
+            int count = Mathf.Min(_view._nozzles.Count, 4);
             for (int i = 0; i < Mathf.Max(1, count); i++)
             {
-                var local = count > 0 ? _nozzles[i] : (_exhaust != null ? _exhaust.localPosition : Vector3.zero);
-                var at = _ship.transform.TransformPoint(local);
+                var local = count > 0 ? _view._nozzles[i] : (_view._exhaust != null ? _view._exhaust.localPosition : Vector3.zero);
+                var at = _view._ship.transform.TransformPoint(local);
                 // FxKit.Burst scales the count by the tier's particle density itself.
                 FxKit.Burst(FxKit.Kind.Motes, at, BoostLook.IgnitionMotes, back, 28f, 4f, 12f, 0.1f, 0.22f, 0.25f, 0.55f,
                     new Color(1f, 0.72f, 0.25f), new Color(1f, 0.95f, 0.8f));
@@ -136,26 +147,26 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The engine flame this frame: the throttle the helm applied sets its rate and jet speed (#3920), the
         /// boost look makes it more, bigger, faster and hot orange (#3925) — the extra particles by the tier's share.</summary>
-        private void UpdateEngineFlame(float throttle)
+        internal void UpdateEngineFlame(float throttle)
         {
             float share = BoostParticleShare;
-            if (_exhaust != null)
+            if (_view._exhaust != null)
             {
-                _exhaust.localScale = new Vector3(0.5f, 0.5f, (0.55f + throttle * 0.5f) * _boostLook.Scale(BoostLook.FlameSize)); // steady nozzle glow core
+                _view._exhaust.localScale = new Vector3(0.5f, 0.5f, (0.55f + throttle * 0.5f) * _boostLook.Scale(BoostLook.FlameSize)); // steady nozzle glow core
             }
 
-            if (_thruster == null)
+            if (_view._thruster == null)
             {
                 return;
             }
 
-            bool firing = _phase == Phase.Cruise && !_eva;
+            bool firing = _view._phase == Phase.Cruise && !_view._eva;
             float rate = firing ? Mathf.Lerp(20f, 130f, throttle) * _boostLook.Scale(BoostLook.FlameEmission, share) : 0f;
             float speed = (5f + throttle * 9f) * _boostLook.Scale(BoostLook.FlameSpeed);
             float size = _boostLook.Scale(BoostLook.FlameSize, share);
             ApplyFlameLook();
-            SetFlame(_thruster, rate, speed, size);
-            foreach (var extra in _extraThrusters)
+            SetFlame(_view._thruster, rate, speed, size);
+            foreach (var extra in _view._extraThrusters)
             {
                 if (extra != null)
                 {
@@ -179,13 +190,13 @@ namespace BlocksBeyondTheStars.Client
         private void ApplyFlameLook()
         {
             float q = Mathf.Round(_boostLook.Value * 20f) / 20f;
-            if (Mathf.Approximately(q, _flameLookShown) && ReferenceEquals(_flameLookFor, _thruster))
+            if (Mathf.Approximately(q, _flameLookShown) && ReferenceEquals(_flameLookFor, _view._thruster))
             {
                 return;
             }
 
             _flameLookShown = q;
-            _flameLookFor = _thruster;
+            _flameLookFor = _view._thruster;
             _flameGradient ??= new Gradient();
             for (int i = 0; i < _flameColorKeys.Length; i++)
             {
@@ -195,8 +206,8 @@ namespace BlocksBeyondTheStars.Client
             _flameGradient.SetKeys(_flameColorKeys, _flameAlphaKeys);
             var start = Color.Lerp(FlameStartCold, FlameStartHot, q);
             float glow = Mathf.Lerp(1f, BoostLook.FlameGlow, q);
-            ColourFlame(_thruster, start, glow);
-            foreach (var extra in _extraThrusters)
+            ColourFlame(_view._thruster, start, glow);
+            foreach (var extra in _view._extraThrusters)
             {
                 if (extra != null)
                 {

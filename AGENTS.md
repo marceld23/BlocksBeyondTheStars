@@ -164,7 +164,10 @@ problems are caught locally instead of at release time:
    too. The same class holds the **`GameServer` state ratchet** (#4294): the number of instance fields and
    auto-properties declared directly in `partial class GameServer` may not grow. A new feature keeps its state in a
    subsystem class behind `IServerHost` with a one-line facade partial (ADR 0019;
-   [docs/developer/DEVELOPER.md](docs/developer/DEVELOPER.md) § "Starting a new feature as a subsystem").
+   [docs/developer/DEVELOPER.md](docs/developer/DEVELOPER.md) § "Starting a new feature as a subsystem"). Its client
+   counterpart (#4319) lists every client class with more than 60 state members (`SpaceView`, `PlayerController`,
+   `HudUi`, `GameBootstrap`, …) and fails when one grows: a new client concern with state of its own starts as its own
+   class (DEVELOPER.md § "Starting a new client feature as its own class").
 2. **Warning check** — a clean rebuild (`dotnet build --no-incremental`) and confirm **0 warnings / 0 errors**.
    The Roslyn analyzers are on and CI builds with `-warnaserror`, so a warning fails CI. Don't rely on the
    `dotnet test -v minimal` output — it hides warnings.

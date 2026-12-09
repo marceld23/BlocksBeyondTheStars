@@ -17,10 +17,15 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// GameBootstrap's space flight (#2912): the flight and combat state, ship designs, landed ships, owned ships,
-    /// wreck and ship repair, trade, docking and visits.
+    /// wreck and ship repair, trade, docking and visits. The mirrored state and its rules live in the Unity-free
+    /// <see cref="SpaceClientState"/> (#4320); the members here forward to it under their old names. The flight's poses
+    /// (Unity vectors), the parked ships and the events stay here.
     /// </summary>
     public sealed partial class GameBootstrap
     {
+        /// <summary>The space state (#4320). A field initializer, so it exists before <see cref="Start"/> runs.</summary>
+        private readonly SpaceClientState _space = new SpaceClientState();
+
         /// <summary>An optional space-flight nav waypoint (#597), set on the system chart while flying:
         /// either the id of a landable body / space station (snap-to-marker; <see cref="SpaceView"/>
         /// resolves it to a live position) or a free scene-space point. The space radar shows it and the
@@ -30,9 +35,9 @@ namespace BlocksBeyondTheStars.Client
         public Vector3? SpaceWaypointPos;
 
         // Space flight & combat (M25).
-        public ShipCombatStatus ShipCombat { get; private set; }
-        public SpaceState Space { get; private set; }       // current space instance (null when not flying)
-        public SpaceShipDesign ShipDesign { get; private set; } // item 20 S1: own ship as a voxel structure (flight view)
+        public ShipCombatStatus ShipCombat => _space.ShipCombat;
+        public SpaceState Space => _space.Space;       // current space instance (null when not flying)
+        public SpaceShipDesign ShipDesign => _space.ShipDesign; // item 20 S1: own ship as a voxel structure (flight view)
 
         /// <summary>#3612: every voxel design of the flight — the own ship, the remote pilots' hulls, stations, wrecks and
         /// asteroids — comes through this ONE feed, whole: a giant wreck's hull arrives in parts, and only a complete design
@@ -40,17 +45,13 @@ namespace BlocksBeyondTheStars.Client
         /// the raw network event.</summary>
         public BlocksBeyondTheStars.Client.Core.SpaceDesignFeed SpaceDesigns { get; private set; }
 
-        // OTHER players' voxel ship designs (Kind "ship_remote", Id "ship:<playerId>"), cached per pilot —
-        // the flight view + the landing/launch FX render their REAL ships instead of generic silhouettes.
-        private readonly System.Collections.Generic.Dictionary<string, SpaceShipDesign> _remoteShipDesigns = new();
-
-        /// <summary>The cached voxel design of another player's ship, or null when none arrived yet.</summary>
-        public SpaceShipDesign RemoteShipDesignFor(string playerId)
-            => !string.IsNullOrEmpty(playerId) && _remoteShipDesigns.TryGetValue(playerId, out var d) ? d : null;
+        /// <summary>The cached voxel design of another player's ship, or null when none arrived yet — the flight view + the
+        /// landing/launch FX render their REAL ships instead of generic silhouettes.</summary>
+        public SpaceShipDesign RemoteShipDesignFor(string playerId) => _space.RemoteShipDesignFor(playerId);
 
         /// <summary>Pending NPC-trader warp flashes (a localized hyperspace burst). The flight view drains this
         /// each frame and plays each one — so everyone in the instance sees traders arrive/depart.</summary>
-        public readonly System.Collections.Generic.List<SpaceWarpFx> PendingWarpFx = new();
+        public System.Collections.Generic.List<SpaceWarpFx> PendingWarpFx => _space.PendingWarpFx;
 
         /// <summary>Ships parked on the current world as placed structure objects (ship-as-object), keyed by
         /// structure id ("ship:&lt;playerId&gt;"). <see cref="LandedShipView"/> renders them; aiming and the
@@ -165,10 +166,10 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        public bool InSpace { get; private set; }
-        public bool SpaceSkipLaunch { get; private set; }    // entered space already airborne (helm) → no take-off anim
-        public bool SpaceAutomaticTransit { get; private set; } // #1614: this flight is an automatic landed-ship transit (take-off → [warp] → landing, hands-off)
-        public string SpaceTransitDestination { get; private set; } = string.Empty; // #1614: …the body it lands on (empty: it ends in flight)
+        public bool InSpace => _space.InSpace;
+        public bool SpaceSkipLaunch => _space.SpaceSkipLaunch;    // entered space already airborne (helm) → no take-off anim
+        public bool SpaceAutomaticTransit => _space.SpaceAutomaticTransit; // #1614: this flight is an automatic landed-ship transit (take-off → [warp] → landing, hands-off)
+        public string SpaceTransitDestination => _space.SpaceTransitDestination; // #1614: …the body it lands on (empty: it ends in flight)
         public bool SpaceHasResume { get; private set; }     // #2118: this flight resumes where the ship floated (helm / airlock / undock to EVA)
         public Vector3 SpaceResumePos { get; private set; }  // …its position in the flight scene
         public float SpaceResumeYaw { get; private set; }    // …and its heading (degrees)
@@ -190,61 +191,68 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The player's owned ships and which is active (M-ships).</summary>
-        public NetOwnedShip[] OwnedShips { get; private set; } = System.Array.Empty<NetOwnedShip>();
+        public NetOwnedShip[] OwnedShips => _space.OwnedShips;
 
         /// <summary>Repair progress of the wreck the player is standing in (null until a wreck reports it).</summary>
-        public WreckRepairStatus Wreck { get; private set; }
+        public WreckRepairStatus Wreck => _space.Wreck;
 
         /// <summary>Own-ship repair readout (hull + missing hull cells), set when the cockpit reports it; null
         /// when the ship is fully intact.</summary>
-        public ShipRepairStatus ShipRepair { get; private set; }
+        public ShipRepairStatus ShipRepair => _space.ShipRepair;
 
         /// <summary>The open player-to-player trade (both offers + ready states), or null when no trade is active.</summary>
-        public TradeUpdate Trade { get; private set; }
-        public bool TradeActive { get; private set; }
+        public TradeUpdate Trade => _space.Trade;
+        public bool TradeActive => _space.TradeActive;
 
         /// <summary>A player who has asked to dock with us (awaiting our accept/decline), or empty.</summary>
-        public string PendingDockFrom { get; set; } = string.Empty;
+        public string PendingDockFrom
+        {
+            get => _space.PendingDockFrom;
+            set => _space.PendingDockFrom = value;
+        }
 
         /// <summary>A player who has asked to trade with us (awaiting our accept/decline), or empty (#981).</summary>
-        public string PendingTradeFrom { get; set; } = string.Empty;
+        public string PendingTradeFrom
+        {
+            get => _space.PendingTradeFrom;
+            set => _space.PendingTradeFrom = value;
+        }
 
         /// <summary>Latest authoritative docking state (partner + docked flag), or null.</summary>
-        public DockStatus Dock { get; private set; }
+        public DockStatus Dock => _space.Dock;
 
         /// <summary>True while docked with another player (<see cref="Dock"/>).</summary>
-        public bool Docked => Dock != null && Dock.Docked;
+        public bool Docked => _space.Docked;
 
         /// <summary>#2724: the server can do docking visits (<c>DockStatus.CanVisit</c>) — an older server never says so, and
         /// then no visit prompt shows (docking itself still works).</summary>
-        public bool VisitsSupported => Dock != null && Dock.Docked && Dock.CanVisit;
+        public bool VisitsSupported => _space.VisitsSupported;
 
         /// <summary>#2725: the player whose ship interior we walk in as a guest (<c>WorldReset.ShipOwnerId</c>); empty in our
         /// own interior and on every other world. Set on every world reset.</summary>
-        public string VisitingHost { get; private set; } = string.Empty;
+        public string VisitingHost => _space.VisitingHost;
 
         /// <summary>#2725: true while we are a guest in a docked friend's ship — the host's stations are room decor for us,
         /// and "back to my ship" (an <c>EnterShipIntent</c>) takes us home.</summary>
-        public bool Visiting => VisitingHost.Length > 0;
+        public bool Visiting => _space.Visiting;
 
         /// <summary>#2724: bumped on every refused ship visit (<c>ActionRejected</c> with action "visit"), so the flight view
         /// lifts the veil it raised for the visit at once.</summary>
-        public int VisitRefusals { get; private set; }
+        public int VisitRefusals => _space.VisitRefusals;
 
         /// <summary>#3152: bumped on every refused landing (<c>ActionRejected</c> with action "land" or "travel"), so a descent
         /// the flight view started on the pad pick is called off at once.</summary>
-        public int LandRefusals { get; private set; }
+        public int LandRefusals => _space.LandRefusals;
 
         /// <summary>Start's subscriptions for space flight, landed ships, repairs, trade and docking. Called once from
         /// <see cref="Start"/>, before the transport connects.</summary>
         private void WireSpace()
         {
-            Network.ShipCombatStatusChanged += m => ShipCombat = m;
+            Network.ShipCombatStatusChanged += m => _space.OnShipCombat(m);
             Network.SpaceStateReceived += m =>
             {
-                if (!InSpace)
+                if (_space.LatchEntry(m)) // the launch flag is latched on entry only (later updates don't re-trigger Enter)
                 {
-                    SpaceSkipLaunch = m.SkipLaunch; // latched on entry only (later updates don't re-trigger Enter)
                     SpaceHasResume = m.HasResumePose; // #2118: latched with it — the flight view places the ship there on Enter
                     SpaceResumePos = new Vector3(m.ResumeX, m.ResumeY, m.ResumeZ);
                     SpaceResumeYaw = m.ResumeYaw;
@@ -263,8 +271,7 @@ namespace BlocksBeyondTheStars.Client
 
                 // #1614: not latched — the server re-sends the state with the transit off when it ends in flight (a
                 // refused landing), and the flight view hands the controls back the moment it reads that.
-                SpaceAutomaticTransit = m.AutomaticTransit;
-                SpaceTransitDestination = m.TransitDestinationBodyId ?? string.Empty;
+                _space.OnSpaceState(m);
 
                 // #1565: an in-flight hyperjump lands nowhere, so no WorldReset renames the HUD — the flight
                 // state names its system + anchor body itself. Same composition as OnWorldReset.
@@ -273,37 +280,15 @@ namespace BlocksBeyondTheStars.Client
                     LocationName = string.IsNullOrEmpty(m.SystemName) ? m.BodyName : $"{m.SystemName} · {m.BodyName}";
                 }
 
-                Space = m;
-                InSpace = true;
+                _space.EnterSpace(m);
             };
             // item 20 S1/S3: voxel structures for the flight view. Only the player's OWN ship drives the _ship
             // mesh (Game.ShipDesign); asteroid bodies (Kind != "ship") are handled directly by SpaceView.
             SpaceDesigns = BlocksBeyondTheStars.Client.Core.SpaceDesignFeed.Attach(Network); // #3612: whole designs only
-            SpaceDesigns.DesignReady += m =>
-            {
-                if (m.Kind == "ship" || string.IsNullOrEmpty(m.Kind))
-                {
-                    ShipDesign = m;
-                }
-                else if (m.Kind == "ship_remote" && m.Id.StartsWith("ship:", System.StringComparison.Ordinal))
-                {
-                    _remoteShipDesigns[m.Id.Substring(5)] = m; // keyed by the owning player's id (incl. "npc:<id>" traders)
-                }
-            };
-            // Peaceful NPC traders warping in/out — queue the flash for the flight view to play.
-            Network.SpaceWarpReceived += m =>
-            {
-                if (!InSpace)
-                {
-                    return;
-                }
-
-                PendingWarpFx.Add(m);
-                if (PendingWarpFx.Count > 24)
-                {
-                    PendingWarpFx.RemoveAt(0); // safety cap — never let a backlog grow
-                }
-            };
+            // The own ship ("ship" or no kind), or another pilot's keyed by the owning player's id (incl. "npc:<id>" traders).
+            SpaceDesigns.DesignReady += m => _space.OnDesignReady(m);
+            // Peaceful NPC traders warping in/out — queue the flash for the flight view to play (in space only, capped).
+            Network.SpaceWarpReceived += m => _space.OnSpaceWarp(m);
             // Ship-as-object: ships parked on this world arrive/leave as placed structure objects.
             Network.LandedShipReceived += m =>
             {
@@ -355,32 +340,30 @@ namespace BlocksBeyondTheStars.Client
                     LandedShipsChanged?.Invoke();
                 }
             };
-            Network.SpaceClosed += m => { InSpace = false; Space = null; LastMessage = ServerMessageText(m.Reason); };
+            Network.SpaceClosed += m => { _space.OnSpaceClosed(); LastMessage = ServerMessageText(m.Reason); };
             Network.StationBoardedReceived += m =>
             {
                 // #3411: localized — "Boarded Blumenhall." stood in English in a German game.
                 LastMessage = BlocksBeyondTheStars.Client.Core.HudStatusText.Format(Localizer?.Get(BlocksBeyondTheStars.Client.Core.HudStatusText.BoardedKey) ?? "Boarded {0}.", m.Name);
-                CurrentStationId = m.StationId ?? string.Empty;
+                _player.OnStationBoarded(m.StationId);
             };
-            Network.OwnedShipsReceived += m => OwnedShips = m.Ships;
-            Network.WreckRepairStatusChanged += m => Wreck = m.Claimed ? null : m;
-            Network.ShipRepairStatusChanged += m => ShipRepair = m.NeedsRepair ? m : null;
+            Network.OwnedShipsReceived += m => _space.OnOwnedShips(m);
+            Network.WreckRepairStatusChanged += m => _space.OnWreckRepair(m); // a claimed wreck shows none
+            Network.ShipRepairStatusChanged += m => _space.OnShipRepair(m); // an intact ship shows none
             // An incoming trade invitation (#981) needs an answer, so it is held as state — a toast alone
             // could not be acted on. It clears the moment the trade opens or the invitation is answered.
             // The toast comes with the ServerMessage the server sends alongside it.
-            Network.TradeRequested += m => PendingTradeFrom = m.Requester;
-            Network.TradeUpdated += m => { Trade = m; TradeActive = true; PendingTradeFrom = string.Empty; };
+            Network.TradeRequested += m => _space.OnTradeRequested(m);
+            Network.TradeUpdated += m => _space.OnTradeUpdated(m);
             Network.TradeClosedReceived += m =>
             {
-                TradeActive = false;
-                Trade = null;
-                PendingTradeFrom = string.Empty;
+                _space.OnTradeClosed();
                 LastMessage = m.Completed ? (Localizer?.Get("ui.trade.complete") ?? "Trade complete.") : ServerMessageText(m.Reason);
             };
-            Network.DockRequested += m => { PendingDockFrom = m.Requester; LastMessage = (Localizer?.Get("ui.dock.requests_toast") ?? "{0} requests docking.").Replace("{0}", m.Requester); };
+            Network.DockRequested += m => { _space.OnDockRequested(m); LastMessage = (Localizer?.Get("ui.dock.requests_toast") ?? "{0} requests docking.").Replace("{0}", m.Requester); };
             Network.DockStatusChanged += m =>
             {
-                Dock = m;
+                _space.OnDockStatus(m);
                 // #2720: the same "Docked with" prefix the docked hint uses (PlayerInteractions), localized — it was English.
                 LastMessage = m.Docked ? $"{Localizer?.Get("ui.dock.docked") ?? "Docked with"} {m.Partner}" : ServerMessageText(m.Reason);
             };

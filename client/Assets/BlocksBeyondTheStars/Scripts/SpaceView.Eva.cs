@@ -54,7 +54,7 @@ namespace BlocksBeyondTheStars.Client
 
             _eva = true;
             _evaPuffs = null; // #3241: a push held through the airlock is a fresh one out here
-            ClearTargetLock(sound: false); // #2277: the target lock belongs to the helm
+            TargetLock.ClearTargetLock(sound: false); // #2277: the target lock belongs to the helm
             ClientAudio.Instance?.Cue("scan_ping"); // a soft suit blip as the airlock cycles
         }
 

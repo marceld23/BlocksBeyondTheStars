@@ -26,6 +26,36 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The flight system chart (#597), opened with the FlightMap action while cruising.</summary>
         public SpaceMap Map;
 
+        // The flight view's parts that are classes of their own (#4321). Each is made on first use and keeps a reference
+        // back to this view; the view calls it at the statement where the code ran when it was a partial file, so the
+        // frame order is the same.
+        private SpaceFlightAudio _flightAudio;
+
+        /// <summary>The flight's sound (#3248): the own engine layers, the cockpit bed, the RCS puffs, the other ships'
+        /// engines and the shot and shield cues.</summary>
+        private SpaceFlightAudio FlightAudio => _flightAudio ??= new SpaceFlightAudio(this);
+
+        private SpaceEngineFx _engineFx;
+
+        /// <summary>What the own ship's engines show (#3920, #3925): the thrust the helm applied and the boost's hot look.</summary>
+        internal SpaceEngineFx EngineFx => _engineFx ??= new SpaceEngineFx(this);
+
+        private SpaceEscortCruisers _escortCruisers;
+
+        /// <summary>The escort cruiser (#3900), the space boss: its model, its barrel's aim and its enraged look.</summary>
+        internal SpaceEscortCruisers EscortCruisers => _escortCruisers ??= new SpaceEscortCruisers(this);
+
+        private SpaceScanner _scanner;
+
+        /// <summary>The ship scanner (#2237–#2240): the scan target, the hold-to-scan ring, its frame and VEGA's hints.</summary>
+        internal SpaceScanner Scanner => _scanner ??= new SpaceScanner(this);
+
+        private SpaceTargetLock _targetLock;
+
+        /// <summary>The target lock (#2277, #2283): the locked target, its frame or edge arrow, the threat ticks and the
+        /// waypoint arrow.</summary>
+        internal SpaceTargetLock TargetLock => _targetLock ??= new SpaceTargetLock(this);
+
         private static readonly Vector3 SceneOrigin = new Vector3(0f, 6000f, 0f);
         private const float SeqDuration = 1.6f;
         private const float LandDuration = 2.2f;  // landing flies the ship away toward the planet — a touch longer so the shrink reads
@@ -39,7 +69,7 @@ namespace BlocksBeyondTheStars.Client
         private const float DockApproachMaxSeconds = 7f; // #1917: the longest dock approach, however far round the hull
         private readonly List<Vector3> _boardPath = new List<Vector3>(); // #1917: planned dock approach (empty = classic fly-in)
         private float _boardDuration = BoardDuration;    // #1917: how long this dock approach takes
-        private const float MoveSpeed = 14f;
+        internal const float MoveSpeed = 14f;
         private const float LookSpeed = 2.2f;
         private const float Bounds = 130f;
         private const float EvaSpeed = 6.5f;       // suit thrust speed on a spacewalk (slower than the ship)
@@ -47,10 +77,10 @@ namespace BlocksBeyondTheStars.Client
         private const float ShipKeepOut = 3.5f;    // suit can't fly into its own ship — bounce off the hull shell
 
         // Transit (#1614): an automatic transit has just warped into the destination's system — hands-off until it lands.
-        private enum Phase { Launch, Cruise, Landing, Boarding, Transit }
+        internal enum Phase { Launch, Cruise, Landing, Boarding, Transit }
 
-        private GameObject _root;
-        private GameObject _ship;
+        internal GameObject _root;
+        internal GameObject _ship;
         private BlocksBeyondTheStars.Networking.Messages.SpaceShipDesign _builtDesign; // the design the current _ship mesh was built from (item 20 S1)
 
         // item 20 S2: the player's own ship voxel grid, kept client-side for EVA collision + build/mine aim.
@@ -87,35 +117,35 @@ namespace BlocksBeyondTheStars.Client
         private float _stationReach;                  // #1917: how far out the farthest station hull (plus room) reaches
 
         /// <summary>The flight clamp: the system's reach, grown to take in every station hull (#1917).</summary>
-        private float FlightClamp => Mathf.Max(_bounds, _stationReach);
+        internal float FlightClamp => Mathf.Max(_bounds, _stationReach);
         private const float FlightShipScale = 0.5f; // voxel ship is shown half-size while piloting (1:1 on EVA)
 
         // item 20 S3: voxel structures (asteroids, stations, wrecks, debris) — the VoxStruct record lives in SpaceView.StructureMesh.cs.
-        private readonly Dictionary<string, VoxStruct> _structs = new Dictionary<string, VoxStruct>();
+        internal readonly Dictionary<string, VoxStruct> _structs = new Dictionary<string, VoxStruct>();
         private readonly List<string> _structRemove = new List<string>();
 
-        private Transform _exhaust;
-        private ParticleSystem _thruster; // real engine-flame particles (replaces the old Unlit cube exhaust bits)
+        internal Transform _exhaust;
+        internal ParticleSystem _thruster; // real engine-flame particles (replaces the old Unlit cube exhaust bits)
         private GameObject _hatchDoor; // closed door panel capping the rear hatch opening (slides open on an EVA)
         private Material _hatchMat; // glowing entry-hatch marker on the ship's tail (pulses on an EVA)
         private GameObject _hatchMarker; // #3159: that marker on the voxel ship — shown on an EVA only, where it is needed
         private Material _hullMat;  // the ship's hull material — re-tinted when the player picks a colour (item 32)
         private int _appliedHullRgb = -1; // last hull colour applied (cube material tint or voxel re-mesh), to detect live changes
-        private readonly Dictionary<string, GameObject> _entities = new Dictionary<string, GameObject>();
+        internal readonly Dictionary<string, GameObject> _entities = new Dictionary<string, GameObject>();
         // Reused by the per-frame SyncEntities pass (same pattern as _remoteSeen/_remoteRemove below).
         private readonly HashSet<string> _entitySeen = new HashSet<string>();
         private readonly List<string> _entityRemove = new List<string>();
 
         // Other players sharing this space instance, drawn as a ship or a floating EVA suit (R2 visibility). #2709: the suit
         // is the pilot's own suited figure (Body, built on the first spacewalk), and the ship stays where it floats meanwhile.
-        private sealed class RemoteAvatar
+        internal sealed class RemoteAvatar
         {
             public GameObject Root; public GameObject Ship; public GameObject Suit; public Material HullMat; public bool Voxel; public int HullRgb = -1;
             public string Name = string.Empty; public double LastSeen; public ParticleSystem Plume; public bool Parked; public bool PlumesOff;
             public PlayerAvatar Body; public bool Eva; public int SuitSkin = -1, SuitTorso = -1, SuitArms = -1, SuitLegs = -1;
         }
         private Vector3 _launchOffset; // #2440: where this launch rises (beside the ships already out here)
-        private readonly Dictionary<string, RemoteAvatar> _remotePlayers = new Dictionary<string, RemoteAvatar>();
+        internal readonly Dictionary<string, RemoteAvatar> _remotePlayers = new Dictionary<string, RemoteAvatar>();
         private readonly HashSet<string> _remoteSeen = new HashSet<string>();
         private readonly List<string> _remoteRemove = new List<string>();
 
@@ -180,15 +210,15 @@ namespace BlocksBeyondTheStars.Client
         private CameraClearFlags _camPrevClear;
         private Color _camPrevBg;
 
-        private bool _active;
-        private Phase _phase;
-        private int _viewMode; // 0 = third-person, 1 = cockpit
+        internal bool _active;
+        internal Phase _phase;
+        internal int _viewMode; // 0 = third-person, 1 = cockpit
         private float _seq;
-        private float _yaw, _pitch;
-        private float _shipSpeedMul = 1f; // cruise-speed factor from the active ship design
+        internal float _yaw, _pitch;
+        internal float _shipSpeedMul = 1f; // cruise-speed factor from the active ship design
         private float _shipTurnMul = 1f;  // turn-rate factor from the active ship design
 
-        private bool _confirmLand;        // a landing prompt is up — the pad chooser map (item 38)
+        internal bool _confirmLand;        // a landing prompt is up — the pad chooser map (item 38)
         private string _choosePadBody;    // body whose pads the chooser is showing (null = no chooser)
         private float _padRequestAt;      // when the pad list was requested — drives the no-reply timeout (#956)
         private bool _padRequestRetried;  // one silent re-request before giving up
@@ -205,7 +235,7 @@ namespace BlocksBeyondTheStars.Client
         // screen. Started afresh by every docking (BeginDocking) — Justus' black screen came from a flag that was not.
         private readonly BlocksBeyondTheStars.Client.Core.DockHandoff _dockHandoff = new BlocksBeyondTheStars.Client.Core.DockHandoff();
 
-        private bool _eva;                // on an EVA spacewalk: first-person 6-DOF float, ship parked
+        internal bool _eva;                // on an EVA spacewalk: first-person 6-DOF float, ship parked
         private Vector3 _evaPos;          // suit position (space-local), independent of the parked ship
         private float _evaYaw, _evaPitch; // suit free-look
         private bool _evaNearShip;        // within boarding range of the parked ship this frame
@@ -228,8 +258,8 @@ namespace BlocksBeyondTheStars.Client
         // VFX overhaul (#2156/#2157): the shield bubble, one plume per engine nozzle, the engine glow light, the
         // ship's velocity for the space dust, the low-hull smoke, destroyed-entity kinds and the planet-scan sweep.
         private FxShield _shield;
-        private readonly List<ParticleSystem> _extraThrusters = new List<ParticleSystem>();
-        private readonly List<Vector3> _nozzles = new List<Vector3>(); // ship-local plume positions
+        internal readonly List<ParticleSystem> _extraThrusters = new List<ParticleSystem>();
+        internal readonly List<Vector3> _nozzles = new List<Vector3>(); // ship-local plume positions
         private int _engineLight;
         private Vector3 _lastShipWorld;
         private bool _hasLastShipWorld;
@@ -240,7 +270,7 @@ namespace BlocksBeyondTheStars.Client
         private Bounds _shipBounds;
         private GameObject _shipBoundsFor;
         private int _seenPlanetScan = -1;
-        private readonly Dictionary<string, string> _entityKinds = new Dictionary<string, string>();
+        internal readonly Dictionary<string, string> _entityKinds = new Dictionary<string, string>();
         private readonly Dictionary<string, float> _entityHull = new Dictionary<string, float>(); // hull drops → hit flash
         private readonly Dictionary<string, Transform> _bodySpheres = new Dictionary<string, Transform>();
         private float _lastHull = -1f, _lastShield = -1f;
@@ -250,7 +280,7 @@ namespace BlocksBeyondTheStars.Client
         private bool _transitLaunchDone; // #1614: this flight's transit stage was reported to the server (once per flight)
         private float _transitWait;      // #1614: seconds since that report — the fallback hands the controls back
         private string _sceneInstance; // flight instance the current scene was built for (#1677)
-        private bool _shipDestroyed; // the ship blew up in space — tear down at once (explosion stays, no landing descent)
+        internal bool _shipDestroyed; // the ship blew up in space — tear down at once (explosion stays, no landing descent)
 
         private readonly HashSet<string> _dropIds = new HashSet<string>(); // tracked ResourceDrop entities
         private readonly List<TractorBeam> _beams = new List<TractorBeam>();
@@ -262,9 +292,9 @@ namespace BlocksBeyondTheStars.Client
         // (the server's clock stands still while the world is held), and the tractor's own.
         private readonly Dictionary<string, float> _weaponReadyAt = new Dictionary<string, float>();
         private float _tractorReadyAt;
-        private string _fireTargetId;     // the entity currently in the firing solution (for the reticle)
-        private int _selectedSystem;      // index into _systems
-        private readonly List<ShipSystem> _systems = new List<ShipSystem>();
+        internal string _fireTargetId;     // the entity currently in the firing solution (for the reticle)
+        internal int _selectedSystem;      // index into _systems
+        internal readonly List<ShipSystem> _systems = new List<ShipSystem>();
         private const string FlightWeapon = "ship_laser_basic";
         private const float WeaponRange = 45f;  // fallback when the module data is unavailable
         private const float FireRate = 0.45f;   // fallback seconds between shots
@@ -275,7 +305,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The fitted module's real range (#694 — the client used to hardcode 45, crippling the
         /// laser_cannon_2's range advantage of 70).</summary>
-        private float WeaponRangeFor(string weaponKey)
+        internal float WeaponRangeFor(string weaponKey)
         {
             var stats = Game.Content?.GetShipModule(weaponKey)?.Stats;
             return stats != null && stats.TryGetValue("weapon_range", out var v) ? (float)v : WeaponRange;
@@ -298,7 +328,7 @@ namespace BlocksBeyondTheStars.Client
         private void StartWeaponCooldown(string weaponKey)
             => _weaponReadyAt[weaponKey] = Game.WorldTime + WeaponCooldownFor(weaponKey);
 
-        private struct ShipSystem { public string Label; public string Kind; public string WeaponKey; }
+        internal struct ShipSystem { public string Label; public string Kind; public string WeaponKey; }
 
         // System sun: a bright billboard far off in a fixed direction, tinted by the star's colour, plus a
         // screen-space lens flare that blooms when you look toward it.
@@ -350,7 +380,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.SpaceDesigns.DesignReady += OnStructureDesign; // #3612: whole designs only (a giant's parts joined)
                 Game.Network.SpaceEntityDestroyed += OnStructEntityDestroyed;
                 Game.Network.SpaceEntityDestroyed += OnEntityDestroyedFx; // #2156: explosions instead of vanishing
-                Game.Network.SpaceEntityDestroyed += OnLockedEntityDestroyed; // #2277: a killed lock moves on to the next attacker
+                Game.Network.SpaceEntityDestroyed += TargetLock.OnLockedEntityDestroyed; // #2277: a killed lock moves on to the next attacker
                 Game.Network.StarMapReceived += OnStarMapNames; // #3131: a rename in flight relabels the bodies at once
                 _structSubscribed = true;
             }
@@ -460,7 +490,7 @@ namespace BlocksBeyondTheStars.Client
             SyncEntities();
             SyncRemotePlayers();
             DrainWarpFx();
-            UpdateEscortCruisers(); // #3900: the boss turns its barrel to its quarry; the mega laser's countdown
+            EscortCruisers.UpdateEscortCruisers(); // #3900: the boss turns its barrel to its quarry; the mega laser's countdown
             UpdateBeams(Time.deltaTime);
             if (_phase == Phase.Cruise)
             {
@@ -513,18 +543,18 @@ namespace BlocksBeyondTheStars.Client
             RetintSunOnNewMap(); // #3075
             BillboardSun();
 
-            UpdateFlightAudio(); // #3248: the layered engine, the cockpit bed, the RCS puffs and the other ships' engines
+            FlightAudio.UpdateFlightAudio(); // #3248: the layered engine, the cockpit bed, the RCS puffs and the other ships' engines
 
             // Engine flame: a real ParticleSystem thruster (BuildThruster) whose emission + jet speed track the
             // throttle. The small Unlit nozzle core (_exhaust) just glows at the vent; the old stretching flame +
             // cube exhaust bits are retired in favour of the particle jet. #3920: the throttle is the one the helm
             // really applied this frame — W behind the F1 dialog or a menu moves nothing, so it fires no flame either.
-            float throttle = _phase == Phase.Cruise ? Mathf.Clamp01(HelmThrottle) : 0f;
-            UpdateEngineFlame(throttle); // #3925: and the boost's hot orange flame (SpaceView.EngineFx.cs)
+            float throttle = _phase == Phase.Cruise ? Mathf.Clamp01(EngineFx.HelmThrottle) : 0f;
+            EngineFx.UpdateEngineFlame(throttle); // #3925: and the boost's hot orange flame (SpaceEngineFx.cs)
             UpdateFlightFx(throttle);
         }
 
-        private string Loc(string key, string fallback) => Game.Localizer != null ? Game.Localizer.Get(key) : fallback;
+        internal string Loc(string key, string fallback) => Game.Localizer != null ? Game.Localizer.Get(key) : fallback;
 
         private void Enter()
         {
@@ -618,7 +648,7 @@ namespace BlocksBeyondTheStars.Client
                 ClientAudio.Instance?.Cue("ship_launch");
             }
 
-            StartFlightAudio(); // #3248: the engine layers + the cockpit bed (SpaceView.Audio.cs)
+            FlightAudio.StartFlightAudio(); // #3248: the engine layers + the cockpit bed (SpaceFlightAudio.cs)
 
             _camPrevParent = Camera.transform.parent;
             _camPrevLocalPos = Camera.transform.localPosition;
@@ -644,8 +674,8 @@ namespace BlocksBeyondTheStars.Client
             // overlay with live click-to-land raycast targets. Tear it down with the view.
             CancelLandChooser();
             _landDestBody = null; // descent finished — don't let a stale target steer a later recovery landing
-            StopScanner();          // #2237: no lock brackets or charging fan outlive the flight view
-            ResetTargetLock();      // #2277: landing, docking, the interior, a jump, a new instance — the lock goes
+            Scanner.StopScanner();          // #2237: no lock brackets or charging fan outlive the flight view
+            TargetLock.ResetTargetLock();      // #2277: landing, docking, the interior, a jump, a new instance — the lock goes
             _nearWormholeId = null; // #2242
             _anomalyHint.Reset();   // #2588: the next flight's first look at an anomaly is a fresh approach
             FxSpaceDust.Hide();
@@ -703,7 +733,7 @@ namespace BlocksBeyondTheStars.Client
                 _root = null;
             }
 
-            StopFlightAudio(); // #3248
+            FlightAudio.StopFlightAudio(); // #3248
 
             if (Game.Network != null && _combatSubscribed)
             {
@@ -715,7 +745,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _entities.Clear();
-            ResetEscortCruisers(); // #3900: the boss models lived under _root too; a charging mega laser ends with the scene
+            EscortCruisers.ResetEscortCruisers(); // #3900: the boss models lived under _root too; a charging mega laser ends with the scene
             _dropIds.Clear();
             _beams.Clear(); // their GameObjects were children of _root (already destroyed)
             _asteroidMat = null; // material lived under the destroyed view; rebuild next launch
@@ -815,7 +845,7 @@ namespace BlocksBeyondTheStars.Client
         // System-scale flight: the other bodies of the current system, placed at their (scaled) system
         // coordinates so you can fly between them and land on any one. The body nearest within
         // LandApproachRange is the land target; if none, landing returns you to the current body.
-        private readonly List<(string Id, string Name, Vector3 Pos, float Radius)> _landables = new();
+        internal readonly List<(string Id, string Name, Vector3 Pos, float Radius)> _landables = new();
 
         /// <summary>The system's landable bodies (scene-local positions + names) — the radar reads these to
         /// draw a bearing marker toward each planet/moon you can fly to.</summary>

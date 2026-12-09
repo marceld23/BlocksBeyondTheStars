@@ -7025,6 +7025,6 @@ When you change a keybind, add a feature, or add a command/cheat, update the mat
 same commit. Keep the tables accurate against the code (controls live in `PlayerController*.cs` — the on-foot
 key polls in `PlayerController.cs`'s `Update`, the actions in its `PlayerController.<Concern>.cs` files — and
 `PlayerVehicleDrive.cs` (speeder), `PlayerInteractions.cs`, `SpaceView*.cs` (flight in `SpaceView.Flight.cs` and
-`SpaceView.Targeting.cs`, EVA in `SpaceView.Eva.cs`), `GameMenu.cs`, `WorldMap.cs`, `ChatUi.cs`; commands in
+`SpaceTargetLock.cs`, EVA in `SpaceView.Eva.cs`), `GameMenu.cs`, `WorldMap.cs`, `ChatUi.cs`; commands in
 `GameServer.HandleChat` / `HandleAdminCommand`, the admin verbs in the `AdminCommandTable` of
 `GameServerAdminCommands.cs`).

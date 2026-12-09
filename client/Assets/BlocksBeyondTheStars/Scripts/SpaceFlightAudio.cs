@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using UnityEngine;
+using static BlocksBeyondTheStars.Client.SpaceView;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -13,9 +14,19 @@ namespace BlocksBeyondTheStars.Client
     /// Doppler, the shots of other pilots and of enemies, and the shield recharge. The rules live in the Unity-free
     /// <see cref="FlightEngineMix"/> (and its cue helpers); every level here is scaled by the player's effects volume.
     /// Only volume and pitch are used — Unity Web ignores audio filters and has no Doppler of its own.
+    /// A part of <see cref="SpaceView"/> with a reference back to it (#4321): the view starts and stops it with the
+    /// flight and calls <see cref="UpdateFlightAudio"/> once a frame, after the camera is placed. Its loops are
+    /// components on the view's GameObject.
     /// </summary>
-    public sealed partial class SpaceView
+    internal sealed class SpaceFlightAudio
     {
+        private readonly SpaceView _view;
+
+        internal SpaceFlightAudio(SpaceView view)
+        {
+            _view = view;
+        }
+
         private const int RemoteEngineVoices = 3;       // the nearest other ships heard at once
         private const float RemoteEngineRange = 90f;    // flight units: farther engines are silent
         private const float HostileShotGap = 0.22f;     // the shortest gap between two enemy-bolt sounds
@@ -65,7 +76,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Starts the own ship's engine layers (silent until the first update eases them in) — on entering the
         /// flight view. A layer whose clip is missing simply stays out.</summary>
-        private void StartFlightAudio()
+        internal void StartFlightAudio()
         {
             StopFlightAudio();
             var audio = ClientAudio.Instance;
@@ -81,11 +92,11 @@ namespace BlocksBeyondTheStars.Client
             _listenerVel = Vector3.zero;
             _rcs.Reset();
             _boostSurge.Reset();
-            _shieldRecharge.Reset(Game.ShipCombat != null ? Game.ShipCombat.Shield : -1f);
+            _shieldRecharge.Reset(_view.Game.ShipCombat != null ? _view.Game.ShipCombat.Shield : -1f);
         }
 
         /// <summary>Tears every flight sound down — on leaving the flight view.</summary>
-        private void StopFlightAudio()
+        internal void StopFlightAudio()
         {
             DestroyFlightLoop(ref _engine);
             DestroyFlightLoop(ref _engineThrust);
@@ -95,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (_remoteVoices[i] != null && _remoteVoices[i].Src != null)
                 {
-                    Destroy(_remoteVoices[i].Src.gameObject);
+                    Object.Destroy(_remoteVoices[i].Src.gameObject);
                 }
 
                 _remoteVoices[i] = null;
@@ -118,7 +129,7 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
-            var src = gameObject.AddComponent<AudioSource>();
+            var src = _view.gameObject.AddComponent<AudioSource>();
             src.clip = clip;
             src.loop = true;
             src.playOnAwake = false;
@@ -133,7 +144,7 @@ namespace BlocksBeyondTheStars.Client
         {
             if (src != null)
             {
-                Destroy(src);
+                Object.Destroy(src);
             }
 
             src = null;
@@ -141,20 +152,20 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The per-frame flight mix (after the camera is placed): the own engine layers eased toward the
         /// <see cref="FlightEngineMix"/> targets, the RCS puffs and the other ships' engines.</summary>
-        private void UpdateFlightAudio()
+        internal void UpdateFlightAudio()
         {
             float dt = Time.deltaTime;
             float sfx = ClientAudio.EffectsVolume;
-            bool cruise = _phase == Phase.Cruise && !_eva && !_shipDestroyed;
+            bool cruise = _view._phase == Phase.Cruise && !_view._eva && !_view._shipDestroyed;
             // #3920: the thrust the helm applied — W behind the F1 dialog or a menu moves nothing, so it roars nothing either.
-            float throttle = cruise ? Mathf.Clamp01(Mathf.Abs(HelmThrottle)) : 0f;
+            float throttle = cruise ? Mathf.Clamp01(Mathf.Abs(_view.EngineFx.HelmThrottle)) : 0f;
             float strafe = MeasureShipMotion(dt, cruise);
-            bool boost = _boostSurge.Step(dt, throttle) | (cruise && BoostBurning); // #3754: the afterburner layer burns with the boost
-            var phase = _shipDestroyed ? FlightEnginePhase.Off
-                : _eva ? FlightEnginePhase.Eva
-                : _phase == Phase.Cruise ? FlightEnginePhase.Cruise
+            bool boost = _boostSurge.Step(dt, throttle) | (cruise && _view.EngineFx.BoostBurning); // #3754: the afterburner layer burns with the boost
+            var phase = _view._shipDestroyed ? FlightEnginePhase.Off
+                : _view._eva ? FlightEnginePhase.Eva
+                : _view._phase == Phase.Cruise ? FlightEnginePhase.Cruise
                 : FlightEnginePhase.Sequence;
-            bool firstPerson = _viewMode == 1;
+            bool firstPerson = _view._viewMode == 1;
             var mix = FlightEngineMix.Target(phase, throttle, _audioSpeed, boost, firstPerson);
             _enginePitch = FlightEngineMix.Ease(_enginePitch, mix.Pitch, dt, FlightEngineMix.PitchSeconds, FlightEngineMix.PitchSeconds);
             EaseFlightLoop(_engine, mix.Idle * sfx, _enginePitch, dt, FlightEngineMix.IdleSeconds, FlightEngineMix.IdleSeconds);
@@ -162,7 +173,7 @@ namespace BlocksBeyondTheStars.Client
             EaseFlightLoop(_engineBoost, mix.Boost * sfx, _enginePitch, dt, FlightEngineMix.BoostRiseSeconds, FlightEngineMix.BoostFallSeconds);
             EaseFlightLoop(_cockpitBed, mix.Cockpit * sfx, 1f, dt, FlightEngineMix.CockpitSeconds, FlightEngineMix.CockpitSeconds);
             UpdateRcsPuffs(cruise, strafe, dt, firstPerson);
-            UpdateRemoteEngines(dt, sfx, muffled: firstPerson || _eva); // heard from the cockpit or through the suit
+            UpdateRemoteEngines(dt, sfx, muffled: firstPerson || _view._eva); // heard from the cockpit or through the suit
         }
 
         private static void EaseFlightLoop(AudioSource src, float target, float pitch, float dt, float rise, float fall)
@@ -181,23 +192,23 @@ namespace BlocksBeyondTheStars.Client
         /// teleport is no motion.</summary>
         private float MeasureShipMotion(float dt, bool cruise)
         {
-            if (_ship == null || dt <= 0f)
+            if (_view._ship == null || dt <= 0f)
             {
                 return 0f;
             }
 
-            Vector3 pos = _ship.transform.localPosition;
+            Vector3 pos = _view._ship.transform.localPosition;
             Vector3 vel = _audioHasShipPos ? (pos - _audioLastShipPos) / dt : Vector3.zero;
             _audioLastShipPos = pos;
             _audioHasShipPos = true;
-            float full = MoveSpeed * Mathf.Max(0.1f, _shipSpeedMul);
+            float full = MoveSpeed * Mathf.Max(0.1f, _view._shipSpeedMul);
             if (!cruise || vel.sqrMagnitude > 9f * full * full)
             {
                 vel = Vector3.zero;
             }
 
             _audioSpeed = FlightEngineMix.Ease(_audioSpeed, Mathf.Clamp01(vel.magnitude / full), dt, 0.15f, 0.3f);
-            return Mathf.Clamp(Vector3.Dot(vel, _ship.transform.localRotation * Vector3.right) / full, -1f, 1f);
+            return Mathf.Clamp(Vector3.Dot(vel, _view._ship.transform.localRotation * Vector3.right) / full, -1f, 1f);
         }
 
         /// <summary>A short thruster hiss when a strafe, a yaw or a pitch starts or flips (<see cref="RcsPuffTrigger"/>) —
@@ -206,8 +217,8 @@ namespace BlocksBeyondTheStars.Client
         {
             if (!cruise || !_rcsPrimed)
             {
-                _rcsLastYaw = _yaw;
-                _rcsLastPitch = _pitch;
+                _rcsLastYaw = _view._yaw;
+                _rcsLastPitch = _view._pitch;
                 _rcsPrimed = cruise;
                 if (!cruise)
                 {
@@ -217,10 +228,10 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            float yaw = FlightEngineMix.TurnAxis(Mathf.DeltaAngle(_rcsLastYaw, _yaw), dt);
-            float pitch = FlightEngineMix.TurnAxis(_pitch - _rcsLastPitch, dt);
-            _rcsLastYaw = _yaw;
-            _rcsLastPitch = _pitch;
+            float yaw = FlightEngineMix.TurnAxis(Mathf.DeltaAngle(_rcsLastYaw, _view._yaw), dt);
+            float pitch = FlightEngineMix.TurnAxis(_view._pitch - _rcsLastPitch, dt);
+            _rcsLastYaw = _view._yaw;
+            _rcsLastPitch = _view._pitch;
             var audio = ClientAudio.Instance;
             if (!_rcs.Step(Time.time, strafe, yaw, pitch, out int take) || audio == null)
             {
@@ -233,7 +244,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Our own shot (#3238): the cannons fire the recorded ship-weapon shot, the twin laser its zap, a shot at a
         /// rock the mining zap — chosen from the module's fx style (<see cref="FlightWeaponCue"/>).</summary>
-        private static void PlayOwnShotSound(string style, bool mining)
+        internal static void PlayOwnShotSound(string style, bool mining)
         {
             var audio = ClientAudio.Instance;
             if (audio == null)
@@ -251,7 +262,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Another pilot's shot (#3248), heard where their ship is.</summary>
-        private static void PlayRemoteShotSound(string style, Vector3 at)
+        internal static void PlayRemoteShotSound(string style, Vector3 at)
         {
             var audio = ClientAudio.Instance;
             if (audio == null)
@@ -265,7 +276,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>An enemy's bolt (#3248), heard at the enemy — lower than our laser, and rate-limited so a pack of
         /// attackers is a few zaps, not a machine gun.</summary>
-        private void PlayHostileShotSound(Vector3 at)
+        internal void PlayHostileShotSound(Vector3 at)
         {
             if (Time.time - _hostileShotAt < HostileShotGap)
             {
@@ -277,9 +288,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The shield starts to recharge after a drop (#3248): a rising hum, once (<see cref="ShieldRechargeCue"/>).</summary>
-        private void PlayShieldRechargeCue(BlocksBeyondTheStars.Networking.Messages.ShipCombatStatus s)
+        internal void PlayShieldRechargeCue(BlocksBeyondTheStars.Networking.Messages.ShipCombatStatus s)
         {
-            if (_shieldRecharge.Step(Time.time, s.Shield, s.ShieldMax) && _active && !_shipDestroyed)
+            if (_shieldRecharge.Step(Time.time, s.Shield, s.ShieldMax) && _view._active && !_view._shipDestroyed)
             {
                 ClientAudio.Instance?.Cue("shield_recharge", 0.6f);
             }
@@ -289,12 +300,12 @@ namespace BlocksBeyondTheStars.Client
         /// by their size, faded by distance and bent by the Doppler of their motion relative to the camera.</summary>
         private void UpdateRemoteEngines(float dt, float sfx, bool muffled)
         {
-            if (Camera == null || _root == null)
+            if (_view.Camera == null || _view._root == null)
             {
                 return;
             }
 
-            Vector3 ear = Camera.transform.position;
+            Vector3 ear = _view.Camera.transform.position;
             TrackListener(ear, dt);
             GatherNearEngines(ear);
             AssignEngineVoices();
@@ -326,7 +337,7 @@ namespace BlocksBeyondTheStars.Client
         {
             _nearCount = 0;
             float rangeSq = RemoteEngineRange * RemoteEngineRange;
-            foreach (var kv in _remotePlayers)
+            foreach (var kv in _view._remotePlayers)
             {
                 // A pilot at the helm only: a parked ship (its pilot walks inside) and a spacewalk have the engines cut (#2431).
                 var av = kv.Value;
@@ -336,9 +347,9 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            foreach (var kv in _entities)
+            foreach (var kv in _view._entities)
             {
-                if (kv.Value != null && kv.Value.activeInHierarchy && _entityKinds.TryGetValue(kv.Key, out var kind))
+                if (kv.Value != null && kv.Value.activeInHierarchy && _view._entityKinds.TryGetValue(kv.Key, out var kind))
                 {
                     float size = FlightEngineMix.EngineSizeForKind(kind);
                     if (size > 0f)
@@ -470,7 +481,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var go = new GameObject("RemoteEngine");
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(_view.transform, false);
             var src = go.AddComponent<AudioSource>();
             src.clip = clip;
             src.loop = true;

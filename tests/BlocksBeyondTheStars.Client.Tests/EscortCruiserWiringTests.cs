@@ -51,19 +51,19 @@ public sealed class EscortCruiserWiringTests
     [Fact]
     public void ACruiserEntity_GoesThroughTheBossCheck_AndTheBossHasItsOwnModel()
     {
-        string view = ClientTestPaths.ScriptPartsText("SpaceView");
-        Assert.Contains("\"Cruiser\" => BuildCruiserEntityModel(_root.transform, e),", view);
-        Assert.Contains("EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, Game.BossBar.IsSpaceBoss(e.Id, now))", view);
+        string view = ClientTestPaths.SpaceViewSources();
+        Assert.Contains("\"Cruiser\" => EscortCruisers.BuildCruiserEntityModel(_root.transform, e),", view);
+        Assert.Contains("EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, _view.Game.BossBar.IsSpaceBoss(e.Id, now))", view);
         Assert.Contains("return BuildCruiserModel(parent);", view); // every other cruiser is the plain model
         Assert.Contains("internal static GameObject BuildEscortCruiserModel(Transform parent, float scale = 1f)", view);
         Assert.Contains("new Vector3(EscortCruiserLook.MuzzleX, EscortCruiserLook.MuzzleY, EscortCruiserLook.MuzzleZ)", view);
-        Assert.Contains("case \"Cruiser\": return CruiserTargetRadius(e);", view);
-        Assert.Contains("\"Cruiser\" => CruiserExplosionScale(m.Id),", view);
-        Assert.Contains("if (hostileShip && BossBarSpeaksFor(e.Id))", view); // no small health bar over the boss
+        Assert.Contains("case \"Cruiser\": return _view.EscortCruisers.CruiserTargetRadius(e);", view);
+        Assert.Contains("\"Cruiser\" => EscortCruisers.CruiserExplosionScale(m.Id),", view);
+        Assert.Contains("if (hostileShip && EscortCruisers.BossBarSpeaksFor(e.Id))", view); // no small health bar over the boss
         Assert.Contains("UpdateEscortCruisers();", view);
         Assert.Contains("ResetEscortCruisers();", view);
 
-        Assert.Contains("EnemyCatalog.EscortCruiser => SpaceView.BuildEscortCruiserModel(parent),", Script("EnemyPortraitRig.cs"));
+        Assert.Contains("EnemyCatalog.EscortCruiser => SpaceEscortCruisers.BuildEscortCruiserModel(parent),", Script("EnemyPortraitRig.cs"));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class EscortCruiserWiringTests
     [Fact]
     public void EveryNewSound_IsPlayedBehindAFallback_AndABundledClipHasItsMeta()
     {
-        string view = ClientTestPaths.ScriptPartsText("SpaceView");
+        string view = ClientTestPaths.SpaceViewSources();
         string audio = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Resources", "audio");
         foreach (string id in NewSounds)
         {

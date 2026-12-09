@@ -6,6 +6,7 @@ using BlocksBeyondTheStars.Client.Core;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using UnityEngine;
+using static BlocksBeyondTheStars.Client.SpaceView;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -17,10 +18,20 @@ namespace BlocksBeyondTheStars.Client
     /// flow back — then a ring pulse and the readout. Space objects go to the server as <c>ScanEntityIntent</c>, planets
     /// as <c>PlanetScanIntent</c> (the overview card opens). Everything here is cosmetic; the server checks range and
     /// decides what the scan reveals.
+    /// A part of <see cref="SpaceView"/> with a reference back to it (#4321): the view calls
+    /// <see cref="UpdateScanner"/> while the scanner is selected, <see cref="DrawPendingScanLock"/> in its LateUpdate
+    /// and <see cref="StopScanner"/> when the scanner is put away or the flight ends.
     /// </summary>
-    public sealed partial class SpaceView
+    internal sealed class SpaceScanner
     {
-        private struct ScanTarget
+        private readonly SpaceView _view;
+
+        internal SpaceScanner(SpaceView view)
+        {
+            _view = view;
+        }
+
+        internal struct ScanTarget
         {
             public string Key;        // "e:<entity id>", "b:<body id>" or null (nothing locked)
             public string Id;         // the entity id or the body id ("" = the body the flight is anchored on)
@@ -32,7 +43,7 @@ namespace BlocksBeyondTheStars.Client
             public bool Hostile;
         }
 
-        private string _scanTargetKey;
+        internal string _scanTargetKey;
         private float _scanProgress;
         private float _scanCooldown;
         private float _scanFxTimer;
@@ -41,11 +52,11 @@ namespace BlocksBeyondTheStars.Client
         private bool _scanCharging;
         private float _scannerHintTimer = 6f;
         private float _scanLetGoTimer; // #2247: seconds the "keep holding" line stays up after an early release
-        private readonly HashSet<string> _scannedThisFlight = new HashSet<string>();
+        internal readonly HashSet<string> _scannedThisFlight = new HashSet<string>();
         private readonly HashSet<string> _anomalyHinted = new HashSet<string>();
 
         // Lock-on HUD: the shared bracket frame (#2283) with the scanner's charge ring, on the targeting layer.
-        private SpaceTargetFrame _scanFrame;
+        internal SpaceTargetFrame _scanFrame;
 
         // #3922: this frame's lock, drawn in LateUpdate once the camera is placed (DrawPendingScanLock).
         private ScanTarget _scanDrawTarget;
@@ -54,31 +65,31 @@ namespace BlocksBeyondTheStars.Client
         private int _scanDrawFrame = -1;
 
         /// <summary>Within this, the autopilot / waypoint arrives at a life pod, an anomaly or a wormhole.</summary>
-        private const float EncounterArriveRange = 22f;
+        internal const float EncounterArriveRange = 22f;
 
         /// <summary>The scanner of the ship flown right now — the same rule the server applies (#2240).</summary>
-        private ShipScannerSpec CurrentScanner()
-            => ShipScannerRules.For(Game.ShipCombat?.Modules ?? System.Array.Empty<string>(), k => Game.Content?.GetShipModule(k));
+        internal ShipScannerSpec CurrentScanner()
+            => ShipScannerRules.For(_view.Game.ShipCombat?.Modules ?? System.Array.Empty<string>(), k => _view.Game.Content?.GetShipModule(k));
 
         /// <summary>The encounter kinds that never move — rendered at their position, no snapshot buffer.</summary>
-        private static bool IsStaticEncounter(string kind) => SpaceTargeting.IsStaticEncounterKind(kind);
+        internal static bool IsStaticEncounter(string kind) => SpaceTargeting.IsStaticEncounterKind(kind);
 
         /// <summary>The encounter kinds a waypoint / the VEGA autopilot can fly to.</summary>
-        private static bool IsEncounterWaypointKind(string kind) => IsStaticEncounter(kind);
+        internal static bool IsEncounterWaypointKind(string kind) => IsStaticEncounter(kind);
 
         /// <summary>The space object kinds the scanner reads (mirrors the server's list; one list, #2277).</summary>
-        private static bool IsScannableKind(string kind) => SpaceTargeting.IsScannableKind(kind);
+        internal static bool IsScannableKind(string kind) => SpaceTargeting.IsScannableKind(kind);
 
         /// <summary>One frame of the selected scanner: lock, hold, read.</summary>
-        private void UpdateScanner(float dt)
+        internal void UpdateScanner(float dt)
         {
-            if (_ship == null || _root == null || Game == null)
+            if (_view._ship == null || _view._root == null || _view.Game == null)
             {
                 return;
             }
 
             var scanner = CurrentScanner();
-            var look = FxLook.ForModule(Game.Content, scanner.ModuleKey);
+            var look = FxLook.ForModule(_view.Game.Content, scanner.ModuleKey);
             _scanCooldown -= dt;
             _scanLetGoTimer -= dt;
 
@@ -87,7 +98,7 @@ namespace BlocksBeyondTheStars.Client
             var target = BestScanTarget(scanner, _scanCharging ? _scanTargetKey : null);
             bool canPing = scanner.Tier >= 3 && target.Key == null; // #2240: the Quantum scanner reads the whole system
             string key = target.Key ?? (canPing ? "ping" : null);
-            _fireTargetId = target.IsBody ? null : target.Id;
+            _view._fireTargetId = target.IsBody ? null : target.Id;
 
             if (key != _scanTargetKey)
             {
@@ -150,9 +161,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3922: draws this frame's scan lock once the camera is placed — called from LateUpdate next to the
         /// target lock's HUD. Nothing to draw when the scanner did not run this frame (the frame keeps its state, as
         /// before).</summary>
-        private void DrawPendingScanLock()
+        internal void DrawPendingScanLock()
         {
-            if (_scanDrawFrame != Time.frameCount || _ship == null || _root == null || Game == null)
+            if (_scanDrawFrame != Time.frameCount || _view._ship == null || _view._root == null || _view.Game == null)
             {
                 return;
             }
@@ -169,16 +180,16 @@ namespace BlocksBeyondTheStars.Client
             GameObject model = null;
             VoxStruct hull = null;
             bool entity = !target.IsBody && !string.IsNullOrEmpty(target.Id);
-            bool modelShown = entity && _entities.TryGetValue(target.Id, out model) && model != null && model.activeSelf;
-            bool hullShown = entity && _structs.TryGetValue(target.Id, out hull) && hull != null;
+            bool modelShown = entity && _view._entities.TryGetValue(target.Id, out model) && model != null && model.activeSelf;
+            bool hullShown = entity && _view._structs.TryGetValue(target.Id, out hull) && hull != null;
             switch (SpaceTargeting.ScanAnchorFor(target.IsBody, modelShown, hullShown))
             {
                 case ScanAnchor.Model:
                     return model.transform.position;
                 case ScanAnchor.Hull:
-                    return _root.transform.TransformPoint(hull.Pos);
+                    return _view._root.transform.TransformPoint(hull.Pos);
                 default:
-                    return _root.transform.TransformPoint(target.Local);
+                    return _view._root.transform.TransformPoint(target.Local);
             }
         }
 
@@ -188,12 +199,12 @@ namespace BlocksBeyondTheStars.Client
         private void OnScanLetGoEarly()
         {
             _scanLetGoTimer = 2.5f;
-            var settings = Game.Settings;
+            var settings = _view.Game.Settings;
             // Spent only when the line comes up (#2462, B31; #2551): muted, or dropped unseen after waiting behind other lines,
             // it waits for the next early let-go.
             if (settings != null && !settings.ShipScanHoldHintShown)
             {
-                Game.Views.Vega?.SayLocal("vega.hint.ship_scan_hold", () =>
+                _view.Game.Views.Vega?.SayLocal("vega.hint.ship_scan_hold", () =>
                 {
                     settings.ShipScanHoldHintShown = true;
                     settings.Save();
@@ -204,13 +215,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The fire control's name on the active device — what the "hold … to scan" line asks for.</summary>
         private string FireGlyph() => InputMap.ActiveDevice switch
         {
-            InputDeviceKind.Gamepad => HudUi.PadControlGlyph(Game.Localizer, "Mine") ?? InputMap.PadGlyph(KeyCode.JoystickButton5) ?? "RB", // #2507: "RB/RT" with triggers on
-            InputDeviceKind.Touch => Loc("ui.touch.fire", "FIRE"),
-            _ => Loc("ui.key.mouse_left", "LMB"),
+            InputDeviceKind.Gamepad => HudUi.PadControlGlyph(_view.Game.Localizer, "Mine") ?? InputMap.PadGlyph(KeyCode.JoystickButton5) ?? "RB", // #2507: "RB/RT" with triggers on
+            InputDeviceKind.Touch => _view.Loc("ui.touch.fire", "FIRE"),
+            _ => _view.Loc("ui.key.mouse_left", "LMB"),
         };
 
         /// <summary>Cancels a scan in progress and hides the lock-on HUD (another system selected, view closed).</summary>
-        private void StopScanner()
+        internal void StopScanner()
         {
             _scanTargetKey = null;
             _scanProgress = 0f;
@@ -230,16 +241,16 @@ namespace BlocksBeyondTheStars.Client
         private ScanTarget BestScanTarget(ShipScannerSpec scanner, string keep)
         {
             var best = new ScanTarget();
-            Vector3 shipPos = _ship.transform.localPosition;
-            Vector3 fwd = _ship.transform.localRotation * Vector3.forward;
-            float cone = Game.AutoAimOn ? 12f : 4f; // degrees of slack around the aim line
+            Vector3 shipPos = _view._ship.transform.localPosition;
+            Vector3 fwd = _view._ship.transform.localRotation * Vector3.forward;
+            float cone = _view.Game.AutoAimOn ? 12f : 4f; // degrees of slack around the aim line
             float bestScore = float.MaxValue;
             if (keep != null && TryKeepScanTarget(scanner, keep, shipPos, fwd, cone * 1.5f + 4f, out var kept))
             {
                 return kept;
             }
 
-            var space = Game.Space;
+            var space = _view.Game.Space;
             if (space != null)
             {
                 foreach (var e in space.Entities)
@@ -252,7 +263,7 @@ namespace BlocksBeyondTheStars.Client
                     var pos = new Vector3(e.X, e.Y, e.Z);
                     Vector3 to = pos - shipPos;
                     float dist = to.magnitude;
-                    if (ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f) // #3615: a giant wreck to its hull
+                    if (_view.ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f) // #3615: a giant wreck to its hull
                     {
                         continue;
                     }
@@ -289,7 +300,7 @@ namespace BlocksBeyondTheStars.Client
                 return best;
             }
 
-            foreach (var body in _landables)
+            foreach (var body in _view._landables)
             {
                 Vector3 to = body.Pos - shipPos;
                 float dist = to.magnitude;
@@ -323,7 +334,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // Nothing on the nose: the locked object, if the scanner can read it from here.
-            if (best.Key == null && TryLockedScanTarget(scanner, shipPos, out var locked))
+            if (best.Key == null && _view.TargetLock.TryLockedScanTarget(scanner, shipPos, out var locked))
             {
                 return locked;
             }
@@ -339,7 +350,7 @@ namespace BlocksBeyondTheStars.Client
             if (key.StartsWith("e:", System.StringComparison.Ordinal))
             {
                 string id = key.Substring(2);
-                var space = Game.Space;
+                var space = _view.Game.Space;
                 if (space == null)
                 {
                     return false;
@@ -356,7 +367,7 @@ namespace BlocksBeyondTheStars.Client
                     Vector3 to = pos - shipPos;
                     float dist = to.magnitude;
                     float radius = TargetRadius(e);
-                    if (ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f
+                    if (_view.ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f
                         || Vector3.Angle(fwd, to) > cone + Mathf.Atan2(radius, dist) * Mathf.Rad2Deg)
                     {
                         return false;
@@ -381,7 +392,7 @@ namespace BlocksBeyondTheStars.Client
             if (key.StartsWith("b:", System.StringComparison.Ordinal))
             {
                 string id = key.Substring(2);
-                foreach (var body in _landables)
+                foreach (var body in _view._landables)
                 {
                     if ((body.Id ?? string.Empty) != id)
                     {
@@ -414,46 +425,46 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>An entity's rough size in the flight frame (brackets, effect box, apparent size). An instance method
         /// since #2357: a raider's radius follows the voxel design cached for it.</summary>
-        private float TargetRadius(NetCombatEntity e)
+        internal float TargetRadius(NetCombatEntity e)
         {
             float s = Mathf.Max(1f, e.Scale);
             switch (e.Kind)
             {
                 case "Asteroid": return 4f * s;
                 case "Wreck": return 7f * s;
-                case "SpaceStation": return GiantWreckRadius(e, 12f * s); // #3615: a giant wreck frames its hull
+                case "SpaceStation": return _view.GiantWreckRadius(e, 12f * s); // #3615: a giant wreck frames its hull
                 case "Wormhole": return 22f;
                 case "Anomaly": return 3.5f;
                 case "EscapePod": return 2.5f;
-                case "Cruiser": return CruiserTargetRadius(e); // 4.5; #3900: the escort cruiser by its model's scale
+                case "Cruiser": return _view.EscortCruisers.CruiserTargetRadius(e); // 4.5; #3900: the escort cruiser by its model's scale
                 case "DebrisField": return 6f;    // #2353: the recorder's beacon, roomy brackets
                 case "Debris": return 2f;         // #2353: a few cells of plating
                 case "SalvageCapsule": return 2f;
-                case "BanditShip": return RaiderDesignRadius(e); // #2357: the real hull's extent, else the wedge's
-                case "HunterShuttle": return RaiderDesignRadius(e); // #3097: the same, for its voxel hull
+                case "BanditShip": return _view.RaiderDesignRadius(e); // #2357: the real hull's extent, else the wedge's
+                case "HunterShuttle": return _view.RaiderDesignRadius(e); // #3097: the same, for its voxel hull
                 default: return 2.5f * s;
             }
         }
 
         /// <summary>What the lock-on label calls an entity.</summary>
-        private string TargetName(NetCombatEntity e)
+        internal string TargetName(NetCombatEntity e)
         {
             switch (e.Kind)
             {
-                case "Asteroid": return Loc("ui.scan.subject.asteroid", "Asteroid");
-                case "Anomaly": return Loc("ui.scan.subject.anomaly", "Anomaly");
-                case "EscapePod": return Loc("ui.scan.subject.escape_pod", "Life pod") + (string.IsNullOrEmpty(e.Name) ? string.Empty : ": " + e.Name);
-                case "Drone": return Loc("ui.scan.subject.drone", "Guardian drone");
-                case "Ufo": return Loc("ui.scan.subject.ufo", "Guardian saucer");
-                case "Cruiser": return CruiserName(e); // "Guardian cruiser"; #3900: the boss by its own name
-                case "BanditShip": return string.IsNullOrEmpty(e.Name) ? Loc("ui.scan.subject.bandit_ship", "Raider ship") : e.Name;
-                case "HunterShuttle": return Loc("ui.scan.subject.hunter_shuttle", "Hunter shuttle"); // #3097
+                case "Asteroid": return _view.Loc("ui.scan.subject.asteroid", "Asteroid");
+                case "Anomaly": return _view.Loc("ui.scan.subject.anomaly", "Anomaly");
+                case "EscapePod": return _view.Loc("ui.scan.subject.escape_pod", "Life pod") + (string.IsNullOrEmpty(e.Name) ? string.Empty : ": " + e.Name);
+                case "Drone": return _view.Loc("ui.scan.subject.drone", "Guardian drone");
+                case "Ufo": return _view.Loc("ui.scan.subject.ufo", "Guardian saucer");
+                case "Cruiser": return _view.EscortCruisers.CruiserName(e); // "Guardian cruiser"; #3900: the boss by its own name
+                case "BanditShip": return string.IsNullOrEmpty(e.Name) ? _view.Loc("ui.scan.subject.bandit_ship", "Raider ship") : e.Name;
+                case "HunterShuttle": return _view.Loc("ui.scan.subject.hunter_shuttle", "Hunter shuttle"); // #3097
                 case "Wormhole": return WormholeLabel(e.Id);
                 case "DebrisField": // #2365: the marker is the field's flight recorder — name the thing, then where it sits
-                    return Loc("ui.scan.subject.debris_recorder", "Flight recorder") + " · " + Loc("ui.scan.subject.debris_field", "Debris field") + (string.IsNullOrEmpty(e.Name) ? string.Empty : " " + e.Name);
-                case "ResourceDrop": return Loc("ui.scan.subject.resource_drop", "Loot"); // #2367: used to show the raw kind name
-                case "Debris": return Loc("ui.scan.subject.debris", "Wreckage");
-                case "SalvageCapsule": return Loc("ui.scan.subject.salvage_capsule", "Salvage capsule");
+                    return _view.Loc("ui.scan.subject.debris_recorder", "Flight recorder") + " · " + _view.Loc("ui.scan.subject.debris_field", "Debris field") + (string.IsNullOrEmpty(e.Name) ? string.Empty : " " + e.Name);
+                case "ResourceDrop": return _view.Loc("ui.scan.subject.resource_drop", "Loot"); // #2367: used to show the raw kind name
+                case "Debris": return _view.Loc("ui.scan.subject.debris", "Wreckage");
+                case "SalvageCapsule": return _view.Loc("ui.scan.subject.salvage_capsule", "Salvage capsule");
                 default: return string.IsNullOrEmpty(e.Name) ? e.Kind : e.Name;
             }
         }
@@ -462,7 +473,7 @@ namespace BlocksBeyondTheStars.Client
         private string WormholeLabel(string id)
         {
             string dest = "???";
-            var map = Game.StarMap;
+            var map = _view.Game.StarMap;
             if (map?.Wormholes != null)
             {
                 foreach (var w in map.Wormholes)
@@ -481,7 +492,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            return Loc("ui.scan.subject.wormhole", "Wormhole") + " → " + dest;
+            return _view.Loc("ui.scan.subject.wormhole", "Wormhole") + " → " + dest;
         }
 
         private bool IsScanned(ScanTarget target)
@@ -496,7 +507,7 @@ namespace BlocksBeyondTheStars.Client
                 return true;
             }
 
-            var ids = Game.Space?.ScannedIds;
+            var ids = _view.Game.Space?.ScannedIds;
             return !target.IsBody && ids != null && System.Array.IndexOf(ids, target.Id) >= 0;
         }
 
@@ -518,11 +529,11 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Vector3 center = ScanDrawWorld(target); // #3922: the fan and the motes reach the drawn model
-            float r = target.Radius * _root.transform.lossyScale.x;
+            float r = target.Radius * _view._root.transform.lossyScale.x;
             if (_scanFxTimer <= 0f)
             {
                 _scanFxTimer = 0.14f;
-                var cam = Camera != null ? Camera.transform : _ship.transform;
+                var cam = _view.Camera != null ? _view.Camera.transform : _view._ship.transform;
                 Vector3 right = cam.right * r;
                 Vector3 up = cam.up * r;
                 var fan = FxKit.BeamMaterial("shipscanfan", look.Color2, coreWidth: 0.6f, noiseScale: 2.5f, noiseSpeed: 20f, intensity: 1.6f);
@@ -555,7 +566,7 @@ namespace BlocksBeyondTheStars.Client
             Vector3 nose = NoseWorld();
             if (ping)
             {
-                Game.SpaceSystemPingUntil = Time.time + 60f; // the radar pins every scannable object of the system
+                _view.Game.SpaceSystemPingUntil = Time.time + 60f; // the radar pins every scannable object of the system
                 SpaceFx.ScanPulse(nose, look.Color, 300f);
                 FxKit.Flash(nose, look.Color2, 3f * FxKit.FlashScale, 0.3f);
                 ClientAudio.Instance?.Cue("planet_scan_overview", 0.8f);
@@ -563,19 +574,19 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Vector3 center = ScanDrawWorld(target); // #3922: the pulse and the wave land on the drawn model
-            float r = target.Radius * _root.transform.lossyScale.x;
+            float r = target.Radius * _view._root.transform.lossyScale.x;
             _scannedThisFlight.Add(target.Key);
             if (target.IsBody)
             {
-                Game.OpenOverviewOnNextPlanetScan = true;
-                Game.Network?.SendPlanetScan(target.Id);
+                _view.Game.OpenOverviewOnNextPlanetScan = true;
+                _view.Game.Network?.SendPlanetScan(target.Id);
                 ClientAudio.Instance?.Cue("planet_scan_overview", 0.8f);
             }
             else
             {
-                Game.Network?.SendScanEntity(target.Id);
+                _view.Game.Network?.SendScanEntity(target.Id);
                 ClientAudio.Instance?.Cue(target.Hostile ? "ship_scan_hostile" : "ship_scan_complete", 0.8f);
-                if (_entities.TryGetValue(target.Id, out var go) && go != null)
+                if (_view._entities.TryGetValue(target.Id, out var go) && go != null)
                 {
                     go.GetComponent<AnomalyView>()?.React(); // the soap bubble ripples and calms
                 }
@@ -594,26 +605,26 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // The other pilots out here see the fan too (cosmetic, instance-frame positions — like a shot).
-            Game.Network?.SendFx(FxActionKinds.Scan, CurrentScanner().ModuleKey, _ship.transform.localPosition, target.Local, true);
+            _view.Game.Network?.SendFx(FxActionKinds.Scan, CurrentScanner().ModuleKey, _view._ship.transform.localPosition, target.Local, true);
         }
 
         private Vector3 NoseWorld()
         {
-            var b = ShipLocalBounds();
-            return _ship.transform.TransformPoint(new Vector3(b.center.x, b.center.y, b.max.z));
+            var b = _view.ShipLocalBounds();
+            return _view._ship.transform.TransformPoint(new Vector3(b.center.x, b.center.y, b.max.z));
         }
 
         // ---------------- Lock-on HUD ----------------
 
         private void EnsureScanUi()
         {
-            if (_scanFrame != null || _ui == null)
+            if (_scanFrame != null || _view._ui == null)
             {
                 return;
             }
 
             // #2283: the same bracket frame as the target lock, plus the scanner's own charge ring and track.
-            _scanFrame = new SpaceTargetFrame(TargetLayer(), "ScanLock", chargeRing: true);
+            _scanFrame = new SpaceTargetFrame(_view.TargetLock.TargetLayer(), "ScanLock", chargeRing: true);
         }
 
         /// <summary>The four corner brackets around the locked target (snapping in from wider), its name, distance and
@@ -626,7 +637,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool show = (target.Key != null || ping) && !Game.MenuOpen && Camera != null;
+            bool show = (target.Key != null || ping) && !_view.Game.MenuOpen && _view.Camera != null;
             if (!show)
             {
                 _scanFrame.Hide();
@@ -634,14 +645,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Color col = target.Hostile ? new Color(1f, 0.38f, 0.35f) : look.Color;
-            var canvasRect = (RectTransform)_ui.transform;
-            float scale = Mathf.Max(0.01f, _ui.scaleFactor);
+            var canvasRect = (RectTransform)_view._ui.transform;
+            float scale = Mathf.Max(0.01f, _view._ui.scaleFactor);
             Vector2 anchored = Vector2.zero;
             float half = 60f;
             if (target.Key != null)
             {
                 Vector3 world = ScanDrawWorld(target); // #3922: the brackets sit on the drawn model, not the raw snapshot
-                Vector3 screen = Camera.WorldToScreenPoint(world);
+                Vector3 screen = _view.Camera.WorldToScreenPoint(world);
                 if (screen.z <= 0f)
                 {
                     _scanFrame.Hide(); // behind the camera: the target lock's edge arrow points there (#2277)
@@ -649,8 +660,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out anchored);
-                float r = target.Radius * _root.transform.lossyScale.x;
-                Vector3 edge = Camera.WorldToScreenPoint(world + Camera.transform.right * r);
+                float r = target.Radius * _view._root.transform.lossyScale.x;
+                Vector3 edge = _view.Camera.WorldToScreenPoint(world + _view.Camera.transform.right * r);
                 half = Mathf.Clamp(Vector2.Distance(screen, edge) / scale * 1.25f, 26f, 240f);
             }
 
@@ -664,14 +675,14 @@ namespace BlocksBeyondTheStars.Client
             // #2247: the lock says how to scan — "Hold LMB: scan" — until the ring runs, and "keep holding" for a moment
             // after an early release. Nothing on screen used to say the trigger must be HELD.
             string howTo = _scanLetGoTimer > 0f
-                ? Loc("ui.space.scan_keep_holding", "Keep holding until the ring is full")
+                ? _view.Loc("ui.space.scan_keep_holding", "Keep holding until the ring is full")
                 : _scanCharging ? string.Empty
-                : string.Format(Loc("ui.space.scan_hold_hint", "Hold {0}: scan"), FireGlyph());
+                : string.Format(_view.Loc("ui.space.scan_hold_hint", "Hold {0}: scan"), FireGlyph());
 
             string text;
             if (target.Key == null)
             {
-                text = Loc("ui.space.scan_ping_hint", "Hold: scan the whole system");
+                text = _view.Loc("ui.space.scan_ping_hint", "Hold: scan the whole system");
                 if (_scanLetGoTimer > 0f)
                 {
                     text += "\n" + howTo;
@@ -681,9 +692,9 @@ namespace BlocksBeyondTheStars.Client
             {
                 // #2277: the instruments' kilometres (×10 per flight unit, like the radar) — the label used to print the raw
                 // flight units as "m", so one wreck read "123 m" here and "1 230 km" on the radar.
-                float dist = Vector3.Distance(_ship.transform.localPosition, target.Local);
-                text = target.Name + "\n" + SpaceDistance.Label(Mathf.Round(dist), Loc("ui.space.km_fmt", SpaceDistance.FallbackFormat))
-                       + (IsScanned(target) ? "  ✓ " + Loc("ui.space.scanned", "scanned") : string.Empty);
+                float dist = Vector3.Distance(_view._ship.transform.localPosition, target.Local);
+                text = target.Name + "\n" + SpaceDistance.Label(Mathf.Round(dist), _view.Loc("ui.space.km_fmt", SpaceDistance.FallbackFormat))
+                       + (IsScanned(target) ? "  ✓ " + _view.Loc("ui.space.scanned", "scanned") : string.Empty);
                 if (howTo.Length > 0)
                 {
                     text += "\n" + howTo;
@@ -698,9 +709,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Two one-shot lessons: the first flight ("your ship has a scanner") and an anomaly nearby that was
         /// never scanned ("select your scanner and hold it on the anomaly").</summary>
-        private void MaybeSayScannerHints(float dt)
+        internal void MaybeSayScannerHints(float dt)
         {
-            var settings = Game.Settings;
+            var settings = _view.Game.Settings;
             if (settings == null)
             {
                 return;
@@ -714,7 +725,7 @@ namespace BlocksBeyondTheStars.Client
                 _scannerHintTimer -= dt;
                 if (_scannerHintTimer <= 0f)
                 {
-                    Game.Views.Vega?.SayLocal("vega.hint.ship_scanner", _scannerHintShown ??= MarkScannerHintShown);
+                    _view.Game.Views.Vega?.SayLocal("vega.hint.ship_scanner", _scannerHintShown ??= MarkScannerHintShown);
                 }
             }
         }
@@ -724,7 +735,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void MarkScannerHintShown()
         {
-            var settings = Game != null ? Game.Settings : null;
+            var settings = _view.Game != null ? _view.Game.Settings : null;
             if (settings != null && !settings.ShipScannerHintShown)
             {
                 settings.ShipScannerHintShown = true;
@@ -734,7 +745,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void MarkWormholeHintShown()
         {
-            var settings = Game != null ? Game.Settings : null;
+            var settings = _view.Game != null ? _view.Game.Settings : null;
             if (settings != null && !settings.WormholeHintShown)
             {
                 settings.WormholeHintShown = true;
@@ -744,15 +755,15 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Called every cruise frame whatever system is selected: an unscanned anomaly within 80 units gets the
         /// "use your scanner" tip once per anomaly and flight.</summary>
-        private void MaybeSayAnomalyHint()
+        internal void MaybeSayAnomalyHint()
         {
-            var space = Game?.Space;
-            if (space == null || _ship == null)
+            var space = _view.Game?.Space;
+            if (space == null || _view._ship == null)
             {
                 return;
             }
 
-            Vector3 shipPos = _ship.transform.localPosition;
+            Vector3 shipPos = _view._ship.transform.localPosition;
             foreach (var e in space.Entities)
             {
                 if (e.Kind != "Anomaly" || _anomalyHinted.Contains(e.Id) || _scannedThisFlight.Contains("e:" + e.Id)
@@ -764,12 +775,12 @@ namespace BlocksBeyondTheStars.Client
                 if ((new Vector3(e.X, e.Y, e.Z) - shipPos).sqrMagnitude <= 80f * 80f)
                 {
                     _anomalyHinted.Add(e.Id);
-                    Game.Views.Vega?.SayLocal("vega.hint.anomaly_scan");
+                    _view.Game.Views.Vega?.SayLocal("vega.hint.anomaly_scan");
                 }
             }
 
             // #2242: the first wormhole a player ever sees (within 500 units) — once, remembered in the settings.
-            var settings = Game.Settings;
+            var settings = _view.Game.Settings;
             if (settings != null && !settings.WormholeHintShown)
             {
                 foreach (var e in space.Entities)
@@ -777,7 +788,7 @@ namespace BlocksBeyondTheStars.Client
                     if (e.Kind == "Wormhole" && (new Vector3(e.X, e.Y, e.Z) - shipPos).sqrMagnitude <= 500f * 500f)
                     {
                         // Spent when the line comes up (#2551) — muted (#2462, B31) or dropped unseen, it waits.
-                        Game.Views.Vega?.SayLocal("vega.hint.wormhole", _wormholeHintShown ??= MarkWormholeHintShown);
+                        _view.Game.Views.Vega?.SayLocal("vega.hint.wormhole", _wormholeHintShown ??= MarkWormholeHintShown);
                         break;
                     }
                 }

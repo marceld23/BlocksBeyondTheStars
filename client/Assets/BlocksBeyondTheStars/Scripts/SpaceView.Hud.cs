@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly float[] FlareAlpha = { 0.30f, 0.10f, 0.08f, 0.10f, 0.06f };
 
         // ── Modern uGUI overlay (replaces the IMGUI fade + hint) ─────────────────────────────
-        private Canvas _ui;
+        internal Canvas _ui;
         private Canvas _fx;  // #2496: the launch/landing fade and the hit flash on their own canvas — they work while the HUD hides
         private Image _fade;
         private Image _hit;
@@ -547,7 +547,7 @@ namespace BlocksBeyondTheStars.Client
                 _crosshair.enabled = show;
                 if (show)
                 {
-                    _crosshair.color = LockedEnemyInSights()
+                    _crosshair.color = TargetLock.LockedEnemyInSights()
                         ? new Color(1f, 0.35f, 0.35f, 0.95f)
                         : _fireTargetId != null
                         ? new Color(0.5f, 1f, 1f, 0.9f)
@@ -565,8 +565,8 @@ namespace BlocksBeyondTheStars.Client
                 DrawEntityHealthBars();
             }
 
-            DrawPendingScanLock(); // #3922: the scanner's frame, after the camera's shake — like the target lock's
-            DrawTargetHud(); // #2277/#2283: lock frame or edge arrow, threat ticks, waypoint arrow (free flight only)
+            Scanner.DrawPendingScanLock(); // #3922: the scanner's frame, after the camera's shake — like the target lock's
+            TargetLock.DrawTargetHud(); // #2277/#2283: lock frame or edge arrow, threat ticks, waypoint arrow (free flight only)
         }
 
         /// <summary>Floating health bars over space hostiles (#692): drones, UFOs, cruisers and bandit
@@ -584,14 +584,14 @@ namespace BlocksBeyondTheStars.Client
             foreach (var e in space.Entities)
             {
                 // #2277: the locked target always shows its bar — a locked rock or wreck too (its hull is what the beam carves).
-                bool locked = IsLockedEntity(e.Id);
+                bool locked = TargetLock.IsLockedEntity(e.Id);
                 bool hostileShip = BlocksBeyondTheStars.Client.Core.SpaceTargeting.IsHostileShipKind(e.Kind);
                 if (!hostileShip && !(locked && e.HullMax > 0f && BlocksBeyondTheStars.Client.Core.SpaceTargeting.IsFireTargetKind(e.Kind)))
                 {
                     continue;
                 }
 
-                if (hostileShip && BossBarSpeaksFor(e.Id))
+                if (hostileShip && EscortCruisers.BossBarSpeaksFor(e.Id))
                 {
                     continue; // #3901: the HUD's boss bar shows the boss's hull — no small bar over it as well
                 }
@@ -603,7 +603,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else if (locked && _structs.TryGetValue(e.Id, out var body) && body != null && _root != null)
                 {
-                    at = _root.transform.TransformPoint(body.Pos) + Vector3.up * (TargetRadius(e) + 1.5f); // a voxel rock / wreck
+                    at = _root.transform.TransformPoint(body.Pos) + Vector3.up * (Scanner.TargetRadius(e) + 1.5f); // a voxel rock / wreck
                 }
                 else
                 {
@@ -847,7 +847,7 @@ namespace BlocksBeyondTheStars.Client
             _instLastCamPos = Camera.transform.position;
             _instSpeed = Mathf.Lerp(_instSpeed, Mathf.Min(raw, 999f), 0.15f);
 
-            int thr = Mathf.RoundToInt(Mathf.Clamp01(HelmThrottle) * 100f); // #3920: what the helm applied, the autopilot's too
+            int thr = Mathf.RoundToInt(Mathf.Clamp01(EngineFx.HelmThrottle) * 100f); // #3920: what the helm applied, the autopilot's too
             int hdg = Mathf.RoundToInt(Mathf.Repeat(_yaw, 360f));
             int spd10 = Mathf.RoundToInt(_instSpeed * 10f);
             // #1881: height over the flight plane (y = 0 — where the system's planets, stations and wreck sit), in
