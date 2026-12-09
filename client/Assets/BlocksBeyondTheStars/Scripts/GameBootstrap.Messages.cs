@@ -393,8 +393,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     // #2559: the open pause menu shows why instead of closing — and a fight refusal carries the seconds
                     // left, so the row greys out at once even if no state update said so yet.
-                    ReturnToShipRefusalText = LastMessage;
-                    ReturnToShipRefusals++;
+                    _player.OnReturnToShipRefused(LastMessage);
                     float fight = (float)BlocksBeyondTheStars.Shared.Definitions.ReturnToShipRules.FightSecondsOf(m.Reason);
                     if (fight > 0f)
                     {

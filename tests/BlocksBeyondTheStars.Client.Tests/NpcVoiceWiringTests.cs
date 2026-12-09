@@ -92,9 +92,16 @@ public sealed class NpcVoiceWiringTests
         int handler = boot.IndexOf("AchievementUnlockedReceived += m =>", StringComparison.Ordinal);
         Assert.True(handler > 0);
         string body = boot.Substring(handler, boot.IndexOf("};", handler, StringComparison.Ordinal) - handler);
-        Assert.Contains("AchievementsUnlocked.Enqueue(m.Key)", body);
+        Assert.Contains("_player.OnAchievementUnlocked(m);", body); // #4320: the queue lives in the Unity-free player state
         Assert.DoesNotContain("LastMessage", body);
         Assert.DoesNotContain("Cue(", body);
+        string state = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "src", "BlocksBeyondTheStars.Client.Core", "PlayerClientState.cs"));
+        int queue = state.IndexOf("public void OnAchievementUnlocked(", StringComparison.Ordinal);
+        Assert.True(queue > 0);
+        string queueBody = state.Substring(queue, state.IndexOf("\n        }", queue, StringComparison.Ordinal) - queue);
+        Assert.Contains("AchievementsUnlocked.Enqueue(m.Key)", queueBody);
+        Assert.DoesNotContain("LastMessage", queueBody);
+        Assert.DoesNotContain("Cue(", queueBody);
     }
 
     [Theory]

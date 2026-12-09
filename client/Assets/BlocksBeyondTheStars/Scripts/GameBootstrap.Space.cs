@@ -360,7 +360,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 // #3411: localized — "Boarded Blumenhall." stood in English in a German game.
                 LastMessage = BlocksBeyondTheStars.Client.Core.HudStatusText.Format(Localizer?.Get(BlocksBeyondTheStars.Client.Core.HudStatusText.BoardedKey) ?? "Boarded {0}.", m.Name);
-                CurrentStationId = m.StationId ?? string.Empty;
+                _player.OnStationBoarded(m.StationId);
             };
             Network.OwnedShipsReceived += m => OwnedShips = m.Ships;
             Network.WreckRepairStatusChanged += m => Wreck = m.Claimed ? null : m;

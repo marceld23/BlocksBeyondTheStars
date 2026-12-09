@@ -267,7 +267,7 @@ namespace BlocksBeyondTheStars.Client
         public string WikiStateJson { get; private set; } = "{}";
 
         /// <summary>Current knowledge total, kept in sync via inventory updates (item 11 — shown in the trade UI).</summary>
-        public int Knowledge { get; private set; }
+        public int Knowledge => _player.Knowledge;
 
         /// <summary>The wallet (epic #4243): the credits the player holds, kept in sync via inventory updates. Only the
         /// server changes it.</summary>

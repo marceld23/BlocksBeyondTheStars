@@ -430,13 +430,10 @@ namespace BlocksBeyondTheStars.Client
         {
             Network.JoinAccepted += m =>
             {
-                _inventoryBaselined = false; // next InventoryUpdate is the join baseline, not a pickup (#745)
+                // The next InventoryUpdate is the join baseline, not a pickup (#745); the pickup, research and achievement
+                // queues start empty (#2597, #3082: the join's own settle tells again what still waits); our own id.
+                _player.OnJoin(m.PlayerId);
                 ResetWalletBaseline(); // #4236: and its balance is no wallet change either
-                PickupGains.Clear();
-                ResearchAvailable.Clear();
-                AchievementsUnlocked.Clear(); // #2597
-                AchievementRewardsWaiting.Clear(); // #3082: the join's own settle tells again what still waits
-                LocalPlayerId = m.PlayerId;
                 LocationName = string.IsNullOrEmpty(m.SystemName)
                     ? m.PlanetName
                     : $"{m.SystemName} · {m.PlanetName}";
