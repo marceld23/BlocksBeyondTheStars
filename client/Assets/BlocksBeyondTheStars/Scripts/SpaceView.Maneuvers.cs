@@ -439,7 +439,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The ship a heavy shot is aimed at: the own one, or another pilot's.</summary>
-        private bool TryHeavyTarget(string playerId, bool atMe, out Transform target)
+        internal bool TryHeavyTarget(string playerId, bool atMe, out Transform target)
         {
             target = null;
             if (atMe)

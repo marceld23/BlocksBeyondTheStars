@@ -40,6 +40,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>What the own ship's engines show (#3920, #3925): the thrust the helm applied and the boost's hot look.</summary>
         internal SpaceEngineFx EngineFx => _engineFx ??= new SpaceEngineFx(this);
 
+        private SpaceEscortCruisers _escortCruisers;
+
+        /// <summary>The escort cruiser (#3900), the space boss: its model, its barrel's aim and its enraged look.</summary>
+        internal SpaceEscortCruisers EscortCruisers => _escortCruisers ??= new SpaceEscortCruisers(this);
+
         private static readonly Vector3 SceneOrigin = new Vector3(0f, 6000f, 0f);
         private const float SeqDuration = 1.6f;
         private const float LandDuration = 2.2f;  // landing flies the ship away toward the planet — a touch longer so the shrink reads
@@ -474,7 +479,7 @@ namespace BlocksBeyondTheStars.Client
             SyncEntities();
             SyncRemotePlayers();
             DrainWarpFx();
-            UpdateEscortCruisers(); // #3900: the boss turns its barrel to its quarry; the mega laser's countdown
+            EscortCruisers.UpdateEscortCruisers(); // #3900: the boss turns its barrel to its quarry; the mega laser's countdown
             UpdateBeams(Time.deltaTime);
             if (_phase == Phase.Cruise)
             {
@@ -538,7 +543,7 @@ namespace BlocksBeyondTheStars.Client
             UpdateFlightFx(throttle);
         }
 
-        private string Loc(string key, string fallback) => Game.Localizer != null ? Game.Localizer.Get(key) : fallback;
+        internal string Loc(string key, string fallback) => Game.Localizer != null ? Game.Localizer.Get(key) : fallback;
 
         private void Enter()
         {
@@ -729,7 +734,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _entities.Clear();
-            ResetEscortCruisers(); // #3900: the boss models lived under _root too; a charging mega laser ends with the scene
+            EscortCruisers.ResetEscortCruisers(); // #3900: the boss models lived under _root too; a charging mega laser ends with the scene
             _dropIds.Clear();
             _beams.Clear(); // their GameObjects were children of _root (already destroyed)
             _asteroidMat = null; // material lived under the destroyed view; rebuild next launch

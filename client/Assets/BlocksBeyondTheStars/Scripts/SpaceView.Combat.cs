@@ -66,7 +66,7 @@ namespace BlocksBeyondTheStars.Client
             _entityKinds.TryGetValue(m.Id, out var kind);
             float scale = kind switch
             {
-                "Cruiser" => CruiserExplosionScale(m.Id), // 2.2; #3900: the escort cruiser by its model's scale
+                "Cruiser" => EscortCruisers.CruiserExplosionScale(m.Id), // 2.2; #3900: the escort cruiser by its model's scale
                 "BanditShip" => 1.5f,
                 "HunterShuttle" => 1.3f, // #3097: shot down before it could land
                 "Ufo" => 1.2f,
@@ -234,7 +234,7 @@ namespace BlocksBeyondTheStars.Client
 
                 if (fx.Style == BlocksBeyondTheStars.Shared.Definitions.EscortCruiserRules.WarpStyle)
                 {
-                    EscortCruiserWarp(at, fx.Arriving); // #3900: the boss's arrival and its jump away — the same streak, much bigger
+                    EscortCruisers.EscortCruiserWarp(at, fx.Arriving); // #3900: the boss's arrival and its jump away — the same streak, much bigger
                     continue;
                 }
 
