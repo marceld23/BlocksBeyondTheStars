@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💬 Admin chat commands: four small argument quirks fixed — `/give Item Name`, `/mode @Name`, `/silence Name 0`, the `/help` contact line (#4325) — ✅ done (branch `fix/admin-chat-quirks-4325`; Client.Core parser + tests + USER_MANUAL.md; no Unity file, no text)
+### 💬 Admin chat commands: four small argument quirks fixed — `/give Item Name`, `/mode @Name`, `/silence Name 0`, the `/help` contact line (#4325) — ✅ released in v2026.12.10, PR #4327 (`34196353`) (Client.Core parser + tests + USER_MANUAL.md; no Unity file, no text)
 
 - **Why.** The chat parser of #4322 kept four old quirks on purpose and pinned them; this fixes them.
 - ✅ `/give Item Name` without a count gives one to *Name* — it used to drop the name and give the item to the caller.
@@ -37,7 +37,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ `/help` and `/help admin` offer "/admin Text calls the admins" only to a player who can call them — an admin
   with the admin view gets the admin help from `/admin Text`, so the line is left out for them.
 
-### 🧹 Client refactoring 2026-12: a class guard, the client state under test, five SpaceView slices, a chat parser, the long builders in sections (epic #4324, #4319–#4323) — ✅ done on branch `refactor/client-2026-12`, ⏳ the maintainer's play test before the merge
+### 🧹 Client refactoring 2026-12: a class guard, the client state under test, five SpaceView slices, a chat parser, the long builders in sections (epic #4324, #4319–#4323) — ✅ released in v2026.12.10, PR #4326 (`6ec01356`) (played through by the maintainer before the merge)
 
 - **Why.** The code-health ratchet keeps methods and files in check, but the big client classes keep growing as partial
   files: `SpaceView` 10 280 → 15 173 lines since v2026.10.25, `PlayerController` 6 747 → 10 318, `HudUi` 4 510 → 7 494,

@@ -11,6 +11,50 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.10] — 2026-12-10
+
+**Admin commands that understand you better, and a tidier game client.** Four chat commands for world admins did
+something other than what you typed: `/give stone Justus` gave the stone to the admin instead of to Justus, `/mode @Bob
+creative` found nobody, `/silence Bob 0` looked for a player called "Bob 0", and `/help` offered admins a way to call
+the admins that they cannot use. All four now do what they say. The rest of this release is tidying up inside the
+game client — nothing you would see or hear.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 27**, the **terrain generation at 53**
+and the **network protocol at version 14**, and the list of blocks is the same, so a game on 2026.12.9 can still join a
+server on 2026.12.10. There is no new text and no new picture or sound in this release.
+
+### 🐛 Fixes (#4325, #4327)
+
+- **`/give` without a count:** `/give Item Player` gives one item to that player. Before, a name without a count in
+  front of it was dropped and the item went to the admin who typed the command. `/give Item 5 Player` works as before.
+- **`/mode` with `@`:** `/mode @Bob creative` now finds Bob. Every other command already ignored a leading `@` in
+  front of a name; `/mode` passed it on, found nobody and answered with its usage line.
+- **`/silence` with 0 minutes:** `/silence Bob 0` (or a negative number) now shows how the command works. Before, it
+  looked for a player called "Bob 0" and found nobody. A player whose name really ends in a number is reached by
+  writing the minutes after it: `/silence Agent 0 5`.
+- **`/help` for admins:** the line "/admin Text calls the admins of this world" now appears only for players who can
+  call the admins. An admin who has the admin view gets the admin help from `/admin Text`, so the line is left out
+  for them.
+
+### 🔧 Under the hood (#4319–#4324, #4326)
+
+- **The client's copy of the world state is tested (#4320):** the class that receives the server's messages kept 131
+  values of the world in its own fields (your inventory, the star map, the flight, animals and NPCs, crates, lifts,
+  trains and more) and updated them in code no test could run. Those values and their rules now live in five classes
+  of the client's core library, with 70 new tests. Everything the game does with them happens in the same order as
+  before.
+- **Five parts of the space flight view are classes of their own (#4321):** the flight sounds, the engine flame, the
+  escort cruisers, the ship scanner and the target lock. Their code is unchanged, statement for statement, and they run
+  at exactly the same moment in each frame as before.
+- **Chat commands are read by one tested table (#4322):** the 64 commands and 5 short forms of the chat are now one
+  table with a test for each command. The chat window's code went from 946 to 508 lines, and the check that every
+  server command can be typed in the chat now reads that table. This table is how the four fixes above were found.
+- **Long screen builders in named steps (#4323):** eleven long methods that build screens are now short lists of named
+  steps, with the same statements in the same order — the biggest, the one that builds the whole in-game scene, went
+  from 802 to 46 lines.
+- **The big client classes may not grow (#4319):** a new code-health check counts the state of the client's largest
+  classes and fails when a change adds to it. A new feature with state of its own starts as a class of its own.
+
 ## [2026.12.9] — 2026-12-09
 
 **Quieter geysers, and the controls line names R only where it turns a block.** While playing we noticed that geyser
@@ -13292,7 +13336,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.9...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.10...HEAD
+[2026.12.10]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.9...v2026.12.10
 [2026.12.9]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.8...v2026.12.9
 [2026.12.8]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.7...v2026.12.8
 [2026.12.7]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.6...v2026.12.7
