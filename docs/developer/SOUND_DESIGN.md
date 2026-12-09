@@ -350,7 +350,7 @@ and [WORMHOLES.md](WORMHOLES.md).
 ## 16. Flight target lock (#2283) — *ElevenLabs clips*
 
 Short 2D cues (`ClientAudio.Cue`, ≈0.5 s each, soft — no alarm tones, the lock must never feel like a siren to a
-child); see `SpaceView.Targeting.cs`. `ProceduralAudio.TargetIds` holds a synthesised stand-in for each id.
+child); see `SpaceTargetLock.cs`. `ProceduralAudio.TargetIds` holds a synthesised stand-in for each id.
 
 | Sound | Trigger | Files | Source |
 |---|---|---|---|
@@ -1063,7 +1063,7 @@ older cue, never an error.
 | `guardian_beam_end` | oneshot | 0.6 s | the beam is let go or runs dry (`BeamWeaponRules.EndCue`) | "An energy beam powering down with a short falling whine and a tiny click." |
 | `mega_laser_charge` | oneshot | 2.8 s | the escort cruiser charges its mega laser — the warning; the pilot it aims at hears it at full level whatever the distance (`SpaceView.MegaLaser.cs`; falls back to `heavy_shot_charge`) | "A huge energy weapon charging up: a deep hum rising steadily in pitch and intensity with electric crackling, ending tense right before release. A clear warning, not frightening." |
 | `mega_laser_fire` | oneshot | 1.3 s | the mega laser fires, at the cruiser's barrel (falls back to `heavy_shot_fire`) | "A very heavy laser beam firing: a deep thoom with a bright searing zap, then a short sizzling tail." |
-| `cruiser_warp_in` | oneshot | 2.4 s | the escort cruiser arrives (`SpaceView.EscortCruiser.cs`, 2D, softer with the distance; falls back to `raider_warp_in`) | "A huge spaceship suddenly appears: a short suction whoosh pulling inward, a big muffled thunderclap, then a low engine hum settling." |
+| `cruiser_warp_in` | oneshot | 2.4 s | the escort cruiser arrives (`SpaceEscortCruisers.cs`, 2D, softer with the distance; falls back to `raider_warp_in`) | "A huge spaceship suddenly appears: a short suction whoosh pulling inward, a big muffled thunderclap, then a low engine hum settling." |
 | `cruiser_warp_out` | oneshot | 1.8 s | the escort cruiser leaves | "A huge spaceship vanishes into hyperspace: a low hum bends upward quickly, a bright zip shoots away, a soft echo remains." |
 | `otherside_cross` | oneshot | 2.2 s | the player crosses to the other side at a rune gate (`OtherSideFx`, 2D) | "A gentle magical transition: a soft choir-like breath that dips into a calm muffled underwater-like quiet." |
 | `otherside_return` | oneshot | 2 s | the player comes back (`OtherSideFx`, 2D) | "A gentle magical return: a hushed muffled tone that brightens and opens with a light airy whoosh and a soft sparkle." |

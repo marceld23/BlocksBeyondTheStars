@@ -168,7 +168,7 @@ and the radar (a smaller, dimmer pink blip) and labels the lock "Flying near {bo
 A tampered client could always send any id; the server validates range, arc, rules, energy and cooldown exactly as
 before, so the lock adds no attack surface. The pure rules (disposition, cycle order, lock range with 10 %
 hysteresis, the attack newcomer watch behind the auto-lock, the edge-arrow placement incl. behind the camera) live in
-`Client.Core/SpaceTargeting.cs` with `SpaceTargetingTests`; the Unity side is `SpaceView.Targeting.cs` plus the shared
+`Client.Core/SpaceTargeting.cs` with `SpaceTargetingTests`; the Unity side is `SpaceTargetLock.cs` plus the shared
 bracket/arrow HUD classes in `SpaceTargetHud.cs` (the ship scanner's lock frame is the same class with its charge
 ring). A server-aware lock (a `TargetLockIntent`) only becomes worth it with homing weapons or a lock-on time.
 
@@ -432,7 +432,7 @@ and tested headless (`BossBarStateTests`, `EscortCruiserLookTests`, and `EscortC
   first sees an entity of kind `Cruiser` it builds the boss model if a live status of source `space` names that id
   (`IsSpaceBoss` — the status arrives before the state, so this holds at first sight) or, as a fallback, if its `Scale`
   is at least `EscortCruiserLook.BossScaleFrom` (2); every other cruiser is the plain model as before.
-- *The model* (`SpaceView.EscortCruiser.cs`, `BuildEscortCruiserModel` — also the Codex portrait): the cruiser's iron
+- *The model* (`SpaceEscortCruisers.cs`, `BuildEscortCruiserModel` — also the Codex portrait): the cruiser's iron
   hull and Guardian plating, longer and heavier, a bridge with a row of red glowing windows and, above them, a long
   barrel pointing forward. The parts are placed by the constants of `EscortCruiserLook`, so
   `SpaceView.EscortCruiserMuzzleLocal` is the barrel's real front end; effects start at

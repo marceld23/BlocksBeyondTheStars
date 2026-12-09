@@ -255,8 +255,19 @@ public sealed class PlayerClientStateTests
         var player = new PlayerClientState();
         player.OnPlayerState(new PlayerStateUpdate
         {
-            Health = 40, Oxygen = 30, SuitEnergy = 20, Hunger = 10, SuitClimateActive = true, Exposure = 0.5f, ExposureActive = true,
-            ExposureHot = true, Uneasy = true, LifeSupportSource = 2, InEva = true, CanFly = true, AiCoreTier = 3,
+            Health = 40,
+            Oxygen = 30,
+            SuitEnergy = 20,
+            Hunger = 10,
+            SuitClimateActive = true,
+            Exposure = 0.5f,
+            ExposureActive = true,
+            ExposureHot = true,
+            Uneasy = true,
+            LifeSupportSource = 2,
+            InEva = true,
+            CanFly = true,
+            AiCoreTier = 3,
         });
         Assert.Equal((40f, 30f, 20f, 10f), (player.Health, player.Oxygen, player.SuitEnergy, player.Hunger));
         Assert.True(player.SuitClimateActive && player.ExposureActive && player.ExposureHot && player.Uneasy && player.InEva && player.CanFly);
