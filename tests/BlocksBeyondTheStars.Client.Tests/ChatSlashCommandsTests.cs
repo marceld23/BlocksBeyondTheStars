@@ -143,9 +143,9 @@ public sealed class ChatSlashCommandsTests
     [InlineData("/give iron_plate", "iron_plate", 1, null)]
     [InlineData("/give iron_plate 5", "iron_plate", 5, null)]
     [InlineData("/give iron_plate 5 mincraft Fan", "iron_plate", 5, "mincraft Fan")]
-    [InlineData("/give iron_plate five", "iron_plate", 1, null)]
-    [InlineData("/give iron_plate Justus", "iron_plate", 1, null)] // pinned: a name without a count is dropped (gives to the caller)
-    [InlineData("/give iron_plate x Justus", "iron_plate", 1, "Justus")] // pinned: a bad count still counts as a token
+    [InlineData("/give iron_plate Justus", "iron_plate", 1, "Justus")] // #4325: no count — the player starts at the third token
+    [InlineData("/give iron_plate mincraft Fan", "iron_plate", 1, "mincraft Fan")] // #4325: a name with a space, no count
+    [InlineData("/give iron_plate @Justus", "iron_plate", 1, "Justus")] // #4325: cleaned like every name
     [InlineData("/give iron_plate -3", "iron_plate", -3, null)] // the server judges the count
     [InlineData("/GIVE Iron_Plate 2", "Iron_Plate", 2, null)] // the word is case-insensitive, the arguments are kept
     public void Give_ReadsItemCountAndPlayer(string line, string item, int count, string? target)
@@ -178,7 +178,8 @@ public sealed class ChatSlashCommandsTests
     [Theory]
     [InlineData("/mode Justus creative", "creative", "Justus")]
     [InlineData("/mode mincraft Fan survival", "survival", "mincraft Fan")]
-    [InlineData("/mode \"@Bob\" world", "world", "\"@Bob\"")] // pinned: unlike the other names, quotes and @ are kept
+    [InlineData("/mode \"@Bob\" world", "world", "Bob")] // #4325: quotes and @ go, like every other name
+    [InlineData("/mode @mincraft Fan creative", "creative", "mincraft Fan")]
     public void Mode_LastTokenIsTheMode_TheRestThePlayer(string line, string mode, string target)
         => AssertSend(line, "set_mode", mode, 0, target);
 
@@ -209,9 +210,20 @@ public sealed class ChatSlashCommandsTests
     [Theory]
     [InlineData("/silence Player2", "Player2", 0)]
     [InlineData("/silence mincraft Fan 30", "mincraft Fan", 30)]
-    [InlineData("/silence Bob 0", "Bob 0", 0)] // pinned: a non-positive tail is part of the name (AdminChatCommand.NameAndMinutes)
+    [InlineData("/silence Agent 0 5", "Agent 0", 5)] // a name ending in a number is reached with the minutes after it
     public void Silence_ReadsNameAndMinutes(string line, string name, int minutes)
         => AssertSend(line, "silence", name, minutes, null);
+
+    [Theory]
+    [InlineData("/silence Bob 0")]
+    [InlineData("/silence Bob -5")]
+    [InlineData("/silence mincraft Fan 0")]
+    public void Silence_WithMinutesThatAreNoLength_GetsTheUsage(string line) // #4325: before, it looked for "Bob 0"
+    {
+        var r = ChatSlashCommands.Parse(line);
+        Assert.Equal(ChatCommandKind.PrintLines, r.Kind);
+        Assert.Equal(new[] { "ui.cmd.usage_silence" }, r.LineKeys);
+    }
 
     // ---- Usage lines: missing or bad arguments print, never send ----
 
@@ -260,8 +272,12 @@ public sealed class ChatSlashCommandsTests
         Assert.Equal(plain, r.LineKeys);
         Assert.Equal(plain, ChatSlashCommands.Parse("/help me please").LineKeys); // any word but "admin"
 
-        var withCall = ChatSlashCommands.Parse("/help", adminCallSupported: true, hasAdminView: true).LineKeys;
+        var withCall = ChatSlashCommands.Parse("/help", adminCallSupported: true).LineKeys;
         Assert.Equal(plain.Take(4).Append("ui.admin.help_contact").Append("ui.chat.help_admin_hint"), withCall);
+
+        // #4325: an admin with the admin view cannot call the admins ("/admin Text" prints the admin help), so the line
+        // that offers it is left out for them.
+        Assert.Equal(plain, ChatSlashCommands.Parse("/help", adminCallSupported: true, hasAdminView: true).LineKeys);
     }
 
     [Theory]
@@ -278,7 +294,7 @@ public sealed class ChatSlashCommandsTests
         Assert.Contains("ui.admin.help_incident", r.LineKeys);
 
         var full = ChatSlashCommands.Parse(line, adminCallSupported: true, hasAdminView: true).LineKeys;
-        Assert.Equal(r.LineKeys.Append("ui.admin.help_adminview").Append("ui.admin.help_contact"), full);
+        Assert.Equal(r.LineKeys.Append("ui.admin.help_adminview"), full); // #4325: no contact line for an admin
         Assert.Equal("ui.admin.help_adminview", ChatSlashCommands.Parse(line, hasAdminView: true).LineKeys[^1]);
         Assert.Equal("ui.admin.help_contact", ChatSlashCommands.Parse(line, adminCallSupported: true).LineKeys[^1]);
     }

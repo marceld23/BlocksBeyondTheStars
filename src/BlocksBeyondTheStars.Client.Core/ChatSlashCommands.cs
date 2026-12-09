@@ -76,9 +76,9 @@ namespace BlocksBeyondTheStars.Client
             return row.Parse(new CommandLine(t, parts, word, adminCallSupported, hasAdminView), row);
         }
 
-        /// <summary>The plain <c>/help</c> block: two short lines and the report helpers, the admin contact when the server
-        /// takes calls, and the hint at <c>/help admin</c>.</summary>
-        public static IReadOnlyList<string> PlayerHelpKeys(bool adminCallSupported)
+        /// <summary>The plain <c>/help</c> block: two short lines and the report helpers, the admin contact when this player
+        /// can call the admins (<see cref="OffersCallAdmin"/>), and the hint at <c>/help admin</c>.</summary>
+        public static IReadOnlyList<string> PlayerHelpKeys(bool adminCallSupported, bool hasAdminView = false)
         {
             var keys = new List<string>
             {
@@ -87,7 +87,7 @@ namespace BlocksBeyondTheStars.Client
                 "ui.chat.help_posters", // #4144: /reportposter (the line above is full)
                 "ui.chat.help_signs", // #4249: /reportsign
             };
-            if (adminCallSupported)
+            if (OffersCallAdmin(adminCallSupported, hasAdminView))
             {
                 keys.Add("ui.admin.help_contact"); // #3507/#3508: /admin Text calls an admin, /r answers one
             }
@@ -97,8 +97,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The admin command reference of <c>/help admin</c> and <c>/admin</c>, one short line per group; the
-        /// admin view line only for a player who has it, the contact line only where the server takes calls (#3638:
-        /// neither in singleplayer).</summary>
+        /// admin view line only for a player who has it, the contact line only for a player who can call the admins
+        /// (<see cref="OffersCallAdmin"/>; #3638: neither in singleplayer).</summary>
         public static IReadOnlyList<string> AdminHelpKeys(bool hasAdminView, bool adminCallSupported)
         {
             var keys = new List<string>(AdminHelpBlock);
@@ -107,13 +107,17 @@ namespace BlocksBeyondTheStars.Client
                 keys.Add("ui.admin.help_adminview"); // #3509: F8 / the pause menu's Admin button
             }
 
-            if (adminCallSupported)
+            if (OffersCallAdmin(adminCallSupported, hasAdminView))
             {
                 keys.Add("ui.admin.help_contact"); // #3507/#3508: /admin Text and /r Text
             }
 
             return keys.AsReadOnly();
         }
+
+        /// <summary>The contact line's rule, the same as <c>NetworkClient.OffersCallAdmin</c>: the server takes calls and this
+        /// player has no admin view — an admin's "/admin Text" prints the admin help instead of calling (#4325).</summary>
+        private static bool OffersCallAdmin(bool adminCallSupported, bool hasAdminView) => adminCallSupported && !hasAdminView;
 
         /// <summary>The lines of the admin reference every admin sees, in print order.</summary>
         private static readonly string[] AdminHelpBlock =
