@@ -35,6 +35,11 @@ namespace BlocksBeyondTheStars.Client
         /// engines and the shot and shield cues.</summary>
         private SpaceFlightAudio FlightAudio => _flightAudio ??= new SpaceFlightAudio(this);
 
+        private SpaceEngineFx _engineFx;
+
+        /// <summary>What the own ship's engines show (#3920, #3925): the thrust the helm applied and the boost's hot look.</summary>
+        internal SpaceEngineFx EngineFx => _engineFx ??= new SpaceEngineFx(this);
+
         private static readonly Vector3 SceneOrigin = new Vector3(0f, 6000f, 0f);
         private const float SeqDuration = 1.6f;
         private const float LandDuration = 2.2f;  // landing flies the ship away toward the planet — a touch longer so the shrink reads
@@ -103,8 +108,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly Dictionary<string, VoxStruct> _structs = new Dictionary<string, VoxStruct>();
         private readonly List<string> _structRemove = new List<string>();
 
-        private Transform _exhaust;
-        private ParticleSystem _thruster; // real engine-flame particles (replaces the old Unlit cube exhaust bits)
+        internal Transform _exhaust;
+        internal ParticleSystem _thruster; // real engine-flame particles (replaces the old Unlit cube exhaust bits)
         private GameObject _hatchDoor; // closed door panel capping the rear hatch opening (slides open on an EVA)
         private Material _hatchMat; // glowing entry-hatch marker on the ship's tail (pulses on an EVA)
         private GameObject _hatchMarker; // #3159: that marker on the voxel ship — shown on an EVA only, where it is needed
@@ -237,8 +242,8 @@ namespace BlocksBeyondTheStars.Client
         // VFX overhaul (#2156/#2157): the shield bubble, one plume per engine nozzle, the engine glow light, the
         // ship's velocity for the space dust, the low-hull smoke, destroyed-entity kinds and the planet-scan sweep.
         private FxShield _shield;
-        private readonly List<ParticleSystem> _extraThrusters = new List<ParticleSystem>();
-        private readonly List<Vector3> _nozzles = new List<Vector3>(); // ship-local plume positions
+        internal readonly List<ParticleSystem> _extraThrusters = new List<ParticleSystem>();
+        internal readonly List<Vector3> _nozzles = new List<Vector3>(); // ship-local plume positions
         private int _engineLight;
         private Vector3 _lastShipWorld;
         private bool _hasLastShipWorld;
@@ -528,8 +533,8 @@ namespace BlocksBeyondTheStars.Client
             // throttle. The small Unlit nozzle core (_exhaust) just glows at the vent; the old stretching flame +
             // cube exhaust bits are retired in favour of the particle jet. #3920: the throttle is the one the helm
             // really applied this frame — W behind the F1 dialog or a menu moves nothing, so it fires no flame either.
-            float throttle = _phase == Phase.Cruise ? Mathf.Clamp01(HelmThrottle) : 0f;
-            UpdateEngineFlame(throttle); // #3925: and the boost's hot orange flame (SpaceEngineFx.cs)
+            float throttle = _phase == Phase.Cruise ? Mathf.Clamp01(EngineFx.HelmThrottle) : 0f;
+            EngineFx.UpdateEngineFlame(throttle); // #3925: and the boost's hot orange flame (SpaceEngineFx.cs)
             UpdateFlightFx(throttle);
         }
 

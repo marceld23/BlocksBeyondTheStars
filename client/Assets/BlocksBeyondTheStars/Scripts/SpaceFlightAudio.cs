@@ -158,9 +158,9 @@ namespace BlocksBeyondTheStars.Client
             float sfx = ClientAudio.EffectsVolume;
             bool cruise = _view._phase == Phase.Cruise && !_view._eva && !_view._shipDestroyed;
             // #3920: the thrust the helm applied — W behind the F1 dialog or a menu moves nothing, so it roars nothing either.
-            float throttle = cruise ? Mathf.Clamp01(Mathf.Abs(_view.HelmThrottle)) : 0f;
+            float throttle = cruise ? Mathf.Clamp01(Mathf.Abs(_view.EngineFx.HelmThrottle)) : 0f;
             float strafe = MeasureShipMotion(dt, cruise);
-            bool boost = _boostSurge.Step(dt, throttle) | (cruise && _view.BoostBurning); // #3754: the afterburner layer burns with the boost
+            bool boost = _boostSurge.Step(dt, throttle) | (cruise && _view.EngineFx.BoostBurning); // #3754: the afterburner layer burns with the boost
             var phase = _view._shipDestroyed ? FlightEnginePhase.Off
                 : _view._eva ? FlightEnginePhase.Eva
                 : _view._phase == Phase.Cruise ? FlightEnginePhase.Cruise

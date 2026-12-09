@@ -28,13 +28,13 @@ namespace BlocksBeyondTheStars.Client
         public static bool BoostLit;
 
         private ShipRollState _roll;
-        private ShipBoostMeter _boost;
+        internal ShipBoostMeter _boost;
         private ShipManeuverStats _maneuver = ShipManeuverStats.Default;
         private bool _boostLatched;    // the pad's / the tablet's switch
         private bool _boostSpent;      // ran dry while still asked for: a new boost needs a new press
         private bool _boostWant;       // what the helm asked for this frame
         private bool _boostSent;       // what the server was told last
-        private int _maneuverFrame = -10;
+        internal int _maneuverFrame = -10;
         private float _slideShare;     // the share of the roll's slide to move this frame
         private Vector3 _slideStep;    // … as the step FlightStep added
         private Vector3 _thrustVel;    // the ship's own velocity before that step
@@ -65,7 +65,7 @@ namespace BlocksBeyondTheStars.Client
             _boostLatched = _boostSpent = _boostWant = _boostSent = false;
             _slideShare = 0f;
             _slideStep = Vector3.zero;
-            _boostLook.Reset(); // #3925: a new flight starts with a cold flame
+            EngineFx._boostLook.Reset(); // #3925: a new flight starts with a cold flame
             BoostLit = false;
         }
 
@@ -145,11 +145,11 @@ namespace BlocksBeyondTheStars.Client
                 if (_boostSent)
                 {
                     ClientAudio.Instance?.Cue(ClientAudio.Instance.Has("ship_boost") ? "ship_boost" : "engine_ignite", 1f);
-                    BoostIgnition(); // #3925: the view widens with a jolt, the nozzles flare (SpaceEngineFx.cs)
+                    EngineFx.BoostIgnition(); // #3925: the view widens with a jolt, the nozzles flare (SpaceEngineFx.cs)
                 }
             }
 
-            TickBoostLook(BoostBurning); // #3925: the hot flame, the speed lines and the wider view while it burns
+            EngineFx.TickBoostLook(EngineFx.BoostBurning); // #3925: the hot flame, the speed lines and the wider view while it burns
 
             BoostLit = _boost.Active;
             UpdateManeuverHud();
@@ -339,7 +339,7 @@ namespace BlocksBeyondTheStars.Client
             // Below the share a boost needs to start the bar dims: pressing the key now does nothing yet.
             bool canStart = _boost.Active || _boost.Charge >= _maneuver.BoostSeconds * ShipManeuverRules.BoostStartShare;
             _boostFill.color = !canStart ? new Color(BoostCol.r, BoostCol.g, BoostCol.b, 0.4f)
-                : _boost.Active ? BoostGaugeColour(BoostCol) : BoostCol; // #3925: it pulses gently while the boost burns
+                : _boost.Active ? EngineFx.BoostGaugeColour(BoostCol) : BoostCol; // #3925: it pulses gently while the boost burns
             float ready = _roll.Readiness(_maneuver.RollCooldown);
             _rollFill.fillAmount = ready;
             _rollFill.color = ready >= 1f ? RollCol : new Color(RollCol.r, RollCol.g, RollCol.b, 0.45f);

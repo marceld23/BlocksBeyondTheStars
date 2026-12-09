@@ -219,7 +219,7 @@ namespace BlocksBeyondTheStars.Client
                 strafe = 0f;
             }
 
-            ApplyHelmThrottle(fwd); // #3920: the flame, the engine sound and THR show this, never the raw stick (SpaceEngineFx.cs)
+            EngineFx.ApplyHelmThrottle(fwd); // #3920: the flame, the engine sound and THR show this, never the raw stick (SpaceEngineFx.cs)
             UpdateManeuvers(fwd, strafe); // #3753/#3754: the barrel roll and the boost (SpaceView.Maneuvers.cs)
 
             var pos = FlyCruiseStep(fwd, strafe);

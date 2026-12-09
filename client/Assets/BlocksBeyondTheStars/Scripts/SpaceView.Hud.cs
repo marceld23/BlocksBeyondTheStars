@@ -847,7 +847,7 @@ namespace BlocksBeyondTheStars.Client
             _instLastCamPos = Camera.transform.position;
             _instSpeed = Mathf.Lerp(_instSpeed, Mathf.Min(raw, 999f), 0.15f);
 
-            int thr = Mathf.RoundToInt(Mathf.Clamp01(HelmThrottle) * 100f); // #3920: what the helm applied, the autopilot's too
+            int thr = Mathf.RoundToInt(Mathf.Clamp01(EngineFx.HelmThrottle) * 100f); // #3920: what the helm applied, the autopilot's too
             int hdg = Mathf.RoundToInt(Mathf.Repeat(_yaw, 360f));
             int spd10 = Mathf.RoundToInt(_instSpeed * 10f);
             // #1881: height over the flight plane (y = 0 — where the system's planets, stations and wreck sit), in
