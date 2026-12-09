@@ -29,8 +29,8 @@ public sealed class FlightEngineWiringTests
         string audio = Script("SpaceFlightAudio.cs");
         Assert.DoesNotContain("CaptureForward()", audio);
         Assert.DoesNotContain("MoveYRaw()", audio);
-        Assert.Contains("Mathf.Clamp01(Mathf.Abs(HelmThrottle))", audio);
-        Assert.Contains("(cruise && BoostBurning)", audio); // the afterburner layer, not the meter's bare state
+        Assert.Contains("Mathf.Clamp01(Mathf.Abs(_view.HelmThrottle))", audio);
+        Assert.Contains("(cruise && _view.BoostBurning)", audio); // the afterburner layer, not the meter's bare state
 
         string hud = Script("SpaceView.Hud.cs");
         Assert.DoesNotContain("Clamp01(InputMap.MoveY())", hud);
@@ -55,9 +55,9 @@ public sealed class FlightEngineWiringTests
 
         string fx = Script("SpaceView.EngineFx.cs");
         // Stamped with the frame: any frame the cruise step did not fly (a menu, the chooser, a spacewalk, a landing) is 0.
-        Assert.Contains("private float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;", fx);
+        Assert.Contains("internal float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;", fx);
         Assert.Contains("_helmThrottleFrame = Time.frameCount;", fx);
-        Assert.Contains("private bool BoostBurning => _boost.Active && _maneuverFrame == Time.frameCount;", fx);
+        Assert.Contains("internal bool BoostBurning => _boost.Active && _maneuverFrame == Time.frameCount;", fx);
         foreach (string other in new[] { "SpaceView.cs", "SpaceFlightAudio.cs", "SpaceView.Hud.cs", "SpaceView.Flight.cs" })
         {
             Assert.DoesNotContain("_helmThrottle =", Script(other)); // only EngineFx writes the field

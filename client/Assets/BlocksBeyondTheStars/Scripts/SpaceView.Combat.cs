@@ -45,7 +45,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             SpaceFx.Fire(look, av.Root.transform, new Bounds(Vector3.zero, new Vector3(2.4f, 1.2f, 4f)), target, look.Is("drill_beam"));
-            PlayRemoteShotSound(look.Style, av.Root.transform.position); // #3248: heard where their ship is
+            SpaceFlightAudio.PlayRemoteShotSound(look.Style, av.Root.transform.position); // #3248: heard where their ship is
         }
 
         /// <summary>A space entity was destroyed (#2156): hostiles explode, salvage drops just go (the tractor shows
@@ -478,7 +478,7 @@ namespace BlocksBeyondTheStars.Client
                 _shield?.Shatter(); // #2156: the shield breaks — the bubble bursts into hex sparkles
             }
 
-            PlayShieldRechargeCue(s); // #3248: the first rise after a drop hums once
+            FlightAudio.PlayShieldRechargeCue(s); // #3248: the first rise after a drop hums once
             _lastHull = s.Hull;
             _lastShield = s.Shield;
         }
@@ -590,7 +590,7 @@ namespace BlocksBeyondTheStars.Client
 
             _ = to;
             var wFrom = _root.transform.TransformPoint(from);
-            PlayHostileShotSound(wFrom); // #3248: the enemy's shot is heard at the enemy, not only seen
+            FlightAudio.PlayHostileShotSound(wFrom); // #3248: the enemy's shot is heard at the enemy, not only seen
             if (Evading)
             {
                 // #3753: the roll's evade window — the bolt passes the ship and runs on into space.

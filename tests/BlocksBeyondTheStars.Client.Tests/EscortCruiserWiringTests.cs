@@ -51,7 +51,7 @@ public sealed class EscortCruiserWiringTests
     [Fact]
     public void ACruiserEntity_GoesThroughTheBossCheck_AndTheBossHasItsOwnModel()
     {
-        string view = ClientTestPaths.ScriptPartsText("SpaceView");
+        string view = ClientTestPaths.SpaceViewSources();
         Assert.Contains("\"Cruiser\" => BuildCruiserEntityModel(_root.transform, e),", view);
         Assert.Contains("EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, Game.BossBar.IsSpaceBoss(e.Id, now))", view);
         Assert.Contains("return BuildCruiserModel(parent);", view); // every other cruiser is the plain model
@@ -106,7 +106,7 @@ public sealed class EscortCruiserWiringTests
     [Fact]
     public void EveryNewSound_IsPlayedBehindAFallback_AndABundledClipHasItsMeta()
     {
-        string view = ClientTestPaths.ScriptPartsText("SpaceView");
+        string view = ClientTestPaths.SpaceViewSources();
         string audio = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Resources", "audio");
         foreach (string id in NewSounds)
         {

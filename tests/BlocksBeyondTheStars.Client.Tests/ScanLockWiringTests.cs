@@ -57,7 +57,7 @@ public sealed class ScanLockWiringTests
         Assert.Contains("_scanDrawFrame = -1;", Method(scanner, "private void StopScanner()")); // a stop is not undone late
 
         // One declaration and that one call — no other path draws the frame.
-        Assert.Equal(2, Count(ClientTestPaths.ScriptPartsText("SpaceView"), "DrawScanLock("));
+        Assert.Equal(2, Count(ClientTestPaths.SpaceViewSources(), "DrawScanLock("));
     }
 
     [Fact]

@@ -55,7 +55,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3920: the forward thrust (-1…1) the helm really applied this frame — 0 behind a menu or a dialog, the
         /// pad chooser, a visit on its way, on a spacewalk and in every phase but cruising; the autopilot's full thrust
         /// while it flies.</summary>
-        private float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;
+        internal float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;
 
         /// <summary>#3920: the cruise step flies with <paramref name="fwd"/> this frame.</summary>
         private void ApplyHelmThrottle(float fwd)
@@ -66,7 +66,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The boost is on AND the helm flew with it this frame — behind a menu that holds the world the meter
         /// keeps its state, but nothing burns.</summary>
-        private bool BoostBurning => _boost.Active && _maneuverFrame == Time.frameCount;
+        internal bool BoostBurning => _boost.Active && _maneuverFrame == Time.frameCount;
 
         /// <summary>The share of the boost's extra particles this graphics tier gets (none on Potato).</summary>
         private static float BoostParticleShare => BoostLook.ParticleShare(FxKit.Preset == QualityPreset.Potato, FxKit.Density);

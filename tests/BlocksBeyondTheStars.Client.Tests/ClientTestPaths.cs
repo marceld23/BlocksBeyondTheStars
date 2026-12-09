@@ -48,6 +48,17 @@ public static class ClientTestPaths
                    .Select(name => File.ReadAllText(Path.Combine(dir, name))));
     }
 
+    /// <summary>The text of the client's flight view — <c>SpaceView.cs</c> and its <c>SpaceView.*.cs</c> parts, followed by
+    /// the parts that are classes of their own (#4321, e.g. <c>SpaceFlightAudio.cs</c>) — so a source guard keeps finding
+    /// a member whichever file it lives in, and a DoesNotContain guard keeps covering the code that moved.</summary>
+    public static string SpaceViewSources()
+    {
+        string dir = Path.Combine(RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts");
+        return ScriptPartsText("SpaceView") + "\n"
+               + string.Join("\n", new[] { "SpaceFlightAudio.cs" }
+                   .Select(name => File.ReadAllText(Path.Combine(dir, name))));
+    }
+
     public static string DataDir()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

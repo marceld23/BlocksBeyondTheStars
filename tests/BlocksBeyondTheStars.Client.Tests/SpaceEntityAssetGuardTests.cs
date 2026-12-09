@@ -41,7 +41,7 @@ public sealed class SpaceEntityAssetGuardTests
     [Fact]
     public void BothSpawnBuilders_RunInsideAnOwnedScope()
     {
-        string view = ClientTestPaths.ScriptPartsText("SpaceView");
+        string view = ClientTestPaths.SpaceViewSources();
         Assert.Contains("go = BuildEntityModel(e);", Body(view, "private void SyncEntities()"), StringComparison.Ordinal);
 
         string entity = Body(view, "private GameObject BuildEntityModel(");
@@ -56,7 +56,7 @@ public sealed class SpaceEntityAssetGuardTests
     [Fact]
     public void NoEntityBuilder_CachesAKitMaterialInAField()
     {
-        string view = ClientTestPaths.ScriptPartsText("SpaceView");
+        string view = ClientTestPaths.SpaceViewSources();
         var builders = BuilderCall.Matches(Body(view, "private GameObject BuildEntityModel("))
             .Select(m => m.Groups["name"].Value)
             .Distinct(StringComparer.Ordinal)
