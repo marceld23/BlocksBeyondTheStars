@@ -320,7 +320,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            Containers = m.Containers;
+            _structures.OnContainers(m);
         }
 
         /// <summary>The "you made something" toast. Names the crafted ITEM in the player's language — this used to

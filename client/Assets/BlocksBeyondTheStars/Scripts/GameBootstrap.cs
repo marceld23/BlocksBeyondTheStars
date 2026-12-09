@@ -690,21 +690,13 @@ namespace BlocksBeyondTheStars.Client
             // ghost speeders keep offering their board prompt (issue #412 M5). The views prune ids missing
             // from these arrays, so clearing despawns the stale objects.
             _entities.ResetWorld(); // enemies, creatures, NPCs and their per-world standings/wishes (#1118, #2601)
-            Containers = System.Array.Empty<NetContainer>();
-            Beacons = System.Array.Empty<NetBeacon>();
+            // Containers, beacons, beams, lifts, bases, factories, data cubes, speeders, rails and trains (#2113), and the
+            // queued one-shot speeder FX that would play at old-world coordinates.
+            _structures.ResetWorld();
             _knowledge.ClearMarkers(); // per-world — the server re-sends the new body's set (#1217)
-            Beams = System.Array.Empty<NetBeam>();
             Crystal.Clear();
-            Lifts = System.Array.Empty<NetLift>();
-            Bases = System.Array.Empty<NetBase>();
-            Factories = System.Array.Empty<NetFactory>();
             ResetPosters(); // #4143: the world's posters and the landed ships' (GameBootstrap.Posters.cs)
-            DataCubes = System.Array.Empty<NetDataCube>();
             _story.ResetWorld(); // the net fragments; the story's logs and the Journal stay (#2933)
-            Speeders = System.Array.Empty<NetSpeeder>();
-            Rails = System.Array.Empty<NetRailLine>(); // #2113: per-world — the new world re-sends its lines and trains
-            Trains = System.Array.Empty<NetTrain>();
-            PendingSpeederFx.Clear(); // queued one-shot FX would play at old-world coordinates
             Waypoint = null; // a map-click waypoint is old-world coordinates too — without this the HUD
                              // compass kept pointing at a meaningless spot on every next planet (#592)
             // #1308: the landed-ship position is old-world coordinates as well, and the server sends NO

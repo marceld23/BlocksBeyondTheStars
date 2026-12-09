@@ -346,14 +346,10 @@ namespace BlocksBeyondTheStars.Client
                 Network?.SendMoveCargoItem(toCargo: true, item: string.Empty, bulkAll: true, quiet: true);
             }
 
-            InSpeeder = m.InSpeeder ?? string.Empty;
-            if (InTrain.Length > 0 && string.IsNullOrEmpty(m.InTrain))
+            if (_structures.OnRide(m.InSpeeder, m.InTrain, m.TrainSeat)) // #2113: the speeder, the train frame and the seat
             {
                 TrainExitTarget = new Vector3(m.X, m.Y, m.Z); // #2113/#3458: set down beside the wagon — no settle freeze
             }
-
-            InTrain = m.InTrain ?? string.Empty; // #2113
-            TrainSeat = m.TrainSeat;
 
             // Observer mode (issue #487): the line says which mode this is — the visual difference (no hotbar, free flight)
             // is easy to mistake for a bug otherwise. A fallen player (#3765) has the banner for that (FallenView).
