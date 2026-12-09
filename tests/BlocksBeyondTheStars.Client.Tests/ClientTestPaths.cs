@@ -55,7 +55,7 @@ public static class ClientTestPaths
     {
         string dir = Path.Combine(RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts");
         return ScriptPartsText("SpaceView") + "\n"
-               + string.Join("\n", new[] { "SpaceFlightAudio.cs", "SpaceEngineFx.cs", "SpaceEscortCruisers.cs", "SpaceScanner.cs" }
+               + string.Join("\n", new[] { "SpaceFlightAudio.cs", "SpaceEngineFx.cs", "SpaceEscortCruisers.cs", "SpaceScanner.cs", "SpaceTargetLock.cs" }
                    .Select(name => File.ReadAllText(Path.Combine(dir, name))));
     }
 
