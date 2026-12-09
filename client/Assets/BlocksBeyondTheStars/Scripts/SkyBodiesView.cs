@@ -262,6 +262,25 @@ namespace BlocksBeyondTheStars.Client
             _builtFor = map.ActiveLocationId;
             Clear();
 
+            NetStarSystem system = FindActiveSystem(map);
+
+            if (system == null)
+            {
+                return;
+            }
+
+            var (current, anchorId) = FindSkyAnchor(map, system);
+            var candidates = PickSkyCandidates(map, system, current, anchorId);
+
+            foreach (var body in candidates)
+            {
+                AddSkyBody(system, body, current, anchorId);
+            }
+        }
+
+        /// <summary>The system the player is currently in (null when the star map does not list the active location).</summary>
+        private static NetStarSystem FindActiveSystem(StarMapData map)
+        {
             // Find the system the player is currently in.
             NetStarSystem system = null;
             foreach (var s in map.Systems)
@@ -281,11 +300,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            if (system == null)
-            {
-                return;
-            }
+            return system;
+        }
 
+        /// <summary>The body the player stands on, and the id the sky is keyed on — aboard a station, its host body (#1856).</summary>
+        private (NetBody current, string anchorId) FindSkyAnchor(StarMapData map, NetStarSystem system)
+        {
             // The body the player stands on — its system position anchors the perspective: apparent sizes
             // follow real system-space distance (size ≈ radius / distance), so from a MOON its parent planet
             // looms huge overhead, from an asteroid nearby bodies read large, and from a planet the rest of
@@ -315,6 +335,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            return (current, anchorId);
+        }
+
+        /// <summary>#548: the other landable bodies of the system, capped to the most prominent ones.</summary>
+        private static List<NetBody> PickSkyCandidates(StarMapData map, NetStarSystem system, NetBody current, string anchorId)
+        {
             // Collect candidates first and CAP them (#548): an archetype system can carry many moons, and
             // every sky body costs a sphere + a texture bake per world load. Keep the most prominent ones
             // (apparent size ≈ real size / real distance); the far tail wouldn't read as more than a dot.
@@ -332,159 +358,203 @@ namespace BlocksBeyondTheStars.Client
 
             if (candidates.Count > MaxSkyBodies)
             {
-                float Prominence(NetBody b)
-                {
-                    float d = 600f;
-                    if (current != null)
-                    {
-                        float dx = b.SystemX - current.SystemX, dy = b.SystemY - current.SystemY, dz = b.SystemZ - current.SystemZ;
-                        d = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
-                    }
-
-                    return BodySize.ApparentCircumferenceOf(b) / Mathf.Max(d, 40f); // #2691, #3970: the size the body is drawn at
-                }
-
-                candidates.Sort((a, b) => Prominence(b).CompareTo(Prominence(a)));
+                candidates.Sort((a, b) => Prominence(current, b).CompareTo(Prominence(current, a)));
                 candidates.RemoveRange(MaxSkyBodies, candidates.Count - MaxSkyBodies);
             }
 
-            foreach (var body in candidates)
+            return candidates;
+        }
+
+        /// <summary>One body in the sky: its sphere, its material and map, its apparent size, rings and bearing, and its sky cycle.</summary>
+        private void AddSkyBody(NetStarSystem system, NetBody body, NetBody current, string anchorId)
+        {
+            // Deterministic per (current planet, body): the sky choreography is unique to each world. A station
+            // keys on its host, so its windows show the host's sky (#1856).
+            int h = Hash(anchorId + "|" + body.Id);
+
+            // The body's REAL walkable circumference (incl. its archetype size bias, #549) — sizes the
+            // sky disc below, so a 12000 giant genuinely looms larger than a 5000 dwarf. The server's value
+            // (#2691: seeded by the world from terrain generation 26), never recomputed here.
+            int bodyCirc = BodySize.CircumferenceOf(body);
+
+            var (go, shader) = CreateSkyBodySphere(body);
+
+            var (sunHue, planet, tint, mat, washTint) = CreateSkyBodyMaterial(system, body, bodyCirc, shader);
+
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+
+            float apparent = ApparentSkySize(body, current);
+
+            var (ringMat, ringTint, ringTf) = AttachSkyRing(body, go, apparent, sunHue);
+
+            float baseAz = SkyAzimuth(body, current, h);
+
+            _bodies.Add(new SkyBody
             {
+                Go = go,
+                Mat = mat,
+                Tint = mat.mainTexture != null ? washTint : tint, // a cached map arrives before this body is listed
+                RingMat = ringMat,
+                RingTint = ringTint,
+                Ring = ringTf,
+                RingBase = ringTf != null ? ringTf.localRotation : Quaternion.identity,
+                // Initial rise-time offset spreads the bodies across the day; the authoritative per-system
+                // orbital period (signed) then drifts each one relative to the sun → its phase waxes/wanes.
+                Phase = (h >> 7) % 1000 / 1000f,
+                OrbitPeriodDays = body.OrbitPeriodDays,
+                BaseAz = baseAz,
+                Peak = 28f + (h % 47),          // 28..74° — well below the zenith, so arcs spread out
+                Sweep = 150f + (h % 5) * 12f,   // 150..198° east→up→west drift across the sky
+                Size = apparent,
+                BodyId = body.Id,
+                Planet = planet,
+            });
+        }
 
-                // Deterministic per (current planet, body): the sky choreography is unique to each world. A station
-                // keys on its host, so its windows show the host's sky (#1856).
-                int h = Hash(anchorId + "|" + body.Id);
+        /// <summary>The body's sphere (the orbit globe mesh, no collider) under this view, and the shader its material uses.</summary>
+        private (GameObject go, Shader shader) CreateSkyBodySphere(NetBody body)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "SkyBody_" + body.Id;
+            go.GetComponent<MeshFilter>().sharedMesh = FxKit.GlobeMesh; // #3127: the orbit globe, no wedges at the poles
+            var col = go.GetComponent<Collider>();
+            if (col != null)
+            {
+                Destroy(col);
+            }
 
-                // The body's REAL walkable circumference (incl. its archetype size bias, #549) — sizes the
-                // sky disc below, so a 12000 giant genuinely looms larger than a 5000 dwarf. The server's value
-                // (#2691: seeded by the world from terrain generation 26), never recomputed here.
-                int bodyCirc = BodySize.CircumferenceOf(body);
+            go.transform.SetParent(transform, true);
+            var shader = Shader.Find("BlocksBeyondTheStars/SkyBodyPhase")
+                ?? Shader.Find("BlocksBeyondTheStars/LitColor") ?? Shader.Find("Unlit/Color");
+            return (go, shader);
+        }
 
-                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                go.name = "SkyBody_" + body.Id;
-                go.GetComponent<MeshFilter>().sharedMesh = FxKit.GlobeMesh; // #3127: the orbit globe, no wedges at the poles
-                var col = go.GetComponent<Collider>();
-                if (col != null)
+        /// <summary>The body's material: the data-driven flat colour washed toward the star's hue, then its real map when the bake is
+        /// ready (#2172, #3128).</summary>
+        private (Color sunHue, BlocksBeyondTheStars.Shared.Definitions.PlanetType planet, Color tint, Material mat, Color washTint)
+            CreateSkyBodyMaterial(NetStarSystem system, NetBody body, int bodyCirc, Shader shader)
+        {
+            // Match the orbit/space view: a known planet type gets its REAL generated world map as a texture
+            // (seas/ground/this world's vegetation), washed a touch toward the system star's hue, so the same body
+            // reads the same from the surface as from orbit. The bake is keyed identically to the space view (so
+            // it is shared) and runs off the main thread (#2172): the disc starts in the data-driven flat colour
+            // and takes the map when it is ready.
+            string locationKey = PlanetOrbitLook.LocationKeyFor(system.Name, body.Name);
+            Color sunHue = SunHue();
+            var planet = Game.Content?.GetPlanet(body.PlanetType ?? string.Empty);
+            Color ground = PlanetOrbitLook.GroundColor(
+                Game.Content, Game.Atlas, Game.WorldSeed, locationKey, body.PlanetType, TintFor(body.PlanetType),
+                body.Id, Game.TerrainGeneration); // generation 48: in the world's harmony, like the baked map
+            Color tint = Color.Lerp(ground, ground * sunHue, 0.35f);
+            var mat = new Material(shader) { color = ShaderColor.Srgb(tint) };
+            Color washTint = Color.Lerp(Color.white, sunHue, 0.35f); // light star-hue wash over the real map
+            if (planet != null)
+            {
+                bool cratered = body.Kind == "Moon" && planet.IsAirless; // the server's rule for airless moons
+                var request = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locationKey, body.PlanetType,
+                    bodyCirc, 96, 48, body.Id, Game.TerrainContinents, Game.TerrainGeneration, cratered, Game.TerrainLavaCoreVolcanoes);
+                WorldMinimap.RequestGlobe(request, (tex, _) => // #3128: the map with polar caps, as in orbit
                 {
-                    Destroy(col);
-                }
-
-                go.transform.SetParent(transform, true);
-                var shader = Shader.Find("BlocksBeyondTheStars/SkyBodyPhase")
-                    ?? Shader.Find("BlocksBeyondTheStars/LitColor") ?? Shader.Find("Unlit/Color");
-
-                // Match the orbit/space view: a known planet type gets its REAL generated world map as a texture
-                // (seas/ground/this world's vegetation), washed a touch toward the system star's hue, so the same body
-                // reads the same from the surface as from orbit. The bake is keyed identically to the space view (so
-                // it is shared) and runs off the main thread (#2172): the disc starts in the data-driven flat colour
-                // and takes the map when it is ready.
-                string locationKey = PlanetOrbitLook.LocationKeyFor(system.Name, body.Name);
-                Color sunHue = SunHue();
-                var planet = Game.Content?.GetPlanet(body.PlanetType ?? string.Empty);
-                Color ground = PlanetOrbitLook.GroundColor(
-                    Game.Content, Game.Atlas, Game.WorldSeed, locationKey, body.PlanetType, TintFor(body.PlanetType),
-                    body.Id, Game.TerrainGeneration); // generation 48: in the world's harmony, like the baked map
-                Color tint = Color.Lerp(ground, ground * sunHue, 0.35f);
-                var mat = new Material(shader) { color = ShaderColor.Srgb(tint) };
-                Color washTint = Color.Lerp(Color.white, sunHue, 0.35f); // light star-hue wash over the real map
-                if (planet != null)
-                {
-                    bool cratered = body.Kind == "Moon" && planet.IsAirless; // the server's rule for airless moons
-                    var request = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locationKey, body.PlanetType,
-                        bodyCirc, 96, 48, body.Id, Game.TerrainContinents, Game.TerrainGeneration, cratered, Game.TerrainLavaCoreVolcanoes);
-                    WorldMinimap.RequestGlobe(request, (tex, _) => // #3128: the map with polar caps, as in orbit
+                    if (mat == null)
                     {
-                        if (mat == null)
+                        return;
+                    }
+
+                    mat.mainTexture = tex;
+                    mat.mainTextureScale = Vector2.one;
+                    foreach (var sb in _bodies)
+                    {
+                        if (sb.Mat == mat)
                         {
-                            return;
+                            sb.Tint = washTint; // the per-frame brightness multiplies this
                         }
-
-                        mat.mainTexture = tex;
-                        mat.mainTextureScale = Vector2.one;
-                        foreach (var sb in _bodies)
-                        {
-                            if (sb.Mat == mat)
-                            {
-                                sb.Tint = washTint; // the per-frame brightness multiplies this
-                            }
-                        }
-                    });
-                }
-
-                var mr = go.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = mat;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-
-                // Apparent size from REAL system-space distance: the body's true circumference (not just a
-                // per-class band — #549: a 12000 giant should dwarf a 5000 world) divided by how far the body
-                // is from the world we stand on. A moon's parent planet sits ~90-145 units away → it fills a
-                // chunk of the sky; a neighbour planet hundreds of units out → a small disc; from an asteroid,
-                // nearby planets/moons loom accordingly. 0.004 keeps the classic per-class midpoints
-                // (asteroid ~10, moon ~18, planet ~39).
-                // #3970: a body with a fixed drawn size (Sol's giants) looms by that size, not by its walkable one.
-                float radius = 5f + BodySize.ApparentCircumferenceOf(body) * 0.004f;
-                float dist = 600f; // fallback when coords are missing
-                if (current != null)
-                {
-                    float dx = body.SystemX - current.SystemX;
-                    float dy = body.SystemY - current.SystemY;
-                    float dz = body.SystemZ - current.SystemZ;
-                    dist = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
-                }
-
-                float bodyScale = GameLook.BodyScale; // larger bodies in the sky
-                float apparent = Mathf.Clamp(250f * radius / Mathf.Max(dist, 40f) * bodyScale, 4f, 120f * bodyScale);
-
-                // Planetary rings (#596): attach the shared ring disc — it inherits the sphere's per-frame
-                // position/scale. Only above ~14 units apparent size; a smaller disc mips the bands to mush.
-                Material ringMat = null;
-                Color ringTint = Color.clear;
-                Transform ringTf = null;
-                if (body.RingSeed != 0 && apparent >= 14f)
-                {
-                    var ringGo = PlanetRings.Attach(go.transform, body.RingSeed, sunHue, 0.6f, RingBand.SkyRenderQueue, out ringMat);
-                    ringTf = ringGo != null ? ringGo.transform : null;
-                    ringTint = PlanetRings.TintFor(body.RingSeed, sunHue);
-                }
-
-                // Where in the sky it sits: the compass bearing of its REAL position relative to us, so each
-                // body genuinely hangs in its own direction (this is what kills the vertical-line stacking the
-                // old raw-hash azimuth caused). A small hashed jitter separates any two near-co-directional
-                // bodies; a fallback bearing covers missing coords.
-                float baseAz;
-                if (current != null)
-                {
-                    float adx = body.SystemX - current.SystemX;
-                    float adz = body.SystemZ - current.SystemZ;
-                    baseAz = Mathf.Atan2(adx, adz) * Mathf.Rad2Deg + ((h % 37) - 18);
-                }
-                else
-                {
-                    baseAz = (h >> 3) % 360;
-                }
-
-                _bodies.Add(new SkyBody
-                {
-                    Go = go,
-                    Mat = mat,
-                    Tint = mat.mainTexture != null ? washTint : tint, // a cached map arrives before this body is listed
-                    RingMat = ringMat,
-                    RingTint = ringTint,
-                    Ring = ringTf,
-                    RingBase = ringTf != null ? ringTf.localRotation : Quaternion.identity,
-                    // Initial rise-time offset spreads the bodies across the day; the authoritative per-system
-                    // orbital period (signed) then drifts each one relative to the sun → its phase waxes/wanes.
-                    Phase = (h >> 7) % 1000 / 1000f,
-                    OrbitPeriodDays = body.OrbitPeriodDays,
-                    BaseAz = baseAz,
-                    Peak = 28f + (h % 47),          // 28..74° — well below the zenith, so arcs spread out
-                    Sweep = 150f + (h % 5) * 12f,   // 150..198° east→up→west drift across the sky
-                    Size = apparent,
-                    BodyId = body.Id,
-                    Planet = planet,
+                    }
                 });
             }
+
+            return (sunHue, planet, tint, mat, washTint);
+        }
+
+        /// <summary>The body's apparent size from its real circumference over its real system-space distance (#549, #3970).</summary>
+        private static float ApparentSkySize(NetBody body, NetBody current)
+        {
+            // Apparent size from REAL system-space distance: the body's true circumference (not just a
+            // per-class band — #549: a 12000 giant should dwarf a 5000 world) divided by how far the body
+            // is from the world we stand on. A moon's parent planet sits ~90-145 units away → it fills a
+            // chunk of the sky; a neighbour planet hundreds of units out → a small disc; from an asteroid,
+            // nearby planets/moons loom accordingly. 0.004 keeps the classic per-class midpoints
+            // (asteroid ~10, moon ~18, planet ~39).
+            // #3970: a body with a fixed drawn size (Sol's giants) looms by that size, not by its walkable one.
+            float radius = 5f + BodySize.ApparentCircumferenceOf(body) * 0.004f;
+            float dist = 600f; // fallback when coords are missing
+            if (current != null)
+            {
+                float dx = body.SystemX - current.SystemX;
+                float dy = body.SystemY - current.SystemY;
+                float dz = body.SystemZ - current.SystemZ;
+                dist = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
+            }
+
+            float bodyScale = GameLook.BodyScale; // larger bodies in the sky
+            float apparent = Mathf.Clamp(250f * radius / Mathf.Max(dist, 40f) * bodyScale, 4f, 120f * bodyScale);
+            return apparent;
+        }
+
+        /// <summary>#596: the shared ring disc for a ringed body that looks large enough.</summary>
+        private static (Material ringMat, Color ringTint, Transform ringTf) AttachSkyRing(NetBody body, GameObject go, float apparent,
+            Color sunHue)
+        {
+            // Planetary rings (#596): attach the shared ring disc — it inherits the sphere's per-frame
+            // position/scale. Only above ~14 units apparent size; a smaller disc mips the bands to mush.
+            Material ringMat = null;
+            Color ringTint = Color.clear;
+            Transform ringTf = null;
+            if (body.RingSeed != 0 && apparent >= 14f)
+            {
+                var ringGo = PlanetRings.Attach(go.transform, body.RingSeed, sunHue, 0.6f, RingBand.SkyRenderQueue, out ringMat);
+                ringTf = ringGo != null ? ringGo.transform : null;
+                ringTint = PlanetRings.TintFor(body.RingSeed, sunHue);
+            }
+
+            return (ringMat, ringTint, ringTf);
+        }
+
+        /// <summary>The compass bearing of the body's real position relative to us, with a small hashed jitter.</summary>
+        private static float SkyAzimuth(NetBody body, NetBody current, int h)
+        {
+            // Where in the sky it sits: the compass bearing of its REAL position relative to us, so each
+            // body genuinely hangs in its own direction (this is what kills the vertical-line stacking the
+            // old raw-hash azimuth caused). A small hashed jitter separates any two near-co-directional
+            // bodies; a fallback bearing covers missing coords.
+            float baseAz;
+            if (current != null)
+            {
+                float adx = body.SystemX - current.SystemX;
+                float adz = body.SystemZ - current.SystemZ;
+                baseAz = Mathf.Atan2(adx, adz) * Mathf.Rad2Deg + ((h % 37) - 18);
+            }
+            else
+            {
+                baseAz = (h >> 3) % 360;
+            }
+
+            return baseAz;
+        }
+
+        /// <summary>How prominent <paramref name="b"/> looks from <paramref name="current"/>: its drawn size over its distance.</summary>
+        private static float Prominence(NetBody current, NetBody b)
+        {
+            float d = 600f;
+            if (current != null)
+            {
+                float dx = b.SystemX - current.SystemX, dy = b.SystemY - current.SystemY, dz = b.SystemZ - current.SystemZ;
+                d = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
+            }
+
+            return BodySize.ApparentCircumferenceOf(b) / Mathf.Max(d, 40f); // #2691, #3970: the size the body is drawn at
         }
 
         /// <summary>The body a station orbits (#1856): its <c>ParentId</c> when the server set one (player

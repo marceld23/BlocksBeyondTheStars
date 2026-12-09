@@ -153,6 +153,23 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddImage(root, 0, 0, 1920, 1080, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.92f));
             UiKit.AddLogo(root, 40, 24, 700, 40, L("ui.map.planet").ToUpperInvariant() + "  —  " + (string.IsNullOrEmpty(Game.LocationName) ? "?" : Game.ShownLocationName), 26);
 
+            AddMapArea(root);
+            var (ix, iy) = AddInfoPanel(root);
+            AddMarkerEditor(root, ix, iy);
+            AddIconLegend(root, ix);
+
+            const float buttonsY = 938f;
+            UiKit.AddButton(root, ix, buttonsY, 120, 50, "−", () => { _radius = Mathf.Min(640, _radius + 90); Build(); });
+            UiKit.AddButton(root, ix + 140, buttonsY, 120, 50, "+", () => { _radius = Mathf.Max(60, _radius - 90); Build(); });
+            UiKit.AddButton(root, ix + 300, buttonsY, 240, 50, L("ui.map.clear_waypoint"), () => { Game.Waypoint = null; Refresh(); });
+            UiKit.AddButton(root, ix + 560, buttonsY, 200, 50, L("ui.action.close"), Close);
+
+            Refresh();
+        }
+
+        /// <summary>The square map area on the left (the rendered texture) and the weather layer over it (#2178).</summary>
+        private void AddMapArea(Transform root)
+        {
             // Square map area on the left.
             const float A = 900f, ax = 40f, ay = 100f;
             UiKit.AddPanel(root, ax - 6, ay - 6, A + 12, A + 12, UiKit.Panel);
@@ -176,7 +193,12 @@ namespace BlocksBeyondTheStars.Client
             _frontMarks.Clear();
             _weatherSeen = -1;
             RequestBodyMap();
+        }
 
+        /// <summary>The info / legend panel on the right: its title, the weather switch and the truncating info text. Returns the panel's
+        /// x and the y below the title.</summary>
+        private (float ix, float iy) AddInfoPanel(Transform root)
+        {
             // Info / legend panel on the right.
             UiKit.AddPanel(root, 980, 100, 900, 900, UiKit.Panel);
             float ix = 1010f, iy = 130f;
@@ -198,7 +220,12 @@ namespace BlocksBeyondTheStars.Client
             _info = UiKit.AddText(root, ix, iy, 840, 330, string.Empty, 20, UiKit.TextCol, TextAnchor.UpperLeft);
             _info.horizontalOverflow = HorizontalWrapMode.Wrap;
             _info.verticalOverflow = VerticalWrapMode.Truncate;
+            return (ix, iy);
+        }
 
+        /// <summary>#1217: the named-marker editor row (label, icon, colour, shared, save here) and the panel of the marker rows.</summary>
+        private void AddMarkerEditor(Transform root, float ix, float iy)
+        {
             // Named markers (#1217): the editor row (save the current waypoint as a marker) and the per-marker
             // rows below it. The rows live in their own panel so Refresh can rebuild them without touching the
             // rest of the screen.
@@ -245,61 +272,55 @@ namespace BlocksBeyondTheStars.Client
             panelGo.transform.SetParent(root, false);
             UiKit.Place(panelGo, ix, my, 840, 210);
             _markerPanel = panelGo.GetComponent<RectTransform>();
+        }
 
+        /// <summary>The icon legend: every marker type the map draws, tinted its on-map colour (#592), six slots per row.</summary>
+        private void AddIconLegend(Transform root, float ix)
+        {
             // Icon legend — every marker type the map actually draws, each tinted its ON-MAP colour so the
             // legend explains the map instead of showing everything cyan (#592). Two rows; a fixed slot
             // width keeps DE labels from pushing the row past the panel.
+            (string icon, string key, Color col)[] entries =
             {
-                (string icon, string key, Color col)[] entries =
+                ("map_player", "ui.map.you", UiKit.Cyan),
+                ("map_ship", "ui.hud.ship", new Color(0.5f, 0.9f, 1f)),
+                ("map_waypoint", "ui.map.waypoint", new Color(1f, 0.85f, 0.3f)),
+                ("map_beacon", "ui.beacon.default", new Color(1f, 0.72f, 0.2f)),
+                ("map_base", "ui.base.default", new Color(0.36f, 0.82f, 0.86f)),
+                ("map_pad", "ui.map.pad", new Color(0.5f, 0.9f, 0.6f)),
+                ("map_settlement", "ui.map.settlement", new Color(0.5f, 0.95f, 0.6f)),
+                ("map_ruin", "ui.map.ruin", new Color(0.65f, 0.6f, 0.55f)),
+                ("map_lodge", "ui.map.kind_lodge", LodgeCol), // #2647: a wilderness hut
+                ("map_ruin", "ui.map.kind_landmark", LandmarkCol), // #3496: a landmark
+                ("map_base", "ui.map.kind_outpost", OutpostCol), // #2681: a pioneer's outpost (an NPC's base — the base icon in khaki gold)
+                ("map_wreck", "ui.map.wreck", new Color(1f, 0.55f, 0.3f)),
+                ("map_wreck", "ui.map.kind_giant_wreck", GiantWreckCol), // #3611: a giant ship wreck
+                ("map_ruin", "ui.map.kind_civilization", CivilizationCol), // #3642: a lost civilization's site (WorldMap.Civilizations.cs)
+                ("map_mark_danger", GuardianGiantKindKey, GuardianGiantCol), // #3676: a guardian giant (WorldMap.GuardianGiants.cs)
+                ("map_station", "ui.map.other", new Color(0.8f, 0.8f, 0.9f)),
+                (null, "poi.fragment", new Color(0.45f, 0.95f, 1f)), (null, "poi.guardian_core", GuardianCoreCol), // glyph-only rows (⦿, ◎ #1792)
+                ("map_beacon", SpsTowerKindKey, SpsTowerCol), // #3893: a guide tower (WorldMap.SpsTowers.cs)
+            };
+            // Six slots per row of 140 px (the longest label at 15 px, "Netzfragment-Signal", wraps nowhere). The third row
+            // (y 863–893) was full since #3676; #3893 opened a fourth (y 897–927), which moved the buttons below from
+            // y=904 to y=938 — they end at y=988, still inside the panel (it ends at y=1000). A fifth row does not fit.
+            const int perRow = 6;
+            const float slotW = 140f, rowH = 34f;
+            for (int li = 0; li < entries.Length; li++)
+            {
+                float lx = ix + (li % perRow) * slotW;
+                float ly = 795f + (li / perRow) * rowH;
+                var sprite = entries[li].icon != null ? UiKit.Icon(entries[li].icon) : null;
+                if (sprite != null)
                 {
-                    ("map_player", "ui.map.you", UiKit.Cyan),
-                    ("map_ship", "ui.hud.ship", new Color(0.5f, 0.9f, 1f)),
-                    ("map_waypoint", "ui.map.waypoint", new Color(1f, 0.85f, 0.3f)),
-                    ("map_beacon", "ui.beacon.default", new Color(1f, 0.72f, 0.2f)),
-                    ("map_base", "ui.base.default", new Color(0.36f, 0.82f, 0.86f)),
-                    ("map_pad", "ui.map.pad", new Color(0.5f, 0.9f, 0.6f)),
-                    ("map_settlement", "ui.map.settlement", new Color(0.5f, 0.95f, 0.6f)),
-                    ("map_ruin", "ui.map.ruin", new Color(0.65f, 0.6f, 0.55f)),
-                    ("map_lodge", "ui.map.kind_lodge", LodgeCol), // #2647: a wilderness hut
-                    ("map_ruin", "ui.map.kind_landmark", LandmarkCol), // #3496: a landmark
-                    ("map_base", "ui.map.kind_outpost", OutpostCol), // #2681: a pioneer's outpost (an NPC's base — the base icon in khaki gold)
-                    ("map_wreck", "ui.map.wreck", new Color(1f, 0.55f, 0.3f)),
-                    ("map_wreck", "ui.map.kind_giant_wreck", GiantWreckCol), // #3611: a giant ship wreck
-                    ("map_ruin", "ui.map.kind_civilization", CivilizationCol), // #3642: a lost civilization's site (WorldMap.Civilizations.cs)
-                    ("map_mark_danger", GuardianGiantKindKey, GuardianGiantCol), // #3676: a guardian giant (WorldMap.GuardianGiants.cs)
-                    ("map_station", "ui.map.other", new Color(0.8f, 0.8f, 0.9f)),
-                    (null, "poi.fragment", new Color(0.45f, 0.95f, 1f)), (null, "poi.guardian_core", GuardianCoreCol), // glyph-only rows (⦿, ◎ #1792)
-                    ("map_beacon", SpsTowerKindKey, SpsTowerCol), // #3893: a guide tower (WorldMap.SpsTowers.cs)
-                };
-                // Six slots per row of 140 px (the longest label at 15 px, "Netzfragment-Signal", wraps nowhere). The third row
-                // (y 863–893) was full since #3676; #3893 opened a fourth (y 897–927), which moved the buttons below from
-                // y=904 to y=938 — they end at y=988, still inside the panel (it ends at y=1000). A fifth row does not fit.
-                const int perRow = 6;
-                const float slotW = 140f, rowH = 34f;
-                for (int li = 0; li < entries.Length; li++)
-                {
-                    float lx = ix + (li % perRow) * slotW;
-                    float ly = 795f + (li / perRow) * rowH;
-                    var sprite = entries[li].icon != null ? UiKit.Icon(entries[li].icon) : null;
-                    if (sprite != null)
-                    {
-                        UiKit.AddImage(root, lx, ly + 2f, 26, 26, UiKit.DiscSprite, DiscCol);
-                        UiKit.AddImage(root, lx + 3f, ly + 5f, 20, 20, sprite, entries[li].col);
-                        lx += 32f;
-                    }
-
-                    string legendLabel = entries[li].icon == null ? PoiLook(entries[li].key == "poi.guardian_core" ? "guardian_core" : "fragment_signal").glyph + " " + L(entries[li].key) : L(entries[li].key);
-                    UiKit.AddText(root, lx, ly, slotW - 36f, 30, legendLabel, 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
+                    UiKit.AddImage(root, lx, ly + 2f, 26, 26, UiKit.DiscSprite, DiscCol);
+                    UiKit.AddImage(root, lx + 3f, ly + 5f, 20, 20, sprite, entries[li].col);
+                    lx += 32f;
                 }
+
+                string legendLabel = entries[li].icon == null ? PoiLook(entries[li].key == "poi.guardian_core" ? "guardian_core" : "fragment_signal").glyph + " " + L(entries[li].key) : L(entries[li].key);
+                UiKit.AddText(root, lx, ly, slotW - 36f, 30, legendLabel, 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
             }
-
-            const float buttonsY = 938f;
-            UiKit.AddButton(root, ix, buttonsY, 120, 50, "−", () => { _radius = Mathf.Min(640, _radius + 90); Build(); });
-            UiKit.AddButton(root, ix + 140, buttonsY, 120, 50, "+", () => { _radius = Mathf.Max(60, _radius - 90); Build(); });
-            UiKit.AddButton(root, ix + 300, buttonsY, 240, 50, L("ui.map.clear_waypoint"), () => { Game.Waypoint = null; Refresh(); });
-            UiKit.AddButton(root, ix + 560, buttonsY, 200, 50, L("ui.action.close"), Close);
-
-            Refresh();
         }
 
         /// <summary>Player-centred surface render of the loaded chunks (fog where nothing is streamed).</summary>
