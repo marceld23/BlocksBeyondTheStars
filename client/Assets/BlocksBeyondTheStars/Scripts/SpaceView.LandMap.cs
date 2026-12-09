@@ -99,7 +99,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Builds (once per body) the planet map shown before landing: a top-down plan of the body's
         /// fixed landing pads plotted by their world X/Z, each a clickable marker — green = free (click to land
-        /// here), red = taken by another player. The cursor is freed so the player can click a pad (item 38).</summary>
+        /// here), red = taken by another player. The cursor is freed so the player can click a pad (item 38).
+        /// Built in named steps (#4323): the panel, the map strip, the weather switch, the day/night band, a marker
+        /// per pad, the base markers and the footer.</summary>
         private void ShowLandMap(BlocksBeyondTheStars.Networking.Messages.NetLandingPad[] pads)
         {
             if (_landMapGo != null && _landMapBody == _choosePadBody)
@@ -119,6 +121,35 @@ namespace BlocksBeyondTheStars.Client
 
             // Centre panel in the 1536×864 HUD space (equirect map strip + button rows below).
             const float pw = 760f, ph = 540f;
+            var panel = AddLandMapPanel(pw, ph, loc);
+
+            const float pad = 40f;
+            float mapW = pw - pad * 2, mapH = mapW * 0.5f; // equirect 2:1 (latitude period = circ/2)
+            float mapTop = 70f;
+            var mapGo = AddLandMapStrip(panel, pad, mapTop, mapW, mapH, out int circ, out int latP);
+            AddLandMapWeatherToggle(panel, pw);
+
+            // Day/night terminator: shade the night half of the strip + mark dawn/dusk, so you can see which pads
+            // sit in daylight vs darkness right now. Local time at longitude u is (arrivalTime + u); landing puts
+            // you at the pad's longitude with that same arrival time, so a pad under the dark band = a night-side
+            // touchdown. Children of the map (drawn over the texture, under the pad markers added below).
+            DrawDayNightOverlay(mapGo.transform, mapW, mapH, Game != null ? Game.LandingPadsTimeOfDay : 0.35f);
+
+            const float marker = 40f;
+            var communal = BasePadView.Communal(pads); // #3070: base pads get one marker per base (DrawBaseMarkers), no number
+            foreach (var p in communal)
+            {
+                AddPadMarker(panel, p, pad, mapTop, mapW, mapH, circ, latP, marker);
+            }
+
+            DrawBaseMarkers(panel.transform, pads, pad, mapTop, mapW, mapH, circ, latP); // #3070
+            AddLandMapFooter(panel, pads, communal, loc, pw, ph);
+        }
+
+        /// <summary><see cref="ShowLandMap"/>'s panel: centred in the HUD, eating the clicks behind it, walked by the
+        /// pad's stick, with the title and the body's name.</summary>
+        private Image AddLandMapPanel(float pw, float ph, BlocksBeyondTheStars.Shared.Localization.Localizer loc)
+        {
             float px = (UiKit.HudRefW - pw) * 0.5f, py = (UiKit.HudRefH - ph) * 0.5f;
             var panel = UiKit.AddPanel(_ui.transform, px, py, pw, ph, new Color(0.03f, 0.07f, 0.13f, 0.97f));
             panel.raycastTarget = true; // eat clicks behind the map
@@ -128,16 +159,18 @@ namespace BlocksBeyondTheStars.Client
             string title = loc != null ? loc.Get("ui.space.pad_choose") : "Choose a landing pad";
             string bodyName = string.IsNullOrEmpty(_landTargetName) ? string.Empty : $" — {_landTargetName}";
             UiKit.AddText(panel.transform, 24, 18, pw - 48, 30, title + bodyName, 22, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
+            return panel;
+        }
 
-            // REAL planet map (the request "pads must be where they actually are"): an equirect strip of
-            // the whole body — full circumference × full latitude band — baked from the actual world
-            // generation (seas, lakes, height-shaded ground, this world's flora hue). Pads sit at their
-            // TRUE longitudes on it; before this the pads were normalised into their own bounding box on
-            // a blank panel (distorted positions, no terrain reference).
-            const float pad = 40f;
-            float mapW = pw - pad * 2, mapH = mapW * 0.5f; // equirect 2:1 (latitude period = circ/2)
-            float mapTop = 70f;
-
+        /// <summary><see cref="ShowLandMap"/>'s map strip. REAL planet map (the request "pads must be where they
+        /// actually are"): an equirect strip of the whole body — full circumference × full latitude band — baked from the actual world
+        /// generation (seas, lakes, height-shaded ground, this world's flora hue). Pads sit at their
+        /// TRUE longitudes on it; before this the pads were normalised into their own bounding box on
+        /// a blank panel (distorted positions, no terrain reference).
+        /// Returns the strip, the body's circumference and its latitude period.</summary>
+        private GameObject AddLandMapStrip(Image panel, float pad, float mapTop, float mapW, float mapH,
+            out int circ, out int latP)
+        {
             var body = FindStarMapBody(_choosePadBody, out string bodySystem);
             string typeKey = body?.PlanetType;
             if (string.IsNullOrEmpty(typeKey)) { typeKey = Game?.Environment?.Biome; }
@@ -147,10 +180,10 @@ namespace BlocksBeyondTheStars.Client
             // #2691: the server's size of the body (seeded by the world from terrain generation 26). Missing from the star
             // map: the world we are on takes the size the server sent for it; the classic size only for anything else.
             bool padIsHere = string.IsNullOrEmpty(_choosePadBody) || _choosePadBody == Game?.StarMap?.ActiveLocationId;
-            int circ = BodySize.CircumferenceOf(body,
+            circ = BodySize.CircumferenceOf(body,
                 !string.IsNullOrEmpty(_choosePadBody) ? _choosePadBody : Game?.LocationName ?? "home", body?.Kind, typeKey,
                 padIsHere ? (Game?.Circumference ?? 0) : 0);
-            int latP = WorldConstants.LatitudePeriodFor(circ);
+            latP = WorldConstants.LatitudePeriodFor(circ);
             _landMapCirc = circ; // #3635: the picked pad's longitude lights the descent's clouds
 
             var mapGo = new GameObject("PadMap", typeof(RectTransform));
@@ -186,6 +219,15 @@ namespace BlocksBeyondTheStars.Client
             bool cratered = body?.Kind == "Moon" && padPlanet is { IsAirless: true };
             var mapRequest = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locName, typeKey, circ, 256, 128,
                 padBodyId, Game.TerrainContinents, Game.TerrainGeneration, cratered, Game.TerrainLavaCoreVolcanoes);
+            RequestLandMapTextures(raw, mapLoading, lw, mapRequest, locName, typeKey, circ, padBodyId, cratered);
+            return mapGo;
+        }
+
+        /// <summary>The strip's textures (#2760): never a blank panel — the coarse map of the body shows at once,
+        /// the sharp map replaces it when ready; both also size the weather layer.</summary>
+        private void RequestLandMapTextures(UnityEngine.UI.RawImage raw, Text mapLoading, LandMapWeather lw,
+            PlanetMapRequest mapRequest, string locName, string typeKey, int circ, string padBodyId, bool cratered)
+        {
             bool sharpShown = false;
             void ShowMap(Texture2D tex, PlanetMapData data, bool sharp)
             {
@@ -238,8 +280,11 @@ namespace BlocksBeyondTheStars.Client
 
             WorldMinimap.Request(mapRequest, (tex, data) => ShowMap(tex, data, sharp: true),
                 priority: PlanetMapSchedule.InteractivePriority);
+        }
 
-            // Weather layer toggle (remembered — the same switch as the M map's layer).
+        /// <summary>Weather layer toggle (remembered — the same switch as the M map's layer).</summary>
+        private void AddLandMapWeatherToggle(Image panel, float pw)
+        {
             Button weatherBtn = null;
             weatherBtn = UiKit.AddButton(panel.transform, pw - 24 - 170, 18, 170, 30, WeatherToggleLabel(), () =>
             {
@@ -251,96 +296,102 @@ namespace BlocksBeyondTheStars.Client
 
                 RefreshLandWeather(force: true);
             });
+        }
 
-            // Day/night terminator: shade the night half of the strip + mark dawn/dusk, so you can see which pads
-            // sit in daylight vs darkness right now. Local time at longitude u is (arrivalTime + u); landing puts
-            // you at the pad's longitude with that same arrival time, so a pad under the dark band = a night-side
-            // touchdown. Children of the map (drawn over the texture, under the pad markers added below).
-            DrawDayNightOverlay(mapGo.transform, mapW, mapH, Game != null ? Game.LandingPadsTimeOfDay : 0.35f);
+        /// <summary>One pad's marker on the strip: a button for a free pad (<see cref="AddFreePadMarker"/>), a red
+        /// panel with the occupant for a taken one.</summary>
+        private void AddPadMarker(Image panel, BlocksBeyondTheStars.Networking.Messages.NetLandingPad p, float pad, float mapTop,
+            float mapW, float mapH, int circ, int latP, float marker)
+        {
+            // True position on the strip: u = longitude / circumference, v = latitude in the band
+            // (north up). Pads are scattered across BOTH longitude and latitude, so they spread over the
+            // map at their real spots (the server sends each pad's true X/Z; this is the same data the
+            // ship actually lands on).
+            float u = Mathf.Repeat(p.X / (float)circ, 1f);
+            float vNorm = Mathf.Clamp01(0.5f + p.Z / (float)latP);
+            float mx = pad + u * mapW - marker * 0.5f;
+            float my = mapTop + (1f - vNorm) * mapH - marker * 0.5f;
+            // Keep the whole marker INSIDE the map rect, not just its centre — a pad on the seam (the home
+            // pad is at longitude 0) would otherwise hang half off the left edge ("marker 1 too far left").
+            mx = Mathf.Clamp(mx, pad, pad + mapW - marker);
+            my = Mathf.Clamp(my, mapTop, mapTop + mapH - marker);
 
-            const float marker = 40f;
-            var communal = BasePadView.Communal(pads); // #3070: base pads get one marker per base (DrawBaseMarkers), no number
-            foreach (var p in communal)
+            // Your OWN pad is selectable (#977): you keep it reserved while you are up in space, and it is
+            // the pad your ship is parked on — the one you most likely want to come back down to. It is
+            // drawn cyan and captioned with your name, so it reads as yours rather than as just free.
+            bool free = !p.Occupied;
+            var col = free ? new Color(0.16f, 0.55f, 0.30f, 0.98f) : new Color(0.45f, 0.12f, 0.12f, 0.98f);
+            int padIndex = p.Index;
+            string label = (p.Index + 1).ToString();
+            if (free)
             {
-                // True position on the strip: u = longitude / circumference, v = latitude in the band
-                // (north up). Pads are scattered across BOTH longitude and latitude, so they spread over the
-                // map at their real spots (the server sends each pad's true X/Z; this is the same data the
-                // ship actually lands on).
-                float u = Mathf.Repeat(p.X / (float)circ, 1f);
-                float vNorm = Mathf.Clamp01(0.5f + p.Z / (float)latP);
-                float mx = pad + u * mapW - marker * 0.5f;
-                float my = mapTop + (1f - vNorm) * mapH - marker * 0.5f;
-                // Keep the whole marker INSIDE the map rect, not just its centre — a pad on the seam (the home
-                // pad is at longitude 0) would otherwise hang half off the left edge ("marker 1 too far left").
-                mx = Mathf.Clamp(mx, pad, pad + mapW - marker);
-                my = Mathf.Clamp(my, mapTop, mapTop + mapH - marker);
+                AddFreePadMarker(panel, p, mx, my, marker, padIndex, label);
+            }
+            else
+            {
+                var occ = UiKit.AddPanel(panel.transform, mx, my, marker, marker, col);
+                occ.raycastTarget = true;
+                UiKit.AddText(occ.transform, 0, 0, marker, marker, label, 18, UiKit.TextCol, TextAnchor.MiddleCenter, FontStyle.Bold);
+                string who = p.BuiltOver ? Loc("ui.space.pad_built_over", "built over") // #3146: no hull lands in a building
+                    : string.IsNullOrEmpty(p.Occupant) ? "—" : p.Occupant;
+                UiKit.AddText(panel.transform, mx - 30, my + marker, marker + 60, 18, who, 12, new Color(1f, 0.6f, 0.55f), TextAnchor.UpperCenter);
+                AddPadWeatherCaption(panel.transform, mx, my + marker + 16, marker, p.Weather);
+            }
+        }
 
-                // Your OWN pad is selectable (#977): you keep it reserved while you are up in space, and it is
-                // the pad your ship is parked on — the one you most likely want to come back down to. It is
-                // drawn cyan and captioned with your name, so it reads as yours rather than as just free.
-                bool free = !p.Occupied;
-                var col = free ? new Color(0.16f, 0.55f, 0.30f, 0.98f) : new Color(0.45f, 0.12f, 0.12f, 0.98f);
-                int padIndex = p.Index;
-                string label = (p.Index + 1).ToString();
-                if (free)
-                {
-                    var btn = UiKit.AddButton(panel.transform, mx, my, marker, marker, label, () => LandOnPad(padIndex));
-                    if (p.Lava && btn != null && btn.TryGetComponent<Image>(out var lavaImg))
-                    {
-                        lavaImg.color = new Color(0.78f, 0.30f, 0.08f, 0.98f); // a pad standing in lava (old saves) is orange-red
-                    }
-                    else if (p.Wet && btn != null && btn.TryGetComponent<Image>(out var wetImg))
-                    {
-                        wetImg.color = new Color(0.18f, 0.40f, 0.72f, 0.98f); // a seabed pad is blue on the map (#1622)
-                    }
-
-                    _captureFreePads.Add((new Vector2(mx + marker * 0.5f, my + marker * 0.5f), padIndex));
-                    float captionY = my + marker;
-                    if (p.Mine)
-                    {
-                        UiKit.AddText(panel.transform, mx - 30, captionY, marker + 60, 18,
-                            string.IsNullOrEmpty(p.Occupant) ? Loc("ui.space.pad_yours", "your pad") : p.Occupant,
-                            12, UiKit.Cyan, TextAnchor.UpperCenter);
-                        captionY += 16;
-                    }
-
-                    if (p.Lava)
-                    {
-                        // A pad in lava (a save from before terrain generation 8): the server only hands it out when
-                        // nothing else is free — say so before the player tries.
-                        UiKit.AddText(panel.transform, mx - 50, captionY, marker + 100, 18, Loc("ui.space.pad_lava", "lava!"),
-                            12, new Color(1f, 0.55f, 0.35f), TextAnchor.UpperCenter);
-                    }
-                    else if (p.Wet)
-                    {
-                        // A seabed pad (#1454): still selectable — the shaft is dry — but say so, and how deep
-                        // (#1622), before the player commits.
-                        string wetCaption = p.Depth > 0 ? $"{Loc("ui.space.pad_wet", "underwater")} · {p.Depth} m" : Loc("ui.space.pad_wet", "underwater");
-                        UiKit.AddText(panel.transform, mx - 50, captionY, marker + 100, 18, wetCaption,
-                            12, new Color(0.55f, 0.75f, 1f), TextAnchor.UpperCenter);
-                    }
-
-                    if (p.Lava || p.Wet)
-                    {
-                        captionY += 16;
-                    }
-
-                    AddPadWeatherCaption(panel.transform, mx, captionY, marker, p.Weather);
-                }
-                else
-                {
-                    var occ = UiKit.AddPanel(panel.transform, mx, my, marker, marker, col);
-                    occ.raycastTarget = true;
-                    UiKit.AddText(occ.transform, 0, 0, marker, marker, label, 18, UiKit.TextCol, TextAnchor.MiddleCenter, FontStyle.Bold);
-                    string who = p.BuiltOver ? Loc("ui.space.pad_built_over", "built over") // #3146: no hull lands in a building
-                        : string.IsNullOrEmpty(p.Occupant) ? "—" : p.Occupant;
-                    UiKit.AddText(panel.transform, mx - 30, my + marker, marker + 60, 18, who, 12, new Color(1f, 0.6f, 0.55f), TextAnchor.UpperCenter);
-                    AddPadWeatherCaption(panel.transform, mx, my + marker + 16, marker, p.Weather);
-                }
+        /// <summary>A free pad's button (click to land) and its captions: yours, lava, under water, the weather.</summary>
+        private void AddFreePadMarker(Image panel, BlocksBeyondTheStars.Networking.Messages.NetLandingPad p, float mx, float my,
+            float marker, int padIndex, string label)
+        {
+            var btn = UiKit.AddButton(panel.transform, mx, my, marker, marker, label, () => LandOnPad(padIndex));
+            if (p.Lava && btn != null && btn.TryGetComponent<Image>(out var lavaImg))
+            {
+                lavaImg.color = new Color(0.78f, 0.30f, 0.08f, 0.98f); // a pad standing in lava (old saves) is orange-red
+            }
+            else if (p.Wet && btn != null && btn.TryGetComponent<Image>(out var wetImg))
+            {
+                wetImg.color = new Color(0.18f, 0.40f, 0.72f, 0.98f); // a seabed pad is blue on the map (#1622)
             }
 
-            DrawBaseMarkers(panel.transform, pads, pad, mapTop, mapW, mapH, circ, latP); // #3070
+            _captureFreePads.Add((new Vector2(mx + marker * 0.5f, my + marker * 0.5f), padIndex));
+            float captionY = my + marker;
+            if (p.Mine)
+            {
+                UiKit.AddText(panel.transform, mx - 30, captionY, marker + 60, 18,
+                    string.IsNullOrEmpty(p.Occupant) ? Loc("ui.space.pad_yours", "your pad") : p.Occupant,
+                    12, UiKit.Cyan, TextAnchor.UpperCenter);
+                captionY += 16;
+            }
 
+            if (p.Lava)
+            {
+                // A pad in lava (a save from before terrain generation 8): the server only hands it out when
+                // nothing else is free — say so before the player tries.
+                UiKit.AddText(panel.transform, mx - 50, captionY, marker + 100, 18, Loc("ui.space.pad_lava", "lava!"),
+                    12, new Color(1f, 0.55f, 0.35f), TextAnchor.UpperCenter);
+            }
+            else if (p.Wet)
+            {
+                // A seabed pad (#1454): still selectable — the shaft is dry — but say so, and how deep
+                // (#1622), before the player commits.
+                string wetCaption = p.Depth > 0 ? $"{Loc("ui.space.pad_wet", "underwater")} · {p.Depth} m" : Loc("ui.space.pad_wet", "underwater");
+                UiKit.AddText(panel.transform, mx - 50, captionY, marker + 100, 18, wetCaption,
+                    12, new Color(0.55f, 0.75f, 1f), TextAnchor.UpperCenter);
+            }
+
+            if (p.Lava || p.Wet)
+            {
+                captionY += 16;
+            }
+
+            AddPadWeatherCaption(panel.transform, mx, captionY, marker, p.Weather);
+        }
+
+        /// <summary>The line under the map (a free pad to click, or all taken) and the Cancel button.</summary>
+        private void AddLandMapFooter(Image panel, BlocksBeyondTheStars.Networking.Messages.NetLandingPad[] pads,
+            List<BlocksBeyondTheStars.Networking.Messages.NetLandingPad> communal,
+            BlocksBeyondTheStars.Shared.Localization.Localizer loc, float pw, float ph)
+        {
             string hint = loc != null ? loc.Get("ui.space.pad_full") : string.Empty;
             bool anyFree = AnyBasePadLandable(pads);
             foreach (var p in communal) { if (!p.Occupied) { anyFree = true; break; } }
