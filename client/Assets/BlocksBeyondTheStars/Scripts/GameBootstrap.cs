@@ -696,7 +696,7 @@ namespace BlocksBeyondTheStars.Client
             NpcWishMarks.Clear(); // #2601: same ids, same reason
             Containers = System.Array.Empty<NetContainer>();
             Beacons = System.Array.Empty<NetBeacon>();
-            Markers = System.Array.Empty<NetMarker>(); // per-world — the server re-sends the new body's set (#1217)
+            _knowledge.ClearMarkers(); // per-world — the server re-sends the new body's set (#1217)
             Beams = System.Array.Empty<NetBeam>();
             Crystal.Clear();
             Lifts = System.Array.Empty<NetLift>();
