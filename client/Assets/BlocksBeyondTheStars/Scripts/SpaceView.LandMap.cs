@@ -387,7 +387,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Finds a star-map body by id (the active system is searched too), or null.
         /// <paramref name="systemName"/> carries the owning system's name for the flora location key.</summary>
-        private BlocksBeyondTheStars.Networking.Messages.NetBody FindStarMapBody(string bodyId, out string systemName)
+        internal BlocksBeyondTheStars.Networking.Messages.NetBody FindStarMapBody(string bodyId, out string systemName)
         {
             systemName = string.Empty;
             var map = Game?.StarMap;

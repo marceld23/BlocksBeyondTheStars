@@ -253,7 +253,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #2277: the target lock follows the instance every cruise frame (destroyed, gone, out of range, a new
             // attacker); its keys are read only while the helm takes input — not behind a menu, the chat or the pad map.
-            UpdateTargetLock(Time.deltaTime, FlightInputAllowed && !_confirmLand);
+            TargetLock.UpdateTargetLock(Time.deltaTime, FlightInputAllowed && !_confirmLand);
         }
 
         /// <summary>The pad chooser's frame (item 38): Esc or pad B backs out, the list (or its spinner while it comes),

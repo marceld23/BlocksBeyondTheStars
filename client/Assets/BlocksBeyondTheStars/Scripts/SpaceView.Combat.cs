@@ -308,7 +308,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Vector3 shipPos = _ship.transform.localPosition;
-            if (TryLockedDrop(shipPos, TractorLockRange, out var lockedDrop))
+            if (TargetLock.TryLockedDrop(shipPos, TractorLockRange, out var lockedDrop))
             {
                 return lockedDrop; // #2277: a drop locked with "target ahead" is the one the beam pulls
             }
@@ -367,7 +367,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #2277: the locked target first — in range and inside ±40° with AutoAim on (the server allows ±60°).
-            if (TryLockAssist(weaponKey, range, shipPos, fwd, out var lockedTarget))
+            if (TargetLock.TryLockAssist(weaponKey, range, shipPos, fwd, out var lockedTarget))
             {
                 return lockedTarget;
             }
@@ -436,7 +436,7 @@ namespace BlocksBeyondTheStars.Client
                 new BlocksBeyondTheStars.Shared.Geometry.Vector3f(fwd.x, fwd.y, fwd.z));
             Game.LastShotTargetId = target.Id;
             Game.LastShotTime = Time.time;
-            OnShotFired(target); // #2327: a shot at a rock with nothing locked locks it
+            TargetLock.OnShotFired(target); // #2327: a shot at a rock with nothing locked locks it
 
             // #2156: every module its own look (data-driven fx) — they all drew the same 0.16-unit cube. #3758: a shot
             // at a shield, a station, several targets at once (SpaceView.Weapons.cs).

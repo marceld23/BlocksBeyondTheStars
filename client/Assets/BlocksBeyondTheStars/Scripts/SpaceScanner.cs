@@ -334,7 +334,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // Nothing on the nose: the locked object, if the scanner can read it from here.
-            if (best.Key == null && _view.TryLockedScanTarget(scanner, shipPos, out var locked))
+            if (best.Key == null && _view.TargetLock.TryLockedScanTarget(scanner, shipPos, out var locked))
             {
                 return locked;
             }
@@ -624,7 +624,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #2283: the same bracket frame as the target lock, plus the scanner's own charge ring and track.
-            _scanFrame = new SpaceTargetFrame(_view.TargetLayer(), "ScanLock", chargeRing: true);
+            _scanFrame = new SpaceTargetFrame(_view.TargetLock.TargetLayer(), "ScanLock", chargeRing: true);
         }
 
         /// <summary>The four corner brackets around the locked target (snapping in from wider), its name, distance and

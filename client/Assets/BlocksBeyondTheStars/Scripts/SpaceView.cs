@@ -50,6 +50,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The ship scanner (#2237–#2240): the scan target, the hold-to-scan ring, its frame and VEGA's hints.</summary>
         internal SpaceScanner Scanner => _scanner ??= new SpaceScanner(this);
 
+        private SpaceTargetLock _targetLock;
+
+        /// <summary>The target lock (#2277, #2283): the locked target, its frame or edge arrow, the threat ticks and the
+        /// waypoint arrow.</summary>
+        internal SpaceTargetLock TargetLock => _targetLock ??= new SpaceTargetLock(this);
+
         private static readonly Vector3 SceneOrigin = new Vector3(0f, 6000f, 0f);
         private const float SeqDuration = 1.6f;
         private const float LandDuration = 2.2f;  // landing flies the ship away toward the planet — a touch longer so the shrink reads
@@ -111,7 +117,7 @@ namespace BlocksBeyondTheStars.Client
         private float _stationReach;                  // #1917: how far out the farthest station hull (plus room) reaches
 
         /// <summary>The flight clamp: the system's reach, grown to take in every station hull (#1917).</summary>
-        private float FlightClamp => Mathf.Max(_bounds, _stationReach);
+        internal float FlightClamp => Mathf.Max(_bounds, _stationReach);
         private const float FlightShipScale = 0.5f; // voxel ship is shown half-size while piloting (1:1 on EVA)
 
         // item 20 S3: voxel structures (asteroids, stations, wrecks, debris) — the VoxStruct record lives in SpaceView.StructureMesh.cs.
@@ -212,7 +218,7 @@ namespace BlocksBeyondTheStars.Client
         internal float _shipSpeedMul = 1f; // cruise-speed factor from the active ship design
         private float _shipTurnMul = 1f;  // turn-rate factor from the active ship design
 
-        private bool _confirmLand;        // a landing prompt is up — the pad chooser map (item 38)
+        internal bool _confirmLand;        // a landing prompt is up — the pad chooser map (item 38)
         private string _choosePadBody;    // body whose pads the chooser is showing (null = no chooser)
         private float _padRequestAt;      // when the pad list was requested — drives the no-reply timeout (#956)
         private bool _padRequestRetried;  // one silent re-request before giving up
@@ -287,8 +293,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly Dictionary<string, float> _weaponReadyAt = new Dictionary<string, float>();
         private float _tractorReadyAt;
         internal string _fireTargetId;     // the entity currently in the firing solution (for the reticle)
-        private int _selectedSystem;      // index into _systems
-        private readonly List<ShipSystem> _systems = new List<ShipSystem>();
+        internal int _selectedSystem;      // index into _systems
+        internal readonly List<ShipSystem> _systems = new List<ShipSystem>();
         private const string FlightWeapon = "ship_laser_basic";
         private const float WeaponRange = 45f;  // fallback when the module data is unavailable
         private const float FireRate = 0.45f;   // fallback seconds between shots
@@ -299,7 +305,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The fitted module's real range (#694 — the client used to hardcode 45, crippling the
         /// laser_cannon_2's range advantage of 70).</summary>
-        private float WeaponRangeFor(string weaponKey)
+        internal float WeaponRangeFor(string weaponKey)
         {
             var stats = Game.Content?.GetShipModule(weaponKey)?.Stats;
             return stats != null && stats.TryGetValue("weapon_range", out var v) ? (float)v : WeaponRange;
@@ -322,7 +328,7 @@ namespace BlocksBeyondTheStars.Client
         private void StartWeaponCooldown(string weaponKey)
             => _weaponReadyAt[weaponKey] = Game.WorldTime + WeaponCooldownFor(weaponKey);
 
-        private struct ShipSystem { public string Label; public string Kind; public string WeaponKey; }
+        internal struct ShipSystem { public string Label; public string Kind; public string WeaponKey; }
 
         // System sun: a bright billboard far off in a fixed direction, tinted by the star's colour, plus a
         // screen-space lens flare that blooms when you look toward it.
@@ -374,7 +380,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.SpaceDesigns.DesignReady += OnStructureDesign; // #3612: whole designs only (a giant's parts joined)
                 Game.Network.SpaceEntityDestroyed += OnStructEntityDestroyed;
                 Game.Network.SpaceEntityDestroyed += OnEntityDestroyedFx; // #2156: explosions instead of vanishing
-                Game.Network.SpaceEntityDestroyed += OnLockedEntityDestroyed; // #2277: a killed lock moves on to the next attacker
+                Game.Network.SpaceEntityDestroyed += TargetLock.OnLockedEntityDestroyed; // #2277: a killed lock moves on to the next attacker
                 Game.Network.StarMapReceived += OnStarMapNames; // #3131: a rename in flight relabels the bodies at once
                 _structSubscribed = true;
             }
@@ -669,7 +675,7 @@ namespace BlocksBeyondTheStars.Client
             CancelLandChooser();
             _landDestBody = null; // descent finished — don't let a stale target steer a later recovery landing
             Scanner.StopScanner();          // #2237: no lock brackets or charging fan outlive the flight view
-            ResetTargetLock();      // #2277: landing, docking, the interior, a jump, a new instance — the lock goes
+            TargetLock.ResetTargetLock();      // #2277: landing, docking, the interior, a jump, a new instance — the lock goes
             _nearWormholeId = null; // #2242
             _anomalyHint.Reset();   // #2588: the next flight's first look at an anomaly is a fresh approach
             FxSpaceDust.Hide();
