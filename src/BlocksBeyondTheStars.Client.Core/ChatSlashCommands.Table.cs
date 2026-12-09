@@ -173,7 +173,7 @@ namespace BlocksBeyondTheStars.Client
             string[] p = line.Parts;
             return p.Length >= 2 && p[1].Equals("admin", StringComparison.OrdinalIgnoreCase)
                 ? ChatCommandResult.Lines(line.Word, AdminHelpKeys(line.HasAdminView, line.AdminCallSupported))
-                : ChatCommandResult.Lines(line.Word, PlayerHelpKeys(line.AdminCallSupported));
+                : ChatCommandResult.Lines(line.Word, PlayerHelpKeys(line.AdminCallSupported, line.HasAdminView));
         }
 
         private static ChatCommandResult Admin(CommandLine line, Row row)
@@ -184,14 +184,20 @@ namespace BlocksBeyondTheStars.Client
                 : ChatCommandResult.Lines(line.Word, help);
         }
 
-        /// <summary>"/give Item [Count] [Player…]": the count is the third token (1 when missing or no number); the player
-        /// is the LAST argument, so it takes the rest of the line from the fourth token on — a name may hold spaces (#980).</summary>
+        /// <summary>"/give Item [Count] [Player…]": the count is the third token; the player is the LAST argument, so it takes
+        /// the rest of the line — a name may hold spaces (#980). Without a count the player starts at the third token (#4325:
+        /// "/give Item Name" used to drop the name and give the item to the caller), and the count is 1.</summary>
         private static ChatCommandResult Give(CommandLine line, Row row)
         {
             string[] p = line.Parts;
             if (p.Length < 2)
             {
                 return Usage(line, row);
+            }
+
+            if (p.Length >= 3 && !TryInt(p[2], out _))
+            {
+                return Send(line, row, stringArg: p[1], intArg: 1, targetPlayer: AdminChatCommand.PlayerArgument(line.Text, 2));
             }
 
             int count = p.Length >= 3 && TryInt(p[2], out int c) ? c : 1;
@@ -232,8 +238,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Per-player mode override (#1121): "/mode Player… survival|creative|world" — the LAST token is the mode,
-        /// everything between is the player name. "/mode sandbox" (one word) is the whole world's mode (#1927); the server
-        /// answers a word it does not know with both usages.</summary>
+        /// everything between is the player name, cleaned like every other name (#4325: quotes and a leading @ go). "/mode
+        /// sandbox" (one word) is the whole world's mode (#1927); the server answers a word it does not know with both usages.</summary>
         private static ChatCommandResult Mode(CommandLine line, Row row)
         {
             string[] p = line.Parts;
@@ -250,7 +256,7 @@ namespace BlocksBeyondTheStars.Client
 
             string mode = p[p.Length - 1];
             return Send(line, row, verb: 1, stringArg: mode,
-                targetPlayer: t.Substring(p[0].Length, t.Length - p[0].Length - mode.Length).Trim());
+                targetPlayer: AdminChatCommand.CleanName(t.Substring(p[0].Length, t.Length - p[0].Length - mode.Length)));
         }
 
         /// <summary>"/builds [Player]": the optional player filter goes as the string argument.</summary>
@@ -293,10 +299,13 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Pause a player's chat for a few minutes (#1223): "/silence Player… [Minutes]"
-        /// (<see cref="AdminChatCommand.NameAndMinutes"/>; 0 minutes = the server's default).</summary>
+        /// (<see cref="AdminChatCommand.NameAndMinutes"/>; 0 minutes = the server's default). A last token that is a
+        /// number but no length (0 or less) gets the usage line (#4325) instead of becoming part of a name nobody has —
+        /// "/silence Agent 0 5" still reaches a player called "Agent 0".</summary>
         private static ChatCommandResult Silence(CommandLine line, Row row)
         {
-            if (line.Parts.Length < 2)
+            string[] p = line.Parts;
+            if (p.Length < 2 || (p.Length >= 3 && TryInt(p[p.Length - 1], out int last) && last <= 0))
             {
                 return Usage(line, row);
             }

@@ -6795,7 +6795,8 @@ confirmation is the brief HUD toast.
 **Player names with spaces** work everywhere a command takes one: the name is simply the rest of the
 line, so `/tpp mincraft Fan` teleports you to *mincraft Fan*. Capitalisation does not matter, quoting
 the name is allowed (`/tpp "mincraft Fan"`) and a leading `@` is ignored. In `/give` the name comes
-last for the same reason — `/give iron_plate 5 mincraft Fan`. Don't know the exact spelling? `/players`
+last for the same reason — `/give iron_plate 5 mincraft Fan`; without a count it follows the item
+directly and gives one (`/give iron_plate mincraft Fan`). Don't know the exact spelling? `/players`
 lists everyone.
 
 #### Named teleport targets
@@ -6867,6 +6868,8 @@ and that option is off by default on hosted worlds.
 Between "say something" and "end their session" there used to be nothing. `/silence Player 5` gives the
 channel five minutes of quiet: the player is **told how long** it lasts, keeps playing normally, and their
 chat comes back on its own — you do not have to remember to undo it. `/unsilence Player` ends it early.
+The minutes must be more than 0 (`/silence Player 0` only shows how the command works); a player whose
+name ends in a number is reached by putting the minutes after it, `/silence Agent 0 5`.
 
 It is the same pause the server applies by itself when someone floods the channel, so a player only ever
 sees one kind of "chat is paused for you" message, whether a person or the anti-spam decided it.
