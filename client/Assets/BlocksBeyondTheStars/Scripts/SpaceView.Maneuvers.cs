@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client
     /// slide), the client's own cooldown clock and the intent to the server, which decides whether it evades;</item>
     /// <item>the <b>boost</b> — the same <see cref="ShipBoostMeter"/> the server runs, so the ship is exactly as fast as
     /// the server allows; the keyboard holds it, the pad and the tablet switch it on (its hot look, #3925, is in
-    /// <c>SpaceView.EngineFx.cs</c>);</item>
+    /// <c>SpaceEngineFx.cs</c>);</item>
     /// <item>their <b>gauge</b> above the flight instruments;</item>
     /// <item>a hostile's <b>heavy shot</b>: the charge the server announces (the warning to roll) and the beam that
     /// hits or misses.</item>
@@ -145,7 +145,7 @@ namespace BlocksBeyondTheStars.Client
                 if (_boostSent)
                 {
                     ClientAudio.Instance?.Cue(ClientAudio.Instance.Has("ship_boost") ? "ship_boost" : "engine_ignite", 1f);
-                    BoostIgnition(); // #3925: the view widens with a jolt, the nozzles flare (SpaceView.EngineFx.cs)
+                    BoostIgnition(); // #3925: the view widens with a jolt, the nozzles flare (SpaceEngineFx.cs)
                 }
             }
 

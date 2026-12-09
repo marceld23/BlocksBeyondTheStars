@@ -529,7 +529,7 @@ namespace BlocksBeyondTheStars.Client
             // cube exhaust bits are retired in favour of the particle jet. #3920: the throttle is the one the helm
             // really applied this frame — W behind the F1 dialog or a menu moves nothing, so it fires no flame either.
             float throttle = _phase == Phase.Cruise ? Mathf.Clamp01(HelmThrottle) : 0f;
-            UpdateEngineFlame(throttle); // #3925: and the boost's hot orange flame (SpaceView.EngineFx.cs)
+            UpdateEngineFlame(throttle); // #3925: and the boost's hot orange flame (SpaceEngineFx.cs)
             UpdateFlightFx(throttle);
         }
 

@@ -53,7 +53,7 @@ public sealed class FlightEngineWiringTests
             "the applied throttle is recorded once the thrust is decided, before the manoeuvres fly with it");
         Assert.Equal(applied, flight.LastIndexOf("ApplyHelmThrottle(", StringComparison.Ordinal));
 
-        string fx = Script("SpaceView.EngineFx.cs");
+        string fx = Script("SpaceEngineFx.cs");
         // Stamped with the frame: any frame the cruise step did not fly (a menu, the chooser, a spacewalk, a landing) is 0.
         Assert.Contains("internal float HelmThrottle => _helmThrottleFrame == Time.frameCount ? _helmThrottle : 0f;", fx);
         Assert.Contains("_helmThrottleFrame = Time.frameCount;", fx);
@@ -75,7 +75,7 @@ public sealed class FlightEngineWiringTests
         Assert.Contains("\"ship_boost\"", maneuvers); // the one-shot sound stays, no new clip
         Assert.DoesNotContain("FxCamera.FovPunch(4f)", maneuvers); // the old hold moved into the boost look
 
-        string fx = Script("SpaceView.EngineFx.cs");
+        string fx = Script("SpaceEngineFx.cs");
         Assert.Contains("_boostLook.Tick(Time.deltaTime, burning);", fx);
         Assert.Contains("FxCamera.FovPunch(BoostLook.IgnitionFovDegrees);", fx);
         Assert.Contains("FxCamera.FovPunch(BoostLook.BurnFovDegrees);", fx);

@@ -51,7 +51,7 @@ namespace BlocksBeyondTheStars.Client
             _prevThrottle = throttle;
 
             // Engine trail: weightless glow motes left behind at each nozzle while thrusting — denser and orange while
-            // the boost burns (#3925, SpaceView.EngineFx.cs).
+            // the boost burns (#3925, SpaceEngineFx.cs).
             if (cruising && throttle > 0.05f)
             {
                 _trailAcc += Time.deltaTime * (12f + 40f * throttle) * FxKit.Density * TrailBoost;
