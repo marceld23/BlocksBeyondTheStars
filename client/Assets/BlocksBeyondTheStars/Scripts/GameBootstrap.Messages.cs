@@ -383,11 +383,11 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else if (m.Action == "visit")
                 {
-                    VisitRefusals++; // #2724: the flight view drops the veil it raised for the visit
+                    _space.OnVisitRefused(); // #2724: the flight view drops the veil it raised for the visit
                 }
                 else if (m.Action is "land" or "travel")
                 {
-                    LandRefusals++; // #3152: the flight view calls off a descent it started on the pad pick
+                    _space.OnLandRefused(); // #3152: the flight view calls off a descent it started on the pad pick
                 }
                 else if (m.Action == "return_ship")
                 {

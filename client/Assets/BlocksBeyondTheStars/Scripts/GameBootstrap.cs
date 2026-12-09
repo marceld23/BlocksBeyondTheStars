@@ -675,7 +675,7 @@ namespace BlocksBeyondTheStars.Client
             LocationName = string.IsNullOrEmpty(m.SystemName) ? m.PlanetName : $"{m.SystemName} · {m.PlanetName}";
             LocationId = m.LocationId ?? string.Empty; // generation 48: the colour harmony hashes the body's id
             // #2725: a docked friend's ship interior names its owner — we walk in it as a guest; every other world clears it.
-            VisitingHost = m.ShipOwnerId ?? string.Empty;
+            _space.OnWorldReset(m.ShipOwnerId);
             EntityClock.Reset(); // #2665: a world change may mean another server clock (a hosted world, a reconnect)
             RebuildFloraTints(m.PlanetType); // a new world ⇒ its own per-species flora colours (#3423: its type's palette)
             SessionExploredCells.Clear(); // #1113: live-explored cells are per body
