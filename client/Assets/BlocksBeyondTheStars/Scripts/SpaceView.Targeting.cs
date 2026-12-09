@@ -299,7 +299,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 Vector3 to = new Vector3(e.X, e.Y, e.Z) - ship;
                 if (SpaceTargeting.InLockRange(e.Kind, to.magnitude, lockRange, ping)
-                    && SpaceTargeting.AheadScore(to.x, to.y, to.z, fwd.x, fwd.y, fwd.z, TargetRadius(e), cone, out float score)
+                    && SpaceTargeting.AheadScore(to.x, to.y, to.z, fwd.x, fwd.y, fwd.z, Scanner.TargetRadius(e), cone, out float score)
                     && score < bestScore)
                 {
                     bestScore = score;
@@ -392,8 +392,8 @@ namespace BlocksBeyondTheStars.Client
             _lockAnchorBody = null;
             if (source == LockSource.Entity && TryLockedEntity(out var e))
             {
-                _lockName = TargetName(e);
-                _lockRadius = TargetRadius(e);
+                _lockName = Scanner.TargetName(e);
+                _lockRadius = Scanner.TargetRadius(e);
             }
             else if (source == LockSource.Pilot && TryLockedPilot(out var p))
             {
@@ -826,10 +826,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The scanner reads a locked object it can scan, in its range, without precise aiming (#2277 — the
         /// server checks only the range); a locked planet is read from anywhere, like a planet on the nose. Only the
         /// fallback: whatever is on the nose comes first (<see cref="BestScanTarget"/>).</summary>
-        private bool TryLockedScanTarget(ShipScannerSpec scanner, Vector3 shipPos, out ScanTarget target)
+        internal bool TryLockedScanTarget(ShipScannerSpec scanner, Vector3 shipPos, out SpaceScanner.ScanTarget target)
         {
             target = default;
-            if (_lockSource == LockSource.Entity && TryLockedEntity(out var e) && IsScannableKind(e.Kind))
+            if (_lockSource == LockSource.Entity && TryLockedEntity(out var e) && SpaceScanner.IsScannableKind(e.Kind))
             {
                 var pos = new Vector3(e.X, e.Y, e.Z);
                 float dist = (pos - shipPos).magnitude;
@@ -838,14 +838,14 @@ namespace BlocksBeyondTheStars.Client
                     return false;
                 }
 
-                target = new ScanTarget
+                target = new SpaceScanner.ScanTarget
                 {
                     Key = _lockScanKey,
                     Id = e.Id,
                     Kind = e.Kind,
-                    Name = TargetName(e),
+                    Name = Scanner.TargetName(e),
                     Local = pos,
-                    Radius = TargetRadius(e),
+                    Radius = Scanner.TargetRadius(e),
                     Hostile = e.Hostile,
                 };
                 return true;
@@ -854,7 +854,7 @@ namespace BlocksBeyondTheStars.Client
             if (_lockSource == LockSource.Body && TryLockedBody(out int bi))
             {
                 var body = _landables[bi];
-                target = new ScanTarget
+                target = new SpaceScanner.ScanTarget
                 {
                     Key = _lockScanKey,
                     Id = _lockId,
@@ -877,10 +877,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The scanner is drawing its own frame (with the hold ring) on the locked object — one frame, not two.</summary>
         private bool ScannerShowsLock()
-            => _lockScanKey != null && _scanFrame != null && _scanFrame.Visible && _scanTargetKey == _lockScanKey;
+            => _lockScanKey != null && Scanner._scanFrame != null && Scanner._scanFrame.Visible && Scanner._scanTargetKey == _lockScanKey;
 
         /// <summary>The scanner frames something else: the lock frame steps back (thinner, dimmer).</summary>
-        private bool ScannerBusyElsewhere() => _scanFrame != null && _scanFrame.Visible && _scanTargetKey != _lockScanKey;
+        private bool ScannerBusyElsewhere() => Scanner._scanFrame != null && Scanner._scanFrame.Visible && Scanner._scanTargetKey != _lockScanKey;
 
         private void MaybeSayTargetLockHint()
         {
@@ -903,7 +903,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The targeting layer of the flight overlay: a full-screen nested canvas for the lock frame, the scanner
         /// frame, the edge arrows and ticks (#2283).</summary>
-        private RectTransform TargetLayer()
+        internal RectTransform TargetLayer()
         {
             if (_tgtLayer == null && _ui != null)
             {
@@ -946,7 +946,7 @@ namespace BlocksBeyondTheStars.Client
         private void HideTargetHud()
         {
             _lockFrame?.Hide();
-            _scanFrame?.Hide(); // #3153: drawn only while the scanner runs in cruise — it stood frozen through the landing
+            Scanner._scanFrame?.Hide(); // #3153: drawn only while the scanner runs in cruise — it stood frozen through the landing
             _lockArrow?.Hide();
             _wpArrow?.Hide();
             for (int i = 0; i < _threatTicks.Length; i++)

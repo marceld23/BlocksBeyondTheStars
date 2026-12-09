@@ -287,7 +287,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #2237: every ship's scanner — the cockpit carries tier 1 — on the LAST slot, so the weapon numbers stay.
-            var scanner = CurrentScanner();
+            var scanner = Scanner.CurrentScanner();
             _systems.Add(new ShipSystem { Label = Loc("ui.space.sys_scanner", "Scanner"), Kind = "scanner", WeaponKey = scanner.ModuleKey });
 
             _selectedSystem = Mathf.Clamp(_selectedSystem, 0, _systems.Count - 1);

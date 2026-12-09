@@ -57,7 +57,7 @@ public sealed class EscortCruiserWiringTests
         Assert.Contains("return BuildCruiserModel(parent);", view); // every other cruiser is the plain model
         Assert.Contains("internal static GameObject BuildEscortCruiserModel(Transform parent, float scale = 1f)", view);
         Assert.Contains("new Vector3(EscortCruiserLook.MuzzleX, EscortCruiserLook.MuzzleY, EscortCruiserLook.MuzzleZ)", view);
-        Assert.Contains("case \"Cruiser\": return EscortCruisers.CruiserTargetRadius(e);", view);
+        Assert.Contains("case \"Cruiser\": return _view.EscortCruisers.CruiserTargetRadius(e);", view);
         Assert.Contains("\"Cruiser\" => EscortCruisers.CruiserExplosionScale(m.Id),", view);
         Assert.Contains("if (hostileShip && EscortCruisers.BossBarSpeaksFor(e.Id))", view); // no small health bar over the boss
         Assert.Contains("UpdateEscortCruisers();", view);

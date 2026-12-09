@@ -38,7 +38,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The bracket radius of a raider: half its hull's longest side at flight scale, else the wedge's.</summary>
-        private float RaiderDesignRadius(NetCombatEntity e)
+        internal float RaiderDesignRadius(NetCombatEntity e)
         {
             var d = RaiderDesignFor(e.Id);
             if (d == null)

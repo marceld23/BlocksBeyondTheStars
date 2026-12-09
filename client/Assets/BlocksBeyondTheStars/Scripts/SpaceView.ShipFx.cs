@@ -128,7 +128,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The ship's bounds in its own local space (cached per ship model) — muzzles, the shield, smoke.</summary>
-        private Bounds ShipLocalBounds()
+        internal Bounds ShipLocalBounds()
         {
             if (_ship == null)
             {

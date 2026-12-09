@@ -553,8 +553,8 @@ namespace BlocksBeyondTheStars.Client
         private void SelectShipSystem()
         {
             RebuildSystems();
-            MaybeSayAnomalyHint(); // #2238: an unscanned anomaly nearby — VEGA points at the scanner
-            MaybeSayScannerHints(Time.deltaTime); // #2247: "every ship has a scanner" on an early flight, whatever is selected
+            Scanner.MaybeSayAnomalyHint(); // #2238: an unscanned anomaly nearby — VEGA points at the scanner
+            Scanner.MaybeSayScannerHints(Time.deltaTime); // #2247: "every ship has a scanner" on an early flight, whatever is selected
             for (int n = 0; n < _systems.Count && n < 9; n++)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1 + n))
@@ -586,7 +586,7 @@ namespace BlocksBeyondTheStars.Client
             var sys = _systems[_selectedSystem];
             if (sys.Kind != "scanner")
             {
-                StopScanner(); // #2237: switching away cancels a scan in progress and hides the lock brackets
+                Scanner.StopScanner(); // #2237: switching away cancels a scan in progress and hides the lock brackets
             }
 
             if (sys.Kind == "laser")
@@ -601,7 +601,7 @@ namespace BlocksBeyondTheStars.Client
             }
             else if (sys.Kind == "scanner")
             {
-                UpdateScanner(Time.deltaTime); // #2237: aim, hold until the ring is full, read the target
+                Scanner.UpdateScanner(Time.deltaTime); // #2237: aim, hold until the ring is full, read the target
             }
             else // tractor
             {
@@ -780,11 +780,11 @@ namespace BlocksBeyondTheStars.Client
                             return true;
                         }
 
-                        if (IsEncounterWaypointKind(e.Kind) && e.Id == id)
+                        if (SpaceScanner.IsEncounterWaypointKind(e.Kind) && e.Id == id)
                         {
                             // #2241/#2242: a life pod, an anomaly or a wormhole — fly up to it (the rift: into its prompt range).
                             target = new Vector3(e.X, e.Y, e.Z);
-                            arriveSq = EncounterArriveRange * EncounterArriveRange;
+                            arriveSq = SpaceScanner.EncounterArriveRange * SpaceScanner.EncounterArriveRange;
                             return true;
                         }
                     }

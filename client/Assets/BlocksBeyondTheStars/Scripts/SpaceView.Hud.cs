@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly float[] FlareAlpha = { 0.30f, 0.10f, 0.08f, 0.10f, 0.06f };
 
         // ── Modern uGUI overlay (replaces the IMGUI fade + hint) ─────────────────────────────
-        private Canvas _ui;
+        internal Canvas _ui;
         private Canvas _fx;  // #2496: the launch/landing fade and the hit flash on their own canvas — they work while the HUD hides
         private Image _fade;
         private Image _hit;
@@ -565,7 +565,7 @@ namespace BlocksBeyondTheStars.Client
                 DrawEntityHealthBars();
             }
 
-            DrawPendingScanLock(); // #3922: the scanner's frame, after the camera's shake — like the target lock's
+            Scanner.DrawPendingScanLock(); // #3922: the scanner's frame, after the camera's shake — like the target lock's
             DrawTargetHud(); // #2277/#2283: lock frame or edge arrow, threat ticks, waypoint arrow (free flight only)
         }
 
@@ -603,7 +603,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else if (locked && _structs.TryGetValue(e.Id, out var body) && body != null && _root != null)
                 {
-                    at = _root.transform.TransformPoint(body.Pos) + Vector3.up * (TargetRadius(e) + 1.5f); // a voxel rock / wreck
+                    at = _root.transform.TransformPoint(body.Pos) + Vector3.up * (Scanner.TargetRadius(e) + 1.5f); // a voxel rock / wreck
                 }
                 else
                 {

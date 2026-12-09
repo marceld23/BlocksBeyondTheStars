@@ -363,7 +363,7 @@ namespace BlocksBeyondTheStars.Client
 
                     // Stations (and the derelict wreck, #1664) are static scenery — everything else the server
                     // moves gets the snapshot buffer (#756). Rotation stays driven by Spin (no yaw on the entity wire).
-                    if (e.Kind != "SpaceStation" && e.Kind != "Wreck" && !IsStaticEncounter(e.Kind))
+                    if (e.Kind != "SpaceStation" && e.Kind != "Wreck" && !SpaceScanner.IsStaticEncounter(e.Kind))
                     {
                         if (fresh)
                         {

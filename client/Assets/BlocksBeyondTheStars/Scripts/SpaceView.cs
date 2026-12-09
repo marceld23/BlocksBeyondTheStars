@@ -45,6 +45,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The escort cruiser (#3900), the space boss: its model, its barrel's aim and its enraged look.</summary>
         internal SpaceEscortCruisers EscortCruisers => _escortCruisers ??= new SpaceEscortCruisers(this);
 
+        private SpaceScanner _scanner;
+
+        /// <summary>The ship scanner (#2237–#2240): the scan target, the hold-to-scan ring, its frame and VEGA's hints.</summary>
+        internal SpaceScanner Scanner => _scanner ??= new SpaceScanner(this);
+
         private static readonly Vector3 SceneOrigin = new Vector3(0f, 6000f, 0f);
         private const float SeqDuration = 1.6f;
         private const float LandDuration = 2.2f;  // landing flies the ship away toward the planet — a touch longer so the shrink reads
@@ -110,7 +115,7 @@ namespace BlocksBeyondTheStars.Client
         private const float FlightShipScale = 0.5f; // voxel ship is shown half-size while piloting (1:1 on EVA)
 
         // item 20 S3: voxel structures (asteroids, stations, wrecks, debris) — the VoxStruct record lives in SpaceView.StructureMesh.cs.
-        private readonly Dictionary<string, VoxStruct> _structs = new Dictionary<string, VoxStruct>();
+        internal readonly Dictionary<string, VoxStruct> _structs = new Dictionary<string, VoxStruct>();
         private readonly List<string> _structRemove = new List<string>();
 
         internal Transform _exhaust;
@@ -281,7 +286,7 @@ namespace BlocksBeyondTheStars.Client
         // (the server's clock stands still while the world is held), and the tractor's own.
         private readonly Dictionary<string, float> _weaponReadyAt = new Dictionary<string, float>();
         private float _tractorReadyAt;
-        private string _fireTargetId;     // the entity currently in the firing solution (for the reticle)
+        internal string _fireTargetId;     // the entity currently in the firing solution (for the reticle)
         private int _selectedSystem;      // index into _systems
         private readonly List<ShipSystem> _systems = new List<ShipSystem>();
         private const string FlightWeapon = "ship_laser_basic";
@@ -663,7 +668,7 @@ namespace BlocksBeyondTheStars.Client
             // overlay with live click-to-land raycast targets. Tear it down with the view.
             CancelLandChooser();
             _landDestBody = null; // descent finished — don't let a stale target steer a later recovery landing
-            StopScanner();          // #2237: no lock brackets or charging fan outlive the flight view
+            Scanner.StopScanner();          // #2237: no lock brackets or charging fan outlive the flight view
             ResetTargetLock();      // #2277: landing, docking, the interior, a jump, a new instance — the lock goes
             _nearWormholeId = null; // #2242
             _anomalyHint.Reset();   // #2588: the next flight's first look at an anomaly is a fresh approach
@@ -834,7 +839,7 @@ namespace BlocksBeyondTheStars.Client
         // System-scale flight: the other bodies of the current system, placed at their (scaled) system
         // coordinates so you can fly between them and land on any one. The body nearest within
         // LandApproachRange is the land target; if none, landing returns you to the current body.
-        private readonly List<(string Id, string Name, Vector3 Pos, float Radius)> _landables = new();
+        internal readonly List<(string Id, string Name, Vector3 Pos, float Radius)> _landables = new();
 
         /// <summary>The system's landable bodies (scene-local positions + names) — the radar reads these to
         /// draw a bearing marker toward each planet/moon you can fly to.</summary>

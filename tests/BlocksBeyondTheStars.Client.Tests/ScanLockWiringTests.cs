@@ -47,14 +47,14 @@ public sealed class ScanLockWiringTests
         Assert.True(scan >= 0 && lockHud > scan, "LateUpdate draws the scan frame, then the target lock's HUD");
 
         string scanner = Script("SpaceScanner.cs");
-        string update = Method(scanner, "private void UpdateScanner(float dt)");
+        string update = Method(scanner, "internal void UpdateScanner(float dt)");
         Assert.DoesNotContain("DrawScanLock(", update); // no longer in Update, before PlaceCamera
         Assert.Contains("_scanDrawFrame = Time.frameCount;", update);
 
-        string pending = Method(scanner, "private void DrawPendingScanLock()");
+        string pending = Method(scanner, "internal void DrawPendingScanLock()");
         Assert.Contains("_scanDrawFrame != Time.frameCount", pending); // only a frame the scanner ran
         Assert.Contains("DrawScanLock(_scanDrawTarget, _scanDrawLook, _scanDrawPing);", pending);
-        Assert.Contains("_scanDrawFrame = -1;", Method(scanner, "private void StopScanner()")); // a stop is not undone late
+        Assert.Contains("_scanDrawFrame = -1;", Method(scanner, "internal void StopScanner()")); // a stop is not undone late
 
         // One declaration and that one call — no other path draws the frame.
         Assert.Equal(2, Count(ClientTestPaths.SpaceViewSources(), "DrawScanLock("));
@@ -69,12 +69,12 @@ public sealed class ScanLockWiringTests
         Assert.Contains("_entities.TryGetValue(target.Id, out model) && model != null && model.activeSelf", anchor);
         Assert.Contains("_structs.TryGetValue(target.Id, out hull) && hull != null", anchor);
         Assert.Contains("return model.transform.position;", anchor);
-        Assert.Contains("return _root.transform.TransformPoint(hull.Pos);", anchor);
+        Assert.Contains("return _view._root.transform.TransformPoint(hull.Pos);", anchor);
 
         Assert.Contains("Vector3 world = ScanDrawWorld(target);", Method(scanner, "private void DrawScanLock(ScanTarget target, FxLook look, bool ping)"));
         Assert.Contains("Vector3 center = ScanDrawWorld(target);", Method(scanner, "private void ChargeFx(ScanTarget target, FxLook look, bool ping, float dt)"));
         Assert.Contains("Vector3 center = ScanDrawWorld(target);", Method(scanner, "private void CompleteScan(ScanTarget target, FxLook look, bool ping)"));
-        Assert.Contains("var center = ScanDrawWorld(target);", Method(scanner, "private void UpdateScanner(float dt)")); // the hologram box
+        Assert.Contains("var center = ScanDrawWorld(target);", Method(scanner, "internal void UpdateScanner(float dt)")); // the hologram box
         Assert.Equal(1, Count(scanner, "TransformPoint(target.Local)")); // only the snapshot fallback is left
 
         // The range check and the aim still read the server's position.
