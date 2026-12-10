@@ -41,10 +41,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The boost the dark earns before the caps: nothing from <see cref="LitBrightness"/> up, rising to
         /// <see cref="MaxEv"/> in the pitch dark. A lit suit lamp counts as some light (#3230,
-        /// <see cref="HeadlampRules.AdaptedBrightness"/>): the eyes adapt to the lit spot.</summary>
-        public static float DarkBoost(float sceneBrightness, bool lampLit)
+        /// <see cref="HeadlampRules.AdaptedBrightness"/>): the eyes adapt to the lit spot — by how near the beam hits
+        /// something (<paramref name="lampBrightness"/>: <see cref="HeadlampRules.LampAdaptation"/>, 0 with the lamp off).</summary>
+        public static float DarkBoost(float sceneBrightness, float lampBrightness)
         {
-            float dark = 1f - Clamp01(HeadlampRules.AdaptedBrightness(sceneBrightness, lampLit) / LitBrightness);
+            float dark = 1f - Clamp01(HeadlampRules.AdaptedBrightness(sceneBrightness, lampBrightness) / LitBrightness);
             return MaxEv * (float)Math.Pow(dark, 1.5);
         }
 
@@ -56,11 +57,13 @@ namespace BlocksBeyondTheStars.Client
                 ? UndergroundCapEv + (UndergroundCapEvMax - UndergroundCapEv) * Clamp01(darkVisibility)
                 : OpenSkyCapEv + (MaxEv - OpenSkyCapEv) * Clamp01(day);
 
-        /// <summary>The exposure offset the eyes adapt toward (EV). Reduced effects halve the ceiling.</summary>
-        public static float Target(float sceneBrightness, bool lampLit, bool underground, float day, float darkVisibility, bool reducedEffects)
+        /// <summary>The exposure offset the eyes adapt toward (EV). Reduced effects halve the ceiling.
+        /// <paramref name="lampBrightness"/>: what the own lit lamp counts as (<see cref="HeadlampRules.LampAdaptation"/>),
+        /// 0 with the lamp off.</summary>
+        public static float Target(float sceneBrightness, float lampBrightness, bool underground, float day, float darkVisibility, bool reducedEffects)
         {
             float ceiling = reducedEffects ? MaxEv * 0.5f : MaxEv;
-            return Math.Min(Math.Min(DarkBoost(sceneBrightness, lampLit), Cap(underground, day, darkVisibility)), ceiling);
+            return Math.Min(Math.Min(DarkBoost(sceneBrightness, lampBrightness), Cap(underground, day, darkVisibility)), ceiling);
         }
 
         /// <summary>One frame of adaptation from <paramref name="current"/> toward <paramref name="target"/>: slow into the

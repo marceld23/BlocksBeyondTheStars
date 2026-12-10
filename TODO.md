@@ -27,6 +27,22 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔦 Headlamp in a large cave: no white glow in front of the visor, the rock lit farther, the eyes adapt to where the beam lands (#4330) — ✅ done 2026-12-10 (client shader + client + Client.Core + tests + USER_MANUAL.md + ADVANCED_GRAPHICS.md; no text, protocol, save or world-generation change) (tested by the maintainer in a local Unity build before the merge)
+
+- **Why.** A player report (v2026.12.10): at night in a very large cave the suit lamp showed a white glow in front of the
+  visor while the rock 17.5–18.8 m away stayed dark. Three causes: on High the own beam's light in the cave dust
+  (0.025/m) was ~11.5× brighter than the lit rock, 61 % of it from the first 3 m; the falloff (I 30, r 1.6 m, range
+  30 m) gave rock at 18 m only ~2× the dark floor; a lit lamp counted as scene brightness 0.35 wherever the beam went,
+  which held the underground dark boost at ~+0.20 EV.
+- ✅ **A (High only)** The own beam fades in over the first 2.5 m and scatters in 12 % of cave/shelter dust
+  (`VolOwnLampAt`, `_Sc_VolLampOwn`, `HeadlampRules.OwnBeamNearFade`/`OwnBeamShelterDustShare`); haze, water, room dust
+  and other players' beams unchanged. Model: glow ÷ rock at 17.8 m 11.5× → 0.67×; the own beam stays a faint haze.
+- ✅ **B (all presets)** `Headlamp` intensity 30 → 70, source radius 1.6 → 4 m, range 30 → 40 m: ~2.7× the light at
+  18 m, about the same at 3 m, about half at 1 m (less glare on near rock).
+- ✅ **C1 (all presets)** `AtmosphereProbe` casts a voxel ray along the beam (≤ 15 m); `HeadlampRules.LampAdaptation`
+  gives the eyes 0.35 for a hit within 4 m, easing to 0.08 at 15 m or no hit, so full "Visibility in the dark" reaches
+  the 0.7 cap again in a big cave with the lamp on.
+
 ### 💬 Admin chat commands: four small argument quirks fixed — `/give Item Name`, `/mode @Name`, `/silence Name 0`, the `/help` contact line (#4325) — ✅ released in v2026.12.10, PR #4327 (`34196353`) (Client.Core parser + tests + USER_MANUAL.md; no Unity file, no text)
 
 - **Why.** The chat parser of #4322 kept four old quirks on purpose and pinned them; this fixes them.

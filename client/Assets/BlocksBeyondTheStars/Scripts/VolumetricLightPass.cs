@@ -25,6 +25,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int LightId = Shader.PropertyToID("_Sc_VolLight");
         private static readonly int TexelId = Shader.PropertyToID("_Sc_VolTexel");
         private static readonly int LampId = Shader.PropertyToID("_Sc_VolLamp");
+        private static readonly int LampOwnId = Shader.PropertyToID("_Sc_VolLampOwn");
 
         private static GraphicsFormat? _format;
 
@@ -43,6 +44,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3232 _Sc_VolLamp: the headlamp beams' intensity (fade folded in, 0 = off), the lamp phase's HG g, the
         /// lamps' reach and (#3697) the water's density per metre the beams scatter in (0 above water).</summary>
         public Vector4 Lamp;
+
+        /// <summary>_Sc_VolLampOwn: the share of the dust the own lamp's beam scatters in and the metres over which its share
+        /// of the air fades in from the visor (#4330 cave report).</summary>
+        public Vector4 LampOwn;
 
         public VolumetricLightPass(Material mat, RenderPassEvent passEvent)
         {
@@ -73,7 +78,7 @@ namespace BlocksBeyondTheStars.Client
         private sealed class MarchData
         {
             public Material Mat;
-            public Vector4 March, Dust, Light, Texel, Lamp;
+            public Vector4 March, Dust, Light, Texel, Lamp, LampOwn;
         }
 
         private sealed class CompositeData
@@ -126,6 +131,7 @@ namespace BlocksBeyondTheStars.Client
                 data.Light = Light;
                 data.Texel = texel;
                 data.Lamp = Lamp;
+                data.LampOwn = LampOwn;
                 builder.UseTexture(depth);
                 TextureHandle shadows = resources.mainShadowsTexture;
                 if (shadows.IsValid())
@@ -142,6 +148,7 @@ namespace BlocksBeyondTheStars.Client
                     ctx.cmd.SetGlobalVector(LightId, d.Light);
                     ctx.cmd.SetGlobalVector(TexelId, d.Texel);
                     ctx.cmd.SetGlobalVector(LampId, d.Lamp);
+                    ctx.cmd.SetGlobalVector(LampOwnId, d.LampOwn);
                     Blitter.BlitTexture(ctx.cmd, new Vector4(1f, 1f, 0f, 0f), d.Mat, 0);
                 });
             }

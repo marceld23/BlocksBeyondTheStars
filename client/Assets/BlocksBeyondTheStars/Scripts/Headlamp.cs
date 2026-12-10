@@ -14,12 +14,15 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public static class Headlamp
     {
-        /// <summary>The lamp's reach (m): the falloff window closes here.</summary>
-        public const float Range = 30f;
+        /// <summary>The lamp's reach (m): the falloff window closes here. #4330 cave report: 40 (was 30) — the far wall
+        /// of a big cave got almost nothing.</summary>
+        public const float Range = 40f;
 
-        /// <summary>Linear intensity: 1 m in front of the visor the hotspot is ~8, at 3 m ~2.7, at 8 m ~0.4 (before albedo).
-        /// #3965: raised from 22 — a little too dim in caves and at night.</summary>
-        public const float Intensity = 30f;
+        /// <summary>Linear intensity: 1 m in front of the visor the hotspot is ~4.1, at 3 m ~2.8, at 8 m ~0.87, at 18 m ~0.19
+        /// (before albedo). #3965: raised from 22 to 30; #4330 cave report: 70 with the wider
+        /// <see cref="SourceRadius"/> — about as bright as before at 3 m, half as bright at 1 m (less glare on near
+        /// rock), twice as bright from 8 m on and ~2.7× at 18 m.</summary>
+        public const float Intensity = 70f;
 
         /// <summary>The LED's colour, sRGB: a calm, very slightly cool white (#3229: no halogen yellow).</summary>
         public static readonly Color LedSrgb = new Color(0.93f, 0.97f, 1f, 1f);
@@ -32,8 +35,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The spill's brightness relative to the hotspot.</summary>
         public const float SpillLevel = 0.2f;
 
-        /// <summary>The source radius of the falloff (m): keeps rock right in front of the visor from burning out.</summary>
-        public const float SourceRadius = 1.6f;
+        /// <summary>The source radius of the falloff (m): keeps rock right in front of the visor from burning out and
+        /// flattens the falloff over the first metres. #4330 cave report: 4 (was 1.6).</summary>
+        public const float SourceRadius = 4f;
 
         private static readonly int PosId = Shader.PropertyToID("_Sc_LampPos");
         private static readonly int DirId = Shader.PropertyToID("_Sc_LampDir");
@@ -48,6 +52,12 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The own lamp is lit this frame (eye adaptation, motes, the volumetric beam and the shadows read it).</summary>
         public static bool LocalLit { get; private set; }
+
+        /// <summary>Where the own lamp sits and the unit axis it shines along, as last published (valid while
+        /// <see cref="LocalLit"/>): the eye adaptation measures how far the beam runs before it meets a block.</summary>
+        public static Vector3 LocalPosition { get; private set; }
+
+        public static Vector3 LocalAxis { get; private set; } = Vector3.forward;
 
         /// <summary>How many other players' lamps the shaders get this frame.</summary>
         public static int RemoteCount { get; private set; }
@@ -80,6 +90,8 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(PosId, new Vector4(position.x, position.y, position.z, Range));
             Shader.SetGlobalVector(DirId, new Vector4(axis.x, axis.y, axis.z, Mathf.Cos(SpillDegrees * Mathf.Deg2Rad)));
             Shader.SetGlobalColor(ColorId, LedUpload(1f));
+            LocalPosition = position;
+            LocalAxis = axis;
             LocalLit = true;
         }
 

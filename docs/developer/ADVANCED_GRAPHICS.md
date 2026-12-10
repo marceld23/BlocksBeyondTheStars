@@ -277,25 +277,36 @@ volumetric march); `Headlamp.cs` sets its globals, `HeadlampRules` (Client.Core)
 
 - **Beam:** an LED profile — a hotspot (12° half angle, a 5° core), a faint reflector ring just inside its edge and a
   soft spill out to 34° at 20 % — instead of a linear cosine ramp across the whole screen.
-- **Falloff:** windowed inverse square, `saturate(1 − (d/r)⁴)² / (d² + r₀²)` with r = 30 m and a 1.6 m source radius;
-  intensity 30 (22 until #3965 found it a little too dim) in a calm, slightly cool LED white. The old `(1 − d/26)²` made 10 m only 2.2× darker than 1 m.
+- **Falloff:** windowed inverse square, `saturate(1 − (d/r)⁴)² / (d² + r₀²)` with r = 40 m and a 4 m source radius;
+  intensity 70 in a calm, slightly cool LED white. History: 22 → 30 in #3965 (a little too dim); the #4330 cave
+  report (r 30 → 40, r₀ 1.6 → 4, intensity 30 → 70): rock at 18 m got barely more than the dark floor — now ~2.7× as
+  much light there, the same at 3 m, half at 1 m (less glare). The old `(1 − d/26)²` made 10 m only 2.2× darker than 1 m.
 - **Shading:** Lambert plus the block shader's stable GGX glint with each face's own gloss; water mirrors the lamps in
   its SSR (`BbtsHeadlampMirror`).
 - **Origin:** first person 13 cm right / 8 cm above the eye on the helmet, aimed at the point 9 m ahead of the eye;
   third person the lamp cube on the avatar's helmet. Published in `PlayerController.LateUpdate`, after the camera moved.
 - **Air:** the flat cone mesh is gone. The motes' `Beam` mode (`AmbientMotes`) puts near-black dust around the visor
   where no other motes drift; the beam lights it. On High the volumetric march adds the lamps' in-scattering with a
-  half-even phase (looking along your own beam is backscatter, so it stays faint in clear air).
+  half-even phase (looking along your own beam is backscatter, so it stays faint in clear air). The own beam
+  (#4330 cave report — in a big cave the air in front of the visor outshone the wall 18 m away ~11×, a white blob):
+  its share of the air fades in over the first `HeadlampRules.OwnBeamNearFade` 2.5 m from the lamp, and under a cave
+  ceiling, a roof or a canopy it scatters in only `OwnBeamShelterDustShare` 12 % of the shelter dust (0.003 of 0.025
+  per metre; `_Sc_VolLampOwn`). Haze (fog, rain, a sandstorm), the room dust aboard and the water keep their full
+  density; the other players' beams keep the whole dust, so they still show from the side.
 - **Water (#3697/#3698):** under water the beam runs in the water itself. `VolumetricLightPolicy.LampTargetFor` returns
   the medium `VolumetricDust.Water` (air or not, haze switch aside — the murk ignores it too); `VolumetricSunLight` eases
   `_Sc_VolLamp.w` to 0.05 per metre and ends the march at the water's view + 4 m (`Sky.UnderwaterReach`), at most the
-  lamp's 30 m reach; the march adds
+  lamp's 40 m reach; the march adds
   that density to the air's, swallows the beam along the way (`VOL_WATER_EXTINCTION` 0.12/m — gone after ~10 m) and tints
   it 60 % toward the murk colour (`_Sc_FogSky`: blue-green water, the red fluid red, Ressaw milky). On every preset the
   motes' `Water` mode puts dim marine snow around the visor under water (never the planet's outdoor motes), which the
   lamps light — the cone without the raymarch.
 - **Eyes:** `HeadlampRules.AdaptedBrightness` lets the eye adaptation count a lit lamp as light — a dark cave earns
-  much less of the +EV boost, so the dark around the beam reads darker; the shaders' ambient floor is unchanged.
+  much less of the +EV boost, so the dark around the beam reads darker; the shaders' ambient floor is unchanged. Since
+  the #4330 cave report only by how near the beam meets a block (`HeadlampRules.LampAdaptation`;
+  `AtmosphereProbe` walks `VoxelRay` from the lamp along its axis, 15 m, with each probe): 0.35 up to 4 m, easing to
+  0.08 at 15 m or nothing — a lamp lost in a big cave leaves the eyes the whole underground cap, "Visibility in the
+  dark" included.
 - **Other players (#3234):** the `GearLook.LampLit` bit of the presence's gear mask (switched on and worn; a bit, not a
   field, so the presence stays under the compression threshold) re-sends the presence on a toggle; the
   client uploads the nearest four lit lamps within 48 m as `_Sc_RLamp*` arrays from each avatar's helmet along its head.
@@ -336,7 +347,8 @@ moonless night ≈ 18 % (was 28 %).
   glass or water; `ChunkMesher.StopsSky`) — and above ground eases from +0.2 EV at night to the old +0.9 EV by day, so a
   forest floor or a house at noon keeps its look (`ExposedToSky` is false under any tree crown, so it is not the signal;
   the models' light and the cosy damping key on `UndergroundFactor` too); toward the dark at 0.07 EV/s (~5 s to the cap), toward the
-  light still 2.5 EV/s. `HeadlampRules.AdaptedBrightness` still counts a lit lamp as light. The `[Atmosphere]` capture
+  light still 2.5 EV/s. `HeadlampRules.AdaptedBrightness` still counts a lit lamp as light (by how near its beam hits,
+  see the headlamp section). The `[Atmosphere]` capture
   log line carries `adaptEv` and `modelLight`.
 - **Models** (`LitColor`: creatures, avatars, doors, held items): key light, floor and fill × `_Sc_ModelLight`
   (`DarkLightRules.ModelLight`, set per camera in `Sky.OnBeginCamera` — previews and the menu keep 1): the world light's

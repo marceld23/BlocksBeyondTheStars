@@ -44,9 +44,41 @@ public sealed class HeadlampTests
     [Fact]
     public void ALitLamp_IsLightTheEyesAdaptTo()
     {
-        Assert.Equal(0.03f, HeadlampRules.AdaptedBrightness(0.03f, lampLit: false));
-        Assert.Equal(HeadlampRules.AdaptationBrightness, HeadlampRules.AdaptedBrightness(0.03f, lampLit: true));
-        Assert.Equal(0.9f, HeadlampRules.AdaptedBrightness(0.9f, lampLit: true)); // daylight wins over the lamp
+        Assert.Equal(0.03f, HeadlampRules.AdaptedBrightness(0.03f, lampBrightness: 0f));
+        Assert.Equal(HeadlampRules.AdaptationBrightness, HeadlampRules.AdaptedBrightness(0.03f, HeadlampRules.AdaptationBrightness));
+        Assert.Equal(0.9f, HeadlampRules.AdaptedBrightness(0.9f, HeadlampRules.AdaptationBrightness)); // daylight wins over the lamp
+    }
+
+    [Fact]
+    public void TheLamp_CountsAsLight_ByHowNearItsBeamMeetsSomething()
+    {
+        // 2026-12-10 cave report: a wall in front of you is light the eyes adapt to, a far wall of a big cave is not.
+        Assert.Equal(HeadlampRules.AdaptationBrightness, HeadlampRules.LampAdaptation(0.5f));
+        Assert.Equal(HeadlampRules.AdaptationBrightness, HeadlampRules.LampAdaptation(HeadlampRules.AdaptationNear));
+        Assert.Equal(HeadlampRules.FarAdaptationBrightness, HeadlampRules.LampAdaptation(HeadlampRules.AdaptationFar), 5);
+        Assert.Equal(HeadlampRules.FarAdaptationBrightness, HeadlampRules.LampAdaptation(17.8f));
+        Assert.Equal(HeadlampRules.FarAdaptationBrightness, HeadlampRules.LampAdaptation(float.PositiveInfinity)); // nothing in reach
+        Assert.Equal(HeadlampRules.FarAdaptationBrightness, HeadlampRules.LampAdaptation(float.NaN));
+
+        float previous = float.MaxValue;
+        for (float d = HeadlampRules.AdaptationNear; d <= HeadlampRules.AdaptationFar; d += 0.5f)
+        {
+            float b = HeadlampRules.LampAdaptation(d);
+            Assert.True(b <= previous, $"{b} at {d} m");
+            previous = b;
+        }
+    }
+
+    [Fact]
+    public void TheOwnBeam_ScattersInAShareOfTheCaveDust_AndFadesInAwayFromTheVisor()
+    {
+        // 2026-12-10 cave report: the own beam's backscatter covered the wall it lit. Faint in a cave, still there.
+        Assert.Equal(HeadlampRules.OwnBeamShelterDustShare, HeadlampRules.OwnBeamDustShare(VolumetricDust.Shelter));
+        Assert.InRange(HeadlampRules.OwnBeamShelterDustShare, 0.05f, 0.25f);
+        Assert.Equal(1f, HeadlampRules.OwnBeamDustShare(VolumetricDust.Indoor));
+        Assert.Equal(1f, HeadlampRules.OwnBeamDustShare(VolumetricDust.None));
+        Assert.Equal(1f, HeadlampRules.OwnBeamDustShare(VolumetricDust.Water));
+        Assert.InRange(HeadlampRules.OwnBeamNearFade, 1.5f, 4f);
     }
 
     [Fact]
