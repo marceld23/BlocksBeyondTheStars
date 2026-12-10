@@ -24,9 +24,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The chamfer width as a share of a micro cell.</summary>
         internal const float SoftShare = ShapeChamfer.DefaultShare;
 
-        /// <summary>Marks a cache key whose faces were built with the chamfer — the tier can change while a world runs.</summary>
-        private const int SoftKeyBit = 1 << 30;
-
         /// <summary>[cache key] → the collider faces of a player form, or the visible list itself when both are the same.</summary>
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, List<Face>> _colliderCache = new();
 
@@ -48,13 +45,13 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>The face-cache key of a form; <paramref name="softTier"/> = the tier a chunk build read once (#4304), null =
-        /// the preset of the moment.</summary>
+        /// <summary>The face-cache key of a form (<see cref="ShapeGeometryKey"/>, which also marks the faces built with the
+        /// chamfer — the tier can change while a world runs); <paramref name="softTier"/> = the tier a chunk build read once
+        /// (#4304), null = the preset of the moment.</summary>
         private static int CacheKey(int shapeIndex, int orientation, int upFace, int cell, bool? softTier, out bool soft)
         {
             soft = ShapeCode.IsCustomShape(shapeIndex) && (softTier ?? SoftEdgesNow);
-            int key = ((cell & 0xF) << 11) | (shapeIndex << 5) | ((upFace & 7) << 2) | (orientation & 3);
-            return soft ? key | SoftKeyBit : key;
+            return ShapeGeometryKey.Of(shapeIndex, orientation, upFace, cell, soft);
         }
 
         /// <summary>The visible faces of one cell of a player form (unturned): per-slot boxes, chamfered when

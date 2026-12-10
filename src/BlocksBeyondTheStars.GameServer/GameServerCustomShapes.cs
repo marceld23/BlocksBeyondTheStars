@@ -18,16 +18,21 @@ namespace BlocksBeyondTheStars.GameServer;
 /// on it IS a shape index: it rides through crafting, the item key, placing, persistence, mining and the
 /// wire without a single new field, exactly like <see cref="BlockShape.Slab"/> does.
 ///
-/// Two things differ from paint, both forced by the narrow id space (45 indices, not 65 535):
-/// a wipe FREES the id for reuse instead of leaving a tombstone — with 45 slots, never-reuse would strand a
-/// long-lived world — and the cap is therefore the id space itself. The consequence is documented for the
-/// operator: after a wipe, a block or item still holding that index adopts whatever form claims the slot next.
-/// Forms are cosmetic geometry and a wipe is an explicit moderation act, so that trade is the right way round.
+/// Two things differ from paint, both forced by the narrow id space (<see cref="ShapeCode.MaxCustomShapes"/> = 128
+/// indices in two ranges, 19..60 and 64..149 — not 65 535): a wipe FREES the id for reuse instead of leaving a
+/// tombstone — with 128 slots, never-reuse would strand a long-lived world — and the cap is therefore the id space
+/// itself. The consequence is documented for the operator: after a wipe, a block or item still holding that index
+/// adopts whatever form claims the slot next. Forms are cosmetic geometry and a wipe is an explicit moderation act,
+/// so that trade is the right way round.
 /// </summary>
 public sealed partial class GameServer
 {
     /// <summary>Longest player-chosen form name we store (and echo to other clients).</summary>
     internal const int MaxCustomShapeNameChars = 24;
+
+    /// <summary>The most voxel + name characters one <see cref="CustomShapeList"/> carries (#4334): a full registry of
+    /// 128 large multi-cell forms is over half a megabyte, so the join push comes in parts like the paint designs'.</summary>
+    internal const int MaxCustomShapeListChars = 200_000;
 
     private readonly Dictionary<int, StoredCustomShape> _customShapes = new();
     private readonly Dictionary<string, int> _customShapeIdByVoxels = new();
@@ -162,11 +167,11 @@ public sealed partial class GameServer
         return true;
     }
 
-    /// <summary>The lowest unused custom shape index, or 0 when the save has none left. Wiped ids reappear
-    /// here — see the class remarks for why reuse is the right call at 45 slots.</summary>
+    /// <summary>The first unused custom shape index — 19..60 first, then 64..149 (#4334) — or 0 when the save has
+    /// none left. Wiped ids reappear here — see the class remarks for why reuse is the right call at 128 slots.</summary>
     private int NextFreeCustomShapeId()
     {
-        for (int id = ShapeCode.FirstCustom; id <= ShapeCode.LastCustom; id++)
+        foreach (int id in ShapeCode.CustomShapeIndices())
         {
             if (!_customShapes.ContainsKey(id))
             {
@@ -192,22 +197,50 @@ public sealed partial class GameServer
     }
 
     /// <summary>Pushes the full form registry to a newcomer — before any chunk can arrive, so blocks carrying
-    /// a player-designed form in the first streamed chunks mesh immediately instead of flashing as cubes.</summary>
+    /// a player-designed form in the first streamed chunks mesh immediately instead of flashing as cubes. In id
+    /// order, in parts of at most <see cref="MaxCustomShapeListChars"/> characters (#4334) that the client merges
+    /// into its registry; a single form always travels whole.</summary>
     private void SendCustomShapes(PlayerSession session)
     {
-        if (_customShapes.Count == 0)
+        foreach (var batch in CustomShapeBatches(_customShapes.Values, MaxCustomShapeListChars))
         {
-            return;
+            Send(session, new CustomShapeList
+            {
+                Ids = batch.Select(s => s.Id).ToArray(),
+                Voxels = batch.Select(s => s.Voxels).ToArray(),
+                Names = batch.Select(s => s.Name).ToArray(),
+                Owners = batch.Select(s => s.OwnerName).ToArray(),
+            });
+        }
+    }
+
+    /// <summary>Splits the registry into id-ordered parts whose voxel + name + owner characters stay within
+    /// <paramref name="maxChars"/> (a form bigger than that alone is a part of its own). Empty registry → no part.</summary>
+    internal static List<List<StoredCustomShape>> CustomShapeBatches(IEnumerable<StoredCustomShape> shapes, int maxChars)
+    {
+        var batches = new List<List<StoredCustomShape>>();
+        var batch = new List<StoredCustomShape>();
+        int chars = 0;
+        foreach (var shape in shapes.OrderBy(s => s.Id))
+        {
+            int size = shape.Voxels.Length + shape.Name.Length + shape.OwnerName.Length;
+            if (batch.Count > 0 && chars + size > maxChars)
+            {
+                batches.Add(batch);
+                batch = new List<StoredCustomShape>();
+                chars = 0;
+            }
+
+            batch.Add(shape);
+            chars += size;
         }
 
-        var live = _customShapes.Values.OrderBy(s => s.Id).ToList();
-        Send(session, new CustomShapeList
+        if (batch.Count > 0)
         {
-            Ids = live.Select(s => s.Id).ToArray(),
-            Voxels = live.Select(s => s.Voxels).ToArray(),
-            Names = live.Select(s => s.Name).ToArray(),
-            Owners = live.Select(s => s.OwnerName).ToArray(),
-        });
+            batches.Add(batch);
+        }
+
+        return batches;
     }
 
     /// <summary>Chat command <c>/reportshape</c>: records the nearest block carrying a player-designed form,

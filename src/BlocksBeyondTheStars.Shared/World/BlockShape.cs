@@ -36,10 +36,11 @@ public enum BlockShape : byte
     Sheet = 17,   // ultra-thin 1/16 plate (rugs, veneers) — the Panel's little sibling
     Pot = 18,     // small centred planter box with a rim (bowls, pots)
 
-    // More furniture (#1846), allocated TOP-DOWN from the 6-bit ceiling: player-designed forms are persisted
+    // More furniture (#1846), allocated TOP-DOWN from the old 6-bit ceiling: player-designed forms are persisted
     // BY INDEX from ShapeCode.FirstCustom (19) upward, so appending 19, 20, … here would silently rename every
     // saved custom form. The two bed halves are STAMPED by the server on a placed bed, never chosen by the
-    // player (they are not in the Shape picker); the bench is.
+    // player (they are not in the Shape picker); the bench is. Since #4334 the form field has 8 bits: newer
+    // built-ins take the reserve at the top (ShapeCode.FirstReservedBuiltIn .. 255), handed out from 255 downward.
     BedFoot = 61, // foot half of the two-cell bed: mattress + footboard at local +Z (yaw-oriented like BedHead)
     BedHead = 62, // head half of the two-cell bed: mattress + pillow + headboard at local −Z; the foot lies at +Z
     Bench = 63,   // full-width seat + low full-width backrest toward +Z (yaw-oriented like Chair); benches join
@@ -362,37 +363,68 @@ public static class PropShapes
 }
 
 /// <summary>
-/// Packs/unpacks the per-voxel SHAPE DESCRIPTOR: a single int carrying the yaw orientation in bits 0..1,
-/// the shape index in bits 2..7, and the "up-face" (which cube face the shape's local +Y points to, 0..5) in
-/// bits 8..10. Stored in the chunk modifier store, persisted, and sent over the wire as one value, mirroring
-/// how the dye tint travels as one int. Together up-face × yaw give the full 24 cube orientations.
-/// BACKWARD-COMPATIBLE: the up-face field was added on top, so descriptors written before it read up-face 0 =
-/// <see cref="UpPlusY"/> = the original +Y-up behaviour → no save/wire migration. Symmetric shapes (sphere,
-/// dome, cube) ignore orientation entirely; ramps/stairs/wedges/corners use it.
+/// Packs/unpacks the per-voxel SHAPE DESCRIPTOR: a single int carrying
+/// <list type="bullet">
+/// <item>bits 0..1 — the yaw orientation (0..3);</item>
+/// <item>bits 2..7 — the LOW six bits of the form index;</item>
+/// <item>bits 8..10 — the "up-face" (which cube face the shape's local +Y points to, 0..5);</item>
+/// <item>bits 11..26 — the paint design id (<see cref="DesignOf"/>);</item>
+/// <item>bits 27..29 — the cell of a form over several blocks (<see cref="CellOf"/>);</item>
+/// <item>bits 30..31 — the two HIGH bits of the form index (#4334), so the form has 8 bits: 0..255.</item>
+/// </list>
+/// Stored in the chunk modifier store, persisted, and sent over the wire as one value, mirroring how the dye tint
+/// travels as one int. Together up-face × yaw give the full 24 cube orientations. With a form of 64 or more bit 31
+/// can be set, so a descriptor may be NEGATIVE as an int: "no shape" is <c>== 0</c>, never <c>&lt;= 0</c>.
+/// BACKWARD-COMPATIBLE: every field was added on top of the ones before, and bits 30..31 were 0 in every descriptor
+/// written before #4334 (a form had at most eight cells, so the old 4-bit cell field never reached bit 30) → old
+/// descriptors read exactly as they always did, no save/wire migration. Symmetric shapes (sphere, dome, cube) ignore
+/// orientation entirely; ramps/stairs/wedges/corners use it.
 /// </summary>
 public static class ShapeCode
 {
     /// <summary>One past the LOW built-in range of <see cref="BlockShape"/> (0..18, <see cref="BlockShape.Cube"/>
     /// included) — the first index handed to player-designed forms, which is why it must never grow (#1846):
-    /// newer built-ins live at the top of the field instead, see <see cref="FirstHighBuiltIn"/>.</summary>
+    /// newer built-ins live at the top of the field instead, see <see cref="FirstHighBuiltIn"/> and
+    /// <see cref="FirstReservedBuiltIn"/>.</summary>
     public const int Count = 19;
 
     /// <summary>First index of the HIGH built-in range (<see cref="BlockShape.BedFoot"/> .. <see cref="BlockShape.Bench"/>),
-    /// allocated top-down from the 6-bit ceiling so saved custom-form ids stay where they are (#1846).</summary>
+    /// allocated top-down from the old 6-bit ceiling so saved custom-form ids stay where they are (#1846).</summary>
     public const int FirstHighBuiltIn = (int)BlockShape.BedFoot;
 
-    /// <summary>Last index the 6-bit shape field can hold — also the last high built-in.</summary>
+    /// <summary>Last index of the high built-in range (61..63) — the old 6-bit ceiling.</summary>
     public const int LastHighBuiltIn = 63;
 
+    /// <summary>Largest form index the 8-bit form field holds (#4334).</summary>
+    public const int MaxShapeIndex = 0xFF;
+
+    /// <summary>First index of the RESERVE for future built-in forms (#4334): 150..255, handed out from
+    /// <see cref="MaxShapeIndex"/> downward. A reserved index counts as built-in only once it is listed in
+    /// <see cref="DefinedReservedForms"/>; until then a descriptor naming it is a plain cube everywhere.</summary>
+    public const int FirstReservedBuiltIn = 150;
+
+    /// <summary>Last index of the reserve for future built-in forms.</summary>
+    public const int LastReservedBuiltIn = MaxShapeIndex;
+
+    /// <summary>The reserved indices (<see cref="FirstReservedBuiltIn"/>..<see cref="LastReservedBuiltIn"/>) that name a
+    /// built-in form in this build, highest first. Empty until a package defines its forms there; an index not listed
+    /// here is neither built-in nor a player form, so every reader treats it as an unknown form (a plain cube).</summary>
+    private static readonly int[] DefinedReservedForms = System.Array.Empty<int>();
+
+    /// <summary>True when <paramref name="shapeIndex"/> lies in the reserve for future built-in forms — defined or not.</summary>
+    public static bool IsReservedIndex(int shapeIndex)
+        => shapeIndex >= FirstReservedBuiltIn && shapeIndex <= LastReservedBuiltIn;
+
     /// <summary>True when <paramref name="shapeIndex"/> names a built-in form (the cube included): the low
-    /// enum range below <see cref="Count"/> or the high range at the top of the field. Everything between is
-    /// reserved for player-designed forms.</summary>
+    /// enum range below <see cref="Count"/>, the high range 61..63, or a reserved index this build defines.
+    /// Everything else in 0..255 is a player-form slot or an undefined reserved index.</summary>
     public static bool IsBuiltIn(int shapeIndex)
         => (shapeIndex >= 0 && shapeIndex < Count)
-           || (shapeIndex >= FirstHighBuiltIn && shapeIndex <= LastHighBuiltIn);
+           || (shapeIndex >= FirstHighBuiltIn && shapeIndex <= LastHighBuiltIn)
+           || (IsReservedIndex(shapeIndex) && System.Array.IndexOf(DefinedReservedForms, shapeIndex) >= 0);
 
-    /// <summary>Every built-in form index except the cube, low range first — for tables that must cover all of
-    /// them (labels, icons) without hard-coding the two ranges.</summary>
+    /// <summary>Every built-in form index except the cube, low range first, then 61..63, then the defined reserved
+    /// forms — for tables that must cover all of them (labels, icons) without hard-coding the ranges.</summary>
     public static System.Collections.Generic.IEnumerable<int> BuiltInShapeIndices()
     {
         for (int i = 1; i < Count; i++)
@@ -404,16 +436,23 @@ public static class ShapeCode
         {
             yield return i;
         }
+
+        foreach (int i in DefinedReservedForms)
+        {
+            yield return i;
+        }
     }
 
     /// <summary>The default up-face (local +Y points to world +Y): the original, pre-orientation behaviour.</summary>
     public const int UpPlusY = 0;
 
-    /// <summary>Packs a shape index (0..63) + yaw (0..3) + up-face (0..5) into one stored descriptor. Yaw is a
-    /// quarter-turn count whose world meaning is <see cref="YawDirection"/>.</summary>
-    public static int Pack(int shape, int yaw, int upFace) => ((upFace & 0x7) << 8) | ((shape & 0x3F) << 2) | (yaw & 0x3);
+    /// <summary>Packs a form index (0..255) + yaw (0..3) + up-face (0..5) into one stored descriptor: the low six form
+    /// bits at 2..7, the high two at 30..31 (#4334). Yaw is a quarter-turn count whose world meaning is
+    /// <see cref="YawDirection"/>.</summary>
+    public static int Pack(int shape, int yaw, int upFace)
+        => (((shape >> 6) & 0x3) << 30) | ((upFace & 0x7) << 8) | ((shape & 0x3F) << 2) | (yaw & 0x3);
 
-    /// <summary>Packs a shape index (0..63) + a yaw orientation (0..3), up-face defaulting to +Y (compat overload).</summary>
+    /// <summary>Packs a form index (0..255) + a yaw orientation (0..3), up-face defaulting to +Y (compat overload).</summary>
     public static int Pack(int shape, int orientation) => Pack(shape, orientation, UpPlusY);
 
     /// <summary>Packs a shape + a yaw orientation (0..3), up-face +Y (compat overload).</summary>
@@ -422,8 +461,12 @@ public static class ShapeCode
     /// <summary>Packs a shape + yaw + up-face.</summary>
     public static int Pack(BlockShape shape, int yaw, int upFace) => Pack((int)shape, yaw, upFace);
 
-    /// <summary>The shape index (0 = cube) encoded in a packed descriptor.</summary>
-    public static int ShapeOf(int descriptor) => (descriptor >> 2) & 0x3F;
+    /// <summary>The form index (0 = cube, 0..255) encoded in a packed descriptor: bits 2..7 plus bits 30..31 on top.</summary>
+    public static int ShapeOf(int descriptor) => ((descriptor >> 2) & 0x3F) | (((descriptor >> 30) & 0x3) << 6);
+
+    /// <summary>Returns the descriptor with its form index replaced — yaw, up-face, paint and cell stay.</summary>
+    public static int WithShape(int descriptor, int shape)
+        => (descriptor & ~(unchecked((int)0xC0000000) | (0x3F << 2))) | (((shape >> 6) & 0x3) << 30) | ((shape & 0x3F) << 2);
 
     /// <summary>The yaw orientation (0..3) encoded in a packed descriptor.</summary>
     public static int OrientationOf(int descriptor) => descriptor & 0x3;
@@ -479,26 +522,48 @@ public static class ShapeCode
     };
 
     // --- Player-designed forms (#842) ---
-    // The shape field is 6 bits (0..63); the built-in forms take the low range (0..18) and, since #1846, a
-    // few slots at the very top (61..63). The free indices BETWEEN the two are handed out to player-designed
-    // forms registered per save (see CustomShape + the server registry). A custom form therefore rides through
-    // crafting, the item key, placing, persistence and mining with no format change whatsoever: it is just
-    // another shape index. Bits 27..30 carry the cell of a form over several blocks (#1961, see CellOf below) and
-    // only bit 31 is still free, so more slots per save would need a new home for the index (#3966).
+    // The form field was 6 bits (0..63) until #4334 and is 8 bits (0..255) since. The values split into:
+    //   0..18    built-in forms (frozen)          19..60   player forms (the original slots, ids stay valid)
+    //   61..63   built-in: bed foot, bed head, bench   64..149  player forms (#4334)
+    //   150..255 reserve for future built-in forms, handed out from 255 downward
+    // A custom form rides through crafting, the item key, placing, persistence and mining with no format change
+    // whatsoever: it is just another shape index registered per save (see CustomShape + the server registry).
 
     /// <summary>First shape index handed out to player-designed forms (one past the low built-in range).
     /// Persisted saves store custom forms BY this index, so it is frozen at 19.</summary>
     public const int FirstCustom = Count;
 
-    /// <summary>Last shape index a player-designed form can take: right below the high built-in range.</summary>
-    public const int LastCustom = FirstHighBuiltIn - 1;
+    /// <summary>Last index of the FIRST player-form range (19..60): right below the high built-in range.</summary>
+    public const int LastLowCustom = FirstHighBuiltIn - 1;
 
-    /// <summary>How many player-designed forms one save can hold at a time.</summary>
-    public const int MaxCustomShapes = LastCustom - FirstCustom + 1;
+    /// <summary>First index of the SECOND player-form range (64..149, #4334): right above the high built-ins.</summary>
+    public const int FirstHighCustom = LastHighBuiltIn + 1;
+
+    /// <summary>Last index of the second player-form range: right below the reserve for built-in forms.</summary>
+    public const int LastHighCustom = FirstReservedBuiltIn - 1;
+
+    /// <summary>How many player-designed forms one save can hold at a time: 42 + 86 = 128.</summary>
+    public const int MaxCustomShapes = (LastLowCustom - FirstCustom + 1) + (LastHighCustom - FirstHighCustom + 1);
 
     /// <summary>True when the index names a player-designed form rather than a built-in one. Says nothing
     /// about whether that form is actually REGISTERED in this save — ask the registry for that.</summary>
-    public static bool IsCustomShape(int shapeIndex) => shapeIndex >= FirstCustom && shapeIndex <= LastCustom;
+    public static bool IsCustomShape(int shapeIndex)
+        => (shapeIndex >= FirstCustom && shapeIndex <= LastLowCustom)
+           || (shapeIndex >= FirstHighCustom && shapeIndex <= LastHighCustom);
+
+    /// <summary>Every player-form index in the order the server hands them out: 19..60 first, then 64..149.</summary>
+    public static System.Collections.Generic.IEnumerable<int> CustomShapeIndices()
+    {
+        for (int i = FirstCustom; i <= LastLowCustom; i++)
+        {
+            yield return i;
+        }
+
+        for (int i = FirstHighCustom; i <= LastHighCustom; i++)
+        {
+            yield return i;
+        }
+    }
 
     /// <summary>True when the packed descriptor carries a player-designed form.</summary>
     public static bool IsCustomDescriptor(int descriptor) => IsCustomShape(ShapeOf(descriptor));
@@ -563,19 +628,22 @@ public static class ShapeCode
     /// <summary>The descriptor with any paint design stripped (what a mined block's drop keeps).</summary>
     public static int WithoutDesign(int descriptor) => WithDesign(descriptor, 0);
 
-    // --- Cell of a form that spans several blocks (bits 27..30, #1961) ---
+    // --- Cell of a form that spans several blocks (bits 27..29, #1961) ---
     // Again added on top: the bits were always written as 0, so every block placed before reads "cell 0" —
-    // the anchor, which for a one-block form is the whole form. Bit 31 (the sign) stays clear. Every reader
-    // above masks its own field, so persistence, chunk messages and BlockChanged carry the cell unchanged.
+    // the anchor, which for a one-block form is the whole form. The field had four bits (27..30) until #4334; a
+    // form never had more than CustomShape.MaxCells = 8 cells, so bit 30 was 0 in every save and became the
+    // form's bit 6 (see ShapeOf). Every reader masks its own field, so persistence, chunk messages and
+    // BlockChanged carry the cell unchanged.
 
-    /// <summary>Largest cell index the field holds.</summary>
-    public const int MaxCellIndex = 0xF;
+    /// <summary>Largest cell index the field holds (three bits; <c>CustomShape.MaxCells - 1</c> must fit).</summary>
+    public const int MaxCellIndex = 0x7;
 
     /// <summary>Which cell of its form a placed block is (0 = the anchor; always 0 for a one-block form).</summary>
-    public static int CellOf(int descriptor) => (descriptor >> 27) & 0xF;
+    public static int CellOf(int descriptor) => (descriptor >> 27) & MaxCellIndex;
 
-    /// <summary>Returns the descriptor with its cell index replaced.</summary>
-    public static int WithCell(int descriptor, int cell) => (descriptor & ~(0xF << 27)) | ((cell & 0xF) << 27);
+    /// <summary>Returns the descriptor with its cell index replaced (the form's high bits above it stay).</summary>
+    public static int WithCell(int descriptor, int cell)
+        => (descriptor & ~(MaxCellIndex << 27)) | ((cell & MaxCellIndex) << 27);
 
     /// <summary>The descriptor of the form itself — no cell, no paint: what an ITEM carries and what two blocks
     /// of the same form have in common.</summary>

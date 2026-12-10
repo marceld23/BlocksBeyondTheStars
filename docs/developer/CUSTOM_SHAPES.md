@@ -13,10 +13,25 @@ built-in forms, so **45 indices were free**. A player-designed form is simply on
 geometry lives in a per-save registry. Crafting, the item key, placing, chunk storage, persistence, the wire
 format and mining therefore needed no new field at all.
 
-Since #1846 the top three indices (61–63) are built-in furniture forms, so a save holds **42** player forms
-(indices 19–60). Descriptor bits 27–30 hold the cell of a form over several blocks (#1961, see below); only
-bit 31 (the sign) is still free. If 42 forms per save ever prove too few, widening the index needs a new home
-for it — there is no spare run of bits left in the descriptor (#3966).
+Since #1846 the top three indices (61–63) are built-in furniture forms, which left **42** player forms
+(indices 19–60). Since #4334 (save version 28, protocol 15) the form index is **8 bits wide**: the low six bits
+stay at descriptor bits 2–7, the two high bits moved to bits **30–31**, and the cell of a form over several
+blocks shrank to bits **27–29** (cells 0–7; a form spans at most eight blocks, so bit 30 was never set). Every
+descriptor an older save holds keeps its meaning bit for bit, so nothing is migrated — but a descriptor whose
+form is 128 or more is **negative** as an `int`: "no shape" is `== 0`, never `<= 0`. The 256 values split up:
+
+| index | meaning |
+|---|---|
+| 0–18 | built-in forms |
+| 19–60 | player forms (the old range) |
+| 61–63 | built-in furniture (bed foot, bed head, bench) |
+| 64–149 | player forms (the new range) — **128** per save in all |
+| 150–255 | reserved for future built-in forms, handed out from 255 downward |
+
+A reserved index that no built-in defines yet (`ShapeCode.DefinedReservedForms`) is no form at all: it reads
+as a plain cube everywhere and never throws. `ShapeCode.CustomShapeIndices()` walks the two player ranges in
+hand-out order (19..60, then 64..149). `ItemKey` already carried two hex digits (`stone#s95`), so item keys
+needed no change either.
 
 ## The bitmap format (`Shared/World/CustomShape.cs`)
 
@@ -48,14 +63,20 @@ Mirrors `GameServerPaint`: register once per save, dedup by content hash, persis
 session, and push the full list to a newcomer **before the first chunk** so blocks carrying a form mesh
 immediately instead of flashing as cubes.
 
+Since protocol 15 (#4334) that push is **split into parts**: 128 multi-cell forms of eight 512-char bitmaps
+would make one message of over half a megabyte, so `SendCustomShapes` sends one `CustomShapeList` per batch of at
+most `MaxCustomShapeListChars` (200 000 chars of voxels + name + owner, in id order; a single larger form still
+travels alone). The client **merges** every list it receives (`Client.Core/Forms/CustomShapeBook.cs` behind
+`CustomShapeRegistry`) — a list never removes a form, a re-send overwrites in place, only an empty bitmap wipes.
+
 Two deliberate differences:
 
 | | paint designs | player forms |
 |---|---|---|
-| id space | 16 bit (65 535) | **42** (shape indices 19..60) |
+| id space | 16 bit (65 535) | **128** (shape indices 19..60 and 64..149) |
 | wipe | tombstone, id never reused | **frees the id** for the next designer |
 
-Never-reuse is unaffordable at 42 slots — a long-lived world would strand. The consequence is documented for
+Never-reuse is unaffordable at 128 slots — a long-lived world would strand. The consequence is documented for
 operators: after a wipe, a block or item still holding that index adopts whatever form claims the slot next.
 Forms are cosmetic geometry and a wipe is an explicit moderation act, so that trade is the right way round.
 
@@ -70,8 +91,9 @@ plain cube, the icon factory falls back to the block tile.
 
 The chunk mesher runs **off-thread**, so the form bitmaps reach it as an immutable snapshot published
 wholesale from the main thread — the same copy-on-write discipline `PaintDesignAtlas` uses for its UV map.
-`BlockShapeGeometry` also caches built face lists per `(form, yaw, up-face)`; that cache is overdue on its
-own, since `Build` used to allocate a fresh list for every shaped cell of every remesh.
+`BlockShapeGeometry` also caches built face lists per `(form, yaw, up-face, cell, soft)`; that cache is overdue on its
+own, since `Build` used to allocate a fresh list for every shaped cell of every remesh. The key is built by
+`Client.Core/Forms/ShapeGeometryKey.cs` (8-bit form, 17-bit key space) so its uniqueness is tested headless.
 
 Micro faces carry **real per-vertex UVs** (the slice of the tile the box covers). Without them an 8³ form
 renders as dozens of shrunken copies of the whole texture, and a degenerate UV comes out white on the
@@ -236,7 +258,8 @@ share the `paint_report` table with a `kind` column (`"paint"` — what every pr
 ## Forms over several blocks (#1961)
 
 A third payload next to the two legacy lengths — `"m1:WHL:"` + one 8³ bitmap per cell, footprint ≤ 3×3×3, ≤ 8
-cells, one registry slot per form, the cell of a placed block in descriptor bits 27–30. Format, server rules
+cells, one registry slot per form, the cell of a placed block in descriptor bits 27–29 (27–30 before #4334, but
+no cell above 7 was ever stored). Format, server rules
 (footprint check before the item is consumed, falling as one piece via `ServerWorld.ShapedBlockReplaced`, N
 blocks of material for N cells) and the client side are described in
 [CREATOR_SUITE.md](CREATOR_SUITE.md) §5. The small in-world editor stays a ONE-block editor; such forms are

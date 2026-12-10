@@ -206,7 +206,7 @@ _PROJ: dict[tuple[int, str], dict[tuple[int, int], int]] = {}
 
 
 def _projected(descriptor: int, view: str, sub) -> dict[tuple[int, int], int]:
-    key = (descriptor & 0x7FF, view)
+    key = (descriptor & sc.ORIENTED_FORM_MASK, view)
     hit = _PROJ.get(key)
     if hit is None:
         hit = {}

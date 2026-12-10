@@ -160,8 +160,7 @@ def turn_descriptor(descriptor: int, m: Matrix) -> int:
         face = sc.face_from_direction(*_apply(m, sc.face_direction(up)))
         return sc.pack(sc.CUBE, 0, face) if face in (2, 3, 4, 5) else 0
     yaw, up = sc.orientation_of(_mul(m, sc.matrix(sc.yaw_of(descriptor), sc.up_of(descriptor))))
-    rest = descriptor & ~0x7FF
-    return rest | ((up & 0x7) << 8) | (sc.shape_of(descriptor) << 2) | (yaw & 0x3)
+    return sc.with_orientation(descriptor, yaw, up)  # paint, cell and all eight form bits ride along (#4334)
 
 
 def orient(d: Design, part: Design, at: Cell, orientation: str | Matrix = "upright", yaw: int = 0,

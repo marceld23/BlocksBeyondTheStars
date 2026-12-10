@@ -94,7 +94,7 @@ public sealed class PaintDesignList
 /// falls back to a plain cube.</summary>
 public sealed class CustomShapeData
 {
-    /// <summary>The shape index this form was registered under (19..63).</summary>
+    /// <summary>The shape index this form was registered under (19..60 or, since #4334, 64..149).</summary>
     public int Id { get; set; }
 
     /// <summary>The form as a micro-voxel hex string; empty = wiped.</summary>
@@ -108,7 +108,8 @@ public sealed class CustomShapeData
 }
 
 /// <summary>Every registered player-designed form, pushed once on join BEFORE chunk streaming starts so
-/// blocks carrying a custom form in the first chunks mesh immediately. Parallel arrays.</summary>
+/// blocks carrying a custom form in the first chunks mesh immediately. Parallel arrays. Since #4334 (protocol 15)
+/// the push may come in several parts in id order; a receiver MERGES each part into its registry, never replaces it.</summary>
 public sealed class CustomShapeList
 {
     public int[] Ids { get; set; } = System.Array.Empty<int>();

@@ -35,7 +35,7 @@ namespace BlocksBeyondTheStars.Client
                 Create();
             }
 
-            int key = (shapeIndex << 5) | ((upFace & 7) << 2) | (yaw & 3);
+            int key = ((shapeIndex & ShapeCode.MaxShapeIndex) << 5) | ((upFace & 7) << 2) | (yaw & 3);
             if (key != _builtKey)
             {
                 _builtKey = key;
@@ -56,7 +56,8 @@ namespace BlocksBeyondTheStars.Client
                 Create();
             }
 
-            // Facing keys sit above every (shape, yaw, up-face) key (at most 63 << 5 | 31) and apart from the doors (< 0).
+            // Facing keys sit above every (shape, yaw, up-face) key (at most 255 << 5 | 31 with the 8-bit form index of
+            // #4334) and apart from the doors (< 0).
             int key = 0x10000 + frontFace;
             if (key != _builtKey)
             {

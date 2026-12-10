@@ -149,7 +149,8 @@ undo/redo, the status and hint lines and the preview stage; both canvas models i
 **Multi-cell format** (`Shared/World/CustomShape.cs`): `"m1:WHL:"` + one 8³ bitmap per cell, footprint ≤ 3×3×3,
 ≤ 8 cells, every cell non-empty, box budget (48) **per cell**. It rides the existing `Voxels` string — no new
 message, no new column; an older peer sees an unknown form → plain cube. **One registry slot per form.** A
-placed block says which cell it is in **descriptor bits 27–30** (`ShapeCode.CellOf/WithCell/WithoutCell`);
+placed block says which cell it is in **descriptor bits 27–29** (`ShapeCode.CellOf/WithCell/WithoutCell`; bits
+30–31 carry the high bits of the 8-bit form index since #4334);
 everything placed before reads cell 0. `CustomShape.CellOffset(voxels, cell, yaw)` turns cell positions exactly
 like the mesher turns geometry inside a cell ((x, z) → (−z, x) per quarter turn) — server placement, sibling
 removal, the ghost and the previews all go through it.

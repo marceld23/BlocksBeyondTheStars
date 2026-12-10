@@ -255,7 +255,8 @@ editor export) back into a `Design`.
 
 ## Shape codes (`shapecode`)
 
-`pack(shape, yaw=0, up=UP_PY)` = `ShapeCode.Pack`: `((up & 7) << 8) | ((shape & 0x3F) << 2) | (yaw & 3)`. Shapes:
+`pack(shape, yaw=0, up=UP_PY)` = `ShapeCode.Pack`: `(((shape >> 6) & 3) << 30) | ((up & 7) << 8) | ((shape & 0x3F) << 2) | (yaw & 3)`
+as a signed 32-bit int (the form index has 8 bits since #4334; a form of 64 or more makes the descriptor negative). Shapes:
 `CUBE 0, SLAB 1, PYRAMID 2, DOME 3, SPHERE 4, RAMP 5, STAIRS 6, CONE 7, CYLINDER 8, PANEL 9, POST 10, BEAM 11,
 LOW_RAMP 12, QUARTER_CUBE 13, TABLE 14, CHAIR 15, FENCE 16, SHEET 17, POT 18, BED_FOOT 61, BED_HEAD 62, BENCH 63`
 (also by name: `pack("ramp", 1)`).

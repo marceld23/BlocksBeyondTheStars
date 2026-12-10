@@ -179,7 +179,12 @@ public sealed class MultiCellFormTests : IDisposable
         Assert.Equal(0xFFFF, ShapeCode.DesignOf(withCell));
         Assert.Equal(7, ShapeCode.CellOf(ShapeCode.WithoutDesign(withCell)));
         Assert.Equal(descriptor, ShapeCode.WithoutCell(withCell));
-        Assert.True(ShapeCode.WithCell(descriptor, ShapeCode.MaxCellIndex) > 0); // the sign bit stays clear
+
+        // #4334: the cell field ends at bit 29 — the form's high bits above it stay untouched by any cell.
+        int highForm = ShapeCode.Pack(ShapeCode.LastHighCustom, 1, 2);
+        Assert.Equal(ShapeCode.LastHighCustom, ShapeCode.ShapeOf(ShapeCode.WithCell(highForm, ShapeCode.MaxCellIndex)));
+        Assert.Equal(highForm, ShapeCode.WithoutCell(ShapeCode.WithCell(highForm, ShapeCode.MaxCellIndex)));
+        Assert.Equal(ShapeCode.FirstCustom + 3, ShapeCode.ShapeOf(ShapeCode.WithCell(descriptor, ShapeCode.MaxCellIndex)));
     }
 
     [Fact]

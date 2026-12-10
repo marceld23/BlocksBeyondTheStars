@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <summary>
 /// Player-designed forms that span several blocks (#1961) — a wardrobe two cells high, a table two cells long.
 /// ONE registry slot holds the whole form (see <see cref="CustomShape"/>); every placed block carries the form's
-/// shape index and yaw, plus which cell it is in descriptor bits 27–30 (<see cref="ShapeCode.CellOf"/>). Cell 0
+/// shape index and yaw, plus which cell it is in descriptor bits 27–29 (<see cref="ShapeCode.CellOf"/>). Cell 0
 /// is the anchor: the block the player places. The others are stamped with it and fall with it.
 ///
 /// The rules mirror the two-cell bed (#1846), generalised:

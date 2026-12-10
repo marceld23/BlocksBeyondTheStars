@@ -224,7 +224,9 @@ public abstract partial class SqlWorldRepository
         }
 
         // The id lists are integers the server built itself (never player text), so they are inlined; the box and
-        // the planet stay parameters.
+        // the planet stay parameters. The form index is ShapeCode.ShapeOf in SQL: bits 2..7 plus bits 30..31 as its
+        // high two bits (#4334). Both SQLite and PostgreSQL shift a negative integer arithmetically, and every bitwise
+        // operator is parenthesised because PostgreSQL gives them all the same precedence.
         string blockList = blocks.Count == 0 ? "-1" : string.Join(",", blocks.Select(b => ((int)b).ToString(CultureInfo.InvariantCulture)));
         string shapeList = shapeIndices.Count == 0 ? "-1" : string.Join(",", shapeIndices.Select(s => s.ToString(CultureInfo.InvariantCulture)));
         lock (_gate)
@@ -232,7 +234,7 @@ public abstract partial class SqlWorldRepository
             using var cmd = Connection.CreateCommand();
             cmd.CommandText = "SELECT x, y, z, block, tint, glow, shape FROM block_edit WHERE planet = @p AND block <> 0 " +
                               "AND x BETWEEN @minx AND @maxx AND y BETWEEN @miny AND @maxy AND z BETWEEN @minz AND @maxz " +
-                              $"AND (block IN ({blockList}) OR ((shape >> 2) & 63) IN ({shapeList})) LIMIT @lim;";
+                              $"AND (block IN ({blockList}) OR (((shape >> 2) & 63) | (((shape >> 30) & 3) << 6)) IN ({shapeList})) LIMIT @lim;";
             cmd.AddParameter("@p", planet);
             cmd.AddParameter("@minx", min.X);
             cmd.AddParameter("@maxx", max.X);

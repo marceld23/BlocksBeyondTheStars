@@ -17,11 +17,12 @@ public static class BlockShapeFacts
     /// ramp, quarter cube, pot, post, beam, table, chair, fence, bench, bed) never count: the real collider already
     /// handles them, and a false rescue is far worse than a missed one (the out-of-world floor check still catches a
     /// genuine fall). A player-designed micro form (<see cref="ShapeCode.IsCustomShape"/>) counts as enclosing — its
-    /// cells may be solid and the guard has no cheaper way to know.
+    /// cells may be solid and the guard has no cheaper way to know. An index this build does not know (a reserved
+    /// built-in slot nobody defined yet, #4334) is drawn and collided as a plain cube, so it counts as one here too.
     /// </summary>
     public static bool CanEnclosePlayer(int shapeIndex)
     {
-        if (ShapeCode.IsCustomShape(shapeIndex))
+        if (ShapeCode.IsCustomShape(shapeIndex) || !ShapeCode.IsBuiltIn(shapeIndex))
         {
             return true;
         }

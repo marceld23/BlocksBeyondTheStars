@@ -108,6 +108,110 @@ public sealed class BlueprintTests : IDisposable
         Assert.InRange(code.Length, 1, 1500);
     }
 
+    // ---- #4334: the 8-bit form index (format version 2) ----------------------------------------
+
+    /// <summary>A code built by hand in format 1, byte for byte as the encoder before #4334 wrote it: version 1, a
+    /// 1×1×2 region, author "a", palette ["concrete"], one RLE run of two concrete cells, then per cell the descriptor
+    /// as a ushort, tint and glow.</summary>
+    private static string HandMadeVersion1Code(ushort shapeA, ushort shapeB)
+    {
+        using var raw = new MemoryStream();
+        using (var w = new BinaryWriter(raw, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write((byte)1);
+            w.Write((byte)1);
+            w.Write((byte)1);
+            w.Write((byte)2);
+            w.Write((byte)1);
+            w.Write((byte)'a');
+            w.Write((byte)1);
+            w.Write((byte)"concrete".Length);
+            w.Write(System.Text.Encoding.UTF8.GetBytes("concrete"));
+            w.Write((byte)2); // run
+            w.Write((byte)1); // palette index
+            foreach (ushort shape in new[] { shapeA, shapeB })
+            {
+                w.Write(shape);
+                w.Write(0x3366CC);
+                w.Write(0);
+            }
+        }
+
+        using var packed = new MemoryStream();
+        using (var deflate = new System.IO.Compression.DeflateStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+        {
+            raw.Position = 0;
+            raw.CopyTo(deflate);
+        }
+
+        return ShareCode.Encode(BlueprintCode.Kind, Convert.ToBase64String(packed.ToArray()), "n");
+    }
+
+    private static BlueprintCell[] TwoConcreteCells(int shapeA, int shapeB) => new[]
+    {
+        new BlueprintCell { Key = "concrete", Shape = shapeA, Tint = 0x3366CC },
+        new BlueprintCell { Key = "concrete", Shape = shapeB, Tint = 0x3366CC },
+    };
+
+    /// <summary>The format byte of a code (the first byte of the inflated payload).</summary>
+    private static byte FormatOf(string code)
+    {
+        Assert.True(ShareCode.TryDecode(code, BlueprintCode.Kind, out string payload, out _));
+        using var inflate = new System.IO.Compression.DeflateStream(new MemoryStream(Convert.FromBase64String(payload)), System.IO.Compression.CompressionMode.Decompress);
+        return (byte)inflate.ReadByte();
+    }
+
+    [Fact]
+    public void Version1Code_ReadsAsBefore()
+    {
+        int ramp = ShapeCode.Pack(BlockShape.Ramp, 3, 1);
+        int bench = ShapeCode.Pack(BlockShape.Bench, 2, 0);
+        string code = HandMadeVersion1Code((ushort)ramp, (ushort)bench);
+
+        Assert.True(BlueprintCode.TryDecode(code, out int sx, out int sy, out int sz, out string author, out _, out var back));
+        Assert.Equal((1, 1, 2), (sx, sy, sz));
+        Assert.Equal("a", author);
+        Assert.Equal(ramp, back[0].Shape);
+        Assert.Equal(bench, back[1].Shape);
+        Assert.Equal(0x3366CC, back[1].Tint);
+    }
+
+    [Fact]
+    public void ABuildWithFormsBelow64_StillWritesVersion1_ByteForByte()
+    {
+        int ramp = ShapeCode.Pack(BlockShape.Ramp, 3, 1);
+        int custom = ShapeCode.Pack(ShapeCode.LastLowCustom, 1, 4);
+        string code = BlueprintCode.Encode(1, 1, 2, "a", "n", TwoConcreteCells(ramp, custom));
+
+        Assert.Equal(1, FormatOf(code));
+        Assert.Equal(HandMadeVersion1Code((ushort)ramp, (ushort)custom), code); // old codes and goldens do not move
+    }
+
+    [Fact]
+    public void ABuildWithAFormOf64OrMore_WritesVersion2_AndReadsBack()
+    {
+        int high = ShapeCode.Pack(ShapeCode.LastHighCustom, 3, 5);   // a negative descriptor
+        int first = ShapeCode.Pack(ShapeCode.FirstHighCustom, 1, 2);
+        int painted = ShapeCode.WithCell(ShapeCode.WithDesign(ShapeCode.Pack(200, 2, 1), 9), 4); // paint + cell stripped
+        var cells = new[]
+        {
+            new BlueprintCell { Key = "concrete", Shape = high, Tint = 0x3366CC },
+            new BlueprintCell { Key = "glass", Shape = first, Glow = 0x112233 },
+            new BlueprintCell { Key = "concrete", Shape = painted },
+            new BlueprintCell { Key = "concrete", Shape = ShapeCode.Pack(BlockShape.Stairs, 1, 0) },
+        };
+
+        string code = BlueprintCode.Encode(1, 1, 4, "a", "n", cells);
+        Assert.Equal(2, FormatOf(code));
+
+        Assert.True(BlueprintCode.TryDecode(code, out _, out _, out _, out _, out _, out var back));
+        Assert.Equal(high, back[0].Shape);
+        Assert.Equal(first, back[1].Shape);
+        Assert.Equal(0x112233, back[1].Glow);
+        Assert.Equal(ShapeCode.Pack(200, 2, 1), back[2].Shape);
+        Assert.Equal(ShapeCode.Pack(BlockShape.Stairs, 1, 0), back[3].Shape);
+    }
+
     // ---- Copy → paste on a live server ---------------------------------------------------------
 
     private ServerConfig Config() => new()

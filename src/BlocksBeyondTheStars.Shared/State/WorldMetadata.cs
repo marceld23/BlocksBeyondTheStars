@@ -69,9 +69,11 @@ public sealed class WorldMetadata
     /// (#4214, #4217: the tuning garage's <c>tuning_console</c> and the Blocks Restaurant's <c>order_kiosk</c>). 26 = the grey
     /// masonry and the vehicle workshop (#4259: <c>cut_stone</c>, <c>stone_bricks</c>; #4260: <c>vehicle_workshop</c>). 27 = the
     /// hives and gems (#4267: the <c>fan</c>, the hive's two states <c>beehive</c> and <c>beehive_full</c>, the ores
-    /// <c>quartz_ore</c> and <c>lapis_ore</c> and the building blocks <c>quartz_block</c> and <c>lapis_block</c>).</para>
+    /// <c>quartz_ore</c> and <c>lapis_ore</c> and the building blocks <c>quartz_block</c> and <c>lapis_block</c>). 28 = the
+    /// 8-bit form index of the shape descriptor (#4334: bits 30..31 carry the form's high bits, player forms 64..149 and
+    /// built-in forms 150..255; an older build would read such a form as a different one in a different cell).</para>
     /// </summary>
-    public const int CurrentSaveVersion = 27;
+    public const int CurrentSaveVersion = 28;
 
     /// <summary>The save version of the build that last opened this world — see <see cref="CurrentSaveVersion"/>.
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>

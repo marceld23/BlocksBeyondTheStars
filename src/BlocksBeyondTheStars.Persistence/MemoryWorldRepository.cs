@@ -961,7 +961,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
                     || k.X < min.X || k.X > max.X
                     || k.Y < min.Y || k.Y > max.Y
                     || k.Z < min.Z || k.Z > max.Z
-                    || !(blocks.Contains(v.Block) || shapeIndices.Contains((v.Shape >> 2) & 63)))
+                    || !(blocks.Contains(v.Block) || shapeIndices.Contains(ShapeCode.ShapeOf(v.Shape))))
                 {
                     continue;
                 }
