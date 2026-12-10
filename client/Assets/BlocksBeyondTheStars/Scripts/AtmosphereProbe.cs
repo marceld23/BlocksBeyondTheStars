@@ -276,9 +276,22 @@ namespace BlocksBeyondTheStars.Client
             // underground ("Visibility in the dark" raises that), so neither is brightened back toward dusk. Above ground by day
             // (a forest floor, a house) the boost is the old one — the crowns close the probe's columns, but it is no cave.
             // #3230: with the suit lamp lit the eyes adapt to the lit spot — the dark around the beam earns less of the boost
-            // and reads darker (the shaders' dark floor keeps it readable).
+            // and reads darker (the shaders' dark floor keeps it readable). #4330 cave report: only while the beam
+            // lights something near; a lamp lost in a big cave leaves the eyes the dark's boost.
             _underground = !Game.SpaceViewActive && SkyStoppersOverhead(world, content, px, py, pz) >= EyeAdaptationRules.UndergroundCover;
-            _adaptTarget = EyeAdaptationRules.Target(SceneBrightness, Headlamp.LocalLit, _underground, day, DarkVisibility, ReducedEffects);
+            float suitLamp = Headlamp.LocalLit ? HeadlampRules.LampAdaptation(LampHitDistance(world)) : 0f;
+            _adaptTarget = EyeAdaptationRules.Target(SceneBrightness, suitLamp, _underground, day, DarkVisibility, ReducedEffects);
+        }
+
+        /// <summary>How far the own lamp's beam runs along its axis before it meets a block (m), looked up to
+        /// <see cref="HeadlampRules.AdaptationFar"/>; +∞ when it meets nothing there (open air, a chunk not streamed in).</summary>
+        private static float LampHitDistance(ClientWorld world)
+        {
+            Vector3 from = Headlamp.LocalPosition;
+            Vector3 to = from + (Headlamp.LocalAxis * HeadlampRules.AdaptationFar);
+            return VoxelRay.Cast((x, y, z) => world.TryGetBlock(x, y, z, out var id) && !id.IsAir, from.x, from.y, from.z, to.x, to.y, to.z, out var hit)
+                ? hit.Distance
+                : float.PositiveInfinity;
         }
 
         /// <summary>#3265: light-stopping blocks (rock, opaque cubes — not leaves, plants, glass or water) over the head, counted

@@ -101,7 +101,7 @@ public sealed class NightSightRulesTests
     {
         float scene = NightSightRules.AdaptedLight(1f);
         Assert.True(scene >= EyeAdaptationRules.LitBrightness, $"night sight counts as {scene}");
-        Assert.Equal(0f, EyeAdaptationRules.Target(scene, false, underground: true, day: 0f, darkVisibility: 1f, reducedEffects: false));
-        Assert.Equal(0f, EyeAdaptationRules.Target(scene, true, underground: false, day: 0f, darkVisibility: 0f, reducedEffects: false));
+        Assert.Equal(0f, EyeAdaptationRules.Target(scene, 0f, underground: true, day: 0f, darkVisibility: 1f, reducedEffects: false));
+        Assert.Equal(0f, EyeAdaptationRules.Target(scene, HeadlampRules.AdaptationBrightness, underground: false, day: 0f, darkVisibility: 0f, reducedEffects: false));
     }
 }

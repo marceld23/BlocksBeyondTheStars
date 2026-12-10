@@ -100,6 +100,7 @@ namespace BlocksBeyondTheStars.Client
         private float _lampStrength;   // #3232: the headlamp beams, eased 0..1
         private float _dust;           // eased density per metre
         private float _water;          // #3697: the eased water density per metre the lamps' beams scatter in (0 above water)
+        private float _ownLampDust = 1f; // the eased share of the dust the own lamp's beam scatters in (HeadlampRules)
         private float _dustReach = IndoorDustReach;
 
         private void Awake()
@@ -201,6 +202,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _dust = Mathf.MoveTowards(_dust, dustTarget, IndoorDust * dt / DustFadeSeconds);
+            _ownLampDust = Mathf.MoveTowards(_ownLampDust, HeadlampRules.OwnBeamDustShare(dust), dt / DustFadeSeconds);
             bool inWater = lampTarget.Dust == VolumetricDust.Water; // #3697
             _water = Mathf.MoveTowards(_water, inWater ? WaterDensity : 0f, WaterDensity * dt / FadeSeconds);
             float lampReach = inWater ? Mathf.Min(Headlamp.Range, Sky.UnderwaterReach + WaterReachPad) : Headlamp.Range;
@@ -210,6 +212,7 @@ namespace BlocksBeyondTheStars.Client
             _pass.Dust = new Vector4(_dust, _dustReach, PhaseG, PhaseShare);
             _pass.Light = new Vector4(Intensity * _strength, HazeTint, MaxAdd, 0f);
             _pass.Lamp = new Vector4(LampIntensity * _lampStrength, LampPhaseG, lampReach, _water);
+            _pass.LampOwn = new Vector4(_ownLampDust, HeadlampRules.OwnBeamNearFade, 0f, 0f);
         }
 
         private string _logged;

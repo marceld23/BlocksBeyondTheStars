@@ -23,6 +23,11 @@
 // light (ADR 0003) and cast no beams. #3697: under water the lamps' beams scatter in the water itself (_Sc_VolLamp.w, a
 // density per metre far above any air's), the water swallows them along the way (VOL_WATER_EXTINCTION) and tints them
 // toward the murk's colour (_Sc_FogSky, VOL_WATER_TINT); above water w is 0 and the beam is the air's, unchanged.
+// The own lamp in the air (#4330: a big cave read as a white blob): the eye sits at the lamp, so the air
+// right in front of the visor scattered most of its light back and covered the wall the beam lit. Its air share fades in
+// over the first metres from the lamp (_Sc_VolLampOwn.y) and it scatters in only a share of the dust (_Sc_VolLampOwn.x:
+// a cave's air is far clearer than the dust that shows the sun through a cave mouth). The haze (fog, rain, a sandstorm)
+// and the water keep their full density; the other players' beams, seen from the side, keep the whole dust.
 // WebGL 2 / WebGPU rules: fixed loop counts; inside the loop only explicit-LOD texture reads (SAMPLE_TEXTURE2D_LOD,
 // SampleCmpLevelZero) — no implicit derivatives in non-uniform control flow.
 //
@@ -38,6 +43,8 @@
 //   _Sc_VolLamp   x = the headlamp beams' intensity (fade folded in, 0 = off), y = HG g of the lamp phase, z = the lamps'
 //                 reach (m: the march stops there when the sun part is off), w = #3697 the water's density per metre the
 //                 beams scatter in (0 above water)
+//   _Sc_VolLampOwn x = the share of the dust the own lamp's beam scatters in (1 = all of it), y = metres from the own
+//                 lamp over which its share of the air fades in (the backscatter right in front of the visor)
 //   _Sc_Light     the sun's light (Sky.cs: star colour × day brightness × weather dim, linear; a > 0.5 = set)
 Shader "BlocksBeyondTheStars/VolumetricLight"
 {
@@ -112,6 +119,7 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
 
             float4 _Sc_Light;
             float4 _Sc_VolLamp;
+            float4 _Sc_VolLampOwn;
 
             // Interleaved gradient noise (Jimenez 2014): a stable per-pixel offset of the steps, so 24 steps read as a
             // fine grain the blur removes instead of as bands.
@@ -136,24 +144,28 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
             #endif
             }
 
-            // The density of the air at p, `t` metres from the camera (per metre). The haze's own terms, scaled like the
-            // haze by its max haze (_Sc_Fog.z: 0 indoors and with the haze switched off): the distance veil spread over its
-            // far distance (so fog weather, a sandstorm and thick air all thicken the beams) and the height fog lying in
-            // the low ground (the camera's exposure: nothing mists up underground). Plus the dust near the camera, fading
-            // out toward its reach so it never veils the view out of a door.
-            float VolDensity(float3 p, float t)
+            // The haze's share of the air's density at p (per metre): the haze's own terms, scaled like the haze by its max
+            // haze (_Sc_Fog.z: 0 indoors and with the haze switched off): the distance veil spread over its far distance (so
+            // fog weather, a sandstorm and thick air all thicken the beams) and the height fog lying in the low ground (the
+            // camera's exposure: nothing mists up underground).
+            float VolHaze(float3 p)
             {
-                float haze = 0.0;
-                if (_Sc_Fog.w > 0.5)
+                if (_Sc_Fog.w < 0.5)
                 {
-                    float veil = _Sc_VolMarch.y / max(_Sc_Fog.y, 32.0);
-                    float mist = BbtsMistDensity(p.y) * 0.035 * _Sc_FogHeight.z * _Sc_FogHeight.w * _Sc_VolMarch.z;
-                    haze = (veil + mist) * _Sc_Fog.z;
+                    return 0.0;
                 }
 
+                float veil = _Sc_VolMarch.y / max(_Sc_Fog.y, 32.0);
+                float mist = BbtsMistDensity(p.y) * 0.035 * _Sc_FogHeight.z * _Sc_FogHeight.w * _Sc_VolMarch.z;
+                return (veil + mist) * _Sc_Fog.z;
+            }
+
+            // The dust near the camera, `t` metres from it (per metre), fading out toward its reach so it never veils the
+            // view out of a door.
+            float VolDustAt(float t)
+            {
                 float reach = max(_Sc_VolDust.y, 1.0);
-                float dust = _Sc_VolDust.x * saturate((reach - t) / (reach * 0.4));
-                return haze + dust;
+                return _Sc_VolDust.x * saturate((reach - t) / (reach * 0.4));
             }
 
             // Henyey-Greenstein toward the sun, scaled by 4π (isotropic scattering = 1), mixed with an even share so a
@@ -187,16 +199,33 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                 return 0.5 + 0.5 * (1.0 - g * g) / (denom * sqrt(denom));
             }
 
-            // #3232: the headlamps' light scattered toward the camera at air point p (before the colour and the density).
-            float VolLampAt(float3 p, float3 dir)
+            // The own lamp's light scattered toward the camera at air point p (before the colour and the density): x = the
+            // light, y = the share of the air that scatters it — 0 at the lamp, whole from _Sc_VolLampOwn.y metres on
+            // (smoothstep), so the air right in front of the visor does not cover the wall the beam lights.
+            float2 VolOwnLampAt(float3 p, float3 dir)
             {
-                float acc = 0.0;
-                if (_Sc_LampColor.a > 0.5)
+                if (_Sc_LampColor.a < 0.5)
                 {
-                    float r = BbtsLampRadiance(_Sc_LampPos.xyz, _Sc_LampDir.xyz, _Sc_LampPos.w, p);
-                    acc += r > 0.0 ? r * VolLampPhase(dot(normalize(p - _Sc_LampPos.xyz), -dir)) : 0.0;
+                    return float2(0.0, 0.0);
                 }
 
+                float r = BbtsLampRadiance(_Sc_LampPos.xyz, _Sc_LampDir.xyz, _Sc_LampPos.w, p);
+                if (r <= 0.0)
+                {
+                    return float2(0.0, 0.0);
+                }
+
+                float3 fromLamp = p - _Sc_LampPos.xyz;
+                float d = max(length(fromLamp), 1e-4);
+                float k = saturate(d / max(_Sc_VolLampOwn.y, 1e-3));
+                return float2(r * VolLampPhase(dot(fromLamp / d, -dir)), k * k * (3.0 - 2.0 * k));
+            }
+
+            // #3232: the other players' lamps' light scattered toward the camera at air point p (before the colour and the
+            // density), each dimmed by the blocks between its lamp and p.
+            float VolRemoteLampsAt(float3 p, float3 dir)
+            {
+                float acc = 0.0;
                 int count = (int)_Sc_RLampCount;
                 [loop]
                 for (int k = 0; k < BBTS_REMOTE_LAMPS; k++)
@@ -259,7 +288,9 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                     float ds = t1 - t0;
                     float t = lerp(t0, t1, jitter);
                     float3 p = cam + dir * t;
-                    float sigma = VolDensity(p, t);
+                    float haze = VolHaze(p);
+                    float dust = VolDustAt(t);
+                    float sigma = haze + dust;
                     if (sunOn)
                     {
                         scatter += VolSun(p) * sigma * ds * trans;
@@ -267,7 +298,12 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
 
                     if (lampOn)
                     {
-                        lampScatter += VolLampAt(p, dir) * (sigma + water) * ds * trans * waterTrans;
+                        // The own lamp: the air fades in away from the visor and holds only its share of the dust; the
+                        // water's density stays whole (#3697). The other players' lamps: the whole air.
+                        float2 own = VolOwnLampAt(p, dir);
+                        float ownSigma = own.y * (haze + dust * _Sc_VolLampOwn.x) + water;
+                        float lampLight = own.x * ownSigma + VolRemoteLampsAt(p, dir) * (sigma + water);
+                        lampScatter += lampLight * ds * trans * waterTrans;
                         waterTrans *= exp(-(water / VOL_WATER_FULL) * VOL_WATER_EXTINCTION * ds); // the water swallows the beam
                     }
 

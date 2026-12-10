@@ -22,9 +22,29 @@ namespace BlocksBeyondTheStars.Client
         /// plus a margin, so a beam pointed at you from afar still reaches.</summary>
         public const float RemoteReach = 48f;
 
-        /// <summary>What a lit headlamp counts as in the eye adaptation's scene brightness (0..1, #3230): the eyes adapt to
-        /// the lit spot, so a dark cave earns much less of the +EV boost and everything outside the beam reads darker.</summary>
+        /// <summary>What a lit headlamp counts as in the eye adaptation's scene brightness (0..1, #3230) while its beam hits
+        /// something within <see cref="AdaptationNear"/>: the eyes adapt to the brightly lit spot, so a dark cave earns much
+        /// less of the +EV boost and everything outside the beam reads darker.</summary>
         public const float AdaptationBrightness = 0.35f;
+
+        /// <summary>What a lit headlamp counts as when its beam meets nothing within <see cref="AdaptationFar"/> (#4330
+        /// cave report): a dim spot on a far wall is no light the eyes adapt to. Low enough that the dark earns the whole
+        /// underground cap even at full "Visibility in the dark" (<see cref="EyeAdaptationRules.UndergroundCapEvMax"/>).</summary>
+        public const float FarAdaptationBrightness = 0.08f;
+
+        /// <summary>The beam's hit distance (m) up to which a lit lamp counts as <see cref="AdaptationBrightness"/>, and from
+        /// which on it counts as <see cref="FarAdaptationBrightness"/> (smoothstep between).</summary>
+        public const float AdaptationNear = 4f, AdaptationFar = 15f;
+
+        /// <summary>The own lamp's beam in the volumetric march (High): the metres from the lamp over which its share of the
+        /// air fades in. The eye sits at the lamp — the air right in front of the visor scattered most of the light back and
+        /// covered the wall the beam lit (#4330 cave report).</summary>
+        public const float OwnBeamNearFade = 2.5f;
+
+        /// <summary>The share of the shelter dust (a cave, a roof, a canopy) the own lamp's beam scatters in: a cave's air
+        /// is far clearer than the dust that shows the sun through a cave mouth (0.003 of the dust's 0.025 per metre) —
+        /// the own beam stays faintly visible instead of veiling the cave.</summary>
+        public const float OwnBeamShelterDustShare = 0.12f;
 
         /// <summary>The lamp on the helmet, from the eye in the first person (m, camera space: right, up, forward) — the
         /// right side of the helmet, where the avatar's lamp sits.</summary>
@@ -66,8 +86,34 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>#3230: the scene brightness the eye adaptation follows, with the player's own lamp lit or not.</summary>
-        public static float AdaptedBrightness(float sceneBrightness, bool lampLit)
-            => lampLit ? Math.Max(sceneBrightness, AdaptationBrightness) : sceneBrightness;
+        /// <summary>#3230: the scene brightness the eye adaptation follows — the scene's own, or what the player's lit lamp
+        /// counts as (<see cref="LampAdaptation"/>; 0 with the lamp off), whichever is brighter.</summary>
+        public static float AdaptedBrightness(float sceneBrightness, float lampBrightness)
+            => Math.Max(sceneBrightness, lampBrightness);
+
+        /// <summary>
+        /// What the own lit lamp counts as in the eye adaptation, by how far its beam runs before it meets a block
+        /// (<paramref name="hitDistance"/>, m; +∞ or NaN = nothing within reach): <see cref="AdaptationBrightness"/> up to
+        /// <see cref="AdaptationNear"/>, easing to <see cref="FarAdaptationBrightness"/> at <see cref="AdaptationFar"/>. A
+        /// lamp lighting a wall in front of you is light the eyes adapt to; a lamp lost in a big cave is not, so the cave
+        /// earns the dark's boost (and "Visibility in the dark") as without the lamp.
+        /// </summary>
+        public static float LampAdaptation(float hitDistance)
+        {
+            if (!(hitDistance < AdaptationFar))
+            {
+                return FarAdaptationBrightness;
+            }
+
+            float t = Math.Max(0f, (hitDistance - AdaptationNear) / (AdaptationFar - AdaptationNear));
+            t = t * t * (3f - 2f * t);
+            return AdaptationBrightness + (FarAdaptationBrightness - AdaptationBrightness) * t;
+        }
+
+        /// <summary>The share of the dust near the camera the own lamp's beam scatters in, for the dust kind there:
+        /// <see cref="OwnBeamShelterDustShare"/> under a cave ceiling, a roof or a canopy, all of it aboard and at home
+        /// (a room's dust is what shows a beam there).</summary>
+        public static float OwnBeamDustShare(VolumetricDust dust)
+            => dust == VolumetricDust.Shelter ? OwnBeamShelterDustShare : 1f;
     }
 }
