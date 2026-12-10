@@ -86,6 +86,7 @@ public sealed class ShapeableCubeTests
     [InlineData("ice")]
     [InlineData("glass")]
     [InlineData("glass_clear")]
+    [InlineData("cushion")] // #4335: a cushion bench is a seat by its form
     public void TheMaterialsOfTheReport_AreShapeable(string key)
     {
         Assert.True(_content.GetBlock(key)!.Shapeable, key + " should take a form (#3287)");

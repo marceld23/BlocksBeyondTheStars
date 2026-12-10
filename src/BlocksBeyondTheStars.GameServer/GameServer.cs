@@ -5441,7 +5441,8 @@ public sealed partial class GameServer
         foreach (var drop in dyedFlower ?? (bredSeed != 0 ? BredYield(bredSeed) : def.Drops))
         {
             string item = toxicFloraDrop && dyedFlower is null ? ToxicCounterpart(drop.Item) : drop.Item;
-            if ((dropTint != 0 || dropGlow != 0 || dropShape != 0 || dropDesign != 0) && _content.GetItem(item)?.PlacesBlock == def.Key)
+            // #4339: a switched-off lamp ("_off" twin) drops its lit item with the dye it wears, like the lamp itself.
+            if ((dropTint != 0 || dropGlow != 0 || dropShape != 0 || dropDesign != 0) && _content.GetItem(item)?.PlacesBlock == CrystalNetRules.LightOnKey(def.Key))
             {
                 item = ItemKey.Compose(item, dropTint, dropGlow, dropShape, dropDesign);
             }

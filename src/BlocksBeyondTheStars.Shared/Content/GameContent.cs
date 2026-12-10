@@ -699,7 +699,7 @@ public sealed partial class GameContent
         "red_sand", "red_rock", // #4018: Mars's ground
         "bricks", // #4031: the school club's craftable brick wall
         "cut_stone", "stone_bricks", // #4259: grey ashlar and grey masonry
-        "quartz_block", "lapis_block", // #4274: the two gem blocks
+        "quartz_block", "lapis_block", "cushion", // #4274: the two gem blocks; #4335: the cushion (a padded bench)
     };
 
     /// <summary>
@@ -743,7 +743,8 @@ public sealed partial class GameContent
     /// <summary>
     /// Loose, granular or organic materials — plus pass-through props — that never hold air, even though
     /// their category would seal by default (#794). Dug dirt or piled sand is not an airtight wall; the
-    /// torch/ladder/stairs are props with gaps; a geyser vent is literally a hole; fire is burning air.
+    /// torch/ladder/stairs are props with gaps; a geyser vent is literally a hole; fire is burning air. The furniture lamps
+    /// (#4339, <see cref="FurnitureLamps"/>, lit or unlit) never seal either, like the lantern.
     /// </summary>
     private static readonly HashSet<string> AirtightExceptions = new(StringComparer.Ordinal)
     {
@@ -771,7 +772,7 @@ public sealed partial class GameContent
             }
 
             bool categorySeals = block.Category is "terrain" or "building" or "ore" or "machine" or "light";
-            block.Airtight = categorySeals && block.Key != "air" && !AirtightExceptions.Contains(block.Key);
+            block.Airtight = categorySeals && block.Key != "air" && !AirtightExceptions.Contains(block.Key) && !FurnitureLamps.IsKey(block.Key);
         }
     }
 

@@ -72,6 +72,11 @@ public sealed class ContentCategoriesTests
     [InlineData("iron_plate", "materials")]
     [InlineData("steel_wall", "build")]
     [InlineData("lantern", "deco")]
+    [InlineData("cushion", "build", "deco")] // #4335
+    [InlineData("table_lamp", "deco")]       // #4339
+    [InlineData("floor_lamp", "deco")]
+    [InlineData("ceiling_lamp", "deco")]
+    [InlineData("wall_lamp", "deco")]
     public void Item_SitsInTheExpectedCategories(string item, params string[] expected)
     {
         foreach (string category in expected)

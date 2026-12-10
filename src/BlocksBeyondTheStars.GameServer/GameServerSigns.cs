@@ -265,7 +265,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>Whether another sign already takes this cell (a hung one in front of a wall and a standing one on the floor
-    /// below would share it).</summary>
+    /// below would share it) — or anything else that takes one cell: an item frame, a standing screen (#4337/#4338).</summary>
     private static bool SignFrontTaken(PosterBoard board, Vector3i front)
     {
         if (!board.ByCell.TryGetValue(front, out var ids))
@@ -275,7 +275,8 @@ public sealed partial class GameServer
 
         foreach (int id in ids)
         {
-            if (board.ById.TryGetValue(id, out var other) && other.Kind == PosterKinds.Sign && PosterCellsOf(board, other)[0].Front == front)
+            if (board.ById.TryGetValue(id, out var other) && PosterKinds.TakesOneCell(other.Kind, other.Face)
+                && PosterCellsOf(board, other)[0].Front == front)
             {
                 return true;
             }
@@ -323,6 +324,11 @@ public sealed partial class GameServer
     /// <see cref="EditedSignStyle"/>).</summary>
     private void HandleEditSign(PlayerSession session, EditSignIntent intent)
     {
+        if (TryEditFurnishing(session, intent))
+        {
+            return; // #4337/#4338: the same intent switches a screen's channel or puts an item into a frame
+        }
+
         if (!MayPutUpSigns(session))
         {
             Reject(session, "sign", SignRuleRefusal);

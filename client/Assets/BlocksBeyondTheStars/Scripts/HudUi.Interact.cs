@@ -106,6 +106,10 @@ namespace BlocksBeyondTheStars.Client
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.poster.take_down")}"; // #4143
                 case InteractKind.AimedSign:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.sign.interact")}"; // #4249
+                case InteractKind.AimedScreen:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.screen.interact")}"; // #4337
+                case InteractKind.AimedItemFrame:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.item_frame.interact")}"; // #4338
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:
                 case InteractKind.ParcelStation:

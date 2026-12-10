@@ -126,6 +126,16 @@ namespace BlocksBeyondTheStars.Client
         /// own speeder or boat, or reset a design. Of the AIMED tier, after the tuning console (appended so no stored value
         /// moves).</summary>
         VehicleWorkshop,
+
+        /// <summary>#4337: a flat or holo screen under the crosshair — its dialog: for its owner or an admin the channel or the
+        /// photo and taking it down; for anybody else what it shows and "Take down" (the server allows that where a poster
+        /// would come down). Of the AIMED tier, in the sign's place. Appended so no stored value moves.</summary>
+        AimedScreen,
+
+        /// <summary>#4338: an item frame under the crosshair, for its owner or an admin — its dialog: put an item in, take it
+        /// out, take the frame down. Of the AIMED tier, in the sign's place; a stranger's E at a frame does nothing (it holds
+        /// somebody's item). Appended so no stored value moves.</summary>
+        AimedItemFrame,
     }
 
     /// <summary>
@@ -188,6 +198,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4249: a wooden sign's cell lies on the aim ray, in reach and before anything solid.</summary>
         public bool AimedSign { get; set; }
 
+        /// <summary>#4337: a screen is under the crosshair, in reach (anybody's — a stranger's dialog only reads it).</summary>
+        public bool AimedScreen { get; set; }
+
+        /// <summary>#4338: an item frame the player may change (owner or admin) is under the crosshair, in reach.</summary>
+        public bool AimedItemFrame { get; set; }
+
         /// <summary>#4194–#4196: a trade machine (a block with a trade theme) is under the crosshair, in aim reach.</summary>
         public bool TradeMachine { get; set; }
 
@@ -211,6 +227,7 @@ namespace BlocksBeyondTheStars.Client
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
             AimedPoster = AimedSign = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = VehicleWorkshop = false;
+            AimedScreen = AimedItemFrame = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -241,7 +258,8 @@ namespace BlocksBeyondTheStars.Client
             => (kind >= InteractKind.AimedTalk && kind <= InteractKind.AimedDoor) || kind == InteractKind.UseBlock
                 || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster
                 || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation
-                    or InteractKind.TuningConsole or InteractKind.AimedSign or InteractKind.VehicleWorkshop;
+                    or InteractKind.TuningConsole or InteractKind.AimedSign or InteractKind.VehicleWorkshop
+                    or InteractKind.AimedScreen or InteractKind.AimedItemFrame;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -283,6 +301,8 @@ namespace BlocksBeyondTheStars.Client
                 : f.AimedDoor ? InteractKind.AimedDoor
                 : f.UsableBlock ? InteractKind.UseBlock // #3345: after every older use of the aimed cell
                 : f.AimedSign ? InteractKind.AimedSign // #4249: like a poster, never over the block it hangs on
+                : f.AimedScreen ? InteractKind.AimedScreen // #4337: in the sign's place
+                : f.AimedItemFrame ? InteractKind.AimedItemFrame // #4338: likewise
                 : f.AimedPoster ? InteractKind.TakeDownPoster // #4143: never over the thing the poster hangs on
                 : InteractKind.None;
 

@@ -1399,7 +1399,7 @@ public sealed partial class GameServer
         {
             // A block with a front (#2124) built into a cabin faces the player (or the rotate key's turn) like on a
             // planet; a ship grid is axis-aligned with the world, so the world rule applies unchanged.
-            shape = CubeFacing.Pack(CubeFacing.FrontForPlacement(blockDef.Facing, intent.Yaw, p.Yaw));
+            shape = CubeFacing.Pack(CubeFacing.FrontForPlacement(blockDef.Facing, intent.Yaw, p.Yaw, intent.UpFace)); // #4339: wall lamp
         }
 
         Vector3i? bedFoot = null;

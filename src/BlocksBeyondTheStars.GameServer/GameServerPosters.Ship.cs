@@ -222,7 +222,7 @@ public sealed partial class GameServer
             return "@srv.poster.occupied";
         }
 
-        return CountOfKind(frame.Board, PosterKinds.Picture) >= MaxPostersPerShip ? "@srv.poster.cap" : null;
+        return CountPictures(frame.Board) >= MaxPostersPerShip ? "@srv.poster.cap" : null; // photo screens count too (#4337)
     }
 
     private void HandleRemoveShipPoster(PlayerSession session, RemovePosterIntent intent)
@@ -309,6 +309,12 @@ public sealed partial class GameServer
     /// the inventory, or spilled at <paramref name="worldCell"/> when it is full.</summary>
     private void HandPosterBack(PlayerSession session, Vector3i worldCell, StoredPoster poster)
     {
+        if (poster.Kind == PosterKinds.ItemFrame)
+        {
+            GiveItemFrameBack(session, poster, worldCell); // #4338: the frame and what it shows
+            return;
+        }
+
         if (!PosterCostsItem(session))
         {
             return;

@@ -6,12 +6,28 @@ using BlocksBeyondTheStars.Shared.Geometry;
 
 namespace BlocksBeyondTheStars.Shared.Posters;
 
-/// <summary>What a thing on the poster board is (#4249): a camera photo (<see cref="Picture"/>, #4138) or a wooden sign
-/// with a player's text (<see cref="Sign"/>). Stored as a number; a row written before signs reads 0, a picture.</summary>
+/// <summary>What a thing on the poster board is (#4249): a camera photo (<see cref="Picture"/>, #4138), a wooden sign
+/// with a player's text (<see cref="Sign"/>), a screen with a built-in channel or an own photo (<see cref="Screen"/>,
+/// #4337) or an item frame that shows one item (<see cref="ItemFrame"/>, #4338). Stored as a number; a row written before
+/// signs reads 0, a picture. A server or client that does not know a kind skips it.</summary>
 public static class PosterKinds
 {
     public const int Picture = 0;
     public const int Sign = 1;
+    public const int Screen = 2;
+    public const int ItemFrame = 3;
+
+    /// <summary>True for a thing that takes exactly the one cell in front of its block (<see cref="SignFormat.Front"/>) —
+    /// a sign, an item frame, a standing screen — rather than lying flat on a wall like a picture or a hung screen. Those
+    /// share the sign's shape: 1 × 1, on a wall face or standing on the top face.</summary>
+    public static bool TakesOneCell(int kind, int face)
+        => kind == Sign || kind == ItemFrame || (kind == Screen && SignFormat.IsStanding(face));
+
+    /// <summary>True for a thing that shows a picture a player supplied: a poster, or a screen without a channel (its own
+    /// photo). Those follow the poster rule, count against the picture caps and are what <c>/reportposter</c> and
+    /// <c>/posterwipe</c> mean. A screen on a channel and an item frame carry no player content.</summary>
+    public static bool CarriesPlayerPicture(int kind, string? text)
+        => kind == Picture || (kind == Screen && string.IsNullOrEmpty(text));
 }
 
 /// <summary>

@@ -127,7 +127,7 @@ public sealed partial class GameServer
     }
 
     private static List<(Vector3i Backing, Vector3i Front)> PosterCellsOf(PosterBoard board, StoredPoster poster)
-        => poster.Kind == PosterKinds.Sign
+        => PosterKinds.TakesOneCell(poster.Kind, poster.Face) // a sign, an item frame, a standing screen (#4337/#4338)
             ? SignCellsOf(board, new Vector3i(poster.X, poster.Y, poster.Z), poster.Face)
             : PosterCellsOf(board, new Vector3i(poster.X, poster.Y, poster.Z), poster.Face, poster.W, poster.H);
 
@@ -150,19 +150,42 @@ public sealed partial class GameServer
         return n;
     }
 
+    /// <summary>How many things of the board are pictures a player supplied — posters and screens showing an own photo
+    /// (#4337): they share the picture caps.</summary>
+    private static int CountPictures(PosterBoard board)
+        => board.ById.Values.Count(p => PosterKinds.CarriesPlayerPicture(p.Kind, p.Text));
+
     /// <summary>The item a thing of the board is made from and turns back into: a blank poster, a sign, or — for a sign of a
-    /// holo style (#4258) — a holo sign. The one place that maps kind and style to the item, for taking and giving back.</summary>
-    private static string ItemOf(int kind, int style)
-        => kind != PosterKinds.Sign ? PosterItem : SignStyles.IsHolo(style) ? HoloSignItem : SignItem;
+    /// holo style (#4258) — a holo sign; a flat or a holo screen (#4337); an item frame (#4338). The one place that maps kind
+    /// and style to the item, for taking and giving back.</summary>
+    private static string ItemOf(int kind, int style) => kind switch
+    {
+        PosterKinds.Sign => SignStyles.IsHolo(style) ? HoloSignItem : SignItem,
+        PosterKinds.Screen => style == ScreenStyles.Holo ? HoloScreenItem : FlatScreenItem,
+        PosterKinds.ItemFrame => ItemFrameItem,
+        _ => PosterItem,
+    };
 
     /// <summary>The item a thing on the board turns back into (<see cref="ItemOf(int, int)"/>).</summary>
     private static string ItemOf(StoredPoster poster) => ItemOf(poster.Kind, poster.Style);
 
-    /// <summary>A refusal key of the kind's family: <c>@srv.poster.&lt;tail&gt;</c> or <c>@srv.sign.&lt;tail&gt;</c>.</summary>
-    private static string BoardKey(int kind, string tail) => (kind == PosterKinds.Sign ? "@srv.sign." : "@srv.poster.") + tail;
+    /// <summary>A refusal key of the kind's family: <c>@srv.poster.&lt;tail&gt;</c>, <c>@srv.sign.&lt;tail&gt;</c>, or for a
+    /// screen and an item frame (#4337/#4338) <c>@srv.furnish.&lt;tail&gt;</c>.</summary>
+    private static string BoardKey(int kind, string tail) => kind switch
+    {
+        PosterKinds.Sign => "@srv.sign.",
+        PosterKinds.Screen or PosterKinds.ItemFrame => "@srv.furnish.",
+        _ => "@srv.poster.",
+    } + tail;
 
     /// <summary>The reject category of a kind.</summary>
-    private static string BoardCategory(int kind) => kind == PosterKinds.Sign ? "sign" : "poster";
+    private static string BoardCategory(int kind) => kind switch
+    {
+        PosterKinds.Sign => "sign",
+        PosterKinds.Screen => "screen",
+        PosterKinds.ItemFrame => "item_frame",
+        _ => "poster",
+    };
 
     private static void AddToBoard(PosterBoard board, StoredPoster poster)
     {
@@ -301,11 +324,18 @@ public sealed partial class GameServer
     /// picture has none — so nothing past loading meets a style that maps to no item.</summary>
     private bool IsLoadablePoster(StoredPoster row)
     {
-        row.Style = row.Kind == PosterKinds.Sign ? SignStyles.Normalize(row.Style) : SignStyles.Wood;
+        row.Style = row.Kind switch
+        {
+            PosterKinds.Sign => SignStyles.Normalize(row.Style),
+            PosterKinds.Screen or PosterKinds.ItemFrame => row.Style, // checked by the shape below (#4337/#4338)
+            _ => SignStyles.Wood,
+        };
         bool ok = row.Kind switch
         {
             PosterKinds.Picture => PosterFormat.IsValid(row.W, row.H, row.Palette, row.Pixels) && PosterFormat.IsWallFace(row.Face),
             PosterKinds.Sign => IsWellFormedSign(row.Face, row.Dir, row.Text),
+            PosterKinds.Screen => IsWellFormedScreen(row),
+            PosterKinds.ItemFrame => IsWellFormedItemFrame(row),
             _ => false,
         };
         if (ok)
@@ -326,6 +356,12 @@ public sealed partial class GameServer
         if (intent.Kind == PosterKinds.Sign)
         {
             HandlePlaceSign(session, intent); // #4249 (GameServerSigns.cs)
+            return;
+        }
+
+        if (intent.Kind is PosterKinds.Screen or PosterKinds.ItemFrame)
+        {
+            HandlePlaceFurnishing(session, intent); // #4337/#4338 (GameServerScreens.cs, GameServerItemFrames.cs)
             return;
         }
 
@@ -417,7 +453,7 @@ public sealed partial class GameServer
             return "@srv.poster.protected";
         }
 
-        return CountOfKind(board, PosterKinds.Picture) >= MaxPostersPerWorld ? "@srv.poster.cap" : null;
+        return CountPictures(board) >= MaxPostersPerWorld ? "@srv.poster.cap" : null; // photo screens count too (#4337)
     }
 
     /// <summary>A wall a poster can lie on: a solid block that is a full cube (a facing or painted cube counts), not a
@@ -458,12 +494,22 @@ public sealed partial class GameServer
         string item = ItemOf(kind, style);
         if (session.State.Inventory.CountOf(item) < 1 || !session.State.Inventory.Remove(item, 1))
         {
-            Reject(session, BoardCategory(kind), item == HoloSignItem ? "@srv.sign.no_holo_item" : BoardKey(kind, "no_item"));
+            Reject(session, BoardCategory(kind), MissingBoardItemKey(kind, item));
             return false;
         }
 
         return true;
     }
+
+    /// <summary>The refusal for a placement whose item is missing: each item names itself.</summary>
+    private static string MissingBoardItemKey(int kind, string item) => item switch
+    {
+        HoloSignItem => "@srv.sign.no_holo_item",
+        FlatScreenItem => "@srv.screen.no_item",
+        HoloScreenItem => "@srv.screen.no_holo_item",
+        ItemFrameItem => "@srv.item_frame.no_item",
+        _ => BoardKey(kind, "no_item"),
+    };
 
     private void SendInventoryIfCharged(PlayerSession session)
     {
@@ -477,6 +523,12 @@ public sealed partial class GameServer
     /// inventory refuses (nothing is taken down then).</summary>
     private bool TryGivePosterBack(PlayerSession session, StoredPoster poster)
     {
+        if (poster.Kind == PosterKinds.ItemFrame)
+        {
+            GiveItemFrameBack(session, poster); // #4338: the frame and what it shows — spilled at the feet when full
+            return true;
+        }
+
         if (!PosterCostsItem(session))
         {
             return true;
@@ -523,9 +575,11 @@ public sealed partial class GameServer
             return;
         }
 
-        // The owner and the admins always; anybody else wherever they could build — a poster on a foreign base stays.
+        // The owner and the admins always; anybody else wherever they could build — a poster on a foreign base stays. An
+        // item frame (#4338) holds somebody's item: only its owner and the admins take it down.
         bool mayTake = poster.OwnerId == p.PlayerId || p.IsAdmin || session.IsFleetAdmin
-                       || !cells.Exists(c => IsFactoryProtected(c.Backing, p.PlayerId, false) || IsBaseProtected(c.Backing, p.PlayerId, false));
+                       || (poster.Kind != PosterKinds.ItemFrame
+                           && !cells.Exists(c => IsFactoryProtected(c.Backing, p.PlayerId, false) || IsBaseProtected(c.Backing, p.PlayerId, false)));
         if (!mayTake)
         {
             Reject(session, BoardCategory(kind), BoardKey(kind, "not_yours"));
@@ -551,6 +605,7 @@ public sealed partial class GameServer
         if (spill && ReferenceEquals(world, _worlds.Active))
         {
             SpillToGround(front, ItemOf(poster), 1);
+            SpillShownItem(front, poster); // #4338: an item frame's item falls with it
         }
     }
 

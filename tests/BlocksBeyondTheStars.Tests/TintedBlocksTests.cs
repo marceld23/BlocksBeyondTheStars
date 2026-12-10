@@ -55,6 +55,7 @@ public sealed class TintedBlocksTests : IDisposable
         {
             "glass", "glass_clear", "torch", "lantern", "light_white", "light_red", "light_green", "light_blue",
             "strip_light_cyan", "strip_light_warm",
+            "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp", "cushion", // #4339 / #4335
         })
         {
             Assert.True(_content.GetBlock(key)!.Tintable, key + " should accept dye (#1126)");

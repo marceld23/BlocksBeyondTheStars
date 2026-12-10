@@ -492,7 +492,8 @@ the placement ghost are the cube's. A device with a front keeps the direction it
   cell — for raster tiles and flat front pictures) or *whole picture* (the tile fills the face — for a picture of a whole
   thing). `DeviceForms.FromVoxels` reads a form drawn in the game's form editor (the cell value is the slot), so a
   device form can later be drawn in the editor instead of in code.
-- **The form table** (`DeviceFormTable.cs`): forms for 25 devices and 3 crates. The workbench has no back wall: it is the
+- **The form table** (`DeviceFormTable.cs`): forms for 25 devices and 3 crates, and since #4339 the four furniture lamps
+  with their unlit twins (`DeviceFormLamps.cs`, below). The workbench has no back wall: it is the
   workshop station's marker, and a marker block keeps its full top, because the station decor (§14) stands on it.
   Devices without a sensible form stay cubes — the Crystal Net parts, stalls, station and ship core blocks, drills, the
   matter sender. `data_cache` and the cockpit marker `ship_helm` get a plinth with a glowing band.
@@ -521,9 +522,29 @@ the placement ghost are the cube's. A device with a front keeps the direction it
 - **What keeps its look.** A device a player reshaped or painted keeps that. Icons, held blocks and the far ship hull stay
   cubes; ships, trains, lifts and miniatures run through the same mesher and get the forms. `StationScreenView.cs` hangs
   the station screens onto the `data_cache` plinth's column.
+- **The mount (#4339).** A form says what it hangs from (`DeviceFormMount`, Client.Core `DeviceForms.cs`): the floor of its
+  cell (every device before the lamps), the ceiling (`Ceiling`: the top of the cell — the ceiling lamp) or the back wall
+  (`BackWall`: the +Z side, the one opposite the front — the wall lamp). Validation (`DeviceForms.Problems`) asks that
+  some box touches the mount and every other box is held by it or by a held box. The mount is drawing only: a device is
+  never refused or dropped for want of it — a ceiling lamp set in the open still hangs from the top of its own cell, and
+  mining the wall behind a wall lamp leaves the lamp. A back-wall device declares `"facing": "wall"` (`CubeFacing.Wall`):
+  the client sends the clicked face as the intent's up-face, the server stores it as the front (`CubeFacing.FrontForPlacement`
+  with the clicked face), so the back rests on the clicked wall; clicked on a floor or ceiling it turns to the player
+  like a `toward` block. The later furnishings (stove, fridge, wardrobe, toilet, sink, bathtub) take a mount the same way.
+- **Dyed devices (#4339).** A dyed device is tinted on every face (one tint mode per cell), except the faces of a slot
+  marked undyed (`DeviceFormSlot.AllUndyed`, resolved per face by `DeviceForms.SlotTintMode`): a dyed lamp's shade takes
+  the colour, its brass keeps its own. The dye is also the lamp's light colour, as for every light.
+- **The furniture lamps (#4339)** (`DeviceFormLamps.cs`): table, floor, ceiling and wall lamp, lit and as their Crystal Net
+  `_off` twins — the same boxes with the unlit shade tile. Their tiles are `devform_lamp_shade`, `devform_lamp_shade_off`
+  and `devform_brass` (drawn by rule on the micro-cube raster, `make_raster_tiles.py`). They are walked through like the
+  lantern: no collider (`WalkThroughBlocks.CubeHasCollider`), and a neighbour beside one keeps its own collider face
+  (`FormOnlyOpens` only skips it toward a device that has a collider), so nobody falls into the floor under a table
+  lamp. Each lamp is an ordinary block light of its own radius (4, 6, 7, 4).
 
 **Tiers.** The forms are chunk geometry: every tier and the browser (never run there). Soft edges: desktop class on
-Medium and High (`BlockShapeGeometry.SoftTierAllows`); Low, Potato and the browser keep hard edges.
+Medium and High (`BlockShapeGeometry.SoftTierAllows`); Low, Potato and the browser keep hard edges. The lamps' forms, the
+mount and the undyed brass are the same on High, Medium, Low, Potato and the browser (world geometry); each lamp's light is
+the ordinary block light every tier draws; the cushion is one atlas tile.
 
 **Known limits.** A form has about 32 to 74 triangles instead of a cube's 12, the most expensive one with soft edges
 (the workbench) 228 — counted, not measured in play. Light and shadow still treat the device as a full cube. Bullet
@@ -549,6 +570,11 @@ edges are softly chamfered on High and Medium.
   `Scripts/ChunkMesher.ShapeLook.cs`): a 45° chamfer on the form's outer edges, about half a micro cell wide and never
   wider than the cube bevel; edges on the cell border stay hard; above a face cap the form keeps hard edges. Painted and
   see-through forms stay as before. Collision is unchanged.
+- **Geometry cache key** (`src/BlocksBeyondTheStars.Client.Core/Forms/ShapeGeometryKey.cs`, used by
+  `BlockShapeGeometry.CacheKey`): the built face list is cached per yaw, up-face, form, cell and the soft flag. Since
+  #4334 the form index is 8 bits wide (player forms up to 149, built-ins reserved up to 255), so the key packs the form
+  into bits 5–12, the cell into 13–15 and the soft flag into bit 16; the old key reserved only six bits for the form, so
+  a form of 64 or more would have collided with the cell field. `WideFormIndexClientTests` proves the key unique headless.
 
 **Tiers.** Colour slots: every tier and the browser. Soft edges: desktop class on Medium and High
 (`BlockShapeGeometry.SoftTierAllows`).

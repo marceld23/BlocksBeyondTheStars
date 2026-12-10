@@ -177,7 +177,9 @@ crossing disc `item_song_disc_crossing`: the ninth colour variant of `item_song_
 **AI-generated** with the same **OpenAI** image API
 (`gpt-image-1-mini`, full-colour transparent object icons — see `tools/ai-assets/gen_item_icons.py`);
 same OpenAI usage terms. The food pair `item_bread` and `item_nutrient_paste` (#4121, 2026-12-01) came from the same
-script with `gpt-image-2.6-sunburst` (quality low, transparent), the model that replaced the retired `gpt-image-1-mini`; so did the six drinks `item_berry_juice`, `item_fruit_juice`, `item_milkshake`, `item_leaf_tea`, `item_hot_cocoa` and `item_iced_tea` (#4187, 2026-12-03, one take each) and the Blocks Restaurant's `item_fries` (#4221, 2026-12-04, `gen_item_icons.py --only fries`, one take) and the wooden sign's `item_sign` (#4249, 2026-12-05, `gen_item_icons.py --only sign`, one take) and the holo sign's `item_holo_sign` (#4258, 2026-12-05, `gen_item_icons.py --only holo_sign`, one take). Block-backed materials reuse their in-game block atlas tile instead — except the energy
+script with `gpt-image-2.6-sunburst` (quality low, transparent), the model that replaced the retired `gpt-image-1-mini`; so did the six drinks `item_berry_juice`, `item_fruit_juice`, `item_milkshake`, `item_leaf_tea`, `item_hot_cocoa` and `item_iced_tea` (#4187, 2026-12-03, one take each) and the Blocks Restaurant's `item_fries` (#4221, 2026-12-04, `gen_item_icons.py --only fries`, one take) and the wooden sign's `item_sign` (#4249, 2026-12-05, `gen_item_icons.py --only sign`, one take) and the holo sign's `item_holo_sign` (#4258, 2026-12-05, `gen_item_icons.py --only holo_sign`, one take) and the
+screens' and the item frame's `item_flat_screen`, `item_holo_screen` and `item_item_frame` (#4337/#4338, 2026-12-11,
+`gen_item_icons.py --only <key>`, one take each). Block-backed materials reuse their in-game block atlas tile instead — except the energy
 fence, whose former block tile (the AI-generated pylon picture of `gen_textures.py`, same OpenAI usage terms) stays its
 inventory icon as `client/Assets/Resources/icons/block_energy_fence.png` (#3085, 2026-11-01).
 
@@ -231,6 +233,9 @@ a flight hole and a landing board drawn onto the AI-made `wood_log` bark; the fu
 `face_beehive_top`, the ores `quartz_ore` and `lapis_ore` (crystals and lenses drawn onto the AI-made `stone` tile) and the
 gem blocks `quartz_block` and `lapis_block` (wrapping noise, no source tile). Same OpenAI usage terms as below for the
 tiles they are drawn onto.
+The furnishings' material tiles (#4335, #4339, 2026-12-11) are **drawn by script, no model** (`make_raster_tiles.py`, on
+the 8 px micro-cube raster): the furniture lamps' device-form tiles `devform_lamp_shade`, `devform_lamp_shade_off` and
+`devform_brass`, and the woven `cushion` block tile.
 The player-designed tiles above (`rune_stone` and its eight biome looks, `metal_panel`) and the school club's designs
 (the Fifi and Paul plants, the giant burger) were redrawn the same way, with their own tile as the reference. Same OpenAI
 usage terms as below.
@@ -272,7 +277,9 @@ and the dead `core_pillar`), and the fronts of the city services' five machines 
 `return_machine`, `poster_machine`, `arcade_machine`, `parcel_station` — made with `gpt-image-2.6-sunburst`, the model
 `gen_textures.py` uses since `gpt-image-1-mini` was retired), and the fronts of the city buildings' two machines (#4221,
 2026-12-04, the same model, one take each: the Blocks Restaurant's `order_kiosk` and the tuning garage's
-`tuning_console`)) are
+`tuning_console`), and the pictures of the four furniture lamps (#4339, 2026-12-11, the same model, one take each:
+`table_lamp`, `floor_lamp`, `ceiling_lamp`, `wall_lamp` — their unlit `*_off` twins have none, the atlas darkens the lit
+tile)) are
 **AI-generated** with the same **OpenAI** image API (`gpt-image-1-mini`, 64px pixel-art tiles — see
 `tools/ai-assets/gen_textures.py`, bundled as raw bytes by `bundle_textures.py`), loaded into the
 block atlas at runtime via `Texture2D.LoadRawTextureData`; same OpenAI usage terms.

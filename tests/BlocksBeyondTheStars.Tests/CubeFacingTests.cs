@@ -107,6 +107,29 @@ public sealed class CubeFacingTests : IDisposable
     }
 
     [Fact]
+    public void AWallBlock_LooksOutOfTheClickedWall_ElseTurnsToThePlayer()
+    {
+        // #4339: the wall lamp. Against a wall the clicked face is its front, whatever the turn or the look.
+        Assert.True(CubeFacing.IsValidMode(CubeFacing.Wall));
+        for (int face = 2; face <= 5; face++)
+        {
+            Assert.Equal(face, CubeFacing.FrontForPlacement(CubeFacing.Wall, -1, 0f, face));
+            Assert.Equal(face, CubeFacing.FrontForPlacement(CubeFacing.Wall, 2, 270f, face));
+        }
+
+        // On a floor (+Y) or a ceiling (−Y) face, or with no face at all, it turns to the player like a "toward" block.
+        foreach (int face in new[] { 0, 1, -1 })
+        {
+            Assert.Equal(CubeFacing.FrontForPlacement(CubeFacing.Toward, -1, 90f), CubeFacing.FrontForPlacement(CubeFacing.Wall, -1, 90f, face));
+            Assert.Equal(CubeFacing.FrontForPlacement(CubeFacing.Toward, 1, 0f), CubeFacing.FrontForPlacement(CubeFacing.Wall, 1, 0f, face));
+        }
+
+        // The other modes ignore the clicked face.
+        Assert.Equal(CubeFacing.FrontForPlacement(CubeFacing.Toward, -1, 0f), CubeFacing.FrontForPlacement(CubeFacing.Toward, -1, 0f, 2));
+        Assert.Equal(CubeFacing.FrontForPlacement(CubeFacing.Away, -1, 0f), CubeFacing.FrontForPlacement(CubeFacing.Away, -1, 0f, 2));
+    }
+
+    [Fact]
     public void Descriptor_IsAPlainCube_WithTheFrontInTheUpFaceField()
     {
         for (int face = 2; face <= 5; face++)

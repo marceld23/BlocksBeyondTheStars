@@ -297,6 +297,12 @@ TEXTURES = [
     # front picture of each block).
     ("order_kiosk", "a fast-food self-order kiosk, a tall teal-blue metal cabinet with a big brightly lit touch screen showing a tiny paper bag of golden fries and a drink cup, three round order buttons below the screen and a dark pick-up hatch at the bottom, front view"),
     ("tuning_console", "a spaceship tuning console, a dark graphite metal cabinet with a wide glowing cyan screen showing a tiny spaceship outline beside rising upgrade bars, a row of chunky red, green and blue buttons below it and a coiled cable with a plug hanging at the side, front view"),
+    # #4339 the furniture lamps: their block tile is their inventory picture (in the world they are drawn as device forms
+    # from the devform_lamp_shade / devform_brass tiles). Their unlit "_off" twins wear this tile darkened by the atlas.
+    ("table_lamp", "a small table lamp with a softly glowing warm ivory fabric shade on a short brass stem and a round brass foot, centred on a calm plain dark warm-grey wall, front view"),
+    ("floor_lamp", "a tall floor lamp, a slim brass pole on a round brass foot with a softly glowing warm ivory fabric shade at the top, centred on a calm plain dark warm-grey wall, front view"),
+    ("ceiling_lamp", "a ceiling pendant lamp hanging from a small brass canopy on a short brass rod, a wide softly glowing warm ivory fabric shade, centred on a calm plain dark warm-grey background, front view"),
+    ("wall_lamp", "a wall sconce lamp, a small brass wall plate and a short brass arm holding a softly glowing warm ivory fabric shade, centred on a calm plain dark warm-grey wall, front view"),
     # #1938: the sage's post reads as a COMPUTER now. A lectern drawn on a background looked like a picture
     # glued onto a cube from every side ("einfach nur eine Textur auf Blöcken"); a terminal cabinet is a box.
     ("sage_lectern", "a sage's data terminal, a dark violet armoured console cabinet filling the whole tile edge to edge with no background, a glowing amber screen of scrolling data runes in the middle, engraved circuit lines, small crystal indicator lights, front view"),

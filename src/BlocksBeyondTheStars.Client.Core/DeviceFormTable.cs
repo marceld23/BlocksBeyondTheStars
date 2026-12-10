@@ -16,14 +16,23 @@ namespace BlocksBeyondTheStars.Client
     //     those forms are built from material tiles;
     //   - the marker blocks of the ship stations (workbench, heal_tank, data_cache, ship_helm) keep their whole top face at
     //     full height, because the station's decor stands on it (StationDecorView);
-    //   - some part reaches full height wherever it can: a player standing on a device stands on the cube's top.
+    //   - some part reaches full height wherever it can: a player standing on a device stands on the cube's top (a
+    //     walk-through device — the furniture lamps — has no top to stand on and keeps its own height);
+    //   - #4339 the MOUNT: a form stands on the floor of its cell unless it says otherwise (DeviceFormMount). A ceiling form
+    //     hangs from the top of its cell, a back-wall form from its +Z side — that device declares "facing": "wall" in
+    //     data/blocks.json, so the server turns its front out of the clicked wall and its back rests on the wall. Every box is
+    //     held by the mount or a held box. The mount is drawing only: a device is never refused or dropped for want of it;
+    //   - #4339 the DYE: a dyed device tints every face, except the slots marked undyed (DeviceFormSlot.AllUndyed) — a lamp's
+    //     brass fitting keeps its brass while the shade takes the colour (DeviceForms.SlotTintMode);
+    //   - a device the Crystal Net switches gets an entry for its "_off" twin too: the same boxes, its lit tiles swapped for
+    //     unlit ones (the forge, the lamps).
     public static partial class DeviceForms
     {
         /// <summary>The device tiles made for the forms (Resources/textures/&lt;key&gt;.bytes). A missing one falls back to
         /// the block's own tile at run time.</summary>
         public static readonly IReadOnlyList<string> NewTiles = new[]
         {
-            MetalDark, Deck, Screen, Embers, LiquidTeal, LiquidGreen, Vent, LampAmber,
+            MetalDark, Deck, Screen, Embers, LiquidTeal, LiquidGreen, Vent, LampAmber, LampShade, LampShadeOff, Brass,
         };
 
         public const string MetalDark = "devform_metal_dark";
@@ -34,6 +43,15 @@ namespace BlocksBeyondTheStars.Client
         public const string LiquidGreen = "devform_liquid_green";
         public const string Vent = "devform_vent";
         public const string LampAmber = "devform_lamp_amber";
+
+        /// <summary>#4339: the lit fabric shade of the furniture lamps (light, warm, no motif — the dye tints it).</summary>
+        public const string LampShade = "devform_lamp_shade";
+
+        /// <summary>#4339: the same shade switched off (the Crystal Net's <c>_off</c> twins).</summary>
+        public const string LampShadeOff = "devform_lamp_shade_off";
+
+        /// <summary>#4339: the brass of a lamp's foot, stem and fittings (kept undyed).</summary>
+        public const string Brass = "devform_brass";
 
         private static DeviceFormBox B(int x0, int y0, int z0, int x1, int y1, int z1, int slot)
             => new DeviceFormBox(x0, y0, z0, x1, y1, z1, slot);
@@ -77,6 +95,14 @@ namespace BlocksBeyondTheStars.Client
             Add(Crate("wood_crate", "wood_planks"));
             Add(Pedestal("data_cache"));
             Add(Pedestal("ship_helm"));
+            foreach (bool lit in new[] { true, false })
+            {
+                Add(TableLamp(lit));
+                Add(FloorLamp(lit));
+                Add(CeilingLamp(lit));
+                Add(WallLamp(lit));
+            }
+
             return t;
         }
 

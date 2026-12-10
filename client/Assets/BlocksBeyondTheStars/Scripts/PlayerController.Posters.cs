@@ -93,8 +93,14 @@ namespace BlocksBeyondTheStars.Client
             int face = ShapeCode.FaceFromDirection(_targetPlace.x - _targetHit.x, _targetPlace.y - _targetHit.y, _targetPlace.z - _targetHit.z);
             if (!PosterFormat.IsWallFace(face)
                 || !PosterFrameOf(_targetHit, _targetShip, ownShipOnly: false, out string frame, out var cell, out int circumference)
-                || !Game.Posters.TryFindAt(frame, cell, face, circumference, out var poster))
+                || !Game.Posters.TryFindOnWall(frame, cell, face, circumference, out var poster))
             {
+                return;
+            }
+
+            if (poster.Kind == PosterKinds.Screen)
+            {
+                NoteAimedFurnishing(poster, frame); // #4337: a wall screen opens its dialog (PlayerController.Furnishings.cs)
                 return;
             }
 

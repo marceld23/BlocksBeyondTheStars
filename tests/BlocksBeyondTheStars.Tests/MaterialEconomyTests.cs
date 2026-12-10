@@ -32,6 +32,7 @@ public sealed class MaterialEconomyTests
         "light_white", "light_red", "light_green", "light_blue", "strip_light_cyan", "strip_light_warm", "force_field",
         "medbay_panel", "lab_panel", "cargo_floor", "engine_panel", "engine_nozzle", "factory_terminal",
         "factory_pipe", "machine_block",
+        "cushion", "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp", // #4335 / #4339: the furnishings
     };
 
     /// <summary>Every place a material is consumed, tagged with the station that consumes it: recipe inputs
@@ -242,6 +243,8 @@ public sealed class MaterialEconomyTests
             "sign",
             // #4258: and the holo sign, the same sign in light.
             "holo_sign",
+            // #4337/#4338: the flat screen, the holo screen and the item frame — hung up, back when taken down.
+            "flat_screen", "holo_screen", "item_frame",
         };
         var unconsumedComponents = _c.Items.Values
             .Where(i => i.Category == ItemCategory.Component && !uses.ContainsKey(i.Key))

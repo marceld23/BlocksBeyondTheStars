@@ -640,7 +640,8 @@ public sealed partial class GameServer
         r.CrystalYaw = r.Intent.Yaw;
         if (r.Shape == 0 && r.BlockDef.Facing != null && PropShapes.DefaultPlaceShape(r.BlockDef.Key) == 0)
         {
-            int front = CubeFacing.FrontForPlacement(r.BlockDef.Facing, r.Intent.Yaw, session.State.Yaw);
+            // #4339: a wall-mounted block (CubeFacing.Wall) looks out of the clicked wall face the intent's up-face names.
+            int front = CubeFacing.FrontForPlacement(r.BlockDef.Facing, r.Intent.Yaw, session.State.Yaw, r.Intent.UpFace);
             r.Shape = CubeFacing.Pack(front);
             r.CrystalYaw = CubeFacing.LookHeadingOf(r.BlockDef.Facing, front); // a gate / watcher signals the way it looks
         }

@@ -628,6 +628,12 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
+                if (IsFurnishingItem(held))
+                {
+                    UseFurnishing(held); // #4337/#4338: a screen or an item frame (PlayerController.Furnishings.cs)
+                    return;
+                }
+
                 if (BlocksBeyondTheStars.Shared.State.CarriedContents.IsBag(held))
                 {
                     Game?.Context.Panel<BagUi>()?.Open(Game.SelectedHotbarSlot); // #3099: the bag in hand opens

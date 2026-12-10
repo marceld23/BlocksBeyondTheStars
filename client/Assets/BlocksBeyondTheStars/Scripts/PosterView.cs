@@ -45,6 +45,7 @@ namespace BlocksBeyondTheStars.Client
             public Material Material;
             public Texture2D Texture;
             public Vector3 Corner; // the picture's bottom-left corner in its frame's cells (world or ship-local)
+            public ChannelPicture Picture; // #4337: a channel screen's shared picture (not this entry's to free)
         }
 
         private static Shader _lit;
@@ -97,6 +98,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 PlaceWorldPosters();
             }
+
+            TickScreens(); // #4337: the channels' shared pictures, at the tier's frame rate
         }
 
         private void Subscribe()
@@ -203,7 +206,7 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                var hung = new Hung { Frame = frame, Poster = poster, Corner = poster.Kind == PosterKinds.Sign ? SignCornerOf(poster) : CornerOf(poster) };
+                var hung = new Hung { Frame = frame, Poster = poster, Corner = CornerFor(poster) };
                 if (WithinRange(hung, BuildRange) && Build(hung, parent))
                 {
                     _hung[key] = hung;
@@ -261,10 +264,23 @@ namespace BlocksBeyondTheStars.Client
                 p.Z + 0.5f + (0.5f * n.Z) - (0.5f * r.Z) + (Lift * n.Z));
         }
 
+        /// <summary>Where an entry's object sits in its frame's cells: a picture's bottom-left corner, the bottom centre of the
+        /// cell a sign, an item frame or a standing screen takes, the middle of a wall screen (#4337/#4338).</summary>
+        private static Vector3 CornerFor(NetPoster p)
+        {
+            if (PosterKinds.TakesOneCell(p.Kind, p.Face))
+            {
+                return SignCornerOf(p);
+            }
+
+            return p.Kind == PosterKinds.Screen ? ScreenCentreOf(p) : CornerOf(p);
+        }
+
         private void OnDestroy()
         {
             Unsubscribe();
             DestroyAll();
+            FreeScreenResources(); // #4337/#4338: the shared channel pictures and item icons
         }
 
         private void DestroyAll()
@@ -306,6 +322,7 @@ namespace BlocksBeyondTheStars.Client
             hung.Mesh = null;
             hung.Material = null;
             hung.Texture = null;
+            hung.Picture = null;
         }
 
         /// <summary>Builds the quad and its texture (false when the picture does not decode — a poster the server would never
@@ -315,7 +332,13 @@ namespace BlocksBeyondTheStars.Client
             var p = hung.Poster;
             if (p.Kind != PosterKinds.Picture)
             {
-                return p.Kind == PosterKinds.Sign && BuildSign(hung, parent); // #4249; a kind this client does not know: nothing
+                return p.Kind switch
+                {
+                    PosterKinds.Sign => BuildSign(hung, parent), // #4249
+                    PosterKinds.Screen => BuildScreen(hung, parent), // #4337
+                    PosterKinds.ItemFrame => BuildItemFrame(hung, parent), // #4338
+                    _ => false, // a kind this client does not know: nothing
+                };
             }
 
             byte[] rgba = PosterDecoder.ToRgba32(p.Palette, p.Pixels, p.W, p.H);

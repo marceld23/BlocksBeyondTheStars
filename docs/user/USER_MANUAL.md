@@ -181,9 +181,10 @@ Last updated: 2026-11-22.
   **"needs a server update"** in amber; **Play** still works and tells you the same) — it opens
   again once the server is updated. And a server whose game
   version has a different set of blocks refuses the join with "This server runs a different version of the
-  game" — update the game (or the server). The **credits update** (network protocol 14) changed how game and server
-  talk to each other: a game from before it cannot join a server that has it, nor the other way round — the join is
-  refused with *Protocol mismatch* until both run the same version.
+  game" — update the game (or the server). The **credits update** (network protocol 14) and the update with
+  **128 self-made forms per world** (network protocol 15) changed how game and server talk to each other: a game
+  from before one of them cannot join a server that has it, nor the other way round — the join is refused with
+  *Protocol mismatch* until both run the same version.
 - **Portable data folder** (portable zip, USB stick, several profiles): by default the game keeps its
   settings, singleplayer saves, photos and exports in your user profile (Windows:
   `%USERPROFILE%\AppData\LocalLow\JuMaVe Games\Blocks Beyond the Stars\`). To keep them next to the game
@@ -1969,7 +1970,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   the station, or the materials with what you have and what you need (*Missing: Titanium Ore (0/2)*).
 - **Crafting by hand — no station needed.** The simple things are made anywhere, straight from the crafting menu,
   without a workbench or your ship: **torches**, the **bed**, the **campfire**, the **wood crate**, the **lantern**
-  (it needs a piece of glass), the **wooden door**, **ladders** (from wood or carbon), the **wooden boat** (10 logs
+  (it needs a piece of glass), the **cushion** (2 wool or 6 plant fibre make two — a soft, dyeable building block;
+  shape it into a bench or a chair and settlers sit on it), the **wooden door**, **ladders** (from wood or carbon), the **wooden boat** (10 logs
   + 6 plant fibre — the crafting list shows it as **Wooden boat** next to the workshop's **Boat**; both make the
   same boat), the **wooden tools** and all three **baits** (forage bait, meat bait, nectar lure). The wooden
   tools (#2536) are the **wooden pickaxe** (3 logs + 2 plant fibre + 1 stone — mines what the basic drill mines,
@@ -3190,7 +3192,8 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   set to a **0.5-second delay** into melody block B, through a **1-second delay** into C, and so on — each
   melody block on a network of its own.
 - **Things that already react** the moment a conduit lies beside them (no new blocks needed) — they only
-  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again), every **door** (ON = held open,
+  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again — the table, floor, ceiling and
+  wall lamps included), every **door** (ON = held open,
   OFF = locked — it will not open by hand; no conduit = a normal door), a **beam block** (a pulse beams whoever
   stands on it to the partner pad chosen in its menu, free of suit energy; whoever just arrived stays put for a
   few seconds, so two wired pads never throw you back and forth), a **radio beacon** (ON turns its map marker
@@ -3407,6 +3410,13 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   you dig away its floor, a lantern hanging from the ceiling when you dig away the ceiling. (Torches and lanterns placed
   before they could hang on walls stay where they are as long as a wall beside them or a block above them could hold
   them.) A picked plant whose ground you dig away does not grow back.
+- **Furniture lamps.** At the **workshop** you make four lamps from glass, a crystal and brass: the **table lamp**
+  and the **floor lamp** stand on the floor, the **ceiling lamp** hangs from the ceiling, and the **wall lamp** hangs
+  on the wall you place it against (place it on a floor or a ceiling and it turns to face you instead). Dye one and
+  its shade glows in that colour — the brass stays brass. You walk and shoot through them like through a lantern,
+  and unlike torches and lanterns they never fall: dig away the wall or the ceiling and the lamp stays where it is.
+  A **conduit** beside a lamp lets the **Crystal Net** switch it off and on (see § Crystal Net); mining a switched-off
+  lamp gives you the lamp back, dye and all.
 - **Bred plants and seedlings.** A **bio lab** raises a **seedling** from any plant sample — also from a plant you
   crossed yourself. It grows on natural plant ground, on a hydroponic tray or in a flower pot, on any world whose
   air is not corrosive: see § The bio lab.
@@ -6002,7 +6012,8 @@ look up: what a mix does follows from what goes in, and the same things always g
   form as a **code** (the Copy/Paste code buttons) to send outside the game.
 - **Limits worth knowing:** self-made forms are decoration, so behaviour tied to specific built-in forms
   (sitting on a chair, sleeping in a bed) does not apply to them; airtightness follows the block, not its
-  form, so a hollow form still seals a room; and a world holds a limited number of forms. Painting works on
+  form, so a hollow form still seals a room; and a world holds up to **128** self-made forms (42 before #4334 —
+  a world that already has forms keeps them all). Painting works on
   them normally. If a form is ever wiped by an operator, blocks still holding it fall back to plain cubes.
 - **Reporting:** `/reportshape` flags the nearest self-made form for the server operator, the same way
   `/reportpaint` flags a painted block.

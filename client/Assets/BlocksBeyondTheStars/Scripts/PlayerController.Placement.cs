@@ -223,13 +223,18 @@ namespace BlocksBeyondTheStars.Client
                 // is a look HEADING here (CubeFacing.FrontForPlacement): the rotate key's turn, or in Auto the player's
                 // own heading, settled on the client and sent explicitly so the ghost's arrow and the placed front
                 // cannot disagree (the server would otherwise re-derive it from its own copy of the player's yaw).
-                if (HeldFacing(held) == null)
+                string facing = HeldFacing(held);
+                if (facing == null)
                 {
                     return false;
                 }
 
                 shape = 0;
-                upFace = ShapeCode.UpPlusY;
+                // #4339: a wall-mounted device (the wall lamp, CubeFacing.Wall) sends the clicked face — against a wall the
+                // server turns its front out of that wall; on a floor or ceiling face it falls back to the heading below.
+                upFace = facing == CubeFacing.Wall
+                    ? ShapeCode.FaceFromDirection(placeCell.x - hitCell.x, placeCell.y - hitCell.y, placeCell.z - hitCell.z)
+                    : ShapeCode.UpPlusY;
                 yaw = yaw >= 0 && yaw <= 3 ? yaw : CubeFacing.HeadingOfYaw(transform.eulerAngles.y);
                 return true;
             }
@@ -395,7 +400,7 @@ namespace BlocksBeyondTheStars.Client
                 int deviceDir = DeviceDirFor(Game.Content?.GetItem(held)?.PlacesBlock);
                 _placementGhost.ShowFacingCube(placeCell, deviceDir == CrystalNetRules.YawUp ? ShapeCode.UpPlusY
                     : deviceDir == CrystalNetRules.YawDown ? 1
-                    : CubeFacing.FrontForPlacement(HeldFacing(held), yaw, transform.eulerAngles.y));
+                    : CubeFacing.FrontForPlacement(HeldFacing(held), yaw, transform.eulerAngles.y, upFace)); // #4339: a wall lamp looks out of the clicked wall
             }
             else
             {

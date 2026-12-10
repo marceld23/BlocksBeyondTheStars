@@ -44,6 +44,18 @@ public enum BlockShape : byte
     BedFoot = 61, // foot half of the two-cell bed: mattress + footboard at local +Z (yaw-oriented like BedHead)
     BedHead = 62, // head half of the two-cell bed: mattress + pillow + headboard at local −Z; the foot lies at +Z
     Bench = 63,   // full-width seat + low full-width backrest toward +Z (yaw-oriented like Chair); benches join
+
+    // Furniture drawn from 8³ bitmaps (#4336, BuiltInBitmapForms), from the built-in reserve, handed out from 255 downward.
+    // Backrest, back panel or wall side toward +Z like the chair; all yaw-oriented.
+    WindowFrame = 247, // a frame around an open middle in the plane across the cell, with a sill
+    Trough = 248,      // a low planter box over the full width; neighbours join into one long box
+    Counter = 249,     // a full-width body on a set-back plinth under a top that overhangs at the front
+    Bookcase = 250,    // full height: side walls, back panel, three boards
+    Shelf = 251,       // two half-deep boards on small brackets against the back wall
+    Stool = 252,       // a small seat on a post with a foot
+    SofaRight = 253,   // the bench's seat and backrest with one armrest at the right end (seen from the front)
+    SofaLeft = 254,    // the same with the armrest at the left end; benches go in between
+    Armchair = 255,    // seat, backrest and two armrests
 }
 
 /// <summary>What the furniture forms mean to gameplay (#806 sitting, #1846 the two-cell bed): the one place
@@ -51,9 +63,22 @@ public enum BlockShape : byte
 /// E, stand up when the seat vanishes) and the server (place/mine the bed as a pair).</summary>
 public static class FurnitureShapes
 {
-    /// <summary>True when a cell of this form can be sat on (E while aiming at it).</summary>
+    /// <summary>True when a cell of this form can be sat on (E while aiming at it): the chair, the bench and the seats among
+    /// the bitmap forms (armchair, both sofa ends, stool — #4336).</summary>
     public static bool IsSeat(int shapeIndex)
-        => shapeIndex == (int)BlockShape.Chair || shapeIndex == (int)BlockShape.Bench;
+        => shapeIndex == (int)BlockShape.Chair || shapeIndex == (int)BlockShape.Bench
+           || BuiltInBitmapForms.Of(shapeIndex) is { IsSeat: true };
+
+    /// <summary>Every seat form, for the readers that ask the block store for seats by form index (the base index) —
+    /// the same forms <see cref="IsSeat"/> accepts, so the two can never drift apart.</summary>
+    public static IReadOnlyList<int> SeatForms { get; } = SeatFormList();
+
+    private static int[] SeatFormList()
+    {
+        var seats = new List<int> { (int)BlockShape.Chair, (int)BlockShape.Bench };
+        seats.AddRange(BuiltInBitmapForms.Seats);
+        return seats.ToArray();
+    }
 
     /// <summary>#3475: the heading (Unity yaw degrees: 0 = +Z, 90 = +X) of someone sitting on a chair or bench — away from
     /// its backrest, which stands toward the form's local +Z after its yaw (<see cref="ShapeCode.YawDirection"/>). False

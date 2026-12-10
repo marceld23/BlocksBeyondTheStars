@@ -149,7 +149,8 @@ namespace BlocksBeyondTheStars.Client
                 float em = own ? emission : info.EmissionOf(q.Slot, emission);
                 int rot = c.Rot[dir];
                 DeviceFaceFractions(q, rot, t, fr);
-                float mode = tintMode + (own && c.Anim[dir] ? animCode : 0f);
+                // #4339: an undyed slot (a lamp's brass) drops the dye of a dyed device; the other slots keep the cell's mode.
+                float mode = info.TintModeOf(q.Slot, tintMode) + (own && c.Anim[dir] ? animCode : 0f);
                 EmitDeviceFace(data, cell, q, tile, rot, fr, c, new Color(matR, matG, FaceShade(dir), em), mode, leaf);
             }
         }

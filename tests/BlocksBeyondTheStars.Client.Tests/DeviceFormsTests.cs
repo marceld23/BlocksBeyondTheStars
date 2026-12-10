@@ -11,7 +11,8 @@ namespace BlocksBeyondTheStars.Client.Tests;
 
 /// <summary>
 /// Device forms (#3936): the forms devices are drawn with inside their cube. Every form of the table must
-/// stay inside the cell, be free of overlaps, stand on the floor with nothing floating, keep to the freeform budget and
+/// stay inside the cell, be free of overlaps, touch its mount (the floor; #4339 the ceiling or the back wall) with nothing
+/// floating, keep to the freeform budget and
 /// name only slots and tiles that exist; the turn that puts the form's front on the cube's front picture is pinned here.
 /// </summary>
 public sealed class DeviceFormsTests
@@ -84,7 +85,7 @@ public sealed class DeviceFormsTests
     {
         var form = DeviceForms.Table[key];
         string voxels = Rasterise(form);
-        var back = DeviceForms.FromVoxels(key, voxels, form.Slots.ToArray());
+        var back = DeviceForms.FromVoxels(key, voxels, form.Mount, form.Slots.ToArray());
         Assert.Equal(voxels, Rasterise(back));
         Assert.Empty(DeviceForms.Problems(back));
         Assert.True(back.Boxes.Count <= DeviceForms.MaxBoxes);

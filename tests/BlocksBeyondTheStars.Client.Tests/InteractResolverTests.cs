@@ -224,7 +224,9 @@ public sealed class InteractResolverTests
         Assert.Equal((int)InteractKind.ParcelStation + 1, (int)InteractKind.TuningConsole); // #4215
         Assert.Equal((int)InteractKind.TuningConsole + 1, (int)InteractKind.AimedSign); // #4249
         Assert.Equal((int)InteractKind.AimedSign + 1, (int)InteractKind.VehicleWorkshop); // #4260
-        Assert.Equal(InteractKind.VehicleWorkshop, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.Equal((int)InteractKind.VehicleWorkshop + 1, (int)InteractKind.AimedScreen); // #4337
+        Assert.Equal((int)InteractKind.AimedScreen + 1, (int)InteractKind.AimedItemFrame); // #4338
+        Assert.Equal(InteractKind.AimedItemFrame, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
     }
 
     private static void Clear(InteractFacts f, InteractKind kind)

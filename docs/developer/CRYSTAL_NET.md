@@ -105,8 +105,9 @@ Per world: `CrystalNetState` with `Cells` (cell → `ServerCrystalCell`) and `Ne
   (`DriveFace`). This is how a listener's report reaches a wire ("the eye tells the wire what the machine is
   doing"), and how a circuit reads a door's state. Being a gate, an eye beside a door does not lock it
   (`CrystalDoorBeat` only counts cells with a `NetId`), and it is not a sensor for the sensor cap.
-- **Passive ports join when a conduit meets them.** Lamps (every `category: light` block and its `_off` twin),
-  beacons, beam pads, sentry posts, thumpers, water spouts, energy gates and hydro trays are *devices* (all of them
+- **Passive ports join when a conduit meets them.** Lamps (every `category: light` block and its `_off` twin — the
+  furniture lamps of #4339, `table_lamp`, `floor_lamp`, `ceiling_lamp` and `wall_lamp`, among them: the swap keeps their
+  dye and the wall lamp's front, and their twins are device forms of their own), beacons, beam pads, sentry posts, thumpers, water spouts, energy gates and hydro trays are *devices* (all of them
   listeners — their own reports are statuses), but an old base's lamps must stay ordinary lamps:
   `OnCrystalBlockPlaced` registers such a block only when a net cell
   already touches it, and `DiscoverCrystalNeighbours` registers the ports around every fresh conduit / device
@@ -572,7 +573,8 @@ taps the buttons directly. Everything rides the existing **Interact** action —
 ## 14. How to add a device (checklist)
 
 1. **`data/blocks.json`** — the block (a new lamp: `category: light` plus its `<key>_off` twin; a port that
-   should be recognised by key: any category).
+   should be recognised by key: any category). A lamp drawn as a device form (the furniture lamps, #4339) needs a form
+   for its twin too (`DeviceFormTable` in Client.Core: the same boxes, the unlit tiles) and the same `facing`.
 2. **`data/items.json`** — the block item. **`data/recipes.json`** — a workshop recipe with
    `requiredBlueprint`. **`data/blueprints.json`** — the blueprint in category `Crystal` with its prerequisites.
 3. **Locales** — `block.<key>.name`, `item.<key>.name/.desc`, `blueprint.<key>.name/.desc` in `en.json` and
