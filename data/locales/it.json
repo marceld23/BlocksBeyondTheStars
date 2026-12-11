@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Branco",
   "incident.lost_young.chip": "Trova il giovane animale smarrito",
   "incident.lost_young.chip_herd": "Riporta il giovane animale al branco",
-  "srv.incident.lost_young.no_attack": "Questo piccolo è smarrito. Aiutalo a ritrovare il suo branco invece di attaccarlo!",
+  "srv.incident.lost_young.no_attack": "Questo piccolo è smarrito. Avvicinati bene e ti seguirà. A quel punto il suo branco sarà segnato.",
   "incident.kite_tree.start": "Un bambino a {0} chiede aiuto: l'aquilone è rimasto impigliato su un albero! Ho segnato la cima dell'albero.",
   "incident.kite_tree.got": "Hai l'aquilone! Riportalo dal bambino. Ho segnato dove si trova.",
   "incident.kite_tree.done": "Il bambino è felicissimo! Il villaggio ricorderà che hai aiutato.",

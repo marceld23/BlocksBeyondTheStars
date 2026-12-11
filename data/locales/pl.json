@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Stado",
   "incident.lost_young.chip": "Znajdź zagubione młode",
   "incident.lost_young.chip_herd": "Zaprowadź młode do stada",
-  "srv.incident.lost_young.no_attack": "To maluch jest zagubiony. Zamiast atakować, pomóż mu znaleźć stado!",
+  "srv.incident.lost_young.no_attack": "Ten maluch się zgubił. Podejdź do niego bardzo blisko, a pójdzie za tobą. Wtedy jego stado zostanie oznaczone.",
   "incident.kite_tree.start": "Dziecko w {0} prosi o pomoc: latawiec utknął na drzewie! Oznaczyłam koronę drzewa.",
   "incident.kite_tree.got": "Masz latawiec! Odnieś go teraz do dziecka. Oznaczyłam, gdzie ono jest.",
   "incident.kite_tree.done": "Dziecko jest takie szczęśliwe! Wieś zapamięta twoją pomoc.",

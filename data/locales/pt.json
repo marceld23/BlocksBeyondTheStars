@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Bando",
   "incident.lost_young.chip": "Encontrar o animal jovem perdido",
   "incident.lost_young.chip_herd": "Levar o animal jovem até seu bando",
-  "srv.incident.lost_young.no_attack": "Esse filhote está perdido. Ajude-o a encontrar seu bando em vez de atacá-lo!",
+  "srv.incident.lost_young.no_attack": "Esse filhote está perdido. Chegue bem perto e ele vai seguir você. Então o bando dele ficará marcado.",
   "incident.kite_tree.start": "Uma criança em {0} está pedindo ajuda: o pipa ficou preso numa árvore! Marquei o topo da árvore.",
   "incident.kite_tree.got": "Você pegou a pipa! Agora devolva-a para a criança. Marquei onde ela está.",
   "incident.kite_tree.done": "A criança está tão feliz! A vila vai se lembrar de que você ajudou.",

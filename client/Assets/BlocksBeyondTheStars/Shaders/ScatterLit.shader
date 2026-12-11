@@ -110,7 +110,7 @@ Shader "BlocksBeyondTheStars/ScatterLit"
 
             half4 frag(Varyings i) : SV_Target
             {
-                float3 col = BbtsMeadowShade(ScatterBase(i.color), i.wp, i.light.a, i.light.rgb, 0.6 * i.tip);
+                float3 col = BbtsMeadowShade(ScatterBase(i.color), i.wp, i.light.a, i.light.rgb, 0.6 * i.tip, 0.0); // the tufts take no snow cap
                 return half4(col, 1);
             }
             ENDHLSL

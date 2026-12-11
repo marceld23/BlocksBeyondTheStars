@@ -61,7 +61,7 @@ Two rules shaped the design (see the ADR):
   draws no colour emoji.
 - **Effects** (client, cosmetic): `motes` (an `AmbientMotes` style by name), `warmth` (−1 … 1 grade shift), `saturation`
   (multiplier), `fogTint` + `fogBoost` (a cosy haze, at most 40 % nearer), `snowCap` (the snow-cap shader global, no snow
-  blocks), `shootingStars`, `music` (the Festive synth flavour: cosy, spooky, bright, calm), and since #3022 `coreDays`
+  blocks; only while the air is freezing, #4349 — `SnowCapLook.Target`), `shootingStars`, `music` (the Festive synth flavour: cosy, spooky, bright, calm), and since #3022 `coreDays`
   (the mood shows on the window's first N days only, default 3, `0` = never, a large number = the whole window) or
   `coreWeekday` (Advent: its Sundays). Card, chip, greeting and challenges keep the whole window.
 - **`fireworks`** (#4108, the one SERVER-side effect): while such a festival is on, every inhabited village with a player

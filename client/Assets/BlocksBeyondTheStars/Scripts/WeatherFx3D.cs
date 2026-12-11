@@ -52,6 +52,7 @@ namespace BlocksBeyondTheStars.Client
         private ParticleSystem.Particle[] _particles;
         private string _styledPrecip;         // the precipitation kind the renderer is currently set up for (mode, material, stretch)
         private readonly System.Random _rng = new System.Random(13);
+        private System.Func<int, int, int, bool> _stopsDrops; // StopsDrops as one delegate: the path check runs per drop and frame
 
         // Per-cell "open sky above?" cache so per-drop spawn checks stay cheap; cleared once a second so block edits and
         // freshly streamed chunks are picked up. Keyed by the spawn CELL, not the column: the answer depends on the height
@@ -67,6 +68,7 @@ namespace BlocksBeyondTheStars.Client
             _speed = new float[Pool];
             _age = new float[Pool];
             _particles = new ParticleSystem.Particle[Pool];
+            _stopsDrops = StopsDrops;
             for (int i = 0; i < Pool; i++)
             {
                 _speed[i] = 26f + (float)_rng.NextDouble() * 16f;
@@ -274,10 +276,12 @@ namespace BlocksBeyondTheStars.Client
             float vertical = _speed[i] * f.S.Fall * (f.S.Rises ? 1f : -1f);
             Vector3 step = (f.Drive + f.Across * wobble + new Vector3(0f, vertical, 0f)) * f.Dt;
             Vector3 p = _pos[i] + step;
-            // Rising motes leave upward; falling ones die below the camera or inside a block.
+            // Rising motes leave upward; falling ones die below the camera or on the first block in their way (#4350: the whole
+            // way of this frame counts — a fast drop used to jump over a thin ceiling and fall on inside the room).
             bool gone = f.S.Rises ? p.y > f.CamPos.y + SpawnUp + 8f : p.y < f.CamPos.y - 7f;
-            bool hit = !gone && InsideBlock(p);
-            if (hit && f.Grit && !InsideBlock(_pos[i] + new Vector3(step.x, 0f, step.z)))
+            float way = 1f;
+            bool hit = !gone && Blocked(_pos[i], p, out way);
+            if (hit && f.Grit && !Blocked(_pos[i], _pos[i] + new Vector3(step.x, 0f, step.z), out _))
             {
                 // #3203: grit that meets the ground skims along it (sand hops in the wind) instead of popping out of view.
                 step.y = 0f;
@@ -287,7 +291,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (hit && !f.S.Rises && Particles && !f.Flakes)
             {
-                Splash(p, step, f.CamPos, f.Styled, f.Precip);
+                Splash(_pos[i] + step * way, step, f.CamPos, f.Styled, f.Precip);
             }
 
             if (gone || hit || (p - f.CamPos).sqrMagnitude > KillRadius * KillRadius)
@@ -379,8 +383,8 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            // Back the point up out of the block it entered so the puff sits on the surface, not inside it.
-            Vector3 surface = at - step.normalized * 0.3f;
+            // `at` is where the drop met the block; a touch back, so the puff sits on the surface and not in it.
+            Vector3 surface = at - step.normalized * 0.05f;
             Color c = precip == "acid" ? new Color(0.7f, 1f, 0.5f, 0.6f) : new Color(drop.r, drop.g, drop.b, 0.45f);
             FxKit.Emit(FxKit.Kind.Dust, surface, Vector3.up * 0.6f, 0.22f, 0.28f, c);
         }
@@ -411,19 +415,17 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        /// <summary>True when the drop entered a solid world block (terrain, roof, cave ceiling) or a parked
-        /// ship's cell (ship-as-object — the hull is not in the world grid) — it must stop there instead of
-        /// falling through into view below.</summary>
-        private bool InsideBlock(Vector3 p)
+        /// <summary>True when a drop moving between two points meets a block on its way; <paramref name="way"/> is the share of
+        /// the way it got (<see cref="WeatherDropPath"/>).</summary>
+        private bool Blocked(Vector3 from, Vector3 to, out float way)
+            => WeatherDropPath.Blocked(_stopsDrops, from.x, from.y, from.z, to.x, to.y, to.z, out way);
+
+        /// <summary>True for a world block (terrain, roof, cave ceiling) or a parked ship's cell (ship-as-object — the hull is
+        /// not in the world grid): a drop must stop there instead of falling through into view below.</summary>
+        private bool StopsDrops(int x, int y, int z)
         {
             var w = Game?.World;
-            if (w == null)
-            {
-                return false;
-            }
-
-            int x = Mathf.FloorToInt(p.x), y = Mathf.FloorToInt(p.y), z = Mathf.FloorToInt(p.z);
-            return !w.GetBlock(x, y, z).IsAir || !Game.LandedShipBlockAt(x, y, z, out _, out _).IsAir;
+            return w != null && (!w.GetBlock(x, y, z).IsAir || !Game.LandedShipBlockAt(x, y, z, out _, out _).IsAir);
         }
 
         /// <summary>True when a spawn point lies well inside the sphere the drops live in (<see cref="KillRadius"/> less a

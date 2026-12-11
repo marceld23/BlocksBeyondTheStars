@@ -245,7 +245,7 @@ Shader "BlocksBeyondTheStars/PlantBody"
 
                 float sky = saturate(i.main.a);
                 float gloss = 0.0;
-                BbtsWeatherSurface(albedo, gloss, i.wp, N, sky); // wet darkens, snow settles on what faces up
+                float snowCap = BbtsWeatherSurface(albedo, gloss, i.wp, N, sky); // wet darkens, snow settles on what faces up
 
                 float3 light = (_Sc_Light.a < 0.5) ? float3(1.0, 1.0, 1.0) : _Sc_Light.rgb;
                 float3 L = normalize(_Sc_SunDir.xyz);
@@ -290,16 +290,17 @@ Shader "BlocksBeyondTheStars/PlantBody"
                     col += core * ((0.06 + i.glow * 0.5) * facing * facing * facing * BbtsGlowBreath(i.wp));
                 }
 
+                // Placed lights and the headlamp.
+                col += albedo * BbtsBlockLightFlicker(i.bl.rgb, i.wp) * (BbtsCozyLightGain() * 1.7);
+                col += BbtsHeadlamps(i.wp, N, V, albedo, float3(0.04, 0.04, 0.04), 0.8);
+                col = BbtsSnowLight(col, albedo, snowCap); // #4348: snow on a plant never glares either
+
                 // A glowing plant shines itself, like its crossed picture: it breathes slowly and fades to a quarter in
                 // daylight (#2822, #2858) — pushed past white, so the bloom catches it.
                 if (i.glow > 0.001)
                 {
                     col += albedo * (i.glow * 3.0 * BbtsGlowBreath(i.wp) * BbtsPlantGlowDaylight(L.y, sky));
                 }
-
-                // Placed lights and the headlamp.
-                col += albedo * BbtsBlockLightFlicker(i.bl.rgb, i.wp) * (BbtsCozyLightGain() * 1.7);
-                col += BbtsHeadlamps(i.wp, N, V, albedo, float3(0.04, 0.04, 0.04), 0.8);
 
                 return half4(BbtsApplyHaze(col, i.wp, sky), 1.0);
             }

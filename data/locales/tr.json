@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Sürü",
   "incident.lost_young.chip": "Kayıp genç yaratığı bul",
   "incident.lost_young.chip_herd": "Genç yaratığı sürüsüne götür",
-  "srv.incident.lost_young.no_attack": "Bu küçük kayıp. Onu sürüsünü bulmasına yardım et!",
+  "srv.incident.lost_young.no_attack": "Bu yavru kaybolmuş. İyice yanına git, seni takip edecek. O zaman sürüsü işaretlenir.",
   "incident.kite_tree.start": "{0} içinde bir çocuk yardım diyor: uçurtma bir ağaca takıldı! Ağaç tepesini işaretledim.",
   "incident.kite_tree.got": "Uçurtmayı aldın! Şimdi çocuğa geri götür. Çocuğun yerini işaretledim.",
   "incident.kite_tree.done": "Çocuk çok mutlu! Köy, yardım ettiğini hatırlayacak.",

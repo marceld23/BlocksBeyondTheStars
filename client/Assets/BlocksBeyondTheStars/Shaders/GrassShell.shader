@@ -70,11 +70,11 @@ Shader "BlocksBeyondTheStars/GrassShell"
                 albedo *= lerp(1.0, shade, i.fade);
 
                 float gloss = 0.0;
-                BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.info.x); // wet darkens, snow whitens (#2398)
+                float snowCap = BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.info.x); // wet darkens, snow whitens (#2398)
                 // Soft grass shadow (_Sc_LookGrassShadow): the softened sun shadow of the ground under the strand
                 // (MeadowLight.hlsl) — a strand plate does not flip between sun and shade under a swaying crown.
                 float3 ground = float3(i.wp.x, i.wp.y - i.info.w * BBTS_SHELL_HEIGHT * i.fade + 0.03, i.wp.z);
-                return half4(BbtsMeadowShadeAt(albedo, i.wp, ground, _Sc_LookGrassShadow, i.info.x, i.bl, s.y), coverage);
+                return half4(BbtsMeadowShadeAt(albedo, i.wp, ground, _Sc_LookGrassShadow, i.info.x, i.bl, s.y, snowCap), coverage);
             }
             ENDHLSL
         }

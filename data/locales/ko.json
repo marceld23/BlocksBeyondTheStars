@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "무리",
   "incident.lost_young.chip": "길 잃은 새끼 동물 찾기",
   "incident.lost_young.chip_herd": "새끼 동물을 무리에게 데려가기",
-  "srv.incident.lost_young.no_attack": "이 아이는 길을 잃었어요. 대신 무리를 찾도록 도와주세요!",
+  "srv.incident.lost_young.no_attack": "이 아이는 길을 잃었어요. 바로 옆까지 다가가면 따라와요. 그러면 무리의 위치가 표시돼요.",
   "incident.kite_tree.start": "{0}의 아이가 도와달라 해요: 연이 나무에 걸렸대요! 나무 꼭대기를 표시해 두었어요.",
   "incident.kite_tree.got": "연을 찾았어요! 아이한테 돌려줘요. 아이 위치를 표시해 두었어요.",
   "incident.kite_tree.done": "아이가 정말 기뻐해요! 마을 사람들도 당신이 도운 걸 기억할 거예요.",

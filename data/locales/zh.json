@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "群体",
   "incident.lost_young.chip": "找到迷路的幼崽",
   "incident.lost_young.chip_herd": "把幼崽带回它的群体",
-  "srv.incident.lost_young.no_attack": "这个小家伙迷路了。帮它找回群体吧！",
+  "srv.incident.lost_young.no_attack": "这个小家伙迷路了。走到它身边，它就会跟着你。到时它的群体会被标记出来。",
   "incident.kite_tree.start": "{0} 的一个孩子在求助：风筝卡在树上了！我已标记树顶。",
   "incident.kite_tree.got": "你拿到风筝了！现在把它送回孩子那里。我已标记孩子的位置。",
   "incident.kite_tree.done": "孩子好开心！村民会记得你帮过他们。",

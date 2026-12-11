@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Manada",
   "incident.lost_young.chip": "Encontrar al animal joven perdido",
   "incident.lost_young.chip_herd": "Llevar al animal joven a su manada",
-  "srv.incident.lost_young.no_attack": "Este pequeñín está perdido. ¡Ayúdalo a encontrar su manada en lugar de atacarlo!",
+  "srv.incident.lost_young.no_attack": "Este pequeñín está perdido. Acércate mucho y te seguirá. Entonces su manada quedará marcada.",
   "incident.kite_tree.start": "Un niño en {0} pide ayuda: ¡la cometa está atascada en un árbol! Marqué la copa del árbol.",
   "incident.kite_tree.got": "¡Tienes la cometa! Ahora devuélvela al niño. Marqué dónde está.",
   "incident.kite_tree.done": "¡El niño está tan feliz! El pueblo recordará que ayudaste.",

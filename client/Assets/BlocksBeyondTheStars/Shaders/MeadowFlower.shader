@@ -48,8 +48,8 @@ Shader "BlocksBeyondTheStars/MeadowFlower"
                 float3 albedo = (t.b > 0.5 ? stem : lerp(centre, i.color.rgb * 0.8, t.g)) * t.r;
 
                 float gloss = 0.0;
-                BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.info.x);
-                return half4(BbtsMeadowShade(albedo, i.wp, i.info.x, i.info.yzw, t.b > 0.5 ? 0.3 : 1.0), 1.0);
+                float snowCap = BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.info.x);
+                return half4(BbtsMeadowShade(albedo, i.wp, i.info.x, i.info.yzw, t.b > 0.5 ? 0.3 : 1.0, snowCap), 1.0);
             }
             ENDHLSL
         }

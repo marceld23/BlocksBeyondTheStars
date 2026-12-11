@@ -832,7 +832,8 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
   glowing forest moves like a slow wave at night. Crystals, ores and machines stay steady; **Reduce flashes** holds
   the plants steady too.
 - **Wet ground and snow caps**: rain darkens and glosses the open ground and dries again over minutes; snowfall caps
-  the upward faces (roofs too) and the snow melts when it warms up. Under a roof — in your house, under an
+  the upward faces (roofs too) and the snow melts when it warms up. The block shows through the snow a little, so you can
+  still tell planks from stone, and snow does not glare in bright light. Under a roof — in your house, under an
   overhang — the floor stays dry. The weather next to the temperature in the HUD names what actually falls: a
   rainy sky on a freezing world reads **Snow** (or Sleet, Hail; Sandstorm on a dry desert world, Ash fall on a lava
   world). Sandy island worlds — the archipelago and the coral and rainbow seas — get ordinary rain.
@@ -840,7 +841,8 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
   way the grass sways and the clouds drift. The grit takes the colour of the world's ground (white spindrift on
   frozen worlds, reddish dust on the red deserts) and darkens at night. The clouds pick up speed and thicken or
   thin out over a few seconds when the weather changes, instead of jumping.
-- **Rain splashes** where drops meet the ground near you; rain, snow, hail and ash are soft drops and flakes.
+- **Rain splashes** where drops meet the ground near you; rain, snow, hail and ash are soft drops and flakes. Nothing falls
+  through a roof or a ceiling, however thin it is — not even a meteor shower.
 - **Drops on your visor**: out in the open, beads of water gather and run down your visor in **rain** and **sleet**,
   thinner in a **drizzle**, and green in **acid rain**; they dry off when it stops. Snow, hail, ash and sand leave none.
   The rain streaks and the lightning grow with your screen's resolution, so they look the same on a very sharp screen.
@@ -4189,7 +4191,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
 | On a planet | **Survey probe** | VEGA marks a very old automatic signal. Walk up to the probe; VEGA offers **Repair** (2 cables, 1 energy cell). Its lamp turns blue and it reads out one of its old records |
 | On a planet | **Message in a bottle** | Something glints at the water's edge. Walk up to the bottle: inside is a hand-drawn map, and a **treasure chest** appears on your planet map. Loot it as usual |
 | On a planet | **Unknown signal** | VEGA asks whether to tune in. *Tune in* opens the **Signal Tuner** minigame; decoded, the signal is the beacon of a forgotten **cache**, which is marked nearby. After two failed tries VEGA decodes it herself |
-| On a planet | **Lost young animal** | A young animal stands alone and calls. Walk up to it and it follows you; its herd is marked. Back with the herd it stays there. It cannot be hurt, and it waits if you walk off |
+| On a planet | **Lost young animal** | A young animal stands alone and calls. Walk right up to it and it follows you; from then on its herd is marked — out on the surface, up to about 300 blocks away, never in a cave or in a building. Lead it on foot: it does not climb down cliffs or pass closed doors, and it waits if you walk off. Back with the herd it stays there. It cannot be hurt. The event ends after 20 minutes |
 | Near a village | **Kite in a tree** | A child's kite is stuck in a tree top. Get close to the kite (climb, build up or fly) to take it down, then bring it to the child — it cheers and shares its berries, and the village remembers |
 | Near a village | **Night of shooting stars** | At night the villagers gather on the plaza and many more shooting stars cross the sky. Stay with them for half a minute and they give you a little present. There is nothing to do but watch |
 | Anywhere | **VEGA has the hiccups** | VEGA hiccups in the middle of a sentence. Pick one of the two cures — both work |
@@ -4810,8 +4812,8 @@ controls line at the bottom leaves out the quick-bar keys.
 - **Where you see it:** the **main menu card** ("Today: ✦ Halloween" or "In 3 days: ✧ Diwali", with the explanation), a
   **chip** next to the weather in the HUD while a festival you celebrate is on, **VEGA's greeting** once per festival each
   year, and a **banner** with a short festive jingle when a festival begins while you play. The mood — petals, lamplight, a
-  warm or dusky tint, a soft fog, snow caps on the roofs, a festive tune — shows on a festival's first days (the whole
-  Halloween week, Advent's Sundays); it is cosmetic and never changes the game's rules. When two festivals meet, Halloween
+  warm or dusky tint, a soft fog, snow caps on the roofs where it is freezing, a festive tune — shows on a festival's first
+  days (the whole Halloween week, Advent's Sundays); it is cosmetic and never changes the game's rules. When two festivals meet, Halloween
   and Christmas lead.
 - **Nothing to miss:** the calendar only sets the default. The **world admin** (in singleplayer: you) can switch any festival on
   at any time with `/festival <key>` (for example `/festival hanami`), hand back to the calendar with `/festival calendar`,
@@ -5240,9 +5242,10 @@ controls line at the bottom leaves out the quick-bar keys.
   moons and asteroids get — those used to have no weather at all.
 - **Weather has consequences** — corrosive and falling weather drains your suit out in the open, so a
   roof is a real answer; rain waters planted flora so it regrows faster; scanners lose range in blown
-  grit and charged air; animals hunker down in violent weather; snow settles on the ground and melts
-  again when it warms up — never inside your parked ship or right where someone stands, and a parked ship never
-  rests on it. Rain also wets the open ground (darker, glossy, drying over minutes) and snowfall caps the
+  grit and charged air; animals hunker down in violent weather; snow settles on the ground as snow blocks and melts
+  again when it warms up (in a place nobody is near, as soon as somebody comes back). No snow block settles **on
+  anything a player built**, inside your parked ship or within two blocks of a player, and a parked ship never
+  rests on one. Rain also wets the open ground (darker, glossy, drying over minutes) and snowfall caps the
   upward faces — see *Atmosphere effects* under §4.
 - **…and opportunities** — an **ion storm charges an exposed suit**, a **spore bloom** fattens what you
   harvest. Sometimes the right move is to walk into the bad weather. Craft the **weather scanner** to

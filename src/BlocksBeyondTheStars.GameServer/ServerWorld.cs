@@ -173,9 +173,9 @@ public sealed partial class ServerWorld
             var local = WorldConstants.WorldToLocal(edit.WorldPosition);
             var natural = chunk.Get(local.X, local.Y, local.Z);
             chunk.Set(local.X, local.Y, local.Z, new BlockId(edit.Block));
-            if (edit.Block != natural.Value && DugCells.Counts(_content.BlockById(natural)))
+            if (DugCells.Counts(_content.BlockById(natural)))
             {
-                chunk.MarkDugLocal(WorldConstants.LocalIndex(local.X, local.Y, local.Z)); // #4011: natural rock replaced (mined, carved)
+                chunk.MarkDugLocal(WorldConstants.LocalIndex(local.X, local.Y, local.Z)); // #4011/#4353: an edit on natural rock, whatever it holds
             }
 
             // A generated chunk carries no dye or shape under an edit, so zeros need no write there; an overlay cell does
@@ -263,7 +263,7 @@ public sealed partial class ServerWorld
         var previousModifier = chunk.GetModifier(local.X, local.Y, local.Z);
         int previousShape = chunk.GetShape(local.X, local.Y, local.Z);
         int index = WorldConstants.LocalIndex(local.X, local.Y, local.Z);
-        bool digs = DugCells.DigsLive(_content.BlockById(previous), chunk.IsEditedLocal(index), block.IsAir); // #4011
+        bool digs = DugCells.DigsLive(_content.BlockById(previous), chunk.IsEditedLocal(index)); // #4011
 
         // #1990: a cell that already holds exactly this block needs no delta row. Settlements and stations
         // re-stamp their whole structure on every server start — a 256×256 city wrote 405 332 identical rows
@@ -283,11 +283,10 @@ public sealed partial class ServerWorld
         {
             _repo.SetBlock(LocationId, world, block.Value, tint, glow, shape, owner);
             chunk.MarkEditedLocal(index); // #3118: the delta row makes it built
-        }
-
-        if (digs)
-        {
-            chunk.MarkDugLocal(index); // #4011: natural rock mined out — the forms around it stay off (ClientWorld marks the same)
+            if (digs)
+            {
+                chunk.MarkDugLocal(index); // #4011: no natural rock any more — the forms around it stay off (ClientWorld marks the same)
+            }
         }
 
         BlockSet?.Invoke(world);
@@ -303,6 +302,31 @@ public sealed partial class ServerWorld
         }
 
         return previous;
+    }
+
+    /// <summary>#4351: clears a block that only the store holds — its chunk is not resident — without loading or generating
+    /// anything: the next load applies the air like any other edit. False when the chunk is resident (use
+    /// <see cref="SetBlock"/>) or when the stored block is not <paramref name="expected"/> any more. No subscriber hears of
+    /// it; they all work on resident chunks.</summary>
+    public bool ClearStoredBlock(Vector3i world, BlockId expected)
+    {
+        world = WorldConstants.CanonicalBlock(world, Circumference);
+        var coord = WorldConstants.WorldToChunk(world);
+        if (IsChunkLoaded(coord))
+        {
+            return false;
+        }
+
+        foreach (var edit in _repo.LoadChunkEdits(LocationId, coord))
+        {
+            if (edit.WorldPosition == world && edit.Block == expected.Value)
+            {
+                _repo.SetBlock(LocationId, world, BlockId.AirValue);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The colour modifier (Tint/Glow as 0xRRGGBB, 0 = none) stamped on a placed cell.</summary>

@@ -67,6 +67,19 @@ public sealed class CarvedRockDugCellsClientTests
         Assert.False(plainChunk.IsDugLocal(WorldConstants.LocalIndex(2, 2, 2)));
     }
 
+    /// <summary>#4353: natural rock that was replaced or dyed first counts as dug when it is mined — the server's rule.</summary>
+    [Theory]
+    [InlineData(Planks, 0)]        // replaced by a plank
+    [InlineData(Stone, 0x336699)]  // dyed
+    public void NaturalRock_ReplacedOrDyed_ThenMined_DigsTheCell(int block, int tint)
+    {
+        var world = World();
+        Assert.True(world.TryGetChunk(new ChunkCoord(0, 0, 0), out var chunk));
+        world.ApplyBlockChange(7, 7, 7, (ushort)block, tint, 0, out _);
+        world.ApplyBlockChange(7, 7, 7, BlockId.AirValue, out _);
+        Assert.True(chunk.IsDugLocal(WorldConstants.LocalIndex(7, 7, 7)));
+    }
+
     [Fact]
     public void TheDugMarks_TravelFromTheChunkMessage_ToTheTerrainForms()
     {
