@@ -101,10 +101,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-05 (the hives and gems, #4267): seven more blocks (the fan, the two hives, quartz and lapis ore
         // and their blocks) shifted the block ids, and the block band grew from 400 to 512 slots (#4268), which moved the
         // extras band behind it. Geometry did not change (15838 / 12876 verts, 7580 + 306 / 6148 + 140 tris); sky unchanged.
+        // Re-pinned 2026-12-11 (the furnishings, #4332): fifteen more blocks (the cushion, the four furniture lamps and their
+        // unlit twins, the stove, fridge, wardrobe, toilet, sink and bathtub) shifted the block ids and atlas slots.
+        // Geometry did not change (15838 / 12876 verts, 7580 + 306 / 6148 + 140 tris); sky unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x94743e9ebb74bde1UL,
-            ["surface (5,2,7)"] = 0xd1b18a0ee48ba1f5UL,
+            ["deep (5,1,7)"] = 0x90935b4e53a4cc9dUL,
+            ["surface (5,2,7)"] = 0x616fa7f9e44e63b1UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 
