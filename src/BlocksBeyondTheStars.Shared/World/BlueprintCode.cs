@@ -39,7 +39,13 @@ public static class BlueprintCode
     /// never balloon memory (the legitimate worst case, a dense mixed 16³ region, stays well under this).</summary>
     public const int MaxPayloadBytes = 64 * 1024;
 
-    private const byte Version = 1;
+    /// <summary>Format 1: the per-cell form field is a descriptor cut to a ushort (yaw 2 + form 6 + up-face 3 bits).
+    /// Still written while every form of the build is below 64, so such codes stay byte-identical.</summary>
+    private const byte VersionNarrowForm = 1;
+
+    /// <summary>Format 2 (#4334): the per-cell form field is a compact ushort of its own — yaw in bits 0..1, the
+    /// 8-bit form index in 2..9, the up-face in 10..12 — written only when a cell carries a form of 64 or more.</summary>
+    private const byte VersionWideForm = 2;
 
     /// <summary>Encodes a copied region to a share code. Cells run x → y → z (x outermost).</summary>
     public static string Encode(int sx, int sy, int sz, string author, string name, IReadOnlyList<BlueprintCell> cells)
@@ -66,10 +72,11 @@ public static class BlueprintCode
             }
         }
 
+        bool wide = NeedsWideForm(cells);
         using var raw = new MemoryStream();
         using (var w = new BinaryWriter(raw, Encoding.UTF8, leaveOpen: true))
         {
-            w.Write(Version);
+            w.Write(wide ? VersionWideForm : VersionNarrowForm);
             w.Write((byte)sx);
             w.Write((byte)sy);
             w.Write((byte)sz);
@@ -102,9 +109,9 @@ public static class BlueprintCode
                 i += run;
             }
 
-            // Modifiers for the non-air cells, in cell order. Shape descriptors without design bits fit a
-            // ushort (yaw 2 + shape 6 + upFace 3 bits); tint/glow are 24-bit RGB ints. Deflate flattens the
-            // usual all-zero runs.
+            // Modifiers for the non-air cells, in cell order. The form + orientation of a cell (no paint, no cell
+            // index) fits a ushort — see the two format versions; tint/glow are 24-bit RGB ints. Deflate flattens
+            // the usual all-zero runs.
             foreach (var c in cells)
             {
                 if (string.IsNullOrEmpty(c.Key))
@@ -112,7 +119,7 @@ public static class BlueprintCode
                     continue;
                 }
 
-                w.Write((ushort)(ShapeCode.Pack(ShapeCode.ShapeOf(c.Shape), ShapeCode.OrientationOf(c.Shape), ShapeCode.UpFaceOf(c.Shape)) & 0xFFFF));
+                w.Write(wide ? WideFormField(c.Shape) : NarrowFormField(c.Shape));
                 w.Write(c.Tint);
                 w.Write(c.Glow);
             }
@@ -154,7 +161,8 @@ public static class BlueprintCode
             raw.Position = 0;
             using var r = new BinaryReader(raw, Encoding.UTF8);
 
-            if (r.ReadByte() != Version)
+            byte version = r.ReadByte();
+            if (version is not (VersionNarrowForm or VersionWideForm))
             {
                 return false;
             }
@@ -208,7 +216,7 @@ public static class BlueprintCode
                 cells[c] = new BlueprintCell
                 {
                     Key = palette[indices[c] - 1],
-                    Shape = r.ReadUInt16(),
+                    Shape = version == VersionWideForm ? FromWideFormField(r.ReadUInt16()) : r.ReadUInt16(),
                     Tint = r.ReadInt32(),
                     Glow = r.ReadInt32(),
                 };
@@ -224,6 +232,33 @@ public static class BlueprintCode
             return false; // truncated, not base64, not deflate — same answer either way
         }
     }
+
+    /// <summary>True when a non-air cell carries a form of 64 or more, which the narrow format-1 field cannot hold.</summary>
+    private static bool NeedsWideForm(IReadOnlyList<BlueprintCell> cells)
+    {
+        foreach (var c in cells)
+        {
+            if (!string.IsNullOrEmpty(c.Key) && ShapeCode.ShapeOf(c.Shape) > 0x3F)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Format 1's field: the descriptor's low eleven bits (yaw, form 0..63, up-face) — what a descriptor
+    /// without paint and cell has always been.</summary>
+    private static ushort NarrowFormField(int descriptor)
+        => (ushort)(ShapeCode.Pack(ShapeCode.ShapeOf(descriptor), ShapeCode.OrientationOf(descriptor), ShapeCode.UpFaceOf(descriptor)) & 0x7FF);
+
+    /// <summary>Format 2's field: yaw 0..1, the 8-bit form 2..9, up-face 10..12.</summary>
+    private static ushort WideFormField(int descriptor)
+        => (ushort)((ShapeCode.UpFaceOf(descriptor) << 10) | (ShapeCode.ShapeOf(descriptor) << 2) | ShapeCode.OrientationOf(descriptor));
+
+    /// <summary>The descriptor a format-2 field stands for.</summary>
+    private static int FromWideFormField(ushort field)
+        => ShapeCode.Pack((field >> 2) & ShapeCode.MaxShapeIndex, field & 0x3, (field >> 10) & 0x7);
 
     /// <summary>Cell index for local coordinates in the fixed x → y → z visit order.</summary>
     public static int CellIndex(int x, int y, int z, int sy, int sz) => (x * sy + y) * sz + z;

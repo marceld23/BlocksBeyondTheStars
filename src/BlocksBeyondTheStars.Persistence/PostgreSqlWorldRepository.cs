@@ -162,6 +162,9 @@ public sealed partial class PostgreSqlWorldRepository : SqlWorldRepository
 
             // #1943: furniture built into a ship keeps its form — older saves default to the cube they stored.
             TryExecute("ALTER TABLE structure_edit ADD COLUMN IF NOT EXISTS shape INTEGER NOT NULL DEFAULT 0;");
+            // #4344: a dyed block built into a ship keeps its dye and glow — every older row defaults to undyed.
+            TryExecute("ALTER TABLE structure_edit ADD COLUMN IF NOT EXISTS tint INTEGER NOT NULL DEFAULT 0;");
+            TryExecute("ALTER TABLE structure_edit ADD COLUMN IF NOT EXISTS glow INTEGER NOT NULL DEFAULT 0;");
             // Block attribution (issue #490) — mirrors the SQLite side: interned owner + edit time, 0 = unknown for
             // every row written before this shipped (no back-fill is possible).
             TryExecute("ALTER TABLE block_edit ADD COLUMN IF NOT EXISTS owner_id INTEGER NOT NULL DEFAULT 0;");

@@ -672,7 +672,8 @@ public static class CrystalNetRules
 
     /// <summary>#2262: the block that lends its recipes to a fabricator standing right beside it — the forge its refinery
     /// recipes, a lit campfire its cooking, and so on. Workshop and hand recipes need no neighbour; market and factory
-    /// recipes never run in a fabricator (null).</summary>
+    /// recipes never run in a fabricator (null). A stove beside it cooks as well (#4340,
+    /// <see cref="KitchenBath.SecondStationBlock"/>).</summary>
     public static string? FabricatorStationBlock(CraftingStation station) => station switch
     {
         CraftingStation.Refinery => "forge",

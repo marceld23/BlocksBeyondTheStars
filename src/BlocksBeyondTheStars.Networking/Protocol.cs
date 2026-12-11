@@ -53,8 +53,12 @@ public static class Protocol
     /// v14 (epic #4243): credits. Vendors sell and buy for credits through MarketQuoteIntent / MarketTradeIntent instead of
     /// bartering through market recipes, which are gone from the data. A v13 client would open a vendor and find nothing
     /// to trade (its list is built from recipes), and a v13 server knows neither the wallet nor the new intents; refusing
-    /// the join says "update" instead.</summary>
-    public const int Version = 14;
+    /// the join says "update" instead.
+    /// v15 (#4334): the form index in the shape descriptor has 8 bits — bits 2..7 plus bits 30..31 on top, the cell of a
+    /// multi-block form shrinks to bits 27..29 — so a world holds 128 player forms (19..60 and 64..149) and built-in forms
+    /// can live at 150..255; the join-time CustomShapeList may come in parts. A v14 peer would read a form of 64 or more
+    /// as a different form in a different cell and drop its registry entry; refusing the join says "update" instead.</summary>
+    public const int Version = 15;
 
     /// <summary>The join refusal both sides use when the content fingerprints differ or one is missing (#2222):
     /// the server sends it as the <c>JoinRejected</c> reason, the client raises the same reason itself when the

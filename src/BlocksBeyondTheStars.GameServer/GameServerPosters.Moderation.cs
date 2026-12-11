@@ -65,7 +65,7 @@ public sealed partial class GameServer
 
         void Consider(StoredPoster poster, Vector3i front, bool onShip)
         {
-            if (poster.Kind != kind)
+            if (!IsOfModerationKind(poster, kind))
             {
                 return;
             }
@@ -118,7 +118,7 @@ public sealed partial class GameServer
         }
 
         var byTarget = PosterWipeMatch(target);
-        Func<StoredPoster, bool, bool> match = (p, onShip) => p.Kind == kind && byTarget(p, onShip);
+        Func<StoredPoster, bool, bool> match = (p, onShip) => IsOfModerationKind(p, kind) && byTarget(p, onShip);
         var world = _worlds.Active;
         int removed = 0;
         foreach (var poster in world.Posters.World.ById.Values.Where(p => match(p, false)).ToList())
@@ -145,6 +145,12 @@ public sealed partial class GameServer
         Send(session, new ServerMessage { Text = "@srv.admin." + family + "_wiped:" + removed.ToString(CultureInfo.InvariantCulture) });
         CheatLog(session.State, $"wiped {removed} {family}(s) ({target}) in {world.LocationId}");
     }
+
+    /// <summary>Whether a report or a wipe of <paramref name="kind"/> means this thing. "Pictures" are what a player supplied:
+    /// posters and screens showing an own photo (#4337) — a screen on a channel and an item frame (#4338) carry no player
+    /// content and are neither reported nor wiped as pictures. Signs are signs.</summary>
+    private static bool IsOfModerationKind(StoredPoster poster, int kind)
+        => kind == PosterKinds.Picture ? PosterKinds.CarriesPlayerPicture(poster.Kind, poster.Text) : poster.Kind == kind;
 
     /// <summary>What a wipe target matches: "all"; "#id" (a world poster — ship ids repeat from ship to ship); otherwise a
     /// player, by the name of someone online, the name the poster was hung under, or a player id.</summary>

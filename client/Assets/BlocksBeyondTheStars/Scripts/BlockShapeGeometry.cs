@@ -127,12 +127,13 @@ namespace BlocksBeyondTheStars.Client
         private static List<Face> BuildUncached(int shapeIndex, int orientation, int upFace, int cell, bool soft)
         {
             var faces = new List<Face>();
-            if (ShapeCode.IsCustomShape(shapeIndex))
+            if (ShapeCode.IsBitmapForm(shapeIndex))
             {
-                // A player-designed form (#844): merged boxes from the registry snapshot. An id this client
-                // has not received (or one that was wiped) has no geometry — the cell renders as a plain cube,
-                // which is exactly what the server does when placing an unknown form.
-                if (!_customVoxels.TryGetValue(shapeIndex, out string voxels))
+                // A form drawn from a bitmap: a player-designed form (#844) — merged boxes from the registry snapshot — or
+                // a built-in bitmap form (#4336) from its built-in table. A player-form id this client has not received
+                // (or one that was wiped) has no geometry — the cell renders as a plain cube, which is exactly what the
+                // server does when placing an unknown form.
+                if (!TryGetFormVoxels(shapeIndex, out string voxels))
                 {
                     return null;
                 }
@@ -402,6 +403,12 @@ namespace BlocksBeyondTheStars.Client
         /// more than one cell's faces (the placement ghost draws every block of a form over several blocks).</summary>
         public static bool TryGetCustomVoxels(int shapeIndex, out string voxels)
             => _customVoxels.TryGetValue(shapeIndex, out voxels);
+
+        /// <summary>The bitmap of any bitmap form (<see cref="ShapeCode.IsBitmapForm"/>): a built-in one (#4336) from
+        /// <see cref="BuiltInBitmapForms"/> — never from the world's registry, which holds player forms only — else a player
+        /// form from the published snapshot.</summary>
+        private static bool TryGetFormVoxels(int shapeIndex, out string voxels)
+            => BuiltInBitmapForms.TryGetVoxels(shapeIndex, out voxels) || _customVoxels.TryGetValue(shapeIndex, out voxels);
 
         /// <summary>Drops every cached face list (session teardown — the next world may register different
         /// forms under the same indices).</summary>

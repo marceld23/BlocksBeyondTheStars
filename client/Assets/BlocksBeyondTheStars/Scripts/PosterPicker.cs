@@ -21,8 +21,10 @@ namespace BlocksBeyondTheStars.Client
     /// the intent. A photo is encoded once per (photo, size) choice, never per frame — a full-HD photo takes some
     /// milliseconds.
     /// </para>
+    /// <para>With a flat or holo screen in hand the same panel is the screen dialog (#4337, <c>PosterPicker.Screens.cs</c>):
+    /// a channel tab beside the photo tab.</para>
     /// </summary>
-    public sealed class PosterPicker : UiPanel
+    public sealed partial class PosterPicker : UiPanel
     {
         /// <summary>The newest photos the list shows: every card holds its photo as a texture (the gallery's thumbnails are
         /// the full pictures), so an endless list would cost an endless amount of memory.</summary>
@@ -95,7 +97,10 @@ namespace BlocksBeyondTheStars.Client
             {
                 ConsumeMenuInput(); // this Esc is consumed — don't also pop the quit prompt (#413 N1)
                 Close();
+                return;
             }
+
+            TickScreenPreview(); // #4337: the channel preview moves (PosterPicker.Screens.cs)
         }
 
         private void Close()
@@ -109,10 +114,8 @@ namespace BlocksBeyondTheStars.Client
             FreePreview();
             _store?.UnloadTextures(); // the thumbnails are full photos — not kept past the dialog
             _store = null;
-            _cards.Clear();
-            _sizeButtons.Clear();
-            _preview = null;
-            _status = null;
+            ForgetWidgets();
+            ResetScreenMode(); // #4337
             _picture = null;
             _pictureKey = string.Empty;
         }
@@ -125,6 +128,12 @@ namespace BlocksBeyondTheStars.Client
 
         private void Build()
         {
+            if (IsScreenMode)
+            {
+                BuildScreenDialog(); // #4337: the screen dialog (PosterPicker.Screens.cs)
+                return;
+            }
+
             var panel = AddModal(DialogX, DialogY, DialogW, DialogH);
             var head = UiKit.AddText(panel, 32f, 22f, DialogW - 64f, 44f, L("ui.poster.title"), 28, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             UiKit.AddOutline(head);
@@ -214,6 +223,16 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Marks the chosen card and size, encodes the choice (once) and shows its pixels.</summary>
         private void ShowSelection()
         {
+            if (IsScreenMode && (!_screenEditable || !_photoTab))
+            {
+                if (_screenEditable)
+                {
+                    ShowChannelSelection(); // #4337: the channel tab
+                }
+
+                return;
+            }
+
             foreach (var (file, card, normal) in _cards)
             {
                 if (card != null)

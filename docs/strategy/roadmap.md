@@ -84,9 +84,10 @@ requires every addition to connect to a loop: mine → refine → craft → **us
 - **Thin-demand metals**: aluminium, tin, nickel, cobalt, platinum, lead, zinc, tungsten ingots are
   each used in only ~2 recipes; lithium, neodymium, light_alloy, biofuel, magnet in exactly 1.
   Target: every ore family has ≥3 meaningful uses across at least two stations.
-- **Decorative blocks players can't get**: lights, strip lights, panels, machine blocks are
-  worldgen-only (no drops, no recipes). Make the nice-looking blocks craftable — base-building is
-  a kid-favorite loop and this is pure data work.
+- **Decorative blocks players can't get** *(mostly closed, checked 2026-12)*: lights, strip lights,
+  panels and machine blocks all have recipes by now. Still worldgen-only (no recipe): the gaming
+  blocks (`gaming_*`), the server racks (`server_rack*`) and `cable_tray`. Base-building is a
+  kid-favorite loop, so a nice-looking block without a recipe stays a cheap win.
 
 **Then add depth, kid-friendly by design:**
 - **New tiered content** that exploits the existing tool-tier (1–3) and blueprint gates: more
@@ -99,8 +100,13 @@ requires every addition to connect to a loop: mine → refine → craft → **us
   algae tank (1 recipe) are nearly empty; factories offer only 10 recipes.
 
 **Engineering guardrails for content growth (verify before the big batch):**
-- Block atlas: 16×16 = 256 slots, effective ceiling ≈ 239 blocks before procedural variants are
-  dropped — plan a larger atlas (or per-block texture fields) before crossing ~200 blocks.
+- Block atlas *(checked 2026-12)*: 32×32 = 1024 slots, split into bands (`AtlasBands` in
+  `Client.Core`). The block band holds 0..511 (`GameContent.AtlasTileCapacity = 512`, raised in
+  #4268), so 511 block ids; about 400 are in use. Side and cap tiles live in their own band
+  (512..623), dynamic tiles in 624..983, derived tiles in 984..1023. The atlas is no longer the
+  tight limit — the cost of a new block is the save version: block ids follow the key order, so
+  every added or removed block raises `WorldMetadata.CurrentSaveVersion` (batch new blocks into
+  one release step).
 - Plain blocks/items are data-only; blocks with special rendering (transparency, cutout, scatter)
   need `ChunkMesher`/`BlockTextureAtlas` code — batch those deliberately.
 - Every item/block ships DE+EN locale keys (parity is test-enforced) and, where relevant, a Codex

@@ -272,8 +272,21 @@ public sealed class WorldDescription
     /// city services: bigger settlements, a spaceport and a supermarket in every city, #4223 the city buildings: a
     /// Bürgerhaus with a mayor, a clock tower, a pharmacy and a tuning garage in the cities, and the Blocks Restaurant
     /// among the landmarks, #4267 the hives and gems: wild hives where flowers and trees grow, veins of quartz and lapis
-    /// lazuli, hives and a beekeeper beside a village's fields, and the Dignarkdinner).</summary>
-    public const int CurrentTerrainGeneration = HivesAndGemsGeneration;
+    /// lazuli, hives and a beekeeper beside a village's fields, and the Dignarkdinner, #4341 the cosy rooms: carpets,
+    /// cushioned armchairs and sofas, lamps, bookcases and shelves in the rooms of villages, cities and space stations).</summary>
+    public const int CurrentTerrainGeneration = CosyRoomsGeneration;
+
+    /// <summary>The generation of the cosy rooms (#4341, docs/developer/WORLD_GENERATION.md "Generation 54"): the room
+    /// furnisher fills a room of a settlement, a city or a kit station stamped in a world of this generation or later with its
+    /// furnishing level 2 (<c>RoomFurnisher.LevelFor</c>) — the level-1 pieces where they always stood, the floor light swapped
+    /// for a table or floor lamp, wall shelves on top of a store room's crates, and a dyed carpet, a cushioned armchair, a
+    /// sofa, stools, a bookcase or a planter box on top. Every structure of an older generation stays bit-identical: the
+    /// settlement and city generators and the kit station composer take the save's generation, a planned settlement pins plan
+    /// revision 4, and a whole template its stamp's generation — the server's whole-settlement path of generation 38 and later
+    /// (<c>GameServer.BuildWholeSettlement</c>) passes it. The unstamped template build stays level 1 on purpose: it is only
+    /// reached by worlds before generation 38, by the underground ancient ruins (ruins are never cosy) and by a test seam.
+    /// Whole station templates and procedural stations have no furnished rooms at any generation.</summary>
+    public const int CosyRoomsGeneration = 54;
 
     /// <summary>The generation of the hives and gems (#4267, docs/developer/HIVES_AND_HONEY.md): a world of this
     /// generation or later has wild hives — full <c>beehive_full</c> blocks set by a set-dressing row where flowers and

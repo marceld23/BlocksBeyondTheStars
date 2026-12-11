@@ -177,6 +177,8 @@ public sealed partial class GameServer
         if (plan.Source.StartsWith("template:", System.StringComparison.Ordinal)
             && _content.TemplateByKey(StructureKit.KindSettlement, plan.Source.Substring("template:".Length)) is { IsSource: false } t)
         {
+            // #4341: unstamped on purpose — an ancient ruin's enclosed structure keeps the classic rooms in every generation,
+            // like the city and settlement builds above (no terrain generation handed in).
             return SettlementGenerator.FromTemplate(t, _content, ModuleMaterials.ForSettlement(t.Tier, surface, alien: false, _content));
         }
 

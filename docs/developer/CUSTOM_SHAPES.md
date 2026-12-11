@@ -13,10 +13,26 @@ built-in forms, so **45 indices were free**. A player-designed form is simply on
 geometry lives in a per-save registry. Crafting, the item key, placing, chunk storage, persistence, the wire
 format and mining therefore needed no new field at all.
 
-Since #1846 the top three indices (61–63) are built-in furniture forms, so a save holds **42** player forms
-(indices 19–60). Descriptor bits 27–30 hold the cell of a form over several blocks (#1961, see below); only
-bit 31 (the sign) is still free. If 42 forms per save ever prove too few, widening the index needs a new home
-for it — there is no spare run of bits left in the descriptor (#3966).
+Since #1846 the top three indices (61–63) are built-in furniture forms, which left **42** player forms
+(indices 19–60). Since #4334 (save version 28, protocol 15) the form index is **8 bits wide**: the low six bits
+stay at descriptor bits 2–7, the two high bits moved to bits **30–31**, and the cell of a form over several
+blocks shrank to bits **27–29** (cells 0–7; a form spans at most eight blocks, so bit 30 was never set). Every
+descriptor an older save holds keeps its meaning bit for bit, so nothing is migrated — but a descriptor whose
+form is 128 or more is **negative** as an `int`: "no shape" is `== 0`, never `<= 0`. The 256 values split up:
+
+| index | meaning |
+|---|---|
+| 0–18 | built-in forms |
+| 19–60 | player forms (the old range) |
+| 61–63 | built-in furniture (bed foot, bed head, bench) |
+| 64–149 | player forms (the new range) — **128** per save in all |
+| 150–246 | reserved for future built-in forms, handed out from 255 downward |
+| 247–255 | built-in bitmap furniture (#4336): window frame … armchair, see below |
+
+A reserved index that no built-in defines yet (`ShapeCode.DefinedReservedForms`, filled from
+`BuiltInBitmapForms`) is no form at all: it reads as a plain cube everywhere and never throws. `ShapeCode.CustomShapeIndices()` walks the two player ranges in
+hand-out order (19..60, then 64..149). `ItemKey` already carried two hex digits (`stone#s95`), so item keys
+needed no change either.
 
 ## The bitmap format (`Shared/World/CustomShape.cs`)
 
@@ -42,20 +58,69 @@ geometry into the collider stream and the synchronous `MeshCollider` cook is the
 remesh does — which is why the **server refuses** an over-budget form at registration rather than letting
 clients discover it. `CustomShapeTests` pins the arithmetic; the frame-time half is a playtest measurement.
 
+## Built-in bitmap forms (#4336)
+
+Some built-in forms are drawn from a bitmap instead of hand-written geometry: the armchair (255), the left and right
+sofa end (254, 253), the stool (252), the wall shelf (251), the bookcase (250), the counter (249), the planter box
+(248) and the window frame (247). Their table is `Shared/World/BuiltInBitmapForms.cs`: one row per form with its
+`BlockShape` member, its `ui.shape.*` key, whether it is a seat, and an 8³ bitmap in exactly the player-form format
+above (colour slots included — legs, plinths and soil use the dark slot `4`, the counter top the second slot `2`).
+
+- **Server:** they are ordinary built-in forms. `ShapeCode.IsBuiltIn` / `IsValidShape` accept them, so they are
+  crafted (`HandleShapeCraft`), placed, stored, saved and mined by index like the chair. They never enter the
+  per-save registry: never sent in a `CustomShapeList`, stored, edited, wiped or counted against the 128
+  (`CustomShapeBook` and the registry take `IsCustomShape` indices only).
+- **Client:** `ShapeCode.IsBitmapForm` (a player form or a defined bitmap form) routes them down the player-form path
+  in `BlockShapeGeometry` — per-slot boxes, the collider, the soft edges on the tiers that soften player forms — with
+  the bitmap read from the table instead of the registry. The icon factory draws their front silhouette and shades
+  the columns whose front cell is the dark slot, so the legs read as legs. Right-clicking one with the shaping tool
+  opens a copy in the form editor as the start of an own form; the built-in itself is never edited.
+- **Behaviour:** the seats (armchair, both sofa ends, stool) are in `FurnitureShapes.IsSeat` and
+  `FurnitureShapes.SeatForms` (the base index's seat list), so players and settlers sit on them with the chair's
+  pose — seat top at 0.5, backrest toward local +Z. Every bitmap form is "no floor" for NPCs
+  (`NpcFooting.IsFurnitureForm`), turns with the template like the chair (`TemplateTransform.PointsAlongYaw`), and a
+  mirrored template swaps the two sofa ends (`BuiltInBitmapForms.MirrorOf`; every other form is symmetric across X).
+  Only the counter fills its cell for `BlockShapeFacts.CanEnclosePlayer`.
+- **Auto orientation:** unlike every other form, a bitmap form never tips in Auto
+  (`BuiltInBitmapForms.TryAutoOrientation`, the one rule both sides call). Against the side face of a block it stands
+  upright with its back (local +Z) to that block; on a floor or ceiling face its yaw is the player's heading, as for the
+  chair. The client's `PendingPlacement` applies it with the clicked face and sends the result as an explicit up-face
+  and yaw, so the ghost and the placed block agree; the server applies it to an intent without an up-face
+  (`GameServerPlacement.PlacedFormDescriptor`), where the surface its scan finds stands in for the clicked face (floor
+  first, then the walls). A yaw or an up-face chosen on the rotate key wins, so all 24 orientations stay reachable.
+  A parked ship's structure edit stores no crafted form at all (a shaped item becomes its cube there), so there is no
+  second path to keep in step.
+
+**Adding a form:** take the next free index below the lowest one in the table (never at or below
+`ShapeCode.LastHighCustom`), add the `BlockShape` member and a table row (the bitmap is written as readable layers:
+one source line per depth row, back row first, layers y0..y7 side by side, `.` empty), its `ui.shape.*` key in
+`en.json` + `de.json`, an entry in `BuiltInForms.Options`, and decide `BlockShapeFacts.CanEnclosePlayer`.
+`ItemNames.BuiltInShapeKey`, the seat lists, NPC footing and template turning follow from the table. Extend the
+hand-kept test lists (`CustomShapeTests.BuiltInShapeIndices`, `BlockShapeFactsTests`, `NpcFootingTests`,
+`LowTechFurnitureTests`, the `EditorTextFitTests` form keys); `BuiltInBitmapFormsTests` holds the numbering (contiguous
+from 255 down), the 48-box budget and the mirror symmetry. A seat's top must stay at 0.5, since the sitting pose is the
+same for every seat. Adding a form changes no block id, so it needs no save-version bump.
+
 ## Registry lifecycle (`GameServerCustomShapes.cs`)
 
 Mirrors `GameServerPaint`: register once per save, dedup by content hash, persist, broadcast to every joined
 session, and push the full list to a newcomer **before the first chunk** so blocks carrying a form mesh
 immediately instead of flashing as cubes.
 
+Since protocol 15 (#4334) that push is **split into parts**: 128 multi-cell forms of eight 512-char bitmaps
+would make one message of over half a megabyte, so `SendCustomShapes` sends one `CustomShapeList` per batch of at
+most `MaxCustomShapeListChars` (200 000 chars of voxels + name + owner, in id order; a single larger form still
+travels alone). The client **merges** every list it receives (`Client.Core/Forms/CustomShapeBook.cs` behind
+`CustomShapeRegistry`) — a list never removes a form, a re-send overwrites in place, only an empty bitmap wipes.
+
 Two deliberate differences:
 
 | | paint designs | player forms |
 |---|---|---|
-| id space | 16 bit (65 535) | **42** (shape indices 19..60) |
+| id space | 16 bit (65 535) | **128** (shape indices 19..60 and 64..149) |
 | wipe | tombstone, id never reused | **frees the id** for the next designer |
 
-Never-reuse is unaffordable at 42 slots — a long-lived world would strand. The consequence is documented for
+Never-reuse is unaffordable at 128 slots — a long-lived world would strand. The consequence is documented for
 operators: after a wipe, a block or item still holding that index adopts whatever form claims the slot next.
 Forms are cosmetic geometry and a wipe is an explicit moderation act, so that trade is the right way round.
 
@@ -70,8 +135,9 @@ plain cube, the icon factory falls back to the block tile.
 
 The chunk mesher runs **off-thread**, so the form bitmaps reach it as an immutable snapshot published
 wholesale from the main thread — the same copy-on-write discipline `PaintDesignAtlas` uses for its UV map.
-`BlockShapeGeometry` also caches built face lists per `(form, yaw, up-face)`; that cache is overdue on its
-own, since `Build` used to allocate a fresh list for every shaped cell of every remesh.
+`BlockShapeGeometry` also caches built face lists per `(form, yaw, up-face, cell, soft)`; that cache is overdue on its
+own, since `Build` used to allocate a fresh list for every shaped cell of every remesh. The key is built by
+`Client.Core/Forms/ShapeGeometryKey.cs` (8-bit form, 17-bit key space) so its uniqueness is tested headless.
 
 Micro faces carry **real per-vertex UVs** (the slice of the tile the box covers). Without them an 8³ form
 renders as dozens of shrunken copies of the whole texture, and a degenerate UV comes out white on the
@@ -236,7 +302,8 @@ share the `paint_report` table with a `kind` column (`"paint"` — what every pr
 ## Forms over several blocks (#1961)
 
 A third payload next to the two legacy lengths — `"m1:WHL:"` + one 8³ bitmap per cell, footprint ≤ 3×3×3, ≤ 8
-cells, one registry slot per form, the cell of a placed block in descriptor bits 27–30. Format, server rules
+cells, one registry slot per form, the cell of a placed block in descriptor bits 27–29 (27–30 before #4334, but
+no cell above 7 was ever stored). Format, server rules
 (footprint check before the item is consumed, falling as one piece via `ServerWorld.ShapedBlockReplaced`, N
 blocks of material for N cells) and the client side are described in
 [CREATOR_SUITE.md](CREATOR_SUITE.md) §5. The small in-world editor stays a ONE-block editor; such forms are
@@ -245,7 +312,7 @@ designed in the main-menu Form Editor.
 ## Known limits (state these in the manual, not just here)
 
 - Behaviour keyed on specific built-in forms — sitting, beds, campfires — does not extend to custom forms.
-  They are decorative geometry.
+  They are decorative geometry. (The built-in bitmap seats above are built-ins, so they do sit.)
 - Only a cube seals a room: the air fill (`GameServerAirSpace.cs`) counts an airtight block as a wall only in
   cube form, so any shaped block — a slab, a `Sheet`, a player form, however solid it looks — leaves the room
   open to the air beyond it (#3966).

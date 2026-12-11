@@ -70,7 +70,8 @@ A ship is not part of the world grid: it is one cell map parked at an origin, th
 walkable interior in space. Ship posters are modelled on the Crystal Net's ship frame: stored under the ship's store
 id in **ship-local** cells, sent with the ship's structure id as `Frame`, loaded when the ship is placed and dropped
 when it leaves. Only the owner hangs posters there. A wall cell removed on foot hands its posters back; posters whose
-wall went any other way (combat, a redesign) are pruned when the ship is next placed. A self-built ship that grows
+wall went any other way (combat, a redesign) are pruned when the ship is next placed — except that an item frame's
+frame and item go back to its owner (see "Item frames" below). A self-built ship that grows
 toward a negative axis shifts every local cell, and the poster rows move with it.
 
 Not covered: the outer hull in the flight view and station hulls from outside.
@@ -189,6 +190,110 @@ report and wipe. What differs is one number and the item.
     It adds no light source and nothing in the voxel light, and no other world system knows it glows.
   - Holding `holo_sign`, Place opens `SignDialog` for a new holo sign (starting cyan). For a holo sign the dialog shows
     the preview as a dark plate in the glow colour and, to whoever may write on it, a column of the five colours.
+
+## Screens (#4337)
+
+A screen is the poster board's third kind, `PosterKinds.Screen = 2`. Its fields:
+
+- `Style` is the look (`ScreenStyles`: 1 flat, 2 holo).
+- `Text` is a channel key from `ScreenChannels` (`system_map`, `weather`, `clock`, `fireplace`, `aquarium`), or empty
+  for a photo.
+- A photo carries `Palette`/`Pixels` exactly like a poster.
+
+No new messages: placement reuses `PlacePosterIntent`, and switching the channel reuses `EditSignIntent`. No protocol
+or save-version bump: the fields are the ones signs added.
+
+- **Shape.** `BoardFurnishing.IsScreenShape` (Shared) accepts two shapes:
+  - Either look on a wall face, in one of the six poster sizes.
+  - A holo screen 1 × 1 on the top face, with a wall face as its `Dir`.
+
+  A standing screen takes one cell like a sign. `PosterKinds.TakesOneCell` is the one place that says which kinds
+  take one cell.
+- **Server (`GameServerScreens.cs`).**
+  - `HandlePlaceFurnishing` checks things in this order: shape, channel or photo rule, pace, board target (the world or
+    the own parked ship), cells, cap. It takes the item last. `ItemOf` maps the screen to `flat_screen` or
+    `holo_screen`.
+  - A placement on the exact spot of an existing screen of that look retunes it, and no item moves. The photo tab of
+    the dialog uses this.
+  - `EditSignIntent` on a screen switches the channel (owner or admin only, `MayChangeFurnishing`). An empty or
+    unknown channel is refused.
+- **Who may.**
+  - A channel screen carries no player content, so it goes up with posters off.
+  - A photo follows the poster rule (`@srv.screen.photo_off`, `@srv.screen.photo_admins_only`).
+  - Taking a screen down works like a poster: the owner, the admins, or anybody where they could build.
+- **Caps.** `PosterKinds.CarriesPlayerPicture` decides what counts as a picture: a poster or a photo screen. Pictures
+  count against the poster caps (64 per world, 16 per ship) and are what `/reportposter` and `/posterwipe` mean.
+  Channel screens and item frames count together against `MaxFurnishingsPerWorld` (64) and `MaxFurnishingsPerShip`
+  (16). Retuning from one family to the other re-checks the other family's cap.
+- **Client.**
+  - **Drawing.** `ScreenChannelArt` (Client.Core, no Unity) draws a channel into an RGBA buffer from a frame counter
+    and a `ScreenChannelInput`: the clock, the weather and the system map. It is pure and deterministic, so it is
+    tested headless.
+  - **No signal.** A channel without its data (no time of day, no weather, no system), or an unknown key, draws the
+    "no signal" card.
+  - **One texture per channel and size.** `PosterView.Screens` shares one texture per (channel, size) between all
+    screens. It redraws only while a screen within 24 blocks shows that channel. A photo screen owns its texture. Faces
+    use the unlit `Sprites/Default` shader, so they glow but light nothing.
+  - **Frame rate by tier.**
+
+    | Setting | Frames per second |
+    |---|---|
+    | High, Medium | 4 |
+    | Low | 2 |
+    | Potato, WebGL | 1 |
+    | Fewer effects (any tier) | 0 (a still picture) |
+
+    The clock redraws only when its data changes (every 5 s).
+  - **The dialog.** `PosterPicker`'s screen mode (`PosterPicker.Screens`) is the screen dialog: a channel tab with a
+    live preview and a photo tab with the camera roll. A stranger sees it read-only, with *Take down*.
+  - **The aim.** `InteractKind.AimedScreen` is appended after `VehicleWorkshop`. The resolver order is: sign, screen,
+    item frame, poster.
+
+## Item frames (#4338)
+
+An item frame is the fourth kind, `PosterKinds.ItemFrame = 3`. It is always 1 × 1 and takes one cell like a sign. Its
+fields:
+
+- `Style` is the form (`ItemFrameStyles`: 1 wall, 2 pedestal on the top face, with `Dir`).
+- `Text` is the **full item key** of the shown item (tags included, e.g. a painted block), or empty.
+
+- **The item is real (`GameServerItemFrames.cs`).**
+  - Placing takes the frame (`item_frame`) and exactly one piece of the shown item. A swap through `EditSignIntent`
+    gives the old item back.
+  - Taking the frame down, or mining its wall aboard on foot, returns the frame and the item to whoever did it
+    (`GiveItemFrameBack`). Whatever does not fit the inventory spills at the feet, so a frame never refuses to come
+    down.
+- **A frame never loses its item.** Children put their best gem in a frame, and the game has no punishing mechanics.
+  So whenever the server removes a frame for a reason its owner did not choose, the frame and the item go back to the
+  **owner**, not to the spot (`ReturnItemFrameToOwner`). A drop at the spot would go to whoever mined the block.
+  - The reasons: the block under it is gone on the world board (mined by anybody, burnt, flooded, blown up, stamped
+    over), or the ship board is pruned at parking because the wall went another way (a rebuilt hull, combat).
+  - **Owner online:** into the inventory. The overflow spills at the owner's feet, or is kept as below while the owner
+    is in space or on another world.
+  - **Owner away:** the items go into a waiting book (`FurnishingReturnSystem`, the named save blob
+    `furnishing_returns`, kept across restarts). The next login pays them out, at the same moment as the poster refunds
+    (`PayPendingFurnishingReturns`). An unreadable blob is set aside as `furnishing_returns_unreadable`, never
+    overwritten.
+  - A frame row without an owner (it cannot be placed that way) spills at its spot as a last resort.
+  - `/posterwipe` never touches frames or channel screens (`PosterKinds.CarriesPlayerPicture`).
+  - An item the player lacks is refused (`@srv.item_frame.missing_item`). So is an item that carries a record (a
+    filled bag, a packed crate: `@srv.item_frame.not_showable`), since its contents live elsewhere.
+- **Who may.** Only the owner, a world admin or the fleet admin changes a frame or takes it down
+  (`@srv.furnish.not_yours`). A frame holds somebody's item, so the "anybody where they could build" poster rule does
+  not apply. A frame goes up with posters off and counts toward the furnishings cap.
+- **Screens keep poster parity.** A screen whose support is gone on the active world drops its `flat_screen` /
+  `holo_screen` at the spot, like a poster drops its paper. A screen pruned from a ship board, and a photo screen
+  removed by `/posterwipe`, give nothing back, as posters do.
+- **Client.**
+  - `PosterView.ItemFrames` builds a wall frame (a wooden box with a felt back) or a pedestal. The item's icon is drawn
+    on an unlit transparent quad, with materials cached per item key.
+  - **Icon retry.** A frame built before its icon could be resolved (the atlas or a generated picture not ready yet)
+    stands empty and is noted in `IconRetryQueue` (Client.Core, tested headless). The queue says when to try again:
+    after 0.5 s, then at doubling intervals up to 8 s, and never with nothing waiting. On such a moment the view
+    resolves each waiting icon once. A frame whose icon is there now is dropped, and the reconcile builds it anew.
+  - `ItemFrameDialog` (a `UiPanel`) shows the inventory grid to choose from.
+  - `InteractKind.AimedItemFrame` comes after `AimedScreen` and is only offered to the owner or an admin
+    (`ClientPosters.MayChange`). Strangers get no prompt.
 
 ## Paint designs at 64×64 (#4139)
 

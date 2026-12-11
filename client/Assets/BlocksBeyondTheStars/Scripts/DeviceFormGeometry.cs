@@ -62,6 +62,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly DeviceTileRef[] _tiles;
         private readonly bool[] _glow;
         private readonly float[] _minEmission;
+        private readonly bool[] _undyed;
 
         private DeviceFormInfo(DeviceForm form, DeviceTileRef[] tiles)
         {
@@ -69,10 +70,12 @@ namespace BlocksBeyondTheStars.Client
             _tiles = tiles;
             _glow = new bool[form.Slots.Count];
             _minEmission = new float[form.Slots.Count];
+            _undyed = new bool[form.Slots.Count];
             for (int s = 0; s < form.Slots.Count; s++)
             {
                 _glow[s] = form.Slots[s].Glow;
                 _minEmission[s] = form.Slots[s].MinEmission;
+                _undyed[s] = form.Slots[s].Undyed;
             }
 
             for (int yaw = 0; yaw < 4; yaw++)
@@ -104,6 +107,11 @@ namespace BlocksBeyondTheStars.Client
         /// floor), else none.</summary>
         public float EmissionOf(int slot, float blockEmission)
             => _glow[slot - 1] ? Mathf.Max(blockEmission, _minEmission[slot - 1]) : 0f;
+
+        /// <summary>The tint mode a slot's faces are drawn with (#4339): an undyed slot of a dyed device drops the dye
+        /// (<see cref="DeviceForms.SlotTintMode"/>), every other slot keeps the cell's mode.</summary>
+        public float TintModeOf(int slot, float cellMode)
+            => _undyed[slot - 1] ? DeviceForms.SlotTintMode(Form.SlotOf(slot), cellMode) : cellMode;
 
         /// <summary>Resolves a form against a content snapshot: a tile key that names a block takes that block's slot, a face
         /// tile its slot in the extras band (<paramref name="textureSlots"/>); a key that is neither — a tile missing from this

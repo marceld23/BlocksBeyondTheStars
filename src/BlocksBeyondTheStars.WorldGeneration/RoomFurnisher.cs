@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// <para>Deterministic from the <see cref="System.Random"/> handed in — callers seed it from a hash so the
 /// main generator stream stays untouched and a room always gets the same furniture.</para>
 /// </summary>
-public static class RoomFurnisher
+public static partial class RoomFurnisher
 {
     /// <summary>The look of a room: timber-and-stone village, iron-and-steel town/city, crystal-lit alien.</summary>
     public enum Style
@@ -71,7 +71,7 @@ public static class RoomFurnisher
     public delegate void CellSink(int x, int y, int z, ushort block, int shape, int tint, int glow);
 
     /// <summary>The blocks a style furnishes with. 0 for a piece the content lacks (it is then skipped).</summary>
-    public sealed class Palette
+    public sealed partial class Palette
     {
         public ushort Bed;
         public int BedShape;
@@ -187,10 +187,19 @@ public static class RoomFurnisher
     /// that must stay air (the NPC marker, the door lane, the ladder). Pieces hug the walls — a wall is any
     /// side of a cell with no region cell beyond it — corners first, and never take more than a third of the
     /// room. Returns the number of cells written.
+    /// <para>A palette of furnishing level 2 (<see cref="Palette.Level"/>, terrain generation 54, #4341) furnishes the room
+    /// with level 1 first and dresses that result (<see cref="FurnishCosy"/>); the level-1 walk below is never told.
+    /// <paramref name="beside"/> and <paramref name="keepAsIs"/> are read by level 2 only.</para>
     /// </summary>
     public static int Furnish(CellSink set, IReadOnlyList<(int X, int Z)> region, int floorY, int clearance,
-        Palette p, RoomRole role, ICollection<(int X, int Z)> reserved, System.Random rng)
+        Palette p, RoomRole role, ICollection<(int X, int Z)> reserved, System.Random rng, BesideAt? beside = null,
+        IReadOnlyCollection<(int X, int Z)>? keepAsIs = null)
     {
+        if (p.Level >= CosyLevel)
+        {
+            return FurnishCosy(set, region, floorY, clearance, p, role, reserved, rng, beside, keepAsIs);
+        }
+
         if (region.Count == 0 || clearance < 2)
         {
             return 0;

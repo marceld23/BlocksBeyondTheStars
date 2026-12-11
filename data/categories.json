@@ -79,7 +79,7 @@
                  "insulated_wall", "iron_block", "copper_block", "gold_block", "silver_block", "aluminium_block", "tin_block", "nickel_block",
                  "cobalt_block", "platinum_block", "lead_block", "zinc_block", "tungsten_block", "titanium_block", "bronze_block", "brass_block",
                  "travertine", "blackened_sandstone", "verdigris_copper", "bricks", "cut_stone", "stone_bricks", "quartz_block", "lapis_block",
-                 "ladder", "stairs", "door_wood", "door_hinge", "door_slide", "door_energy", "trapdoor", "energy_gate", "phase_block",
+                 "cushion", "ladder", "stairs", "door_wood", "door_hinge", "door_slide", "door_energy", "trapdoor", "energy_gate", "phase_block",
                  "crystal_conduit", "machine_block", "tree_leaves", "tree_leaves_b", "tree_leaves_c", "blossom_leaves", "pine_needles",
                  "palm_frond", "mushroom_stem", "mushroom_cap" ],
       "blueprints": [ "glass_clear", "door_energy", "archaeology", "crystal_mechanics" ]
@@ -87,11 +87,18 @@
     {
       "key": "deco", "nameKey": "category.deco.name", "group": "building", "icon": "cat_blocks", "iconItem": "lantern",
       "items": [ "torch", "lantern", "light_white", "light_red", "light_green", "light_blue", "strip_light_cyan", "strip_light_warm", "paper_lantern",
-                 "diya_lamp", "pumpkin_lantern", "rug", "flower_pot", "gift_box", "bed", "name_tag", "poster", "sign", "holo_sign", "signal_display", "melody_block",
+                 "diya_lamp", "pumpkin_lantern", "rug", "flower_pot", "gift_box", "bed", "name_tag", "poster", "sign", "holo_sign", "flat_screen", "holo_screen", "item_frame", "signal_display", "melody_block",
                  "chime", "dice_block", "gaming_pc", "gaming_monitor", "gaming_keyboard", "gaming_mouse",
                  "fan", "mine_track", "mine_cart", "dripstone", "burger_bun", "burger_patty", "burger_cheese", "burger_lettuce", "burger_tomato",
-                 "burger_bun_sesame" ],
+                 "burger_bun_sesame", "cushion", "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp",
+                 "stove", "fridge", "wardrobe", "toilet", "sink", "bathtub" ],
       "blueprints": [ "crystal_sound", "crystal_signals", "sounder_voice" ]
+    },
+    {
+      // #4342: everything to furnish a base, a house or a ship with — each piece keeps its other categories too.
+      "key": "furniture", "nameKey": "category.furniture.name", "group": "building", "icon": "cat_blocks", "iconItem": "bed",
+      "items": [ "bed", "rug", "flower_pot", "cushion", "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp", "flat_screen",
+                 "holo_screen", "item_frame", "stove", "fridge", "wardrobe", "toilet", "sink", "bathtub" ]
     },
     {
       "key": "crystal", "nameKey": "category.crystal.name", "group": "building", "icon": "cat_tech", "iconItem": "crystal_conduit",

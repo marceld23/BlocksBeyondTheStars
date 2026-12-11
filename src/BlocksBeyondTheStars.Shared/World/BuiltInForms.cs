@@ -9,7 +9,7 @@ namespace BlocksBeyondTheStars.Shared.World;
 /// The built-in forms a player may choose for a material, in picker order, with their localized name keys —
 /// the one list behind the in-game Shape action, the hotbar's form menu and the build editors' form picker
 /// (#1975). The two bed halves are deliberately absent: the server stamps them on a placed bed, they are never
-/// chosen (#1846). The bench sits at the top of the index range, so it comes last.
+/// chosen (#1846). The bench follows the low range, then the bitmap furniture from the built-in reserve (#4336).
 /// </summary>
 public static class BuiltInForms
 {
@@ -50,6 +50,17 @@ public static class BuiltInForms
         new Option((int)BlockShape.Sheet, "ui.shape.sheet"),
         new Option((int)BlockShape.Pot, "ui.shape.pot"),
         new Option((int)BlockShape.Bench, "ui.shape.bench"),
+
+        // The bitmap furniture (#4336), in the order of its table.
+        new Option((int)BlockShape.Armchair, "ui.shape.armchair"),
+        new Option((int)BlockShape.SofaLeft, "ui.shape.sofaleft"),
+        new Option((int)BlockShape.SofaRight, "ui.shape.sofaright"),
+        new Option((int)BlockShape.Stool, "ui.shape.stool"),
+        new Option((int)BlockShape.Shelf, "ui.shape.shelf"),
+        new Option((int)BlockShape.Bookcase, "ui.shape.bookcase"),
+        new Option((int)BlockShape.Counter, "ui.shape.counter"),
+        new Option((int)BlockShape.Trough, "ui.shape.trough"),
+        new Option((int)BlockShape.WindowFrame, "ui.shape.windowframe"),
     };
 
     /// <summary>The name key of a form, or null when the form is not one a player picks (the bed halves, a

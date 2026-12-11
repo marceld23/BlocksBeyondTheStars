@@ -95,6 +95,12 @@ public sealed class StructureEditRow
 
     /// <summary>Packed shape + orientation of the edited cell (#1943); 0 = the plain cube older saves stored.</summary>
     public int Shape { get; set; }
+
+    /// <summary>Dye and glow of the edited cell (#4344, 0xRRGGBB); 0 = undyed, which is what a snapshot written before
+    /// them reads as.</summary>
+    public int Tint { get; set; }
+
+    public int Glow { get; set; }
 }
 
 /// <summary>
@@ -213,7 +219,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
     private readonly Dictionary<string, string> _storyStates = new();   // storyId → JSON
     private readonly Dictionary<string, string> _namedBlobs = new();    // key → JSON (#2201)
     private readonly Dictionary<string, string> _spaceStructures = new(); // id → JSON
-    private readonly Dictionary<(string StructureId, int X, int Y, int Z), (ushort Block, int Shape)> _structureEdits = new();
+    private readonly Dictionary<(string StructureId, int X, int Y, int Z), (ushort Block, int Shape, int Tint, int Glow)> _structureEdits = new();
     private readonly Dictionary<string, string> _locationStatuses = new();
     private readonly Dictionary<string, string> _missions = new();      // id → JSON
 
@@ -388,6 +394,8 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
                 Z = kv.Key.Z,
                 Block = kv.Value.Block,
                 Shape = kv.Value.Shape,
+                Tint = kv.Value.Tint,
+                Glow = kv.Value.Glow,
             });
         }
 
@@ -563,7 +571,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
 
         foreach (var row in snapshot.StructureEdits)
         {
-            _structureEdits[(row.StructureId, row.X, row.Y, row.Z)] = (row.Block, row.Shape);
+            _structureEdits[(row.StructureId, row.X, row.Y, row.Z)] = (row.Block, row.Shape, row.Tint, row.Glow);
         }
 
         foreach (var kv in snapshot.LocationStatuses)
@@ -656,7 +664,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
             var cell = _structureEdits[key];
             if (remap.TryGetValue(cell.Block, out ushort nb) && nb != cell.Block)
             {
-                _structureEdits[key] = (nb, cell.Shape);
+                _structureEdits[key] = (nb, cell.Shape, cell.Tint, cell.Glow);
             }
         }
 
@@ -961,7 +969,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
                     || k.X < min.X || k.X > max.X
                     || k.Y < min.Y || k.Y > max.Y
                     || k.Z < min.Z || k.Z > max.Z
-                    || !(blocks.Contains(v.Block) || shapeIndices.Contains((v.Shape >> 2) & 63)))
+                    || !(blocks.Contains(v.Block) || shapeIndices.Contains(ShapeCode.ShapeOf(v.Shape))))
                 {
                     continue;
                 }
@@ -1814,12 +1822,12 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
         }
     }
 
-    public void SetStructureBlock(string structureId, Vector3i position, ushort block, int shape = 0)
+    public void SetStructureBlock(string structureId, Vector3i position, ushort block, int shape = 0, int tint = 0, int glow = 0)
     {
         lock (_gate)
         {
             _dirty = true;
-            _structureEdits[(structureId, position.X, position.Y, position.Z)] = (block, shape);
+            _structureEdits[(structureId, position.X, position.Y, position.Z)] = (block, shape, tint, glow);
         }
     }
 
@@ -1829,7 +1837,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
         {
             return _structureEdits
                 .Where(kv => kv.Key.StructureId == structureId)
-                .Select(kv => new BlockEdit(new Vector3i(kv.Key.X, kv.Key.Y, kv.Key.Z), kv.Value.Block, shape: kv.Value.Shape))
+                .Select(kv => new BlockEdit(new Vector3i(kv.Key.X, kv.Key.Y, kv.Key.Z), kv.Value.Block, kv.Value.Tint, kv.Value.Glow, kv.Value.Shape))
                 .ToList();
         }
     }

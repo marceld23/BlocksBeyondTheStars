@@ -43,6 +43,7 @@ namespace BlocksBeyondTheStars.Client
             public bool SignAimed;    // #4249: a sign's cell on the aim ray
             public int SignId;
             public string SignFrame = string.Empty;
+            public Vector3Int? HullSeat; // #4343: a seat built into a parked ship's hull (its world cell)
 
             public void Reset()
             {
@@ -55,6 +56,7 @@ namespace BlocksBeyondTheStars.Client
                 Lift = null;
                 Companion = null;
                 CubeOwned = false;
+                HullSeat = null;
             }
         }
 
@@ -133,6 +135,7 @@ namespace BlocksBeyondTheStars.Client
             _facts.MissionBoard = AimedMissionBoardInReach();
             GatherAimedPosterFact(); // #4143 (PlayerController.Posters.cs)
             GatherAimedSignFact(); // #4249 (PlayerController.Signs.cs)
+            GatherAimedKitchenBathFacts(); // #4340/#4343 (PlayerController.KitchenBath.cs)
         }
 
         /// <summary>#3171: the lift platform the player stands on — E there opens the floor picker (the platform is no block, so
@@ -394,6 +397,10 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.AimedSign:
                     OpenAimedSign(); // #4249
                     break;
+                case InteractKind.AimedScreen:
+                case InteractKind.AimedItemFrame:
+                    OpenAimedFurnishing(); // #4337/#4338 (PlayerController.Furnishings.cs)
+                    break;
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:
                 case InteractKind.ParcelStation:
@@ -404,6 +411,10 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case InteractKind.VehicleWorkshop:
                     OpenAimedVehicleWorkshop(); // #4260 (PlayerController.VehicleWorkshop.cs)
+                    break;
+                case InteractKind.Wardrobe:
+                case InteractKind.Toilet:
+                    UseAimedKitchenBath(kind); // #4340 (PlayerController.KitchenBath.cs)
                     break;
                 case InteractKind.LiftRide:
                     OpenLiftFloors(_aim.Lift); // #3171

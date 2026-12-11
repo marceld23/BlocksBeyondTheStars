@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Linq;
+using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using Xunit;
@@ -250,18 +251,36 @@ public sealed class CustomShapeTests
     }
 
     [Fact]
-    public void ShapeCode_CustomIdsLiveAboveTheBuiltInForms()
+    public void ShapeCode_CustomIdsLiveInTwoRanges_AroundTheHighBuiltIns()
     {
         // Frozen: saves persist custom forms BY index from 19 upward (#842), so the low built-in range can
-        // never grow — newer built-ins take the top of the 6-bit field instead (#1846).
+        // never grow. The first player range ends below the #1846 furniture (61..63); since #4334 the 8-bit form
+        // index adds a second player range 64..149 — 128 forms per world instead of 42.
         Assert.Equal(19, ShapeCode.FirstCustom);
         Assert.Equal(ShapeCode.Count, ShapeCode.FirstCustom);
+        Assert.Equal(60, ShapeCode.LastLowCustom);
+        Assert.Equal(64, ShapeCode.FirstHighCustom);
+        Assert.Equal(149, ShapeCode.LastHighCustom);
+        Assert.Equal(150, ShapeCode.FirstReservedBuiltIn);
+        Assert.Equal(255, ShapeCode.LastReservedBuiltIn);
+        Assert.Equal(128, ShapeCode.MaxCustomShapes);
+
         Assert.False(ShapeCode.IsCustomShape(ShapeCode.Count - 1));
         Assert.True(ShapeCode.IsCustomShape(ShapeCode.FirstCustom));
-        Assert.True(ShapeCode.IsCustomShape(ShapeCode.LastCustom));
-        Assert.False(ShapeCode.IsCustomShape(ShapeCode.LastCustom + 1));
-        Assert.Equal(60, ShapeCode.LastCustom);
-        Assert.Equal(42, ShapeCode.MaxCustomShapes);
+        Assert.True(ShapeCode.IsCustomShape(ShapeCode.LastLowCustom));
+        Assert.False(ShapeCode.IsCustomShape(61));
+        Assert.False(ShapeCode.IsCustomShape(63));
+        Assert.True(ShapeCode.IsCustomShape(ShapeCode.FirstHighCustom));
+        Assert.True(ShapeCode.IsCustomShape(ShapeCode.LastHighCustom));
+        Assert.False(ShapeCode.IsCustomShape(ShapeCode.FirstReservedBuiltIn));
+        Assert.False(ShapeCode.IsCustomShape(255));
+        Assert.False(ShapeCode.IsCustomShape(256));
+
+        // The hand-out order: the original slots first, then the new ones — and exactly MaxCustomShapes of them.
+        var order = ShapeCode.CustomShapeIndices().ToList();
+        Assert.Equal(Enumerable.Range(19, 42).Concat(Enumerable.Range(64, 86)), order);
+        Assert.Equal(ShapeCode.MaxCustomShapes, order.Count);
+        Assert.All(order, i => Assert.True(ShapeCode.IsCustomShape(i)));
     }
 
     [Fact]
@@ -271,13 +290,15 @@ public sealed class CustomShapeTests
         Assert.True(ShapeCode.IsBuiltIn(0));
         Assert.True(ShapeCode.IsBuiltIn((int)BlockShape.Pot));
         Assert.False(ShapeCode.IsBuiltIn(ShapeCode.Count));
-        Assert.False(ShapeCode.IsBuiltIn(ShapeCode.LastCustom));
+        Assert.False(ShapeCode.IsBuiltIn(ShapeCode.LastLowCustom));
         Assert.True(ShapeCode.IsBuiltIn((int)BlockShape.BedFoot));
         Assert.True(ShapeCode.IsBuiltIn((int)BlockShape.BedHead));
         Assert.True(ShapeCode.IsBuiltIn((int)BlockShape.Bench));
         Assert.Equal(63, (int)BlockShape.Bench);
         Assert.False(ShapeCode.IsBuiltIn(64));
+        Assert.False(ShapeCode.IsBuiltIn(ShapeCode.LastHighCustom));
         Assert.False(ShapeCode.IsBuiltIn(-1));
+        Assert.False(ShapeCode.IsBuiltIn(256));
 
         // A high built-in is a valid, placeable form and NOT a custom one — nothing may mistake the bench for
         // a player-designed id and ask the registry (or the icon voxels) for it.
@@ -286,26 +307,61 @@ public sealed class CustomShapeTests
         Assert.False(ShapeCode.IsCustomDescriptor(ShapeCode.Pack(BlockShape.Bench, 2)));
         Assert.True(ShapeCode.IsPlaceableShape((int)BlockShape.Bench, null));
 
-        // The enumeration covers exactly the two ranges, low first.
+        // The enumeration covers exactly the built-in ranges, low first; from the reserve 150..255 the nine bitmap
+        // furniture forms of #4336, 255 downward.
         var all = ShapeCode.BuiltInShapeIndices().ToList();
-        Assert.Equal(Enumerable.Range(1, ShapeCode.Count - 1).Concat(new[] { 61, 62, 63 }), all);
+        Assert.Equal(Enumerable.Range(1, ShapeCode.Count - 1).Concat(new[] { 61, 62, 63 }).Concat(Enumerable.Range(247, 9).Reverse()), all);
         Assert.All(all, i => Assert.True(ShapeCode.IsBuiltIn(i)));
+    }
+
+    [Fact]
+    public void ShapeCode_AnUndefinedReservedIndex_IsNoFormAtAll()
+    {
+        // 150..255 is the reserve for built-in forms (#4334). A descriptor naming an index no build defines (everything
+        // below the #4336 furniture at 247..255) is neither built-in nor a player form: nothing crafts or places it, and
+        // every reader draws a plain cube.
+        var en = new Localizer(GameLocale.English, TestLocales.Load("en"), TestLocales.Load("en"));
+        for (int i = ShapeCode.FirstReservedBuiltIn; i <= ShapeCode.LastReservedBuiltIn; i++)
+        {
+            Assert.True(ShapeCode.IsReservedIndex(i));
+            if (BuiltInBitmapForms.IsDefined(i))
+            {
+                Assert.True(i >= 247, $"form {i} is defined below the furniture block");
+                Assert.True(ShapeCode.IsBuiltIn(i));
+                continue;
+            }
+
+            Assert.False(ShapeCode.IsBuiltIn(i));
+            Assert.False(ShapeCode.IsValidShape(i));
+            Assert.False(ShapeCode.IsCustomShape(i));
+            Assert.False(ShapeCode.IsBitmapForm(i)); // no bitmap: the client meshes a plain cube
+            Assert.False(FurnitureShapes.IsSeat(i));
+            Assert.False(ShapeCode.IsPlaceableShape(i, _ => true));
+            Assert.Equal(string.Empty, ItemNames.ShapeLabel(en, i)); // the item reads like the plain block
+        }
+
+        Assert.False(ShapeCode.IsReservedIndex(ShapeCode.LastHighCustom));
+        Assert.True(BlockShapeFacts.CanEnclosePlayer(200)); // drawn and collided as a cube, so it encloses like one
     }
 
     [Fact]
     public void ShapeCode_CustomFormSurvivesPackingWithOrientation()
     {
-        int d = ShapeCode.Pack(ShapeCode.LastCustom, 3, 4);
-        Assert.Equal(ShapeCode.LastCustom, ShapeCode.ShapeOf(d));
-        Assert.Equal(3, ShapeCode.OrientationOf(d));
-        Assert.Equal(4, ShapeCode.UpFaceOf(d));
-        Assert.True(ShapeCode.IsCustomDescriptor(d));
-        Assert.False(ShapeCode.IsCube(d));
+        foreach (int form in new[] { ShapeCode.LastLowCustom, ShapeCode.FirstHighCustom, ShapeCode.LastHighCustom })
+        {
+            int d = ShapeCode.Pack(form, 3, 4);
+            Assert.Equal(form, ShapeCode.ShapeOf(d));
+            Assert.Equal(3, ShapeCode.OrientationOf(d));
+            Assert.Equal(4, ShapeCode.UpFaceOf(d));
+            Assert.True(ShapeCode.IsCustomDescriptor(d));
+            Assert.False(ShapeCode.IsCube(d));
 
-        // …and alongside a paint design, which lives in higher bits.
-        int painted = ShapeCode.WithDesign(d, 1234);
-        Assert.Equal(ShapeCode.LastCustom, ShapeCode.ShapeOf(painted));
-        Assert.Equal(1234, ShapeCode.DesignOf(painted));
+            // …and alongside a paint design and a cell, which live in the bits between the form's two parts.
+            int painted = ShapeCode.WithCell(ShapeCode.WithDesign(d, 1234), 5);
+            Assert.Equal(form, ShapeCode.ShapeOf(painted));
+            Assert.Equal(1234, ShapeCode.DesignOf(painted));
+            Assert.Equal(5, ShapeCode.CellOf(painted));
+        }
     }
 
     [Fact]
@@ -315,7 +371,9 @@ public sealed class CustomShapeTests
         Assert.False(ShapeCode.IsPlaceableShape(ShapeCode.FirstCustom, null));
         Assert.False(ShapeCode.IsPlaceableShape(ShapeCode.FirstCustom, _ => false));
         Assert.True(ShapeCode.IsPlaceableShape(ShapeCode.FirstCustom, id => id == ShapeCode.FirstCustom));
-        Assert.False(ShapeCode.IsPlaceableShape(ShapeCode.LastHighBuiltIn + 1, _ => true)); // past the 6-bit field
+        Assert.True(ShapeCode.IsPlaceableShape(ShapeCode.LastHighCustom, id => id == ShapeCode.LastHighCustom));
+        Assert.False(ShapeCode.IsPlaceableShape(ShapeCode.LastHighCustom + 1, _ => true)); // the built-in reserve
+        Assert.False(ShapeCode.IsPlaceableShape(ShapeCode.MaxShapeIndex + 1, _ => true)); // past the 8-bit field
     }
 
     // ── share codes (#846) ───────────────────────────────────────────────────────────────────────
@@ -405,12 +463,31 @@ public sealed class CustomShapeTests
     [Fact]
     public void ItemKey_CarriesACustomFormLikeAnyOtherShape()
     {
-        string key = ItemKey.Compose("stone", 0, 0, ShapeCode.LastCustom);
-        Assert.Equal(ShapeCode.LastCustom, ItemKey.Shape(key));
+        string key = ItemKey.Compose("stone", 0, 0, ShapeCode.LastLowCustom);
+        Assert.Equal(ShapeCode.LastLowCustom, ItemKey.Shape(key));
         Assert.Equal("stone", ItemKey.Base(key));
 
         string dyed = ItemKey.Compose("stone", 0x3f6fb0, 0, ShapeCode.FirstCustom);
         Assert.Equal(ShapeCode.FirstCustom, ItemKey.Shape(dyed));
         Assert.Equal(0x3f6fb0, ItemKey.Tint(dyed));
+    }
+
+    /// <summary>#4334: the key's two hex digits always held 0..255 — every form of the 8-bit index round-trips, alone
+    /// and between the other modifiers, and the two new player ranges read back as the forms they are.</summary>
+    [Fact]
+    public void ItemKey_CarriesEveryFormOfTheEightBitIndex()
+    {
+        for (int form = 1; form <= ShapeCode.MaxShapeIndex; form++)
+        {
+            string key = ItemKey.Compose("stone", 0x3f6fb0, 0x00ff00, form, 7);
+            Assert.Equal(form, ItemKey.Shape(key));
+            Assert.Equal(7, ItemKey.Design(key));
+            Assert.Equal(0x3f6fb0, ItemKey.Tint(key));
+            Assert.Equal("stone", ItemKey.Base(key));
+        }
+
+        Assert.Equal("stone#s40", ItemKey.Compose("stone", 0, 0, ShapeCode.FirstHighCustom));
+        Assert.Equal("stone#s95", ItemKey.Compose("stone", 0, 0, ShapeCode.LastHighCustom));
+        Assert.Equal(ShapeCode.LastHighCustom, ItemKey.Shape("stone#s95"));
     }
 }

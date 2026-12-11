@@ -99,7 +99,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            if (FurnitureShapes.TrySeatFacingYawDegrees(Game.World.GetShape(cell.x, cell.y, cell.z), out float yaw))
+            if (FurnitureShapes.TrySeatFacingYawDegrees(SeatDescriptorAt(cell), out float yaw)) // #4343: a hull seat too
             {
                 transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             }

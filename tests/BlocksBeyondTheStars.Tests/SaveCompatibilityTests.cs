@@ -1025,6 +1025,7 @@ public sealed class SaveCompatibilityTests : IDisposable
         [25] = "3360f03bab93d708", // the city buildings (#4214, #4217): tuning_console, order_kiosk
         [26] = "af1c4a1d07721b6e", // the grey masonry and the vehicle workshop (#4259, #4260): cut_stone, stone_bricks, vehicle_workshop
         [27] = "462ce0760cf6de11", // the hives and gems (#4267): fan, beehive, beehive_full, quartz_ore, lapis_ore, quartz_block, lapis_block
+        [28] = "8a57cdbe4cf27446", // the furnishings (#4332): the 8-bit form index (#4334) and 15 blocks — cushion, table/floor/ceiling/wall lamp + their _off twins, stove, fridge, wardrobe, toilet, sink, bathtub
     };
 
     [Fact]

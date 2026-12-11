@@ -73,7 +73,9 @@ def shape_enum_matches_csharp():
     body = body[:body.index("}")]
     found = {re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower(): int(v) for name, v in re.findall(r"(\w+)\s*=\s*(\d+),", body)}
     eq(found, sc.SHAPES, "BlockShape enum")
-    ok("((upFace & 0x7) << 8) | ((shape & 0x3F) << 2) | (yaw & 0x3)" in text, "ShapeCode.Pack bit layout changed")
+    ok("(((shape >> 6) & 0x3) << 30) | ((upFace & 0x7) << 8) | ((shape & 0x3F) << 2) | (yaw & 0x3)" in text,
+       "ShapeCode.Pack bit layout changed")
+    ok("((descriptor >> 2) & 0x3F) | (((descriptor >> 30) & 0x3) << 6)" in text, "ShapeCode.ShapeOf bit layout changed")
     for yaw, d in ((1, "(-1, 0)"), (2, "(0, -1)"), (3, "(1, 0)")):
         ok(f"{yaw} => {d}," in text, f"YawDirection({yaw}) changed")
         eq(sc.yaw_direction(yaw), tuple(int(v) for v in d.strip("()").split(",")), f"yaw_direction({yaw})")
@@ -93,6 +95,11 @@ def pack_and_unpack():
                 d = sc.pack(shape, yaw, up)
                 eq((sc.shape_of(d), sc.yaw_of(d), sc.up_of(d)), (shape, yaw, up), "unpack")
     eq(sc.pack("ramp", 2), sc.pack(sc.RAMP, 2), "pack by name")
+    for shape in (64, 149, 150, 255):  # the 8-bit form index (#4334): bits 30..31 carry the high bits, bit 31 = sign
+        d = sc.pack(shape, 3, 5)
+        ok(-(1 << 31) <= d < (1 << 31), f"pack({shape}) is a signed 32-bit int")
+        eq((sc.shape_of(d), sc.yaw_of(d), sc.up_of(d)), (shape, 3, 5), f"unpack form {shape}")
+        eq(sc.shape_of(sc.rotate_descriptor(d, 1)), shape, f"a turn keeps form {shape}")
     for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         eq(sc.yaw_direction(sc.yaw_toward(dx, dz)), (dx, dz), "yaw_toward is the inverse of yaw_direction")
 

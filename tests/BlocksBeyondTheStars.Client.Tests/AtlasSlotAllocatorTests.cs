@@ -157,9 +157,21 @@ public sealed class AtlasSlotAllocatorTests
         // own tile (the atlas logs an error, but only in the player's log).
         var content = TestContent.Shared;
         var keys = BlockFaceTextures.TextureOnlyKeys(content.Blocks.Values, key => content.GetBlock(key) != null);
-        FaceTileBand.Deal(keys, out var overflow);
+        // The device forms' own tiles (devform_*, #4339 the lamp shades and brass among them) are dealt into the same band
+        // at run time (LookDeviceForms names them on their devices), so they count too.
+        var deviceTiles = DeviceForms.Table.Values.SelectMany(f => f.TileKeys())
+            .Where(k => content.GetBlock(k) == null && !keys.Contains(k))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        var all = keys.Concat(deviceTiles).OrderBy(k => k, StringComparer.Ordinal).ToList();
+        FaceTileBand.Deal(all, out var overflow);
 
         Assert.NotEmpty(keys);
+        Assert.Contains(DeviceForms.LampShade, all);
+        Assert.Contains(DeviceForms.Brass, all);
+        Assert.Contains(DeviceForms.Ceramic, all); // #4340: the kitchen and bath tiles
+        Assert.Contains(DeviceForms.Steel, all);
+        Assert.Contains(DeviceForms.Hob, all);
         Assert.Empty(overflow);
     }
 }

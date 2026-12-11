@@ -53,7 +53,7 @@ At a glance:
 | Fur, feathers, toes, rounded creature boxes | yes | half the felt | no | no | no |
 | Rounded and formed avatar and tool parts | yes | yes | yes | plain boxes | as its preset (never run) |
 | Device forms | soft edges | soft edges | hard edges | hard edges | hard edges (never run) |
-| Soft edges of player forms | yes | yes | no | no | no |
+| Soft edges of player forms and built-in bitmap furniture | yes | yes | no | no | no |
 | Clear shallow water | yes | yes | no | no | no |
 | Terrain forms (§17) | yes | yes | no (not looked for) | no | no |
 
@@ -492,7 +492,8 @@ the placement ghost are the cube's. A device with a front keeps the direction it
   cell — for raster tiles and flat front pictures) or *whole picture* (the tile fills the face — for a picture of a whole
   thing). `DeviceForms.FromVoxels` reads a form drawn in the game's form editor (the cell value is the slot), so a
   device form can later be drawn in the editor instead of in code.
-- **The form table** (`DeviceFormTable.cs`): forms for 25 devices and 3 crates. The workbench has no back wall: it is the
+- **The form table** (`DeviceFormTable.cs`): forms for 25 devices and 3 crates, and since #4339 the four furniture lamps
+  with their unlit twins (`DeviceFormLamps.cs`, below). The workbench has no back wall: it is the
   workshop station's marker, and a marker block keeps its full top, because the station decor (§14) stands on it.
   Devices without a sensible form stay cubes — the Crystal Net parts, stalls, station and ship core blocks, drills, the
   matter sender. `data_cache` and the cockpit marker `ship_helm` get a plinth with a glowing band.
@@ -521,9 +522,42 @@ the placement ghost are the cube's. A device with a front keeps the direction it
 - **What keeps its look.** A device a player reshaped or painted keeps that. Icons, held blocks and the far ship hull stay
   cubes; ships, trains, lifts and miniatures run through the same mesher and get the forms. `StationScreenView.cs` hangs
   the station screens onto the `data_cache` plinth's column.
+- **The mount (#4339).** A form says what it hangs from (`DeviceFormMount`, Client.Core `DeviceForms.cs`): the floor of its
+  cell (every device before the lamps), the ceiling (`Ceiling`: the top of the cell — the ceiling lamp) or the back wall
+  (`BackWall`: the +Z side, the one opposite the front — the wall lamp). Validation (`DeviceForms.Problems`) asks that
+  some box touches the mount and every other box is held by it or by a held box. The mount is drawing only: a device is
+  never refused or dropped for want of it — a ceiling lamp set in the open still hangs from the top of its own cell, and
+  mining the wall behind a wall lamp leaves the lamp. A back-wall device declares `"facing": "wall"` (`CubeFacing.Wall`):
+  the client sends the clicked face as the intent's up-face, the server stores it as the front (`CubeFacing.FrontForPlacement`
+  with the clicked face), so the back rests on the clicked wall; clicked on a floor or ceiling it turns to the player
+  like a `toward` block. The later furnishings (stove, fridge, wardrobe, toilet, sink, bathtub) take a mount the same way.
+- **Dyed devices (#4339).** A dyed device is tinted on every face (one tint mode per cell), except the faces of a slot
+  marked undyed (`DeviceFormSlot.AllUndyed`, resolved per face by `DeviceForms.SlotTintMode`): a dyed lamp's shade takes
+  the colour, its brass keeps its own. The dye is also the lamp's light colour, as for every light.
+- **The furniture lamps (#4339)** (`DeviceFormLamps.cs`): table, floor, ceiling and wall lamp, lit and as their Crystal Net
+  `_off` twins — the same boxes with the unlit shade tile. Their tiles are `devform_lamp_shade`, `devform_lamp_shade_off`
+  and `devform_brass` (drawn by rule on the micro-cube raster, `make_raster_tiles.py`). They are walked through like the
+  lantern: no collider (`WalkThroughBlocks.CubeHasCollider`), and a neighbour beside one keeps its own collider face
+  (`FormOnlyOpens` only skips it toward a device that has a collider), so nobody falls into the floor under a table
+  lamp. Each lamp is an ordinary block light of its own radius (4, 6, 7, 4).
+- **Kitchen, bath and wardrobe (#4340)** (`DeviceFormKitchenBath.cs`): stove, fridge, wardrobe, toilet, sink and bathtub,
+  each on the floor of its cell with `"facing": "toward"`. The three cabinets (stove, fridge, wardrobe) wear their own
+  AI-made picture as their FRONT, sliced by position onto the front faces a little behind their handles; the stove's top
+  is the hob. The toilet, the sink and the bathtub are built from material tiles only — their pictures are just their
+  inventory icons. New tiles, drawn by rule on the micro-cube raster (`make_raster_tiles.py`): `devform_ceramic` (white
+  glaze with a broad soft shade and a faint speckle — no joints, no motif), `devform_steel` (fine horizontal brushing and
+  one soft sheen band per 32-texel plate) and `devform_hob` (dark glass with one grey burner ring per 32-texel plate —
+  four whole rings on a stove's top; a cooking mark, no glow). They are solid furniture with the full-cube collider, so each reaches
+  full height somewhere (the stove's control panel, the toilet's cistern, the sink's splashback, the bathtub's tap) — a
+  player who stands on one stands on the cube's top, not in the air over a low part. No slot is undyed and the blocks are
+  not tintable. The bathtub's water is the teal tank liquid without a glow.
 
 **Tiers.** The forms are chunk geometry: every tier and the browser (never run there). Soft edges: desktop class on
-Medium and High (`BlockShapeGeometry.SoftTierAllows`); Low, Potato and the browser keep hard edges.
+Medium and High (`BlockShapeGeometry.SoftTierAllows`); Low, Potato and the browser keep hard edges. The lamps' forms, the
+mount and the undyed brass are the same on High, Medium, Low, Potato and the browser (world geometry); each lamp's light is
+the ordinary block light every tier draws; the cushion is one atlas tile. The kitchen, bath and wardrobe forms (#4340)
+and their three tiles are the same on High, Medium, Low, Potato and the browser too — world geometry and atlas tiles,
+nothing tier-gated beyond the soft edges every form shares.
 
 **Known limits.** A form has about 32 to 74 triangles instead of a cube's 12, the most expensive one with soft edges
 (the workbench) 228 — counted, not measured in play. Light and shadow still treat the device as a full cube. Bullet
@@ -549,9 +583,21 @@ edges are softly chamfered on High and Medium.
   `Scripts/ChunkMesher.ShapeLook.cs`): a 45° chamfer on the form's outer edges, about half a micro cell wide and never
   wider than the cube bevel; edges on the cell border stay hard; above a face cap the form keeps hard edges. Painted and
   see-through forms stay as before. Collision is unchanged.
+- **Geometry cache key** (`src/BlocksBeyondTheStars.Client.Core/Forms/ShapeGeometryKey.cs`, used by
+  `BlockShapeGeometry.CacheKey`): the built face list is cached per yaw, up-face, form, cell and the soft flag. Since
+  #4334 the form index is 8 bits wide (player forms up to 149, built-ins reserved up to 255), so the key packs the form
+  into bits 5–12, the cell into 13–15 and the soft flag into bit 16; the old key reserved only six bits for the form, so
+  a form of 64 or more would have collided with the cell field. `WideFormIndexClientTests` proves the key unique headless.
+- **Built-in bitmap forms** (#4336; armchair, sofa ends, stool, wall shelf, bookcase, counter, planter box, window
+  frame — `Shared/World/BuiltInBitmapForms.cs`, [CUSTOM_SHAPES.md](CUSTOM_SHAPES.md)): built-in furniture drawn from an
+  8³ bitmap takes this same path (`ShapeCode.IsBitmapForm`), so it gets the colour slots (dark legs, plinths and soil,
+  a lighter counter top), the soft edges and the slot-blind collider exactly like a player form; only the bitmap comes
+  from the table instead of the save's registry. Their inventory icon is the front silhouette with the columns whose
+  front cell is the dark slot drawn a step darker (`ShapeIconFactory.FrontDarkCells`); player-form icons are unchanged.
 
 **Tiers.** Colour slots: every tier and the browser. Soft edges: desktop class on Medium and High
-(`BlockShapeGeometry.SoftTierAllows`).
+(`BlockShapeGeometry.SoftTierAllows`). The built-in bitmap forms follow the same rule: their geometry and colour slots on
+every tier and in the browser, their soft edges only on Medium and High on desktop.
 
 **Known limits.** Under the calm tiles, undyed second, accent and all glow cells keep the full tile pattern beside calmed
 main cells. The placement ghost and the icons show the chamfer in one colour. An older client shows a slotted form in

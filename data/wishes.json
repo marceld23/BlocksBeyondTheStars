@@ -31,5 +31,13 @@
     "jobs": [ "", "craftsman" ],
     "gift": [ { "item": "medpack", "count": 1 } ], "reason": "is curious what real iron ore looks like" },
   { "key": "grazer",       "kind": "scan",    "item": "creature:any", "count": 1,  "jitter": 0, "requires": "creatures", "tier": 1,
-    "gift": [ { "item": "berries", "count": 4 } ], "reason": "their little grazer wandered off and they want to know the animals out there are well" }
+    "gift": [ { "item": "berries", "count": 4 } ], "reason": "their little grazer wandered off and they want to know the animals out there are well" },
+  // #4342: furniture wishes — the cushion and the rug are hand recipes (plant fibre or wool), the table lamp a workshop one.
+  { "key": "armchair",     "kind": "deliver", "item": "cushion",      "count": 3,  "jitter": 1, "requires": "flora_drop", "tier": 2,
+    "gift": [ { "item": "hot_cocoa", "count": 1 } ], "reason": "their old armchair is hard and they want to make it soft and cosy" },
+  { "key": "reading_lamp", "kind": "deliver", "item": "table_lamp",   "count": 1,  "jitter": 0, "requires": "", "tier": 3,
+    "jobs": [ "", "craftsman", "innkeeper" ],
+    "gift": [ { "item": "crystal", "count": 2 } ], "knowledge": 1, "reason": "loves reading in the evening but it is too dark to see the pages" },
+  { "key": "new_carpet",   "kind": "deliver", "item": "rug",          "count": 2,  "jitter": 0, "requires": "flora_drop", "tier": 1,
+    "gift": [ { "item": "flower_seed", "count": 3 } ], "reason": "the floor of their house is cold and bare and they want a new carpet" }
 ]

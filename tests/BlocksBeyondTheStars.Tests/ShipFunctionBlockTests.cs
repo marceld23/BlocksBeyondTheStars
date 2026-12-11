@@ -217,7 +217,8 @@ public sealed class ShipFunctionBlockTests : IDisposable
     {
         string prefix = $"{cell.X}:{cell.Y}:{cell.Z}:";
         string? entry = builtCells.Split(';').FirstOrDefault(e => e.StartsWith(prefix, StringComparison.Ordinal));
-        return entry is null ? BlockId.Air : new BlockId(ushort.Parse(entry[prefix.Length..], CultureInfo.InvariantCulture));
+        // The block id is the cell's LAST field — a block with a front keeps its facing between the coordinates and it (#4344).
+        return entry is null ? BlockId.Air : new BlockId(ushort.Parse(entry[(entry.LastIndexOf(':') + 1)..], CultureInfo.InvariantCulture));
     }
 
     private static void AssertRefusedAndKept(SvGameServer server, RecordingTransport t, PlayerSession who,

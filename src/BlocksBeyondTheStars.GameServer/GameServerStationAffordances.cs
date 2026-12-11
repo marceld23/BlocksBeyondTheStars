@@ -88,8 +88,9 @@ public sealed partial class GameServer
     /// itself (<c>@need_station:refinery</c> — a placed forge in reach would do). Aboard, only a fitted ship module counts
     /// (<see cref="StationAvailable(PlayerState, ShipState, CraftingStation)"/>; a station block built into a ship is
     /// decoration, #2248), so the token names the module that does the job (<c>@srv.craft.need_module:Refinery</c>) — or,
-    /// for a station no module provides (a campfire, an algae tank), says it works on a world only
-    /// (<c>@srv.craft.world_only:Campfire</c>). Both names are localized here, for the session's language. A player who
+    /// for a station no module provides (an algae tank), says it works on a world only
+    /// (<c>@srv.craft.world_only:Algae Tank</c>). The campfire's cooking is the exception (#4343): a stove built anywhere
+    /// into the ship cooks aboard, so the token names it (<c>@srv.craft.need_block_aboard:Stove</c>). The names are localized here, for the session's language. A player who
     /// built a forge right beside the cabin's workbench to make titanium plates was told "you need a forge nearby" and
     /// never learned that aboard it is the refinery module. The factory keeps <c>@need_station:factory</c> aboard too:
     /// "next to this block" would point at a terminal block, and a player-placed terminal never produces (#1265) — only a
@@ -102,6 +103,11 @@ public sealed partial class GameServer
             if (StationModuleFor(station) is { } moduleKey)
             {
                 return "@srv.craft.need_module:" + LocalizedName(session.Locale, _content.GetShipModule(moduleKey)?.NameKey, moduleKey);
+            }
+
+            if (KitchenBath.SecondStationBlock(station) is { } hullBlock) // #4343: a stove anywhere in the ship cooks
+            {
+                return "@srv.craft.need_block_aboard:" + LocalizedName(session.Locale, _content.GetBlock(hullBlock)?.NameKey, hullBlock);
             }
 
             if (StationBlockFor(station) is { } blockKey)
@@ -302,14 +308,21 @@ public sealed partial class GameServer
         // A world block first (a base bench nearby is the natural answer even when the ship is parked
         // further away) …
         string? blockKey = StationBlockFor(cs);
-        if (blockKey is not null && NearestBlock(p.Position, blockKey, StationLocateRadius) is { } hit)
+        Vector3i? hit = blockKey is null ? null : NearestBlock(p.Position, blockKey, StationLocateRadius);
+        if (hit is null && KitchenBath.SecondStationBlock(cs) is { } second
+            && NearestBlock(p.Position, second, StationLocateRadius) is { } secondHit)
+        {
+            (blockKey, hit) = (second, secondHit); // #4340: no campfire around, but a stove cooks as well
+        }
+
+        if (blockKey is not null && hit is { } at)
         {
             result.Found = true;
             result.Kind = "block";
             result.BlockKey = blockKey;
-            result.X = hit.X;
-            result.Y = hit.Y;
-            result.Z = hit.Z;
+            result.X = at.X;
+            result.Y = at.Y;
+            result.Z = at.Z;
             return result;
         }
 

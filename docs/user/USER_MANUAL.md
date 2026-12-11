@@ -181,9 +181,10 @@ Last updated: 2026-11-22.
   **"needs a server update"** in amber; **Play** still works and tells you the same) — it opens
   again once the server is updated. And a server whose game
   version has a different set of blocks refuses the join with "This server runs a different version of the
-  game" — update the game (or the server). The **credits update** (network protocol 14) changed how game and server
-  talk to each other: a game from before it cannot join a server that has it, nor the other way round — the join is
-  refused with *Protocol mismatch* until both run the same version.
+  game" — update the game (or the server). The **credits update** (network protocol 14) and the update with
+  **128 self-made forms per world** (network protocol 15) changed how game and server talk to each other: a game
+  from before one of them cannot join a server that has it, nor the other way round — the join is refused with
+  *Protocol mismatch* until both run the same version.
 - **Portable data folder** (portable zip, USB stick, several profiles): by default the game keeps its
   settings, singleplayer saves, photos and exports in your user profile (Windows:
   `%USERPROFILE%\AppData\LocalLow\JuMaVe Games\Blocks Beyond the Stars\`). To keep them next to the game
@@ -640,7 +641,7 @@ separate unlock; admins can still disable it through server world rules.
   Hand recipes work anywhere.
 - **Categories (Crafting, Blueprints, Ship, Inventory)** — one shared set of categories, grouped under
   **Equipment** (*Travel & Transport*, *Tools*, *Scan & Explore*, *Combat & Defense*, *Suit & Survival*),
-  **Building & Base** (*Blocks & Walls*, *Lights & Decor*, *Crystal Net*, *Workshop & Production*, *Base &
+  **Building & Base** (*Blocks & Walls*, *Lights & Decor*, *Furniture*, *Crystal Net*, *Workshop & Production*, *Base &
   Settlement*, *Garden & Animals*, *Storage & Cargo*, *Ship parts* — *Schiffsbauteile*, "Ship" before) and **Supplies**
   (*Food & Medicine*, *Parts & Raw Materials*); the Crafting tab keeps *Dye*, *Shape* and *Market* under **Extras**.
   The *Market* page lists no deals any more: buying and selling happen on the trade screen (see §5 → Trade), and where
@@ -1955,7 +1956,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - Recipes are made at **stations**: hand (free, anywhere), workshop, refinery, detoxifier, transmuter. Inputs are
   consumed, outputs produced (free in Creative). Each station is a **block** you stand
   next to — **workbench** (workshop), **forge** (refinery), **detoxifier**, **matter forge** (transmuter),
-  **algae tank**, **campfire** — or the matching **ship module** while you're aboard. The menu names the block
+  **algae tank**, **campfire** (or a **stove**: it cooks the campfire recipes too) — or the matching **ship module**
+  while you're aboard. The menu names the block
   a recipe needs and where the nearest one is; aiming at a placed station block shows on the HUD which
   menu tab it powers. The Codex guide *Stations & menu tabs* has the full table.
 - **Pin a recipe:** *Pin to the HUD* on a recipe's page keeps it on screen while you play — a small card at the right
@@ -1964,12 +1966,17 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Aboard a ship, stations are ship modules** (#2585). In the ship only the module counts: a station block built
   into a ship — say a forge right beside the cabin's workbench — is only decoration, and VEGA tells you once per
   block kind which module does its job. Modules are built in the **Ship** tab (research the blueprint first if it
-  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and a station no module
-  provides (the campfire, the algae tank) works on a world only. A refused craft says what is missing — the module,
+  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and the algae tank,
+  which no module provides, works on a world only. **Cooking aboard:** a campfire does not burn in a ship, but a
+  **stove** built anywhere into the ship you are standing in cooks every campfire recipe — in your own ship, parked on
+  a world, while you walk around inside it out in space, or from the pilot's seat in flight (a stove anywhere in the
+  ship you fly counts), and in a friend's ship you are visiting; take the stove out and the cooking stops. Aboard without one,
+  the menu says so and offers to craft a stove. A refused craft says what is missing — the module,
   the station, or the materials with what you have and what you need (*Missing: Titanium Ore (0/2)*).
 - **Crafting by hand — no station needed.** The simple things are made anywhere, straight from the crafting menu,
   without a workbench or your ship: **torches**, the **bed**, the **campfire**, the **wood crate**, the **lantern**
-  (it needs a piece of glass), the **wooden door**, **ladders** (from wood or carbon), the **wooden boat** (10 logs
+  (it needs a piece of glass), the **cushion** (2 wool or 6 plant fibre make two — a soft, dyeable building block;
+  shape it into a bench or a chair and settlers sit on it), the **wooden door**, **ladders** (from wood or carbon), the **wooden boat** (10 logs
   + 6 plant fibre — the crafting list shows it as **Wooden boat** next to the workshop's **Boat**; both make the
   same boat), the **wooden tools** and all three **baits** (forage bait, meat bait, nectar lure). The wooden
   tools (#2536) are the **wooden pickaxe** (3 logs + 2 plant fibre + 1 stone — mines what the basic drill mines,
@@ -2120,7 +2127,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   makes it bigger can't reach into another player's base zone, a station, a factory, another ship or solid ground,
   and only its own pad.
 - A flyable ship needs: at least **20 blocks**, exactly **one Ship Helm**, at least **one Ship Engine**, a
-  **door**, and an **airtight hull** — glass and doors seal fine, any open gap does not.
+  **door**, and an **airtight hull** — glass and doors seal fine, any open gap does not, and neither does a wall
+  block cut into a form (a chair, a slab, a window frame).
 - Stand at the helm and press **E** ("Commission ship"). If something is missing the message tells you what;
   once it passes, the build becomes your **active ship**, parked right where you built it. Launch as usual
   via menu (Tab) → Map → *Launch into space*.
@@ -2659,6 +2667,12 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   without opening every door. A family house has a third, small bed: **children** live there. Places have names of their
   own, often after their landmark or their shape. About **one settlement in twenty** is still built from the houses
   older worlds know — the same lanterns and benches on its plaza where it is a planned village, but no children's beds.
+- **Cosy rooms (worlds created since generation 54).** The rooms of new villages, towns, cities and space stations look
+  lived in: a house has a **carpet** in the middle, an **armchair** and a **table lamp** on its table instead of the
+  torch on the floor; a tavern or canteen has a **sofa** along the wall, **stools** at the counter and a **floor lamp**;
+  a hall, market or notice house has a **bookcase**, a **planter box** and a floor lamp; a store room gets **shelves** on
+  its walls (its crates stay as they are). Carpets and cushions come in the place's colour. The people sit on armchairs, sofas and stools
+  like on chairs. Rooms in worlds created before, and ruins, keep the furniture they had.
 - **What the people do (every world, old or new).** By day the people without a post go on **errands**: to the stall, the
   notice board, the well, a bench, the edge of a field — the small line under a name says what somebody is doing. They
   nod to each other, some **sweep** in front of their house in the morning, the gardener carries the harvest to the
@@ -3190,7 +3204,8 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   set to a **0.5-second delay** into melody block B, through a **1-second delay** into C, and so on — each
   melody block on a network of its own.
 - **Things that already react** the moment a conduit lies beside them (no new blocks needed) — they only
-  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again), every **door** (ON = held open,
+  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again — the table, floor, ceiling and
+  wall lamps included), every **door** (ON = held open,
   OFF = locked — it will not open by hand; no conduit = a normal door), a **beam block** (a pulse beams whoever
   stands on it to the partner pad chosen in its menu, free of suit energy; whoever just arrived stays put for a
   few seconds, so two wired pads never throw you back and forth), a **radio beacon** (ON turns its map marker
@@ -3407,6 +3422,40 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   you dig away its floor, a lantern hanging from the ceiling when you dig away the ceiling. (Torches and lanterns placed
   before they could hang on walls stay where they are as long as a wall beside them or a block above them could hold
   them.) A picked plant whose ground you dig away does not grow back.
+- **Furniture lamps.** At the **workshop** you make four lamps from glass, a crystal and brass: the **table lamp**
+  and the **floor lamp** stand on the floor, the **ceiling lamp** hangs from the ceiling, and the **wall lamp** hangs
+  on the wall you place it against (place it on a floor or a ceiling and it turns to face you instead). Dye one and
+  its shade glows in that colour — the brass stays brass. You walk and shoot through them like through a lantern,
+  and unlike torches and lanterns they never fall: dig away the wall or the ceiling and the lamp stays where it is.
+  A **conduit** beside a lamp lets the **Crystal Net** switch it off and on (see § Crystal Net); mining a switched-off
+  lamp gives you the lamp back, dye and all.
+- **Kitchen, bath and wardrobe.** At the **workshop** (no blueprint) you make a **stove**, a **fridge**, a
+  **wardrobe**, a **toilet**, a **sink** and a **bathtub**. Each stands on the floor and turns its front to you when
+  you place it, and mining one by hand gives it back. The **stove** is a cooking place: it cooks every campfire recipe,
+  without a flame — it gives no light and sets nothing on fire — and it is the way to cook **aboard your ship** (see
+  § Crafting). Press **E** at a **wardrobe** to change your outfit (the same editor as in the Character tab), and at a
+  **toilet** to flush it. The fridge, the sink and the bathtub are furniture. All six work in a base, a house and built
+  into your ship alike. You can't sit on the toilet or in the tub.
+- **Furniture in your ship.** A block you shaped into a **chair**, a **bench**, a **stool**, a **sofa** end or an
+  **armchair** keeps its shape when you build it into your ship — the ship you started with and a ship you built
+  yourself block by block alike, already on the building site and after you commission it — and you can sit on it
+  there like on the ground; taking it out gives you the shaped block back. A **stove**, a **wall lamp** or anything else
+  with a front keeps the direction you turned it, and a **dyed** block (a dyed cushion, a coloured or glowing lamp)
+  keeps its colour in every ship: everybody sees it, it is still there after a restart, and mining it gives you the
+  dyed block back. (In a ship you built yourself a **bed** is a one-cell bed, and a form that spans several blocks
+  becomes a plain block.) If you take such a piece out of a ship you built yourself **on a spacewalk** and then ask
+  the repair for that cell back, the repair takes **that same shaped or dyed piece** again, not a plain block. A wall
+  block cut into a form is **no airtight wall** — like in a base room, only full blocks hold the air. A **lamp** in the ship joins the ship's own
+  **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
+  warm lamps keep their warm light.
+- **Where furniture turns up.** The crafting list and the inventory have a **Furniture** category (under **Building &
+  Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the four lamps, the two screens,
+  the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
+  a blueprint. Villagers sometimes **wish** for furniture (cushions for a soft armchair, a table lamp to read by, new
+  rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now
+  and then a table lamp, the decoration chests of a **liner wreck** may hold cushions and lamps, and two achievements
+  wait: **Cosy** (make cushions, from wool or from plant fibre) and **Lights On** (make table lamps at the workshop).
+  The idea of more furniture for bases, houses and ships comes from the school club (Ben).
 - **Bred plants and seedlings.** A **bio lab** raises a **seedling** from any plant sample — also from a plant you
   crossed yourself. It grows on natural plant ground, on a hydroponic tray or in a flower pot, on any world whose
   air is not corrosive: see § The bio lab.
@@ -4217,7 +4266,8 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   present.
 - **Wishes.** Villagers have **personal wishes** — for you alone (your brother or sister gets their own). A villager
   with a wish shows a gold **"!"** over their head (readable from about 30 m). Press **E** and they tell you: *bring
-  me* something (5 berries, wood, stones, torches, glass …), *show me* something (a crystal, iron ore — **you keep
+  me* something (5 berries, wood, stones, torches, glass, cushions for a soft armchair, a table lamp to read by, new
+  rugs …), *show me* something (a crystal, iron ore — **you keep
   it**), or *check on the animals* (scan one with your scanner). Under their words it always says exactly what you
   need: *"You need: 5× Berries"*. **"Sure, I'll help!"** puts the wish into **Tab → Missions** ("A wish from Tomas");
   **"Maybe later."** is fine too — they just chat normally until your next visit. There is **no time limit**. The
@@ -4283,7 +4333,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
 
 ### Daily routines & jobs
 - **People keep the hours of the sun above them.** By day they are at work, in the evening they sit down on a
-  **chair or bench** near home (every chair belongs to one person — when the tavern runs out of chairs, the others
+  **chair, bench, armchair, sofa end or stool** near home (every chair belongs to one person — when the tavern runs out of chairs, the others
   use a chair at home or spend the evening standing), and at night they walk to **their bed** and sleep in it (*"asleep"* on the
   nameplate, a soft *z z z* above them — only up close, and never through a wall). Everyone keeps their bed while it
   stands; someone without one takes the next free bed within seconds of it being built — preferably in the room
@@ -4947,6 +4997,52 @@ controls line at the bottom leaves out the quick-bar keys.
   green, amber, magenta, white) — when you put it up and any time later. Taken down or knocked off, it comes back as a
   holo sign. It glows by itself, so you can read it at night, but it is **not a lamp**: it does not light its
   surroundings.
+
+### Screens
+- A **screen** shows a **channel** that moves, or one of **your camera photos**. Two looks:
+  - **Flat screen** (`flat_screen`, **workshop**, no blueprint: 2 glass + 1 circuit board + 1 aluminium ingot). A dark
+    frame on a wall.
+  - **Holo screen** (`holo_screen`, **workshop**, no blueprint: 1 glass + 1 crystal + 1 circuit board + 1 magnet). A
+    glowing picture in a light frame. It hangs on a wall, or stands 1 × 1 on top of a block over a small projector.
+- **Put up:** hold the screen and press **Place** (right-click) while aiming at a **wall** (a holo screen also on the
+  **top of a block**). The screen dialog opens. On a wall, pick one of the six poster sizes. Then choose a tab:
+  - **Channel**, with five built in: **System map** (the system you are in, the planets on their orbits), **Weather**
+    (the weather here: rain, snow, wind, season, temperature), **Clock** (the time of day on this world), **Fireplace**
+    and **Aquarium**. A channel whose data the game does not have right now shows **"no signal"**.
+  - **Photo**, which works like a poster.
+
+  Press *Put up*.
+- **Change the channel, take it down:** aim at a screen and press **Interact** (E). Whoever put it up (and the
+  world's admins) can switch the channel or the photo there. *Take down* gives the screen back. Like a poster, anyone
+  who may build there can take it down. Everyone else sees what it shows.
+- **The rules:** a screen on a **channel** goes up everywhere, even where posters are off. A screen with a **photo**
+  follows the poster rule, counts as a poster (64 per world, 16 per ship), and is what `/reportposter` and
+  `/posterwipe` mean.
+- Channel screens and item frames share their own limit: **64 per world, 16 per ship**. Like a poster, a screen needs a
+  solid wall and free space in front. If the wall is removed, it drops as an item.
+- **How smooth it moves:** only screens within **24 blocks** of you move. On **High** and **Medium** graphics they
+  show 4 pictures a second, on **Low** 2, on **Potato** and in the browser 1. With **Fewer effects** on, every
+  screen shows a still picture. The screen glows by itself but is **not a lamp**.
+
+### Item frames
+- An **item frame** shows one **real item** from your inventory: your best ore, a rare find, your first sword.
+- Craft an **Item Frame** (`item_frame`, **workshop**, no blueprint: 2 wooden planks + 1 glass). It stacks to 16.
+- **Put up:** hold the frame and press **Place** (right-click):
+  - aiming at a **wall**, it hangs there as a small frame;
+  - aiming at the **top of a block**, it stands there as a **pedestal**.
+
+  A dialog shows your inventory. Pick the item to show (or none) and press *Put up*.
+- **The item is really in the frame:** putting it in takes **exactly one** piece from your inventory. Putting in
+  another item swaps them, and the old one comes back. *Take out* gives it back and leaves the frame empty. *Take down*
+  gives back the frame and the item. If your inventory is full, they drop at your feet, so nothing is ever lost.
+- A filled storage bag or a packed transport crate cannot go into a frame (their contents live elsewhere).
+- **Only whoever put the frame up** (and the world's admins) can change it or take it down: it holds their item.
+  Other players just look at it. When an **admin** takes somebody's frame down or takes its item out, the frame and
+  the item go **back to whoever put it up** — the admin gets neither.
+- A frame takes **one cell**, like a sign. If the block that carries it is removed (by anybody, or by fire or a blast),
+  the frame and its item go **back to whoever put it up**: into their inventory, or at their next login if they are
+  away. The same happens if the frame's wall inside a ship is gone some other way. It works on planets, in bases and
+  inside your own ship, and it goes up even where posters are off.
 
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
@@ -5892,7 +5988,14 @@ look up: what a mix does follows from what goes in, and the same things always g
   **low ramp** (gentle half-height wedge), **quarter cube** (small corner block), plus the **furniture forms**:
   **table, chair, bench, fence** (posts + rails that connect across cells; benches join up too), **sheet** (an
   ultra-thin 1/16 plate for veneers) and **pot** (a small planter) — so a *wooden* table and an *iron* table are the same form on
-  different materials. Every shape still places, mines and
+  different materials. For furnishing rooms there are also an **armchair**, a **sofa end (left)** and a **sofa end
+  (right)**, a **stool**, a **wall shelf** (two boards on the back wall), a **bookcase**, a **counter**, a **planter
+  box** and a **window frame**. Their legs, plinths and the soil in the planter box are drawn a shade darker. A **sofa**
+  is a left end, as many benches as you like and a right end in a row — the seats and backrests join up; shelves,
+  counters and planter boxes in a row join up the same way. Made from **cushion**, an armchair or a sofa is soft and can
+  be dyed like any cushion. These forms always stand upright: put against the side of a block, they turn their back to
+  it — the wall shelf hangs on the wall you aimed at, a bookcase or a sofa stands with its back to it; put on a floor,
+  they face the way you look, like a chair. **R** still turns and tips them any way you like. Every shape still places, mines and
   stacks like a block (form and dye colour combine freely). Shaped forms are **player-craft only**: world-gen,
   settlements, stations and ships stay plain cubes.
 - **Every cube material takes a form** (#3287): stone and soil, every log, the **wooden planks** (a plank staircase
@@ -5913,7 +6016,8 @@ look up: what a mix does follows from what goes in, and the same things always g
 - **Fan** (#4269): a decoration block for walls, workshops and ship corridors. One side shows a **fan that turns**
   behind a guard — the side that faces you when you put it down; the other sides are plain metal. It hums softly when
   you stand near it and does nothing else (no air, no power). **Workshop: 2 iron plates + 1 cable → 1 Fan**, no blueprint.
-- **Sitting:** press **E** on any **chair**- or **bench**-shaped cell to sit down — you turn to face away from the
+- **Sitting:** press **E** on any **chair**-, **bench**-, **armchair**-, **sofa-end**- or **stool**-shaped cell to sit
+  down (settlers use all of these as their evening seats too) — you turn to face away from the
   backrest, the camera settles to seat height and other players see you sitting (in your own third-person view, too,
   you sit on the seat). **One seat, one sitter:** a seat somebody already sits on — another player or a
   villager/crew member — can't be taken (*"Someone is already sitting there."*), and people won't sit down on your
@@ -6001,8 +6105,9 @@ look up: what a mix does follows from what goes in, and the same things always g
   and hand that over — right-clicking a stamped stencil adds the form to the receiver's library — or copy a
   form as a **code** (the Copy/Paste code buttons) to send outside the game.
 - **Limits worth knowing:** self-made forms are decoration, so behaviour tied to specific built-in forms
-  (sitting on a chair, sleeping in a bed) does not apply to them; airtightness follows the block, not its
-  form, so a hollow form still seals a room; and a world holds a limited number of forms. Painting works on
+  (sitting on a chair, sleeping in a bed) does not apply to them; like every shaped block, a self-made form
+  lets the air out of a room (only full blocks seal, #2649); and a world holds up to **128** self-made forms (42 before #4334 —
+  a world that already has forms keeps them all). Painting works on
   them normally. If a form is ever wiped by an operator, blocks still holding it fall back to plain cubes.
 - **Reporting:** `/reportshape` flags the nearest self-made form for the server operator, the same way
   `/reportpaint` flags a painted block.
@@ -6355,8 +6460,9 @@ plot envelope it must fit (6 × 6 blocks, up to the tier's storey height). The *
 districts of the G.D.S. city (tier *Metropolis*). Place the markers the role needs (an inhabitant, a vendor, a
 mission board, a door); a missing vendor / board / inhabitant is added automatically over the module's centre.
 Put a **Room** marker on the floor of any room you want furnished: the game floods that floor and places a bed,
-a table and chair, crates, a plant and a light in the settlement's style, keeping the door lane and the
-residents' spots clear — procedural buildings are furnished the same way. How often modules appear follows the
+a table and chair, crates, a plant and a light in the settlement's style (in worlds created since generation 54 also
+the carpet, armchair, sofa, stools, bookcase, planter box, shelves and lamps of the cosy rooms), keeping the door lane
+and the residents' spots clear — procedural buildings are furnished the same way. How often modules appear follows the
 world option *Settlement templates* (*Off* disables whole templates and modules alike); a world keeps the
 layout it was created with. The option is the **share of hand-built settlements** in a new world: *Very rare* 5 %,
 *Rare* 15 %, *Normal* 40 %, *Frequent* 75 % — every other settlement is put together from a kit (*Station templates*

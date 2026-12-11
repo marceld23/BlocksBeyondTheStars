@@ -10,8 +10,9 @@ namespace BlocksBeyondTheStars.Client
     /// page, the header hint and the name on the page's "Station:" line. Off the ship a station is a placed BLOCK (a forge
     /// for the refinery recipes), with the ship's module as the aboard alternative. Aboard, only the ship's MODULE counts —
     /// the server's <c>StationAvailable</c> never looks at a block there, a station block built into a ship is decoration
-    /// (#2248) — so the texts name the module first and say where it is built, and a station no module provides (a
-    /// campfire, an algae tank) says it works on a world only. A player aboard was told "needs a forge nearby", built one
+    /// (#2248) — so the texts name the module first and say where it is built, and a station no module provides (an algae
+    /// tank) says it works on a world only. The campfire's cooking is done aboard by a stove built into the ship (#4343),
+    /// so aboard those texts name the stove. A player aboard was told "needs a forge nearby", built one
     /// right beside the cabin's workbench and still could not make titanium plates.
     /// <para>Engine-free so the headless suite pins it; <c>CraftingTechShipUI</c> draws it. Station names are the server's
     /// lower-case <c>CraftingStation</c> names ("workshop", "refinery", "algaetank" …); the caller passes the BLOCK's
@@ -31,21 +32,34 @@ namespace BlocksBeyondTheStars.Client
             _ => null,
         };
 
-        /// <summary>A station that works on a world only — no ship module provides it: the campfire and the algae tank
-        /// (mirrors the server's <c>StationMissingReason</c>, which says "@srv.craft.world_only" for exactly these). The
-        /// factory is no such station: a player-placed terminal never produces (#1265), only a spawned factory does.</summary>
-        public static bool IsWorldOnly(string? station) => station is "campfire" or "algaetank";
+        /// <summary>A station that works on a world only — no ship module provides it and no block built into the ship does:
+        /// the algae tank (mirrors the server's <c>StationMissingReason</c>, which says "@srv.craft.world_only" for exactly
+        /// it). The campfire used to be one; since #4343 a stove built into the ship cooks aboard
+        /// (<see cref="AboardBlockKey"/>). The factory is no such station either: a player-placed terminal never produces
+        /// (#1265), only a spawned factory does.</summary>
+        public static bool IsWorldOnly(string? station) => station is "algaetank";
+
+        /// <summary>#4343: the block that provides a station aboard when built anywhere into the ship, or null — the stove
+        /// for the campfire's cooking (mirrors the server's <c>KitchenBath.SecondStationBlock</c>). Aboard, the menu names,
+        /// shows and offers to craft this block instead of the station's world block (a campfire does not burn in a hull).</summary>
+        public static string? AboardBlockKey(string? station) => station == "campfire" ? "stove" : null;
 
         /// <summary>The reason line for a recipe whose station is out of reach. Off the ship: "Needs a Forge nearby — or
         /// your ship's Refinery module while you're aboard." (the module clause only for stations a module provides).
-        /// Aboard: the module, where it is built and that the block in the ship is only decoration — or, for a
-        /// <see cref="IsWorldOnly"/> station, that it works on a world only.</summary>
+        /// Aboard: the module, where it is built and that the block in the ship is only decoration — for a station with an
+        /// <see cref="AboardBlockKey"/> that this block anywhere in the ship does (the caller passes THAT block's name) —
+        /// or, for a <see cref="IsWorldOnly"/> station, that it works on a world only.</summary>
         public static string NeedStation(string station, string blockName, bool aboard, Func<string, string> localize)
         {
             string? module = ModuleKey(station);
             if (aboard && module != null)
             {
                 return localize("ui.craft.need_module_aboard").Replace("{module}", ModuleName(module, localize)).Replace("{block}", blockName);
+            }
+
+            if (aboard && AboardBlockKey(station) != null)
+            {
+                return localize("ui.craft.need_block_aboard").Replace("{block}", blockName);
             }
 
             if (aboard && IsWorldOnly(station))
@@ -64,6 +78,11 @@ namespace BlocksBeyondTheStars.Client
             if (aboard && ModuleKey(station) is { } module)
             {
                 return localize("ui.craft.hint_need_module").Replace("{module}", ModuleName(module, localize));
+            }
+
+            if (aboard && AboardBlockKey(station) != null)
+            {
+                return localize("ui.craft.hint_need_block_aboard").Replace("{block}", blockName);
             }
 
             if (aboard && IsWorldOnly(station))
@@ -93,7 +112,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether the menu offers to craft the station's BLOCK ("Craft one →") while the station is missing. Not
         /// aboard for a station a module provides — the block would be decoration in the ship; that offer is how the forge
         /// ended up beside the cabin's workbench — nor for one that works on a world only, while the hint says exactly
-        /// that.</summary>
+        /// that. A station with an <see cref="AboardBlockKey"/> is offered: the caller offers that block (the stove).</summary>
         public static bool OffersStationBlock(string station, bool aboard)
             => !aboard || (ModuleKey(station) == null && !IsWorldOnly(station));
 

@@ -275,7 +275,8 @@ public static partial class SettlementGenerator
     /// crop per greenhouse for a placement record from before #2689, the module roll for a record from before #1872
     /// (modules on, no composition yet) that freezes its picks now. Everything else takes the mixed picks.</para>
     /// <para><paramref name="terrainGeneration"/> (#3516): a ruin of a world of generation 38 or newer decays through the
-    /// shared ruin pass (<see cref="RuinPass"/>); every older world (and the default 0) keeps the settlement's own decay.</para>
+    /// shared ruin pass (<see cref="RuinPass"/>); every older world (and the default 0) keeps the settlement's own decay.
+    /// From generation 54 (#4341) an intact settlement's rooms get the cosy furnishing (<see cref="RoomFurnisher.LevelFor"/>).</para>
     /// </summary>
     public static SettlementStructure Generate(string tier, bool ruined, long seed, string biomeSurfaceBlock, GameContent content,
         IReadOnlyList<StructureTemplate>? modules = null, double moduleChance = 0.0,
@@ -375,8 +376,9 @@ public static partial class SettlementGenerator
         ushort SafeGet(int x, int y, int z) => x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= l ? (ushort)1 : blocks[(x * h + y) * l + z];
 
         // Interiors (#1828): the style's furniture palette; every procedural room is furnished from a hash of
-        // its plot so the main stream never shifts.
-        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(tier, alien), content);
+        // its plot so the main stream never shifts. #4341 (generation 54): an inhabited settlement's rooms are cosy.
+        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(tier, alien), content,
+            ruined ? RoomFurnisher.ClassicLevel : RoomFurnisher.LevelFor(terrainGeneration), materials.AccentTint);
 
         var markers = new List<SettlementMarker>();
 
@@ -494,8 +496,10 @@ public static partial class SettlementGenerator
                     ox = cxp * plot + 1 + (building - module.Width) / 2;
                     oz = czp * plot + 1 + (building - module.Length) / 2;
                     fp = System.Math.Max(module.Width, module.Length);
+                    // #4341: a module without its role marker gets one over its centre below — the cosy pass leaves that column be.
+                    (int X, int Z)? residentSpot = ruined || HasMarker(module, PlotRoleMarker(plotIndex)) ? null : (ox + fp / 2, oz + fp / 2);
                     StampModule(module, ox, 0, oz, content, Get, setCell, moduleMarkers, furniture, plotHash, materials,
-                        markerSettings, markerSettings ? KeepCell : null);
+                        markerSettings, markerSettings ? KeepCell : null, residentSpot);
                     int side = DoorSideOf(moduleMarkers, ox, oz, module.Width, module.Length, out var entrance);
                     if (side >= 0)
                     {
@@ -530,12 +534,7 @@ public static partial class SettlementGenerator
 
                 if (!ruined)
                 {
-                    string role = plotIndex switch
-                    {
-                        0 => "vendor",
-                        1 => "mission_board",
-                        _ => "npc",
-                    };
+                    string role = PlotRoleMarker(plotIndex);
 
                     if (module != null)
                     {
@@ -930,14 +929,18 @@ public static partial class SettlementGenerator
     /// rooms it marks (#1828). <paramref name="get"/> reads the destination (for the room flood fill).
     /// <para>#3519 (generation 38): <paramref name="markerSettings"/> hands every marker its settings line as data (a chest's
     /// content, a sound, a den — like a landmark's), and <paramref name="keep"/> hears every keep cell the module stamps (in
-    /// destination coordinates), so a ruin pass over the settlement leaves it standing.</para></summary>
+    /// destination coordinates), so a ruin pass over the settlement leaves it standing.</para>
+    /// <para>#4341: <paramref name="residentSpot"/> (destination x, z) is the column the caller will seat a missing role
+    /// marker in after the module is furnished (<see cref="FreeCellAbove"/>); the cosy dressing leaves it exactly as level 1
+    /// left it, so the marker stands where it stands in a generation-53 world.</para></summary>
     internal static void StampModule(StructureTemplate module, int ox, int oy, int oz, GameContent content,
         System.Func<int, int, int, ushort> get, RoomFurnisher.CellSink setCell, List<SettlementMarker> markersOut,
         RoomFurnisher.Palette furniture, long furnishSeed, ModuleMaterials? materials = null, bool markerSettings = false,
-        System.Action<int, int, int>? keep = null)
+        System.Action<int, int, int>? keep = null, (int X, int Z)? residentSpot = null)
     {
         int w = module.Width, h = module.Height, l = module.Length;
         var local = new List<SettlementMarker>();
+        var shapes = new Dictionary<(int X, int Y, int Z), int>(); // the module's forms, for the cosy pass's walls (#4341)
         foreach (var cell in module.Cells)
         {
             if (cell.X < 0 || cell.Y < 0 || cell.Z < 0 || cell.X >= w || cell.Y >= h || cell.Z >= l)
@@ -960,6 +963,7 @@ public static partial class SettlementGenerator
                     // The lively places: a roof or accent token cell without a dye of its own takes the settlement's colour.
                     int tint = cell.Tint != 0 || !token || materials is null ? cell.Tint : materials.TintOf(cell.Id);
                     setCell(ox + cell.X, oy + cell.Y, oz + cell.Z, id, cell.Shape, tint, cell.Glow);
+                    shapes[(cell.X, cell.Y, cell.Z)] = cell.Shape;
                     if (cell.Keep)
                     {
                         keep?.Invoke(ox + cell.X, oy + cell.Y, oz + cell.Z);
@@ -973,8 +977,16 @@ public static partial class SettlementGenerator
             }
         }
 
-        local.AddRange(FurnishAuthoredRooms((x, y, z) => get(ox + x, oy + y, oz + z), w, h, l, local, furniture, furnishSeed,
-            (x, y, z, b, shape, tint, glow) => setCell(ox + x, oy + y, oz + z, b, shape, tint, glow))); // #2986: + guest beds
+        ushort Local(int x, int y, int z) => get(ox + x, oy + y, oz + z);
+        var beside = RoomFurnisher.BesideFrom(content, Local, (x, y, z) => shapes.TryGetValue((x, y, z), out int s) ? s : 0,
+            (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < w && y < h && z < l);
+        var keepAsIs = residentSpot is { } spot ? new[] { (spot.X - ox, spot.Z - oz) } : null;
+        local.AddRange(FurnishAuthoredRooms(Local, w, h, l, local, furniture, furnishSeed,
+            (x, y, z, b, shape, tint, glow) =>
+            {
+                shapes[(x, y, z)] = shape; // a room furnished before this one is read with its forms
+                setCell(ox + x, oy + y, oz + z, b, shape, tint, glow);
+            }, beside, keepAsIs)); // #2986: + guest beds
 
         foreach (var m in local)
         {
@@ -1028,6 +1040,18 @@ public static partial class SettlementGenerator
         };
     }
 
+    /// <summary>The role marker a settlement's plot carries: the vendor on plot 0, the mission board on plot 1, a resident
+    /// on every other.</summary>
+    private static string PlotRoleMarker(int plotIndex) => plotIndex switch
+    {
+        0 => "vendor",
+        1 => "mission_board",
+        _ => "npc",
+    };
+
+    /// <summary>True when the template carries a marker of <paramref name="type"/>.</summary>
+    internal static bool HasMarker(StructureTemplate t, string type) => t.Cells.Exists(c => c.Kind == "marker" && c.Id == type);
+
     /// <summary>The first air cell with something solid under it, scanning up the column (x, z) from y = 1;
     /// the top row when the column is solid all the way (the FromTemplate vendor fallback, #480).</summary>
     internal static int FreeCellAbove(System.Func<int, int, int, ushort> get, int h, int x, int z)
@@ -1050,9 +1074,12 @@ public static partial class SettlementGenerator
     /// inside it — a vendor makes a market, a mission board an office, anything else a home. Coordinates are those of
     /// the markers. Returns a <see cref="GuestBedMarker"/> on the head cell of every tavern's guest bed (#2986) for the
     /// caller to add to the structure's markers.
+    /// <para>#4341: <paramref name="beside"/> and <paramref name="keepAsIs"/> go to the cosy dressing of a level-2 palette
+    /// (<see cref="RoomFurnisher.Furnish"/>); level 1 never reads them.</para>
     /// </summary>
     internal static List<SettlementMarker> FurnishAuthoredRooms(System.Func<int, int, int, ushort> get, int w, int h, int l,
-        IReadOnlyList<SettlementMarker> markers, RoomFurnisher.Palette furniture, long seed, RoomFurnisher.CellSink setCell)
+        IReadOnlyList<SettlementMarker> markers, RoomFurnisher.Palette furniture, long seed, RoomFurnisher.CellSink setCell,
+        RoomFurnisher.BesideAt? beside = null, IReadOnlyCollection<(int X, int Z)>? keepAsIs = null)
     {
         var guestBeds = new List<SettlementMarker>();
 
@@ -1154,7 +1181,7 @@ public static partial class SettlementGenerator
 
                 setCell(x, y, z, b, shape, tint, glow);
             };
-            RoomFurnisher.Furnish(sink, region, room.LocalPos.Y, clearance, furniture, role, reserved, rng);
+            RoomFurnisher.Furnish(sink, region, room.LocalPos.Y, clearance, furniture, role, reserved, rng, beside, keepAsIs);
         }
 
         return guestBeds;

@@ -59,7 +59,7 @@ public sealed class PlanLot
 public sealed class SettlementPlan
 {
     /// <summary>The plan format a fresh plan is written with.</summary>
-    public const int CurrentRevision = ApiaryRevision;
+    public const int CurrentRevision = CosyRevision;
 
     /// <summary>The first plan format (terrain generation 41 … 45): a lot is eight fields, the baker dresses the plan with
     /// a well, lamp posts of two glowing blocks and a few flowers.</summary>
@@ -76,9 +76,15 @@ public sealed class SettlementPlan
     /// for block what revision 2 bakes; revisions 1 and 2 never get one.</summary>
     public const int ApiaryRevision = 3;
 
+    /// <summary>The cosy rooms (terrain generation 54, #4341): an apiary plan whose lots' rooms the baker furnishes at the
+    /// furnisher's level 2 (<see cref="RoomFurnisher.CosyLevel"/>). The plan itself plans, reads and writes exactly as
+    /// revision 3 — its text differs in the revision number only; the revision is the baker's furnishing switch.</summary>
+    public const int CosyRevision = 4;
+
     /// <summary>The revision a world of <paramref name="terrainGeneration"/> plans its fresh settlements with.</summary>
     public static int RevisionFor(int terrainGeneration)
-        => terrainGeneration >= WorldDescription.HivesAndGemsGeneration ? ApiaryRevision
+        => terrainGeneration >= WorldDescription.CosyRoomsGeneration ? CosyRevision
+            : terrainGeneration >= WorldDescription.HivesAndGemsGeneration ? ApiaryRevision
             : terrainGeneration >= WorldDescription.LivelyPlacesGeneration ? LivelyRevision
             : ClassicRevision;
 
@@ -138,6 +144,9 @@ public sealed class SettlementPlan
 
     /// <summary>Whether the baker sets an apiary: an <see cref="Apiary"/> plan of <see cref="ApiaryRevision"/> or later.</summary>
     public bool HasApiary => Apiary && Revision >= ApiaryRevision;
+
+    /// <summary>Whether the baker furnishes the lots' rooms cosily (#4341): a plan of <see cref="CosyRevision"/> or later.</summary>
+    public bool IsCosy => Revision >= CosyRevision;
 
     /// <summary>The world height of floor row 0 when the plan was planned into a site's ground (#3589) — the structure's
     /// ground row; null for a plan on flat ground. Not part of the pinned text (the record keeps the ground row).</summary>

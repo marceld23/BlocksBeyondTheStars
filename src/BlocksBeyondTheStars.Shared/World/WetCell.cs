@@ -30,10 +30,12 @@ public static class WetCell
     public const int MaxStalkCells = 16;
 
     /// <summary>Blocks that fill only part of their cell by nature: every plant (<c>flora_*</c> and the other catalog
-    /// species, <see cref="Definitions.FloraCatalog.IsPlantKey"/>) and the slim props (torch, lantern, ladder). Building forms
-    /// are non-full through their shape descriptor instead — callers that hold shape data add <c>!ShapeCode.IsCube(descriptor)</c>.</summary>
+    /// species, <see cref="Definitions.FloraCatalog.IsPlantKey"/>) and the slim props (torch, lantern, ladder, the furniture
+    /// lamps of #4339). Building forms are non-full through their shape descriptor instead — callers that hold shape data add
+    /// <c>!ShapeCode.IsCube(descriptor)</c>.</summary>
     public static bool IsNonFullKey(string? key)
-        => key != null && (Definitions.FloraCatalog.IsPlantKey(key) || key is "torch" or "lantern" or "ladder");
+        => key != null && (Definitions.FloraCatalog.IsPlantKey(key) || key is "torch" or "lantern" or "ladder"
+                           || Definitions.FurnitureLamps.IsKey(key));
 
     /// <summary>True when water surrounds the cell closely enough to flood it: directly above, or on at least two of
     /// its four horizontal sides. Without a non-full test, so without the stalk rule — see the other overload.</summary>

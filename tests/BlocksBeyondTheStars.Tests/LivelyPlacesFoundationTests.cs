@@ -30,8 +30,10 @@ public sealed class LivelyPlacesFoundationTests
         Assert.True(WorldDescription.CurrentTerrainGeneration >= WorldDescription.LivelyPlacesGeneration); // 47: the sky-lights (#3893)
         Assert.Equal(WorldDescription.CurrentTerrainGeneration, new ServerConfig().World.TerrainGeneration);
         // #4273: generation 53 plans with revision 3 (the lively plan plus an apiary, BeekeeperTests); 46 … 52 keep revision 2.
-        Assert.Equal(SettlementPlan.ApiaryRevision, SettlementPlan.RevisionFor(WorldDescription.CurrentTerrainGeneration));
-        Assert.Equal(SettlementPlan.ApiaryRevision, SettlementPlan.CurrentRevision);
+        // #4341: generation 54 plans with revision 4 (the apiary plan, its rooms furnished cosily, CosyRoomsTests).
+        Assert.Equal(SettlementPlan.CosyRevision, SettlementPlan.RevisionFor(WorldDescription.CurrentTerrainGeneration));
+        Assert.Equal(SettlementPlan.CosyRevision, SettlementPlan.CurrentRevision);
+        Assert.Equal(SettlementPlan.ApiaryRevision, SettlementPlan.RevisionFor(WorldDescription.HivesAndGemsGeneration));
         Assert.Equal(SettlementPlan.LivelyRevision, SettlementPlan.RevisionFor(WorldDescription.CityBuildingsGeneration));
         Assert.Equal(SettlementPlan.LivelyRevision, SettlementPlan.RevisionFor(WorldDescription.LivelyPlacesGeneration));
         Assert.Equal(SettlementPlan.ClassicRevision, SettlementPlan.RevisionFor(WorldDescription.AbandonedBedsGeneration));

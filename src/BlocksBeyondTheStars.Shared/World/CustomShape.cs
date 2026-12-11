@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Shared.World;
 /// rides the same string the two legacy lengths use, so no message and no table column changed; a peer that
 /// does not know the format finds neither legacy length, treats the form as unknown and draws a plain cube —
 /// the fallback every unknown form already had. ONE registry slot holds the whole form; the placed blocks all
-/// carry its shape index and say which cell they are in descriptor bits 27–30 (<see cref="ShapeCode.CellOf"/>).
+/// carry its shape index and say which cell they are in descriptor bits 27–29 (<see cref="ShapeCode.CellOf"/>).
 /// Such a form turns (yaw) but never tips, like the bed.</para>
 /// </summary>
 public static class CustomShape

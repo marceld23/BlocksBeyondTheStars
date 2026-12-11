@@ -371,7 +371,7 @@ public sealed class BeekeeperTests : IDisposable
                     LandmarkChance = 0.0,
                 };
                 config.World.Settlements = Frequency.Frequent;
-                Assert.Equal(WorldDescription.HivesAndGemsGeneration, config.World.TerrainGeneration); // a new world
+                Assert.True(config.World.TerrainGeneration >= WorldDescription.HivesAndGemsGeneration); // a new world (54: #4341)
                 var server = new SvGameServer(config, Content, new LoopbackServerTransport(new LoopbackLink()), repo);
                 server.Start();
 

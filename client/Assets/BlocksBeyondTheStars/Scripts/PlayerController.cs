@@ -654,7 +654,7 @@ namespace BlocksBeyondTheStars.Client
             bool chairGone = Game?.World == null
                 || Game.Health <= 0f // dying stands you up so the respawn teleport gets a live controller
                 || Game.SeatRejections != _seatRejectionsSeen // #2122: the server says somebody sits there (toast shown)
-                || !FurnitureShapes.IsSeat(ShapeCode.ShapeOf(Game.World.GetShape(seat.x, seat.y, seat.z)));
+                || !FurnitureShapes.IsSeat(ShapeCode.ShapeOf(SeatDescriptorAt(seat))); // #4343: or the ship's hull cell
             bool wantsUp = Time.frameCount != _satFrame
                 && (InputMap.JumpDown() || InputMap.DescendHeld() || InputMap.Down(InputAction.Interact)
                     || Mathf.Abs(InputMap.MoveX()) > 0.3f || Mathf.Abs(InputMap.MoveY()) > 0.3f);

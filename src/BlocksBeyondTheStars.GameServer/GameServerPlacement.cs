@@ -604,19 +604,9 @@ public sealed partial class GameServer
             // stamping geometry nobody can mesh.
             if (ShapeCode.IsPlaceableShape(shapeIndex, HasCustomShape))
             {
-                // Yaw: the client may send an explicit quarter-turn (rotate key); otherwise it follows where the
-                // player is looking. An explicit turn is what lets you build stairs into a corner without having
-                // to stand in a particular direction to get the angle you want.
-                int facing = r.Intent.Yaw >= 0 && r.Intent.Yaw <= 3
-                    ? r.Intent.Yaw
-                    : ((int)System.MathF.Round(session.State.Yaw / 90f)) & 3;
-                // Orientation: the client may send an explicit rotation override (rotate key); otherwise the
-                // shape auto-orients so its base rests on the surface it was built against (floor → +Y, i.e.
-                // unchanged; walls/ceiling tilt it). up-face × yaw give the full 24 orientations.
-                int upFace = ShapeCode.IsValidUpFace(r.Intent.UpFace) ? r.Intent.UpFace : DeriveShapeUpFace(r.Pos);
                 r.Shape = r.MultiCellDescriptor != 0
                     ? r.MultiCellDescriptor // the footprint was checked for exactly this yaw, upright
-                    : ShapeCode.Pack(shapeIndex, facing, upFace);
+                    : PlacedFormDescriptor(session, r.Intent, shapeIndex, r.Pos);
             }
         }
 
@@ -640,7 +630,8 @@ public sealed partial class GameServer
         r.CrystalYaw = r.Intent.Yaw;
         if (r.Shape == 0 && r.BlockDef.Facing != null && PropShapes.DefaultPlaceShape(r.BlockDef.Key) == 0)
         {
-            int front = CubeFacing.FrontForPlacement(r.BlockDef.Facing, r.Intent.Yaw, session.State.Yaw);
+            // #4339: a wall-mounted block (CubeFacing.Wall) looks out of the clicked wall face the intent's up-face names.
+            int front = CubeFacing.FrontForPlacement(r.BlockDef.Facing, r.Intent.Yaw, session.State.Yaw, r.Intent.UpFace);
             r.Shape = CubeFacing.Pack(front);
             r.CrystalYaw = CubeFacing.LookHeadingOf(r.BlockDef.Facing, front); // a gate / watcher signals the way it looks
         }
@@ -815,6 +806,28 @@ public sealed partial class GameServer
         }
 
         OnBlockPlaced(session, r.BlockDef, r.Pos); // #1116: advance any matching Build mission objectives
+    }
+
+    /// <summary>The descriptor of a crafted form placed by hand (one cell). Yaw: the client may send an explicit quarter-turn
+    /// (rotate key); otherwise it follows where the player is looking — an explicit turn is what lets you build stairs into a
+    /// corner without having to stand in a particular direction. Up-face: the client may send an explicit one; otherwise
+    /// the form auto-orients so its base rests on the surface it was built against (floor → +Y; walls and the ceiling tilt
+    /// it). up-face × yaw give the full 24 orientations. A built-in bitmap form (#4336) never tips in Auto
+    /// (<see cref="BuiltInBitmapForms.TryAutoOrientation"/>): this intent names no clicked face, so the surface the scan finds
+    /// stands in for it — a wall turns the form's back to that wall unless the intent chose the yaw.</summary>
+    private int PlacedFormDescriptor(PlayerSession session, PlaceBlockIntent intent, int shapeIndex, Vector3i pos)
+    {
+        bool chosenYaw = intent.Yaw >= 0 && intent.Yaw <= 3;
+        int facing = chosenYaw ? intent.Yaw : ((int)System.MathF.Round(session.State.Yaw / 90f)) & 3;
+        if (ShapeCode.IsValidUpFace(intent.UpFace))
+        {
+            return ShapeCode.Pack(shapeIndex, facing, intent.UpFace);
+        }
+
+        int surface = DeriveShapeUpFace(pos);
+        return BuiltInBitmapForms.TryAutoOrientation(shapeIndex, chosenYaw ? -1 : surface, facing, out int formYaw, out int formUp)
+            ? ShapeCode.Pack(shapeIndex, formYaw, formUp)
+            : ShapeCode.Pack(shapeIndex, facing, surface);
     }
 
     /// <summary>Auto-orients a placed shape from the surface it was built against: the shape's base rests on

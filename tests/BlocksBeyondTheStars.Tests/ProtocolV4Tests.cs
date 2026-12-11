@@ -50,7 +50,7 @@ public sealed class ProtocolV4Tests : IDisposable
         };
 
     [Fact]
-    public void Version_IsFourteen()
+    public void Version_IsFifteen()
     {
         // v4 = LZ4 + BlueprintsUnchanged (this file); v5 = the second LiteNetLib channel + WorldId (ProtocolV5Tests);
         // v6 = the far-terrain tile request/answer (#1821, FarTerrainTileTests); v7 = the Crystal Net lists, device
@@ -61,9 +61,11 @@ public sealed class ProtocolV4Tests : IDisposable
         // v11 = eleven suit slots, wearing from the hold, the glider flag (#2289/#2293/#2296, SuitGearTests);
         // v12 = structure designs in parts + styled single-cell station updates (#3612, DerivedStationTests);
         // v13 = 64×64 block paint designs + the join-time design list in parts (#4139, PaintDesignTests);
-        // v14 = credits: vendors trade through MarketQuoteIntent / MarketTradeIntent, no market recipes (#4243, MarketTradeTests).
-        Assert.Equal(14, Protocol.Version);
-        Assert.Equal(14, new JoinRequest().ProtocolVersion);
+        // v14 = credits: vendors trade through MarketQuoteIntent / MarketTradeIntent, no market recipes (#4243, MarketTradeTests);
+        // v15 = the 8-bit form index of the shape descriptor + the join-time form list in parts (#4334,
+        // ShapeDescriptorLayoutTests, WideFormIndexServerTests).
+        Assert.Equal(15, Protocol.Version);
+        Assert.Equal(15, new JoinRequest().ProtocolVersion);
     }
 
     [Fact]

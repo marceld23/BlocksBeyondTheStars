@@ -31,6 +31,10 @@ public sealed class BlockLightTests
     [InlineData("campfire")]
     [InlineData("forge")]
     [InlineData("beam_block")]
+    [InlineData("table_lamp")]   // #4339: the furniture lamps
+    [InlineData("floor_lamp")]
+    [InlineData("ceiling_lamp")]
+    [InlineData("wall_lamp")]
     public void TheNewFixtures_LightTheirSurroundings(string key)
     {
         Assert.NotEqual(0, LightOf(key));

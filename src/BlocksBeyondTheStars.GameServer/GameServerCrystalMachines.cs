@@ -205,10 +205,11 @@ public sealed partial class GameServer
         string? key = CrystalConfigValue(fab.Config, "recipe");
         var recipe = key is null ? null : _content.GetRecipe(key);
         if (recipe is null || !CrystalNetRules.FabricatorRuns(recipe.Station)
-            || (CrystalNetRules.FabricatorStationBlock(recipe.Station) is { } station && !BlockBesideCrystalCell(fab.Cell, station)))
+            || (CrystalNetRules.FabricatorStationBlock(recipe.Station) is { } station && !BlockBesideCrystalCell(fab.Cell, station)
+                && !(KitchenBath.SecondStationBlock(recipe.Station) is { } second && BlockBesideCrystalCell(fab.Cell, second))))
         {
             // #2262: a station's recipe needs that station right beside the fabricator — the forge for smelting, a LIT
-            // campfire for cooking (a fire the net put out is "campfire_off" and does not count).
+            // campfire for cooking (a fire the net put out is "campfire_off" and does not count). #4340: a stove cooks too.
             SetCrystalBlocked(fab, true);
             return false;
         }

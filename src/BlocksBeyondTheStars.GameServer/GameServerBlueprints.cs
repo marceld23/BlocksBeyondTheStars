@@ -187,9 +187,12 @@ public sealed partial class GameServer
                     }
 
                     // A custom-form descriptor (#843) references THIS save's registry; a foreign index falls back
-                    // to a plain cube rather than stamping geometry nobody can mesh. Tint/glow only on tintables.
+                    // to a plain cube rather than stamping geometry nobody can mesh. So does an index no form has yet
+                    // (#4334: a code can carry all 256, and the reserve would turn into whatever form takes it later).
+                    // Tint/glow only on tintables.
                     int shape = cell.Shape;
-                    if (ShapeCode.IsCustomDescriptor(shape) && !HasCustomShape(ShapeCode.ShapeOf(shape)))
+                    int form = ShapeCode.ShapeOf(shape);
+                    if (form != 0 && !ShapeCode.IsPlaceableShape(form, HasCustomShape)) // a cube keeps its facing and design
                     {
                         shape = 0;
                     }

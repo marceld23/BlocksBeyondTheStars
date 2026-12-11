@@ -91,7 +91,7 @@ namespace BlocksBeyondTheStars.Client
         private void GatherAimedSignFact()
         {
             var posters = Game.Posters;
-            if (posters == null || Camera == null || Game.World == null || posters.SignCount == 0)
+            if (posters == null || Camera == null || Game.World == null || posters.CellTakerCount == 0)
             {
                 return;
             }
@@ -106,18 +106,24 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (_signUnderAim.Kind != PosterKinds.Sign)
+            {
+                NoteAimedFurnishing(_signUnderAim, _signUnderAimFrame); // #4337/#4338: an item frame or a standing screen
+                return;
+            }
+
             _aim.SignAimed = true;
             _aim.SignId = _signUnderAim.Id;
             _aim.SignFrame = _signUnderAimFrame;
             _facts.AimedSign = true;
         }
 
-        /// <summary>One cell of the sign march: a sign of the world or of a landed ship takes it (hit), a solid block or ship
-        /// cell ends the ray, anything else lets it through.</summary>
+        /// <summary>One cell of the sign march: a sign of the world or of a landed ship takes it (hit) — or, since #4337/#4338,
+        /// an item frame or a standing holo screen — a solid block or ship cell ends the ray, anything else lets it through.</summary>
         private SignAimStep SignAimStepAt(Vector3i c)
         {
             var posters = Game.Posters;
-            if (posters.TryFindSign(ClientPosters.WorldFrame, c, Game.Circumference, out var sign))
+            if (posters.TryFindInCell(ClientPosters.WorldFrame, c, Game.Circumference, out var sign))
             {
                 _signUnderAim = sign;
                 _signUnderAimFrame = ClientPosters.WorldFrame;
@@ -127,7 +133,7 @@ namespace BlocksBeyondTheStars.Client
             foreach (var ship in Game.LandedShips.Values)
             {
                 var local = ShipLocal(ship, new Vector3Int(c.X, c.Y, c.Z));
-                if (posters.TryFindSign(ship.StructureId, new Vector3i(local.x, local.y, local.z), 0, out sign))
+                if (posters.TryFindInCell(ship.StructureId, new Vector3i(local.x, local.y, local.z), 0, out sign))
                 {
                     _signUnderAim = sign;
                     _signUnderAimFrame = ship.StructureId;

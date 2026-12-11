@@ -65,6 +65,11 @@ public static class NpcFootings
             keys.Add(profession.PostBlock);
         }
 
+        foreach (var key in Definitions.KitchenBath.Keys) // #4340: stove, fridge, wardrobe, toilet, sink, bathtub
+        {
+            keys.Add(key);
+        }
+
         return keys;
     }
 
@@ -94,12 +99,13 @@ public static class NpcFootings
     /// <summary>True when a body walks through a colliding cell of this footing (the flat plates).</summary>
     public static bool PassesBody(NpcFooting footing) => footing is NpcFooting.FloorPlate or NpcFooting.CeilingPlate;
 
-    /// <summary>True when the form is furniture: table, chair, bench, a bed half, fence or pot.</summary>
+    /// <summary>True when the form is furniture: table, chair, bench, a bed half, fence or pot, and every bitmap furniture
+    /// form (#4336: armchair, sofa ends, stool, shelf, bookcase, counter, planter box, window frame).</summary>
     public static bool IsFurnitureForm(int shapeIndex) => shapeIndex switch
     {
         (int)BlockShape.Table or (int)BlockShape.Chair or (int)BlockShape.Bench => true,
         (int)BlockShape.BedHead or (int)BlockShape.BedFoot => true,
         (int)BlockShape.Fence or (int)BlockShape.Pot => true,
-        _ => false,
+        _ => BuiltInBitmapForms.IsDefined(shapeIndex),
     };
 }

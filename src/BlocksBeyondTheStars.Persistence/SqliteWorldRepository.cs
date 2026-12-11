@@ -213,6 +213,9 @@ public sealed partial class SqliteWorldRepository : SqlWorldRepository
 
             // #1943: furniture built into a ship keeps its form — older saves default to the cube they stored.
             TryExecute("ALTER TABLE structure_edit ADD COLUMN shape INTEGER NOT NULL DEFAULT 0;");
+            // #4344: a dyed block built into a ship keeps its dye and glow — every older row defaults to undyed.
+            TryExecute("ALTER TABLE structure_edit ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;");
+            TryExecute("ALTER TABLE structure_edit ADD COLUMN glow INTEGER NOT NULL DEFAULT 0;");
 
             // Block attribution (issue #490): who last changed a cell, and when. The owner is an interned integer
             // rather than the player name — measured at +13.5 % on this table versus +24 % for the name as TEXT,

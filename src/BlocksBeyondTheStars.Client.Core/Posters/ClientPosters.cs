@@ -176,6 +176,88 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
+        /// <summary>#4337/#4338: whether this player may change a screen or an item frame (or write on a sign): its owner, by
+        /// the name it was put up under, or an admin. The server checks it again by player id; this only decides which
+        /// dialog and which prompt the client offers.</summary>
+        public static bool MayChange(NetPoster? entry, string? playerName, bool admin)
+            => entry != null && (admin || (!string.IsNullOrEmpty(playerName) && string.Equals(entry.Owner, playerName, StringComparison.OrdinalIgnoreCase)));
+
+        /// <summary>#4337/#4338: things that take one cell in front of their block — signs, item frames, standing holo
+        /// screens — in all frames together; the aim test skips its march when there are none.</summary>
+        public int CellTakerCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var frame in _frames.Values)
+                {
+                    foreach (var poster in frame.Values)
+                    {
+                        if (PosterKinds.TakesOneCell(poster.Kind, poster.Face))
+                        {
+                            n++;
+                        }
+                    }
+                }
+
+                return n;
+            }
+        }
+
+        /// <summary>#4337/#4338: whatever takes <paramref name="cell"/> in this frame — a sign, an item frame or a standing holo
+        /// screen (<see cref="PosterKinds.TakesOneCell"/>). Wrap as in <see cref="TryFindAt"/>.</summary>
+        public bool TryFindInCell(string frame, Vector3i cell, int circumference, out NetPoster found)
+        {
+            found = null!;
+            if (!_frames.TryGetValue(frame ?? WorldFrame, out var posters))
+            {
+                return false;
+            }
+
+            foreach (var candidate in posters.Values)
+            {
+                if (!PosterKinds.TakesOneCell(candidate.Kind, candidate.Face) || !SignFormat.IsSignFace(candidate.Face))
+                {
+                    continue;
+                }
+
+                var front = SignFormat.Front(new Vector3i(candidate.X, candidate.Y, candidate.Z), candidate.Face);
+                bool same = circumference > 0
+                    ? WorldConstants.SameCell(front.X, front.Y, front.Z, cell.X, cell.Y, cell.Z, circumference)
+                    : front == cell;
+                if (same)
+                {
+                    found = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>#4337: the picture or the wall screen that lies on face <paramref name="face"/> of
+        /// <paramref name="backing"/> in this frame — what the poster aim finds. Wrap as in <see cref="TryFindAt"/>.</summary>
+        public bool TryFindOnWall(string frame, Vector3i backing, int face, int circumference, out NetPoster poster)
+        {
+            poster = null!;
+            if (!PosterFormat.IsWallFace(face) || !_frames.TryGetValue(frame ?? WorldFrame, out var posters))
+            {
+                return false;
+            }
+
+            foreach (var candidate in posters.Values)
+            {
+                bool flat = candidate.Kind == PosterKinds.Picture || (candidate.Kind == PosterKinds.Screen && PosterFormat.IsWallFace(candidate.Face));
+                if (flat && candidate.Face == face && Covers(candidate, backing, circumference))
+                {
+                    poster = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The picture that lies on face <paramref name="face"/> of <paramref name="backing"/> in this frame. A world
         /// wraps in X (and Z): pass its <paramref name="circumference"/> and a scene cell matches the server's canonical
         /// one the short way round the seam. A ship's grid does not wrap: pass 0.</summary>

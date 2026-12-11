@@ -1,8 +1,9 @@
 """The per-cell SHAPE DESCRIPTOR of the game, mirrored for the landmark scripts.
 
 Mirrors `src/BlocksBeyondTheStars.Shared/World/BlockShape.cs`: the `BlockShape` enum and `ShapeCode.Pack`, which packs
-a shape index (bits 2..7), a yaw (bits 0..1, quarter turns) and an up-face (bits 8..10, which world face the shape's
-local +Y points to) into one int — the `shape` value of a template cell. `selftest.py` parses the C# file and checks
+a shape index (bits 2..7, and since #4334 its two high bits in 30..31), a yaw (bits 0..1, quarter turns) and an
+up-face (bits 8..10, which world face the shape's local +Y points to) into one signed 32-bit int — the `shape` value
+of a template cell. `selftest.py` parses the C# file and checks
 that the numbers here still match.
 
 Orientation, exactly as the client mesher (`BlockShapeGeometry`) applies it: first the yaw turns the form about the
@@ -69,13 +70,29 @@ def shape_index(shape: int | str) -> int:
     return int(shape)
 
 
+def _int32(value: int) -> int:
+    """The value as the signed 32-bit int the game stores (a form of 64 or more sets bit 31, #4334)."""
+    value &= 0xFFFFFFFF
+    return value - (1 << 32) if value & 0x80000000 else value
+
+
 def pack(shape: int | str, yaw: int = 0, up: int = UP_PY) -> int:
-    """ShapeCode.Pack(shape, yaw, upFace): ((up & 7) << 8) | ((shape & 0x3F) << 2) | (yaw & 3)."""
-    return ((up & 0x7) << 8) | ((shape_index(shape) & 0x3F) << 2) | (yaw & 0x3)
+    """ShapeCode.Pack(shape, yaw, upFace): the low six form bits at 2..7, the high two at 30..31 (#4334) —
+    (((shape >> 6) & 3) << 30) | ((up & 7) << 8) | ((shape & 0x3F) << 2) | (yaw & 3), as a signed 32-bit int."""
+    s = shape_index(shape)
+    return _int32((((s >> 6) & 0x3) << 30) | ((up & 0x7) << 8) | ((s & 0x3F) << 2) | (yaw & 0x3))
 
 
 def shape_of(descriptor: int) -> int:
-    return (descriptor >> 2) & 0x3F
+    """ShapeCode.ShapeOf: bits 2..7 plus bits 30..31 as the form's high two bits (0..255)."""
+    return ((descriptor >> 2) & 0x3F) | (((descriptor >> 30) & 0x3) << 6)
+
+
+# Everything of a descriptor but yaw, form and up-face: the paint design (11..26) and the cell (27..29).
+_REST_MASK = 0x3FFFF800
+
+# Yaw, form (both parts) and up-face — what decides a cell's geometry; a non-negative key for caches.
+ORIENTED_FORM_MASK = 0xC00007FF
 
 
 def yaw_of(descriptor: int) -> int:
@@ -217,9 +234,12 @@ _MIRROR: dict[str, Matrix] = {
 }
 
 
-def _with_orientation(descriptor: int, yaw: int, up: int) -> int:
-    rest = descriptor & ~0x7FF  # paint design and cell index ride along unchanged
-    return rest | ((up & 0x7) << 8) | (shape_of(descriptor) << 2) | (yaw & 0x3)
+def with_orientation(descriptor: int, yaw: int, up: int) -> int:
+    """The descriptor with a new yaw and up-face: the form (all eight bits), paint design and cell ride along."""
+    return _int32((descriptor & _REST_MASK) | pack(shape_of(descriptor), yaw, up))
+
+
+_with_orientation = with_orientation
 
 
 def rotate_descriptor(descriptor: int, turns: int) -> int:
@@ -299,7 +319,7 @@ _OCC_CACHE: dict[int, frozenset[tuple[int, int, int]]] = {}
 def occupancy(descriptor: int) -> frozenset[tuple[int, int, int]]:
     """The occupied sub-cells (i, j, k in 0..N-1, world-aligned) of a shaped cell: the form's local occupancy turned by
     its yaw and up-face about the cell centre. A cube is every sub-cell."""
-    key = descriptor & 0x7FF
+    key = descriptor & ORIENTED_FORM_MASK
     hit = _OCC_CACHE.get(key)
     if hit is not None:
         return hit

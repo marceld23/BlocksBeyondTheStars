@@ -5441,7 +5441,8 @@ public sealed partial class GameServer
         foreach (var drop in dyedFlower ?? (bredSeed != 0 ? BredYield(bredSeed) : def.Drops))
         {
             string item = toxicFloraDrop && dyedFlower is null ? ToxicCounterpart(drop.Item) : drop.Item;
-            if ((dropTint != 0 || dropGlow != 0 || dropShape != 0 || dropDesign != 0) && _content.GetItem(item)?.PlacesBlock == def.Key)
+            // #4339: a switched-off lamp ("_off" twin) drops its lit item with the dye it wears, like the lamp itself.
+            if ((dropTint != 0 || dropGlow != 0 || dropShape != 0 || dropDesign != 0) && _content.GetItem(item)?.PlacesBlock == CrystalNetRules.LightOnKey(def.Key))
             {
                 item = ItemKey.Compose(item, dropTint, dropGlow, dropShape, dropDesign);
             }
@@ -5798,7 +5799,7 @@ public sealed partial class GameServer
         Send(session, new CraftResult { Success = true, RecipeKey = recipe.Key });
         SendInventory(session);
         WarnIfPoolOverflowed(session, pool); // #600: outputs that found no room are gone — say so
-        OnAchievementCraft(session, recipe.Key);
+        OnAchievementCraft(session, recipe);
         RaiseGameEvent(session, GameEventKeys.CraftAny, recipe.Key, count); // #2465: amount = the batch count
         RaiseGameEvent(session, GameEventKeys.CraftStation, CraftStationArg(recipe.Station), count); // #2481: a factory's craft …
     }
@@ -6496,7 +6497,7 @@ public sealed partial class GameServer
                 CraftingStation.Detoxifier => NearStationBlock(player, "detoxifier"),
                 CraftingStation.Transmuter => NearStationBlock(player, "matter_forge"),
                 CraftingStation.AlgaeTank => NearStationBlock(player, "algae_tank"),
-                CraftingStation.Campfire => NearStationBlock(player, "campfire"),
+                CraftingStation.Campfire => NearStationBlock(player, "campfire") || NearStationBlock(player, KitchenBath.Stove), // #4340
                 CraftingStation.Decontaminator => NearStationBlock(player, "decontaminator"), // #2067
                 // A factory's production terminal. The terminal BLOCK is craftable since #1108 (a housing
                 // for your own halls), but only a spawned factory structure produces — gate on the structure
@@ -6505,6 +6506,11 @@ public sealed partial class GameServer
                 CraftingStation.Factory => FactoryTerminalNear(player) is not null,
                 _ => false,
             };
+        }
+
+        if (station == CraftingStation.Campfire)
+        {
+            return HullHoldsStove(player); // #4343: a stove in the hull the player stands in is the cooking place aboard
         }
 
         var moduleKey = station switch

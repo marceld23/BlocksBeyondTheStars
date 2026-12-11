@@ -20,6 +20,10 @@
   { "key": "crafter_50",     "counter": "craft:any",       "target": 50,  "category": "crafting", "rewards": [ { "item": "circuit_board", "count": 2 } ] },
   { "key": "crafter_500",    "counter": "craft:any",       "target": 500, "category": "crafting", "rewards": [ { "item": "circuit_board", "count": 4 }, { "item": "carbon_composite", "count": 6 } ] },
   { "key": "own_door",       "counter": "craft:door_wood", "target": 1,   "category": "crafting", "rewards": [ { "item": "wood_log", "count": 8 } ] },
+  // #4342: furniture. "craft:cushion" is the wool recipe; the plant-fibre one ("cushion_fiber") makes the same item
+  // and therefore counts here too (a second recipe also advances the counter of the item it makes).
+  { "key": "cosy",           "counter": "craft:cushion",   "target": 1,   "category": "crafting", "rewards": [ { "item": "rug", "count": 2 } ] },
+  { "key": "lights_on",      "counter": "craft:table_lamp", "target": 1,  "category": "crafting", "rewards": [ { "item": "crystal", "count": 2 } ] },
 
   { "key": "researcher_10",  "counter": "research:any",    "target": 10,  "category": "research", "rewards": [ { "item": "circuit_board", "count": 2 } ] },
   { "key": "researcher_35",  "counter": "research:any",    "target": 35,  "category": "research", "rewards": [ { "item": "titanium_plate", "count": 10 } ] },

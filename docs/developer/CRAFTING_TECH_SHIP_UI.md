@@ -77,7 +77,7 @@ components, a category sidebar and blueprint state.
   (`StationAvailable`; a station block built into a ship is decoration, #2248). So aboard (`AboardShipNow`) the reason
   line, the gate-row hint and the recipe page's "Station:" line name the module and the **Ship** tab
   (`ui.craft.need_module_aboard`, `ui.craft.hint_need_module`, `ui.craft.station_module`, with the module's icon), a
-  station no module provides (campfire, algae tank) reads "only on a world" (`ui.craft.need_world_only` /
+  station no module provides (the algae tank; the campfire until #4343, see the stove below) reads "only on a world" (`ui.craft.need_world_only` /
   `hint_world_only`), "no station in reach" names the workshop module instead of a workbench
   (`ui.craft.hint_hand_only_aboard`), and **Craft one →** is not offered aboard for either kind — that offer is how a
   forge ended up beside the cabin's workbench. The factory keeps its own wording everywhere (a player-placed terminal
@@ -87,6 +87,59 @@ components, a category sidebar and blueprint state.
   (`@srv.craft.missing_named:Titanium Ore (0/2)`);
   `GameBootstrap.CraftFailMessage` resolves every `@srv.*` reason through `ResolveServerToken`. The long reason lines
   wrap and push the rows below down (`AddWrappedDetailLine`).
+- **The stove: a station block that works aboard (#4340, #4343).** The campfire's recipes have a second station block,
+  the **stove** (`KitchenBath.SecondStationBlock`, Shared): off the ship a stove in reach counts like a campfire
+  (`StationAvailable`, `LocateStation` falls back to it, the Crystal Net fabricator cooks beside one too). Aboard, no
+  module cooks — instead the campfire station is available while **the hull the player stands in holds a stove cell**
+  anywhere: the own ship parked on a world or as the walkable interior in space, or the friend's ship a guest is
+  visiting (`GameServerHullFurniture.cs`: `HullAroundPlayer` = `VisitedShipOf` else the placed hull around the position,
+  `HullAt`). Nothing is stored: `SpaceStructure.Holds(block)` reads the cells and caches the answer on the structure's
+  `Revision`, so the half-second station scan stays cheap and building or mining the stove changes `StationsInReach` at
+  the next scan. In flight (the pilot at the helm, not walking the interior, not on a spacewalk) no hull is placed;
+  there the own ship's structure in the space instance counts (`FlownHull`, #4344) — the one `EnterSpace` builds from
+  the design or blob plus the stored edits, so its cached `Holds` answer costs nothing either. The refusal aboard is
+  `@srv.craft.need_block_aboard:<Stove>`; the client mirrors it (`CraftStationText.AboardBlockKey`): aboard the reason
+  line and the hint name the stove (`ui.craft.need_block_aboard` / `hint_need_block_aboard`), the gate row names the
+  stove with its icon (`CraftingTechShipUI.StationBlockHere`) and **Craft one →** offers the stove. (The "where is the
+  nearest one" search reads the world grid only, so it does not point at a stove inside a hull.) The algae tank stays
+  the one station that works on a world only.
+- **Other furniture in a hull (#4343).** A hull's cells never enter the world grid, so each furniture reader that looks
+  at the grid needs the hull as well. Covered: a shaped item built into an authored ship keeps its form
+  (`HandleLandedShipEdit` → `HullFormDescriptor`, packed like a hand placement on the ground) and mines back as the shaped
+  item (`HullCellDrops`); the server's seat check accepts a seat form in a placed hull (`HullSeatAt`) and the client's
+  aim, seat frame and facing read the hull's shape (`PlayerController.KitchenBath.cs`, `SeatDescriptorAt`); the wardrobe
+  and the toilet resolve an aimed hull cell like a world cell. Not covered: the generic "use a block" path and containers
+  read the world grid only.
+- **Hull looks: form, facing, dye and glow in every hull (#4344).** One value type, `HullCellLook(Shape, Tint, Glow)`
+  (`GameServerHullLooks.cs`), is what a hull cell wears beyond its block — the values a world cell keeps. Where it is
+  stored, all additive:
+  - *Authored hull:* the `structure_edit` row has `shape`, `tint` and `glow` columns (the last two added by #4344 as
+    `ALTER TABLE … ADD COLUMN … NOT NULL DEFAULT 0` in SQLite and PostgreSQL; the in-memory save's `StructureEditRow`
+    gained `Tint`/`Glow`, absent = 0). `ApplyPersistedShipEdits` applies a row AS STORED, so a row written before reads
+    as the undyed block it showed.
+  - *Self-built hull:* `ShipState.BuiltCells` keeps a cell as `x:y:z:block` (the only form written before) or
+    `x:y:z:shape[:tint[:glow]]:block`. The block id stays the LAST field, so both block-id remaps
+    (`BlockPaletteMigration.RemapCellString`, `HullRepairSystem.RemapHullCells`) carry the look untouched; a cell
+    without a look is written byte for byte as before (`SerializeCustomCells`). `ParseCustomCells` reads a cell whenever
+    its coordinates and block read — a look field that does not read counts as 0 and extra fields are ignored, so no
+    cell is ever dropped. Every edit re-reads the looks from the stored blob (`SerializeEditedHull`) and moves them with
+    the normalisation shift, so no edit path can lose the looks of the cells it did not touch. No save-version bump.
+
+  Placement: `HullPlacementShape` (crafted form, else a prop's stamp, else the front of a faced block via
+  `CubeFacing.FrontForPlacement`) and `HullDye` (a tintable block only, as on the ground); a self-built hull adds
+  `CustomHullPlacementLook` (a door keeps nothing, a two-cell bed becomes the one-cell bed). Every write sends the look
+  (`StructureBlockChanged`, `HullCellChanged`, the whole-hull `LandedShipState` arrays), and the client already applies
+  it. Mining composes the look onto the drop (`HullCellDrops`: a dyed `_off` twin drops the dyed lit item; a stamped prop
+  form drops plain). The hull repair restores a cell with the design's look (`CommitShipRepairCell`). A spacewalk edit
+  keeps the dye too; mining on a spacewalk gives the look back for cells the player built (an authored design's own cells
+  drop plainly, as before).
+
+  Three rules keep the looks from making material or air: (1) the per-cell repair of a cell the owner took out of a
+  self-built hull costs the item that cell gave (`RepairItemForCell`, the mirror of `EvaHullCellYield`) — damage and
+  authored hulls are paid with the plain block as before — and a blob cell that is already out of the live hull is
+  nothing to mine on foot (`HandleLandedShipEdit`); (2) a form over several blocks becomes a plain cube in a hull
+  (`HullFormDescriptor`), as before #4343; (3) only a full cube seals a self-built hull (`AirtightProblem`), the rule of
+  a base room.
 - **Blueprint state on the client.** The server's `PlayerState.UnlockedBlueprints` is synced to the
   client (on join, on unlock, on resync) so cards can show "craftable now", grey locked recipes, and
   blueprint status without round-tripping.

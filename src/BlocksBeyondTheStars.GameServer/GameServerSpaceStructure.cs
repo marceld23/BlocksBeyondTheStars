@@ -638,8 +638,10 @@ public sealed partial class GameServer
             }
 
             // With the form (#1943) — and always AS STORED, so an edit on a cell the builder shaped (the foot
-            // half of the cabin bed, #1941) replaces that form instead of inheriting it.
-            s.Set(pos, new BlockId(edit.Block), 0, 0, edit.Block == BlockId.AirValue ? 0 : edit.Shape);
+            // half of the cabin bed, #1941) replaces that form instead of inheriting it. The dye too (#4344): an edit
+            // stored before it reads as undyed, exactly what it showed.
+            bool air = edit.Block == BlockId.AirValue;
+            s.Set(pos, new BlockId(edit.Block), air ? 0 : edit.Tint, air ? 0 : edit.Glow, air ? 0 : edit.Shape);
         }
     }
 
@@ -929,7 +931,8 @@ public sealed partial class GameServer
             // cleared first, so a full inventory silently ate the ore. Refusing the break is the lossless
             // option; accumulated progress stays banked, so the block falls on the next hit once there is room.
             var pool = new MaterialPool(_content, p, _ship);
-            if (def is { Drops.Count: > 0 } && !pool.CanFit(def.Drops))
+            var yield = def is null ? null : EvaHullCellYield(s, def, pos).ToList(); // #4344: read before the cell is cleared
+            if (def is { Drops.Count: > 0 } && yield is not null && !pool.CanFit(yield)) // the shaped, dyed item needs its own slot
             {
                 Reject(session, "structure", "@inventory_full");
                 return;
@@ -962,9 +965,9 @@ public sealed partial class GameServer
 
             // Bank the mined block's drops (ore from asteroids; rebuild materials from a ship hull) — the
             // capacity was checked above, so nothing is lost here.
-            if (def is { Drops.Count: > 0 })
+            if (def is { Drops.Count: > 0 } && yield is not null)
             {
-                BankLoot(session, pool, def.Drops);
+                BankLoot(session, pool, yield);
                 SendInventory(session);
             }
 
@@ -1106,7 +1109,9 @@ public sealed partial class GameServer
         }
 
         var stationBoxBefore = s.Kind == "station" ? CellBox(s) : default;
-        s.Set(pos, blockDef.NumericId);
+        // #4344: a dyed block built onto the own hull on a spacewalk keeps its dye (the cell was air: nothing else to keep).
+        var (evaTint, evaGlow) = s.Kind == "ship" ? HullDye(blockDef, intent.ItemKey) : (0, 0);
+        s.Set(pos, blockDef.NumericId, evaTint, evaGlow, 0);
         if (s.Kind == "station")
         {
             MirrorStationCellOutside(s, pos, blockDef.NumericId); // #2607: the interior gets the block now, not at the next stamp
@@ -1116,7 +1121,7 @@ public sealed partial class GameServer
         // a station's whole build is persisted via PersistStation below).
         if (s.Kind == "ship")
         {
-            _repo.SetStructureBlock(StructureEditStoreId(s), pos, blockDef.NumericId.Value);
+            _repo.SetStructureBlock(StructureEditStoreId(s), pos, blockDef.NumericId.Value, 0, evaTint, evaGlow);
             s.OwnerRemoved.Remove(pos);
         }
 
@@ -1127,6 +1132,8 @@ public sealed partial class GameServer
             Y = pos.Y,
             Z = pos.Z,
             Block = blockDef.NumericId.Value,
+            Tint = evaTint,
+            Glow = evaGlow,
         });
 
         // item 20 S4: building a hull + airlock around a station core commissions it (boardable + on the map);
@@ -1231,6 +1238,14 @@ public sealed partial class GameServer
                 // that leaves the persisted blob (repair never rebuilds it), not damage (#948).
                 if (_ship.IsCustom)
                 {
+                    // A cell that is already out of the live hull — taken out on a spacewalk, or shot away — gave what
+                    // it had to give then: nothing to mine, although the design (the blob) still lists it.
+                    if (s.Get(pos).IsAir)
+                    {
+                        Reject(session, "structure", "@srv.structure.nothing");
+                        return;
+                    }
+
                     HandleCustomShipMine(session, rec, pos);
                     return;
                 }
@@ -1249,7 +1264,8 @@ public sealed partial class GameServer
             }
 
             // Both halves of a two-cell bed go at once (#1846/#1943), so no orphan half is left aboard.
-            int minedShape = s.Shapes.TryGetValue(pos, out int sh) ? sh : 0;
+            var minedLook = HullCellLook.Of(s, pos); // #4344: read before the cell is cleared — the drop keeps form and dye
+            int minedShape = minedLook.Shape;
             if (FurnitureShapes.TryBedPartnerOffset(minedShape, out int pdx, out int pdz))
             {
                 var partner = new Vector3i(pos.X + pdx, pos.Y, pos.Z + pdz);
@@ -1267,7 +1283,7 @@ public sealed partial class GameServer
             if (_content.BlockById(existing) is { } def && def.Drops.Count > 0)
             {
                 var pool = new MaterialPool(_content, p, _ship);
-                BankLoot(session, pool, def.Drops); // cell already cleared — warn if the drop cannot be stored
+                BankLoot(session, pool, HullCellDrops(def, minedLook)); // cell already cleared — warn if the drop cannot be stored
                 SendInventory(session);
             }
 
@@ -1376,7 +1392,8 @@ public sealed partial class GameServer
             cells[pos] = blockDef.NumericId;
             CommitCustomShipCells(session, _ship, rec, commissioned: true, cells, pos,
                 DoorBlocks.IsDoorBlock(blockDef.Key) ? BlockId.AirValue : blockDef.NumericId.Value,
-                intent.DeviceDir >= 0 ? intent.DeviceDir : intent.Yaw);
+                intent.DeviceDir >= 0 ? intent.DeviceDir : intent.Yaw,
+                CustomHullPlacementLook(s, intent, blockDef, pos, p.Yaw)); // #4344: form, facing and dye go into the blob
             RaiseGameEvent(session, GameEventKeys.ShipEdited, blockDef.Key); // #2480: the ship grows (the shipwright course)
             return;
         }
@@ -1393,14 +1410,10 @@ public sealed partial class GameServer
         }
 
         // Furniture keeps its FORM aboard as well (#1943): a bed built into a cabin used to become a cube with
-        // the bed picture on all six faces, because a ship edit stored the block id alone.
-        int shape = StampStructurePropShape(s, intent, blockDef.Key, pos, p.Yaw);
-        if (shape == 0 && blockDef.Facing != null && PropShapes.DefaultPlaceShape(blockDef.Key) == 0)
-        {
-            // A block with a front (#2124) built into a cabin faces the player (or the rotate key's turn) like on a
-            // planet; a ship grid is axis-aligned with the world, so the world rule applies unchanged.
-            shape = CubeFacing.Pack(CubeFacing.FrontForPlacement(blockDef.Facing, intent.Yaw, p.Yaw));
-        }
+        // the bed picture on all six faces, because a ship edit stored the block id alone. A crafted form too (#4343),
+        // and the dye (#4344).
+        int shape = HullPlacementShape(s, intent, blockDef, pos, p.Yaw);
+        var (tint, glow) = HullDye(blockDef, intent.ItemKey);
 
         Vector3i? bedFoot = null;
         if (blockDef.Key == BedBlock && FurnitureShapes.TryBedPartnerOffset(shape, out int fdx, out int fdz))
@@ -1417,11 +1430,11 @@ public sealed partial class GameServer
             }
         }
 
-        SetStructureCell(s, pos, blockDef.NumericId, shape);
+        SetStructureCell(s, pos, blockDef.NumericId, shape, tint, glow);
         OnShipPosterCellChanged(session, rec, pos); // #4142: a block built in front of a poster takes it off
         if (bedFoot is { } bedFootCell)
         {
-            SetStructureCell(s, bedFootCell, blockDef.NumericId, FurnitureShapes.BedPartnerDescriptor(shape));
+            SetStructureCell(s, bedFootCell, blockDef.NumericId, FurnitureShapes.BedPartnerDescriptor(shape), tint, glow);
             OnShipPosterCellChanged(session, rec, bedFootCell);
         }
 
@@ -1430,11 +1443,11 @@ public sealed partial class GameServer
     }
 
     /// <summary>Writes one cell of a ship/station structure as a player edit: the live grid, the durable delta
-    /// and the broadcast to everyone in the world, all with the same block + form (#1943).</summary>
-    private void SetStructureCell(SpaceStructure s, Vector3i pos, BlockId block, int shape)
+    /// and the broadcast to everyone in the world, all with the same block + form (#1943) + dye and glow (#4344).</summary>
+    private void SetStructureCell(SpaceStructure s, Vector3i pos, BlockId block, int shape, int tint = 0, int glow = 0)
     {
-        s.Set(pos, block, 0, 0, shape);
-        _repo.SetStructureBlock(StructureEditStoreId(s), pos, block.Value, shape);
+        s.Set(pos, block, tint, glow, shape);
+        _repo.SetStructureBlock(StructureEditStoreId(s), pos, block.Value, shape, tint, glow);
         BroadcastToWorld(new StructureBlockChanged
         {
             StructureId = s.Id,
@@ -1442,6 +1455,8 @@ public sealed partial class GameServer
             Y = pos.Y,
             Z = pos.Z,
             Block = block.Value,
+            Tint = tint,
+            Glow = glow,
             Shape = shape,
         });
     }

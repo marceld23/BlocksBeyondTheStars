@@ -46,7 +46,9 @@ public static class TemplateTransform
         _ => upFace,
     };
 
-    /// <summary>The shape descriptor after one quarter turn (0 stays 0).</summary>
+    /// <summary>The shape descriptor after one quarter turn (0 stays 0). The paint design and the cell of a form over
+    /// several blocks ride along unchanged: a cell's place in its form follows the yaw (<c>CustomShape.CellOffset</c>), so
+    /// turning the yaw with the cell index kept turns the form as one piece, the way the template's cells turn.</summary>
     public static int TurnShape(int descriptor)
     {
         if (descriptor == 0)
@@ -57,7 +59,8 @@ public static class TemplateTransform
         int shape = ShapeCode.ShapeOf(descriptor);
         int yaw = (ShapeCode.OrientationOf(descriptor) + 1) & 3;
         int up = TurnUpFace(ShapeCode.UpFaceOf(descriptor));
-        return ShapeCode.Pack(shape, yaw, up);
+        int turned = ShapeCode.Pack(shape, yaw, up);
+        return ShapeCode.WithCell(ShapeCode.WithDesign(turned, ShapeCode.DesignOf(descriptor)), ShapeCode.CellOf(descriptor));
     }
 
     // ------------------------------------------------------------------ mirroring (plan revision 2)
@@ -112,13 +115,15 @@ public static class TemplateTransform
         return !PointsAlongYaw(shape) || ShapeCode.UpFaceOf(descriptor) == ShapeCode.UpPlusY;
     }
 
-    /// <summary>The forms whose look depends on the yaw (the others are the same from every side).</summary>
+    /// <summary>The forms whose look depends on the yaw (the others are the same from every side) — every bitmap furniture
+    /// form (#4336) among them, which turns like the chair and the bench.</summary>
     private static bool PointsAlongYaw(int shape) => (BlockShape)shape is BlockShape.Ramp or BlockShape.Stairs or BlockShape.Beam
-        or BlockShape.LowRamp or BlockShape.Chair or BlockShape.Fence or BlockShape.BedFoot or BlockShape.BedHead or BlockShape.Bench;
+        or BlockShape.LowRamp or BlockShape.Chair or BlockShape.Fence or BlockShape.BedFoot or BlockShape.BedHead or BlockShape.Bench
+        || BuiltInBitmapForms.IsDefined(shape);
 
     /// <summary>The shape descriptor mirrored left to right (x → −x): a yaw toward −X points toward +X and back, an up-face
-    /// (or a cube's front) on ±X changes sides; everything else stays. Only for descriptors <see cref="CanMirrorShape"/>
-    /// accepts.</summary>
+    /// (or a cube's front) on ±X changes sides, and a form with a mirror twin becomes the twin (the left sofa end the right
+    /// one, #4336); everything else stays. Only for descriptors <see cref="CanMirrorShape"/> accepts.</summary>
     public static int MirrorShape(int descriptor)
     {
         if (descriptor == 0)
@@ -130,7 +135,7 @@ public static class TemplateTransform
         yaw = yaw switch { 1 => 3, 3 => 1, _ => yaw };
         int up = ShapeCode.UpFaceOf(descriptor);
         up = up switch { 2 => 3, 3 => 2, _ => up };
-        return ShapeCode.Pack(ShapeCode.ShapeOf(descriptor), yaw, up);
+        return ShapeCode.Pack(BuiltInBitmapForms.MirrorOf(ShapeCode.ShapeOf(descriptor)), yaw, up);
     }
 
     /// <summary>

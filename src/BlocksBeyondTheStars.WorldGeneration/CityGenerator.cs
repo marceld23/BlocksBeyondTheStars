@@ -193,7 +193,8 @@ public static partial class CityGenerator
     /// <paramref name="legacyModuleRoll"/> (#2690) brings back the historical roll, under which a whole district column
     /// decided alike — for a record from before #1872 that freezes the picks it was stamped with.
     /// <paramref name="terrainGeneration"/> (#3519): from generation 38 a district module's markers carry their settings (a
-    /// chest's content, a sound, a den), like a landmark's; the default 0 composes as every older world does.
+    /// chest's content, a sound, a den), like a landmark's; from generation 54 (#4341) the rooms — the suburbs' too — are
+    /// furnished cosily; the default 0 composes as every older world does.
     /// <paramref name="theme"/> (#3980): the city place's theme key — the composer's rng lane <c>city:&lt;theme&gt;</c>; the
     /// G.D.S. theme composes every existing city exactly as before. <paramref name="materials"/> (#3983): what the district
     /// modules' material tokens resolve to — a metropolis's theme palette; null = the G.D.S. city's (<see cref="ModuleMaterials.ForCity"/>).</summary>
@@ -239,10 +240,11 @@ public static partial class CityGenerator
         int tint = 0; // the tint the Set closure applies to wall/accent cells while a building is stamped
 
         // Interiors (#1828): town-style furniture; the houses light their rooms from the deck (#1808), so no
-        // floor lamps.
-        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.Style.Town, content);
-        furniture.CeilingLit = true;
+        // floor lamps. #4341 (generation 54): cosy rooms, the carpet and cushions in the theme's accent dye where it has one.
         materials ??= ModuleMaterials.ForCity(content); // #1885: the district modules' material tokens (#3983: or the theme's)
+        int furnishing = RoomFurnisher.LevelFor(terrainGeneration);
+        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.Style.Town, content, furnishing, materials.AccentTint);
+        furniture.CeilingLit = true;
 
         ushort Get(int x, int y, int z) => x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= l ? (ushort)0 : blocks[(x * h + y) * l + z];
 
@@ -443,7 +445,7 @@ public static partial class CityGenerator
         {
             var gates = CityGrowth.Gates(spec);
             CityGrowth.Wall(spec, gates, (x, y, z, b, t) => { tint = t; Set(x, y, z, b); tint = 0; }, wall, lamp, markers);
-            buildings += CityGrowth.Suburbs(spec, gates, seed, content, kit, kitModules ?? modules, suburbPlans, warn, SetCell, markers);
+            buildings += CityGrowth.Suburbs(spec, gates, seed, content, kit, kitModules ?? modules, suburbPlans, warn, SetCell, markers, furnishing);
         }
         else if (!spec.Metro)
         {

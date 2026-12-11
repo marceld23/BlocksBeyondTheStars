@@ -29,6 +29,15 @@ public sealed class NpcFootingTests
     [InlineData(BlockShape.BedFoot)]
     [InlineData(BlockShape.Fence)]
     [InlineData(BlockShape.Pot)]
+    [InlineData(BlockShape.Armchair)] // #4336: every bitmap furniture form
+    [InlineData(BlockShape.SofaLeft)]
+    [InlineData(BlockShape.SofaRight)]
+    [InlineData(BlockShape.Stool)]
+    [InlineData(BlockShape.Shelf)]
+    [InlineData(BlockShape.Bookcase)]
+    [InlineData(BlockShape.Counter)]
+    [InlineData(BlockShape.Trough)]
+    [InlineData(BlockShape.WindowFrame)]
     public void FurnitureForms_AreNoFloor_OnAnyMaterial(BlockShape shape)
     {
         Assert.Equal(NpcFooting.NoFloor, NpcFootings.Of("stone", Form(shape)));
@@ -43,6 +52,12 @@ public sealed class NpcFootingTests
     [InlineData("data_cache")]
     [InlineData("flower_pot")]
     [InlineData("campfire")]
+    [InlineData("stove")]      // #4340: kitchen, bath and wardrobe
+    [InlineData("fridge")]
+    [InlineData("wardrobe")]
+    [InlineData("toilet")]
+    [InlineData("sink")]
+    [InlineData("bathtub")]
     public void FurnitureAndDeviceBlocks_AreNoFloor_WhateverTheirForm(string key)
     {
         Assert.Equal(NpcFooting.NoFloor, NpcFootings.Of(key, 0));

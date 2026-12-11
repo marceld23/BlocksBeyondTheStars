@@ -171,8 +171,13 @@
         { "item": "lantern", "min": 1, "max": 3, "weight": 2 },
         { "item": "paper_lantern", "min": 1, "max": 3, "weight": 2 },
         { "item": "flower_pot", "min": 1, "max": 2, "weight": 2 },
-        { "item": "silver_ingot", "min": 1, "max": 2, "weight": 2 },
-        { "item": "gold_ingot", "min": 1, "max": 1, "weight": 1 }
+        { "item": "cushion", "min": 2, "max": 4, "weight": 3 },
+        { "item": "table_lamp", "min": 1, "max": 2, "weight": 2 },
+        { "item": "floor_lamp", "min": 1, "max": 1, "weight": 1 },
+        { "item": "wall_lamp", "min": 1, "max": 2, "weight": 2 },
+        { "item": "ceiling_lamp", "min": 1, "max": 1, "weight": 1 },
+        { "item": "silver_ingot", "min": 1, "max": 2, "weight": 4 },
+        { "item": "gold_ingot", "min": 1, "max": 1, "weight": 2 }
       ] },
       { "chance": 0.15, "entries": [
         { "item": "storage_bag", "min": 1, "max": 1, "weight": 1 },

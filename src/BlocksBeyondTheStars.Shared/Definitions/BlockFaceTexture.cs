@@ -98,7 +98,7 @@ public static class BlockFaceTextures
 
         if (!CubeFacing.IsValidMode(def.Facing))
         {
-            problems.Add($"{def.Key}: facing '{def.Facing}' is neither '{CubeFacing.Toward}' nor '{CubeFacing.Away}'");
+            problems.Add($"{def.Key}: facing '{def.Facing}' is not '{CubeFacing.Toward}', '{CubeFacing.Away}' or '{CubeFacing.Wall}'");
         }
 
         if (def.Faces == null)

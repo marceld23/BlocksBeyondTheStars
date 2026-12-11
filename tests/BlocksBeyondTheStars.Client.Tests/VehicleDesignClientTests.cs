@@ -129,11 +129,12 @@ public sealed class VehicleDesignClientTests
         Assert.NotEqual(InteractKind.VehicleWorkshop, InteractResolver.Resolve(f));
     }
 
-    /// <summary>Appended after the sign, so no older kind changes its number.</summary>
+    /// <summary>Appended after the sign, so no older kind changes its number (the screens and item frames, #4337/#4338,
+    /// came after it).</summary>
     [Fact]
     public void TheVehicleWorkshopKind_IsAppended()
     {
         Assert.Equal((int)InteractKind.AimedSign + 1, (int)InteractKind.VehicleWorkshop);
-        Assert.Equal(InteractKind.VehicleWorkshop, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.True(InteractKind.VehicleWorkshop < Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
     }
 }

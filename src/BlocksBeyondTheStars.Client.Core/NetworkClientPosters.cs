@@ -69,6 +69,56 @@ namespace BlocksBeyondTheStars.Client
         public void SendEditSign(string frame, int id, string text, int style)
             => Send(new EditSignIntent { Frame = frame ?? string.Empty, Id = id, Text = text ?? string.Empty, Style = style });
 
+        /// <summary>#4337: hangs a screen (<paramref name="style"/>: <c>ScreenStyles</c> flat or holo) of
+        /// <paramref name="w"/> × <paramref name="h"/> with its bottom-left backing cell at the anchor on wall face
+        /// <paramref name="face"/> — or a 1 × 1 holo screen on face 0, standing on a projector and looking along
+        /// <paramref name="dir"/>. It shows <paramref name="channel"/> (a <c>ScreenChannels</c> key) or, with an empty channel,
+        /// <paramref name="photo"/>. The same intent on a hung screen (same anchor, face and size) changes what it shows.</summary>
+        public void SendPlaceScreen(string frame, int x, int y, int z, int face, int dir, int style, int w, int h, string channel, PosterPicture? photo)
+        {
+            bool isPhoto = string.IsNullOrEmpty(channel);
+            if (isPhoto && photo == null)
+            {
+                return;
+            }
+
+            Send(new PlacePosterIntent
+            {
+                Frame = frame ?? string.Empty,
+                X = x,
+                Y = y,
+                Z = z,
+                Face = face,
+                W = isPhoto ? photo!.W : w,
+                H = isPhoto ? photo!.H : h,
+                Palette = isPhoto ? photo!.Palette : string.Empty,
+                Pixels = isPhoto ? photo!.Pixels : string.Empty,
+                Kind = BlocksBeyondTheStars.Shared.Posters.PosterKinds.Screen,
+                Text = isPhoto ? string.Empty : channel,
+                Dir = dir,
+                Style = style,
+            });
+        }
+
+        /// <summary>#4338: puts up an item frame (<paramref name="style"/>: <c>ItemFrameStyles</c> wall or pedestal) on face
+        /// <paramref name="face"/> of the anchor block, showing <paramref name="item"/> (a full item key, empty for none) —
+        /// one piece of it leaves the inventory. A pedestal (face 0) looks along <paramref name="dir"/>.</summary>
+        public void SendPlaceItemFrame(string frame, int x, int y, int z, int face, int dir, int style, string item)
+            => Send(new PlacePosterIntent
+            {
+                Frame = frame ?? string.Empty,
+                X = x,
+                Y = y,
+                Z = z,
+                Face = face,
+                W = 1,
+                H = 1,
+                Kind = BlocksBeyondTheStars.Shared.Posters.PosterKinds.ItemFrame,
+                Text = item ?? string.Empty,
+                Dir = dir,
+                Style = style,
+            });
+
         /// <summary>Takes poster <paramref name="id"/> of <paramref name="frame"/> down (the blank poster comes back).</summary>
         public void SendRemovePoster(string frame, int id)
             => Send(new RemovePosterIntent { Frame = frame ?? string.Empty, Id = id });

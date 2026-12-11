@@ -103,21 +103,43 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.GiveCompanion:
                     return CompanionGivePrompt(loc); // #3398/#3399: "Give Laser pistol to Robo (E)"
                 case InteractKind.TakeDownPoster:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.poster.take_down")}"; // #4143
                 case InteractKind.AimedSign:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.sign.interact")}"; // #4249
+                case InteractKind.AimedScreen:
+                case InteractKind.AimedItemFrame:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get(BoardPromptKey(kind))}";
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:
                 case InteractKind.ParcelStation:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {CityMachineUse(loc, kind)}"; // #4194–#4198
                 case InteractKind.TuningConsole:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.garage.interact")}"; // #4215
                 case InteractKind.VehicleWorkshop:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.vehicle_workshop.interact")}"; // #4260
+                case InteractKind.Wardrobe:
+                case InteractKind.Toilet:
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get(BlockUsePromptKey(kind))}";
                 default:
                     return string.Empty;
             }
         }
+
+        /// <summary>What E does at a block with a use of its own: the garage's screen (#4215), the vehicle workshop's window
+        /// (#4260), the wardrobe's outfit screen and the toilet's flush (#4340).</summary>
+        private static string BlockUsePromptKey(InteractKind kind) => kind switch
+        {
+            InteractKind.TuningConsole => "ui.garage.interact",
+            InteractKind.VehicleWorkshop => "ui.vehicle_workshop.interact",
+            InteractKind.Wardrobe => "ui.wardrobe.interact",
+            _ => "ui.toilet.interact",
+        };
+
+        /// <summary>What E does at a thing on the poster board: take a poster down (#4143), open a sign (#4249), a screen
+        /// (#4337) or an item frame (#4338).</summary>
+        private static string BoardPromptKey(InteractKind kind) => kind switch
+        {
+            InteractKind.AimedSign => "ui.sign.interact",
+            InteractKind.AimedScreen => "ui.screen.interact",
+            InteractKind.AimedItemFrame => "ui.item_frame.interact",
+            _ => "ui.poster.take_down",
+        };
 
         /// <summary>What the crosshair rests on when E does nothing with a line of its own, then the scanner's and the parked
         /// vehicle's hints.</summary>

@@ -28,8 +28,14 @@ public static class CubeFacing
     /// <summary><see cref="Definitions.BlockDefinition.Facing"/>: the front looks the way the player looked.</summary>
     public const string Away = "away";
 
+    /// <summary><see cref="Definitions.BlockDefinition.Facing"/> (#4339): the block hangs on the wall it was placed
+    /// against — its front looks out of the clicked wall face, its back rests on the wall (the wall lamp). Placed on a
+    /// floor or a ceiling face it behaves like <see cref="Toward"/>. A later wall-mounted device (a wall cabinet, a sink)
+    /// uses the same mode.</summary>
+    public const string Wall = "wall";
+
     /// <summary>True for a valid <see cref="Definitions.BlockDefinition.Facing"/> value (null = no front).</summary>
-    public static bool IsValidMode(string? facing) => facing is null or Toward or Away;
+    public static bool IsValidMode(string? facing) => facing is null or Toward or Away or Wall;
 
     /// <summary>True when <paramref name="face"/> is one of the four horizontal faces (2..5) a front can be.</summary>
     public static bool IsFrontFace(int face) => face is >= 2 and <= 5;
@@ -98,6 +104,19 @@ public static class CubeFacing
     /// </summary>
     public static int FrontForPlacement(string? facing, int intentYaw, float playerYawDegrees)
         => FrontForHeading(facing, intentYaw is >= 0 and <= 3 ? intentYaw : HeadingOfYaw(playerYawDegrees));
+
+    /// <summary>
+    /// The front a placement stores when the clicked face is known (#4339). <paramref name="clickedFace"/> is the face of
+    /// the block that was clicked, pointing from it into the new cell (the intent's up-face: <c>place − hit</c>). A
+    /// <see cref="Wall"/> block placed against a wall (a horizontal face 2..5) looks out of that wall: its front IS the
+    /// clicked face and its back rests on the wall. On a floor or a ceiling face, or without a clicked face, every mode
+    /// falls back to <see cref="FrontForPlacement(string?, int, float)"/> — the wall lamp then turns to the player like
+    /// a <see cref="Toward"/> block. Placement never fails for want of a wall.
+    /// </summary>
+    public static int FrontForPlacement(string? facing, int intentYaw, float playerYawDegrees, int clickedFace)
+        => facing == Wall && IsFrontFace(clickedFace)
+            ? clickedFace
+            : FrontForPlacement(facing, intentYaw, playerYawDegrees);
 
     /// <summary>The heading the player "looked along" for a block with this front — the inverse of
     /// <see cref="FrontForHeading"/>. A Crystal Net gate or watcher keeps its signal direction in that convention

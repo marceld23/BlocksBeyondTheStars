@@ -224,7 +224,14 @@ public sealed class LowTechFurnitureTests : IDisposable
     public void FurnitureShapes_RoundTripThroughTheDescriptor()
     {
         Assert.Equal(19, ShapeCode.Count); // frozen — custom forms are saved by index from here (#842, #1846)
-        foreach (var shape in new[] { BlockShape.Table, BlockShape.Chair, BlockShape.Fence, BlockShape.Sheet, BlockShape.Pot, BlockShape.Bench, BlockShape.BedHead, BlockShape.BedFoot })
+        foreach (var shape in new[]
+                 {
+                     BlockShape.Table, BlockShape.Chair, BlockShape.Fence, BlockShape.Sheet, BlockShape.Pot, BlockShape.Bench, BlockShape.BedHead,
+                     BlockShape.BedFoot,
+                     // #4336: the bitmap furniture from the built-in reserve — forms of 128 or more make the descriptor negative
+                     BlockShape.Armchair, BlockShape.SofaLeft, BlockShape.SofaRight, BlockShape.Stool, BlockShape.Shelf, BlockShape.Bookcase,
+                     BlockShape.Counter, BlockShape.Trough, BlockShape.WindowFrame,
+                 })
         {
             int packed = ShapeCode.Pack(shape, 3, 4);
             Assert.Equal((int)shape, ShapeCode.ShapeOf(packed));

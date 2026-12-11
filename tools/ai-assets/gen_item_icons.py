@@ -141,6 +141,9 @@ ITEMS = [
     ("poster", "a rolled paper poster, half unrolled, the open sheet showing a tiny pixel-art landscape picture with a planet in the sky, cream paper with curled corners"),  # #4145
     ("sign", "a small wooden signboard of two light brown planks nailed to a short square wooden post, the board blank and smooth with a darker wooden frame"),  # #4249
     ("holo_sign", "a small sci-fi holographic sign: a thin blank near-black rectangular plate with a bright glowing cyan frame, floating just above a low dark metal projector base with a thin glowing cyan light strip"),  # #4258
+    ("flat_screen", "a thin flat wall television screen in a slim dark grey frame, its glowing face showing a simple bright picture of a tiny planet with a ring circling a yellow sun"),  # #4337
+    ("holo_screen", "a sci-fi holographic screen: a translucent glowing cyan rectangle of light with faint scan lines and a small orbiting planet picture inside it, floating just above a low dark metal projector base with a thin glowing cyan light strip"),  # #4337
+    ("item_frame", "a small square wooden display frame with a glass front and a light wooden border, an empty dark velvet backing inside, standing slightly turned"),  # #4338
     ("storage_bag", "a sturdy sci-fi storage bag of woven green plant-fibre cloth with a drawstring top, a metal clasp and a small glowing cyan capacity light on its front"),  # #3099
     ("oxygen_tank_1", "a small cyan compressed oxygen gas canister"),
     # Suit / wearable components

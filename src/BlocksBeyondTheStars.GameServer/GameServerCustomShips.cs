@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
@@ -71,8 +72,17 @@ public sealed partial class GameServer
     // ---------------- Cell blob helpers ----------------
 
     /// <summary>Parses a <see cref="ShipState.BuiltCells"/> blob into a mutable cell map (same
-    /// "x:y:z:blockId;…" format the player stations persist).</summary>
-    internal static Dictionary<Vector3i, BlockId> ParseCustomCells(string blob)
+    /// "x:y:z:blockId;…" format the player stations persist). A cell that carries a look writes it between the
+    /// coordinates and the block (#4344, <see cref="HullCellLook"/>): the block id is always the LAST field.</summary>
+    internal static Dictionary<Vector3i, BlockId> ParseCustomCells(string blob) => ParseCustomCells(blob, null);
+
+    /// <summary>Parses a <see cref="ShipState.BuiltCells"/> blob — the cell map, and with <paramref name="looks"/> the
+    /// form, facing, dye and glow its cells carry (#4344). A cell is "x:y:z:blockId", the only form written before #4344,
+    /// or "x:y:z:shape[:tint[:glow]]:blockId": the block id stays the LAST field, so the block-id remap of a save opened by a
+    /// build with another block set (<c>BlockPaletteMigration.RemapCellString</c>, the hull repair's own remap) rewrites the
+    /// block and carries the look along untouched. A cell is read whenever its coordinates and its block read; a look
+    /// field that does not read counts as 0, and fields past the glow are ignored — an extra field never drops a cell.</summary>
+    internal static Dictionary<Vector3i, BlockId> ParseCustomCells(string blob, Dictionary<Vector3i, HullCellLook>? looks)
     {
         var cells = new Dictionary<Vector3i, BlockId>();
         if (string.IsNullOrEmpty(blob))
@@ -83,11 +93,25 @@ public sealed partial class GameServer
         foreach (var cell in blob.Split(';'))
         {
             var p = cell.Split(':');
-            if (p.Length == 4
-                && int.TryParse(p[0], out var x) && int.TryParse(p[1], out var y)
-                && int.TryParse(p[2], out var z) && ushort.TryParse(p[3], out var b))
+            if (p.Length >= 4
+                && HullCellLook.TryReadInt(p[0], out var x) && HullCellLook.TryReadInt(p[1], out var y)
+                && HullCellLook.TryReadInt(p[2], out var z)
+                && ushort.TryParse(p[p.Length - 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var b))
             {
-                cells[new Vector3i(x, y, z)] = new BlockId(b);
+                var pos = new Vector3i(x, y, z);
+                cells[pos] = new BlockId(b);
+                if (looks is not null)
+                {
+                    var look = HullCellLook.FromCellFields(p);
+                    if (look.IsEmpty || b == BlockId.AirValue)
+                    {
+                        looks.Remove(pos);
+                    }
+                    else
+                    {
+                        looks[pos] = look;
+                    }
+                }
             }
         }
 
@@ -180,9 +204,11 @@ public sealed partial class GameServer
     private SpaceStructure BuildCustomShipStructure(string structureId, string ownerId, ShipState ship, bool commissioned, bool applyEdits = false)
     {
         var s = new SpaceStructure { Id = structureId, Kind = "ship", OwnerId = ownerId };
-        var cells = ParseCustomCells(ship.BuiltCells);
+        var looks = new Dictionary<Vector3i, HullCellLook>();
+        var cells = ParseCustomCells(ship.BuiltCells, looks);
         var zero = default(Vector3i);
         cells = NormalizeCustomCells(cells, ref zero); // defensive — edits keep the blob normalized
+        looks = ShiftedLooks(looks, zero); // #4344: the looks move with their cells
 
         foreach (var (pos, block) in cells)
         {
@@ -195,7 +221,8 @@ public sealed partial class GameServer
                 continue;
             }
 
-            s.Set(pos, block);
+            var look = looks.TryGetValue(pos, out var l) ? l : default;
+            s.Set(pos, block, look.Tint, look.Glow, look.Shape); // #4344: with the form, facing and dye it was built with
             if (IsBlockId(block, ShipHelmBlock))
             {
                 s.StationCells.Add((commissioned ? "cockpit" : "shipyard", pos));
@@ -467,7 +494,7 @@ public sealed partial class GameServer
             if (_content.BlockById(existing) is { } def && def.Drops.Count > 0)
             {
                 var pool = new MaterialPool(_content, p, _ship);
-                BankLoot(session, pool, def.Drops);
+                BankLoot(session, pool, HullCellDrops(def, CustomCellLook(uc.Ship.BuiltCells, pos))); // #4344: shaped and dyed
                 SendInventory(session);
             }
 
@@ -578,7 +605,8 @@ public sealed partial class GameServer
 
         cells[pos] = blockDef.NumericId;
         CommitCustomShipCells(session, uc.Ship, rec, commissioned: false, cells, pos,
-            DoorBlocks.IsDoorBlock(blockDef.Key) ? BlockId.AirValue : blockDef.NumericId.Value);
+            DoorBlocks.IsDoorBlock(blockDef.Key) ? BlockId.AirValue : blockDef.NumericId.Value,
+            placed: CustomHullPlacementLook(s, intent, blockDef, pos, p.Yaw)); // #4344: form, facing and dye go into the blob
     }
 
     /// <summary>Persists an edited custom-ship cell map (construction site OR the commissioned parked ship)
@@ -588,7 +616,7 @@ public sealed partial class GameServer
     /// geometry stats (an engine came out → it flies slower, #949).</summary>
     private void CommitCustomShipCells(
         PlayerSession session, ShipState ship, LandedShip rec, bool commissioned,
-        Dictionary<Vector3i, BlockId> cells, Vector3i editedCell, ushort editedBlock, int deviceDir = -1)
+        Dictionary<Vector3i, BlockId> cells, Vector3i editedCell, ushort editedBlock, int deviceDir = -1, HullCellLook placed = default)
     {
         string playerId = session.State.PlayerId;
         var origin = rec.Origin;
@@ -596,7 +624,7 @@ public sealed partial class GameServer
         var normalized = NormalizeCustomCells(cells, ref origin);
         bool originShifted = origin.X != rec.Origin.X || origin.Y != rec.Origin.Y || origin.Z != rec.Origin.Z;
 
-        ship.BuiltCells = SerializeCells(normalized);
+        ship.BuiltCells = SerializeEditedHull(ship.BuiltCells, normalized, origin - oldOrigin, editedCell, placed); // #4344: looks kept
         if (!commissioned)
         {
             ship.BuildX = origin.X;
@@ -624,14 +652,7 @@ public sealed partial class GameServer
         }
         else
         {
-            BroadcastToWorld(new StructureBlockChanged
-            {
-                StructureId = rec.Structure.Id,
-                X = editedCell.X,
-                Y = editedCell.Y,
-                Z = editedCell.Z,
-                Block = editedBlock,
-            });
+            BroadcastToWorld(HullCellChanged(rebuilt, editedCell, editedBlock)); // #4344: with the cell's form and dye
         }
 
         RegisterDoors();
@@ -674,7 +695,7 @@ public sealed partial class GameServer
         if (_content.BlockById(existing) is { } def && def.Drops.Count > 0)
         {
             var pool = new MaterialPool(_content, session.State, ship);
-            BankLoot(session, pool, def.Drops);
+            BankLoot(session, pool, HullCellDrops(def, CustomCellLook(ship.BuiltCells, pos))); // #4344: shaped and dyed
             SendInventory(session);
         }
 
@@ -740,8 +761,11 @@ public sealed partial class GameServer
                 return true;
             }
 
+            // #4344: a hull cell keeps its form now, and only a full cube seals — the rule of a base room
+            // (GameServerAirSpace): a wall of chairs or window frames holds no air.
             var b = s.Get(c);
-            return !b.IsAir && _content.BlockById(b) is { Airtight: true };
+            return !b.IsAir && _content.BlockById(b) is { Airtight: true }
+                   && (!s.Shapes.TryGetValue(c, out int shape) || ShapeCode.IsCube(shape));
         }
 
         // Outside flood over the expanded box: every box-border cell seeds it.

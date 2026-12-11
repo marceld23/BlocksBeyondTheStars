@@ -65,7 +65,7 @@ namespace BlocksBeyondTheStars.Client
                 pts[2] = SoftPoint(f.Facet.C);
                 pts[3] = f.Facet.IsQuad ? SoftPoint(f.Facet.D) : pts[2];
                 SoftDeviceFractions(info, yaw, f, rot, t, pts, n, fr);
-                float mode = tintMode + (own && c.Anim[dir] ? animCode : 0f);
+                float mode = info.TintModeOf(f.Slot, tintMode) + (own && c.Anim[dir] ? animCode : 0f); // #4339: undyed brass
                 EmitSoftDeviceFace(data, cell, f, pts, n, tile, rot, fr, c, new Color(matR, matG, MeanFaceShade(f.Dirs), em), mode, leaf);
             }
         }

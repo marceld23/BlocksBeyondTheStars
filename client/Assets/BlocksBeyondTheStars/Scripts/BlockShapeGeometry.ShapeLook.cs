@@ -12,7 +12,8 @@ namespace BlocksBeyondTheStars.Client
     /// cells (<see cref="ShapeColourSlots"/>) and, where the tier allows, from the chamfer on the convex outer edges
     /// (<see cref="ShapeChamfer"/>, <see cref="SoftShare"/> of a micro cell = 6 cm on the fine grid, never wider than the
     /// cube bevel); the COLLIDER keeps the value-blind micro boxes (<see cref="ColliderFaces"/>), so physics, the
-    /// server's budget and the format do not move.
+    /// server's budget and the format do not move. The built-in bitmap forms (#4336, <see cref="BuiltInBitmapForms"/>) take
+    /// this path as well (<see cref="ShapeCode.IsBitmapForm"/>): same slots, same soft edges, same collider.
     /// <para>
     /// Tiers: the chamfer is built on a desktop client on Medium and High; Low, Potato and the browser keep hard edges
     /// (the soft border of the block shader still rounds a form where it reaches the cell's border). Colour slots cost no
@@ -23,9 +24,6 @@ namespace BlocksBeyondTheStars.Client
     {
         /// <summary>The chamfer width as a share of a micro cell.</summary>
         internal const float SoftShare = ShapeChamfer.DefaultShare;
-
-        /// <summary>Marks a cache key whose faces were built with the chamfer — the tier can change while a world runs.</summary>
-        private const int SoftKeyBit = 1 << 30;
 
         /// <summary>[cache key] → the collider faces of a player form, or the visible list itself when both are the same.</summary>
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, List<Face>> _colliderCache = new();
@@ -48,13 +46,13 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>The face-cache key of a form; <paramref name="softTier"/> = the tier a chunk build read once (#4304), null =
-        /// the preset of the moment.</summary>
+        /// <summary>The face-cache key of a form (<see cref="ShapeGeometryKey"/>, which also marks the faces built with the
+        /// chamfer — the tier can change while a world runs); <paramref name="softTier"/> = the tier a chunk build read once
+        /// (#4304), null = the preset of the moment.</summary>
         private static int CacheKey(int shapeIndex, int orientation, int upFace, int cell, bool? softTier, out bool soft)
         {
-            soft = ShapeCode.IsCustomShape(shapeIndex) && (softTier ?? SoftEdgesNow);
-            int key = ((cell & 0xF) << 11) | (shapeIndex << 5) | ((upFace & 7) << 2) | (orientation & 3);
-            return soft ? key | SoftKeyBit : key;
+            soft = ShapeCode.IsBitmapForm(shapeIndex) && (softTier ?? SoftEdgesNow); // player forms and the #4336 built-ins
+            return ShapeGeometryKey.Of(shapeIndex, orientation, upFace, cell, soft);
         }
 
         /// <summary>The visible faces of one cell of a player form (unturned): per-slot boxes, chamfered when
@@ -92,7 +90,7 @@ namespace BlocksBeyondTheStars.Client
         public static List<Face> ColliderFaces(int shapeIndex, int orientation, int upFace, int cell, List<Face> visible,
             bool? softTier = null)
         {
-            if (visible == null || !ShapeCode.IsCustomShape(shapeIndex))
+            if (visible == null || !ShapeCode.IsBitmapForm(shapeIndex))
             {
                 return visible;
             }
@@ -111,7 +109,7 @@ namespace BlocksBeyondTheStars.Client
 
         private static List<Face> BuildPlainCustom(int shapeIndex, int orientation, int upFace, int cell)
         {
-            if (!_customVoxels.TryGetValue(shapeIndex, out string voxels))
+            if (!TryGetFormVoxels(shapeIndex, out string voxels))
             {
                 return null;
             }

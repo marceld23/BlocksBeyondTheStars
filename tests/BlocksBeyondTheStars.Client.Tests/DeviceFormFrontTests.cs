@@ -40,6 +40,12 @@ public sealed class DeviceFormFrontTests
     [InlineData("wood_crate")]
     [InlineData("transport_crate")]
     [InlineData("thumper")]          // the guide columns stand left and right
+    [InlineData("stove")]            // #4340: the oven door and the knobs at the front
+    [InlineData("fridge")]           // the door and its handle
+    [InlineData("wardrobe")]         // the doors and their handles
+    [InlineData("toilet")]           // the cistern at the back
+    [InlineData("sink")]             // the tap at the back
+    [InlineData("bathtub")]          // the tap at the back
     public void TheDevicesWithADirection_TurnToThePlayerWhoPlacesThem(string key)
     {
         Assert.False(SameFromAllFourSides(DeviceForms.Table[key]));
@@ -60,10 +66,39 @@ public sealed class DeviceFormFrontTests
     [InlineData("machine_block")]
     [InlineData("data_cache")]
     [InlineData("ship_helm")]
+    [InlineData("table_lamp")]          // #4339: the round lamps, lit and off
+    [InlineData("table_lamp_off")]
+    [InlineData("floor_lamp")]
+    [InlineData("floor_lamp_off")]
+    [InlineData("ceiling_lamp")]
+    [InlineData("ceiling_lamp_off")]
     public void TheDevicesAlikeOnAllSides_KeepNoFront(string key)
     {
         Assert.True(SameFromAllFourSides(DeviceForms.Table[key]));
         Assert.Null(Content.GetBlock(key)!.Facing);
+    }
+
+    /// <summary>#4339: a device that hangs on the back wall of its cell takes its front from the clicked wall
+    /// (<see cref="CubeFacing.Wall"/>) — lit and off alike, so a switched lamp keeps hanging on its wall.</summary>
+    [Theory]
+    [InlineData("wall_lamp")]
+    [InlineData("wall_lamp_off")]
+    public void TheWallLamp_HangsOnTheWallItWasPlacedAgainst(string key)
+    {
+        Assert.False(SameFromAllFourSides(DeviceForms.Table[key]));
+        Assert.Equal(DeviceFormMount.BackWall, DeviceForms.Table[key].Mount);
+        Assert.Equal(CubeFacing.Wall, Content.GetBlock(key)!.Facing);
+    }
+
+    /// <summary>#4339: every back-wall form turns by the clicked wall — without "facing": "wall" its back would not find
+    /// the wall it was placed against.</summary>
+    [Fact]
+    public void EveryBackWallForm_TakesItsFrontFromTheWall()
+    {
+        foreach (var form in DeviceForms.Table.Values.Where(f => f.Mount == DeviceFormMount.BackWall))
+        {
+            Assert.Equal(CubeFacing.Wall, Content.GetBlock(form.Key)!.Facing);
+        }
     }
 
     /// <summary>True when a quarter turn maps the form onto itself, cell by cell and slot by slot, and no slot dresses its

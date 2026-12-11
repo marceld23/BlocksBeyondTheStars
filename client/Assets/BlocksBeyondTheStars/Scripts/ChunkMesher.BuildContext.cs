@@ -143,10 +143,15 @@ namespace BlocksBeyondTheStars.Client
                    || (DeviceForms && Traits.DeviceFormOf(World(px, py, pz)) != null);
 
             /// <summary>Only a device form opens the face: the neighbour draws it, but records no collider face (the
-            /// device's collider is still the cube).</summary>
+            /// device's collider is still the cube). #4339: only for a device that HAS a collider — a furniture lamp is
+            /// walked through like the lantern, so the wall, floor or ceiling beside it must keep its own collider face
+            /// (otherwise a player standing beside a table lamp would fall into the floor under it).</summary>
             public bool FormOnlyOpens(int px, int py, int pz)
-                => DeviceForms && Traits.DeviceFormOf(World(px, py, pz)) != null
-                   && (Shape == null || ShapeCode.IsCube(Shape(px, py, pz)));
+            {
+                var id = World(px, py, pz);
+                return DeviceForms && Traits.DeviceFormOf(id) != null && Traits.Has(id, TraitCollidable)
+                       && (Shape == null || ShapeCode.IsCube(Shape(px, py, pz)));
+            }
 
             /// <summary>#1823: whether a cell of the chunk blocks sight for the visibility walk — only a plain opaque cube
             /// does; air, glass, fluids, flora, foliage, props, shaped blocks and formed devices let it through.</summary>

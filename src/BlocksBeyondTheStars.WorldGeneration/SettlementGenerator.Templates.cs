@@ -30,6 +30,11 @@ public sealed class TemplateStamp
 
     /// <summary>The biome surface block the ruin's rubble and flora follow.</summary>
     public string Surface { get; set; } = "stone";
+
+    /// <summary>The terrain generation of the world the template stands in (#4341): from generation 54 an intact template's
+    /// marked rooms get the cosy furnishing (<see cref="RoomFurnisher.LevelFor"/>); 0 (the default) furnishes as every older
+    /// world does.</summary>
+    public int TerrainGeneration { get; set; }
 }
 
 /// <summary>A whole template's build (#1828, #3519) — see <see cref="FromTemplate(StructureTemplate, GameContent, ModuleMaterials?, TemplateStamp?)"/>.</summary>
@@ -58,9 +63,15 @@ public static partial class SettlementGenerator
         var keep = new List<int>();
         int buildings = ReadTemplateCells(t, content, materials, stamp?.MarkerSettings == true, (w, h, l), blocks, mods, shapes, markers, keep);
 
-        markers.AddRange(FurnishAuthoredRooms((x, y, z) => blocks[(x * h + y) * l + z], w, h, l, markers,
-            RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(t.Tier, alien: false), content),
-            (long)WorldGenerator.StableHash("furnish:" + t.Key), SinkFor(blocks, w, h, l, mods, shapes))); // #2986: + guest beds
+        int furnishing = stamp is { Ruined: false } ? RoomFurnisher.LevelFor(stamp.TerrainGeneration) : RoomFurnisher.ClassicLevel; // #4341
+        ushort Get(int x, int y, int z) => blocks[(x * h + y) * l + z];
+        var beside = RoomFurnisher.BesideFrom(content, Get, (x, y, z) => shapes.TryGetValue((x * h + y) * l + z, out int s) ? s : 0,
+            (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < w && y < h && z < l);
+        // #4341: the fallback vendor (AddFallbackVendor) is seated over the centre column after the rooms are furnished.
+        var keepAsIs = markers.Exists(m => m.Type == "vendor") ? null : new[] { (w / 2, l / 2) };
+        markers.AddRange(FurnishAuthoredRooms(Get, w, h, l, markers,
+            RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(t.Tier, alien: false), content, furnishing, materials?.AccentTint ?? 0),
+            (long)WorldGenerator.StableHash("furnish:" + t.Key), SinkFor(blocks, w, h, l, mods, shapes), beside, keepAsIs)); // #2986: + guest beds
 
         if (stamp is { Ruined: true })
         {

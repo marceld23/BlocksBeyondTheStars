@@ -98,12 +98,14 @@ namespace BlocksBeyondTheStars.Client
     /// How a slot dresses the faces of its boxes, by the side a face looks to in the form's own frame (top, bottom, side,
     /// front = −Z). Emission: a face showing the OWN cube face keeps the block's glow; a face with a named tile glows only
     /// when <see cref="Glow"/> (at least <see cref="MinEmission"/>), else it is dark — a housing plate of a glowing machine
-    /// does not bloom.
+    /// does not bloom. Dye: a dyed device tints every face, except the faces of an <see cref="Undyed"/> slot (#4339: the
+    /// brass foot and stem of a dyed lamp keep their brass; only the shade takes the colour) — see
+    /// <see cref="DeviceForms.SlotTintMode"/>.
     /// </summary>
     public sealed class DeviceFormSlot
     {
         public DeviceFormSlot(DeviceFormTile top, DeviceFormTile bottom, DeviceFormTile side, DeviceFormTile front,
-            bool glow = false, float minEmission = 0f)
+            bool glow = false, float minEmission = 0f, bool undyed = false)
         {
             Top = top;
             Bottom = bottom;
@@ -111,6 +113,7 @@ namespace BlocksBeyondTheStars.Client
             Front = front;
             Glow = glow;
             MinEmission = minEmission;
+            Undyed = undyed;
         }
 
         public DeviceFormTile Top { get; }
@@ -120,12 +123,19 @@ namespace BlocksBeyondTheStars.Client
         public bool Glow { get; }
         public float MinEmission { get; }
 
+        /// <summary>The slot keeps its own colour when the device is dyed (a metal fitting of a dyed lamp).</summary>
+        public bool Undyed { get; }
+
         /// <summary>Every face the own cube face, sliced by position.</summary>
         public static DeviceFormSlot Own() => All(DeviceFormTile.Own);
 
         /// <summary>Every face the same tile.</summary>
         public static DeviceFormSlot All(DeviceFormTile tile, bool glow = false, float minEmission = 0f)
             => new DeviceFormSlot(tile, tile, tile, tile, glow, minEmission);
+
+        /// <summary>Every face the same tile, kept in its own colour when the device is dyed (<see cref="Undyed"/>).</summary>
+        public static DeviceFormSlot AllUndyed(DeviceFormTile tile)
+            => new DeviceFormSlot(tile, tile, tile, tile, undyed: true);
 
         /// <summary>A housing part: the own cube face on top, a material on every other face.</summary>
         public static DeviceFormSlot OwnTop(DeviceFormTile rest) => new DeviceFormSlot(DeviceFormTile.Own, rest, rest, rest);
@@ -149,18 +159,42 @@ namespace BlocksBeyondTheStars.Client
         }
     }
 
-    /// <summary>Device forms: the form of one device block — its boxes and the slots they name.</summary>
+    /// <summary>
+    /// What a device form hangs from (#4339) — the face of its cell the form must touch, in the form's own frame. Every
+    /// box of the form must be held: it touches the mount face or, face to face, a held box (<c>DeviceForms.Problems</c>).
+    /// It says how the form is DRAWN, nothing else: placement never refuses or drops a device for want of its mount (a
+    /// ceiling lamp placed in the open still hangs from the top of its own cell). A wall-mounted device takes its front
+    /// from the clicked wall face (<c>CubeFacing.Wall</c>), so its back (+Z) rests on the wall.
+    /// </summary>
+    public enum DeviceFormMount : byte
+    {
+        /// <summary>Stands on the bottom of its cell (y = 0) — every device before #4339.</summary>
+        Floor = 0,
+
+        /// <summary>Hangs from the top of its cell (y = 8): the ceiling lamp.</summary>
+        Ceiling = 1,
+
+        /// <summary>Hangs on the back of its cell (z = 8, the side opposite the front): the wall lamp.</summary>
+        BackWall = 2,
+    }
+
+    /// <summary>Device forms: the form of one device block — its boxes, the slots they name and its mount.</summary>
     public sealed class DeviceForm
     {
-        public DeviceForm(string key, IReadOnlyList<DeviceFormBox> boxes, IReadOnlyList<DeviceFormSlot> slots)
+        public DeviceForm(string key, IReadOnlyList<DeviceFormBox> boxes, IReadOnlyList<DeviceFormSlot> slots,
+            DeviceFormMount mount = DeviceFormMount.Floor)
         {
             Key = key ?? throw new ArgumentNullException(nameof(key));
             Boxes = boxes ?? throw new ArgumentNullException(nameof(boxes));
             Slots = slots ?? throw new ArgumentNullException(nameof(slots));
+            Mount = mount;
         }
 
         /// <summary>The block key this form draws.</summary>
         public string Key { get; }
+
+        /// <summary>The face of the cell the form hangs from (<see cref="DeviceFormMount"/>).</summary>
+        public DeviceFormMount Mount { get; }
 
         public IReadOnlyList<DeviceFormBox> Boxes { get; }
 
@@ -224,6 +258,10 @@ namespace BlocksBeyondTheStars.Client
         /// form frame: the front is the −Z side.
         /// </summary>
         public static DeviceForm FromVoxels(string key, string voxels, params DeviceFormSlot[] slots)
+            => FromVoxels(key, voxels, DeviceFormMount.Floor, slots);
+
+        /// <summary>A form from a voxel string (see the other overload) that hangs from <paramref name="mount"/>.</summary>
+        public static DeviceForm FromVoxels(string key, string voxels, DeviceFormMount mount, params DeviceFormSlot[] slots)
         {
             int grid = CustomShape.GridOf(voxels);
             if (grid == 0)
@@ -256,7 +294,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            return new DeviceForm(key, boxes, slots ?? Array.Empty<DeviceFormSlot>());
+            return new DeviceForm(key, boxes, slots ?? Array.Empty<DeviceFormSlot>(), mount);
         }
 
         /// <summary>Everything wrong with a form, as readable lines (empty = valid): boxes inside the cell with a positive size,
@@ -338,8 +376,8 @@ namespace BlocksBeyondTheStars.Client
 
         private static bool InUnit(float v) => v >= 0f && v <= 1f && !float.IsNaN(v);
 
-        /// <summary>The form stands on the floor and every box is held: it touches the floor or, face to face with a real
-        /// area, a box that is held.</summary>
+        /// <summary>The form touches its mount (<see cref="DeviceForm.Mount"/>: the floor, the ceiling or the back wall of
+        /// its cell) and every box is held: it touches the mount or, face to face with a real area, a box that is held.</summary>
         private static void CheckStanding(DeviceForm form, List<string> problems)
         {
             var boxes = form.Boxes;
@@ -347,7 +385,7 @@ namespace BlocksBeyondTheStars.Client
             var queue = new Queue<int>();
             for (int i = 0; i < boxes.Count; i++)
             {
-                if (boxes[i].Y0 == 0)
+                if (TouchesMount(boxes[i], form.Mount))
                 {
                     held[i] = true;
                     queue.Enqueue(i);
@@ -356,7 +394,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (queue.Count == 0)
             {
-                problems.Add($"{form.Key}: no box stands on the floor");
+                problems.Add($"{form.Key}: no box touches its mount ({MountName(form.Mount)})");
                 return;
             }
 
@@ -377,10 +415,34 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (!held[i])
                 {
-                    problems.Add($"{form.Key}: box {i} {boxes[i]} floats (touches neither the floor nor a held box)");
+                    problems.Add($"{form.Key}: box {i} {boxes[i]} floats (touches neither the {MountName(form.Mount)} nor a held box)");
                 }
             }
         }
+
+        /// <summary>True when a box lies against the mount face of its cell.</summary>
+        public static bool TouchesMount(DeviceFormBox box, DeviceFormMount mount) => mount switch
+        {
+            DeviceFormMount.Ceiling => box.Y1 == Grid,
+            DeviceFormMount.BackWall => box.Z1 == Grid,
+            _ => box.Y0 == 0,
+        };
+
+        private static string MountName(DeviceFormMount mount) => mount switch
+        {
+            DeviceFormMount.Ceiling => "ceiling",
+            DeviceFormMount.BackWall => "back wall",
+            _ => "floor",
+        };
+
+        /// <summary>The mesher's tint mode for a dyed device (the cube path's "dyed" mode).</summary>
+        public const float DyeTintMode = 3f;
+
+        /// <summary>The tint mode one slot's faces are drawn with, given the cell's (<paramref name="cellMode"/>): an
+        /// <see cref="DeviceFormSlot.Undyed"/> slot of a dyed device drops the dye (mode 0, its own colour); everything else
+        /// keeps the cell's mode — the shade of a dyed lamp takes the colour, its brass does not (#4339).</summary>
+        public static float SlotTintMode(DeviceFormSlot? slot, float cellMode)
+            => slot != null && slot.Undyed && Math.Abs(cellMode - DyeTintMode) < 0.5f ? 0f : cellMode;
 
         /// <summary>True when two boxes share volume.</summary>
         public static bool Overlap(DeviceFormBox a, DeviceFormBox b)

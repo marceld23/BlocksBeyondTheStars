@@ -27,6 +27,12 @@ public sealed class ShapeableCubeTests
         ["gift_box"] = "a present that opens",
         ["rug"] = "a flat picture prop",
         ["flower_pot"] = "a planter prop",
+        ["stove"] = "a kitchen piece with a form of its own (#4340)",
+        ["fridge"] = "a kitchen piece with a form of its own (#4340)",
+        ["wardrobe"] = "a piece of furniture with a form of its own (#4340)",
+        ["toilet"] = "a bath piece with a form of its own (#4340)",
+        ["sink"] = "a bath piece with a form of its own (#4340)",
+        ["bathtub"] = "a bath piece with a form of its own (#4340)",
         ["broken_machine"] = "a machine front",
         ["gaming_pc"] = "a machine front",
         ["gaming_monitor"] = "a machine front",
@@ -86,6 +92,7 @@ public sealed class ShapeableCubeTests
     [InlineData("ice")]
     [InlineData("glass")]
     [InlineData("glass_clear")]
+    [InlineData("cushion")] // #4335: a cushion bench is a seat by its form
     public void TheMaterialsOfTheReport_AreShapeable(string key)
     {
         Assert.True(_content.GetBlock(key)!.Shapeable, key + " should take a form (#3287)");
