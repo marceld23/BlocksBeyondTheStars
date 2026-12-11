@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🛋️ Furnishings for bases, houses and ships: cushions, nine furniture forms, four lamps, screens, item frames, kitchen and bath, cosy rooms in new worlds (school club idea, Ben) — epic #4332 (#4333–#4344) — ✅ done 2026-12-11 (server + Shared + WorldGeneration + Persistence + Networking + client + Client.Core + data + 119 texts in all 14 languages + 17 tiles, 3 item icons, 1 sound + docs; **save version 27 → 28**, **terrain generation 53 → 54**, **protocol 14 → 15**) (⚠ visual and listening acceptance open — no tile, form, screen, frame or furnished room of this package has been seen by the maintainer yet)
+### 🛋️ Furnishings for bases, houses and ships: cushions, nine furniture forms, four lamps, screens, item frames, kitchen and bath, cosy rooms in new worlds (school club idea, Ben) — epic #4332 (#4333–#4344) — ✅ released in v2026.12.11, PR #4345 (`95e926db`) (server + Shared + WorldGeneration + Persistence + Networking + client + Client.Core + data + 119 texts in all 14 languages + 17 tiles, 3 item icons, 1 sound + docs; **save version 27 → 28**, **terrain generation 53 → 54**, **protocol 14 → 15**) (⚠ visual and listening acceptance open — no tile, form, screen, frame or furnished room of this package has been seen by the maintainer yet)
 
 - **Why.** The school club (Ben) asked for more to furnish a base, a house and the ship with. The analysis found a
   good base (shapes, dye, seats, posters, the Crystal Net) and three gaps: soft seats and small furniture, light that
@@ -109,7 +109,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   existing worlds; station ruins got no furniture loot (no decoration table there).
 - **Deferred.** The jukebox (a block that plays music in a room) — see the backlog line below.
 
-### 🔦 Headlamp in a large cave: no white glow in front of the visor, the rock lit farther, the eyes adapt to where the beam lands (#4330) — ✅ done 2026-12-10 (client shader + client + Client.Core + tests + USER_MANUAL.md + ADVANCED_GRAPHICS.md; no text, protocol, save or world-generation change) (tested by the maintainer in a local Unity build before the merge)
+### 🔦 Headlamp in a large cave: no white glow in front of the visor, the rock lit farther, the eyes adapt to where the beam lands (#4330) — ✅ released in v2026.12.11, PR #4331 (`e079202c`) (client shader + client + Client.Core + tests + USER_MANUAL.md + ADVANCED_GRAPHICS.md; no text, protocol, save or world-generation change) (tested by the maintainer in a local Unity build before the merge)
 
 - **Why.** A player report (v2026.12.10): at night in a very large cave the suit lamp showed a white glow in front of the
   visor while the rock 17.5–18.8 m away stayed dark. Three causes: on High the own beam's light in the cave dust

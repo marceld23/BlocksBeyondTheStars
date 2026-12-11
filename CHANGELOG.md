@@ -11,6 +11,131 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.11] — 2026-12-11
+
+**Furniture for your base, your house and your ship.** There are **cushions** now, and **nine furniture forms** —
+armchair, sofa, stool, shelf, bookcase, counter, planter box, window frame — that you cut from any block you can
+shape. **Four lamps** light a room as pieces of furniture, a **flat screen** and a **holo screen** show a channel or
+one of your photos, and an **item frame** shows off your best find. For the kitchen and the bath there are a **stove**,
+a **fridge**, a **sink**, a **toilet**, a **bathtub** and a **wardrobe**. All of it works **aboard your ship** too, and
+in **new worlds** the houses, taverns and stations are furnished. The idea of more furniture for bases, houses and
+ships comes from Ben of our school club. This release also makes the **headlamp** reach farther in a large cave.
+
+ℹ️ **Compatibility:** shaped blocks are stored and sent differently — the **network protocol rises from 14 to 15**. An
+older game cannot join a 2026.12.11 server and the other way round, so **everybody updates together** (whoever runs a
+server of their own updates it with the game). Fifteen new blocks shift the block list — the **save version rises from
+27 to 28**: a world is converted the first time you open it (the game makes a backup first), and the previous version
+of the game can no longer open it afterwards. The **terrain generation rises from 53 to 54**: the **furnished rooms**
+are in **worlds you create from now on**, while a world you already have keeps its buildings exactly as they are.
+**Everything you can build yourself — cushions, forms, lamps, screens, item frames, kitchen and bath — comes to every
+world, old and new.**
+
+### 🛋️ Cushions and nine furniture forms (#4335, #4336)
+
+- **The cushion** is a soft building block. You make two **by hand** from **2 wool** or from **6 plant fibre**. It
+  can be dyed and cut into forms like other building blocks.
+- **Nine new forms** in the hotbar's form menu, for every block you can shape: **armchair**, **sofa end (left)** and
+  **sofa end (right)**, **stool**, **wall shelf**, **bookcase**, **counter**, **planter box** and **window frame**.
+- **A sofa** is a row: a left end, as many benches as you like, a right end. Counters and planter boxes in a row join
+  up the same way.
+- **You can sit** on the armchair, the sofa ends and the stool, like on a chair. Made from cushion, an armchair or a
+  sofa is soft and takes any dye.
+- **They always stand upright.** Put one against the side of a block and it turns its back to that block; R turns it
+  as before.
+- The form menu has **eight columns** now, so all forms fit on one page.
+
+### 💡 Four lamps (#4339)
+
+- **Table lamp, floor lamp, ceiling lamp, wall lamp** — made at the **workshop** from glass, a crystal and brass, two
+  lamps per craft, no blueprint.
+- The table lamp and the floor lamp stand on the floor, the ceiling lamp hangs from the ceiling, and the wall lamp
+  hangs on the wall you place it against.
+- **Dye a lamp and it shines in that colour.** The brass stays brass.
+- You walk through them like through a lantern, and they never fall when the wall behind them is dug away.
+- A conduit beside a lamp lets the **Crystal Net** switch it off and on. Mining a switched-off lamp gives the lamp
+  back, dye and all — this now holds for the older lights too.
+
+### 📺 Screens (#4337)
+
+- **Flat screen** (2 glass, 1 circuit board, 1 aluminium ingot) for a wall, and **holo screen** (1 glass, 1 crystal,
+  1 circuit board, 1 magnet) for a wall or standing on a block over a small projector. Both at the workshop, no
+  blueprint.
+- **Five channels** are built in: the **system map** with the planets on their orbits, the **weather** where you
+  are, the **clock** of this world, a **fireplace** and an **aquarium**.
+- Or show **one of your photos**, like on a poster. Photos follow the world's poster setting; channels work
+  everywhere.
+- On a wall you pick one of six sizes. Press Interact at a screen to change what it shows or to take it down.
+- At most 64 screens and item frames per world and 16 per ship. Only screens within 24 blocks move, more slowly on
+  the lower graphics presets, and with **Fewer effects** they show a still picture.
+
+### 🖼️ Item frames (#4338)
+
+- An **item frame** (2 wooden planks, 1 glass, workshop) shows **one real item** from your backpack: on a wall as a
+  small frame, on top of a block as a pedestal.
+- The item is really in the frame: one piece leaves your backpack and comes back when you take it out or take the
+  frame down.
+- A frame never loses its item. If a frame is removed without your doing — its block is mined, or an admin takes it
+  down — frame and item come back to you, at once or the next time you log in.
+
+### 🍳 Kitchen, bath and wardrobe (#4340)
+
+- Six pieces at the **workshop**, no blueprint: **stove**, **fridge**, **wardrobe**, **toilet**, **sink**,
+  **bathtub**. Each turns its front to you when you place it.
+- **The stove cooks every campfire recipe** — without a flame: it gives no warmth and no light and sets nothing on
+  fire.
+- Press Interact at the **wardrobe** to change your outfit, and at the **toilet** to flush it.
+- The fridge, the sink and the bathtub are furniture.
+
+### 🚀 Furniture aboard the ship (#4343, #4344)
+
+- **A stove anywhere in your ship is the ship's kitchen.** The campfire recipes work aboard, also from the pilot's
+  seat in flight.
+- **Ships keep the look of what you build in.** A block you cut into a chair, a sofa or a shelf keeps its form in the
+  ship, a dyed cushion or lamp keeps its colour, and a stove keeps the direction you turned it — in every ship, also
+  one you built yourself block by block. Taking the block out gives you the shaped or dyed block back. Before, a
+  shaped block became a plain cube in a ship and dye was lost.
+- You can **sit** on chairs, benches, stools, sofas and armchairs in a ship.
+- In a ship you built yourself, **only full blocks seal the cabin**, like in a base room: a wall block cut into a
+  form lets the air out. A form that spans several blocks becomes a plain block in a ship.
+- Lamps in a ship join the ship's own Crystal Net, and the wardrobe and the toilet work there too.
+
+### 🏠 Furnished rooms in new worlds (#4341)
+
+- **Houses, upper floors and cabins** get a table lamp (or a floor lamp), a cushion armchair and a rug.
+- **Taverns and lounges** get a floor lamp, a sofa of two to four seats and stools at the counter.
+- **Halls, markets and offices** get a floor lamp, a bookcase and a planter box.
+- **Store rooms** get wall shelves. Their crates and what is in them stay as they are.
+- City rooms and station rooms that are lit from the ceiling get the furniture without the lamps, and ruins stay as
+  they were.
+
+### 🎁 Where furniture turns up (#4342)
+
+- A **Furniture** category in the crafting list and in the inventory, under Building & Base.
+- Villagers have three new **wishes**: cushions for an old armchair, a table lamp to read by, new rugs.
+- The **settlers' traders** sell cushions, rugs and now and then a table lamp next to their meat and food.
+- The decoration chests of the **liner**, one of the giant ship wrecks, may hold cushions and lamps.
+- Two new achievements: **Cosy** (make cushions) and **Lights On** (make table lamps).
+- An achievement for making something now counts every recipe that makes it.
+
+### 🧩 More forms of your own (#4334)
+
+- A world holds **128 forms you designed yourself** instead of 42.
+- Blueprint codes you already have still read. A code that uses one of the new forms needs 2026.12.11.
+
+### 🔦 Headlamp in a large cave (#4330, #4331)
+
+- **No white glow in front of the visor.** On High graphics the lamp's own beam lit the cave dust right in front of
+  you much more than the rock far away. The beam now fades in over the first 2.5 metres.
+- **The rock is lit farther.** On every graphics preset the headlamp reaches 40 metres instead of 30 and puts about
+  2.7 times the light on rock 18 metres away. Rock right in front of you is a little less glaring.
+- **Your eyes adapt to where the beam lands.** In a big cave where the beam hits nothing near, "Visibility in the
+  dark" brightens the picture fully again while the lamp is on.
+
+### 📚 Docs (#4333)
+
+- The roadmap no longer says the block picture sheet is nearly full (it has room for 1024 pictures, about 400 are
+  used) and lists the few decoration blocks that still have no recipe.
+
 ## [2026.12.10] — 2026-12-10
 
 **Admin commands that understand you better, and a tidier game client.** Four chat commands for world admins did
@@ -13336,7 +13461,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.10...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.11...HEAD
+[2026.12.11]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.10...v2026.12.11
 [2026.12.10]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.9...v2026.12.10
 [2026.12.9]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.8...v2026.12.9
 [2026.12.8]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.7...v2026.12.8
