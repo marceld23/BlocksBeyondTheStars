@@ -96,7 +96,7 @@ public static partial class RoomFurnisher
                     PlaceAgainstWall(_p.Joinery, BlockShape.Trough, 0);
                     break;
                 case CosyKind.Store:
-                    ShelvesForCrates();
+                    PlaceShelves();
                     break;
             }
         }
@@ -200,27 +200,13 @@ public static partial class RoomFurnisher
             return best;
         }
 
-        /// <summary>A store room: every second crate becomes a wall shelf.</summary>
-        private void ShelvesForCrates()
+        /// <summary>A store room: wall shelves on free wall cells, on top of every crate level 1 placed — the crates (and the
+        /// loot in them) stay exactly as they are.</summary>
+        private void PlaceShelves()
         {
-            if (_p.Joinery == 0 || _p.Storage == 0 || _p.Storage == _p.Light)
+            for (int i = 0; i < ShelfMax; i++)
             {
-                return;
-            }
-
-            int crates = 0;
-            for (int i = 0; i < _out.Count; i++)
-            {
-                var c = _out[i];
-                if (c.Block != _p.Storage || c.Shape != 0 || c.Y != _floorY)
-                {
-                    continue;
-                }
-
-                if (crates++ % 2 == 1 && WallSide((c.X, c.Z)) is { } d)
-                {
-                    _out[i] = new CosyCell(c.X, c.Y, c.Z, _p.Joinery, Upright(BlockShape.Shelf, d), 0);
-                }
+                PlaceAgainstWall(_p.Joinery, BlockShape.Shelf, 0);
             }
         }
 

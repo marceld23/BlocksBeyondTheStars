@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// <item>taverns and canteens: the floor light becomes a floor lamp, plus a cushioned sofa (sofa end, bench, sofa end) along
 /// a wall and stools at the counter;</item>
 /// <item>halls, markets and offices: the floor light becomes a floor lamp, plus a bookcase and a planter box at a wall;</item>
-/// <item>store rooms: every second crate becomes a wall shelf;</item>
+/// <item>store rooms: up to two wall shelves on free wall cells, every level-1 crate kept where it stands;</item>
 /// <item>sick bays and workshops: unchanged.</item>
 /// </list>
 /// A lamp only ever REPLACES the room's light, so a room has as many lights as at level 1 — none where the ceiling lights

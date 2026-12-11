@@ -148,10 +148,10 @@ public sealed partial class CosyRoomsGenerationTests
         }
     }
 
-    /// <summary>Level 2 keeps every level-1 piece where it stood — but the light it swaps for a lamp and the crates it turns
-    /// into shelves; the sick bay and the workshop keep exactly their level-1 pieces.</summary>
+    /// <summary>Level 2 keeps every level-1 piece where it stood — but the light it swaps for a lamp; the sick bay and the
+    /// workshop keep exactly their level-1 pieces.</summary>
     [Fact]
-    public void LevelTwo_KeepsEveryLevelOnePiece_ButTheLightAndEverySecondCrate()
+    public void LevelTwo_KeepsEveryLevelOnePiece_ButTheLight()
     {
         foreach (var (name, cosy, role, _, one, two) in Cases())
         {
@@ -164,9 +164,7 @@ public sealed partial class CosyRoomsGenerationTests
             var kept = new HashSet<W>(two);
             foreach (var w in one.Where(w => !kept.Contains(w)))
             {
-                bool light = w.B == cosy.Light && w.Shape == 0;
-                bool shelf = w.B == cosy.Storage && two.Any(s => (s.X, s.Y, s.Z) == (w.X, w.Y, w.Z) && Form(s) == (int)BlockShape.Shelf);
-                Assert.True(light || shelf, $"{name}: level 1's {KeyOf(w.B)} at ({w.X},{w.Y},{w.Z}) is gone");
+                Assert.True(w.B == cosy.Light && w.Shape == 0, $"{name}: level 1's {KeyOf(w.B)} at ({w.X},{w.Y},{w.Z}) is gone");
             }
         }
     }
@@ -199,8 +197,8 @@ public sealed partial class CosyRoomsGenerationTests
         }
     }
 
-    /// <summary>Every new piece that has a back turns it to a wall (the cell behind it is not the room's), and every piece
-    /// but a shelf keeps the cell in front of it in the room, so it can be reached.</summary>
+    /// <summary>Every new piece that has a back turns it to a wall (the cell behind it is not the room's) and keeps the cell
+    /// in front of it in the room, so it can be reached.</summary>
     [Fact]
     public void TheNewPieces_TurnTheirBacksToAWall_AndFaceTheRoom()
     {
@@ -213,11 +211,7 @@ public sealed partial class CosyRoomsGenerationTests
             {
                 var d = Back(w);
                 Assert.True(!region.Contains((w.X + d.X, w.Z + d.Z)), $"{name}: the {(BlockShape)Form(w)} at ({w.X},{w.Z}) has its back to the room");
-                if (Form(w) != (int)BlockShape.Shelf)
-                {
-                    Assert.True(region.Contains((w.X - d.X, w.Z - d.Z)), $"{name}: the {(BlockShape)Form(w)} at ({w.X},{w.Z}) faces a wall");
-                }
-
+                Assert.True(region.Contains((w.X - d.X, w.Z - d.Z)), $"{name}: the {(BlockShape)Form(w)} at ({w.X},{w.Z}) faces a wall");
                 pieces++;
             }
         }

@@ -134,22 +134,28 @@ public sealed partial class CosyRoomsGenerationTests
         Assert.True(bookcases > 20 && planters > 20, $"{bookcases} bookcases, {planters} planters");
     }
 
+    /// <summary>Decoration never changes a world system: every room keeps exactly the crates (and so the loot) level 1 gives
+    /// it — the same cells, the same count — and a store room's wall shelves come on top, on free wall cells.</summary>
     [Fact]
-    public void AStoreRoom_TurnsEverySecondCrateIntoAShelf()
+    public void EveryRoom_KeepsExactlyItsLevelOneCrates_AndAStoreRoomGetsShelvesOnTop()
     {
-        int shelves = 0;
-        foreach (var (name, cosy, _, _, one, two) in Cases().Where(c => c.Role == RoomFurnisher.RoomRole.Storage))
+        int shelves = 0, crates = 0;
+        foreach (var (name, cosy, role, room, one, two) in Cases())
         {
-            int cratesOne = one.Count(w => w.B == cosy.Storage && w.Shape == 0);
-            int cratesTwo = two.Count(w => w.B == cosy.Storage && w.Shape == 0);
-            int shelvesTwo = two.Count(w => Form(w) == (int)BlockShape.Shelf);
-            Assert.True(cratesOne == cratesTwo + shelvesTwo, $"{name}: {cratesOne} crates became {cratesTwo} crates and {shelvesTwo} shelves");
-            Assert.True(shelvesTwo <= cratesOne / 2, name);
-            Assert.All(two.Where(w => Form(w) == (int)BlockShape.Shelf), w => Assert.Equal(cosy.Joinery, w.B));
-            shelves += shelvesTwo;
+            var cratesOne = one.Where(w => w.B == cosy.Storage).Select(w => (w.X, w.Y, w.Z, w.Shape)).OrderBy(c => c).ToList();
+            var cratesTwo = two.Where(w => w.B == cosy.Storage).Select(w => (w.X, w.Y, w.Z, w.Shape)).OrderBy(c => c).ToList();
+            Assert.True(cratesOne.SequenceEqual(cratesTwo), $"{name}: {cratesOne.Count} crates at level 1, {cratesTwo.Count} at level 2");
+            crates += role == RoomFurnisher.RoomRole.Storage ? cratesOne.Count : 0;
+
+            var placed = two.Where(w => Form(w) == (int)BlockShape.Shelf).ToList();
+            Assert.True(role == RoomFurnisher.RoomRole.Storage || placed.Count == 0, $"{name}: a shelf in a {role}");
+            Assert.InRange(placed.Count, 0, 2);
+            Assert.All(placed, w => Assert.Equal(cosy.Joinery, w.B));
+            Assert.DoesNotContain(placed, w => one.Any(o => (o.X, o.Z) == (w.X, w.Z) && o.Y == w.Y) || room.Reserved.Contains((w.X, w.Z)));
+            shelves += placed.Count;
         }
 
-        Assert.True(shelves > 20, $"only {shelves} shelves");
+        Assert.True(crates > 100 && shelves > 20, $"{crates} store-room crates, {shelves} shelves");
     }
 
     /// <summary>The new seats are seats to whoever looks for one (the residents' evening seat, the player's E).</summary>

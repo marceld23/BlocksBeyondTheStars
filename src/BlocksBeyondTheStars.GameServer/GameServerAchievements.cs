@@ -221,13 +221,24 @@ public sealed partial class GameServer
 
     private void OnAchievementBuild(PlayerSession session) => Advance(session, AchievementCounters.BuildAny);
 
-    /// <summary>A successful craft: the generic tally plus the specific recipe.</summary>
-    private void OnAchievementCraft(PlayerSession session, string recipeKey)
+    /// <summary>A successful craft: the generic tally plus the specific recipe. A second recipe for the same thing
+    /// (cushions from plant fibre instead of wool, <c>cushion_fiber</c>) also counts under the item it makes, so an
+    /// achievement named after the item is earned whichever way the player made it (#4342).</summary>
+    private void OnAchievementCraft(PlayerSession session, RecipeDefinition recipe)
     {
         Advance(session, AchievementCounters.CraftAny);
-        if (!string.IsNullOrEmpty(recipeKey))
+        if (string.IsNullOrEmpty(recipe.Key))
         {
-            Advance(session, AchievementCounters.Craft(recipeKey));
+            return;
+        }
+
+        Advance(session, AchievementCounters.Craft(recipe.Key));
+        foreach (string made in recipe.Outputs.Select(o => o.Item).Distinct())
+        {
+            if (!string.IsNullOrEmpty(made) && made != recipe.Key)
+            {
+                Advance(session, AchievementCounters.Craft(made));
+            }
         }
     }
 

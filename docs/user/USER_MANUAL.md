@@ -1969,8 +1969,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and the algae tank,
   which no module provides, works on a world only. **Cooking aboard:** a campfire does not burn in a ship, but a
   **stove** built anywhere into the ship you are standing in cooks every campfire recipe — in your own ship, parked on
-  a world or while you walk around inside it out in space (not from the pilot's seat in flight), and in a friend's ship
-  you are visiting; take the stove out and the cooking stops. Aboard without one,
+  a world, while you walk around inside it out in space, or from the pilot's seat in flight (a stove anywhere in the
+  ship you fly counts), and in a friend's ship you are visiting; take the stove out and the cooking stops. Aboard without one,
   the menu says so and offers to craft a stove. A refused craft says what is missing — the module,
   the station, or the materials with what you have and what you need (*Missing: Titanium Ore (0/2)*).
 - **Crafting by hand — no station needed.** The simple things are made anywhere, straight from the crafting menu,
@@ -2669,9 +2669,9 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
 - **Cosy rooms (worlds created since generation 54).** The rooms of new villages, towns, cities and space stations look
   lived in: a house has a **carpet** in the middle, an **armchair** and a **table lamp** on its table instead of the
   torch on the floor; a tavern or canteen has a **sofa** along the wall, **stools** at the counter and a **floor lamp**;
-  a hall, market or notice house has a **bookcase**, a **planter box** and a floor lamp; a store room keeps half its
-  crates on **shelves**. Carpets and cushions come in the place's colour. The people sit on armchairs, sofas and stools
-  like on chairs. Rooms in worlds created before keep the furniture they had, and a ruin stays bare.
+  a hall, market or notice house has a **bookcase**, a **planter box** and a floor lamp; a store room gets **shelves** on
+  its walls (its crates stay as they are). Carpets and cushions come in the place's colour. The people sit on armchairs, sofas and stools
+  like on chairs. Rooms in worlds created before, and ruins, keep the furniture they had.
 - **What the people do (every world, old or new).** By day the people without a post go on **errands**: to the stall, the
   notice board, the well, a bench, the edge of a field — the small line under a name says what somebody is doing. They
   nod to each other, some **sweep** in front of their house in the morning, the gardener carries the harvest to the
@@ -3436,9 +3436,12 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   **toilet** to flush it. The fridge, the sink and the bathtub are furniture. All six work in a base, a house and built
   into your ship alike. You can't sit on the toilet or in the tub.
 - **Furniture in your ship.** A block you shaped into a **chair**, a **bench**, a **stool**, a **sofa** end or an
-  **armchair** keeps its shape when you build it into your ship (it used to become a plain cube; a ship you built
-  yourself block by block still takes plain blocks only), and you can sit on it
-  there like on the ground; taking it out gives you the shaped block back. A **lamp** in the ship joins the ship's own
+  **armchair** keeps its shape when you build it into your ship — the ship you started with and a ship you built
+  yourself block by block alike, already on the building site and after you commission it — and you can sit on it
+  there like on the ground; taking it out gives you the shaped block back. A **stove**, a **wall lamp** or anything else
+  with a front keeps the direction you turned it, and a **dyed** block (a dyed cushion, a coloured or glowing lamp)
+  keeps its colour in every ship: everybody sees it, it is still there after a restart, and mining it gives you the
+  dyed block back. (In a ship you built yourself a **bed** is a one-cell bed.) A **lamp** in the ship joins the ship's own
   **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
   warm lamps keep their warm light.
 - **Where furniture turns up.** The crafting list and the inventory have a **Furniture** category (under **Building &
@@ -3446,8 +3449,8 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
   a blueprint. Villagers sometimes **wish** for furniture (cushions for a soft armchair, a table lamp to read by, new
   rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now and then a table lamp, the decoration
-  chests of a **liner wreck** may hold cushions and lamps, and two achievements wait: **Cosy** (make cushions from
-  wool) and **Lights On** (make table lamps at the workshop).
+  chests of a **liner wreck** may hold cushions and lamps, and two achievements wait: **Cosy** (make cushions, from
+  wool or from plant fibre) and **Lights On** (make table lamps at the workshop).
 - **Bred plants and seedlings.** A **bio lab** raises a **seedling** from any plant sample — also from a plant you
   crossed yourself. It grows on natural plant ground, on a hydroponic tray or in a flower pot, on any world whose
   air is not corrosive: see § The bio lab.

@@ -222,4 +222,18 @@ public sealed partial class GameServer
            && instance.Structures.TryGetValue("ship:" + player.PlayerId, out var hull)
             ? hull
             : null;
+
+    /// <summary>Test seam: the live structure of a player's placed hull on the active world — the construction site with
+    /// <paramref name="construction"/>, else the parked ship — or null.</summary>
+    internal SpaceStructure? PlacedHullForTest(string playerId, bool construction)
+    {
+        if (FindSessionByPlayerId(playerId) is { } session)
+        {
+            Serve(session);
+        }
+
+        return _worlds.Active.LandedShips.TryGetValue(construction ? ConstructionKey(playerId) : playerId, out var rec) && rec.Placed
+            ? rec.Structure
+            : null;
+    }
 }

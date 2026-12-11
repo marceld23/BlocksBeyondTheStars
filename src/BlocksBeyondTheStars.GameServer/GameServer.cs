@@ -5799,7 +5799,7 @@ public sealed partial class GameServer
         Send(session, new CraftResult { Success = true, RecipeKey = recipe.Key });
         SendInventory(session);
         WarnIfPoolOverflowed(session, pool); // #600: outputs that found no room are gone — say so
-        OnAchievementCraft(session, recipe.Key);
+        OnAchievementCraft(session, recipe);
         RaiseGameEvent(session, GameEventKeys.CraftAny, recipe.Key, count); // #2465: amount = the batch count
         RaiseGameEvent(session, GameEventKeys.CraftStation, CraftStationArg(recipe.Station), count); // #2481: a factory's craft …
     }

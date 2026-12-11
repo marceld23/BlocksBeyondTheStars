@@ -800,7 +800,9 @@ mechanisms keep that safe; a change to the block set has to feed them:
 1. **Saves** are remapped on their first open (`EnsureBlockPalette` in every repository): block edits, structure
    edits, flora regrowth, weather deposits, space structures and the hull of self-built ships. A backup
    (`backups/pre-remap_…`) is written first. Anything new that persists a *numeric* block id must join that remap —
-   prefer block keys in new persisted data. Before v2026.10.4 (#2221) the hull was left out, so a hull built before a
+   prefer block keys in new persisted data. A hull cell's block id is always the LAST colon field of its blob entry —
+   since #4344 an entry may carry form, dye and glow before it (`x:y:z:shape[:tint[:glow]]:block`), and both remaps
+   rewrite only that last field. Before v2026.10.4 (#2221) the hull was left out, so a hull built before a
    block-adding update kept the ids of its release and was later read with the wrong palette; a one-time pass
    (`HullRepairSystem`, run from `Start` via `GameServerHullRepair.cs`, #2751, marker `save|hull_repair_2751` in
    `StampedFeatures`) decodes such hulls through the

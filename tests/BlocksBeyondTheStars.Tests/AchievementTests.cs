@@ -121,6 +121,27 @@ public sealed class AchievementTests : IDisposable
         }
     }
 
+    /// <summary>#4342: a second recipe for the same thing counts under the item it makes — cushions from plant fibre
+    /// (<c>cushion_fiber</c>) earn "Cosy" just like the wool ones, so a world without sheep does not lock it away.</summary>
+    [Fact]
+    public void ASecondRecipeForTheSameItem_CountsForTheItemsAchievement()
+    {
+        var server = Started(out var repo, "achv_fibre");
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Weaver");
+            p.State.AboardShip = false;
+            p.State.Inventory.SetSlot(0, new ItemStack("plant_fiber", 6));
+
+            server.Craft("Weaver", "cushion_fiber");
+
+            Assert.Equal(2, p.State.Inventory.CountOf("cushion"));
+            Assert.Equal(1, p.State.AchievementCounters["craft:cushion_fiber"]);
+            Assert.Equal(1, p.State.AchievementCounters["craft:cushion"]);
+            Assert.Contains("cosy", p.State.Achievements);
+        }
+    }
+
     /// <summary>Every achievement needs a translated name + description in BOTH locales, or the panel shows
     /// raw keys to the player.</summary>
     [Fact]

@@ -114,7 +114,7 @@ a table and chair, crates, a plant, a light — and a counter in a tavern, a wor
 generation 54 (plan revision 4 for a planned settlement) the furnisher's **level 2** dresses that result: a home gets a
 table lamp on its table instead of the torch, a cushioned armchair and a carpet in the middle; a tavern or canteen a floor
 lamp, a sofa along a wall and stools at the counter; a hall, market or notice house a floor lamp, a bookcase and a planter
-box; a store room shelves instead of every second crate. Sick bays and workshops stay as they were. A lamp replaces the
+box; a store room up to two wall shelves on top of its crates (every crate, and its loot, stays as level 1 puts it). Sick bays and workshops stay as they were. A lamp replaces the
 light and never adds one; carpet and cushions take the place's colour (§2.3), else a warm tone of the style; the door
 lanes, the residents' spots and the ladder corner stay free, so the people find their way and their seat as before — an
 armchair, a sofa end or a stool is a seat to them like a chair. A ruin, and every settlement of an older world, keeps its

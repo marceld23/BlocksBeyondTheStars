@@ -4581,7 +4581,7 @@ result is then dressed (`RoomFurnisher.Cosy.cs`, `RoomFurnisher.CosyRoom.cs`, `R
 | House, Upper, Cabin | the floor light becomes a **table lamp** on the room's table (a **floor lamp** on its cell where the room has no table), one cushioned **armchair** with its back to a wall, a dyed **carpet** (a rug sheet, up to 3 × 3) in the middle |
 | Tavern, Lounge (canteen, bar) | the floor light becomes a **floor lamp**, a cushioned **sofa** along a wall (left end, benches, right end; two to four cells), up to two **stools** at the counter facing it |
 | Hall, Market, Board (office) | the floor light becomes a **floor lamp**, a **bookcase** and a **planter box** at a wall |
-| Storage | every second crate becomes a wall **shelf** |
+| Storage | up to two wall **shelves** on free wall cells, on top of the crates — every level-1 crate stays where it stands |
 | Medbay, Workshop | unchanged |
 
 The rules: a lamp only **replaces** the room's light, so a room has as many lights as at level 1 — none where the
@@ -4591,7 +4591,8 @@ purpose colour), else a warm tone of the style (`RoomFurnisher.WarmToneOf`). She
 planks in a village, mahogany in a town, the table material elsewhere. Every piece stands upright with an explicit yaw
 (its back — the form's local +Z — to the wall, the cell in front of it free); the reserved cells (the resident's spot,
 the door lanes, the ladder corner) stay free; the extras never fill more than half the floor (the carpet does not
-count). The extras draw from a random stream of their own, seeded from the level-1 result's positions and forms (never
+count). Decoration never changes a world system: every crate (and the loot in it) stands exactly where level 1 puts it.
+The extras draw from a random stream of their own, seeded from the level-1 result's positions and forms (never
 block ids). No generated piece is a crafting station, a screen, a fridge or an item frame; generated lamps are stamped
 lit and outside the Crystal Net, like every lamp stamped into a room.
 
@@ -4601,9 +4602,10 @@ per frame.
 **Tests.** `RoomFurnisherGoldenTests` pins level 1 for every role, room shape and style, and the settlements, planned
 settlements, cities, templates and kit stations of a generation-53 world — all taken before the change and never to be
 re-pinned. `CosyRoomsGenerationTests`: the gate constants; level 2 is deterministic and draws the caller's stream exactly
-as level 1; reserved cells free and the light count unchanged; every level-1 piece kept but the light and every second
-crate; every piece a real block with a valid upright form and no new crafting station; backs to the wall; the sofa's
-armrests at its outer ends; stools facing the counter; homes, halls and store rooms dressed as above; the colour; a
+as level 1; reserved cells free and the light count unchanged; every level-1 piece kept but the light, and every crate on
+exactly its level-1 cell; every piece a real block with a valid upright form and no new crafting station; backs to the wall; the sofa's
+armrests at its outer ends and every back on the wall side, checked on the voxels the game draws (the bitmap turned
+by a restatement of the client mesher's `BlockShapeGeometry.Yaw`, whose source the test pins); stools facing the counter; homes, halls and store rooms dressed as above; the colour; a
 generation-54 settlement, plan (revision 4), template, city and kit station cosy (the station replays as composed) and
 none of a generation-53 world or a ruin; and, on a server (slow tier), a fresh world's villages stamped with their cosy
 pieces, the lamps lit and none of them a device of the Crystal Net, and the residents seated — some on the new

@@ -14,6 +14,9 @@ public static partial class RoomFurnisher
         /// <summary>The longest sofa: an end, two benches, an end.</summary>
         private const int SofaMax = 4;
 
+        /// <summary>The most wall shelves a store room gets.</summary>
+        private const int ShelfMax = 2;
+
         /// <summary>The most stools a counter gets.</summary>
         private const int StoolMax = 2;
 
