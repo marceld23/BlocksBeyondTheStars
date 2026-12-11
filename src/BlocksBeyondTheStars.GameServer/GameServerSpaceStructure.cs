@@ -1267,7 +1267,7 @@ public sealed partial class GameServer
             if (_content.BlockById(existing) is { } def && def.Drops.Count > 0)
             {
                 var pool = new MaterialPool(_content, p, _ship);
-                BankLoot(session, pool, def.Drops); // cell already cleared — warn if the drop cannot be stored
+                BankLoot(session, pool, HullCellDrops(def, minedShape)); // cell already cleared — warn if the drop cannot be stored
                 SendInventory(session);
             }
 
@@ -1393,8 +1393,10 @@ public sealed partial class GameServer
         }
 
         // Furniture keeps its FORM aboard as well (#1943): a bed built into a cabin used to become a cube with
-        // the bed picture on all six faces, because a ship edit stored the block id alone.
-        int shape = StampStructurePropShape(s, intent, blockDef.Key, pos, p.Yaw);
+        // the bed picture on all six faces, because a ship edit stored the block id alone. A crafted form too (#4343).
+        int shape = HullFormDescriptor(s, intent, blockDef, pos, p.Yaw) is int form && form != 0
+            ? form
+            : StampStructurePropShape(s, intent, blockDef.Key, pos, p.Yaw);
         if (shape == 0 && blockDef.Facing != null && PropShapes.DefaultPlaceShape(blockDef.Key) == 0)
         {
             // A block with a front (#2124) built into a cabin faces the player (or the rotate key's turn) like on a

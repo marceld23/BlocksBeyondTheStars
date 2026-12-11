@@ -955,7 +955,8 @@ public sealed partial class GameServer
                 }
 
                 composition = FromRecord(rec);
-                kitStructure = StationKitComposer.Replay(composition, key => _content.TemplateByKey(StructureKit.KindStation, key), _content, station.SizeTier, out var failure);
+                kitStructure = StationKitComposer.Replay(composition, key => _content.TemplateByKey(StructureKit.KindStation, key), _content, station.SizeTier, out var failure,
+                    _meta.Description.TerrainGeneration); // #4341: the save's generation furnishes it every session alike
                 if (kitStructure is null)
                 {
                     _log.Warn($"Station '{station.Name}': pinned kit composition cannot be replayed ({failure}) — falling back to the procedural interior.");
@@ -993,7 +994,7 @@ public sealed partial class GameServer
                 if (kit != null)
                 {
                     kitStructure = StationKitComposer.Compose(kit, key => _content.TemplateByKey(StructureKit.KindStation, key), sSeed, _content, out composition, out var failure,
-                        purpose, purpose.Length > 0 ? StationPurposes.ColourFor(sSeed) : 0);
+                        purpose, purpose.Length > 0 ? StationPurposes.ColourFor(sSeed) : 0, _meta.Description.TerrainGeneration);
                     if (kitStructure is null && purpose.Length > 0)
                     {
                         // The lively places: the purpose's own kit did not fit from this seed — the station keeps its purpose

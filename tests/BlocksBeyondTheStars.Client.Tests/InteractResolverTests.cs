@@ -226,7 +226,30 @@ public sealed class InteractResolverTests
         Assert.Equal((int)InteractKind.AimedSign + 1, (int)InteractKind.VehicleWorkshop); // #4260
         Assert.Equal((int)InteractKind.VehicleWorkshop + 1, (int)InteractKind.AimedScreen); // #4337
         Assert.Equal((int)InteractKind.AimedScreen + 1, (int)InteractKind.AimedItemFrame); // #4338
-        Assert.Equal(InteractKind.AimedItemFrame, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.Equal((int)InteractKind.AimedItemFrame + 1, (int)InteractKind.Wardrobe); // #4340
+        Assert.Equal((int)InteractKind.Wardrobe + 1, (int)InteractKind.Toilet); // #4340
+        Assert.Equal(InteractKind.Toilet, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+    }
+
+    /// <summary>#4340: the wardrobe (opens the outfit screen) and the toilet (flushes) are aimed things — E on the block under
+    /// the crosshair, ahead of everything that only stands near; the HUD names them, and Clear resets both.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheWardrobeAndTheToilet_AreAimed_AndBeatWhatStandsNear(bool wardrobe)
+    {
+        var kind = wardrobe ? InteractKind.Wardrobe : InteractKind.Toilet;
+        var f = new InteractFacts { Wardrobe = wardrobe, Toilet = !wardrobe, TalkNear = true, NearStation = "workshop" };
+
+        Assert.Equal(kind, InteractResolver.Resolve(f));
+        Assert.True(InteractResolver.IsAimed(kind));
+        Assert.False(InteractResolver.IsPerson(kind));
+
+        f.AimedNpc = true; // a person under the crosshair goes first, as for every aimed block
+        Assert.Equal(InteractKind.AimedTalk, InteractResolver.Resolve(f));
+
+        f.Clear();
+        Assert.False(f.Wardrobe || f.Toilet);
     }
 
     private static void Clear(InteractFacts f, InteractKind kind)

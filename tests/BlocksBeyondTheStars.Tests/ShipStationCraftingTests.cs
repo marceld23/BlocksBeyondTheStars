@@ -168,19 +168,21 @@ public sealed class ShipStationCraftingTests : IDisposable
         }
     }
 
-    /// <summary>Aboard, a station no module provides (the campfire) says it works on a world only, naming the block.</summary>
-    [Fact]
-    public void Aboard_AStationNoModuleProvides_SaysItWorksOnAWorldOnly()
+    /// <summary>Aboard, a station no module provides (the algae tank) says it works on a world only, naming the block. The
+    /// campfire's cooking is no longer one of them (#4343): a stove anywhere in the ship cooks, and the refusal names it.</summary>
+    [Theory]
+    [InlineData(Shared.Definitions.CraftingStation.AlgaeTank, "@srv.craft.world_only:Algae Tank")]
+    [InlineData(Shared.Definitions.CraftingStation.Campfire, "@srv.craft.need_block_aboard:Stove")]
+    public void Aboard_AStationNoModuleProvides_SaysWhereItWorks(Shared.Definitions.CraftingStation station, string expected)
     {
         var t = new RecordingTransport();
-        var server = NewServer("shipstation_campfire", t, out var repo, starterShip: true);
+        var server = NewServer("shipstation_noblock_" + station, t, out var repo, starterShip: true);
         using (repo)
         {
             var (pilot, _) = InTheCabin(server, inSpace: false);
-            var recipe = _content.Recipes.Values.First(r => r.Station == Shared.Definitions.CraftingStation.Campfire
-                && string.IsNullOrEmpty(r.RequiredBlueprint));
+            var recipe = _content.Recipes.Values.First(r => r.Station == station && string.IsNullOrEmpty(r.RequiredBlueprint));
 
-            Assert.Equal("@srv.craft.world_only:Campfire", Craft(server, t, pilot, recipe.Key));
+            Assert.Equal(expected, Craft(server, t, pilot, recipe.Key));
         }
     }
 

@@ -389,6 +389,12 @@
   { "key": "ceiling_lamp", "nameKey": "item.ceiling_lamp.name", "category": "block", "maxStack": 64, "placesBlock": "ceiling_lamp", "descriptionKey": "item.ceiling_lamp.desc" },
   { "key": "wall_lamp", "nameKey": "item.wall_lamp.name", "category": "block", "maxStack": 64, "placesBlock": "wall_lamp", "descriptionKey": "item.wall_lamp.desc" },
   { "key": "flower_pot",  "nameKey": "item.flower_pot.name",  "category": "block", "maxStack": 64,   "placesBlock": "flower_pot",  "descriptionKey": "item.flower_pot.desc" },
+  { "key": "stove", "nameKey": "item.stove.name", "category": "block", "maxStack": 64, "placesBlock": "stove", "descriptionKey": "item.stove.desc" },
+  { "key": "fridge", "nameKey": "item.fridge.name", "category": "block", "maxStack": 64, "placesBlock": "fridge", "descriptionKey": "item.fridge.desc" },
+  { "key": "wardrobe", "nameKey": "item.wardrobe.name", "category": "block", "maxStack": 64, "placesBlock": "wardrobe", "descriptionKey": "item.wardrobe.desc" },
+  { "key": "toilet", "nameKey": "item.toilet.name", "category": "block", "maxStack": 64, "placesBlock": "toilet", "descriptionKey": "item.toilet.desc" },
+  { "key": "sink", "nameKey": "item.sink.name", "category": "block", "maxStack": 64, "placesBlock": "sink", "descriptionKey": "item.sink.desc" },
+  { "key": "bathtub", "nameKey": "item.bathtub.name", "category": "block", "maxStack": 64, "placesBlock": "bathtub", "descriptionKey": "item.bathtub.desc" },
   { "key": "cooked_meat", "nameKey": "item.cooked_meat.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.cooked_meat.desc", "consumeHealth": 25, "consumeHunger": 60 },
   // #3597: the products of a grown village's pens (collected from the pen's crate) and what they cook into.
   { "key": "egg", "nameKey": "item.egg.name", "category": "material", "maxStack": 99, "descriptionKey": "item.egg.desc" },

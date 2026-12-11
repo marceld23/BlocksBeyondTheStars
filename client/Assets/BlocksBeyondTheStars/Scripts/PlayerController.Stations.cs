@@ -95,6 +95,7 @@ namespace BlocksBeyondTheStars.Client
         {
             string aimedKey = _aim.BlockKey;
             if (aimedKey is "workbench" or "forge" or "detoxifier" or "matter_forge" or "decontaminator" or "algae_tank" or "campfire"
+                or KitchenBath.Stove // #4340: the stove cooks the campfire's recipes
                 or "bed" or "crew_bunk" or "heal_tank")
             {
                 return aimedKey;
@@ -196,13 +197,14 @@ namespace BlocksBeyondTheStars.Client
         {
             // #2122: somebody already sits there — say so instead of dropping the camera into them. The server
             // checks again (it may know a sitter this client has not heard of yet).
-            if (SeatLooksTaken(_aim.Cell))
+            var seat = _aim.HullSeat ?? _aim.Cell; // #4343: a chair built into the ship's hull is a seat too
+            if (SeatLooksTaken(seat))
             {
                 Game.ShowMessage(Game.Localizer?.Get("srv.seat.taken") ?? "Someone is already sitting there.");
                 return;
             }
 
-            SitDown(_aim.Cell);
+            SitDown(seat);
         }
 
         /// <summary>A data cube within reach downloads its minigame into the Arcade collection (item: arcade).</summary>

@@ -40,6 +40,12 @@ public sealed class DeviceFormFrontTests
     [InlineData("wood_crate")]
     [InlineData("transport_crate")]
     [InlineData("thumper")]          // the guide columns stand left and right
+    [InlineData("stove")]            // #4340: the oven door and the knobs at the front
+    [InlineData("fridge")]           // the door and its handle
+    [InlineData("wardrobe")]         // the doors and their handles
+    [InlineData("toilet")]           // the cistern at the back
+    [InlineData("sink")]             // the tap at the back
+    [InlineData("bathtub")]          // the tap at the back
     public void TheDevicesWithADirection_TurnToThePlayerWhoPlacesThem(string key)
     {
         Assert.False(SameFromAllFourSides(DeviceForms.Table[key]));

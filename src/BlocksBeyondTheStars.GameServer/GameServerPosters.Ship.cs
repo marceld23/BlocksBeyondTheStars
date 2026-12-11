@@ -51,7 +51,9 @@ public sealed partial class GameServer
     /// <summary>A player's own ship was parked on the active world (landing, joining, stepping inside in space,
     /// commissioning): its posters come back from their rows, and every client of the world gets the list right after the
     /// ship. With <paramref name="prune"/> a poster whose wall or front no longer fits the ship's cells is dropped for good
-    /// (nothing is returned — the wall went in a fight or a redesign, not by the owner's hand).</summary>
+    /// (nothing is returned — the wall went in a fight or a redesign, not by the owner's hand; a screen likewise). An item
+    /// frame is the exception (#4338): it holds a real item, so the frame and the item go back to the owner — online into
+    /// the inventory, offline at the next login (<see cref="ReturnItemFrameToOwner"/>).</summary>
     private void LoadShipPosters(string ownerId, LandedShip rec, bool prune)
     {
         if (ownerId.Length == 0 || IsConstructionKey(ownerId) || ownerId.StartsWith("npc:", StringComparison.Ordinal))
@@ -78,6 +80,12 @@ public sealed partial class GameServer
             var cells = PosterCellsOf(frame.Board, row);
             if (prune && (!ShipPosterCellsFit(rec, cells) || PosterFaceTaken(frame.Board, cells, row.Face)))
             {
+                if (row.Kind == PosterKinds.ItemFrame)
+                {
+                    row.OwnerId = string.IsNullOrEmpty(row.OwnerId) ? ownerId : row.OwnerId;
+                    ReturnItemFrameToOwner(row, fallback: null); // kept for the owner before the row goes
+                }
+
                 _repo.DeletePoster(frame.StoreId, row.Id);
                 continue;
             }

@@ -74,10 +74,12 @@ public static class SettlementPlanBaker
     public static readonly string[] FurnitureMarkers = { SignMarker, BenchMarker, WellMarker, StallMarker, FireMarker, LampMarker };
 
     /// <summary>Bakes the plan. <paramref name="pool"/> resolves the lots' modules by key; a module that is gone leaves its
-    /// lot an empty yard (warned).</summary>
+    /// lot an empty yard (warned). The rooms are furnished at the plan's level (#4341: cosy from
+    /// <see cref="SettlementPlan.CosyRevision"/>) unless <paramref name="furnishingLevel"/> names one — a city's suburb,
+    /// whose plan keeps the classic revision, takes its city's level. A ruin's rooms are always classic.</summary>
     public static SettlementStructure Bake(SettlementPlan plan, string tier, bool ruined, long seed, string surface, GameContent content,
-        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn = null)
-        => new PlanBake(plan, tier, ruined, seed, surface, content, pool, warn).Run();
+        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn = null, int furnishingLevel = 0)
+        => new PlanBake(plan, tier, ruined, seed, surface, content, pool, warn, furnishingLevel).Run();
 
     /// <summary><see cref="Bake(SettlementPlan, string, bool, long, string, GameContent, IReadOnlyList{StructureTemplate}, System.Action{string}?)"/>
     /// with <paramref name="plinths"/>: every raised column is filled down to row 0 with the surface block — for the editor,
@@ -118,12 +120,18 @@ internal sealed partial class PlanBake
     private readonly sbyte[] _floors;
     private readonly List<SettlementMarker> _markers = new();
     private readonly List<int> _keep = new();
+
+    /// <summary>The furnishing level of the lots' rooms (#4341).</summary>
+    private readonly int _furnishing;
     private int _buildings;
 
     public PlanBake(SettlementPlan plan, string tier, bool ruined, long seed, string surface, GameContent content,
-        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn)
+        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn, int furnishingLevel = 0)
     {
         _plan = plan;
+        _furnishing = ruined ? RoomFurnisher.ClassicLevel
+            : furnishingLevel > 0 ? furnishingLevel
+            : plan.IsCosy ? RoomFurnisher.CosyLevel : RoomFurnisher.ClassicLevel;
         _tier = tier;
         _ruined = ruined;
         _alien = SettlementPlanner.IsAlien(seed);

@@ -594,7 +594,8 @@ public sealed partial class GameServer
 
     /// <summary>Removes a world poster for good: the row, the board, every client of that world. With
     /// <paramref name="spill"/> the blank poster falls to the ground in front of it — only on the active world, where the
-    /// drop packets live.</summary>
+    /// drop packets live. An item frame (#4338) never falls: with <paramref name="spill"/> the frame and its item go back
+    /// to its owner, on any world (<see cref="ReturnItemFrameToOwner"/>).</summary>
     private void DropWorldPoster(LoadedWorld world, StoredPoster poster, bool spill)
     {
         var board = world.Posters.World;
@@ -602,10 +603,14 @@ public sealed partial class GameServer
         TakeFromBoard(board, poster.Id);
         _repo.DeletePoster(world.LocationId, poster.Id);
         SendPosterDelta(world, string.Empty, board, new PosterRemoved { Frame = string.Empty, Id = poster.Id });
-        if (spill && ReferenceEquals(world, _worlds.Active))
+        bool active = ReferenceEquals(world, _worlds.Active);
+        if (spill && poster.Kind == PosterKinds.ItemFrame)
+        {
+            ReturnItemFrameToOwner(poster, active ? front : null);
+        }
+        else if (spill && active)
         {
             SpillToGround(front, ItemOf(poster), 1);
-            SpillShownItem(front, poster); // #4338: an item frame's item falls with it
         }
     }
 

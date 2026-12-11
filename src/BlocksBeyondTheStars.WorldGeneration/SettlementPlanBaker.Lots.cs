@@ -36,7 +36,7 @@ internal sealed partial class PlanBake
 
         var local = new List<SettlementMarker>();
         long furnish = WorldGenerator.StableHash($"furnish:plan:{_seed}:{lot.X}:{lot.Z}");
-        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(_tier, _alien), _content);
+        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(_tier, _alien), _content, _furnishing, _materials.AccentTint); // #4341
         if (_plan.IsLively && _alien)
         {
             furniture.Light = B("crystal", furniture.Light); // revision 2: a room lamp that casts light (the classic one only glowed)

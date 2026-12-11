@@ -1,6 +1,9 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
+using System.Linq;
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
@@ -18,7 +21,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// stands in holds a stove anywhere — the whole ship, the way a ship module is a station for the whole ship. Nothing is
 /// stored for it: the answer is read from the hull's cells (cached until a cell changes, <see cref="SpaceStructure.Holds"/>),
 /// so building or taking out a stove changes it at the next station scan.</item>
-/// <item><b>The seat.</b> A chair, a bench or a seat form built into the hull is a seat like one on the ground.</item>
+/// <item><b>The seat.</b> A chair, a bench or a seat form built into the hull is a seat like one on the ground — and a
+/// shaped item built into the hull keeps its form (<see cref="HullFormDescriptor"/>; it used to become a plain cube) and
+/// comes back as that shaped item when it is taken out again (<see cref="HullCellDrops"/>).</item>
 /// </list>
 /// </summary>
 public sealed partial class GameServer
@@ -54,6 +59,62 @@ public sealed partial class GameServer
         }
 
         return false;
+    }
+
+    /// <summary>#4343: the form a shaped item keeps when it is built into a hull — a chair, a bench or a seat form crafted
+    /// from a building material — packed like a hand placement on the ground (<see cref="PlacedFormDescriptor"/>): the
+    /// intent's quarter turn or the player's heading, the intent's up-face or the surface the cell rests on. 0 when the item
+    /// carries no form this save can mesh, or the block takes no form; the caller then keeps its own stamp.</summary>
+    private int HullFormDescriptor(SpaceStructure s, StructureEditIntent intent, BlockDefinition block, Vector3i pos, float playerYaw)
+    {
+        int shapeIndex = ItemKey.Shape(intent.ItemKey);
+        if (!block.Shapeable || shapeIndex == 0 || !ShapeCode.IsPlaceableShape(shapeIndex, HasCustomShape))
+        {
+            return 0;
+        }
+
+        bool chosenYaw = intent.Yaw is >= 0 and <= 3;
+        int facing = chosenYaw ? intent.Yaw : ((int)System.MathF.Round(playerYaw / 90f)) & 3;
+        if (ShapeCode.IsValidUpFace(intent.UpFace))
+        {
+            return ShapeCode.Pack(shapeIndex, facing, intent.UpFace);
+        }
+
+        int surface = HullSurfaceUpFace(s, pos);
+        return BuiltInBitmapForms.TryAutoOrientation(shapeIndex, chosenYaw ? -1 : surface, facing, out int formYaw, out int formUp)
+            ? ShapeCode.Pack(shapeIndex, formYaw, formUp)
+            : ShapeCode.Pack(shapeIndex, facing, surface);
+    }
+
+    /// <summary>The hull's twin of <see cref="DeriveShapeUpFace"/>: the form's base rests on the first filled neighbour
+    /// cell — the floor first, then the walls, then the ceiling; none → upright.</summary>
+    private static int HullSurfaceUpFace(SpaceStructure s, Vector3i pos)
+    {
+        bool Filled(int dx, int dy, int dz) => !s.Get(new Vector3i(pos.X + dx, pos.Y + dy, pos.Z + dz)).IsAir;
+
+        if (Filled(0, -1, 0)) return 0;
+        if (Filled(-1, 0, 0)) return 2;
+        if (Filled(1, 0, 0)) return 3;
+        if (Filled(0, 0, -1)) return 4;
+        if (Filled(0, 0, 1)) return 5;
+        if (Filled(0, 1, 0)) return 1;
+        return 0;
+    }
+
+    /// <summary>#4343: what a hull cell gives back when it is mined — the block's drops, and a crafted form comes back as
+    /// the shaped item it was built from (as on the ground), so a chair taken out of the cabin is still a chair. A prop's
+    /// server-stamped form (a bed, a ladder, a lamp's mount) is no player data and drops plain.</summary>
+    private IEnumerable<ItemAmount> HullCellDrops(BlockDefinition def, int descriptor)
+    {
+        int form = ShapeCode.ShapeOf(descriptor);
+        if (form == 0 || !def.Shapeable || PropShapes.IsStampedForm(def.Key, form))
+        {
+            return def.Drops;
+        }
+
+        return def.Drops.Select(d => _content.GetItem(d.Item)?.PlacesBlock == def.Key
+            ? new ItemAmount(ItemKey.Compose(d.Item, 0, 0, form), d.Count)
+            : d).ToList();
     }
 }
 

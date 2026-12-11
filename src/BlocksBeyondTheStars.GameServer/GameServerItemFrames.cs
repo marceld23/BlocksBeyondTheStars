@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
+using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Geometry;
@@ -176,12 +177,109 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>The item a frame showed, dropped where the frame fell (support loss of a world frame).</summary>
-    private void SpillShownItem(Vector3i at, StoredPoster poster)
+    // ------------------------------------------------------------------------------------------------------
+    // Taken down by the server: everything goes back to the OWNER, never to the ground in front of it
+    // ------------------------------------------------------------------------------------------------------
+
+    /// <summary>An item frame the server took down for a reason its owner did not choose: its block was mined (by anybody),
+    /// burnt or blown away, or a ship's wall was gone when the ship was parked. The frame and the item it showed go back to
+    /// the owner, never to the ground in front of it, where whoever took the block could pick them up. An owner who is
+    /// online gets them in the inventory: what does not fit drops at their feet on this world, or waits when they are
+    /// elsewhere. An owner who is offline finds them at the next login (<see cref="FurnishingReturnSystem"/>).
+    /// <paramref name="fallback"/> is only for a row without an owner: there the two items drop on the spot.</summary>
+    private void ReturnItemFrameToOwner(StoredPoster frame, Vector3i? fallback)
     {
-        if (poster.Kind == PosterKinds.ItemFrame && !string.IsNullOrEmpty(poster.Text))
+        var items = new List<string> { ItemFrameItem };
+        if (!string.IsNullOrEmpty(frame.Text))
         {
-            SpillToGround(at, poster.Text, 1);
+            items.Add(frame.Text);
         }
+
+        if (string.IsNullOrEmpty(frame.OwnerId))
+        {
+            if (fallback is { } spot)
+            {
+                items.ForEach(item => SpillToGround(spot, item, 1));
+            }
+
+            return;
+        }
+
+        if (FindSessionByPlayerId(frame.OwnerId) is not { } owner)
+        {
+            items.ForEach(item => _furnishingReturnSystem.Keep(frame.OwnerId, item, 1));
+            return;
+        }
+
+        foreach (string item in items)
+        {
+            GiveOrKeep(owner, item, 1);
+        }
+
+        _repo.SavePlayer(owner.State);
+        SendInventory(owner);
+    }
+
+    /// <summary>Into the inventory; what does not fit drops at the player's feet when they stand on this world, and waits
+    /// for a later login otherwise (in space, on another world).</summary>
+    private void GiveOrKeep(PlayerSession owner, string item, int count)
+    {
+        int left = owner.State.Inventory.Add(item, count, _content.MaxStackOf(item));
+        if (left <= 0)
+        {
+            return;
+        }
+
+        if (owner.CurrentLocationId == _worlds.Active.LocationId && !InSpace(owner.State.PlayerId))
+        {
+            SpillToGround(owner.State.Position.ToBlock(), item, left);
+        }
+        else
+        {
+            _furnishingReturnSystem.Keep(owner.State.PlayerId, item, left);
+        }
+    }
+
+    /// <summary>A joining player gets what their item frames held while they were away (<see cref="ReturnItemFrameToOwner"/>);
+    /// what still finds no room drops at their feet or waits again.</summary>
+    private void PayPendingFurnishingReturns(PlayerSession session)
+    {
+        var waiting = _furnishingReturnSystem.TakeFor(session.State.PlayerId);
+        if (waiting.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var w in waiting)
+        {
+            if (_content.GetItem(w.Item) is null)
+            {
+                _furnishingReturnSystem.Keep(w.PlayerId, w.Item, w.Count); // the content no longer knows it — it waits
+                continue;
+            }
+
+            GiveOrKeep(session, w.Item, w.Count);
+        }
+
+        _repo.SavePlayer(session.State);
+        SendInventory(session);
+    }
+
+    /// <summary>Test seam: how many of one item wait for a player's next login.</summary>
+    internal int WaitingFurnishingItemsForTest(string playerId, string item) => _furnishingReturnSystem.CountFor(playerId, item);
+
+    /// <summary>Test seam: a wall of a parked ship went another way than by the owner's hand (a fight, a redesign) — the
+    /// ship-local <paramref name="cell"/> is cleared, then the board is parked again with pruning, as at the next landing.
+    /// False when the owner has no ship parked here.</summary>
+    internal bool PruneShipBoardForTest(string ownerId, Vector3i cell)
+    {
+        if (!_worlds.Active.LandedShips.TryGetValue(ownerId, out var rec) || !rec.Placed)
+        {
+            return false;
+        }
+
+        rec.Structure.Set(cell, BlocksBeyondTheStars.Shared.Primitives.BlockId.Air);
+        LoadShipPosters(ownerId, rec, prune: true);
+        return true;
     }
 }

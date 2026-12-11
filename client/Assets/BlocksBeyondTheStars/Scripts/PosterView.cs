@@ -83,6 +83,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            RetryMissingIcons(); // #4338: a frame built before its icon was ready gets it now (cheap, throttled)
             if (_dirtyFrames.Count > 0)
             {
                 _frameScratch.Clear();
@@ -292,6 +293,7 @@ namespace BlocksBeyondTheStars.Client
 
             _hung.Clear();
             _dirtyFrames.Clear();
+            _iconRetry.Clear();
         }
 
         /// <summary>Frees one poster's object, mesh, material and texture — each poster owns all four.</summary>

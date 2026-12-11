@@ -30,6 +30,11 @@ public sealed class TemplateStamp
 
     /// <summary>The biome surface block the ruin's rubble and flora follow.</summary>
     public string Surface { get; set; } = "stone";
+
+    /// <summary>The terrain generation of the world the template stands in (#4341): from generation 54 an intact template's
+    /// marked rooms get the cosy furnishing (<see cref="RoomFurnisher.LevelFor"/>); 0 (the default) furnishes as every older
+    /// world does.</summary>
+    public int TerrainGeneration { get; set; }
 }
 
 /// <summary>A whole template's build (#1828, #3519) — see <see cref="FromTemplate(StructureTemplate, GameContent, ModuleMaterials?, TemplateStamp?)"/>.</summary>
@@ -58,8 +63,9 @@ public static partial class SettlementGenerator
         var keep = new List<int>();
         int buildings = ReadTemplateCells(t, content, materials, stamp?.MarkerSettings == true, (w, h, l), blocks, mods, shapes, markers, keep);
 
+        int furnishing = stamp is { Ruined: false } ? RoomFurnisher.LevelFor(stamp.TerrainGeneration) : RoomFurnisher.ClassicLevel; // #4341
         markers.AddRange(FurnishAuthoredRooms((x, y, z) => blocks[(x * h + y) * l + z], w, h, l, markers,
-            RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(t.Tier, alien: false), content),
+            RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(t.Tier, alien: false), content, furnishing, materials?.AccentTint ?? 0),
             (long)WorldGenerator.StableHash("furnish:" + t.Key), SinkFor(blocks, w, h, l, mods, shapes))); // #2986: + guest beds
 
         if (stamp is { Ruined: true })

@@ -207,6 +207,33 @@ public static class BuiltInBitmapForms
         _ => shapeIndex,
     };
 
+    /// <summary>
+    /// The Auto orientation of a bitmap form (the placement with no up-face chosen on the rotate key): it always stands
+    /// UPRIGHT — a wall shelf, a bookcase or a sofa never tips onto a wall the way a chair or a ramp does. Placed against
+    /// the SIDE face of a block (<paramref name="clickedFace"/> 2..5, the step from that block to the filled cell as
+    /// <see cref="ShapeCode.FaceFromDirection"/> gives it) it turns its back (local +Z) to that block: the shelf hangs on the
+    /// wall it was put on, the bookcase stands with its back to it. On a floor or ceiling face, or without a face (-1), the
+    /// yaw is <paramref name="headingYaw"/> — the player's look heading, exactly as for the chair and the bench. One rule for
+    /// the server and the client's placement ghost. False for every other form, which keeps the general Auto rule.
+    /// </summary>
+    public static bool TryAutoOrientation(int shapeIndex, int clickedFace, int headingYaw, out int yaw, out int upFace)
+    {
+        yaw = headingYaw & 3;
+        upFace = ShapeCode.UpPlusY;
+        if (!IsDefined(shapeIndex))
+        {
+            return false;
+        }
+
+        if (clickedFace >= 2 && clickedFace <= 5)
+        {
+            var (dx, _, dz) = ShapeCode.FaceDirection(clickedFace);
+            yaw = ShapeCode.YawToward(-dx, -dz); // the back toward the block that was clicked
+        }
+
+        return true;
+    }
+
     /// <summary>The bitmap mirrored left to right (x → 7 − x).</summary>
     public static string MirrorX(string voxels)
     {

@@ -60,14 +60,34 @@ public sealed class CraftStationTextTests
     public void Aboard_AStationNoModuleProvides_WorksOnAWorldOnly()
     {
         var l = Localizer("en");
-        Assert.Equal("This works only on a world, next to this block: Campfire. In a ship it is only decoration.",
-            CraftStationText.NeedStation("campfire", "Campfire", aboard: true, l));
+        Assert.Equal("This works only on a world, next to this block: Algae Tank. In a ship it is only decoration.",
+            CraftStationText.NeedStation("algaetank", "Algae Tank", aboard: true, l));
         Assert.Equal("Only on a world — next to this block: Algae Tank.", CraftStationText.Hint("algaetank", "Algae Tank", aboard: true, l));
-        Assert.Equal("Campfire", CraftStationText.StationLineName("campfire", "Campfire", aboard: true, l));
+        Assert.True(CraftStationText.IsWorldOnly("algaetank"));
 
-        // No "Craft one →" for a campfire or an algae tank aboard while the hint says "only on a world" — off the ship, yes.
-        Assert.False(CraftStationText.OffersStationBlock("campfire", aboard: true));
+        // No "Craft one →" for an algae tank aboard while the hint says "only on a world" — off the ship, yes.
         Assert.False(CraftStationText.OffersStationBlock("algaetank", aboard: true));
+        Assert.True(CraftStationText.OffersStationBlock("algaetank", aboard: false));
+    }
+
+    /// <summary>#4343: the campfire's cooking works aboard with a stove built anywhere into the ship. Aboard the texts name
+    /// the stove (the caller passes its name), the station line keeps the block's name, and the menu offers to craft the
+    /// stove — the block that does the job in a ship.</summary>
+    [Theory]
+    [InlineData("en", "Stove", "Aboard, this needs a Stove anywhere in your ship.", "This recipe needs a Stove anywhere in your ship.")]
+    [InlineData("de", "Herd", "An Bord brauchst du dafür irgendwo im Schiff: Herd.", "Dieses Rezept braucht irgendwo im Schiff: Herd.")]
+    public void Aboard_TheCampfiresCooking_NamesTheStove(string code, string stove, string reason, string hint)
+    {
+        var l = Localizer(code);
+        Assert.False(CraftStationText.IsWorldOnly("campfire"));
+        Assert.Equal("stove", CraftStationText.AboardBlockKey("campfire"));
+        Assert.Null(CraftStationText.AboardBlockKey("algaetank"));
+        Assert.Null(CraftStationText.AboardBlockKey("refinery"));
+
+        Assert.Equal(reason, CraftStationText.NeedStation("campfire", stove, aboard: true, l));
+        Assert.Equal(hint, CraftStationText.Hint("campfire", stove, aboard: true, l));
+        Assert.Equal(stove, CraftStationText.StationLineName("campfire", stove, aboard: true, l));
+        Assert.True(CraftStationText.OffersStationBlock("campfire", aboard: true));
         Assert.True(CraftStationText.OffersStationBlock("campfire", aboard: false));
     }
 

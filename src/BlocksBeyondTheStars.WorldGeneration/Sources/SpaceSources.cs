@@ -47,7 +47,7 @@ internal sealed class StationKitSource : StructureSourceBase
         var content = r.Content;
         var kit = content.KitByKey(p.Get("kit")) ?? throw new InvalidOperationException("The content holds no station kit.");
         var s = StationKitComposer.Compose(kit, key => content.TemplateByKey(StructureKit.KindStation, key), r.Seed, content, out _,
-                    out string? failure)
+                    out string? failure, terrainGeneration: r.Generation) // #4341: the cosy rooms of generation 54
                 ?? throw new InvalidOperationException($"Station kit '{kit.Key}' cannot be assembled: {failure}");
         return BuiltConvert.FromStation(Key, s);
     }

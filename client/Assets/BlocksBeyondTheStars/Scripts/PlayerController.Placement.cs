@@ -276,7 +276,15 @@ namespace BlocksBeyondTheStars.Client
                     break;
 
                 default:
-                    if (upFace < 0)
+                    // #4336: a built-in bitmap form stays upright in Auto, its back to a clicked wall (the server's own
+                    // rule, BuiltInBitmapForms.TryAutoOrientation); a turn chosen on the rotate key is kept.
+                    if (upFace < 0 && BuiltInBitmapForms.TryAutoOrientation(shape, _placeYaw < 0 ? clicked : -1, yaw,
+                            out int formYaw, out int formUp))
+                    {
+                        yaw = formYaw;
+                        upFace = formUp;
+                    }
+                    else if (upFace < 0)
                     {
                         upFace = DeriveAutoUpFace(placeCell, clicked);
                     }

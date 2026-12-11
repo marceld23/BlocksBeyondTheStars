@@ -28,6 +28,41 @@ namespace BlocksBeyondTheStars.Client
         private static Material _feltMaterial, _pedestalMaterial, _slabMaterial;
         private static Shader _iconShader;
         private readonly Dictionary<string, Material> _itemIcons = new Dictionary<string, Material>(System.StringComparer.Ordinal);
+        private readonly IconRetryQueue _iconRetry = new IconRetryQueue();
+        private readonly List<(string Frame, int Id)> _retryScratch = new List<(string Frame, int Id)>();
+
+        /// <summary>Frames built without their icon (the atlas or a generated picture was not ready) are tried again now and
+        /// then — <see cref="IconRetryQueue"/> says when, at most every half second and backing off to every 8 s, never with
+        /// nothing waiting. A frame whose icon resolves now is dropped and its frame marked, so the reconcile builds it anew.</summary>
+        private void RetryMissingIcons()
+        {
+            if (!_iconRetry.Due(Time.unscaledTime))
+            {
+                return;
+            }
+
+            _retryScratch.Clear();
+            _retryScratch.AddRange(_iconRetry.Waiting);
+            foreach (var key in _retryScratch)
+            {
+                if (!_hung.TryGetValue(key, out var hung) || hung.Poster == null || hung.Poster.Kind != PosterKinds.ItemFrame
+                    || string.IsNullOrEmpty(hung.Poster.Text))
+                {
+                    _iconRetry.Forget(key.Frame, key.Id); // gone or changed meanwhile
+                    continue;
+                }
+
+                if (ItemIconMaterial(hung.Poster.Text) == null)
+                {
+                    continue; // still not there — the next due moment tries again
+                }
+
+                _iconRetry.Forget(key.Frame, key.Id);
+                Free(hung);
+                _hung.Remove(key);
+                _dirtyFrames.Add(key.Frame);
+            }
+        }
 
         /// <summary>Builds one item frame (false for a shape the server never sends).</summary>
         private bool BuildItemFrame(Hung hung, Transform parent)
@@ -42,6 +77,15 @@ namespace BlocksBeyondTheStars.Client
             hung.Go = NewFurnishingRoot(hung, parent, "ItemFrame " + p.Id, facing);
             var root = hung.Go.transform;
             var icon = string.IsNullOrEmpty(p.Text) ? null : ItemIconMaterial(p.Text);
+            if (icon == null && !string.IsNullOrEmpty(p.Text))
+            {
+                _iconRetry.Note(hung.Frame, p.Id, Time.unscaledTime); // built empty: rebuilt once the icon can be had
+            }
+            else
+            {
+                _iconRetry.Forget(hung.Frame, p.Id);
+            }
+
             if (SignFormat.IsStanding(p.Face))
             {
                 AddBox(root, "Pedestal", new Vector3(0f, PedestalH * 0.5f, 0f), new Vector3(PedestalW, PedestalH, PedestalW), LitMaterial(ref _pedestalMaterial, PedestalColour));

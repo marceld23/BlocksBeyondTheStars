@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Linq;
 using BlocksBeyondTheStars.GameServer;
+using BlocksBeyondTheStars.Networking;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Content;
@@ -19,7 +20,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// pinned here: putting one up takes the frame and exactly one piece of the item; another item swaps (the old one comes
 /// back); taking the item out or the frame down returns it — a full inventory drops it at the feet, nothing is ever lost;
 /// only the owner or an admin changes a frame; frames share their cap with the channel screens; a frame survives a
-/// restart with its item, and losing its block drops both.
+/// restart with its item, and losing its block — whoever mined it — sends both back to the owner, at the next login when
+/// they are away. The poster wipe never touches a frame.
 /// </summary>
 public sealed class ItemFrameTests
 {
@@ -222,14 +224,75 @@ public sealed class ItemFrameTests
     // ---------------------------------------------------------------- support, caps, save
 
     [Fact]
-    public void LosingItsBlock_DropsTheFrameAndTheItem()
+    public void LosingItsBlock_GivesTheFrameAndTheItemBackToTheOwner()
     {
         using var w = Arena("frame_support");
         int x = WallX - 2;
         Assert.Null(Put(w, w.Player, OnPedestal(x, w.Feet - 1, Cz - 2, Iron)));
-        w.Server.MineBlock(NpcLifeWorld.Owner, x, w.Feet - 1, Cz - 2);
+        w.Server.MineBlock(w.Player.State.PlayerId, x, w.Feet - 1, Cz - 2);
         Assert.Empty(Frames(w));
-        Assert.Equal((1, 1), (Dropped(w, SvGameServer.ItemFrameItem), Dropped(w, Iron)));
+        Assert.Equal((2, 5), (Count(w.Player, SvGameServer.ItemFrameItem), Count(w.Player, Iron)));
+        Assert.Equal((0, 0), (Dropped(w, SvGameServer.ItemFrameItem), Dropped(w, Iron)));
+    }
+
+    [Fact]
+    public void AnotherPlayerMiningTheBlock_GetsNothing_TheOwnerGetsFrameAndItem()
+    {
+        using var w = Arena("frame_support_stranger");
+        var visitor = w.Server.AddLocalPlayer("Visitor");
+        visitor.State.Role = PlayerRole.Player;
+        int x = WallX - 2;
+        visitor.State.Position = new Vector3f(x - 1.5f, w.Feet, Cz - 1.5f);
+        w.Server.Tick(0.05);
+        Assert.Null(Put(w, w.Player, OnPedestal(x, w.Feet - 1, Cz - 2, Iron)));
+
+        w.Server.MineBlock(visitor.State.PlayerId, x, w.Feet - 1, Cz - 2);
+
+        Assert.Empty(Frames(w));
+        Assert.Equal((2, 5), (Count(w.Player, SvGameServer.ItemFrameItem), Count(w.Player, Iron)));
+        Assert.Equal((0, 0), (Count(visitor, SvGameServer.ItemFrameItem), Count(visitor, Iron)));
+        Assert.Equal((0, 0), (Dropped(w, SvGameServer.ItemFrameItem), Dropped(w, Iron))); // nothing lies there to pick up
+    }
+
+    [Fact]
+    public void AnOwnerWhoIsAway_LosesNothing_AndFindsFrameAndItemAtTheNextLogin()
+    {
+        using var w = Arena("frame_support_offline");
+        var visitor = w.Server.AddLocalPlayer("Visitor"); // keeps the world loaded while the owner is away
+        visitor.State.Role = PlayerRole.Player;
+        int x = WallX - 2;
+        visitor.State.Position = new Vector3f(x - 1.5f, w.Feet, Cz - 1.5f);
+        w.Server.Tick(0.05);
+        Assert.Null(Put(w, w.Player, OnPedestal(x, w.Feet - 1, Cz - 2, Iron)));
+        string owner = w.Player.State.PlayerId;
+        w.Server.DisconnectLocalPlayerForTest(owner);
+
+        w.Server.MineBlock(visitor.State.PlayerId, x, w.Feet - 1, Cz - 2);
+
+        Assert.Empty(Frames(w));
+        Assert.Equal((1, 1), (w.Server.WaitingFurnishingItemsForTest(owner, SvGameServer.ItemFrameItem), w.Server.WaitingFurnishingItemsForTest(owner, Iron)));
+        Assert.Equal((0, 0), (Dropped(w, SvGameServer.ItemFrameItem), Dropped(w, Iron)));
+
+        var back = w.Server.AddLocalPlayer(NpcLifeWorld.Owner);
+        Assert.Equal(owner, back.State.PlayerId);
+        Assert.Equal((2, 5), (Count(back, SvGameServer.ItemFrameItem), Count(back, Iron)));
+        Assert.Equal(0, w.Server.WaitingFurnishingItemsForTest(owner, Iron));
+    }
+
+    [Fact]
+    public void ThePosterWipe_LeavesItemFramesAndChannelScreensAlone()
+    {
+        using var w = Arena("frame_wipe");
+        var p = w.Player;
+        p.State.Role = PlayerRole.WorldAdmin;
+        p.State.Inventory.Add(SvGameServer.FlatScreenItem, 1, 16);
+        Assert.Null(Put(w, p, OnWall(w.Feet, Cz, Iron)));
+        Assert.Null(Put(w, p, ScreenTests.OnWall(w.Feet + 1, Cz, ScreenStyles.Flat, ScreenChannels.Clock)));
+
+        w.Server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new AdminCommandIntent { Command = "posterwipe", StringArg = "all" }));
+
+        Assert.Equal(Iron, Assert.Single(Frames(w)).Text);
+        Assert.Contains(w.Server.WorldPostersForTest(), s => s.Kind == PosterKinds.Screen && s.Text == ScreenChannels.Clock);
     }
 
     [Fact]

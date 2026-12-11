@@ -280,6 +280,7 @@ public sealed class VehicleWorkshopTests
     [InlineData("workbench")]
     [InlineData("lantern")]
     [InlineData("floor_lamp")] // #4339
+    [InlineData("stove")]      // #4340: furniture with a front
     [InlineData("wood_crate")]
     [InlineData("crystal_conduit")]
     public void AMachineALampOrACrate_IsNoVehicleMaterial(string key)

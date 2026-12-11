@@ -123,7 +123,7 @@ public sealed partial class GameServer
         if (!entry.IsSource)
         {
             return SettlementGenerator.FromTemplate(entry, _content, ModuleMaterials.ForSettlement(entry.Tier, surface, alien: false, _content),
-                new TemplateStamp { Turns = turns, Ruined = ruined, Seed = instSeed, Surface = surface });
+                new TemplateStamp { Turns = turns, Ruined = ruined, Seed = instSeed, Surface = surface, TerrainGeneration = _meta.Description.TerrainGeneration });
         }
 
         var built = SourceTemplates.Build(entry, _content, instSeed, surface, _world.Planet.Key, _meta.Description.TerrainGeneration, out string failure);

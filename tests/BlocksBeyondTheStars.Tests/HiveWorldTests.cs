@@ -91,7 +91,7 @@ public sealed class HiveWorldTests : IDisposable
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "hive_wildgen"));
         var server = Start(repo, "hive_wildgen", "meadowlands", 11);
-        Assert.Equal(WorldDescription.HivesAndGemsGeneration, WorldDescription.CurrentTerrainGeneration);
+        Assert.True(WorldDescription.CurrentTerrainGeneration >= WorldDescription.HivesAndGemsGeneration); // 54: the cosy rooms (#4341)
         var full = _content.GetBlock(HiveRules.FullKey)!.NumericId;
 
         var hive = FindWildHive(server, full.Value);

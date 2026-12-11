@@ -275,7 +275,8 @@ public static partial class SettlementGenerator
     /// crop per greenhouse for a placement record from before #2689, the module roll for a record from before #1872
     /// (modules on, no composition yet) that freezes its picks now. Everything else takes the mixed picks.</para>
     /// <para><paramref name="terrainGeneration"/> (#3516): a ruin of a world of generation 38 or newer decays through the
-    /// shared ruin pass (<see cref="RuinPass"/>); every older world (and the default 0) keeps the settlement's own decay.</para>
+    /// shared ruin pass (<see cref="RuinPass"/>); every older world (and the default 0) keeps the settlement's own decay.
+    /// From generation 54 (#4341) an intact settlement's rooms get the cosy furnishing (<see cref="RoomFurnisher.LevelFor"/>).</para>
     /// </summary>
     public static SettlementStructure Generate(string tier, bool ruined, long seed, string biomeSurfaceBlock, GameContent content,
         IReadOnlyList<StructureTemplate>? modules = null, double moduleChance = 0.0,
@@ -375,8 +376,9 @@ public static partial class SettlementGenerator
         ushort SafeGet(int x, int y, int z) => x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= l ? (ushort)1 : blocks[(x * h + y) * l + z];
 
         // Interiors (#1828): the style's furniture palette; every procedural room is furnished from a hash of
-        // its plot so the main stream never shifts.
-        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(tier, alien), content);
+        // its plot so the main stream never shifts. #4341 (generation 54): an inhabited settlement's rooms are cosy.
+        var furniture = RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(tier, alien), content,
+            ruined ? RoomFurnisher.ClassicLevel : RoomFurnisher.LevelFor(terrainGeneration), materials.AccentTint);
 
         var markers = new List<SettlementMarker>();
 

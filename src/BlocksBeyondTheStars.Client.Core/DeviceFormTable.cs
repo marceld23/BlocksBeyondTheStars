@@ -33,6 +33,7 @@ namespace BlocksBeyondTheStars.Client
         public static readonly IReadOnlyList<string> NewTiles = new[]
         {
             MetalDark, Deck, Screen, Embers, LiquidTeal, LiquidGreen, Vent, LampAmber, LampShade, LampShadeOff, Brass,
+            Ceramic, Steel, Hob, // #4340 (DeviceFormKitchenBath.cs)
         };
 
         public const string MetalDark = "devform_metal_dark";
@@ -103,6 +104,7 @@ namespace BlocksBeyondTheStars.Client
                 Add(WallLamp(lit));
             }
 
+            AddKitchenBath(Add); // #4340 (DeviceFormKitchenBath.cs)
             return t;
         }
 

@@ -70,7 +70,8 @@ A ship is not part of the world grid: it is one cell map parked at an origin, th
 walkable interior in space. Ship posters are modelled on the Crystal Net's ship frame: stored under the ship's store
 id in **ship-local** cells, sent with the ship's structure id as `Frame`, loaded when the ship is placed and dropped
 when it leaves. Only the owner hangs posters there. A wall cell removed on foot hands its posters back; posters whose
-wall went any other way (combat, a redesign) are pruned when the ship is next placed. A self-built ship that grows
+wall went any other way (combat, a redesign) are pruned when the ship is next placed — except that an item frame's
+frame and item go back to its owner (see "Item frames" below). A self-built ship that grows
 toward a negative axis shifts every local cell, and the poster rows move with it.
 
 Not covered: the outer hull in the flight view and station hulls from outside.
@@ -259,22 +260,37 @@ fields:
 - **The item is real (`GameServerItemFrames.cs`).**
   - Placing takes the frame (`item_frame`) and exactly one piece of the shown item. A swap through `EditSignIntent`
     gives the old item back.
-  - Taking the frame down, losing its support, or mining its wall aboard on foot returns the frame and the item.
-    Whatever does not fit the inventory spills at the feet (`GiveItemFrameBack`, `SpillShownItem`), so a frame never
-    refuses to come down.
+  - Taking the frame down, or mining its wall aboard on foot, returns the frame and the item to whoever did it
+    (`GiveItemFrameBack`). Whatever does not fit the inventory spills at the feet, so a frame never refuses to come
+    down.
+- **A frame never loses its item.** Children put their best gem in a frame, and the game has no punishing mechanics.
+  So whenever the server removes a frame for a reason its owner did not choose, the frame and the item go back to the
+  **owner**, not to the spot (`ReturnItemFrameToOwner`). A drop at the spot would go to whoever mined the block.
+  - The reasons: the block under it is gone on the world board (mined by anybody, burnt, flooded, blown up, stamped
+    over), or the ship board is pruned at parking because the wall went another way (a rebuilt hull, combat).
+  - **Owner online:** into the inventory. The overflow spills at the owner's feet, or is kept as below while the owner
+    is in space or on another world.
+  - **Owner away:** the items go into a waiting book (`FurnishingReturnSystem`, the named save blob
+    `furnishing_returns`, kept across restarts). The next login pays them out, at the same moment as the poster refunds
+    (`PayPendingFurnishingReturns`). An unreadable blob is set aside as `furnishing_returns_unreadable`, never
+    overwritten.
+  - A frame row without an owner (it cannot be placed that way) spills at its spot as a last resort.
+  - `/posterwipe` never touches frames or channel screens (`PosterKinds.CarriesPlayerPicture`).
   - An item the player lacks is refused (`@srv.item_frame.missing_item`). So is an item that carries a record (a
     filled bag, a packed crate: `@srv.item_frame.not_showable`), since its contents live elsewhere.
 - **Who may.** Only the owner, a world admin or the fleet admin changes a frame or takes it down
   (`@srv.furnish.not_yours`). A frame holds somebody's item, so the "anybody where they could build" poster rule does
   not apply. A frame goes up with posters off and counts toward the furnishings cap.
-- **Losses by design.**
-  - When a ship's board is pruned because its cells are gone (a rebuilt hull), the frame row goes with its item.
-    No player stands there to hand it to.
-  - `/posterwipe` removes photo screens like posters, without giving their item back. It never touches channel
-    screens or frames.
+- **Screens keep poster parity.** A screen whose support is gone on the active world drops its `flat_screen` /
+  `holo_screen` at the spot, like a poster drops its paper. A screen pruned from a ship board, and a photo screen
+  removed by `/posterwipe`, give nothing back, as posters do.
 - **Client.**
   - `PosterView.ItemFrames` builds a wall frame (a wooden box with a felt back) or a pedestal. The item's icon is drawn
     on an unlit transparent quad, with materials cached per item key.
+  - **Icon retry.** A frame built before its icon could be resolved (the atlas or a generated picture not ready yet)
+    stands empty and is noted in `IconRetryQueue` (Client.Core, tested headless). The queue says when to try again:
+    after 0.5 s, then at doubling intervals up to 8 s, and never with nothing waiting. On such a moment the view
+    resolves each waiting icon once. A frame whose icon is there now is dropped, and the reconcile builds it anew.
   - `ItemFrameDialog` (a `UiPanel`) shows the inventory grid to choose from.
   - `InteractKind.AimedItemFrame` comes after `AimedScreen` and is only offered to the owner or an admin
     (`ClientPosters.MayChange`). Strangers get no prompt.

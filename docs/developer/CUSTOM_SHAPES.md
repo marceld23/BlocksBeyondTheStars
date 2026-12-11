@@ -81,6 +81,15 @@ above (colour slots included — legs, plinths and soil use the dark slot `4`, t
   (`NpcFooting.IsFurnitureForm`), turns with the template like the chair (`TemplateTransform.PointsAlongYaw`), and a
   mirrored template swaps the two sofa ends (`BuiltInBitmapForms.MirrorOf`; every other form is symmetric across X).
   Only the counter fills its cell for `BlockShapeFacts.CanEnclosePlayer`.
+- **Auto orientation:** unlike every other form, a bitmap form never tips in Auto
+  (`BuiltInBitmapForms.TryAutoOrientation`, the one rule both sides call). Against the side face of a block it stands
+  upright with its back (local +Z) to that block; on a floor or ceiling face its yaw is the player's heading, as for the
+  chair. The client's `PendingPlacement` applies it with the clicked face and sends the result as an explicit up-face
+  and yaw, so the ghost and the placed block agree; the server applies it to an intent without an up-face
+  (`GameServerPlacement.PlacedFormDescriptor`), where the surface its scan finds stands in for the clicked face (floor
+  first, then the walls). A yaw or an up-face chosen on the rotate key wins, so all 24 orientations stay reachable.
+  A parked ship's structure edit stores no crafted form at all (a shaped item becomes its cube there), so there is no
+  second path to keep in step.
 
 **Adding a form:** take the next free index below the lowest one in the table (never at or below
 `ShapeCode.LastHighCustom`), add the `BlockShape` member and a table row (the bitmap is written as readable layers:

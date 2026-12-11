@@ -136,6 +136,14 @@ namespace BlocksBeyondTheStars.Client
         /// out, take the frame down. Of the AIMED tier, in the sign's place; a stranger's E at a frame does nothing (it holds
         /// somebody's item). Appended so no stored value moves.</summary>
         AimedItemFrame,
+
+        /// <summary>#4340: a wardrobe under the crosshair (a world cell or a cell of a parked ship's hull) — the outfit screen.
+        /// Of the AIMED tier, after the vehicle workshop. Appended so no stored value moves.</summary>
+        Wardrobe,
+
+        /// <summary>#4340: a toilet under the crosshair (a world or a hull cell) — it flushes (a sound on this client only).
+        /// Of the AIMED tier, after the wardrobe. Appended so no stored value moves.</summary>
+        Toilet,
     }
 
     /// <summary>
@@ -220,6 +228,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4260: a vehicle workshop block is under the crosshair, in aim reach.</summary>
         public bool VehicleWorkshop { get; set; }
 
+        /// <summary>#4340: a wardrobe is under the crosshair, in aim reach (a world or a hull cell).</summary>
+        public bool Wardrobe { get; set; }
+
+        /// <summary>#4340: a toilet is under the crosshair, in aim reach (a world or a hull cell).</summary>
+        public bool Toilet { get; set; }
+
         /// <summary>Forgets every fact (the next frame gathers them anew).</summary>
         public void Clear()
         {
@@ -227,7 +241,7 @@ namespace BlocksBeyondTheStars.Client
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
             AimedPoster = AimedSign = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = VehicleWorkshop = false;
-            AimedScreen = AimedItemFrame = false;
+            AimedScreen = AimedItemFrame = Wardrobe = Toilet = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -259,7 +273,7 @@ namespace BlocksBeyondTheStars.Client
                 || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster
                 || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation
                     or InteractKind.TuningConsole or InteractKind.AimedSign or InteractKind.VehicleWorkshop
-                    or InteractKind.AimedScreen or InteractKind.AimedItemFrame;
+                    or InteractKind.AimedScreen or InteractKind.AimedItemFrame or InteractKind.Wardrobe or InteractKind.Toilet;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -292,6 +306,8 @@ namespace BlocksBeyondTheStars.Client
                 : f.ParcelStation ? InteractKind.ParcelStation // #4198
                 : f.TuningConsole ? InteractKind.TuningConsole // #4215
                 : f.VehicleWorkshop ? InteractKind.VehicleWorkshop // #4260
+                : f.Wardrobe ? InteractKind.Wardrobe // #4340
+                : f.Toilet ? InteractKind.Toilet // #4340
                 : f.CrystalDevice ? InteractKind.CrystalDevice
                 : f.BioLab ? InteractKind.BioLab
                 : f.SpawnBed ? InteractKind.SpawnBed

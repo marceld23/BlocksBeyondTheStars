@@ -52,6 +52,12 @@ public sealed class NpcFootingTests
     [InlineData("data_cache")]
     [InlineData("flower_pot")]
     [InlineData("campfire")]
+    [InlineData("stove")]      // #4340: kitchen, bath and wardrobe
+    [InlineData("fridge")]
+    [InlineData("wardrobe")]
+    [InlineData("toilet")]
+    [InlineData("sink")]
+    [InlineData("bathtub")]
     public void FurnitureAndDeviceBlocks_AreNoFloor_WhateverTheirForm(string key)
     {
         Assert.Equal(NpcFooting.NoFloor, NpcFootings.Of(key, 0));

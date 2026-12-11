@@ -107,11 +107,12 @@ internal static partial class CityGrowth
     /// The suburbs (#3599): outside every gate whose ground is clear of the city a street settlement of the suburb kit, planned
     /// on flat ground with its straight main road on the gate road, baked and merged into the city (its plaza and road-exit
     /// markers left out — the city has its own). <paramref name="plans"/> pins them like the districts' composition: a
-    /// non-empty list replays (one entry per gate, "" = none), an empty one records. Returns the buildings it added.
+    /// non-empty list replays (one entry per gate, "" = none), an empty one records. Returns the buildings it added. The
+    /// suburbs' rooms take the city's <paramref name="furnishingLevel"/> (#4341) — their plans keep the classic revision.
     /// </summary>
     internal static int Suburbs(CityLayoutSpec spec, List<Gate> gates, long seed, GameContent content, StructureKit? cityKit,
         IReadOnlyList<StructureTemplate>? pool, IList<string>? plans, System.Action<string>? warn, RoomFurnisher.CellSink setCell,
-        List<SettlementMarker> markers)
+        List<SettlementMarker> markers, int furnishingLevel = RoomFurnisher.ClassicLevel)
     {
         if (pool is null || content.KitByKey(spec.SuburbKit) is not { } kit)
         {
@@ -148,7 +149,7 @@ internal static partial class CityGrowth
             plans?.Add(replay ? plans[g] : plan?.Serialize() ?? string.Empty);
             if (plan is not null && box is { } at)
             {
-                buildings += Merge(SettlementPlanBaker.Bake(plan, kit.Tier, false, SuburbSeed(seed, g), "sand", content, pool, warn), at.X, at.Z,
+                buildings += Merge(SettlementPlanBaker.Bake(plan, kit.Tier, false, SuburbSeed(seed, g), "sand", content, pool, warn, furnishingLevel), at.X, at.Z,
                     setCell, markers);
             }
         }

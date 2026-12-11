@@ -1956,7 +1956,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - Recipes are made at **stations**: hand (free, anywhere), workshop, refinery, detoxifier, transmuter. Inputs are
   consumed, outputs produced (free in Creative). Each station is a **block** you stand
   next to — **workbench** (workshop), **forge** (refinery), **detoxifier**, **matter forge** (transmuter),
-  **algae tank**, **campfire** — or the matching **ship module** while you're aboard. The menu names the block
+  **algae tank**, **campfire** (or a **stove**: it cooks the campfire recipes too) — or the matching **ship module**
+  while you're aboard. The menu names the block
   a recipe needs and where the nearest one is; aiming at a placed station block shows on the HUD which
   menu tab it powers. The Codex guide *Stations & menu tabs* has the full table.
 - **Pin a recipe:** *Pin to the HUD* on a recipe's page keeps it on screen while you play — a small card at the right
@@ -1965,8 +1966,12 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Aboard a ship, stations are ship modules** (#2585). In the ship only the module counts: a station block built
   into a ship — say a forge right beside the cabin's workbench — is only decoration, and VEGA tells you once per
   block kind which module does its job. Modules are built in the **Ship** tab (research the blueprint first if it
-  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and a station no module
-  provides (the campfire, the algae tank) works on a world only. A refused craft says what is missing — the module,
+  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and the algae tank,
+  which no module provides, works on a world only. **Cooking aboard:** a campfire does not burn in a ship, but a
+  **stove** built anywhere into the ship you are standing in cooks every campfire recipe — in your own ship, parked on
+  a world or while you walk around inside it out in space (not from the pilot's seat in flight), and in a friend's ship
+  you are visiting; take the stove out and the cooking stops. Aboard without one,
+  the menu says so and offers to craft a stove. A refused craft says what is missing — the module,
   the station, or the materials with what you have and what you need (*Missing: Titanium Ore (0/2)*).
 - **Crafting by hand — no station needed.** The simple things are made anywhere, straight from the crafting menu,
   without a workbench or your ship: **torches**, the **bed**, the **campfire**, the **wood crate**, the **lantern**
@@ -3417,6 +3422,18 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   and unlike torches and lanterns they never fall: dig away the wall or the ceiling and the lamp stays where it is.
   A **conduit** beside a lamp lets the **Crystal Net** switch it off and on (see § Crystal Net); mining a switched-off
   lamp gives you the lamp back, dye and all.
+- **Kitchen, bath and wardrobe.** At the **workshop** (no blueprint) you make a **stove**, a **fridge**, a
+  **wardrobe**, a **toilet**, a **sink** and a **bathtub**. Each stands on the floor and turns its front to you when
+  you place it, and mining one by hand gives it back. The **stove** is a cooking place: it cooks every campfire recipe,
+  without a flame — it gives no light and sets nothing on fire — and it is the way to cook **aboard your ship** (see
+  § Crafting). Press **E** at a **wardrobe** to change your outfit (the same editor as in the Character tab), and at a
+  **toilet** to flush it. The fridge, the sink and the bathtub are furniture. All six work in a base, a house and built
+  into your ship alike. You can't sit on the toilet or in the tub.
+- **Furniture in your ship.** A block you shaped into a **chair**, a **bench**, a **stool**, a **sofa** end or an
+  **armchair** keeps its shape when you build it into your ship (it used to become a plain cube), and you can sit on it
+  there like on the ground; taking it out gives you the shaped block back. A **lamp** in the ship joins the ship's own
+  **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
+  warm lamps keep their warm light.
 - **Bred plants and seedlings.** A **bio lab** raises a **seedling** from any plant sample — also from a plant you
   crossed yourself. It grows on natural plant ground, on a hydroponic tray or in a flower pot, on any world whose
   air is not corrosive: see § The bio lab.
@@ -4998,8 +5015,10 @@ controls line at the bottom leaves out the quick-bar keys.
 - A filled storage bag or a packed transport crate cannot go into a frame (their contents live elsewhere).
 - **Only whoever put the frame up** (and the world's admins) can change it or take it down: it holds their item.
   Other players just look at it.
-- A frame takes **one cell**, like a sign. If the block that carries it is removed, the frame and its item drop. It
-  works on planets, in bases and inside your own ship, and it goes up even where posters are off.
+- A frame takes **one cell**, like a sign. If the block that carries it is removed (by anybody, or by fire or a blast),
+  the frame and its item go **back to whoever put it up**: into their inventory, or at their next login if they are
+  away. The same happens if the frame's wall inside a ship is gone some other way. It works on planets, in bases and
+  inside your own ship, and it goes up even where posters are off.
 
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
@@ -5950,8 +5969,9 @@ look up: what a mix does follows from what goes in, and the same things always g
   box** and a **window frame**. Their legs, plinths and the soil in the planter box are drawn a shade darker. A **sofa**
   is a left end, as many benches as you like and a right end in a row — the seats and backrests join up; shelves,
   counters and planter boxes in a row join up the same way. Made from **cushion**, an armchair or a sofa is soft and can
-  be dyed like any cushion. Placed on a floor these forms stand upright; aimed at a wall in mid-air they tip onto the
-  wall like a chair does — press **R** to turn them upright again. Every shape still places, mines and
+  be dyed like any cushion. These forms always stand upright: put against the side of a block, they turn their back to
+  it — the wall shelf hangs on the wall you aimed at, a bookcase or a sofa stands with its back to it; put on a floor,
+  they face the way you look, like a chair. **R** still turns and tips them any way you like. Every shape still places, mines and
   stacks like a block (form and dye colour combine freely). Shaped forms are **player-craft only**: world-gen,
   settlements, stations and ships stay plain cubes.
 - **Every cube material takes a form** (#3287): stone and soil, every log, the **wooden planks** (a plank staircase

@@ -350,6 +350,7 @@ public sealed partial class GameServer
     /// in). Runs in both join paths, after the wallet was opened.</summary>
     private void PayPendingPosterReturns(PlayerSession session)
     {
+        PayPendingFurnishingReturns(session); // #4338: the same login moment hands back what an item frame held meanwhile
         var book = MissionCredits;
         string id = session.State.PlayerId;
         var mine = book.Pending.Where(p => p.PlayerId == id).ToList();

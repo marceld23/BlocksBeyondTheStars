@@ -90,7 +90,8 @@
                  "diya_lamp", "pumpkin_lantern", "rug", "flower_pot", "gift_box", "bed", "name_tag", "poster", "sign", "holo_sign", "flat_screen", "holo_screen", "item_frame", "signal_display", "melody_block",
                  "chime", "dice_block", "gaming_pc", "gaming_monitor", "gaming_keyboard", "gaming_mouse",
                  "fan", "mine_track", "mine_cart", "dripstone", "burger_bun", "burger_patty", "burger_cheese", "burger_lettuce", "burger_tomato",
-                 "burger_bun_sesame", "cushion", "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp" ],
+                 "burger_bun_sesame", "cushion", "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp",
+                 "stove", "fridge", "wardrobe", "toilet", "sink", "bathtub" ],
       "blueprints": [ "crystal_sound", "crystal_signals", "sounder_voice" ]
     },
     {

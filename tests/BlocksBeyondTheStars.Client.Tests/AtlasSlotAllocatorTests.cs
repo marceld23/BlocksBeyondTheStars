@@ -169,6 +169,9 @@ public sealed class AtlasSlotAllocatorTests
         Assert.NotEmpty(keys);
         Assert.Contains(DeviceForms.LampShade, all);
         Assert.Contains(DeviceForms.Brass, all);
+        Assert.Contains(DeviceForms.Ceramic, all); // #4340: the kitchen and bath tiles
+        Assert.Contains(DeviceForms.Steel, all);
+        Assert.Contains(DeviceForms.Hob, all);
         Assert.Empty(overflow);
     }
 }

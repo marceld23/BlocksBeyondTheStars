@@ -21,6 +21,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// #4337/#4338: screens and item frames aboard the player's own ship — the ship board of <see cref="PosterShipTests"/>.
 /// A wall mined on foot hands a screen back as its own item and an item frame back with the item it showed; the ship's
 /// cap for channel screens and frames (<see cref="SvGameServer.MaxFurnishingsPerShip"/>) is kept apart from its picture cap.
+/// A frame pruned at parking (its wall went another way) still goes back to its owner, while a pruned photo screen follows
+/// the poster rule; the book of returns that wait for an owner's login survives a restart.
 /// </summary>
 public sealed class FurnishingShipTests : IDisposable
 {
@@ -176,6 +178,62 @@ public sealed class FurnishingShipTests : IDisposable
         Assert.Empty(server.ShipPostersForTest("Pilot"));
         Assert.Equal((1, 1), (pilot.State.Inventory.CountOf(SvGameServer.ItemFrameItem), pilot.State.Inventory.CountOf("iron_ingot")));
         server.Stop();
+    }
+
+    [Fact]
+    public void AWallGoneAnotherWay_PrunesTheFrameAtParking_AndTheOwnerGetsFrameAndItemBack()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("shipframe_prune", t);
+        var (pilot, wall) = Aboard(server, t);
+        pilot.State.Inventory.Add(SvGameServer.ItemFrameItem, 1, 16);
+        pilot.State.Inventory.Add("gold_ingot", 1, 64);
+        Assert.Null(Put(server, t, pilot, ItemFrame(wall, North, "gold_ingot")));
+        Assert.Equal((0, 0), (pilot.State.Inventory.CountOf(SvGameServer.ItemFrameItem), pilot.State.Inventory.CountOf("gold_ingot")));
+
+        // A fight or a redesign took the wall — not the owner's hand on foot: the next parking prunes the frame.
+        Assert.True(server.PruneShipBoardForTest(pilot.State.PlayerId, wall));
+
+        Assert.Empty(server.ShipPostersForTest("Pilot"));
+        Assert.Equal((1, 1), (pilot.State.Inventory.CountOf(SvGameServer.ItemFrameItem), pilot.State.Inventory.CountOf("gold_ingot")));
+        Assert.Equal(0, server.WaitingFurnishingItemsForTest(pilot.State.PlayerId, "gold_ingot"));
+        server.Stop();
+    }
+
+    [Fact]
+    public void APrunedPhotoScreen_FollowsThePosterRule_NothingComesBack()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("shipscreen_prune", t);
+        var (pilot, wall) = Aboard(server, t);
+        pilot.State.Inventory.Add(SvGameServer.FlatScreenItem, 1, 16);
+        Assert.Null(Put(server, t, pilot, Screen(wall, North, string.Empty)));
+
+        Assert.True(server.PruneShipBoardForTest(pilot.State.PlayerId, wall));
+
+        // Parity with a poster: a picture whose wall went in a fight or a redesign is dropped without a return.
+        Assert.Empty(server.ShipPostersForTest("Pilot"));
+        Assert.Equal(0, pilot.State.Inventory.CountOf(SvGameServer.FlatScreenItem));
+        server.Stop();
+    }
+
+    [Fact]
+    public void TheWaitingBook_KeepsReturnsThroughARestart_AndHandsThemOutOnce()
+    {
+        using var repo = new MemoryWorldRepository(new SaveGamePaths(_root, "furnish_book"));
+        var book = new FurnishingReturnSystem(repo, new NullGameLogger());
+        book.Keep("p1", "gold_ingot", 1);
+        book.Keep("p1", "gold_ingot", 2);
+        book.Keep("p1", SvGameServer.ItemFrameItem, 1);
+        book.Keep("p2", "iron_ingot", 1);
+        book.Keep(string.Empty, "iron_ingot", 1); // nobody to keep it for: ignored
+
+        var again = new FurnishingReturnSystem(repo, new NullGameLogger()); // a restart reads the stored document
+        Assert.Equal(3, again.CountFor("p1", "gold_ingot"));
+        var mine = again.TakeFor("p1");
+        Assert.Equal(new[] { ("gold_ingot", 3), (SvGameServer.ItemFrameItem, 1) }, mine.Select(m => (m.Item, m.Count)).ToArray());
+        Assert.Empty(again.TakeFor("p1"));
+        Assert.Equal(1, new FurnishingReturnSystem(repo, new NullGameLogger()).CountFor("p2", "iron_ingot"));
     }
 
     [Fact]

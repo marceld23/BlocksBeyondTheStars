@@ -75,7 +75,7 @@ public sealed partial class GameServer
         foreach (var kit in KitsOfPurpose(kits, StationPurposes.None))
         {
             var built = StationKitComposer.Compose(kit, key => _content.TemplateByKey(StructureKit.KindStation, key), stationSeed, _content,
-                out var composed, out _, purpose, StationPurposes.ColourFor(stationSeed));
+                out var composed, out _, purpose, StationPurposes.ColourFor(stationSeed), _meta.Description.TerrainGeneration); // #4341
             if (built is not null)
             {
                 composition = composed;
