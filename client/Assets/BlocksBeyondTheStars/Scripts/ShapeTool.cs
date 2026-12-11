@@ -45,6 +45,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int shapeIndex = ShapeCode.ShapeOf(Game.World.GetShape(cell.x, cell.y, cell.z));
+            if (BuiltInBitmapForms.Of(shapeIndex) is { } builtIn)
+            {
+                // A built-in bitmap form (#4336): a copy to start an own form from, under the form's own name. The built-in
+                // itself is never edited — saving makes a new player form.
+                Open(builtIn.Voxels, Game.Localizer?.Get(builtIn.LocKey) ?? string.Empty);
+                return true;
+            }
+
             if (!ShapeCode.IsCustomShape(shapeIndex) || !Game.CustomShapes.TryGetVoxels(shapeIndex, out string voxels))
             {
                 return false;

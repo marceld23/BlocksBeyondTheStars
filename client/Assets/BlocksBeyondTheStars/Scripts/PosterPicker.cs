@@ -21,8 +21,10 @@ namespace BlocksBeyondTheStars.Client
     /// the intent. A photo is encoded once per (photo, size) choice, never per frame — a full-HD photo takes some
     /// milliseconds.
     /// </para>
+    /// <para>With a flat or holo screen in hand the same panel is the screen dialog (#4337, <c>PosterPicker.Screens.cs</c>):
+    /// a channel tab beside the photo tab.</para>
     /// </summary>
-    public sealed class PosterPicker : UiPanel
+    public sealed partial class PosterPicker : UiPanel
     {
         /// <summary>The newest photos the list shows: every card holds its photo as a texture (the gallery's thumbnails are
         /// the full pictures), so an endless list would cost an endless amount of memory.</summary>

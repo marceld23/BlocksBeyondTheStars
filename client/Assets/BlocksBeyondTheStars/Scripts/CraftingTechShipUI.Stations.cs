@@ -83,6 +83,12 @@ namespace BlocksBeyondTheStars.Client
             _ => null,
         };
 
+        /// <summary>The block that provides a station where the player is now: aboard, the block built into the ship that
+        /// does the job (#4343: the stove for the campfire's cooking — a campfire does not burn in a hull), else the
+        /// station's world block (<see cref="StationBlockKey"/>).</summary>
+        private string StationBlockHere(string station)
+            => AboardShipNow() && CraftStationText.AboardBlockKey(station) is { } aboard ? aboard : StationBlockKey(station);
+
         /// <summary>Player-facing name of a station gate — the BLOCK's name (Workbench, Forge, …), the
         /// cockpit for research, the workshop module for ship building.</summary>
         private string StationName(string station)
@@ -92,7 +98,7 @@ namespace BlocksBeyondTheStars.Client
                 case "research": return L("ui.station.cockpit");
                 case "shipbuild": return L("module.workshop.name");
                 default:
-                    string block = StationBlockKey(station);
+                    string block = StationBlockHere(station);
                     return block == null ? station : L("block." + block + ".name");
             }
         }
@@ -100,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The icon sprite for a station gate (the block's atlas tile / item icon), or null.</summary>
         private Sprite StationSprite(string station)
         {
-            string block = StationBlockKey(station);
+            string block = StationBlockHere(station);
             return block == null ? null : IconResolver.Resolve(block, Game);
         }
 
@@ -283,7 +289,10 @@ namespace BlocksBeyondTheStars.Client
             int dist = Mathf.RoundToInt(Mathf.Sqrt(dx * dx + dz * dz));
             float rel = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg - Game.PlayerYaw; // 0 = straight ahead
             string arrow = DirectionArrow(rel);
-            string what = loc.Kind == "ship" ? L("ui.craft.where_ship") : StationName(missing);
+            // #4340: the block the server found — a stove answers for a campfire's cooking, so the name follows the find.
+            string what = loc.Kind == "ship" ? L("ui.craft.where_ship")
+                : loc.Kind == "block" && !string.IsNullOrEmpty(loc.BlockKey) ? L("block." + loc.BlockKey + ".name")
+                : StationName(missing);
             return L("ui.craft.where").Replace("{what}", what).Replace("{dist}", dist.ToString()).Replace("{dir}", arrow);
         }
 
@@ -297,7 +306,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The unlocked recipe that produces the block a missing station needs, or null.</summary>
         private RecipeDefinition RecipeForStationBlock(string missing)
         {
-            string block = StationBlockKey(missing);
+            string block = StationBlockHere(missing);
             if (block == null || missing is "research" or "shipbuild" || Game?.Content == null)
             {
                 return null;

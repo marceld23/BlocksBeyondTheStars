@@ -4293,7 +4293,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
 
 ### Daily routines & jobs
 - **People keep the hours of the sun above them.** By day they are at work, in the evening they sit down on a
-  **chair or bench** near home (every chair belongs to one person — when the tavern runs out of chairs, the others
+  **chair, bench, armchair, sofa end or stool** near home (every chair belongs to one person — when the tavern runs out of chairs, the others
   use a chair at home or spend the evening standing), and at night they walk to **their bed** and sleep in it (*"asleep"* on the
   nameplate, a soft *z z z* above them — only up close, and never through a wall). Everyone keeps their bed while it
   stands; someone without one takes the next free bed within seconds of it being built — preferably in the room
@@ -4957,6 +4957,49 @@ controls line at the bottom leaves out the quick-bar keys.
   green, amber, magenta, white) — when you put it up and any time later. Taken down or knocked off, it comes back as a
   holo sign. It glows by itself, so you can read it at night, but it is **not a lamp**: it does not light its
   surroundings.
+
+### Screens
+- A **screen** shows a **channel** that moves, or one of **your camera photos**. Two looks:
+  - **Flat screen** (`flat_screen`, **workshop**, no blueprint: 2 glass + 1 circuit board + 1 aluminium ingot). A dark
+    frame on a wall.
+  - **Holo screen** (`holo_screen`, **workshop**, no blueprint: 1 glass + 1 crystal + 1 circuit board + 1 magnet). A
+    glowing picture in a light frame. It hangs on a wall, or stands 1 × 1 on top of a block over a small projector.
+- **Put up:** hold the screen and press **Place** (right-click) while aiming at a **wall** (a holo screen also on the
+  **top of a block**). The screen dialog opens. On a wall, pick one of the six poster sizes. Then choose a tab:
+  - **Channel**, with five built in: **System map** (the system you are in, the planets on their orbits), **Weather**
+    (the weather here: rain, snow, wind, season, temperature), **Clock** (the time of day on this world), **Fireplace**
+    and **Aquarium**. A channel whose data the game does not have right now shows **"no signal"**.
+  - **Photo**, which works like a poster.
+
+  Press *Put up*.
+- **Change the channel, take it down:** aim at a screen and press **Interact** (E). Whoever put it up (and the
+  world's admins) can switch the channel or the photo there. *Take down* gives the screen back. Like a poster, anyone
+  who may build there can take it down. Everyone else sees what it shows.
+- **The rules:** a screen on a **channel** goes up everywhere, even where posters are off. A screen with a **photo**
+  follows the poster rule, counts as a poster (64 per world, 16 per ship), and is what `/reportposter` and
+  `/posterwipe` mean.
+- Channel screens and item frames share their own limit: **64 per world, 16 per ship**. Like a poster, a screen needs a
+  solid wall and free space in front. If the wall is removed, it drops as an item.
+- **How smooth it moves:** only screens within **24 blocks** of you move. On **High** and **Medium** graphics they
+  show 4 pictures a second, on **Low** 2, on **Potato** and in the browser 1. With **Fewer effects** on, every
+  screen shows a still picture. The screen glows by itself but is **not a lamp**.
+
+### Item frames
+- An **item frame** shows one **real item** from your inventory: your best ore, a rare find, your first sword.
+- Craft an **Item Frame** (`item_frame`, **workshop**, no blueprint: 2 wooden planks + 1 glass). It stacks to 16.
+- **Put up:** hold the frame and press **Place** (right-click):
+  - aiming at a **wall**, it hangs there as a small frame;
+  - aiming at the **top of a block**, it stands there as a **pedestal**.
+
+  A dialog shows your inventory. Pick the item to show (or none) and press *Put up*.
+- **The item is really in the frame:** putting it in takes **exactly one** piece from your inventory. Putting in
+  another item swaps them, and the old one comes back. *Take out* gives it back and leaves the frame empty. *Take down*
+  gives back the frame and the item. If your inventory is full, they drop at your feet, so nothing is ever lost.
+- A filled storage bag or a packed transport crate cannot go into a frame (their contents live elsewhere).
+- **Only whoever put the frame up** (and the world's admins) can change it or take it down: it holds their item.
+  Other players just look at it.
+- A frame takes **one cell**, like a sign. If the block that carries it is removed, the frame and its item drop. It
+  works on planets, in bases and inside your own ship, and it goes up even where posters are off.
 
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
@@ -5902,7 +5945,13 @@ look up: what a mix does follows from what goes in, and the same things always g
   **low ramp** (gentle half-height wedge), **quarter cube** (small corner block), plus the **furniture forms**:
   **table, chair, bench, fence** (posts + rails that connect across cells; benches join up too), **sheet** (an
   ultra-thin 1/16 plate for veneers) and **pot** (a small planter) — so a *wooden* table and an *iron* table are the same form on
-  different materials. Every shape still places, mines and
+  different materials. For furnishing rooms there are also an **armchair**, a **sofa end (left)** and a **sofa end
+  (right)**, a **stool**, a **wall shelf** (two boards on the back wall), a **bookcase**, a **counter**, a **planter
+  box** and a **window frame**. Their legs, plinths and the soil in the planter box are drawn a shade darker. A **sofa**
+  is a left end, as many benches as you like and a right end in a row — the seats and backrests join up; shelves,
+  counters and planter boxes in a row join up the same way. Made from **cushion**, an armchair or a sofa is soft and can
+  be dyed like any cushion. Placed on a floor these forms stand upright; aimed at a wall in mid-air they tip onto the
+  wall like a chair does — press **R** to turn them upright again. Every shape still places, mines and
   stacks like a block (form and dye colour combine freely). Shaped forms are **player-craft only**: world-gen,
   settlements, stations and ships stay plain cubes.
 - **Every cube material takes a form** (#3287): stone and soil, every log, the **wooden planks** (a plank staircase
@@ -5923,7 +5972,8 @@ look up: what a mix does follows from what goes in, and the same things always g
 - **Fan** (#4269): a decoration block for walls, workshops and ship corridors. One side shows a **fan that turns**
   behind a guard — the side that faces you when you put it down; the other sides are plain metal. It hums softly when
   you stand near it and does nothing else (no air, no power). **Workshop: 2 iron plates + 1 cable → 1 Fan**, no blueprint.
-- **Sitting:** press **E** on any **chair**- or **bench**-shaped cell to sit down — you turn to face away from the
+- **Sitting:** press **E** on any **chair**-, **bench**-, **armchair**-, **sofa-end**- or **stool**-shaped cell to sit
+  down (settlers use all of these as their evening seats too) — you turn to face away from the
   backrest, the camera settles to seat height and other players see you sitting (in your own third-person view, too,
   you sit on the seat). **One seat, one sitter:** a seat somebody already sits on — another player or a
   villager/crew member — can't be taken (*"Someone is already sitting there."*), and people won't sit down on your

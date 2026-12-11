@@ -144,6 +144,6 @@ public static class ItemNames
         BlockShape.Bench => "ui.shape.bench",
         BlockShape.BedHead => "ui.shape.bedhead",
         BlockShape.BedFoot => "ui.shape.bedfoot",
-        _ => null,
+        _ => BuiltInBitmapForms.Of(shape)?.LocKey, // the bitmap furniture (#4336) names itself in its table
     };
 }

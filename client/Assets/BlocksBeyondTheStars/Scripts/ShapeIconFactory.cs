@@ -60,7 +60,8 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
-            string voxels = null;
+            // A built-in bitmap form (#4336) carries its bitmap itself — no registry needed, never the registry's.
+            bool builtInBitmap = BuiltInBitmapForms.TryGetVoxels(shape, out string voxels);
             if (custom && (registry == null || !registry.TryGetVoxels(shape, out voxels)))
             {
                 return null; // unknown form — the caller keeps its plain-cube fallback
@@ -72,16 +73,18 @@ namespace BlocksBeyondTheStars.Client
                 return cached;
             }
 
-            var tex = custom
-                ? BuildFromVoxels(atlas.Texture, tileId, voxels)
+            var tex = custom || builtInBitmap
+                ? BuildFromVoxels(atlas.Texture, tileId, voxels, shadeDarkSlot: builtInBitmap)
                 : Build(atlas.Texture, tileId, (BlockShape)shape);
             _cache[cacheKey] = tex; // cache null too, so a non-readable atlas isn't probed every frame
             return tex;
         }
 
-        /// <summary>Builds the icon for a player-designed form: the silhouette is the form's own front
-        /// projection, point-scaled up to the tile resolution.</summary>
-        private static Texture2D BuildFromVoxels(Texture2D atlasTex, ushort tileId, string voxels)
+        /// <summary>Builds the icon for a form drawn from a bitmap: the silhouette is the form's own front
+        /// projection, point-scaled up to the tile resolution. <paramref name="shadeDarkSlot"/> (the built-in bitmap
+        /// forms, #4336) darkens where the front-most cell is of the dark colour slot — a bookcase's back panel, a
+        /// counter's plinth — so a form whose outline is a plain square still reads as what it is.</summary>
+        private static Texture2D BuildFromVoxels(Texture2D atlasTex, ushort tileId, string voxels, bool shadeDarkSlot = false)
         {
             // The WHOLE form (#1961): a wardrobe two blocks high reads as a tall shape in the slot, centred and
             // scaled to fit, instead of as its bottom block.
@@ -93,22 +96,71 @@ namespace BlocksBeyondTheStars.Client
 
             int side = Mathf.Max(columns, rows);
             float padX = (side - columns) * 0.5f, padY = (side - rows) * 0.5f;
+            bool[] dark = shadeDarkSlot ? FrontDarkCells(voxels, columns, rows) : null;
 
             // The voxel grid has y UP; the icon mask is sampled with v up as well, so rows map straight across.
-            return BuildMasked(atlasTex, tileId, (u, v) =>
+            int Cell(float u, float v)
             {
                 int gx = Mathf.FloorToInt((u * side) - padX);
                 int gy = Mathf.FloorToInt((v * side) - padY);
-                return gx >= 0 && gy >= 0 && gx < columns && gy < rows && mask[(gy * columns) + gx];
-            });
+                return gx >= 0 && gy >= 0 && gx < columns && gy < rows ? (gy * columns) + gx : -1;
+            }
+
+            System.Func<float, float, bool> darken = null;
+            if (dark != null)
+            {
+                darken = (u, v) =>
+                {
+                    int i = Cell(u, v);
+                    return i >= 0 && dark[i];
+                };
+            }
+
+            return BuildMasked(atlasTex, tileId, (u, v) =>
+            {
+                int i = Cell(u, v);
+                return i >= 0 && mask[i];
+            }, darken);
+        }
+
+        /// <summary>Per (x, y) column of a one-block 8³ bitmap: whether the first filled cell seen from the front (smallest z)
+        /// is of the dark colour slot. Null for anything else (a form over several blocks keeps the plain silhouette).</summary>
+        private static bool[] FrontDarkCells(string voxels, int columns, int rows)
+        {
+            int grid = CustomShape.GridOf(voxels);
+            if (grid == 0 || columns != grid || rows != grid)
+            {
+                return null;
+            }
+
+            var dark = new bool[grid * grid];
+            for (int y = 0; y < grid; y++)
+            {
+                for (int x = 0; x < grid; x++)
+                {
+                    for (int z = 0; z < grid; z++)
+                    {
+                        char c = voxels[CustomShape.IndexOf(x, y, z, grid)];
+                        if (c != '0')
+                        {
+                            dark[(y * grid) + x] = ShapeColourSlots.SlotOf(c) == ShapeColourSlots.Dark;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return dark;
         }
 
         private static Texture2D Build(Texture2D atlasTex, ushort tileId, BlockShape shape)
             => BuildMasked(atlasTex, tileId, (u, v) => Inside(shape, u, v));
 
         /// <summary>Masks a block's atlas tile with a silhouette test — shared by the built-in forms (analytic
-        /// curves) and the player-designed ones (their own voxel projection).</summary>
-        private static Texture2D BuildMasked(Texture2D atlasTex, ushort tileId, System.Func<float, float, bool> inside)
+        /// curves) and the bitmap ones (their own voxel projection). <paramref name="darken"/>, when given, marks the
+        /// pixels drawn a step darker (the dark colour slot of a built-in bitmap form).</summary>
+        private static Texture2D BuildMasked(Texture2D atlasTex, ushort tileId, System.Func<float, float, bool> inside,
+            System.Func<float, float, bool> darken = null)
         {
             const int n = BlockTextureAtlas.Tile; // tiles are square (64px); icon matches the tile resolution
             int ox = (tileId % BlockTextureAtlas.Cols) * BlockTextureAtlas.Tile;
@@ -124,17 +176,7 @@ namespace BlocksBeyondTheStars.Client
                 return null; // atlas was uploaded as non-readable — nothing we can do, keep the cube fallback
             }
 
-            var mask = new bool[n * n];
-            for (int y = 0; y < n; y++)
-            {
-                float v = (y + 0.5f) / n;
-                for (int x = 0; x < n; x++)
-                {
-                    float u = (x + 0.5f) / n;
-                    mask[y * n + x] = inside(u, v);
-                }
-            }
-
+            var mask = SampleMask(n, inside);
             var outp = new Color[n * n];
             for (int y = 0; y < n; y++)
             {
@@ -152,6 +194,10 @@ namespace BlocksBeyondTheStars.Client
                     {
                         c = new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, Mathf.Max(c.a, 0.9f));
                     }
+                    else if (darken != null && darken((x + 0.5f) / n, (y + 0.5f) / n))
+                    {
+                        c = new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.6f, c.a);
+                    }
 
                     outp[i] = c;
                 }
@@ -165,6 +211,23 @@ namespace BlocksBeyondTheStars.Client
             tex.SetPixels(outp);
             tex.Apply();
             return tex;
+        }
+
+        /// <summary>The silhouette test sampled at the centre of each of the n×n icon pixels (v up, like the tile rows).</summary>
+        private static bool[] SampleMask(int n, System.Func<float, float, bool> inside)
+        {
+            var mask = new bool[n * n];
+            for (int y = 0; y < n; y++)
+            {
+                float v = (y + 0.5f) / n;
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n;
+                    mask[y * n + x] = inside(u, v);
+                }
+            }
+
+            return mask;
         }
 
         /// <summary>A pixel is on the rim when it is inside the silhouette but touches the edge or an outside

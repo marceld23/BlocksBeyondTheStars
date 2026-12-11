@@ -103,13 +103,10 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.GiveCompanion:
                     return CompanionGivePrompt(loc); // #3398/#3399: "Give Laser pistol to Robo (E)"
                 case InteractKind.TakeDownPoster:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.poster.take_down")}"; // #4143
                 case InteractKind.AimedSign:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.sign.interact")}"; // #4249
                 case InteractKind.AimedScreen:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.screen.interact")}"; // #4337
                 case InteractKind.AimedItemFrame:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.item_frame.interact")}"; // #4338
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get(BoardPromptKey(kind))}";
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:
                 case InteractKind.ParcelStation:
@@ -122,6 +119,16 @@ namespace BlocksBeyondTheStars.Client
                     return string.Empty;
             }
         }
+
+        /// <summary>What E does at a thing on the poster board: take a poster down (#4143), open a sign (#4249), a screen
+        /// (#4337) or an item frame (#4338).</summary>
+        private static string BoardPromptKey(InteractKind kind) => kind switch
+        {
+            InteractKind.AimedSign => "ui.sign.interact",
+            InteractKind.AimedScreen => "ui.screen.interact",
+            InteractKind.AimedItemFrame => "ui.item_frame.interact",
+            _ => "ui.poster.take_down",
+        };
 
         /// <summary>What the crosshair rests on when E does nothing with a line of its own, then the scanner's and the parked
         /// vehicle's hints.</summary>

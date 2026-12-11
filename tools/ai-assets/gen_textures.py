@@ -303,6 +303,15 @@ TEXTURES = [
     ("floor_lamp", "a tall floor lamp, a slim brass pole on a round brass foot with a softly glowing warm ivory fabric shade at the top, centred on a calm plain dark warm-grey wall, front view"),
     ("ceiling_lamp", "a ceiling pendant lamp hanging from a small brass canopy on a short brass rod, a wide softly glowing warm ivory fabric shade, centred on a calm plain dark warm-grey background, front view"),
     ("wall_lamp", "a wall sconce lamp, a small brass wall plate and a short brass arm holding a softly glowing warm ivory fabric shade, centred on a calm plain dark warm-grey wall, front view"),
+    # #4340 the kitchen, bath and wardrobe blocks: their block tile is their inventory picture. The stove, the fridge and
+    # the wardrobe show it as their FRONT in the world (a front filling the tile, sliced onto the form's front faces); the
+    # toilet, the sink and the bathtub are objects on a wall, drawn in the world from the devform_ceramic/devform_steel tiles.
+    ("stove", "the front of a kitchen stove, a brushed stainless steel cabinet filling the whole tile edge to edge with no background, a dark oven door with a small square glass window and a long steel handle bar across its top, a row of four round black knobs on a steel strip above it, front view"),
+    ("fridge", "the front of a tall kitchen fridge, a clean cream-white enamel cabinet filling the whole tile edge to edge with no background, a small freezer door on top and a big door below divided by a thin dark gap, two slim steel handles, a few colourful fruit magnets, front view"),
+    ("wardrobe", "the front of a wooden wardrobe, warm honey-brown wood filling the whole tile edge to edge with no background, two tall doors with simple raised panels side by side and a thin dark gap between them, front view"),
+    ("toilet", "a white ceramic toilet with a closed light wooden lid and a tall white cistern behind it with a round chrome flush button, centred on a calm plain light blue-grey bathroom wall, front view"),
+    ("sink", "a white ceramic washbasin on a slim white pedestal with a small chrome tap and a white splashback behind it, centred on a calm plain light blue-grey bathroom wall, front view"),
+    ("bathtub", "a small white ceramic bathtub filled with clear turquoise water and a few soap bubbles, a chrome tap on a short pipe at the back, centred on a calm plain light blue-grey bathroom wall, front view"),
     # #1938: the sage's post reads as a COMPUTER now. A lectern drawn on a background looked like a picture
     # glued onto a cube from every side ("einfach nur eine Textur auf Blöcken"); a terminal cabinet is a box.
     ("sage_lectern", "a sage's data terminal, a dark violet armoured console cabinet filling the whole tile edge to edge with no background, a glowing amber screen of scrolling data runes in the middle, engraved circuit lines, small crystal indicator lights, front view"),

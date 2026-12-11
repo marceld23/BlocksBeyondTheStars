@@ -582,7 +582,11 @@ public sealed partial class GameServer
     /// builds world blocks inside a ship, no flora/creatures spawn there, and standing inside any ship
     /// counts as "aboard"). <paramref name="exceptKey"/> leaves one parked ship out — #3221: a parked ship that grows
     /// is not in its own way.</summary>
-    private bool ShipInteriorContains(Vector3f p, string? exceptKey = null)
+    private bool ShipInteriorContains(Vector3f p, string? exceptKey = null) => HullAt(p, exceptKey) is not null;
+
+    /// <summary>The placed hull whose interior holds the position (the same rule as <see cref="ShipInteriorContains"/>),
+    /// or null — #4343: the hull whose stove is the player's cooking place.</summary>
+    private LandedShip? HullAt(Vector3f p, string? exceptKey = null)
     {
         foreach (var (key, rec) in _worlds.Active.LandedShips)
         {
@@ -598,11 +602,11 @@ public sealed partial class GameServer
             // #2120: the design box always holds air; an extension the owner built only where it is sealed.
             if (LandedBoundsContain(rec, p) || (!IsNpcShipKey(key) && WithinShipExtents(rec, p, 0f) && InSealedShipAir(rec, p)))
             {
-                return true;
+                return rec;
             }
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>A landed NPC trader's hull ("npc:&lt;id&gt;") — never grown by anyone, its box is all there is.</summary>

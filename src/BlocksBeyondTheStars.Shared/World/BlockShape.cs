@@ -1,6 +1,8 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
+
 namespace BlocksBeyondTheStars.Shared.World;
 
 /// <summary>
@@ -432,9 +434,9 @@ public static class ShapeCode
     public const int LastReservedBuiltIn = MaxShapeIndex;
 
     /// <summary>The reserved indices (<see cref="FirstReservedBuiltIn"/>..<see cref="LastReservedBuiltIn"/>) that name a
-    /// built-in form in this build, highest first. Empty until a package defines its forms there; an index not listed
-    /// here is neither built-in nor a player form, so every reader treats it as an unknown form (a plain cube).</summary>
-    private static readonly int[] DefinedReservedForms = System.Array.Empty<int>();
+    /// built-in form in this build, highest first: the bitmap forms of <see cref="BuiltInBitmapForms"/> (#4336). An index
+    /// not listed here is neither built-in nor a player form, so every reader treats it as an unknown form (a plain cube).</summary>
+    private static readonly int[] DefinedReservedForms = BuiltInBitmapForms.Indices();
 
     /// <summary>True when <paramref name="shapeIndex"/> lies in the reserve for future built-in forms — defined or not.</summary>
     public static bool IsReservedIndex(int shapeIndex)
@@ -550,7 +552,7 @@ public static class ShapeCode
     // The form field was 6 bits (0..63) until #4334 and is 8 bits (0..255) since. The values split into:
     //   0..18    built-in forms (frozen)          19..60   player forms (the original slots, ids stay valid)
     //   61..63   built-in: bed foot, bed head, bench   64..149  player forms (#4334)
-    //   150..255 reserve for future built-in forms, handed out from 255 downward
+    //   150..255 reserve for built-in forms, handed out from 255 downward (247..255: the bitmap furniture of #4336)
     // A custom form rides through crafting, the item key, placing, persistence and mining with no format change
     // whatsoever: it is just another shape index registered per save (see CustomShape + the server registry).
 
@@ -592,6 +594,11 @@ public static class ShapeCode
 
     /// <summary>True when the packed descriptor carries a player-designed form.</summary>
     public static bool IsCustomDescriptor(int descriptor) => IsCustomShape(ShapeOf(descriptor));
+
+    /// <summary>True when the form is drawn from an 8³ bitmap: a player-designed form (whose bitmap is in the world's
+    /// registry, if it is registered) or a built-in bitmap form (<see cref="BuiltInBitmapForms"/>, #4336, whose bitmap
+    /// is built in). Selects the geometry, collider, soft-edge and icon path; says nothing about registration.</summary>
+    public static bool IsBitmapForm(int shapeIndex) => IsCustomShape(shapeIndex) || BuiltInBitmapForms.IsDefined(shapeIndex);
 
     /// <summary>True when <paramref name="shapeIndex"/> can be placed/crafted right now: either a built-in
     /// form, or a custom form that <paramref name="registered"/> confirms exists in this save. Passing a

@@ -16,7 +16,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>Players.</b> Sitting down names the seat cell (<see cref="SetSeatedIntent.HasCell"/>). The server checks a
 /// seat is there, within reach, and that no seated NPC and no other seated player is on it; otherwise it answers
 /// <c>ActionRejected("seat", "@srv.seat.*")</c>, the client shows the toast and stands back up. An older client sends
-/// no cell: its seat is looked for right around its position.</item>
+/// no cell: its seat is looked for right around its position. A seat built into a ship's hull counts too (#4343) — the
+/// hull's cells are not in the world grid.</item>
 /// <item><b>NPCs.</b> An NPC arriving at a taken seat rests standing beside it and looks again at every routine check
 /// while its evening lasts (<see cref="ServerNpc.SeatWait"/>).</item>
 /// <item><b>Spawners.</b> Settlement residents, professions and station crew get the next <i>free</i> seat — the
@@ -51,7 +52,7 @@ public sealed partial class GameServer
         }
 
         var seat = WorldConstants.CanonicalBlock(cell.Value, _world.Circumference);
-        string? refusal = !SeatStillThere(seat) ? "@srv.seat.none"
+        string? refusal = !SeatStillThere(seat) && !HullSeatAt(seat) ? "@srv.seat.none" // #4343: a seat built into a ship
             : WrapDistSq(p.Position, new Vector3f(seat.X + 0.5f, seat.Y, seat.Z + 0.5f)) > SeatReach * SeatReach ? "@srv.seat.too_far"
             : SeatTaken(seat, exceptPlayer: p.PlayerId) ? "@srv.seat.taken"
             : null;

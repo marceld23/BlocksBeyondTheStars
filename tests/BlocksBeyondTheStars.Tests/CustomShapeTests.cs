@@ -307,24 +307,35 @@ public sealed class CustomShapeTests
         Assert.False(ShapeCode.IsCustomDescriptor(ShapeCode.Pack(BlockShape.Bench, 2)));
         Assert.True(ShapeCode.IsPlaceableShape((int)BlockShape.Bench, null));
 
-        // The enumeration covers exactly the built-in ranges, low first; the reserve 150..255 holds no form yet.
+        // The enumeration covers exactly the built-in ranges, low first; from the reserve 150..255 the nine bitmap
+        // furniture forms of #4336, 255 downward.
         var all = ShapeCode.BuiltInShapeIndices().ToList();
-        Assert.Equal(Enumerable.Range(1, ShapeCode.Count - 1).Concat(new[] { 61, 62, 63 }), all);
+        Assert.Equal(Enumerable.Range(1, ShapeCode.Count - 1).Concat(new[] { 61, 62, 63 }).Concat(Enumerable.Range(247, 9).Reverse()), all);
         Assert.All(all, i => Assert.True(ShapeCode.IsBuiltIn(i)));
     }
 
     [Fact]
     public void ShapeCode_AnUndefinedReservedIndex_IsNoFormAtAll()
     {
-        // 150..255 is the reserve for future built-in forms (#4334). Until a build defines one, a descriptor naming it is
-        // neither built-in nor a player form: nothing crafts or places it, and every reader draws a plain cube.
+        // 150..255 is the reserve for built-in forms (#4334). A descriptor naming an index no build defines (everything
+        // below the #4336 furniture at 247..255) is neither built-in nor a player form: nothing crafts or places it, and
+        // every reader draws a plain cube.
         var en = new Localizer(GameLocale.English, TestLocales.Load("en"), TestLocales.Load("en"));
         for (int i = ShapeCode.FirstReservedBuiltIn; i <= ShapeCode.LastReservedBuiltIn; i++)
         {
             Assert.True(ShapeCode.IsReservedIndex(i));
+            if (BuiltInBitmapForms.IsDefined(i))
+            {
+                Assert.True(i >= 247, $"form {i} is defined below the furniture block");
+                Assert.True(ShapeCode.IsBuiltIn(i));
+                continue;
+            }
+
             Assert.False(ShapeCode.IsBuiltIn(i));
             Assert.False(ShapeCode.IsValidShape(i));
             Assert.False(ShapeCode.IsCustomShape(i));
+            Assert.False(ShapeCode.IsBitmapForm(i)); // no bitmap: the client meshes a plain cube
+            Assert.False(FurnitureShapes.IsSeat(i));
             Assert.False(ShapeCode.IsPlaceableShape(i, _ => true));
             Assert.Equal(string.Empty, ItemNames.ShapeLabel(en, i)); // the item reads like the plain block
         }

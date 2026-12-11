@@ -26,10 +26,11 @@ form is 128 or more is **negative** as an `int`: "no shape" is `== 0`, never `<=
 | 19–60 | player forms (the old range) |
 | 61–63 | built-in furniture (bed foot, bed head, bench) |
 | 64–149 | player forms (the new range) — **128** per save in all |
-| 150–255 | reserved for future built-in forms, handed out from 255 downward |
+| 150–246 | reserved for future built-in forms, handed out from 255 downward |
+| 247–255 | built-in bitmap furniture (#4336): window frame … armchair, see below |
 
-A reserved index that no built-in defines yet (`ShapeCode.DefinedReservedForms`) is no form at all: it reads
-as a plain cube everywhere and never throws. `ShapeCode.CustomShapeIndices()` walks the two player ranges in
+A reserved index that no built-in defines yet (`ShapeCode.DefinedReservedForms`, filled from
+`BuiltInBitmapForms`) is no form at all: it reads as a plain cube everywhere and never throws. `ShapeCode.CustomShapeIndices()` walks the two player ranges in
 hand-out order (19..60, then 64..149). `ItemKey` already carried two hex digits (`stone#s95`), so item keys
 needed no change either.
 
@@ -56,6 +57,40 @@ triangles**, so the worst legal form is a bounded multiple of a plain cube. The 
 geometry into the collider stream and the synchronous `MeshCollider` cook is the most expensive thing a
 remesh does — which is why the **server refuses** an over-budget form at registration rather than letting
 clients discover it. `CustomShapeTests` pins the arithmetic; the frame-time half is a playtest measurement.
+
+## Built-in bitmap forms (#4336)
+
+Some built-in forms are drawn from a bitmap instead of hand-written geometry: the armchair (255), the left and right
+sofa end (254, 253), the stool (252), the wall shelf (251), the bookcase (250), the counter (249), the planter box
+(248) and the window frame (247). Their table is `Shared/World/BuiltInBitmapForms.cs`: one row per form with its
+`BlockShape` member, its `ui.shape.*` key, whether it is a seat, and an 8³ bitmap in exactly the player-form format
+above (colour slots included — legs, plinths and soil use the dark slot `4`, the counter top the second slot `2`).
+
+- **Server:** they are ordinary built-in forms. `ShapeCode.IsBuiltIn` / `IsValidShape` accept them, so they are
+  crafted (`HandleShapeCraft`), placed, stored, saved and mined by index like the chair. They never enter the
+  per-save registry: never sent in a `CustomShapeList`, stored, edited, wiped or counted against the 128
+  (`CustomShapeBook` and the registry take `IsCustomShape` indices only).
+- **Client:** `ShapeCode.IsBitmapForm` (a player form or a defined bitmap form) routes them down the player-form path
+  in `BlockShapeGeometry` — per-slot boxes, the collider, the soft edges on the tiers that soften player forms — with
+  the bitmap read from the table instead of the registry. The icon factory draws their front silhouette and shades
+  the columns whose front cell is the dark slot, so the legs read as legs. Right-clicking one with the shaping tool
+  opens a copy in the form editor as the start of an own form; the built-in itself is never edited.
+- **Behaviour:** the seats (armchair, both sofa ends, stool) are in `FurnitureShapes.IsSeat` and
+  `FurnitureShapes.SeatForms` (the base index's seat list), so players and settlers sit on them with the chair's
+  pose — seat top at 0.5, backrest toward local +Z. Every bitmap form is "no floor" for NPCs
+  (`NpcFooting.IsFurnitureForm`), turns with the template like the chair (`TemplateTransform.PointsAlongYaw`), and a
+  mirrored template swaps the two sofa ends (`BuiltInBitmapForms.MirrorOf`; every other form is symmetric across X).
+  Only the counter fills its cell for `BlockShapeFacts.CanEnclosePlayer`.
+
+**Adding a form:** take the next free index below the lowest one in the table (never at or below
+`ShapeCode.LastHighCustom`), add the `BlockShape` member and a table row (the bitmap is written as readable layers:
+one source line per depth row, back row first, layers y0..y7 side by side, `.` empty), its `ui.shape.*` key in
+`en.json` + `de.json`, an entry in `BuiltInForms.Options`, and decide `BlockShapeFacts.CanEnclosePlayer`.
+`ItemNames.BuiltInShapeKey`, the seat lists, NPC footing and template turning follow from the table. Extend the
+hand-kept test lists (`CustomShapeTests.BuiltInShapeIndices`, `BlockShapeFactsTests`, `NpcFootingTests`,
+`LowTechFurnitureTests`, the `EditorTextFitTests` form keys); `BuiltInBitmapFormsTests` holds the numbering (contiguous
+from 255 down), the 48-box budget and the mirror symmetry. A seat's top must stay at 0.5, since the sitting pose is the
+same for every seat. Adding a form changes no block id, so it needs no save-version bump.
 
 ## Registry lifecycle (`GameServerCustomShapes.cs`)
 
@@ -268,7 +303,7 @@ designed in the main-menu Form Editor.
 ## Known limits (state these in the manual, not just here)
 
 - Behaviour keyed on specific built-in forms — sitting, beds, campfires — does not extend to custom forms.
-  They are decorative geometry.
+  They are decorative geometry. (The built-in bitmap seats above are built-ins, so they do sit.)
 - Only a cube seals a room: the air fill (`GameServerAirSpace.cs`) counts an airtight block as a wall only in
   cube form, so any shaped block — a slab, a `Sheet`, a player form, however solid it looks — leaves the room
   open to the air beyond it (#3966).

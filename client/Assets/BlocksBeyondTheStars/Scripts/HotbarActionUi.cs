@@ -522,20 +522,22 @@ namespace BlocksBeyondTheStars.Client
 
         // --- level 2: form (built-in + own) ---
 
-        /// <summary>The 19 built-in forms as silhouette icons of the ACTUAL held material (the icon previews
+        /// <summary>The built-in forms as silhouette icons of the ACTUAL held material (the icon previews
         /// the result), plus the player's saved forms behind the shape-tool gate — the same gate the server
-        /// enforces, so the panel never offers a form the craft would refuse.</summary>
+        /// enforces, so the panel never offers a form the craft would refuse. Eight columns of the old cell size, so the
+        /// 29 forms (with the #4336 furniture) take four rows and the panel stays inside the screen.</summary>
         private void BuildForm()
         {
-            var panel = AddModal(460f, 170f, 1000f, 740f);
+            const float panelW = 1048f, panelH = 880f;
+            var panel = AddModal(436f, 100f, panelW, panelH);
             Header(panel, string.Format(L("ui.hotbar_action.form_title"), ItemName(_item), Game.CountInSlot(_slot)));
 
             int stack = Game.CountInSlot(_slot);
             int current = ItemKey.Shape(_item);
             ushort tileId = HeldBlockTile();
 
-            const int cols = 7;
-            const float cell = 116f, pitch = 132f, x0 = 32f, y0 = 96f;
+            const int cols = 8;
+            const float cell = 116f, pitch = 124f, x0 = 32f, y0 = 96f;
             for (int i = 0; i < BuiltInForms.Options.Count; i++)
             {
                 int shape = BuiltInForms.Options[i].Shape;
@@ -581,7 +583,7 @@ namespace BlocksBeyondTheStars.Client
                         .horizontalOverflow = HorizontalWrapMode.Wrap;
                 }
 
-                for (int i = 0; i < forms.Count && i < 7; i++) // one row, like the crafting menu's list scale
+                for (int i = 0; i < forms.Count && i < cols; i++) // one row, like the crafting menu's list scale
                 {
                     var (name, voxels) = forms[i];
                     float x = 32f + i * pitch;
@@ -595,7 +597,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            BackClose(panel, 1000f, 740f);
+            BackClose(panel, panelW, panelH);
         }
 
         // --- shared bits ---

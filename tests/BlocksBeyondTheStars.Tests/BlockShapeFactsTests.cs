@@ -36,6 +36,15 @@ public sealed class BlockShapeFactsTests
     [InlineData(BlockShape.Bench, false)]
     [InlineData(BlockShape.BedHead, false)]
     [InlineData(BlockShape.BedFoot, false)]
+    [InlineData(BlockShape.Armchair, false)] // #4336: of the bitmap furniture only the counter fills its cell
+    [InlineData(BlockShape.SofaLeft, false)]
+    [InlineData(BlockShape.SofaRight, false)]
+    [InlineData(BlockShape.Stool, false)]
+    [InlineData(BlockShape.Shelf, false)]
+    [InlineData(BlockShape.Bookcase, false)]
+    [InlineData(BlockShape.Counter, true)]
+    [InlineData(BlockShape.Trough, false)]
+    [InlineData(BlockShape.WindowFrame, false)]
     public void CanEnclosePlayer_OnlyForFormsThatFillTheCell(BlockShape shape, bool encloses)
         => Assert.Equal(encloses, BlockShapeFacts.CanEnclosePlayer((int)shape));
 

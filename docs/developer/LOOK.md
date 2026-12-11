@@ -53,7 +53,7 @@ At a glance:
 | Fur, feathers, toes, rounded creature boxes | yes | half the felt | no | no | no |
 | Rounded and formed avatar and tool parts | yes | yes | yes | plain boxes | as its preset (never run) |
 | Device forms | soft edges | soft edges | hard edges | hard edges | hard edges (never run) |
-| Soft edges of player forms | yes | yes | no | no | no |
+| Soft edges of player forms and built-in bitmap furniture | yes | yes | no | no | no |
 | Clear shallow water | yes | yes | no | no | no |
 | Terrain forms (§17) | yes | yes | no (not looked for) | no | no |
 
@@ -575,9 +575,16 @@ edges are softly chamfered on High and Medium.
   #4334 the form index is 8 bits wide (player forms up to 149, built-ins reserved up to 255), so the key packs the form
   into bits 5–12, the cell into 13–15 and the soft flag into bit 16; the old key reserved only six bits for the form, so
   a form of 64 or more would have collided with the cell field. `WideFormIndexClientTests` proves the key unique headless.
+- **Built-in bitmap forms** (#4336; armchair, sofa ends, stool, wall shelf, bookcase, counter, planter box, window
+  frame — `Shared/World/BuiltInBitmapForms.cs`, [CUSTOM_SHAPES.md](CUSTOM_SHAPES.md)): built-in furniture drawn from an
+  8³ bitmap takes this same path (`ShapeCode.IsBitmapForm`), so it gets the colour slots (dark legs, plinths and soil,
+  a lighter counter top), the soft edges and the slot-blind collider exactly like a player form; only the bitmap comes
+  from the table instead of the save's registry. Their inventory icon is the front silhouette with the columns whose
+  front cell is the dark slot drawn a step darker (`ShapeIconFactory.FrontDarkCells`); player-form icons are unchanged.
 
 **Tiers.** Colour slots: every tier and the browser. Soft edges: desktop class on Medium and High
-(`BlockShapeGeometry.SoftTierAllows`).
+(`BlockShapeGeometry.SoftTierAllows`). The built-in bitmap forms follow the same rule: their geometry and colour slots on
+every tier and in the browser, their soft edges only on Medium and High on desktop.
 
 **Known limits.** Under the calm tiles, undyed second, accent and all glow cells keep the full tile pattern beside calmed
 main cells. The placement ghost and the icons show the chamfer in one colour. An older client shows a slotted form in

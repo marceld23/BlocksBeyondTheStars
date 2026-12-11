@@ -19,6 +19,8 @@ public static class BlockShapeFacts
     /// genuine fall). A player-designed micro form (<see cref="ShapeCode.IsCustomShape"/>) counts as enclosing — its
     /// cells may be solid and the guard has no cheaper way to know. An index this build does not know (a reserved
     /// built-in slot nobody defined yet, #4334) is drawn and collided as a plain cube, so it counts as one here too.
+    /// Of the bitmap furniture (#4336) only the counter fills its cell (a body to its full height); the seats, the shelf,
+    /// the open-fronted bookcase, the low planter box and the window frame do not.
     /// </summary>
     public static bool CanEnclosePlayer(int shapeIndex)
     {
@@ -37,6 +39,7 @@ public static class BlockShapeFacts
             BlockShape.Stairs => true,
             BlockShape.Cone => true,
             BlockShape.Cylinder => true,
+            BlockShape.Counter => true,
             _ => false,
         };
     }

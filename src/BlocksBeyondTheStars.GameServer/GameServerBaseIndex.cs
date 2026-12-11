@@ -117,7 +117,7 @@ public sealed partial class GameServer
     private readonly HashSet<ushort> _ixContainers = new();
     private readonly Dictionary<ushort, string> _ixProfessionPosts = new(); // post block id → profession job
     private ushort[]? _ixBlocks;
-    private static readonly int[] SeatShapeIndices = { (int)BlockShape.Chair, (int)BlockShape.Bench };
+    private static readonly IReadOnlyList<int> SeatShapeIndices = FurnitureShapes.SeatForms; // chair, bench + the #4336 seats
 
     private void EnsureBaseIndexIds()
     {

@@ -6497,7 +6497,7 @@ public sealed partial class GameServer
                 CraftingStation.Detoxifier => NearStationBlock(player, "detoxifier"),
                 CraftingStation.Transmuter => NearStationBlock(player, "matter_forge"),
                 CraftingStation.AlgaeTank => NearStationBlock(player, "algae_tank"),
-                CraftingStation.Campfire => NearStationBlock(player, "campfire"),
+                CraftingStation.Campfire => NearStationBlock(player, "campfire") || NearStationBlock(player, KitchenBath.Stove), // #4340
                 CraftingStation.Decontaminator => NearStationBlock(player, "decontaminator"), // #2067
                 // A factory's production terminal. The terminal BLOCK is craftable since #1108 (a housing
                 // for your own halls), but only a spawned factory structure produces — gate on the structure
@@ -6506,6 +6506,11 @@ public sealed partial class GameServer
                 CraftingStation.Factory => FactoryTerminalNear(player) is not null,
                 _ => false,
             };
+        }
+
+        if (station == CraftingStation.Campfire)
+        {
+            return HullHoldsStove(player); // #4343: a stove in the hull the player stands in is the cooking place aboard
         }
 
         var moduleKey = station switch

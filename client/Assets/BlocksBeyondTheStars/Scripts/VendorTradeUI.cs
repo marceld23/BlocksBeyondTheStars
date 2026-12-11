@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
@@ -238,8 +239,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Display name for a (possibly composite) item key: base name via the base key, plus
         /// dyed/glowing and shape suffixes — so a good over a modified item never renders a bracketed key like
-        /// <c>[item.stone#t3f6fb0.name]</c>. Shape names follow the <c>ui.shape.&lt;BlockShape&gt;</c> key family (indices
-        /// match <see cref="BlockShape"/>).</summary>
+        /// <c>[item.stone#t3f6fb0.name]</c>. The form is named through <see cref="ItemNames.ShapeLabel"/>: a built-in form
+        /// by its <c>ui.shape.*</c> key, a player form by its own name (or "own form") — never a key built from a number
+        /// that is no <see cref="BlockShape"/> member.</summary>
         private string ItemName(string item)
         {
             var (baseKey, tint, glow) = ItemKey.Parse(item);
@@ -254,9 +256,12 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int shape = ItemKey.Shape(item);
-            if (shape != 0)
+            string form = shape != 0 && Game?.Localizer != null
+                ? ItemNames.ShapeLabel(Game.Localizer, shape, idx => Game.CustomShapes?.NameOf(idx))
+                : string.Empty;
+            if (form.Length != 0)
             {
-                name += " · " + L("ui.shape." + ((BlockShape)shape).ToString().ToLowerInvariant());
+                name += " · " + form;
             }
 
             return name;
