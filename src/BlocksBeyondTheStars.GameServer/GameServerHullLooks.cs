@@ -213,6 +213,29 @@ public sealed partial class GameServer
             ? HullCellDrops(def, HullCellLook.Of(s, pos))
             : def.Drops;
 
+    /// <summary>The item one repaired cell costs — the mirror of <see cref="EvaHullCellYield"/>. A cell the owner took out
+    /// of a self-built hull on a spacewalk gave its shaped, dyed item back, so asking for it back takes exactly that item
+    /// again: taking a cell out and putting it back never makes material, dye or glow. Everything else is paid with the
+    /// plain block, as before: a cell lost to damage, and an authored hull's own cell, which drops plainly.</summary>
+    private string RepairItemForCell(SpaceStructure live, SpaceStructure design, BlockDefinition def, Vector3i cell)
+    {
+        string plain = RepairItemForBlock(def);
+        if (!_ship.IsCustom || !live.OwnerRemoved.Contains(cell))
+        {
+            return plain;
+        }
+
+        foreach (var drop in HullCellDrops(def, HullCellLook.Of(design, cell)))
+        {
+            if (ItemKey.Base(drop.Item) == plain)
+            {
+                return drop.Item;
+            }
+        }
+
+        return plain;
+    }
+
     /// <summary>#4344: the hull a pilot flies — the own ship's structure in the space instance, while they sit at its helm
     /// (not walking its interior, not out on a spacewalk). It is built once per entry into space (and kept in step with every
     /// spacewalk edit), so asking it costs nothing.</summary>

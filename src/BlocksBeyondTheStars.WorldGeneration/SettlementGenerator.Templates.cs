@@ -64,9 +64,14 @@ public static partial class SettlementGenerator
         int buildings = ReadTemplateCells(t, content, materials, stamp?.MarkerSettings == true, (w, h, l), blocks, mods, shapes, markers, keep);
 
         int furnishing = stamp is { Ruined: false } ? RoomFurnisher.LevelFor(stamp.TerrainGeneration) : RoomFurnisher.ClassicLevel; // #4341
-        markers.AddRange(FurnishAuthoredRooms((x, y, z) => blocks[(x * h + y) * l + z], w, h, l, markers,
+        ushort Get(int x, int y, int z) => blocks[(x * h + y) * l + z];
+        var beside = RoomFurnisher.BesideFrom(content, Get, (x, y, z) => shapes.TryGetValue((x * h + y) * l + z, out int s) ? s : 0,
+            (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < w && y < h && z < l);
+        // #4341: the fallback vendor (AddFallbackVendor) is seated over the centre column after the rooms are furnished.
+        var keepAsIs = markers.Exists(m => m.Type == "vendor") ? null : new[] { (w / 2, l / 2) };
+        markers.AddRange(FurnishAuthoredRooms(Get, w, h, l, markers,
             RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(t.Tier, alien: false), content, furnishing, materials?.AccentTint ?? 0),
-            (long)WorldGenerator.StableHash("furnish:" + t.Key), SinkFor(blocks, w, h, l, mods, shapes))); // #2986: + guest beds
+            (long)WorldGenerator.StableHash("furnish:" + t.Key), SinkFor(blocks, w, h, l, mods, shapes), beside, keepAsIs)); // #2986: + guest beds
 
         if (stamp is { Ruined: true })
         {

@@ -66,11 +66,14 @@ public sealed partial class GameServer
     /// <summary>#4343: the form a shaped item keeps when it is built into a hull — a chair, a bench or a seat form crafted
     /// from a building material — packed like a hand placement on the ground (<see cref="PlacedFormDescriptor"/>): the
     /// intent's quarter turn or the player's heading, the intent's up-face or the surface the cell rests on. 0 when the item
-    /// carries no form this save can mesh, or the block takes no form; the caller then keeps its own stamp.</summary>
+    /// carries no form this save can mesh, or the block takes no form; the caller then keeps its own stamp. A form over
+    /// several blocks stays a planet and base feature (<see cref="MaterialUnitsOfShape"/>): a hull cell is one cell, so
+    /// it becomes a plain cube here, as it did before #4343 — keeping it would draw one piece of the form only.</summary>
     private int HullFormDescriptor(SpaceStructure s, StructureEditIntent intent, BlockDefinition block, Vector3i pos, float playerYaw)
     {
         int shapeIndex = ItemKey.Shape(intent.ItemKey);
-        if (!block.Shapeable || shapeIndex == 0 || !ShapeCode.IsPlaceableShape(shapeIndex, HasCustomShape))
+        if (!block.Shapeable || shapeIndex == 0 || !ShapeCode.IsPlaceableShape(shapeIndex, HasCustomShape)
+            || MaterialUnitsOfShape(shapeIndex) > 1)
         {
             return 0;
         }

@@ -2127,7 +2127,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   makes it bigger can't reach into another player's base zone, a station, a factory, another ship or solid ground,
   and only its own pad.
 - A flyable ship needs: at least **20 blocks**, exactly **one Ship Helm**, at least **one Ship Engine**, a
-  **door**, and an **airtight hull** — glass and doors seal fine, any open gap does not.
+  **door**, and an **airtight hull** — glass and doors seal fine, any open gap does not, and neither does a wall
+  block cut into a form (a chair, a slab, a window frame).
 - Stand at the helm and press **E** ("Commission ship"). If something is missing the message tells you what;
   once it passes, the build becomes your **active ship**, parked right where you built it. Launch as usual
   via menu (Tab) → Map → *Launch into space*.
@@ -3441,7 +3442,10 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   there like on the ground; taking it out gives you the shaped block back. A **stove**, a **wall lamp** or anything else
   with a front keeps the direction you turned it, and a **dyed** block (a dyed cushion, a coloured or glowing lamp)
   keeps its colour in every ship: everybody sees it, it is still there after a restart, and mining it gives you the
-  dyed block back. (In a ship you built yourself a **bed** is a one-cell bed.) A **lamp** in the ship joins the ship's own
+  dyed block back. (In a ship you built yourself a **bed** is a one-cell bed, and a form that spans several blocks
+  becomes a plain block.) If you take such a piece out of a ship you built yourself **on a spacewalk** and then ask
+  the repair for that cell back, the repair takes **that same shaped or dyed piece** again, not a plain block. A wall
+  block cut into a form is **no airtight wall** — like in a base room, only full blocks hold the air. A **lamp** in the ship joins the ship's own
   **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
   warm lamps keep their warm light.
 - **Where furniture turns up.** The crafting list and the inventory have a **Furniture** category (under **Building &
@@ -5033,7 +5037,8 @@ controls line at the bottom leaves out the quick-bar keys.
   gives back the frame and the item. If your inventory is full, they drop at your feet, so nothing is ever lost.
 - A filled storage bag or a packed transport crate cannot go into a frame (their contents live elsewhere).
 - **Only whoever put the frame up** (and the world's admins) can change it or take it down: it holds their item.
-  Other players just look at it.
+  Other players just look at it. When an **admin** takes somebody's frame down or takes its item out, the frame and
+  the item go **back to whoever put it up** — the admin gets neither.
 - A frame takes **one cell**, like a sign. If the block that carries it is removed (by anybody, or by fire or a blast),
   the frame and its item go **back to whoever put it up**: into their inventory, or at their next login if they are
   away. The same happens if the frame's wall inside a ship is gone some other way. It works on planets, in bases and
@@ -6100,8 +6105,8 @@ look up: what a mix does follows from what goes in, and the same things always g
   and hand that over — right-clicking a stamped stencil adds the form to the receiver's library — or copy a
   form as a **code** (the Copy/Paste code buttons) to send outside the game.
 - **Limits worth knowing:** self-made forms are decoration, so behaviour tied to specific built-in forms
-  (sitting on a chair, sleeping in a bed) does not apply to them; airtightness follows the block, not its
-  form, so a hollow form still seals a room; and a world holds up to **128** self-made forms (42 before #4334 —
+  (sitting on a chair, sleeping in a bed) does not apply to them; like every shaped block, a self-made form
+  lets the air out of a room (only full blocks seal, #2649); and a world holds up to **128** self-made forms (42 before #4334 —
   a world that already has forms keeps them all). Painting works on
   them normally. If a form is ever wiped by an operator, blocks still holding it fall back to plain cubes.
 - **Reporting:** `/reportshape` flags the nearest self-made form for the server operator, the same way

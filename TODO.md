@@ -85,6 +85,21 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **Texts and assets.** 119 new keys in `en`/`de` and the twelve community languages (machine pass + a review per
   language). Assets: ten generated block tiles (four lamps, six kitchen/bath pieces), seven rule-drawn tiles (cushion,
   `devform_*`), three item icons, `toilet_flush.mp3` — sources in `NOTICES.md` and the provenance table.
+- **Fixed after three independent reads of the branch, before the first push.** *Item frames:* an admin who takes down
+  or changes somebody else's frame gets neither frame nor item — both go back to the owner; a frame edit and a
+  take-down save the player at once (the row is written at once, so a crash could not disagree with the backpack).
+  *Hulls:* the per-cell repair of a cell the owner took out of a self-built hull on a spacewalk costs the item that
+  cell gave, not a plain block (out and back in made material and dye); a blob cell that is already out of the live
+  hull is nothing to mine on foot (it could be mined a second time — older than this work); a form over several blocks
+  becomes a plain cube in a hull, as before; only a full cube seals a self-built hull (the rule of a base room); the
+  spacewalk mine checks the room for the item it really gives. *Blueprints:* a pasted code with a form index no form
+  has becomes a plain cube. *Cosy rooms:* no piece cuts a way through a room, a piece backs only onto a real wall and
+  never stands in front of an authored chest, device, ladder or bar, and the resident's fallback spot stays on the
+  floor (`RoomFurnisher.CosyWays.cs`, `RoomFurnisher.CosySurroundings.cs`).
+- **Known, left as they are:** a frame hung for free (creative, instant build) comes back as a real frame when its
+  block is mined (the poster rule); one player can use up the shared 64 screens and frames of a world; an item-frame
+  overflow for an owner who stands on a world that is not the served one waits for the next login; a stove in any
+  parked ship a player walks into counts as "aboard" for cooking (no items move).
 - **Decisions taken during the work, for the maintainer to confirm or change:** the nine new forms never tip over
   under Auto (clicking the side of the last counter in a row turns the new one's back to it — aim at the floor or use
   R); the wall lamp takes the clicked wall and R does nothing there; the stool sits at chair height; the clock channel

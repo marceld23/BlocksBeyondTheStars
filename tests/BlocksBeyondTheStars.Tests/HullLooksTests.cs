@@ -491,6 +491,108 @@ public sealed class HullLooksTests : IDisposable
         }
     }
 
+    // ---------------- Out and back in: no material is made ----------------
+
+    /// <summary>A shaped cell taken out of the own self-built hull on a spacewalk gives the shaped item — and asking for
+    /// the cell back takes exactly that item again, never a plain block, so out and back in makes no material.</summary>
+    [Fact]
+    public void ACellTakenOutOnASpacewalk_TakesItsOwnItemBack()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("selfbuilt_roundtrip", t, out var repo, starterShip: false);
+        using (repo)
+        {
+            var (pilot, core) = BuildFurnishedSite(server, t);
+            pilot.State.Position = new Vector3f(core.X + 2.5f, core.Y + 1f, core.Z + 2.5f);
+            server.CommissionShipForTest("Pilot");
+            var chairLook = LookOf(server.PlacedHullForTest("Pilot", construction: false)!, ChairCell);
+            pilot.State.InstantBuild = false; // repairs cost their block
+            EmptyPack(pilot);
+            server.EnterSpace("Pilot");
+            pilot.State.InEva = true;
+
+            Assert.Null(Edit(server, t, pilot, "ship:Pilot", ChairCell, null, mine: true));
+            Assert.Equal(1, pilot.State.Inventory.CountOf(ChairItem));
+            Assert.Equal(BlockId.AirValue, server.StructureBlockForTest("Pilot", ChairCell.X, ChairCell.Y, ChairCell.Z));
+
+            // A plain plank does not buy the chair back.
+            var ask = new RepairShipIntent { Mode = "cell", X = ChairCell.X, Y = ChairCell.Y, Z = ChairCell.Z };
+            Assert.True(pilot.State.Inventory.Remove(ChairItem, 1));
+            Assert.Equal(0, pilot.State.Inventory.Add(Material, 1, 64));
+            server.RepairShipForTest("Pilot", ask);
+            Assert.Equal(BlockId.AirValue, server.StructureBlockForTest("Pilot", ChairCell.X, ChairCell.Y, ChairCell.Z));
+            Assert.Equal(1, pilot.State.Inventory.CountOf(Material));
+
+            // The chair itself does, and comes back as the chair it was.
+            Assert.Equal(0, pilot.State.Inventory.Add(ChairItem, 1, 64));
+            int before = t.Sent.Count;
+            server.RepairShipForTest("Pilot", ask);
+            Assert.Equal(Block(Material).Value, server.StructureBlockForTest("Pilot", ChairCell.X, ChairCell.Y, ChairCell.Z));
+            Assert.Equal((0, 1), (pilot.State.Inventory.CountOf(ChairItem), pilot.State.Inventory.CountOf(Material)));
+            var back = t.Sent.Skip(before).Select(s => s.Msg).OfType<StructureBlockChanged>()
+                .Last(m => m.StructureId == "ship:Pilot" && m.X == ChairCell.X && m.Y == ChairCell.Y && m.Z == ChairCell.Z);
+            Assert.Equal(chairLook, new HullCellLook(back.Shape, back.Tint, back.Glow));
+            server.Stop();
+        }
+    }
+
+    /// <summary>A cell of the parked self-built hull that is already out of the live hull — as a spacewalk leaves it, the
+    /// design still listing it — is nothing to mine on foot: it gave its item when it was taken out.</summary>
+    [Fact]
+    public void ACellAlreadyOutOfTheParkedHull_IsNotMinedASecondTime()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("selfbuilt_minedtwice", t, out var repo, starterShip: false);
+        using (repo)
+        {
+            var (pilot, core) = BuildFurnishedSite(server, t);
+            pilot.State.Position = new Vector3f(core.X + 2.5f, core.Y + 1f, core.Z + 2.5f);
+            server.CommissionShipForTest("Pilot");
+            EmptyPack(pilot);
+            var hull = server.PlacedHullForTest("Pilot", construction: false)!;
+            hull.Set(ChairCell, BlockId.Air);
+            hull.OwnerRemoved.Add(ChairCell);
+            string blob = pilot.Ships.Values.Single(s => s.IsCustom).BuiltCells;
+
+            Assert.Equal("@srv.structure.nothing", Edit(server, t, pilot, "ship:Pilot", ChairCell, null, mine: true));
+
+            Assert.Equal(0, pilot.State.Inventory.CountOf(ChairItem));
+            Assert.Equal(0, pilot.State.Inventory.CountOf(Material));
+            Assert.Equal(blob, pilot.Ships.Values.Single(s => s.IsCustom).BuiltCells);
+            server.Stop();
+        }
+    }
+
+    /// <summary>Only a full cube seals a self-built hull, the rule of a base room: with a wall cell cut into a chair the
+    /// cabin holds no air and the ship is not commissioned; with the plain block there it is.</summary>
+    [Fact]
+    public void AShapedWallCell_DoesNotSealASelfBuiltHull()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("selfbuilt_seal", t, out var repo, starterShip: false);
+        using (repo)
+        {
+            server.AddLocalPlayer("Host");
+            var pilot = server.AddLocalPlayer("Pilot");
+            EmptyPack(pilot);
+            var core = CustomShipTests.LayKeel(server, pilot);
+            CustomShipTests.BuildValidHull(server);
+            var wall = new Vector3i(4, 1, 2);
+            const string yard = "shipyard:Pilot";
+            Assert.Null(Edit(server, t, pilot, yard, wall, null, mine: true));
+            Assert.Null(Edit(server, t, pilot, yard, wall, ChairItem));
+            pilot.State.Position = new Vector3f(core.X + 2.5f, core.Y + 1f, core.Z + 2.5f);
+            server.CommissionShipForTest("Pilot");
+            Assert.False(pilot.Ships.Values.Single(s => s.IsCustom).Commissioned);
+
+            Assert.Null(Edit(server, t, pilot, yard, wall, null, mine: true));
+            Assert.Null(Edit(server, t, pilot, yard, wall, Material));
+            server.CommissionShipForTest("Pilot");
+            Assert.True(pilot.Ships.Values.Single(s => s.IsCustom).Commissioned);
+            server.Stop();
+        }
+    }
+
     // ---------------- Blobs: the old form reads as before ----------------
 
     private static readonly int SofaDescriptor = ShapeCode.Pack((int)BlockShape.SofaLeft, 1);

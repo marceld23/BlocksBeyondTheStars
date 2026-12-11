@@ -111,7 +111,10 @@ public sealed partial class GameServer
         };
 
     /// <summary>The owner or an admin puts another item into a frame (or takes the item out with an empty text): exactly one
-    /// piece leaves the inventory, the old item comes back — at the feet when the inventory is full.</summary>
+    /// piece leaves the inventory, the old item comes back — at the feet when the inventory is full. The old item is its
+    /// OWNER's: when an admin changes somebody else's frame it goes back to the owner
+    /// (<see cref="ReturnToItemFrameOwner"/>), never to the admin. The player is saved at once, so the row (written at
+    /// once) and the backpack cannot disagree after a crash.</summary>
     private void EditItemFrame(PlayerSession session, BoardTarget target, StoredPoster frame, string? text)
     {
         string next = text ?? string.Empty;
@@ -140,17 +143,28 @@ public sealed partial class GameServer
         string old = frame.Text;
         frame.Text = next;
         SaveChangedFurnishing(session, target, frame);
-        if (old.Length > 0)
+        if (old.Length > 0 && IsOwnItemFrame(session, frame))
         {
             GiveBack(session, old, session.State.Position.ToBlock());
         }
+        else if (old.Length > 0)
+        {
+            ReturnToItemFrameOwner(frame, new List<string> { old }, fallback: null);
+        }
 
+        _repo.SavePlayer(session.State);
         SendInventory(session);
     }
 
-    /// <summary>A frame that came down under the player's hands: the frame itself (unless placing costs nothing) and the item
+    /// <summary>Whether the frame is the acting player's own. A row without an owner (none is written that way) counts as
+    /// the acting player's, so its item is never left without anybody to go to.</summary>
+    private static bool IsOwnItemFrame(PlayerSession session, StoredPoster frame)
+        => string.IsNullOrEmpty(frame.OwnerId) || frame.OwnerId == session.State.PlayerId;
+
+    /// <summary>A frame that came down under its owner's hands: the frame itself (unless placing costs nothing) and the item
     /// it showed (always — it was a real item) go into the inventory; what does not fit drops at
-    /// <paramref name="spillAt"/>, or at the player's feet.</summary>
+    /// <paramref name="spillAt"/>, or at the player's feet. The player is saved at once: the row goes right after this,
+    /// and a crash before the next autosave must not take the item with it.</summary>
     private void GiveItemFrameBack(PlayerSession session, StoredPoster frame, Vector3i? spillAt = null)
     {
         var at = spillAt ?? session.State.Position.ToBlock();
@@ -164,6 +178,7 @@ public sealed partial class GameServer
             GiveBack(session, frame.Text, at);
         }
 
+        _repo.SavePlayer(session.State);
         SendInventory(session);
     }
 
@@ -181,12 +196,13 @@ public sealed partial class GameServer
     // Taken down by the server: everything goes back to the OWNER, never to the ground in front of it
     // ------------------------------------------------------------------------------------------------------
 
-    /// <summary>An item frame the server took down for a reason its owner did not choose: its block was mined (by anybody),
-    /// burnt or blown away, or a ship's wall was gone when the ship was parked. The frame and the item it showed go back to
-    /// the owner, never to the ground in front of it, where whoever took the block could pick them up. An owner who is
-    /// online gets them in the inventory: what does not fit drops at their feet on this world, or waits when they are
-    /// elsewhere. An owner who is offline finds them at the next login (<see cref="FurnishingReturnSystem"/>).
-    /// <paramref name="fallback"/> is only for a row without an owner: there the two items drop on the spot.</summary>
+    /// <summary>An item frame that came down for a reason its owner did not choose: its block was mined (by anybody),
+    /// burnt or blown away, a ship's wall was gone when the ship was parked, or an admin took it down. The frame and the
+    /// item it showed go back to the owner, never to the ground in front of it, where whoever took the block could pick
+    /// them up. An owner who is online gets them in the inventory: what does not fit drops at their feet on this world, or
+    /// waits when they are elsewhere. An owner who is offline finds them at the next login
+    /// (<see cref="FurnishingReturnSystem"/>). <paramref name="fallback"/> is only for a row without an owner: there the
+    /// two items drop on the spot.</summary>
     private void ReturnItemFrameToOwner(StoredPoster frame, Vector3i? fallback)
     {
         var items = new List<string> { ItemFrameItem };
@@ -195,6 +211,13 @@ public sealed partial class GameServer
             items.Add(frame.Text);
         }
 
+        ReturnToItemFrameOwner(frame, items, fallback);
+    }
+
+    /// <summary>Hands <paramref name="items"/> (one piece each) to the owner of <paramref name="frame"/>, online or not —
+    /// the rule of <see cref="ReturnItemFrameToOwner"/>.</summary>
+    private void ReturnToItemFrameOwner(StoredPoster frame, List<string> items, Vector3i? fallback)
+    {
         if (string.IsNullOrEmpty(frame.OwnerId))
         {
             if (fallback is { } spot)

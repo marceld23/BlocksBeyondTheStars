@@ -133,6 +133,13 @@ components, a category sidebar and blueprint state.
   form drops plain). The hull repair restores a cell with the design's look (`CommitShipRepairCell`). A spacewalk edit
   keeps the dye too; mining on a spacewalk gives the look back for cells the player built (an authored design's own cells
   drop plainly, as before).
+
+  Three rules keep the looks from making material or air: (1) the per-cell repair of a cell the owner took out of a
+  self-built hull costs the item that cell gave (`RepairItemForCell`, the mirror of `EvaHullCellYield`) — damage and
+  authored hulls are paid with the plain block as before — and a blob cell that is already out of the live hull is
+  nothing to mine on foot (`HandleLandedShipEdit`); (2) a form over several blocks becomes a plain cube in a hull
+  (`HullFormDescriptor`), as before #4343; (3) only a full cube seals a self-built hull (`AirtightProblem`), the rule of
+  a base room.
 - **Blueprint state on the client.** The server's `PlayerState.UnlockedBlueprints` is synced to the
   client (on join, on unlock, on resync) so cards can show "craftable now", grey locked recipes, and
   blueprint status without round-tripping.

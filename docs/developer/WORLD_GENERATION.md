@@ -4596,6 +4596,25 @@ The extras draw from a random stream of their own, seeded from the level-1 resul
 block ids). No generated piece is a crafting station, a screen, a fridge or an item frame; generated lamps are stamped
 lit and outside the Crystal Net, like every lamp stamped into a room.
 
+**Ways, walls and fixtures.** A level-2 piece that blocks the way (armchair, bookcase, planter, shelf, a whole sofa run,
+a stool) is only placed when `MayBlock` (`RoomFurnisher.CosyWays.cs`) allows it:
+
+- *The floor stays in one piece.* A flood fill over the room's walkable cells (nothing solid at foot height — a rug, a
+  torch and a floor lamp are walked over or through) runs before and after the piece: any two cells that were connected
+  must still be connected, so door lanes, reserved cells and the far end of a narrow room stay reachable.
+- *A level-1 piece people use* (bed, crate, chair, terminal, workbench, forge) keeps at least one free cell beside it.
+- *A kept cell stays as level 1 left it* (`keepAsIs`): the column the resident's fallback spot is put on when the module
+  has no marker for its role (`residentSpot` in `StampModule`, the template's centre in `FromTemplate`) takes no piece,
+  no carpet and no table lamp, so the marker sits on the floor as at generation 53.
+
+What stands beside a room is classified (`RoomFurnisher.CosySurroundings.cs`, `BesideFrom`): a **wall** is a solid plain
+cube of category building, terrain or ore; a **fixture** is anything a player or a resident uses or walks on (machines,
+doors, flora, usable and trading blocks, ladders, stairs and ramp or bed forms); everything else — a slab, a counter
+form, a lamp — is neither. A piece backs only onto a real wall, and the cells in front of a fixture (at floor height and
+one above) take no blocking piece, so nothing stands in front of an authored chest, device, ladder or bar. Authored
+modules, whole templates and kit stations pass their surroundings; the procedural `StampBuilding` rooms pass none (their
+shell is real walls, and door row and ladder are reserved already). Level 1 reads none of this.
+
 **Cost.** A few more formed cells per room — the same on every graphics tier and in the browser; nothing new is drawn
 per frame.
 
@@ -4609,4 +4628,8 @@ by a restatement of the client mesher's `BlockShapeGeometry.Yaw`, whose source t
 generation-54 settlement, plan (revision 4), template, city and kit station cosy (the station replays as composed) and
 none of a generation-53 world or a ruin; and, on a server (slow tier), a fresh world's villages stamped with their cosy
 pieces, the lamps lit and none of them a device of the Crystal Net, and the residents seated — some on the new
-armchairs, sofa ends and stools.
+armchairs, sofa ends and stools. `CosyRoomsGenerationTests.Ways*.cs`: no cosy piece cuts a way through a room (every
+palette, role, room and seed, plus narrow rooms); a generation-54 settlement, plan, template, city and kit station
+keeps every way that is open in its generation-53 twin and has the same marker cells; every backed piece of every
+settlement template leans on a real wall and none stands beside an authored fixture; the resident's fallback spot sits
+where it sits at generation 53.

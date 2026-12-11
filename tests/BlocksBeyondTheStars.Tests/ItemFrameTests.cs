@@ -215,10 +215,30 @@ public sealed class ItemFrameTests
         Assert.Equal(Iron, Frames(w).Single().Text);
         Assert.Equal((0, 1), (Count(visitor, Iron), Count(visitor, Dirt)));
 
-        // An admin may: whoever takes it down gets what it held.
+        // An admin may — but the frame and what it held are the owner's: both go back to the owner, none to the admin.
         Assert.Null(TakeDown(w, admin, id));
         Assert.Empty(Frames(w));
-        Assert.Equal(1, Count(admin, Iron));
+        Assert.Equal((0, 0), (Count(admin, SvGameServer.ItemFrameItem), Count(admin, Iron)));
+        Assert.Equal((2, 5), (Count(w.Player, SvGameServer.ItemFrameItem), Count(w.Player, Iron)));
+    }
+
+    [Fact]
+    public void AnAdminChangingAForeignFrame_SendsTheOldItemToItsOwner()
+    {
+        using var w = Arena("frame_admin_swap");
+        var admin = w.Server.AddLocalPlayer("Admin");
+        admin.State.Role = PlayerRole.WorldAdmin;
+        admin.State.Inventory.Add(Dirt, 1, 64);
+        Stand(admin, w, Cz - 1);
+        w.Server.Tick(0.05);
+        Assert.Null(Put(w, w.Player, OnWall(w.Feet, Cz, Iron)));
+        int id = Frames(w).Single().Id;
+
+        Assert.Null(Show(w, admin, id, Dirt));
+
+        Assert.Equal(Dirt, Frames(w).Single().Text);
+        Assert.Equal((0, 0), (Count(admin, Iron), Count(admin, Dirt))); // the admin's own piece went in, nothing came out to them
+        Assert.Equal(5, Count(w.Player, Iron)); // the owner has the iron back
     }
 
     // ---------------------------------------------------------------- support, caps, save

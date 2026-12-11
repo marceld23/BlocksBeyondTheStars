@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
@@ -26,6 +27,10 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// explicit yaw, never by the player's "auto" rule; the reserved cells (the NPC's spot, the door lanes, the ladder corner)
 /// stay free; the extras never fill more than half of the room's floor. The extras draw from a random stream of their own,
 /// seeded from the level-1 result, never from the caller's.
+/// <para>A piece that blocks the way never cuts the room: every free floor cell that could be walked to from another
+/// before the dressing still can afterwards, and every level-1 bed, crate, chair, terminal or station keeps a free cell
+/// beside it. A piece turns its back only to a real wall (<see cref="Beside.Wall"/>), never to a counter, a crate, a
+/// device, a bed, a ladder or a stair, and the floor in front of such a fixture stays free.</para>
 /// </summary>
 public static partial class RoomFurnisher
 {
@@ -62,6 +67,10 @@ public static partial class RoomFurnisher
 
         public ushort FloorLamp;
 
+        /// <summary>Whether a block is solid (a body cannot walk through it — a torch or a floor lamp it can); null reads
+        /// every block as solid. Set from the content at level 2, so a light swapped in later is read right too.</summary>
+        internal System.Func<ushort, bool>? IsSolid;
+
         /// <summary>This palette at level 1: what the level-1 walk of a level-2 room furnishes with.</summary>
         internal Palette AsClassic()
         {
@@ -95,6 +104,7 @@ public static partial class RoomFurnisher
 
         ushort B(string key, ushort fallback = 0) => content.GetBlock(key)?.NumericId.Value ?? fallback;
         p.Level = CosyLevel;
+        p.IsSolid = id => content.BlockById(new BlockId(id))?.Solid ?? true;
         p.Carpet = B("rug");
         p.Cushion = B("cushion");
         p.CosyTint = colour != 0 ? colour & 0xFFFFFF : WarmToneOf(style);
@@ -159,9 +169,13 @@ public static partial class RoomFurnisher
     }
 
     /// <summary>Level 2 (#4341): the level-1 walk into a list, the list dressed, then every cell written in order. No piece
-    /// of either level glows by its modifier (a lamp's light is its block's own).</summary>
+    /// of either level glows by its modifier (a lamp's light is its block's own). <paramref name="beside"/> tells the real
+    /// walls and the used fixtures around the room (null: every side without a room cell is a wall);
+    /// <paramref name="keepAsIs"/> are cells the dressing leaves exactly as level 1 left them (a resident's spot that is
+    /// chosen after the room is furnished).</summary>
     private static int FurnishCosy(CellSink set, IReadOnlyList<(int X, int Z)> region, int floorY, int clearance,
-        Palette p, RoomRole role, ICollection<(int X, int Z)> reserved, System.Random rng)
+        Palette p, RoomRole role, ICollection<(int X, int Z)> reserved, System.Random rng, BesideAt? beside,
+        IReadOnlyCollection<(int X, int Z)>? keepAsIs)
     {
         var cells = new List<CosyCell>();
         Furnish((x, y, z, b, shape, tint, _) => cells.Add(new CosyCell(x, y, z, b, shape, tint)),
@@ -170,7 +184,7 @@ public static partial class RoomFurnisher
         var kind = CosyKindOf(role);
         if (cells.Count > 0 && kind != CosyKind.None)
         {
-            new CosyRoom(region, floorY, p, reserved, cells).Dress(kind);
+            new CosyRoom(region, floorY, p, reserved, cells, beside, keepAsIs).Dress(kind);
         }
 
         foreach (var c in cells)

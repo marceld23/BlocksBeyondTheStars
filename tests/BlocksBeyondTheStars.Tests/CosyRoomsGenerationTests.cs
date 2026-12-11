@@ -15,9 +15,10 @@ namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
 /// The cosy rooms of terrain generation 54 (#4341): the room furnisher's level 2. A level-2 room keeps every level-1 piece
-/// but its floor light (which becomes a lamp) and every second store crate (which becomes a shelf), adds a carpet, an
-/// armchair, a sofa, stools, a bookcase or a planter by the room's role — upright, with their backs to a wall, never on a
-/// reserved cell (the resident's spot, the door lanes, the ladder corner) — and never adds a light or a crafting station.
+/// but its floor light (which becomes a lamp), adds a carpet, an armchair, a sofa, stools, a bookcase, a planter or a store
+/// room's wall shelves by the room's role — upright, with their backs to a wall, never on a reserved cell (the resident's
+/// spot, the door lanes, the ladder corner), never cutting a way through the room (<c>.Ways</c>) — and never adds a light or
+/// a crafting station.
 /// Level 1 and the generation-53 world are pinned by <see cref="RoomFurnisherGoldenTests"/>.
 /// </summary>
 public sealed partial class CosyRoomsGenerationTests

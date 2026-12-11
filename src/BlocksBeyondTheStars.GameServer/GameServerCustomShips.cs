@@ -761,8 +761,11 @@ public sealed partial class GameServer
                 return true;
             }
 
+            // #4344: a hull cell keeps its form now, and only a full cube seals — the rule of a base room
+            // (GameServerAirSpace): a wall of chairs or window frames holds no air.
             var b = s.Get(c);
-            return !b.IsAir && _content.BlockById(b) is { Airtight: true };
+            return !b.IsAir && _content.BlockById(b) is { Airtight: true }
+                   && (!s.Shapes.TryGetValue(c, out int shape) || ShapeCode.IsCube(shape));
         }
 
         // Outside flood over the expanded box: every box-border cell seeds it.

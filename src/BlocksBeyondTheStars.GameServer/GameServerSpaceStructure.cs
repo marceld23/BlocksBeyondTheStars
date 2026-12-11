@@ -931,7 +931,8 @@ public sealed partial class GameServer
             // cleared first, so a full inventory silently ate the ore. Refusing the break is the lossless
             // option; accumulated progress stays banked, so the block falls on the next hit once there is room.
             var pool = new MaterialPool(_content, p, _ship);
-            if (def is { Drops.Count: > 0 } && !pool.CanFit(def.Drops))
+            var yield = def is null ? null : EvaHullCellYield(s, def, pos).ToList(); // #4344: read before the cell is cleared
+            if (def is { Drops.Count: > 0 } && yield is not null && !pool.CanFit(yield)) // the shaped, dyed item needs its own slot
             {
                 Reject(session, "structure", "@inventory_full");
                 return;
@@ -939,7 +940,6 @@ public sealed partial class GameServer
 
             _structureMiningProgress.Remove((s.Id, pos));
             var boxBefore = s.Kind == "station" ? CellBox(s) : default;
-            var yield = def is null ? null : EvaHullCellYield(s, def, pos); // #4344: read before the cell is cleared
             s.Set(pos, BlockId.Air);
 
             // item 20 S4 durable save: a hull cell the owner mined out persists as a per-cell delta (only
@@ -1238,6 +1238,14 @@ public sealed partial class GameServer
                 // that leaves the persisted blob (repair never rebuilds it), not damage (#948).
                 if (_ship.IsCustom)
                 {
+                    // A cell that is already out of the live hull — taken out on a spacewalk, or shot away — gave what
+                    // it had to give then: nothing to mine, although the design (the blob) still lists it.
+                    if (s.Get(pos).IsAir)
+                    {
+                        Reject(session, "structure", "@srv.structure.nothing");
+                        return;
+                    }
+
                     HandleCustomShipMine(session, rec, pos);
                     return;
                 }

@@ -42,12 +42,30 @@ internal sealed partial class PlanBake
             furniture.Light = B("crystal", furniture.Light); // revision 2: a room lamp that casts light (the classic one only glowed)
         }
 
+        // #4341: a lot without its role marker gets one over its centre after it is furnished (AddLotMarkers) — the cosy pass
+        // leaves that column as level 1 left it.
+        (int X, int Z)? residentSpot = !_ruined && RoleMarkerOf(lot.Function) is { } role && !SettlementGenerator.HasMarker(turned, role)
+            ? (lot.X + (lot.W / 2), lot.Z + (lot.L / 2))
+            : null;
         SettlementGenerator.StampModule(turned, lot.X, lot.Y, lot.Z, _content, Get, _sink, local,
             furniture, furnish, _materials, markerSettings: true,
-            keep: (x, y, z) => _keep.Add((((x * _h) + y) * _l) + z));
+            keep: (x, y, z) => _keep.Add((((x * _h) + y) * _l) + z), residentSpot: residentSpot);
         _buildings++;
         AddLotMarkers(lot, turned, local);
     }
+
+    /// <summary>The role marker a lot of <paramref name="function"/> carries — the vendor, the notice board, a resident — or
+    /// null for a lot that is nobody's home (a field, a garden, a pen, a landmark, a city service or building).</summary>
+    private static string? RoleMarkerOf(string function) => function switch
+    {
+        StructureRoles.Market => "vendor",
+        StructureRoles.Board => "mission_board",
+        StructureRoles.Field or StructureRoles.Garden or StructureRoles.Pen => null,
+        _ when StructureRoles.IsLandmark(function) => null, // a landmark is nobody's home
+        _ when StructureRoles.IsCityService(function) => null, // … and neither is a spaceport or a supermarket
+        _ when StructureRoles.IsCityBuilding(function) => null, // the keeper (mayor, pharmacist, mechanic) is its one resident; the clock tower has none
+        _ => "npc",
+    };
 
     /// <summary>A lot's markers: the module's own (a ruin keeps only the ones with settings and gets a loot cache instead of
     /// its people), the role marker a module lacks (the vendor, the notice board, a resident), and the farm markers.</summary>
@@ -67,16 +85,7 @@ internal sealed partial class PlanBake
         }
 
         _markers.AddRange(local);
-        string? role = function switch
-        {
-            StructureRoles.Market => "vendor",
-            StructureRoles.Board => "mission_board",
-            StructureRoles.Field or StructureRoles.Garden or StructureRoles.Pen => null,
-            _ when StructureRoles.IsLandmark(function) => null, // a landmark is nobody's home
-            _ when StructureRoles.IsCityService(function) => null, // … and neither is a spaceport or a supermarket
-            _ when StructureRoles.IsCityBuilding(function) => null, // the keeper (mayor, pharmacist, mechanic) is its one resident; the clock tower has none
-            _ => "npc",
-        };
+        string? role = RoleMarkerOf(function);
         if (role != null && !local.Exists(m => m.Type == role))
         {
             _markers.Add(new SettlementMarker(role, new Vector3i(centre.X, SettlementGenerator.FreeCellAbove((x, y, z) => Get(x, y, z), _h, centre.X, centre.Z), centre.Z)));

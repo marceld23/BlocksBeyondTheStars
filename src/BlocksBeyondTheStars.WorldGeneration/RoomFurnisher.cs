@@ -188,14 +188,16 @@ public static partial class RoomFurnisher
     /// side of a cell with no region cell beyond it — corners first, and never take more than a third of the
     /// room. Returns the number of cells written.
     /// <para>A palette of furnishing level 2 (<see cref="Palette.Level"/>, terrain generation 54, #4341) furnishes the room
-    /// with level 1 first and dresses that result (<see cref="FurnishCosy"/>); the level-1 walk below is never told.</para>
+    /// with level 1 first and dresses that result (<see cref="FurnishCosy"/>); the level-1 walk below is never told.
+    /// <paramref name="beside"/> and <paramref name="keepAsIs"/> are read by level 2 only.</para>
     /// </summary>
     public static int Furnish(CellSink set, IReadOnlyList<(int X, int Z)> region, int floorY, int clearance,
-        Palette p, RoomRole role, ICollection<(int X, int Z)> reserved, System.Random rng)
+        Palette p, RoomRole role, ICollection<(int X, int Z)> reserved, System.Random rng, BesideAt? beside = null,
+        IReadOnlyCollection<(int X, int Z)>? keepAsIs = null)
     {
         if (p.Level >= CosyLevel)
         {
-            return FurnishCosy(set, region, floorY, clearance, p, role, reserved, rng);
+            return FurnishCosy(set, region, floorY, clearance, p, role, reserved, rng, beside, keepAsIs);
         }
 
         if (region.Count == 0 || clearance < 2)

@@ -481,6 +481,7 @@ public sealed partial class GameServer
                 tier = template.Tier;
                 ruined = false;
                 // #1885: a template's material tokens take this planet's surface (complete templates are human settlements).
+                // Only a world before generation 38 comes here, so the unstamped build (classic rooms) is right (#4341).
                 structure = SettlementGenerator.FromTemplate(template, _content, ModuleMaterials.ForSettlement(template.Tier, surface, alien: false, _content));
                 composition = null; // a whole template holds no plots
             }

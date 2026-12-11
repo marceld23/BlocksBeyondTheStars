@@ -54,10 +54,24 @@ public static partial class RoomFurnisher
                     continue;
                 }
 
-                var fitting = runs.FindAll(r => r.Run.Count >= length);
-                var (side, run) = fitting[_rng.Next(fitting.Count)];
-                int start = (run.Count - length) / 2;
-                LaySofa(side, run.GetRange(start, length));
+                // The middle of every run long enough, where the sofa cuts no way through the room (MayBlock).
+                var fitting = new List<((int X, int Z) Side, List<(int X, int Z)> Cells)>();
+                foreach (var (side, run) in runs)
+                {
+                    var cells = run.Count >= length ? run.GetRange((run.Count - length) / 2, length) : null;
+                    if (cells != null && MayBlock(cells))
+                    {
+                        fitting.Add((side, cells));
+                    }
+                }
+
+                if (fitting.Count == 0)
+                {
+                    continue;
+                }
+
+                var pick = fitting[_rng.Next(fitting.Count)];
+                LaySofa(pick.Side, pick.Cells);
                 return;
             }
         }
@@ -68,7 +82,7 @@ public static partial class RoomFurnisher
             bool Fits((int X, int Z) c)
             {
                 var front = (c.X - d.X, c.Z - d.Z);
-                return !_taken.Contains(c) && !_cells.Contains((c.X + d.X, c.Z + d.Z)) && _cells.Contains(front) && !_taken.Contains(front);
+                return !_taken.Contains(c) && IsWall(c, d) && _cells.Contains(front) && !_taken.Contains(front);
             }
 
             // Along the wall: x for a wall on ±Z, z for a wall on ±X; the line is the other coordinate.
@@ -117,8 +131,9 @@ public static partial class RoomFurnisher
             }
         }
 
-        /// <summary>Stools in front of the counter: a free neighbour of a counter cell (one in the open before one at a wall),
-        /// the stool's back away from the counter, so whoever sits faces it.</summary>
+        /// <summary>Stools in front of the counter: a free neighbour of a counter cell (one in the open before one at the
+        /// room's edge) where a stool cuts no way through the room, the stool's back away from the counter, so whoever sits
+        /// faces it.</summary>
         private void PlaceStools()
         {
             if (_p.Joinery == 0 || _p.Counter == 0)
@@ -149,12 +164,12 @@ public static partial class RoomFurnisher
             foreach (var d in Sides)
             {
                 var n = (c.X + d.X, c.Z + d.Z);
-                if (!_cells.Contains(n) || _taken.Contains(n))
+                if (!_cells.Contains(n) || _taken.Contains(n) || !MayBlock(new[] { n }))
                 {
                     continue;
                 }
 
-                if (WallSides(n) == 0)
+                if (EdgeSides(n) == 0)
                 {
                     return n;
                 }
@@ -167,8 +182,9 @@ public static partial class RoomFurnisher
 
         /// <summary>
         /// A dyed carpet in the middle of a home: the largest rectangle (up to 3 × 3, at least two cells) of free cells away
-        /// from the walls, the one nearest the middle of the room. The reserved cells stay bare, so a room whose middle is the
-        /// resident's spot gets a runner beside it. A carpet is walked on: it never counts as furniture.
+        /// from the walls, the one nearest the middle of the room. The reserved cells and the cells kept as level 1 left them
+        /// stay bare, so a room whose middle is the resident's spot gets a runner beside it. A carpet is walked on: it never
+        /// counts as furniture.
         /// </summary>
         private void PlaceCarpet()
         {
@@ -185,7 +201,7 @@ public static partial class RoomFurnisher
                 maxX = System.Math.Max(maxX, c.X);
                 minZ = System.Math.Min(minZ, c.Z);
                 maxZ = System.Math.Max(maxZ, c.Z);
-                if (!_taken.Contains(c) && WallSides(c) == 0)
+                if (!_taken.Contains(c) && !_keepAsIs.Contains(c) && EdgeSides(c) == 0)
                 {
                     free.Add(c);
                 }

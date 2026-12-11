@@ -6,7 +6,9 @@ using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.Story;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -319,14 +321,16 @@ public sealed partial class GameServer
         }
 
         bool free = !Rules.CraftingCostsMaterialsFor(p.ModeOverride) || p.InstantBuild;
-        string item = RepairItemForBlock(def);
+        string item = RepairItemForCell(live, design, def, cell); // #4344: a cell the owner took out takes its own item back
         var pool = new MaterialPool(_content, p, _ship);
         if (!free)
         {
             if (pool.Count(item) < 1)
             {
-                Reject(session, "ship_repair", Localize(session.Locale, "srv.repair.need_block")
-                    .Replace("{name}", LocalizedName(session.Locale, _content.GetItem(item)?.NameKey, item)));
+                string name = ItemKey.HasModifier(item)
+                    ? ItemNames.Display(LocalizerFor(session.Locale), item, form => _customShapes.TryGetValue(form, out var stored) ? stored.Name : null)
+                    : LocalizedName(session.Locale, _content.GetItem(item)?.NameKey, item);
+                Reject(session, "ship_repair", Localize(session.Locale, "srv.repair.need_block").Replace("{name}", name));
                 return;
             }
 

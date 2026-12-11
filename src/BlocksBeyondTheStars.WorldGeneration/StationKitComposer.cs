@@ -823,6 +823,7 @@ public static class StationKitComposer
         // Furnishing (#1828 style): every room marker's floor, by the module's function; doorways stay clear.
         var palette = RoomFurnisher.PaletteFor(RoomFurnisher.Style.Station, content, furnishingLevel, composition.Colour); // #4341: cosy from generation 54
         palette.CeilingLit = true; // kit modules light their rooms from the ceiling
+        var beside = RoomFurnisher.BesideFrom(content, Get, (x, y, z) => shapes.TryGetValue(Idx(x, y, z), out int s) ? s : 0, In); // #4341
         ushort bed = B("bed");
         var reservedLanes = new HashSet<(int X, int Z)>();
         foreach (var c in opened)
@@ -901,7 +902,7 @@ public static class StationKitComposer
                 var rng = new Random(unchecked((int)WorldGenerator.StableHash($"kitfurnish:{kitKey}:{seed}:{i}:{n}")));
                 // A cabin marker is a crew cabin whatever the module is (2026-09: the keeper's cabin behind a profession room).
                 string furnishAs = c.Id == "cabin" ? StructureRoles.Cabins : p.Function;
-                RoomFurnisher.Furnish(SetCell, region, pos.Y, clearance, palette, RoleFor(furnishAs, hasBed), reserved, rng);
+                RoomFurnisher.Furnish(SetCell, region, pos.Y, clearance, palette, RoleFor(furnishAs, hasBed), reserved, rng, beside);
             }
         }
 

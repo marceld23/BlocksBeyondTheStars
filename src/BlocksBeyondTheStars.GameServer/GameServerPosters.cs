@@ -525,7 +525,17 @@ public sealed partial class GameServer
     {
         if (poster.Kind == PosterKinds.ItemFrame)
         {
-            GiveItemFrameBack(session, poster); // #4338: the frame and what it shows — spilled at the feet when full
+            // #4338: the frame and what it shows — spilled at the feet when full. An admin who takes down somebody else's
+            // frame gets neither: both go back to the owner.
+            if (IsOwnItemFrame(session, poster))
+            {
+                GiveItemFrameBack(session, poster);
+            }
+            else
+            {
+                ReturnItemFrameToOwner(poster, fallback: null);
+            }
+
             return true;
         }
 
