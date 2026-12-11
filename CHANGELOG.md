@@ -11,6 +11,67 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.12] — 2026-12-12
+
+**Calmer snow, and nothing falls through your roof.** This release answers a round of reports from **Lyxette**. The
+**snow caps** no longer glare, not even under an orange star, and the block shows through the snow, so you can still
+tell planks from stone. **Festival snow** lies only where it is freezing. **Meteor streaks, hail and storm rain stop at
+a ceiling**, however thin it is. **Snow blocks thaw again** in places nobody was near, and **no snow block settles on
+what you built**. Rock walls you carved stay flat in more places, and the lost young animal tells you what to do.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 28**, the **terrain generation at 54**
+and the **network protocol at version 15**, and the list of blocks is the same, so a game on 2026.12.11 can still join a
+server on 2026.12.12. Everything in this release works in **every world, old and new**. Snow blocks that never thawed
+because of the old bug stay in an existing world until somebody mines them: the game cannot tell them apart from snow
+placed on purpose.
+
+### ❄️ Snow caps that do not glare (#4348, #4349)
+
+- **The block shows through.** The painted snow cap on upward faces covered every block with one flat, nearly white
+  colour under the full light. Under an orange star that came out far brighter than white in the sun and still above
+  white in the shade and next to a torch. Now the snow covers **at most 70 %** of a face, the block's own light and
+  dark parts shade it, and the light on a snowed face is limited — planks, stone and concrete stay different.
+- On blocks, grass, clumps, meadow flowers and plants, on every graphics preset and in the browser.
+- **Festival snow only in frost** (#4349): the winter festivals' snow caps used to lie on the roofs at 22 °C. They now
+  follow the same thaw line as all other snow.
+
+### 🌧️ Nothing falls through a ceiling (#4350)
+
+- **Meteor streaks, hail and storm rain** no longer reach you under a roof. The game checked only the point where a drop
+  ended in each frame, and a meteor streak moves several metres per frame, so it jumped over a roof one block thick.
+  Now the whole way of a drop is checked.
+
+### ⛄ Snow blocks that thaw and keep off your builds (#4351, #4352)
+
+- **Snow blocks thaw again** (#4351). Snow that the weather laid where nobody was near lost its entry as soon as that
+  place was unloaded, so it never thawed. Now it thaws as soon as somebody comes back.
+- A drift you shovel away leaves the weather's list, so a snow block of your own in that spot stays.
+- When a world holds the most drifts it can (2000), the ones farthest from every player make room. Before, a full
+  list ended the snowfall on the whole world.
+- The pumpkins a harvest festival grows near you are cleared after the festival in places nobody visited since, too.
+- **No snow blocks on what players built** (#4352), and none within two blocks of a player. Natural and dug ground and
+  the villages of the world still get them, and the painted snow cap still covers your roofs.
+
+### 🪨 Carved rock walls stay flat in more places (#4353)
+
+- On Medium and High, rock around a tunnel or a room you dug stays a plain cube (#4011). A wall that was **replaced,
+  dyed or shaped first and mined later** still grew its grooves while you played. Now one rule decides it, while you
+  play and when a world loads, on the server and in the game.
+- Rock that faces a natural cave or an old hillside keeps its forms, as before.
+
+### 🐾 The lost young animal (#4354)
+
+- If you try to hit the lost young animal, the hint now tells you what to do: walk right up to it, it follows you, and
+  then its herd is marked. In all 14 languages.
+
+### 📚 Docs
+
+- The user manual describes the snow cap, rain and meteors under a roof, where snow blocks settle and thaw, and how to
+  lead the lost young animal (its herd is out on the surface up to about 300 blocks away; it does not climb down cliffs
+  or pass closed doors; the event ends after 20 minutes).
+
+Thank you, **Lyxette**, for nineteen reports in one evening — and thank you to everyone who sends us ideas and reports!
+
 ## [2026.12.11] — 2026-12-11
 
 **Furniture for your base, your house and your ship.** There are **cushions** now, and **nine furniture forms** —
@@ -13461,7 +13522,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.11...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.12...HEAD
+[2026.12.12]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.11...v2026.12.12
 [2026.12.11]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.10...v2026.12.11
 [2026.12.10]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.9...v2026.12.10
 [2026.12.9]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.8...v2026.12.9

@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### ❄️ Player reports 2026-12-11 (Lyxette): the snow cap glares, meteors fall through ceilings, snow blocks never thaw, snow on roofs, a carved wall with grooves, the lost young animal — issues #4348–#4354 — ✅ (server + Shared + client + Client.Core + one text in all 14 languages + 25 tests; open: the look in the game)
+### ❄️ Player reports 2026-12-11 (Lyxette): the snow cap glares, meteors fall through ceilings, snow blocks never thaw, snow on roofs, a carved wall with grooves, the lost young animal — issues #4348–#4354 — ✅ released in v2026.12.12, PR #4355 (`d7d26c6e`) (server + Shared + client + Client.Core + one text in all 14 languages + 25 tests; open: the look in the game)
 
 - ✅ **The snow cap shows the block and no longer glares (#4348).** It covered everything with one flat, nearly white colour
   under the full light: 2.7 times white in the sun of an orange star, above white even in the shade. Now at most 70 % cover,
