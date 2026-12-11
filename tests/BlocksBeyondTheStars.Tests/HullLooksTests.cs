@@ -407,6 +407,15 @@ public sealed class HullLooksTests : IDisposable
             want.Remove(SofaCell);
             want.Remove(LampCell);
             AssertLooks(server.PlacedHullForTest("Pilot", construction: true)!, want, "site after mining two cells");
+
+            // Growing the hull towards -X re-anchors the blob one cell over: every look moves with its cell.
+            Assert.Null(Edit(server, t, pilot, "shipyard:Pilot", new Vector3i(-1, 0, 0), "iron_wall"));
+            var moved = want.ToDictionary(w => new Vector3i(w.Key.X + 1, w.Key.Y, w.Key.Z), w => w.Value);
+            AssertLooks(server.PlacedHullForTest("Pilot", construction: true)!, moved, "site after growing towards -X");
+            var blobLooks = new Dictionary<Vector3i, HullCellLook>();
+            SvGameServer.ParseCustomCells(pilot.Ships.Values.Single(s => s.IsCustom).BuiltCells, blobLooks);
+            Assert.Equal(moved.Count, blobLooks.Count);
+            Assert.All(moved, w => Assert.Equal(w.Value.Look, blobLooks[w.Key]));
             server.Stop();
         }
     }

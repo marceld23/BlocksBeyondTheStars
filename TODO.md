@@ -27,6 +27,73 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🛋️ Furnishings for bases, houses and ships: cushions, nine furniture forms, four lamps, screens, item frames, kitchen and bath, cosy rooms in new worlds (school club idea, Ben) — epic #4332 (#4333–#4344) — ✅ done 2026-12-11 (server + Shared + WorldGeneration + Persistence + Networking + client + Client.Core + data + 119 texts in all 14 languages + 17 tiles, 3 item icons, 1 sound + docs; **save version 27 → 28**, **terrain generation 53 → 54**, **protocol 14 → 15**) (⚠ visual and listening acceptance open — no tile, form, screen, frame or furnished room of this package has been seen by the maintainer yet)
+
+- **Why.** The school club (Ben) asked for more to furnish a base, a house and the ship with. The analysis found a
+  good base (shapes, dye, seats, posters, the Crystal Net) and three gaps: soft seats and small furniture, light that
+  is a piece of furniture, and anything for a kitchen or a bath. One PR on purpose (the maintainer's decision), so the
+  save version, the protocol and the terrain generation each move once.
+- ✅ **Roadmap corrected (#4333).** Two stale passages in `docs/strategy/roadmap.md`: the block atlas is 32×32 (1024
+  slots, block band 0..511, about 400 used) — the real cost of a block is the save-version step; and only `gaming_*`,
+  `server_rack*` and `cable_tray` still lack a recipe.
+- ✅ **Form index 6 → 8 bits (#4334).** The shape descriptor carries the form in bits 2–7 plus 30–31: 256 forms. Player
+  forms 42 → **128** (indices 19–60 and 64–149), 150–255 reserved for built-in forms. Blueprint code format v2 only
+  when a form above 63 is used (old codes read unchanged), custom forms sent in batches, SQL form filters widened.
+  **Protocol 15**, save version 28. Not run against PostgreSQL: the widened form filter (the PostgreSQL job covers the
+  repository tests).
+- ✅ **Cushion (#4335).** A soft, dyeable, shapeable block (`cushion`; 2 wool or 6 plant fibre → 2, by hand). Rule-drawn
+  tile on the micro-cube raster.
+- ✅ **Nine built-in furniture forms (#4336).** Armchair, sofa end left/right, stool, wall shelf, bookcase, counter,
+  planter box, window frame — bitmap forms 247–255 (`BuiltInBitmapForms`), for every shapeable block. Armchair, sofa
+  ends and stool are seats; sofa ends join a bench row. Under Auto they stand upright with the back to a clicked wall
+  (`TryAutoOrientation`). The hotbar form menu has eight columns now. `TemplateTransform.TurnShape` keeps design and
+  cell; mirroring swaps the sofa ends.
+- ✅ **Furniture lamps (#4339).** Table, floor, ceiling and wall lamp (workshop; glass, crystal, brass), each with an
+  `_off` twin for the Crystal Net; device forms with a mount (floor / ceiling / back wall); a dyed lamp shines in its
+  colour. Walk-through, not airtight. New cube facing mode `"wall"`. A mined dyed `_off` twin now drops the dyed lit
+  item — also for the older light twins.
+- ✅ **Screens (#4337).** `flat_screen` (wall) and `holo_screen` (wall or on a block, on a projector): poster-board
+  kind 2. Five built-in channels drawn by the client (clock, weather, system map, fireplace, aquarium) or one of the
+  player's photos (same world setting as posters). Shared cap with item frames: 64 per world, 16 per ship.
+- ✅ **Item frame (#4338).** Poster-board kind 3: shows one item on a wall or on top of a block; the item is taken
+  from the backpack and comes back when it is taken out or the frame comes down. A frame removed for a reason its
+  owner did not choose returns frame and item to the owner (`FurnishingReturnSystem`, save blob `furnishing_returns`).
+- ✅ **Kitchen, bath, wardrobe (#4340).** Stove (cooks every campfire recipe — no fire, no warmth), fridge, wardrobe
+  (opens the outfit editor), toilet (flushes, with a sound), sink, bathtub; workshop recipes without a blueprint, each
+  using a metal with thin demand (nickel, aluminium, zinc, tin).
+- ✅ **Furniture aboard the ship (#4343).** A stove built anywhere into the hull the player stands in is the ship's
+  campfire station; wardrobe and toilet work on hull cells; lamps join the ship's Crystal Net; the new seats work
+  aboard (sitting in a hull works now).
+- ✅ **Hulls keep dye, glow, form and facing (#4344).** What is built into a ship keeps its look and mines back as the
+  shaped or dyed item — in the authored ships and in self-built ones (before, a shaped item became a plain cube and
+  dye was lost in every hull). Storage is additive: two columns `tint`/`glow` on `structure_edit` (added by `ALTER`,
+  default 0), and optional fields inside the self-built hull's cell blob (`x:y:z:block` as before, or
+  `x:y:z:shape[:tint[:glow]]:block` — the block id stays the last field, so both palette remaps carry the look). A
+  hull repair restores the design's look. A stove in the own ship also cooks from the pilot's seat in flight. A bed
+  placed in a self-built ship is the one-cell bed. The PostgreSQL `ALTER`s are written but were not run locally.
+- ✅ **Cosy rooms — terrain generation 54 (#4341).** New worlds: houses, upper floors and cabins get a table lamp (or
+  a floor lamp), a cushion armchair and a rug; taverns and lounges a floor lamp, a sofa of 2–4 cells and stools at the
+  counter; halls, markets and offices a floor lamp, a bookcase and a planter box; store rooms up to two wall shelves
+  **on top of** their unchanged crates. Rooms with ceiling light (cities, kit stations) and alien rooms get no lamps;
+  ruins stay as they were. Level 2 only dresses the unchanged level-1 walk: every pinned building of generation ≤ 53
+  is cell-for-cell identical (goldens not re-pinned). Settlement plan revision 4.
+- ✅ **Furniture in the game's loops (#4342).** Category **Furniture** (under Building & Base); three villager wishes
+  (cushions for an armchair, a table lamp, rugs); the settlers' shop sells cushions, rugs and sometimes a table lamp;
+  the liner wreck's decoration loot holds cushions and lamps (valuables keep their 25 % share); achievements **Cosy**
+  and **Lights On**. A second recipe for the same item now also advances `craft:<item>`, so Cosy counts cushions from
+  wool and from plant fibre. The fridge takes an aluminium ingot instead of copper wire.
+- **Texts and assets.** 119 new keys in `en`/`de` and the twelve community languages (machine pass + a review per
+  language). Assets: ten generated block tiles (four lamps, six kitchen/bath pieces), seven rule-drawn tiles (cushion,
+  `devform_*`), three item icons, `toilet_flush.mp3` — sources in `NOTICES.md` and the provenance table.
+- **Decisions taken during the work, for the maintainer to confirm or change:** the nine new forms never tip over
+  under Auto (clicking the side of the last counter in a row turns the new one's back to it — aim at the floor or use
+  R); the wall lamp takes the clicked wall and R does nothing there; the stool sits at chair height; the clock channel
+  refreshes every five seconds and is not animated; `/posterwipe` removes a photo screen without returning the item
+  (poster parity); an item-frame return for an owner who is online on another world is paid at the next login; store
+  rooms get at most two shelves; the new easy wish (two rugs) changes which wish a lane deterministically picks in
+  existing worlds; station ruins got no furniture loot (no decoration table there).
+- **Deferred.** The jukebox (a block that plays music in a room) — see the backlog line below.
+
 ### 🔦 Headlamp in a large cave: no white glow in front of the visor, the rock lit farther, the eyes adapt to where the beam lands (#4330) — ✅ done 2026-12-10 (client shader + client + Client.Core + tests + USER_MANUAL.md + ADVANCED_GRAPHICS.md; no text, protocol, save or world-generation change) (tested by the maintainer in a local Unity build before the merge)
 
 - **Why.** A player report (v2026.12.10): at night in a very large cave the suit lamp showed a white glow in front of the
@@ -19172,6 +19239,14 @@ not user-moddable. Full design: [docs/developer/MINIGAMES_AND_WIKI.md](docs/deve
 At-a-glance order of everything still open (new items added 2026-06-07 interleaved with the remaining
 analysis-first tasks below). **Same workflow** unless noted: analyse → write the plan here → ask questions →
 only then implement. Items marked *(analysis only)* must NOT be implemented yet.
+
+### 🎵 Jukebox — a block that plays music in a room (deferred from the furnishings package #4332, 2026-12-11; not started)
+An optional part of the furnishings plan, set aside by the maintainer for now. A jukebox plays one track for
+everyone nearby: the server keeps "track + running since" per jukebox, the client needs positional music next to its
+single, non-positional music channel (`ClientMusic.cs`) — new sound code, one block (a save-version step) and one new
+message. Open before any work: which tracks it may play (the music library is streamed on demand and must stay out of
+the browser's first download), how it sits next to the background music, and what a server may allow. No issue yet —
+open one when it is picked up.
 
 ### ✅ Before the next release: the game look in a browser build, and its frame cost on all four presets — #3947 (2026-11-22, closed 2026-11-23)
 The game look shipped in one package (see the entry "🎨 The game look" at the top, and
