@@ -353,7 +353,14 @@ public sealed partial class GameServer
 
         var msg = new StructureBlockChanged
         {
-            StructureId = live.Id, X = cell.X, Y = cell.Y, Z = cell.Z, Block = block.Value, Tint = look.Tint, Glow = look.Glow, Shape = look.Shape,
+            StructureId = live.Id,
+            X = cell.X,
+            Y = cell.Y,
+            Z = cell.Z,
+            Block = block.Value,
+            Tint = look.Tint,
+            Glow = look.Glow,
+            Shape = look.Shape,
         };
         if (instance != null)
         {

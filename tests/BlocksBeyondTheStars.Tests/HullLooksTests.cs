@@ -630,7 +630,7 @@ public sealed class HullLooksTests : IDisposable
     {
         var paths = new SaveGamePaths(_root, "old_columns");
         Directory.CreateDirectory(paths.WorldDirectory);
-        using (var raw = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = paths.DatabaseFile }.ToString()))
+        using (var raw = new SqliteConnection($"Data Source={paths.DatabaseFile};Pooling=False"))
         {
             raw.Open();
             using var cmd = raw.CreateCommand();
