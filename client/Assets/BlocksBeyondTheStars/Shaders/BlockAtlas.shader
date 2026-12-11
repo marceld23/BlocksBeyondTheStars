@@ -562,9 +562,10 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // #2398: wet ground after rain, snow caps after snowfall — upward, skylit faces only (not the lava
                 // surface, whose glow is the point). Adjusts the albedo and the material gloss in place.
                 float glossIn = i.mat.r;
+                float snowCap = 0.0;
                 if (i.skyl.y < 4.5)
                 {
-                    BbtsWeatherSurface(albedo, glossIn, i.wp, gN, sky);
+                    snowCap = BbtsWeatherSurface(albedo, glossIn, i.wp, gN, sky);
                 }
 
                 // Sun shadow map (URP main light): 1 where lit, →0 in shadow. Only the direct-sun terms are
@@ -741,6 +742,13 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
 
                 // VFX overhaul (#2152): muzzle flashes, plasma bolts and explosions light the terrain (8 FX lights).
                 col += BbtsFxLights(i.wp, N, albedo);
+
+                // #4348: snow never glares — the light on a snowed face is limited; what the block itself emits is not.
+                if (snowCap > 0.0)
+                {
+                    float3 ownGlow = albedo * i.mat.a * (3.0 * lavaGlow);
+                    col = BbtsSnowLight(col - ownGlow, albedo, snowCap) + ownGlow;
+                }
 
                 // Cabin light: a strong emitter's face under cover keeps its tile instead of burning out.
                 col = BbtsLookCabinLimit(col, i.mat.a, bl, sky);

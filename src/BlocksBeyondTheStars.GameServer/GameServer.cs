@@ -819,6 +819,7 @@ public sealed partial class GameServer
         resident.BlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: false); // #4141: a poster whose wall went comes off
         resident.PlayerBlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: true); // … and one a player built in front of
         resident.BlockSet += cell => OnHiveCellSet(resident, cell); // #4270: an empty hive (placed or just harvested) starts gathering
+        resident.BlockSet += cell => OnWeatherSnowCellSet(farWorld, cell); // #4351: a shovelled drift leaves the thaw table
         BootStage("containers", LoadContainers); // every world, void ones included: a station's placed crates persist like a planet's (#1562)
 
         // A void world (an orbital station) has no terrain, so it gets none of the OTHER planet-surface

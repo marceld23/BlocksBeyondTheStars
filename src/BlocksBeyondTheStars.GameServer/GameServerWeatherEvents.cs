@@ -21,8 +21,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// so bad weather becomes something you might go out into on purpose.</item>
 /// <item>Rain waters the ground (planted flora regrows faster), a spore bloom fattens the harvest,
 /// blowing dust and ionised air shorten scanner range, violent weather makes creatures hunker down.</item>
-/// <item>Snow settles as real blocks on a hard budget, tracked in its own deposit table so the melt pass
-/// can never remove snow a player placed themselves.</item>
+/// <item>Snow settles as real blocks on a hard budget — on open ground, never on what a player built and never right
+/// beside one (#4352) — tracked in its own deposit table so the melt pass can never remove snow a player placed.</item>
 /// </list>
 /// Gated by the same "Environmental hazards" world option as the temperature hazard
 /// (<see cref="Shared.Configuration.GameRules.TemperatureHazardsEnabled"/>) — no new rule, so a
@@ -48,11 +48,15 @@ public sealed partial class GameServer
     private const int DepositsPerPass = 8;
 
     /// <summary>Hard ceiling on weather-placed cells per world, so a long blizzard cannot grow the save
-    /// without bound. Oldest deposits melt first once it's reached.</summary>
+    /// without bound. The drifts farthest from every player make room once it's reached (#4351).</summary>
     private const int MaxDepositsPerWorld = 2000;
 
     /// <summary>How far from a player snow may settle. Beyond it nobody would see it land anyway.</summary>
     private const int DepositRadius = 22;
+
+    /// <summary>#4352: no drift settles this close to a player — sideways, up or down. It used to appear under their feet
+    /// or in the cell they were about to build in, and pushed them aside.</summary>
+    private const int SnowClearZone = 2;
 
     /// <summary>Warm seconds a deposited cell survives before it melts away.</summary>
     private const double DepositMeltSeconds = 45.0;
@@ -261,16 +265,13 @@ public sealed partial class GameServer
 
     private void AccumulateSnow(Dictionary<Vector3i, double> deposits)
     {
-        if (deposits.Count >= MaxDepositsPerWorld)
-        {
-            return;
-        }
-
+        MakeRoomForSnow(deposits, MaxDepositsPerWorld - DepositsPerPass);
+        int budget = Math.Min(DepositsPerPass, MaxDepositsPerWorld - deposits.Count);
         int placed = 0;
         bool byLatitude = ActiveWorldHasHemispheres; // #3994
         foreach (var session in JoinedInActiveWorld())
         {
-            if (placed >= DepositsPerPass)
+            if (placed >= budget)
             {
                 break;
             }
@@ -281,7 +282,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            for (int attempt = 0; attempt < DepositsPerPass * 2 && placed < DepositsPerPass; attempt++)
+            for (int attempt = 0; attempt < DepositsPerPass * 2 && placed < budget; attempt++)
             {
                 int x = (int)Math.Floor(p.Position.X) + _weatherDepositRng.Next(-DepositRadius, DepositRadius + 1);
                 int z = (int)Math.Floor(p.Position.Z) + _weatherDepositRng.Next(-DepositRadius, DepositRadius + 1);
@@ -301,9 +302,58 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Lays one weather-snow block and tracks it for the melt pass (memory + save row).</summary>
+    /// <summary>#4351: at the limit the drifts farthest from every player go, down to <paramref name="keep"/> and within the
+    /// pass budget — only those outside the settling radius, so none vanishes beside anybody. A table that was full used to
+    /// stop the snow on the whole world for good. Entries whose snow is long gone (a save from before #4351 kept them when a
+    /// drift was shovelled) go first.</summary>
+    private void MakeRoomForSnow(Dictionary<Vector3i, double> deposits, int keep)
+    {
+        if (deposits.Count <= keep)
+        {
+            return;
+        }
+
+        var far = new List<(Vector3i Cell, int Distance)>();
+        foreach (var cell in new List<Vector3i>(deposits.Keys))
+        {
+            if (_world.IsChunkLoaded(WorldConstants.WorldToChunk(cell)) && _world.GetBlockIfLoaded(cell).Value != _weatherSnowId)
+            {
+                ForgetWeatherDeposit(deposits, cell);
+            }
+            else if (DistanceToNearestPlayer(cell) is var distance && distance > DepositRadius)
+            {
+                far.Add((cell, distance));
+            }
+        }
+
+        far.Sort((a, b) => b.Distance.CompareTo(a.Distance));
+        for (int i = 0; i < far.Count && i < DepositsPerPass && deposits.Count > keep; i++)
+        {
+            RemoveDrift(deposits, far[i].Cell);
+        }
+    }
+
+    /// <summary>Blocks from a cell to the nearest joined player of the active world, the larger of the two horizontal
+    /// distances (the settling area is a square); without any player everything is far.</summary>
+    private int DistanceToNearestPlayer(Vector3i cell)
+    {
+        int nearest = int.MaxValue;
+        foreach (var s in JoinedInActiveWorld())
+        {
+            var feet = s.State.Position.ToBlock();
+            int dx = Math.Abs(WorldConstants.WrapDeltaX(cell.X - feet.X, _world.Circumference));
+            int dz = Math.Abs(WorldConstants.WrapDeltaZ(cell.Z - feet.Z, _world.Circumference));
+            nearest = Math.Min(nearest, Math.Max(dx, dz));
+        }
+
+        return nearest;
+    }
+
+    /// <summary>Lays one weather-snow block and tracks it for the melt pass (memory + save row), under its canonical cell
+    /// (#4351: near the longitude seam a raw one was never found again).</summary>
     private void DepositSnowAt(Vector3i cell, Dictionary<Vector3i, double> deposits)
     {
+        cell = WorldConstants.CanonicalBlock(cell, _world.Circumference);
         _world.SetBlock(cell, new BlockId(_weatherSnowId));
         // Weather-placed blocks are still block edits, so clients MUST be told or they'd only
         // see the snow after a chunk reload.
@@ -312,21 +362,49 @@ public sealed partial class GameServer
         _repo.SaveWeatherDeposit(_world.LocationId, cell, _weatherSnowId, DepositMeltSeconds);
     }
 
-    /// <summary>Carries a weather-snow deposit's melt entry along with the block when it settles (#1367): snow is
-    /// granular now, and a deposit that fell off a ledge used to lose its entry (the melt pass looked for snow at
-    /// the OLD cell, found none, and dropped the row) — fallen snow never melted. No-op for anything that is not
-    /// a tracked deposit.</summary>
-    private void MoveWeatherDeposit(Vector3i from, Vector3i to, ushort block)
+    /// <summary>Takes a weather-snow deposit's melt entry out of the table before its block slides away (#1367): snow is
+    /// granular now, and a deposit that fell off a ledge used to lose its entry — fallen snow never melted. Null for
+    /// anything that is not a tracked deposit. <see cref="TrackWeatherDeposit"/> puts it back where the block lands.</summary>
+    private double? TakeWeatherDeposit(Vector3i cell)
     {
         var deposits = _worlds.Active.WeatherDeposits;
-        if (!deposits.Remove(from, out double timer))
+        cell = WorldConstants.CanonicalBlock(cell, _world.Circumference);
+        return ForgetWeatherDeposit(deposits, cell, out double timer) ? timer : null;
+    }
+
+    private void TrackWeatherDeposit(Vector3i cell, ushort block, double timer)
+    {
+        cell = WorldConstants.CanonicalBlock(cell, _world.Circumference);
+        _worlds.Active.WeatherDeposits[cell] = timer;
+        _repo.SaveWeatherDeposit(_world.LocationId, cell, block, timer);
+    }
+
+    private bool ForgetWeatherDeposit(Dictionary<Vector3i, double> deposits, Vector3i cell) => ForgetWeatherDeposit(deposits, cell, out _);
+
+    private bool ForgetWeatherDeposit(Dictionary<Vector3i, double> deposits, Vector3i cell, out double timer)
+    {
+        if (!deposits.Remove(cell, out timer))
+        {
+            return false;
+        }
+
+        _repo.DeleteWeatherDeposit(_world.LocationId, cell);
+        return true;
+    }
+
+    /// <summary>BlockSet hook (#4351): a drift's cell that holds anything but snow now — shovelled, built over, burnt, stamped —
+    /// is no drift any more. Its entry used to stay: it counted toward the limit, used up the thaw budget, and took the snow
+    /// block a player put there later.</summary>
+    private void OnWeatherSnowCellSet(LoadedWorld world, Vector3i cell)
+    {
+        if (world.WeatherDeposits.Count == 0 || !world.WeatherDeposits.ContainsKey(cell)
+            || world.World.GetBlockIfLoaded(cell).Value == (_content.GetBlock("snow")?.NumericId.Value ?? 0))
         {
             return;
         }
 
-        deposits[to] = timer;
-        _repo.DeleteWeatherDeposit(_world.LocationId, from);
-        _repo.SaveWeatherDeposit(_world.LocationId, to, block, timer);
+        world.WeatherDeposits.Remove(cell);
+        _repo.DeleteWeatherDeposit(world.LocationId, cell);
     }
 
     /// <summary>Finds the air cell resting on the first solid block below the player's level in this
@@ -355,27 +433,32 @@ public sealed partial class GameServer
             }
 
             // #3135: the sky test reads only world blocks, so a parked hull did not shelter its own floor — drifts formed
-            // inside the ship and lifted it a block on the next join. Nor does snow settle in a cell someone stands in, nor in
-            // a lift shaft (#3162): the platform is no block, so the drift would land under it and block the lift.
-            if (InShipInterior(above) || PlayerStandsIn(above) || InLiftShaft(above))
+            // inside the ship and lifted it a block on the next join. Nor does snow settle close to a player (#4352), nor in
+            // a lift shaft (#3162): the platform is no block, so the drift would land under it and block the lift. And never
+            // on what a player built (#4352): a roof in a blizzard was more shovelling than building. The painted snow cap
+            // still covers it; natural ground, dug ground and generated villages keep their drifts.
+            if (InShipInterior(above) || PlayerIsClose(above) || InLiftShaft(above) || IsPlayerBuilt(new Vector3i(x, y, z)))
             {
                 return false;
             }
 
-            cell = above;
+            cell = WorldConstants.CanonicalBlock(above, _world.Circumference);
             return true;
         }
 
         return false;
     }
 
-    /// <summary>#3135: whether a joined player of the active world has their feet or head in the cell.</summary>
-    private bool PlayerStandsIn(Vector3i cell)
+    /// <summary>#4352: whether the cell lies in the clear zone around a joined player of the active world
+    /// (<see cref="SnowClearZone"/> blocks to every side of their feet). It used to be their own cell alone (#3135).</summary>
+    private bool PlayerIsClose(Vector3i cell)
     {
         foreach (var s in JoinedInActiveWorld())
         {
             var feet = s.State.Position.ToBlock();
-            if (feet.X == cell.X && feet.Z == cell.Z && (feet.Y == cell.Y || feet.Y + 1 == cell.Y))
+            if (Math.Abs(cell.Y - feet.Y) <= SnowClearZone
+                && Math.Abs(WorldConstants.WrapDeltaX(cell.X - feet.X, _world.Circumference)) <= SnowClearZone
+                && Math.Abs(WorldConstants.WrapDeltaZ(cell.Z - feet.Z, _world.Circumference)) <= SnowClearZone)
             {
                 return true;
             }
@@ -391,8 +474,7 @@ public sealed partial class GameServer
     private bool IsTransientDeposit(Vector3i cell)
     {
         var weather = _worlds.Active.WeatherDeposits;
-        if (weather.Count > 0
-            && (weather.ContainsKey(cell) || weather.ContainsKey(WorldConstants.CanonicalBlock(cell, _world.Circumference))))
+        if (weather.Count > 0 && weather.ContainsKey(WorldConstants.CanonicalBlock(cell, _world.Circumference)))
         {
             return true;
         }
@@ -400,9 +482,9 @@ public sealed partial class GameServer
         return IsFestivalDeposit(cell);
     }
 
-    /// <summary>Melts weather snow once the air turns warm (or the world stopped snowing long enough),
-    /// bounded to the same per-pass budget. Only cells in the deposit table are ever removed, so a
-    /// player's own snow blocks are untouchable here.</summary>
+    /// <summary>Melts weather snow once the air turns warm, bounded to the same per-pass budget. Only cells in the deposit
+    /// table are ever removed, so a player's own snow blocks are untouchable here. A drift whose chunk is not loaded keeps
+    /// its entry and goes when somebody comes back (#4351: the entry used to be dropped and the block stayed for good).</summary>
     private void MeltSnow(Dictionary<Vector3i, double> deposits, bool force = false)
     {
         if (deposits.Count == 0)
@@ -412,13 +494,12 @@ public sealed partial class GameServer
 
         bool byLatitude = ActiveWorldHasHemispheres; // #3994: each drift thaws by its own hemisphere's season
         bool warm = !byLatitude && CurrentTemperature(_weatherState, _dayFraction) > 2f;
-        bool overCap = deposits.Count > MaxDepositsPerWorld || force;
-        if (!byLatitude && !warm && !overCap)
+        if (!byLatitude && !warm && !force)
         {
-            return; // still freezing and within budget — the snow stays
+            return; // still freezing — the snow stays
         }
 
-        // Warmth ages every deposit; over the cap the oldest go regardless of temperature.
+        // Warmth ages every deposit, loaded or not.
         var doomed = new List<Vector3i>(DepositsPerPass);
         foreach (var key in new List<Vector3i>(deposits.Keys))
         {
@@ -427,7 +508,8 @@ public sealed partial class GameServer
                 deposits[key] -= DepositInterval;
             }
 
-            if (doomed.Count < DepositsPerPass && (overCap || deposits[key] <= 0))
+            if (doomed.Count < DepositsPerPass && (force || deposits[key] <= 0)
+                && _world.IsChunkLoaded(WorldConstants.WorldToChunk(key)))
             {
                 doomed.Add(key);
             }
@@ -435,40 +517,49 @@ public sealed partial class GameServer
 
         foreach (var cell in doomed)
         {
-            deposits.Remove(cell);
-            _repo.DeleteWeatherDeposit(_world.LocationId, cell);
-            // Only ever clear a cell that is still the snow WE put there — a player may have mined it,
-            // built over it, or placed their own snow next to it.
-            if (_world.GetBlockIfLoaded(cell).Value == _weatherSnowId)
+            RemoveDrift(deposits, cell);
+        }
+    }
+
+    /// <summary>Takes one tracked drift away as if it had melted: its entry, its save row and its block. Only ever clears a
+    /// cell that still holds the snow the weather put there. A drift in a chunk that is not loaded goes from the store alone;
+    /// nothing is generated for it.</summary>
+    private void RemoveDrift(Dictionary<Vector3i, double> deposits, Vector3i cell)
+    {
+        if (!ForgetWeatherDeposit(deposits, cell))
+        {
+            return;
+        }
+
+        ushort snow = _weatherSnowId != 0 ? _weatherSnowId : _content.GetBlock("snow")?.NumericId.Value ?? 0;
+        if (snow == 0)
+        {
+            return;
+        }
+
+        if (!_world.IsChunkLoaded(WorldConstants.WorldToChunk(cell)))
+        {
+            if (_world.ClearStoredBlock(cell, new BlockId(snow)))
             {
-                _world.SetBlock(cell, new BlockId(0));
-                // #3173: a thaw is not mining — Moved keeps the client's crumble and mining crunch off the melting drift.
-                BroadcastToWorld(new BlockChanged { X = cell.X, Y = cell.Y, Z = cell.Z, Block = 0, Moved = true });
-                OnSupportRemoved(cell); // #1367: sand someone dropped on the drift comes down with the thaw
+                MarkFarTileDirty(_worlds.Active, cell);
             }
+
+            return;
+        }
+
+        if (_world.GetBlockIfLoaded(cell).Value == snow)
+        {
+            _world.SetBlock(cell, new BlockId(0));
+            // #3173: a thaw is not mining — Moved keeps the client's crumble and mining crunch off the melting drift.
+            BroadcastToWorld(new BlockChanged { X = cell.X, Y = cell.Y, Z = cell.Z, Block = 0, Moved = true });
+            OnSupportRemoved(cell); // #1367: sand someone dropped on the drift comes down with the thaw
         }
     }
 
     /// <summary>#3162: clears one tracked weather-snow drift at a cell as if it had melted (block, save row, broadcast) — the
     /// lift platform's way through its shaft. Only the snow pass's own drifts are in the table, so a player's snow stays.</summary>
     private void ClearWeatherSnowAt(Vector3i cell)
-    {
-        var deposits = _worlds.Active.WeatherDeposits;
-        var key = deposits.ContainsKey(cell) ? cell : WorldConstants.CanonicalBlock(cell, _world.Circumference);
-        if (!deposits.Remove(key))
-        {
-            return;
-        }
-
-        _repo.DeleteWeatherDeposit(_world.LocationId, key);
-        ushort snow = _weatherSnowId != 0 ? _weatherSnowId : _content.GetBlock("snow")?.NumericId.Value ?? 0;
-        if (snow != 0 && _world.GetBlockIfLoaded(key).Value == snow)
-        {
-            _world.SetBlock(key, new BlockId(0));
-            BroadcastToWorld(new BlockChanged { X = key.X, Y = key.Y, Z = key.Z, Block = 0, Moved = true }); // #3173: no crumble
-            OnSupportRemoved(key); // sand someone dropped on the drift comes down, as with the thaw
-        }
-    }
+        => RemoveDrift(_worlds.Active.WeatherDeposits, WorldConstants.CanonicalBlock(cell, _world.Circumference));
 
     /// <summary>Test seam: lays a tracked weather-snow block at a cell exactly as a blizzard would.</summary>
     public void DepositWeatherSnowForTest(int x, int y, int z)
@@ -488,6 +579,17 @@ public sealed partial class GameServer
 
     /// <summary>Test seam: one melt pass with the thaw forced (every tracked deposit within the pass budget goes).</summary>
     public void MeltWeatherSnowForTest() => MeltSnow(_worlds.Active.WeatherDeposits, force: true);
+
+    /// <summary>Test seam: one settling pass, as in a snowfall.</summary>
+    internal void AccumulateSnowForTest()
+    {
+        _weatherIdsResolved = true;
+        _weatherSnowId = _content.GetBlock("snow")?.NumericId.Value ?? 0;
+        AccumulateSnow(_worlds.Active.WeatherDeposits);
+    }
+
+    /// <summary>Test seam: makes room in the drift table down to <paramref name="keep"/> entries, as at the limit.</summary>
+    internal void MakeRoomForSnowForTest(int keep) => MakeRoomForSnow(_worlds.Active.WeatherDeposits, keep);
 
     /// <summary>Test seam: the cells the melt pass currently tracks on the active world.</summary>
     public IReadOnlyCollection<Vector3i> WeatherDepositCellsForTest => _worlds.Active.WeatherDeposits.Keys;
@@ -537,7 +639,14 @@ public sealed partial class GameServer
         {
             if (d.Block == snow || snow == 0)
             {
-                _worlds.Active.WeatherDeposits[d.WorldPosition] = d.Timer;
+                // #4351: rows from before were stored under raw cells near the longitude seam.
+                var cell = WorldConstants.CanonicalBlock(d.WorldPosition, _world.Circumference);
+                _worlds.Active.WeatherDeposits[cell] = d.Timer;
+                if (cell != d.WorldPosition)
+                {
+                    _repo.DeleteWeatherDeposit(_world.LocationId, d.WorldPosition);
+                    _repo.SaveWeatherDeposit(_world.LocationId, cell, d.Block, d.Timer);
+                }
             }
             else
             {

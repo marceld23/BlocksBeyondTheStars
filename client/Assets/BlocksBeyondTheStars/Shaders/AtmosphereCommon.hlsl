@@ -178,6 +178,16 @@ float BbtsCaustics(float3 wp, float3 N, float skylight)
 // sky stays 1, a roof's shade becomes 0, a cave mouth or the edge under an overhang keeps a little.
 // Must match ChunkMesher's ShadeFloor (Reports20261103WiringTests pins the pair).
 #define BBTS_SHADE_FLOOR 0.55
+
+// #4348: the snow cap glared and hid the block under it — one flat, nearly white colour over every material, lit by a
+// bright star far past white. Now the cap covers at most BBTS_SNOW_COVER of a face, the block's own light and dark shades
+// the snow on it (BBTS_SNOW_SHADE on black, 1 on white), and BbtsSnowLight below limits the light on it. The numbers live
+// in Client.Core's SnowCapLook (SnowCapLookTests pins the pairs).
+#define BBTS_SNOW_COVER 0.7
+#define BBTS_SNOW_SHADE 0.55
+#define BBTS_SNOW_PALE 0.5
+#define BBTS_SNOW_LIGHT_KNEE 0.9
+#define BBTS_SNOW_LIGHT_MAX 1.8
 float BbtsWeatherSurface(inout float3 albedo, inout float gloss, float3 wp, float3 N, float skylight)
 {
     if (_Sc_Surface.z < 0.5)
@@ -204,11 +214,32 @@ float BbtsWeatherSurface(inout float3 albedo, inout float gloss, float3 wp, floa
     {
         float sn = SAMPLE_TEXTURE2D_LOD(_Sc_CloudNoise, sampler_Sc_CloudNoise, wp.xz * 0.11, 0).r;
         cap = smoothstep(0.2, 0.7, snowAmt * 1.25 - (1.0 - sn) * 0.45);
-        albedo = lerp(albedo, float3(0.90, 0.93, 0.98), cap);
+        float shade = lerp(BBTS_SNOW_SHADE, 1.0, sqrt(saturate(dot(albedo, float3(0.299, 0.587, 0.114)))));
+        albedo = lerp(albedo, float3(0.90, 0.93, 0.98) * shade, cap * BBTS_SNOW_COVER);
         gloss = lerp(gloss, 0.25, cap);
     }
 
     return cap;
+}
+
+// #4348: the light on a snowed face. `col` is its finished colour before the haze, `albedo` what BbtsWeatherSurface left
+// and `cap` the snow cover that returned. The LIGHT is limited, not the colour: limiting the colour would make every
+// material equally bright again. It loses half its hue (snow under an orange star reads as snow, not as yellow paint),
+// stays as it is up to the knee and flattens out below the maximum — sun, sky, torches and the headlamp alike.
+float3 BbtsSnowLight(float3 col, float3 albedo, float cap)
+{
+    if (cap <= 0.0)
+    {
+        return col;
+    }
+
+    float3 surface = max(albedo, 0.02);
+    float3 light = max(col, 0.0) / surface;
+    float top = max(light.r, max(light.g, light.b));
+    float over = max(0.0, top - BBTS_SNOW_LIGHT_KNEE);
+    float limited = min(top, BBTS_SNOW_LIGHT_KNEE) + over / (1.0 + over / (BBTS_SNOW_LIGHT_MAX - BBTS_SNOW_LIGHT_KNEE));
+    light = lerp(light, top.xxx, BBTS_SNOW_PALE) * (limited / max(top, 1e-4));
+    return lerp(col, surface * light, cap);
 }
 
 // #3265 (caves, dug tunnels and nights far too bright): the sky ambient of an opaque world surface by its skylight.

@@ -7,11 +7,13 @@ using BlocksBeyondTheStars.Shared.Definitions;
 namespace BlocksBeyondTheStars.Shared.World;
 
 /// <summary>
-/// #4011: which removals make a cell a DUG cell (<see cref="ChunkData.IsDugLocal"/>) — the one rule the server (from the edit
+/// #4011: which changes make a cell a DUG cell (<see cref="ChunkData.IsDugLocal"/>) — the one rule the server (from the edit
 /// rows at chunk load, and live in <c>ServerWorld.SetBlock</c>) and the client (live in <c>ClientWorld.ApplyBlockChange</c>)
-/// share. A cell is dug when its NATURAL solid terrain (a rock, soil or ore cube) was replaced: a plant picked off the
-/// ground, a tree felled, water drained or snow that weather laid and that melted again leave the cell natural, so the
-/// terrain forms around them stay.
+/// share. A cell is dug as soon as a stored edit touches its NATURAL solid terrain (a rock, soil or ore cube): mined,
+/// replaced, shaped, dyed or painted. The mark only matters once the cell is air. A plant picked off the ground, a tree
+/// felled, water drained or snow that weather laid and that melted again leave the cell natural, so the terrain forms around
+/// them stay. #4353: live, only a straight way from natural rock to air used to count, so a wall that was dyed, shaped or
+/// replaced first and mined later grew its grooves until the chunk was loaded again — some of them even after that.
 /// </summary>
 public static class DugCells
 {
@@ -21,11 +23,11 @@ public static class DugCells
         => natural is { Solid: true, Liquid: false } && natural.Key != "lava"
            && (natural.Category == "terrain" || natural.Category == "ore");
 
-    /// <summary>The live rule: a change of a cell to air digs it when the cell held natural terrain — a counting block
+    /// <summary>The live rule: any stored change digs a cell that held natural terrain — a counting block
     /// (<see cref="Counts"/>) that no stored edit had placed (<paramref name="previousEdited"/> false; a player's own block
     /// or weather snow on natural air leaves natural air behind). A dug cell stays dug.</summary>
-    public static bool DigsLive(BlockDefinition? previous, bool previousEdited, bool nowAir)
-        => nowAir && !previousEdited && Counts(previous);
+    public static bool DigsLive(BlockDefinition? previous, bool previousEdited)
+        => !previousEdited && Counts(previous);
 
     /// <summary>The numeric ids of every counting block (<see cref="Counts"/>) — the client's live table.</summary>
     public static List<ushort> CountingIds(IEnumerable<BlockDefinition> blocks)

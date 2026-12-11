@@ -54,6 +54,19 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   a roofed floor gets no snow cap and no wet gloss (#3164 — it got 55 % of both); the far-terrain
   sea takes the world's water tint and the rainbow bands from the same globals as the near water — vertex alpha 0.5
   marks it (#2415); the IMGUI underwater wash thins to ~15 % while the shader-side underwater haze is active (#2416).
+- **The snow cap, calmer** (2026-12-11, #4348): the cap used to paint one flat, nearly white colour over every material and
+  took the whole light on it — under an orange star a snowed roof reached 2.7 times white in the sun and more than 1 in the
+  shade, so it glared, shadows vanished and concrete, stone and mud looked the same. Now it covers at most 70 % of a face,
+  the block's own brightness shades the snow (0.55 on black … 1 on white), and `BbtsSnowLight` limits the **light** on a
+  snowed face — unchanged up to 0.9, never above 1.8, half its hue gone — for sun, sky, lamps and the headlamp alike, not
+  the finished colour (that would make the materials equal again). What a block emits itself is left alone. Every shader that
+  calls `BbtsWeatherSurface` hands the cover it returns to the limit (blocks, grass carpet, clumps, meadow flowers, plants).
+  The numbers live in `SnowCapLook` (`Client.Core`); `SnowCapLookTests` pins the shader to them. All presets and the browser.
+  When the cap lies is one rule too (`SnowCapLook.Target`): snowfall builds it, frost keeps it, warm air thaws it, a winter
+  festival adds its own only in frost (#4349).
+- **Precipitation stops at thin ceilings** (2026-12-11, #4350): `WeatherFx3D` checked only where a drop ended up after the
+  frame, and a meteor streak moves 2 to 5 m per frame, so it jumped over a roof one block thick. `WeatherDropPath`
+  (`Client.Core`, on `VoxelRay`) checks every cell of the way; splashes sit on the point the drop met.
 - **Ressaw, the milky liquid** (2026-11, #3335): the still liquid of the buried G.D.S. ruins is a see-through block that
   meshes like water (`TraitWater`: inset surface, per-corner light on top, faces only toward air — the basin walls behind
   it keep their faces), but every face carries shader mode **7** in `TEXCOORD2.x` (`ChunkMesher.Ressaw.cs`; water uses

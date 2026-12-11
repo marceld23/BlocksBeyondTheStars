@@ -306,7 +306,8 @@ public sealed partial class GameServer
         var doomed = new List<Vector3i>(FestivalCleanupPerPass);
         foreach (var (cell, block) in deposits)
         {
-            if (keep.Contains(block))
+            // #4351: a deposit in a chunk that is not loaded waits with its entry — dropping that left the block for good.
+            if (keep.Contains(block) || !_world.IsChunkLoaded(Shared.World.WorldConstants.WorldToChunk(cell)))
             {
                 continue;
             }

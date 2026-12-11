@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Kudde",
   "incident.lost_young.chip": "Vind het verloren jonge dier",
   "incident.lost_young.chip_herd": "Leid het jonge dier naar zijn kudde",
-  "srv.incident.lost_young.no_attack": "Dit kleintje is verdwaald. Help het in plaats daarvan zijn kudde te vinden!",
+  "srv.incident.lost_young.no_attack": "Dit kleintje is verdwaald. Loop er vlak naartoe en het volgt je. Daarna wordt zijn kudde gemarkeerd.",
   "incident.kite_tree.start": "Een kind in {0} roept om hulp: de vlieger zit vast in een boom! Ik heb de boomtop gemarkeerd.",
   "incident.kite_tree.got": "Je hebt de vlieger! Breng hem nu terug naar het kind. Ik heb gemarkeerd waar het kind is.",
   "incident.kite_tree.done": "Het kind is zo blij! Het dorp zal onthouden dat jij hielp.",

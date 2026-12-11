@@ -27,6 +27,27 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### ❄️ Player reports 2026-12-11 (Lyxette): the snow cap glares, meteors fall through ceilings, snow blocks never thaw, snow on roofs, a carved wall with grooves, the lost young animal — issues #4348–#4354 — ✅ (server + Shared + client + Client.Core + one text in all 14 languages + 25 tests; open: the look in the game)
+
+- ✅ **The snow cap shows the block and no longer glares (#4348).** It covered everything with one flat, nearly white colour
+  under the full light: 2.7 times white in the sun of an orange star, above white even in the shade. Now at most 70 % cover,
+  the block's own light and dark shades the snow, and the light on a snowed face is limited (`BbtsSnowLight`; numbers in
+  `SnowCapLook`). Blocks, grass carpet, clumps, meadow flowers and plants; every preset and the browser.
+- ✅ **Festival snow only in frost (#4349).** The winter festivals' snow caps lay at 22 °C. Same thaw line as all other snow.
+- ✅ **No precipitation through ceilings (#4350).** The whole way of a drop per frame is checked, not only its end
+  (`WeatherDropPath`) — meteor streaks, hail and storm rain used to jump over a roof one block thick.
+- ✅ **Weather snow keeps track of its drifts (#4351).** A drift in an unloaded chunk keeps its entry and thaws when somebody
+  comes back; a shovelled drift leaves the table (a player's own snow there is safe now); at the limit of 2000 the drifts
+  farthest from every player make room, loaded or not — a full table used to end the snow on the whole world; entries are
+  stored under canonical cells. The festivals' deposits keep their entry in unloaded chunks, too.
+- ✅ **No snow blocks on what players built (#4352, the maintainer's decision).** Nor within two blocks of a player. Natural and
+  dug ground and generated villages keep them; the painted cap still covers roofs.
+- ✅ **Carved rock that was replaced, dyed or shaped first is dug as well (#4353).** One rule while playing and at chunk load.
+- ✅ **The lost young animal says what to do next (#4354).** Go right up to it, it follows, its herd is marked.
+- 🔲 **Open:** the maintainer's look at the snow cap (orange and sun-like star, day, night with torches). Snow blocks that lost
+  their entry in existing saves stay until somebody mines them — they cannot be told apart from snow placed on purpose. Rock
+  that faces a natural cave or an old hillside keeps its forms; the reporter is asked whether that was the wall.
+
 ### 🛋️ Furnishings for bases, houses and ships: cushions, nine furniture forms, four lamps, screens, item frames, kitchen and bath, cosy rooms in new worlds (school club idea, Ben) — epic #4332 (#4333–#4344) — ✅ released in v2026.12.11, PR #4345 (`95e926db`) (server + Shared + WorldGeneration + Persistence + Networking + client + Client.Core + data + 119 texts in all 14 languages + 17 tiles, 3 item icons, 1 sound + docs; **save version 27 → 28**, **terrain generation 53 → 54**, **protocol 14 → 15**) (⚠ visual and listening acceptance open — no tile, form, screen, frame or furnished room of this package has been seen by the maintainer yet)
 
 - **Why.** The school club (Ben) asked for more to furnish a base, a house and the ship with. The analysis found a

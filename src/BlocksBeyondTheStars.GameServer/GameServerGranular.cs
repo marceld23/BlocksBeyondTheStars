@@ -248,6 +248,7 @@ public sealed partial class GameServer
         // must still name whoever put it there, not "the server".
         string owner = _repo.GetBlockAttribution(_world.LocationId, WorldConstants.CanonicalBlock(from, _world.Circumference))?.Owner ?? string.Empty;
 
+        double? drift = TakeWeatherDeposit(from); // before the cell is cleared: a cleared drift cell forgets its entry (#4351)
         _world.SetBlock(from, BlockId.Air);
         _miningProgress.Remove(from);
         BroadcastToWorld(new BlockChanged { X = from.X, Y = from.Y, Z = from.Z, Block = BlockId.AirValue });
@@ -261,7 +262,11 @@ public sealed partial class GameServer
         _world.SetBlock(to, id, tint, glow, shape, owner);
         BroadcastToWorld(new BlockChanged { X = to.X, Y = to.Y, Z = to.Z, Block = id.Value, Tint = tint, Glow = glow, Shape = shape });
         NudgeCreatureBodyChecks(to); // #1357/#1367: an animal the block landed on steps aside on its next tick
-        MoveWeatherDeposit(from, to, id.Value); // fallen weather snow still melts (#1367)
+        if (drift is { } timer)
+        {
+            TrackWeatherDeposit(to, id.Value, timer); // fallen weather snow still melts (#1367)
+        }
+
         foreach (var (cell, crushedId) in crushedIds)
         {
             CrushProp(cell, crushedId, overwritten: cell == to);

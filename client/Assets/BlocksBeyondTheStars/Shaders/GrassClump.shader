@@ -162,10 +162,10 @@ Shader "BlocksBeyondTheStars/GrassClump"
                 albedo *= lerp(float3(0.50, 0.57, 0.68), float3(1.12, 1.06, 0.93), saturate(i.tone.r));
 
                 float gloss = 0.0;
-                BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.main.a); // wet darkens, snow whitens
+                float snowCap = BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.main.a); // wet darkens, snow whitens
                 // The sun shadow of the ground beneath, softened (MeadowLight.hlsl): a blade does not flip between sun
                 // and shade when the edge of a swaying crown's shadow passes over it.
-                return half4(BbtsMeadowShadeAt(albedo, i.wp, i.ground, _Sc_LookGrassShadow, i.main.a, i.bl, saturate(i.tone.a)), 1.0);
+                return half4(BbtsMeadowShadeAt(albedo, i.wp, i.ground, _Sc_LookGrassShadow, i.main.a, i.bl, saturate(i.tone.a), snowCap), 1.0);
             }
             ENDHLSL
         }

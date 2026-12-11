@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Troupeau",
   "incident.lost_young.chip": "Trouver le jeune animal perdu",
   "incident.lost_young.chip_herd": "Ramener le jeune animal à son troupeau",
-  "srv.incident.lost_young.no_attack": "Ce petit est perdu. Aide-le à retrouver son troupeau au lieu de l'attaquer !",
+  "srv.incident.lost_young.no_attack": "Ce petit est perdu. Approche-toi tout près et il te suivra. Son troupeau sera alors marqué.",
   "incident.kite_tree.start": "Un enfant à {0} appelle à l'aide : le cerf-volant est coincé dans un arbre ! J'ai marqué la cime.",
   "incident.kite_tree.got": "Tu as le cerf-volant ! Ramène-le maintenant à l'enfant. J'ai marqué où il est.",
   "incident.kite_tree.done": "L'enfant est si heureux ! Le village se souviendra que tu as aidé.",

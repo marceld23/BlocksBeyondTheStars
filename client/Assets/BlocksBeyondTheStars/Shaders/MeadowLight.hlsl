@@ -33,8 +33,9 @@ float BbtsMeadowSunShadow(float3 pos)
 // (2026-11-21). With `soften` > 0 the grass takes the shadow of the GROUND beneath it instead (`shadowPos`, the point
 // under the fragment at rest, so the wind does not move it through the pattern), averaged over three taps 7 cm apart:
 // the sun spots lie on the meadow as on bare ground and pass over a blade as a soft ramp. `soften` = 0 is the plain
-// lookup at the fragment itself.
-float3 BbtsMeadowShadeAt(float3 albedo, float3 wp, float3 shadowPos, float soften, float sky, float3 bl, float translucency)
+// lookup at the fragment itself. `snowCap` is what BbtsWeatherSurface returned for the albedo (0 = no snow): snow on the
+// grass takes the same limited light as on the block beside it (#4348).
+float3 BbtsMeadowShadeAt(float3 albedo, float3 wp, float3 shadowPos, float soften, float sky, float3 bl, float translucency, float snowCap)
 {
     float3 light = (_Sc_Light.a < 0.5) ? float3(1.0, 1.0, 1.0) : _Sc_Light.rgb;
     float3 L = normalize(_Sc_SunDir.xyz);
@@ -77,13 +78,13 @@ float3 BbtsMeadowShadeAt(float3 albedo, float3 wp, float3 shadowPos, float softe
     // #3229: blades stand up, so they catch a lamp better than the flat ground — the normal leans toward the viewer.
     col += BbtsHeadlamps(wp, normalize(float3(0.0, 1.0, 0.0) + 0.5 * V), V, albedo, float3(0.04, 0.04, 0.04), 0.8);
 
-    return BbtsApplyHaze(col, wp, sky);
+    return BbtsApplyHaze(BbtsSnowLight(col, albedo, snowCap), wp, sky);
 }
 
 // The classic meadow light: the shadow looked up at the fragment itself.
-float3 BbtsMeadowShade(float3 albedo, float3 wp, float sky, float3 bl, float translucency)
+float3 BbtsMeadowShade(float3 albedo, float3 wp, float sky, float3 bl, float translucency, float snowCap)
 {
-    return BbtsMeadowShadeAt(albedo, wp, wp, 0.0, sky, bl, translucency);
+    return BbtsMeadowShadeAt(albedo, wp, wp, 0.0, sky, bl, translucency, snowCap);
 }
 
 #endif

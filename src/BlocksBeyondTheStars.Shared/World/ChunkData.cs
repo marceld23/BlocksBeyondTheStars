@@ -54,7 +54,7 @@ public sealed class ChunkData
 
     /// <summary>
     /// #4011: the DUG cells — cells whose natural terrain (rock, soil, ore; <see cref="DugCells.Counts"/>) a stored edit
-    /// replaced: a mined tunnel, a room carved out of a mountain, a crater. Sticky: a block placed into a dug cell keeps
+    /// touched: a mined tunnel, a room carved out of a mountain, a crater, a dyed wall. Sticky: a block placed into a dug cell keeps
     /// the mark (the cell is not natural either way). The client keeps the terrain forms off natural rock that faces such a
     /// cell, so the walls a player cut out of a mountain stay flat. Derived, never persisted: the server rebuilds it from
     /// the edit rows when a chunk loads and streams it with the chunk, the client marks a live change itself.
@@ -219,7 +219,7 @@ public sealed class ChunkData
     /// out-of-range entries are ignored, so a malformed payload can only under-mark, never throw.</summary>
     public void MarkEditedRuns(ushort[]? runs) => ForEachRunCell(runs, MarkEditedLocal);
 
-    // --- Dug cells (#4011: natural terrain a stored edit replaced) ---
+    // --- Dug cells (#4011: natural terrain a stored edit touched) ---
 
     /// <summary>Whether the cell at a flat local index is a dug cell (see <see cref="_dug"/>), whatever it holds now.</summary>
     public bool IsDugLocal(int localIndex) => _dug is not null && (_dug[localIndex >> 6] & (1UL << (localIndex & 63))) != 0;

@@ -738,17 +738,10 @@ namespace BlocksBeyondTheStars.Client
             _wet = snap ? wetTarget : Mathf.MoveTowards(_wet, wetTarget, dt * wetRate);
 
             float temp = env.Temperature;
-            float snowTarget = snowing ? Mathf.Clamp01(0.4f + strength) : (temp < 0.5f ? _snow : 0f);
-            if (FestivalMood.Effects(Game)?.SnowCap == true)
-            {
-                snowTarget = Mathf.Max(snowTarget, 0.55f); // #3004: the winter festivals dust the roofs even on a warm world
-            }
-
-            if (SeasonLook.FrostFor(env, temp)) // #3996: never in the tropics
-            {
-                snowTarget = Mathf.Max(snowTarget, SeasonLook.FrostAmount); // #3042: a cold winter's frost on the tops
-            }
-
+            // #3004: the winter festivals dust the roofs — in frost only (#4349). #3042: a cold winter's frost on the tops,
+            // never in the tropics (#3996).
+            float snowTarget = SnowCapLook.Target(_snow, snowing, strength, temp,
+                FestivalMood.Effects(Game)?.SnowCap == true, SeasonLook.FrostFor(env, temp));
             float snowRate = snowing ? 1f / 60f : 1f / 240f;
             _snow = snap ? snowTarget : Mathf.MoveTowards(_snow, snowTarget, dt * snowRate);
 

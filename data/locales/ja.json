@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "群れ",
   "incident.lost_young.chip": "迷子の子ども動物を見つける",
   "incident.lost_young.chip_herd": "子どもを群れに導く",
-  "srv.incident.lost_young.no_attack": "この子は迷っています。攻撃するのはやめて、群れを見つけてあげてください！",
+  "srv.incident.lost_young.no_attack": "この子は迷っています。すぐそばまで近づくとついてきます。そのあと、群れの場所がマークされます。",
   "incident.kite_tree.start": "{0} の子どもが助けを呼んでいます：凧が木のてっぺんに引っかかっています！木の頂上をマークしました。",
   "incident.kite_tree.got": "凧を取った！さあ子どもに返しましょう。子どもの場所をマークしました。",
   "incident.kite_tree.done": "子どもはとても喜んでいます！村はあなたの助けを覚えているでしょう。",

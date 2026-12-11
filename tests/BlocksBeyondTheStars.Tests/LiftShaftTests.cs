@@ -104,8 +104,9 @@ public sealed class LiftShaftTests : IDisposable
     [Fact]
     public void WeatherSnow_NeverSettlesInAShaft_ButStillBesideIt()
     {
-        var (server, _) = Lift();
-        server.PlaceBlock("Builder", Motor.X + 4, Motor.Y, Motor.Z, "stone"); // a ledge outside the shaft
+        var (server, p) = Lift();
+        server.World.SetBlock(new Vector3i(Motor.X + 4, Motor.Y, Motor.Z), _content.GetBlock("stone")!.NumericId); // a natural ledge outside the shaft
+        p.State.Position = new Vector3f(Motor.X + 12, Motor.Y + 3, Motor.Z); // out of the clear zone around a player (#4352)
 
         Assert.False(server.SnowSurfaceForTest(Motor.X + 1, Motor.Y + 2, Motor.Z, out var inShaft), $"a drift in the shaft at {inShaft}");
         Assert.False(server.SnowSurfaceForTest(Motor.X, Motor.Y + 2, Motor.Z, out var onMotor), $"a drift on the motor at {onMotor}");

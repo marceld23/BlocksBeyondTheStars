@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Herd",
   "incident.lost_young.chip": "Find the lost young animal",
   "incident.lost_young.chip_herd": "Lead the young animal to its herd",
-  "srv.incident.lost_young.no_attack": "This little one is lost. Help it find its herd instead!",
+  "srv.incident.lost_young.no_attack": "This little one is lost. Walk right up to it and it will follow you. Its herd will be marked then.",
   "incident.kite_tree.start": "A child in {0} is calling for help: the kite is stuck in a tree! I have marked the tree top.",
   "incident.kite_tree.got": "You have the kite! Now take it back to the child. I have marked where the child is.",
   "incident.kite_tree.done": "The child is so happy! The village will remember that you helped.",

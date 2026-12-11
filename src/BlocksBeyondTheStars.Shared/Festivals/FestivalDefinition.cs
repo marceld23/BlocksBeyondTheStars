@@ -136,7 +136,8 @@ public sealed class FestivalEffects
     /// <summary>How much nearer the fog sits, 0 … 1 (0.35 = a cosy haze, never a pea-souper).</summary>
     public float FogBoost { get; set; }
 
-    /// <summary>Snow caps on the sky-lit faces even where it is warm — a wintry look without one snow block.</summary>
+    /// <summary>Snow caps on the sky-lit faces — a wintry look without one snow block. Only while the air is freezing (#4349):
+    /// on a warm world the roofs glared white at 22 °C.</summary>
     public bool SnowCap { get; set; }
 
     /// <summary>More shooting stars by night.</summary>

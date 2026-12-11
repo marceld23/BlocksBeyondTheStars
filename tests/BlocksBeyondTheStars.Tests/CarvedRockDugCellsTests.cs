@@ -52,10 +52,10 @@ public sealed class CarvedRockDugCellsTests : IDisposable
     {
         var stone = _content.GetBlock("stone");
         var snow = _content.GetBlock("snow");
-        Assert.True(DugCells.DigsLive(stone, previousEdited: false, nowAir: true));
-        Assert.False(DugCells.DigsLive(stone, previousEdited: true, nowAir: true));  // a block the player placed
-        Assert.False(DugCells.DigsLive(snow, previousEdited: true, nowAir: true));   // weather snow that melted
-        Assert.False(DugCells.DigsLive(stone, previousEdited: false, nowAir: false)); // not mined to air
+        Assert.True(DugCells.DigsLive(stone, previousEdited: false));
+        Assert.False(DugCells.DigsLive(stone, previousEdited: true)); // a block the player placed
+        Assert.False(DugCells.DigsLive(snow, previousEdited: true));  // weather snow that melted
+        Assert.False(DugCells.DigsLive(null, previousEdited: false)); // a block put into natural air
         Assert.Contains(stone!.NumericId.Value, DugCells.CountingIds(_content.Blocks.Values));
     }
 
@@ -137,6 +137,50 @@ public sealed class CarvedRockDugCellsTests : IDisposable
         }
     }
 
+    /// <summary>#4353 (Lyxette, 2026-12-11: one wall of a corridor kept its grooves): rock that was replaced, dyed or shaped
+    /// first and mined later is dug too — while playing and after a restart.</summary>
+    [Fact]
+    public void RockThatWasReplacedDyedOrShaped_ThenMined_IsDug_LiveAndAfterARestart()
+    {
+        var stone = _content.GetBlock("stone")!.NumericId;
+        var planks = _content.GetBlock("concrete")!.NumericId;
+        Vector3i top, replaced, dyed, shaped;
+        using (var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "redug")))
+        {
+            var server = Server(new ChunkCapture(), repo);
+            var player = server.AddLocalPlayer("Lyx");
+            top = NaturalRockBelow(server, player.State.Position);
+            replaced = NaturalRockBelow(server, player.State.Position, 1);
+            dyed = NaturalRockBelow(server, player.State.Position, 2);
+            shaped = NaturalRockBelow(server, player.State.Position, 3);
+
+            server.World.SetBlock(replaced, planks, owner: "Lyx");
+            server.World.SetBlock(dyed, server.World.GetBlock(dyed), tint: 0x336699, owner: "Lyx");
+            server.World.SetBlock(shaped, server.World.GetBlock(shaped), shape: ShapeCode.Pack(1, 0), owner: "Lyx");
+            server.World.SetBlock(top, server.World.GetBlock(top)); // a stamp that changes nothing writes no row …
+            Assert.False(IsDug(server, top));                       // … and digs nothing
+            foreach (var cell in new[] { replaced, dyed, shaped })
+            {
+                server.World.SetBlock(cell, BlockId.Air, owner: "Lyx");
+                Assert.True(IsDug(server, cell), $"{cell} must be dug at once");
+            }
+
+            server.World.SetBlock(top, stone, tint: 0x112233, owner: "Lyx"); // dyed and left standing
+            server.SaveNow();
+            server.Stop();
+        }
+
+        using (var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "redug")))
+        {
+            var server = Server(new ChunkCapture(), repo);
+            server.AddLocalPlayer("Lyx");
+            foreach (var cell in new[] { replaced, dyed, shaped, top })
+            {
+                Assert.True(IsDug(server, cell), $"{cell} must be dug after a restart");
+            }
+        }
+    }
+
     [Fact]
     public void ABlockBuiltOnNaturalAir_AndMinedAgain_LeavesNaturalAir()
     {
@@ -164,10 +208,11 @@ public sealed class CarvedRockDugCellsTests : IDisposable
     private static bool IsDug(SvGameServer server, Vector3i world)
         => server.World.GetOrLoadChunk(WorldConstants.WorldToChunk(world)).IsDugLocal(LocalIndex(world));
 
-    /// <summary>The first natural counting cell (rock, soil, ore) under the column two blocks beside the player.</summary>
-    private Vector3i NaturalRockBelow(SvGameServer server, Vector3f position)
+    /// <summary>The first natural counting cell (rock, soil, ore) under the column two blocks beside the player (or
+    /// <paramref name="further"/> blocks beyond it).</summary>
+    private Vector3i NaturalRockBelow(SvGameServer server, Vector3f position, int further = 0)
     {
-        var cell = new Vector3i((int)MathF.Floor(position.X) + 2, (int)MathF.Floor(position.Y) + 4, (int)MathF.Floor(position.Z) + 2);
+        var cell = new Vector3i((int)MathF.Floor(position.X) + 2 + further, (int)MathF.Floor(position.Y) + 4, (int)MathF.Floor(position.Z) + 2);
         for (int i = 0; i < 64; i++, cell -= new Vector3i(0, 1, 0))
         {
             var chunk = server.World.GetOrLoadChunk(WorldConstants.WorldToChunk(cell));

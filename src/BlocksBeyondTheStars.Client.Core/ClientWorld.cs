@@ -77,10 +77,10 @@ namespace BlocksBeyondTheStars.Client
         /// world's chunks are stored, like <see cref="SetCellLightResolver"/>.</summary>
         public void SetGlowLookBlocks(IEnumerable<ushort>? ids) => _glowLookIds = IdFlags(ids);
 
-        // #4011: the natural terrain whose removal digs a cell (DugCells.Counts) — the live twin of the server's rule.
+        // #4011: the natural terrain whose change digs a cell (DugCells.Counts) — the live twin of the server's rule.
         private bool[]? _dugTerrainIds;
 
-        /// <summary>Registers the blocks whose natural cell, mined to air, becomes a dug cell (<see cref="DugCells.Counts"/>;
+        /// <summary>Registers the blocks whose natural cell becomes a dug cell on its first change (<see cref="DugCells.Counts"/>;
         /// <see cref="DugCells.CountingIds"/> lists them); null clears it, and then no live change digs a cell.</summary>
         public void SetDugTerrainBlocks(IEnumerable<ushort>? ids) => _dugTerrainIds = IdFlags(ids);
 
@@ -369,14 +369,14 @@ namespace BlocksBeyondTheStars.Client
             var local = WorldConstants.WorldToLocal(pos);
             int index = WorldConstants.LocalIndex(local.X, local.Y, local.Z);
             ushort previous = chunk.Get(local.X, local.Y, local.Z).Value;
-            bool digs = block == BlockId.AirValue && !chunk.IsEditedLocal(index) && IdFlagged(_dugTerrainIds, previous);
+            bool digs = !chunk.IsEditedLocal(index) && IdFlagged(_dugTerrainIds, previous);
             chunk.Set(local.X, local.Y, local.Z, new BlockId(block)); // clears any old modifier/shape when set to air
             chunk.SetModifier(local.X, local.Y, local.Z, tint, glow);
             chunk.SetShape(local.X, local.Y, local.Z, shape);
             chunk.MarkEditedLocal(index); // #3118: every server change is a delta (air stays unmarked)
             if (digs)
             {
-                chunk.MarkDugLocal(index); // #4011: natural rock mined out (DugCells.DigsLive, as the server marks it)
+                chunk.MarkDugLocal(index); // #4011: no natural rock any more (DugCells.DigsLive, as the server marks it)
             }
 
             int rgb = CellLight(block, pos, tint, glow);

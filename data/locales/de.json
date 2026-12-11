@@ -10564,7 +10564,7 @@
   "incident.lost_young.marker_herd": "Herde",
   "incident.lost_young.chip": "Finde das verlorene Jungtier",
   "incident.lost_young.chip_herd": "Bring das Jungtier zu seiner Herde",
-  "srv.incident.lost_young.no_attack": "Das Kleine hat sich verlaufen. Hilf ihm lieber, seine Herde zu finden!",
+  "srv.incident.lost_young.no_attack": "Das Kleine hat sich verlaufen. Geh ganz nah heran, dann läuft es dir nach. Seine Herde wird dann markiert.",
   "incident.kite_tree.start": "Ein Kind in {0} ruft um Hilfe: Der Drachen hängt im Baum fest! Ich habe die Baumkrone markiert.",
   "incident.kite_tree.got": "Du hast den Drachen! Bring ihn jetzt zum Kind zurück. Ich habe markiert, wo das Kind ist.",
   "incident.kite_tree.done": "Das Kind freut sich riesig! Das Dorf wird sich merken, dass du geholfen hast.",
