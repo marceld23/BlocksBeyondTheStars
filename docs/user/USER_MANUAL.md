@@ -3448,9 +3448,10 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the four lamps, the two screens,
   the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
   a blueprint. Villagers sometimes **wish** for furniture (cushions for a soft armchair, a table lamp to read by, new
-  rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now and then a table lamp, the decoration
-  chests of a **liner wreck** may hold cushions and lamps, and two achievements wait: **Cosy** (make cushions, from
-  wool or from plant fibre) and **Lights On** (make table lamps at the workshop).
+  rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now
+  and then a table lamp, the decoration chests of a **liner wreck** may hold cushions and lamps, and two achievements
+  wait: **Cosy** (make cushions, from wool or from plant fibre) and **Lights On** (make table lamps at the workshop).
+  The idea of more furniture for bases, houses and ships comes from the school club (Ben).
 - **Bred plants and seedlings.** A **bio lab** raises a **seedling** from any plant sample — also from a plant you
   crossed yourself. It grows on natural plant ground, on a hydroponic tray or in a flower pot, on any world whose
   air is not corrosive: see § The bio lab.
