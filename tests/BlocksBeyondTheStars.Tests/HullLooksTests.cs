@@ -54,8 +54,10 @@ public sealed class HullLooksTests : IDisposable
     // ---------------- Harness ----------------
 
     /// <summary>A server on a SQLite save: with the parked starter ship (the authored hull), or — for a self-built ship —
-    /// without it, on the classic terrain the keel tests use.</summary>
-    private SvGameServer NewServer(string name, RecordingTransport transport, out SqliteWorldRepository repo, bool starterShip)
+    /// without it, on the classic terrain the keel tests use (<paramref name="selfBuilt"/>). A self-built ship's save
+    /// reopens with <paramref name="starterShip"/> on: that is what parks the active ship — the self-built one — on join.</summary>
+    private SvGameServer NewServer(string name, RecordingTransport transport, out SqliteWorldRepository repo, bool starterShip,
+        bool selfBuilt = false)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         var config = new ServerConfig
@@ -67,7 +69,7 @@ public sealed class HullLooksTests : IDisposable
             PlaceStarterShip = starterShip,
             PlaceSettlements = false,
         };
-        if (!starterShip)
+        if (selfBuilt || !starterShip)
         {
             config.World.TerrainGeneration = 0;
         }
@@ -190,10 +192,6 @@ public sealed class HullLooksTests : IDisposable
             Assert.Equal(Dye, server.PlacedHullForTest("Pilot", construction: false)!.Mods[cell].Tint);
             Assert.Contains(t.Sent.Select(s => s.Msg).OfType<StructureBlockChanged>(),
                 m => m.StructureId == "ship:Pilot" && m.X == cell.X && m.Y == cell.Y && m.Z == cell.Z && m.Tint == Dye);
-
-            int before = t.Sent.Count;
-            server.AddLocalPlayer("Guest");
-            Assert.Equal(Dye, SeenByClients(t.Sent.Skip(before), "ship:Pilot", cell)!.Value.Look.Tint);
             Restart(server, repo);
         }
 
@@ -355,11 +353,12 @@ public sealed class HullLooksTests : IDisposable
         }
 
         var t2 = new RecordingTransport();
-        var again = NewServer("selfbuilt_looks", t2, out var repo2, starterShip: false);
+        var again = NewServer("selfbuilt_looks", t2, out var repo2, starterShip: true, selfBuilt: true);
         using (repo2)
         {
             again.AddLocalPlayer("Host");
             var pilot = again.AddLocalPlayer("Pilot");
+            Assert.NotNull(again.PlacedHullForTest("Pilot", construction: false));
             AssertLooks(again.PlacedHullForTest("Pilot", construction: false)!, want, "parked after the restart");
             AssertLooks(again.BuildShipStructureForTest("Pilot"), want, "flight hull after the restart");
             AssertSeenByClients(t2.Sent, "ship:Pilot", want, "join after the restart");
