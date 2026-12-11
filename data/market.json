@@ -109,7 +109,10 @@
     },
     "settlers": {
       "sells": [
-        { "item": "creature_meat", "count": 5 }
+        { "item": "creature_meat", "count": 5 },
+        { "item": "cushion", "count": 2, "stock": 8 },
+        { "item": "rug", "count": 2, "stock": 6 },
+        { "item": "table_lamp", "rotation": 2, "stock": 2 }
       ],
       "buys": ["@farm"]
     },

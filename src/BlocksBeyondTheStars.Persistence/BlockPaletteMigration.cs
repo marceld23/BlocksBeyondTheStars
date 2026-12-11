@@ -82,8 +82,10 @@ internal static class BlockPaletteMigration
     }
 
     /// <summary>Remaps the block id inside a space-structure cell string ("x:y:z:block" cells joined by ';').
-    /// The block is the LAST colon-separated field, so negative coordinates are handled correctly. Returns the
-    /// original string unchanged when nothing needed remapping (so callers can skip a no-op DB write).</summary>
+    /// The block is the LAST colon-separated field, so negative coordinates are handled correctly — and so is the
+    /// longer cell a self-built ship's hull writes since #4344 ("x:y:z:shape[:tint[:glow]]:block"): the fields before the
+    /// block (a negative form descriptor included) are carried over untouched. Returns the original string unchanged when
+    /// nothing needed remapping (so callers can skip a no-op DB write).</summary>
     public static string RemapCellString(string blocks, IReadOnlyDictionary<ushort, ushort> remap)
     {
         if (string.IsNullOrEmpty(blocks) || remap.Count == 0)

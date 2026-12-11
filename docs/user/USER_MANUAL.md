@@ -641,7 +641,7 @@ separate unlock; admins can still disable it through server world rules.
   Hand recipes work anywhere.
 - **Categories (Crafting, Blueprints, Ship, Inventory)** — one shared set of categories, grouped under
   **Equipment** (*Travel & Transport*, *Tools*, *Scan & Explore*, *Combat & Defense*, *Suit & Survival*),
-  **Building & Base** (*Blocks & Walls*, *Lights & Decor*, *Crystal Net*, *Workshop & Production*, *Base &
+  **Building & Base** (*Blocks & Walls*, *Lights & Decor*, *Furniture*, *Crystal Net*, *Workshop & Production*, *Base &
   Settlement*, *Garden & Animals*, *Storage & Cargo*, *Ship parts* — *Schiffsbauteile*, "Ship" before) and **Supplies**
   (*Food & Medicine*, *Parts & Raw Materials*); the Crafting tab keeps *Dye*, *Shape* and *Market* under **Extras**.
   The *Market* page lists no deals any more: buying and selling happen on the trade screen (see §5 → Trade), and where
@@ -3441,6 +3441,13 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   there like on the ground; taking it out gives you the shaped block back. A **lamp** in the ship joins the ship's own
   **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
   warm lamps keep their warm light.
+- **Where furniture turns up.** The crafting list and the inventory have a **Furniture** category (under **Building &
+  Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the four lamps, the two screens,
+  the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
+  a blueprint. Villagers sometimes **wish** for furniture (cushions for a soft armchair, a table lamp to read by, new
+  rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now and then a table lamp, the decoration
+  chests of a **liner wreck** may hold cushions and lamps, and two achievements wait: **Cosy** (make cushions from
+  wool) and **Lights On** (make table lamps at the workshop).
 - **Bred plants and seedlings.** A **bio lab** raises a **seedling** from any plant sample — also from a plant you
   crossed yourself. It grows on natural plant ground, on a hydroponic tray or in a flower pot, on any world whose
   air is not corrosive: see § The bio lab.
@@ -4251,7 +4258,8 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   present.
 - **Wishes.** Villagers have **personal wishes** — for you alone (your brother or sister gets their own). A villager
   with a wish shows a gold **"!"** over their head (readable from about 30 m). Press **E** and they tell you: *bring
-  me* something (5 berries, wood, stones, torches, glass …), *show me* something (a crystal, iron ore — **you keep
+  me* something (5 berries, wood, stones, torches, glass, cushions for a soft armchair, a table lamp to read by, new
+  rugs …), *show me* something (a crystal, iron ore — **you keep
   it**), or *check on the animals* (scan one with your scanner). Under their words it always says exactly what you
   need: *"You need: 5× Berries"*. **"Sure, I'll help!"** puts the wish into **Tab → Missions** ("A wish from Tomas");
   **"Maybe later."** is fine too — they just chat normally until your next visit. There is **no time limit**. The
@@ -6443,8 +6451,9 @@ plot envelope it must fit (6 × 6 blocks, up to the tier's storey height). The *
 districts of the G.D.S. city (tier *Metropolis*). Place the markers the role needs (an inhabitant, a vendor, a
 mission board, a door); a missing vendor / board / inhabitant is added automatically over the module's centre.
 Put a **Room** marker on the floor of any room you want furnished: the game floods that floor and places a bed,
-a table and chair, crates, a plant and a light in the settlement's style, keeping the door lane and the
-residents' spots clear — procedural buildings are furnished the same way. How often modules appear follows the
+a table and chair, crates, a plant and a light in the settlement's style (in worlds created since generation 54 also
+the carpet, armchair, sofa, stools, bookcase, planter box, shelves and lamps of the cosy rooms), keeping the door lane
+and the residents' spots clear — procedural buildings are furnished the same way. How often modules appear follows the
 world option *Settlement templates* (*Off* disables whole templates and modules alike); a world keeps the
 layout it was created with. The option is the **share of hand-built settlements** in a new world: *Very rare* 5 %,
 *Rare* 15 %, *Normal* 40 %, *Frequent* 75 % — every other settlement is put together from a kit (*Station templates*

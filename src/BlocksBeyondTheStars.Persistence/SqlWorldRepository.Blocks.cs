@@ -304,19 +304,23 @@ public abstract partial class SqlWorldRepository
 
     // --- In-space voxel structure edits (own-ship hull deltas, item 20) ---
 
-    public void SetStructureBlock(string structureId, Vector3i position, ushort block, int shape = 0)
+    public void SetStructureBlock(string structureId, Vector3i position, ushort block, int shape = 0, int tint = 0, int glow = 0)
     {
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO structure_edit (structure, x, y, z, block, shape) VALUES (@s, @x, @y, @z, @b, @sh) " +
-                              "ON CONFLICT(structure, x, y, z) DO UPDATE SET block = excluded.block, shape = excluded.shape;";
+            // #4344: the dye and glow columns (default 0 — every row written before them is undyed).
+            cmd.CommandText = "INSERT INTO structure_edit (structure, x, y, z, block, shape, tint, glow) VALUES (@s, @x, @y, @z, @b, @sh, @t, @g) " +
+                              "ON CONFLICT(structure, x, y, z) DO UPDATE SET block = excluded.block, shape = excluded.shape, " +
+                              "tint = excluded.tint, glow = excluded.glow;";
             cmd.AddParameter("@s", structureId);
             cmd.AddParameter("@x", position.X);
             cmd.AddParameter("@y", position.Y);
             cmd.AddParameter("@z", position.Z);
             cmd.AddParameter("@b", (int)block);
             cmd.AddParameter("@sh", shape);
+            cmd.AddParameter("@t", tint);
+            cmd.AddParameter("@g", glow);
             cmd.ExecuteNonQuery();
         }
     }
@@ -327,13 +331,13 @@ public abstract partial class SqlWorldRepository
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "SELECT x, y, z, block, shape FROM structure_edit WHERE structure = @s;";
+            cmd.CommandText = "SELECT x, y, z, block, shape, tint, glow FROM structure_edit WHERE structure = @s;";
             cmd.AddParameter("@s", structureId);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
                 var pos = new Vector3i(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2));
-                result.Add(new BlockEdit(pos, (ushort)reader.GetInt32(3), shape: reader.GetInt32(4)));
+                result.Add(new BlockEdit(pos, (ushort)reader.GetInt32(3), reader.GetInt32(5), reader.GetInt32(6), reader.GetInt32(4)));
             }
         }
 

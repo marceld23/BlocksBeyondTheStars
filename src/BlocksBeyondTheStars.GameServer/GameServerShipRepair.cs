@@ -259,7 +259,7 @@ public sealed partial class GameServer
                 pool.Remove(new[] { new ItemAmount(item, 1) });
             }
 
-            CommitShipRepairCell(session, live, instance, cell, def.NumericId);
+            CommitShipRepairCell(session, live, instance, cell, def.NumericId, design);
             cellsRepaired++;
         }
 
@@ -333,21 +333,28 @@ public sealed partial class GameServer
             pool.Remove(new[] { new ItemAmount(item, 1) });
         }
 
-        CommitShipRepairCell(session, live, instance, cell, def.NumericId);
+        CommitShipRepairCell(session, live, instance, cell, def.NumericId, design);
         SendInventory(session);
         SendShipRepairStatus(session);
         RaiseGameEvent(session, GameEventKeys.ShipRepaired, GameEventKeys.ShipRepairCell); // #2480
     }
 
     /// <summary>Writes a repaired cell into the live structure, persists it as a per-cell delta (same durable
-    /// store EVA/interior edits use) and broadcasts it to the right audience (space instance or world).</summary>
-    private void CommitShipRepairCell(PlayerSession session, SpaceStructure live, SpaceInstance? instance, Vector3i cell, BlockId block)
+    /// store EVA/interior edits use) and broadcasts it to the right audience (space instance or world). #4344: the cell
+    /// comes back as the <paramref name="design"/> has it — its form and dye too (a self-built ship's chair, a cabin's warm
+    /// lamp), in the live hull and in the stored delta, which is applied as stored after the next rebuild.</summary>
+    private void CommitShipRepairCell(PlayerSession session, SpaceStructure live, SpaceInstance? instance, Vector3i cell, BlockId block,
+        SpaceStructure design)
     {
-        live.Set(cell, block);
+        var look = HullCellLook.Of(design, cell);
+        live.Set(cell, block, look.Tint, look.Glow, look.Shape);
         live.OwnerRemoved.Remove(cell); // asked for back on purpose — part of the ship again
-        _repo.SetStructureBlock(live.Id, cell, block.Value);
+        _repo.SetStructureBlock(live.Id, cell, block.Value, look.Shape, look.Tint, look.Glow);
 
-        var msg = new StructureBlockChanged { StructureId = live.Id, X = cell.X, Y = cell.Y, Z = cell.Z, Block = block.Value };
+        var msg = new StructureBlockChanged
+        {
+            StructureId = live.Id, X = cell.X, Y = cell.Y, Z = cell.Z, Block = block.Value, Tint = look.Tint, Glow = look.Glow, Shape = look.Shape,
+        };
         if (instance != null)
         {
             BroadcastToInstance(instance, msg);

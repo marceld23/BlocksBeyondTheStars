@@ -72,17 +72,23 @@ public sealed class ContentCategoriesTests
     [InlineData("iron_plate", "materials")]
     [InlineData("steel_wall", "build")]
     [InlineData("lantern", "deco")]
-    [InlineData("cushion", "build", "deco")] // #4335
-    [InlineData("table_lamp", "deco")]       // #4339
-    [InlineData("floor_lamp", "deco")]
-    [InlineData("ceiling_lamp", "deco")]
-    [InlineData("wall_lamp", "deco")]
-    [InlineData("stove", "deco")]            // #4340
-    [InlineData("fridge", "deco")]
-    [InlineData("wardrobe", "deco")]
-    [InlineData("toilet", "deco")]
-    [InlineData("sink", "deco")]
-    [InlineData("bathtub", "deco")]
+    [InlineData("cushion", "build", "deco", "furniture")] // #4335; #4342: and in "Furniture"
+    [InlineData("table_lamp", "deco", "furniture")]       // #4339
+    [InlineData("floor_lamp", "deco", "furniture")]
+    [InlineData("ceiling_lamp", "deco", "furniture")]
+    [InlineData("wall_lamp", "deco", "furniture")]
+    [InlineData("stove", "deco", "furniture")]            // #4340
+    [InlineData("fridge", "deco", "furniture")]
+    [InlineData("wardrobe", "deco", "furniture")]
+    [InlineData("toilet", "deco", "furniture")]
+    [InlineData("sink", "deco", "furniture")]
+    [InlineData("bathtub", "deco", "furniture")]
+    [InlineData("bed", "deco", "base", "furniture")]      // #4342: the older furniture keeps its categories too
+    [InlineData("rug", "deco", "furniture")]
+    [InlineData("flower_pot", "deco", "garden", "furniture")]
+    [InlineData("flat_screen", "deco", "furniture")]      // #4337
+    [InlineData("holo_screen", "deco", "furniture")]
+    [InlineData("item_frame", "deco", "furniture")]       // #4338
     public void Item_SitsInTheExpectedCategories(string item, params string[] expected)
     {
         foreach (string category in expected)

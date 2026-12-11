@@ -103,6 +103,24 @@ public sealed class AchievementTests : IDisposable
         }
     }
 
+    /// <summary>#4342: a <c>craft:&lt;recipeKey&gt;</c> counter counts one RECIPE, so it must name a real one — a typo or an
+    /// item key whose recipe is called otherwise would leave the achievement unreachable forever.</summary>
+    [Fact]
+    public void EveryCraftCounter_NamesARealRecipe()
+    {
+        const string prefix = "craft:";
+        var crafts = _content.Achievements
+            .Where(a => a.Counter.StartsWith(prefix, StringComparison.Ordinal) && a.Counter != AchievementCounters.CraftAny)
+            .ToList();
+        Assert.Contains(crafts, a => a.Key == "cosy");
+        Assert.Contains(crafts, a => a.Key == "lights_on");
+        foreach (var a in crafts)
+        {
+            string recipe = a.Counter.Substring(prefix.Length);
+            Assert.True(_content.Recipes.ContainsKey(recipe), $"achievement '{a.Key}' counts the unknown recipe '{recipe}'");
+        }
+    }
+
     /// <summary>Every achievement needs a translated name + description in BOTH locales, or the panel shows
     /// raw keys to the player.</summary>
     [Fact]

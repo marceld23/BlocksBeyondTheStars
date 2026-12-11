@@ -33,10 +33,12 @@ public sealed partial class GameServer
     private LandedShip? HullAroundPlayer(PlayerState player)
         => VisitedShipOf(player.PlayerId) is { Placed: true } visited ? visited : HullAt(player.Position);
 
-    /// <summary>#4343: whether the hull the player stands in holds a stove — the campfire station aboard.</summary>
+    /// <summary>#4343: whether the hull the player stands in holds a stove — the campfire station aboard. #4344: at the helm
+    /// in flight no hull is placed; there the pilot's own ship as it flies counts (<see cref="FlownHull"/>), the way its
+    /// modules count there.</summary>
     private bool HullHoldsStove(PlayerState player)
         => _content.GetBlock(KitchenBath.Stove) is { } stove && stove.NumericId.Value != 0
-           && HullAroundPlayer(player) is { } hull && hull.Structure.Holds(stove.NumericId);
+           && (HullAroundPlayer(player)?.Structure ?? FlownHull(player)) is { } hull && hull.Holds(stove.NumericId);
 
     /// <summary>#4343: whether the world cell <paramref name="seat"/> is a seat built into a placed hull of this world (a
     /// chair, a bench or a seat form in the cell of a ship's structure).</summary>
@@ -103,17 +105,25 @@ public sealed partial class GameServer
 
     /// <summary>#4343: what a hull cell gives back when it is mined — the block's drops, and a crafted form comes back as
     /// the shaped item it was built from (as on the ground), so a chair taken out of the cabin is still a chair. A prop's
-    /// server-stamped form (a bed, a ladder, a lamp's mount) is no player data and drops plain.</summary>
-    private IEnumerable<ItemAmount> HullCellDrops(BlockDefinition def, int descriptor)
+    /// server-stamped form (a bed, a ladder, a lamp's mount) is no player data and drops plain. #4344: the dye and glow
+    /// come back with it, on the item that places the block — for a switched-off lamp (an "_off" twin) the lit lamp, the
+    /// rule <c>BreakBlockCore</c> applies on the ground.</summary>
+    private IEnumerable<ItemAmount> HullCellDrops(BlockDefinition def, HullCellLook look)
     {
-        int form = ShapeCode.ShapeOf(descriptor);
-        if (form == 0 || !def.Shapeable || PropShapes.IsStampedForm(def.Key, form))
+        int form = ShapeCode.ShapeOf(look.Shape);
+        if (form != 0 && (!def.Shapeable || PropShapes.IsStampedForm(def.Key, form)))
+        {
+            form = 0;
+        }
+
+        if (form == 0 && look.Tint == 0 && look.Glow == 0)
         {
             return def.Drops;
         }
 
-        return def.Drops.Select(d => _content.GetItem(d.Item)?.PlacesBlock == def.Key
-            ? new ItemAmount(ItemKey.Compose(d.Item, 0, 0, form), d.Count)
+        string placed = CrystalNetRules.LightOnKey(def.Key);
+        return def.Drops.Select(d => _content.GetItem(d.Item)?.PlacesBlock == placed
+            ? new ItemAmount(ItemKey.Compose(d.Item, look.Tint, look.Glow, form), d.Count)
             : d).ToList();
     }
 }

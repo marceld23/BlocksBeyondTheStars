@@ -498,10 +498,10 @@
   { "key": "floor_lamp", "station": "workshop", "inputs": [ { "item": "glass", "count": 1 }, { "item": "crystal", "count": 1 }, { "item": "brass", "count": 2 } ], "outputs": [ { "item": "floor_lamp", "count": 2 } ] },
   { "key": "ceiling_lamp", "station": "workshop", "inputs": [ { "item": "glass", "count": 2 }, { "item": "crystal", "count": 1 }, { "item": "brass", "count": 1 }, { "item": "copper_wire", "count": 1 } ], "outputs": [ { "item": "ceiling_lamp", "count": 2 } ] },
   { "key": "wall_lamp", "station": "workshop", "inputs": [ { "item": "glass", "count": 1 }, { "item": "crystal", "count": 1 }, { "item": "brass_fitting", "count": 1 } ], "outputs": [ { "item": "wall_lamp", "count": 2 } ] },
-  // #4340: the kitchen, bath and wardrobe blocks — the stove of nickel, the fridge of polymer, the bath pieces of zinc and
-  // tin, the wardrobe of wood. No blueprint.
+  // #4340: the kitchen, bath and wardrobe blocks — the stove of nickel, the fridge of polymer with an aluminium lining
+  // (#4342: aluminium gets a use), the bath pieces of zinc and tin, the wardrobe of wood. No blueprint.
   { "key": "stove", "station": "workshop", "inputs": [ { "item": "iron_plate", "count": 2 }, { "item": "nickel_ingot", "count": 1 }, { "item": "glass", "count": 1 } ], "outputs": [ { "item": "stove", "count": 1 } ] },
-  { "key": "fridge", "station": "workshop", "inputs": [ { "item": "iron_plate", "count": 2 }, { "item": "polymer", "count": 2 }, { "item": "copper_wire", "count": 1 } ], "outputs": [ { "item": "fridge", "count": 1 } ] },
+  { "key": "fridge", "station": "workshop", "inputs": [ { "item": "iron_plate", "count": 2 }, { "item": "polymer", "count": 2 }, { "item": "aluminium_ingot", "count": 1 } ], "outputs": [ { "item": "fridge", "count": 1 } ] },
   { "key": "wardrobe", "station": "workshop", "inputs": [ { "item": "wood_planks", "count": 6 } ], "outputs": [ { "item": "wardrobe", "count": 1 } ] },
   { "key": "toilet", "station": "workshop", "inputs": [ { "item": "glass", "count": 2 }, { "item": "zinc_ingot", "count": 1 }, { "item": "polymer", "count": 1 } ], "outputs": [ { "item": "toilet", "count": 1 } ] },
   { "key": "sink", "station": "workshop", "inputs": [ { "item": "glass", "count": 2 }, { "item": "tin_ingot", "count": 1 } ], "outputs": [ { "item": "sink", "count": 1 } ] },

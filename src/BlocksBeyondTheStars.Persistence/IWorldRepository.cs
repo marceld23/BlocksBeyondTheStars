@@ -727,8 +727,9 @@ public interface IWorldRepository : IDisposable
     /// the own-ship hull during an EVA. Only deltas against the deterministic baseline are stored, keyed by
     /// the structure id (e.g. "ship:&lt;playerId&gt;"), mirroring the per-cell planet block-edit model. The packed
     /// shape+orientation rides along (#1943) so furniture built into a ship keeps its form across a rebuild —
-    /// 0 is the plain cube every edit stored before.</summary>
-    void SetStructureBlock(string structureId, Vector3i position, ushort block, int shape = 0);
+    /// 0 is the plain cube every edit stored before. The dye and glow (0xRRGGBB, 0 = none) ride along too (#4344), so a
+    /// dyed block built into a ship keeps its colour — 0 is what every edit stored before them reads as.</summary>
+    void SetStructureBlock(string structureId, Vector3i position, ushort block, int shape = 0, int tint = 0, int glow = 0);
 
     /// <summary>Loads all stored edits for an in-space voxel structure (re-applied on top of the rebuilt
     /// baseline when the structure is reconstructed on space entry / server restart).</summary>
