@@ -77,7 +77,7 @@ components, a category sidebar and blueprint state.
   (`StationAvailable`; a station block built into a ship is decoration, #2248). So aboard (`AboardShipNow`) the reason
   line, the gate-row hint and the recipe page's "Station:" line name the module and the **Ship** tab
   (`ui.craft.need_module_aboard`, `ui.craft.hint_need_module`, `ui.craft.station_module`, with the module's icon), a
-  station no module provides (campfire, algae tank) reads "only on a world" (`ui.craft.need_world_only` /
+  station no module provides (the algae tank; the campfire until #4343, see the stove below) reads "only on a world" (`ui.craft.need_world_only` /
   `hint_world_only`), "no station in reach" names the workshop module instead of a workbench
   (`ui.craft.hint_hand_only_aboard`), and **Craft one →** is not offered aboard for either kind — that offer is how a
   forge ended up beside the cabin's workbench. The factory keeps its own wording everywhere (a player-placed terminal
@@ -87,6 +87,28 @@ components, a category sidebar and blueprint state.
   (`@srv.craft.missing_named:Titanium Ore (0/2)`);
   `GameBootstrap.CraftFailMessage` resolves every `@srv.*` reason through `ResolveServerToken`. The long reason lines
   wrap and push the rows below down (`AddWrappedDetailLine`).
+- **The stove: a station block that works aboard (#4340, #4343).** The campfire's recipes have a second station block,
+  the **stove** (`KitchenBath.SecondStationBlock`, Shared): off the ship a stove in reach counts like a campfire
+  (`StationAvailable`, `LocateStation` falls back to it, the Crystal Net fabricator cooks beside one too). Aboard, no
+  module cooks — instead the campfire station is available while **the hull the player stands in holds a stove cell**
+  anywhere: the own ship parked on a world or as the walkable interior in space, or the friend's ship a guest is
+  visiting (`GameServerHullFurniture.cs`: `HullAroundPlayer` = `VisitedShipOf` else the placed hull around the position,
+  `HullAt`). Nothing is stored: `SpaceStructure.Holds(block)` reads the cells and caches the answer on the structure's
+  `Revision`, so the half-second station scan stays cheap and building or mining the stove changes `StationsInReach` at
+  the next scan. In flight (the pilot at the helm) no hull is placed, so there is no stove. The refusal aboard is
+  `@srv.craft.need_block_aboard:<Stove>`; the client mirrors it (`CraftStationText.AboardBlockKey`): aboard the reason
+  line and the hint name the stove (`ui.craft.need_block_aboard` / `hint_need_block_aboard`), the gate row names the
+  stove with its icon (`CraftingTechShipUI.StationBlockHere`) and **Craft one →** offers the stove. (The "where is the
+  nearest one" search reads the world grid only, so it does not point at a stove inside a hull.) The algae tank stays
+  the one station that works on a world only.
+- **Other furniture in a hull (#4343).** A hull's cells never enter the world grid, so each furniture reader that looks
+  at the grid needs the hull as well. Covered: a shaped item built into an authored ship keeps its form
+  (`HandleLandedShipEdit` → `HullFormDescriptor`, packed like a hand placement on the ground) and mines back as the shaped
+  item (`HullCellDrops`); the server's seat check accepts a seat form in a placed hull (`HullSeatAt`) and the client's
+  aim, seat frame and facing read the hull's shape (`PlayerController.KitchenBath.cs`, `SeatDescriptorAt`); the wardrobe
+  and the toilet resolve an aimed hull cell like a world cell. Not covered: a self-built ship's cell blob stores block ids
+  only (no form), a hull cell stores no dye for a player's edit, and the generic "use a block" path and containers read
+  the world grid only.
 - **Blueprint state on the client.** The server's `PlayerState.UnlockedBlueprints` is synced to the
   client (on join, on unlock, on resync) so cards can show "craftable now", grey locked recipes, and
   blueprint status without round-tripping.

@@ -540,11 +540,24 @@ the placement ghost are the cube's. A device with a front keeps the direction it
   lantern: no collider (`WalkThroughBlocks.CubeHasCollider`), and a neighbour beside one keeps its own collider face
   (`FormOnlyOpens` only skips it toward a device that has a collider), so nobody falls into the floor under a table
   lamp. Each lamp is an ordinary block light of its own radius (4, 6, 7, 4).
+- **Kitchen, bath and wardrobe (#4340)** (`DeviceFormKitchenBath.cs`): stove, fridge, wardrobe, toilet, sink and bathtub,
+  each on the floor of its cell with `"facing": "toward"`. The three cabinets (stove, fridge, wardrobe) wear their own
+  AI-made picture as their FRONT, sliced by position onto the front faces a little behind their handles; the stove's top
+  is the hob. The toilet, the sink and the bathtub are built from material tiles only — their pictures are just their
+  inventory icons. New tiles, drawn by rule on the micro-cube raster (`make_raster_tiles.py`): `devform_ceramic` (white
+  glaze with a broad soft shade and a faint speckle — no joints, no motif), `devform_steel` (fine horizontal brushing and
+  one soft sheen band per 32-texel plate) and `devform_hob` (dark glass with one grey burner ring per 32-texel plate —
+  four whole rings on a stove's top; a cooking mark, no glow). They are solid furniture with the full-cube collider, so each reaches
+  full height somewhere (the stove's control panel, the toilet's cistern, the sink's splashback, the bathtub's tap) — a
+  player who stands on one stands on the cube's top, not in the air over a low part. No slot is undyed and the blocks are
+  not tintable. The bathtub's water is the teal tank liquid without a glow.
 
 **Tiers.** The forms are chunk geometry: every tier and the browser (never run there). Soft edges: desktop class on
 Medium and High (`BlockShapeGeometry.SoftTierAllows`); Low, Potato and the browser keep hard edges. The lamps' forms, the
 mount and the undyed brass are the same on High, Medium, Low, Potato and the browser (world geometry); each lamp's light is
-the ordinary block light every tier draws; the cushion is one atlas tile.
+the ordinary block light every tier draws; the cushion is one atlas tile. The kitchen, bath and wardrobe forms (#4340)
+and their three tiles are the same on High, Medium, Low, Potato and the browser too — world geometry and atlas tiles,
+nothing tier-gated beyond the soft edges every form shares.
 
 **Known limits.** A form has about 32 to 74 triangles instead of a cube's 12, the most expensive one with soft edges
 (the workbench) 228 — counted, not measured in play. Light and shadow still treat the device as a full cube. Bullet

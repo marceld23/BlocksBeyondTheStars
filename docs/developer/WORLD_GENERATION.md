@@ -4546,3 +4546,65 @@ lodge source and a server's lodge ores on generation 52 and 53), `LandscapeLandm
 `BeekeeperTests` (the revision per generation, the chance, no hamlet, the baked row and marker, no bees without air or
 with poisonous honey) and `DignarkdinnerTests` / `DignarkdinnerServerTests` (the record, where it strays, never on a
 peaceful world, the cap of two).
+
+## 69. Generation 54 — the cosy rooms (#4341, 2026-12-11)
+
+**Why.** The rooms of generated houses, taverns, halls and stations held a bed, a table and chair, crates, a plant and a
+torch on the floor — the same few pieces since the furnisher was written. The new furniture (the cushion, the four lamps,
+the bitmap forms armchair, sofa ends, stool, shelf, bookcase and planter box) makes a room look lived in, and a new
+world should show it without the player building it first.
+
+**The gate.** `WorldDescription.CosyRoomsGeneration` = 54 = `CurrentTerrainGeneration`. The furnisher has a **level**
+(`RoomFurnisher.Palette.Level`): `RoomFurnisher.LevelFor(generation)` gives `ClassicLevel` (1) below 54 and `CosyLevel`
+(2) from 54; `PaletteFor(style, content, level, colour)` builds the palette, and level 1 is exactly the palette of
+before. Every caller that furnishes a room asks the world's generation:
+
+- `SettlementGenerator.Generate` (its `terrainGeneration`) and `SettlementGenerator.FromTemplate` (the new
+  `TemplateStamp.TerrainGeneration`, which the server's structure source fills from the world);
+- planned settlements through the plan: **plan revision 4** (`SettlementPlan.CosyRevision`, `RevisionFor` 54+ → 4) bakes
+  cosy rooms, revision 3 and older bake level 1 — the revision is pinned in the plan text, so an older world's plans
+  keep their rooms. A city's suburbs take the city's level (`CityGrowth.Suburbs`' `furnishingLevel`);
+- `CityGenerator.Generate` (its `terrainGeneration`);
+- `StationKitComposer.Compose` / `ComposeExplained` / `Replay` (their `terrainGeneration`): a kit station is stamped
+  again every session, so the server passes the save's generation each time, never the current one.
+
+A ruin is always level 1. The ancient ruins and the city source entry pass no generation and stay level 1; so does the
+clean-up of stale kit furniture, which only runs for old records. The save version does not move for this — no block
+was added by it.
+
+**What is placed.** A level-2 room is first furnished by the unchanged level-1 walk — the same pieces on the same cells
+from the same draws of the caller's random stream, so everything the caller draws afterwards is unchanged — and that
+result is then dressed (`RoomFurnisher.Cosy.cs`, `RoomFurnisher.CosyRoom.cs`, `RoomFurnisher.CosyExtras.cs`):
+
+| Room (role) | Level 2 |
+|---|---|
+| House, Upper, Cabin | the floor light becomes a **table lamp** on the room's table (a **floor lamp** on its cell where the room has no table), one cushioned **armchair** with its back to a wall, a dyed **carpet** (a rug sheet, up to 3 × 3) in the middle |
+| Tavern, Lounge (canteen, bar) | the floor light becomes a **floor lamp**, a cushioned **sofa** along a wall (left end, benches, right end; two to four cells), up to two **stools** at the counter facing it |
+| Hall, Market, Board (office) | the floor light becomes a **floor lamp**, a **bookcase** and a **planter box** at a wall |
+| Storage | every second crate becomes a wall **shelf** |
+| Medbay, Workshop | unchanged |
+
+The rules: a lamp only **replaces** the room's light, so a room has as many lights as at level 1 — none where the
+ceiling lights it (`CeilingLit`: cities and kit stations), and an alien room keeps its crystal-lit glow (the alien
+palette has no lamps). Carpet and cushions take the settlement's colour (`ModuleMaterials.AccentTint`, a station's
+purpose colour), else a warm tone of the style (`RoomFurnisher.WarmToneOf`). Shelves, bookcase, planter and stools are
+planks in a village, mahogany in a town, the table material elsewhere. Every piece stands upright with an explicit yaw
+(its back — the form's local +Z — to the wall, the cell in front of it free); the reserved cells (the resident's spot,
+the door lanes, the ladder corner) stay free; the extras never fill more than half the floor (the carpet does not
+count). The extras draw from a random stream of their own, seeded from the level-1 result's positions and forms (never
+block ids). No generated piece is a crafting station, a screen, a fridge or an item frame; generated lamps are stamped
+lit and outside the Crystal Net, like every lamp stamped into a room.
+
+**Cost.** A few more formed cells per room — the same on every graphics tier and in the browser; nothing new is drawn
+per frame.
+
+**Tests.** `RoomFurnisherGoldenTests` pins level 1 for every role, room shape and style, and the settlements, planned
+settlements, cities, templates and kit stations of a generation-53 world — all taken before the change and never to be
+re-pinned. `CosyRoomsGenerationTests`: the gate constants; level 2 is deterministic and draws the caller's stream exactly
+as level 1; reserved cells free and the light count unchanged; every level-1 piece kept but the light and every second
+crate; every piece a real block with a valid upright form and no new crafting station; backs to the wall; the sofa's
+armrests at its outer ends; stools facing the counter; homes, halls and store rooms dressed as above; the colour; a
+generation-54 settlement, plan (revision 4), template, city and kit station cosy (the station replays as composed) and
+none of a generation-53 world or a ruin; and, on a server (slow tier), a fresh world's villages stamped with their cosy
+pieces, the lamps lit and none of them a device of the Crystal Net, and the residents seated — some on the new
+armchairs, sofa ends and stools.

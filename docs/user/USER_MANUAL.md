@@ -2666,6 +2666,12 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   without opening every door. A family house has a third, small bed: **children** live there. Places have names of their
   own, often after their landmark or their shape. About **one settlement in twenty** is still built from the houses
   older worlds know — the same lanterns and benches on its plaza where it is a planned village, but no children's beds.
+- **Cosy rooms (worlds created since generation 54).** The rooms of new villages, towns, cities and space stations look
+  lived in: a house has a **carpet** in the middle, an **armchair** and a **table lamp** on its table instead of the
+  torch on the floor; a tavern or canteen has a **sofa** along the wall, **stools** at the counter and a **floor lamp**;
+  a hall, market or notice house has a **bookcase**, a **planter box** and a floor lamp; a store room keeps half its
+  crates on **shelves**. Carpets and cushions come in the place's colour. The people sit on armchairs, sofas and stools
+  like on chairs. Rooms in worlds created before keep the furniture they had, and a ruin stays bare.
 - **What the people do (every world, old or new).** By day the people without a post go on **errands**: to the stall, the
   notice board, the well, a bench, the edge of a field — the small line under a name says what somebody is doing. They
   nod to each other, some **sweep** in front of their house in the morning, the gardener carries the harvest to the
@@ -3430,7 +3436,8 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   **toilet** to flush it. The fridge, the sink and the bathtub are furniture. All six work in a base, a house and built
   into your ship alike. You can't sit on the toilet or in the tub.
 - **Furniture in your ship.** A block you shaped into a **chair**, a **bench**, a **stool**, a **sofa** end or an
-  **armchair** keeps its shape when you build it into your ship (it used to become a plain cube), and you can sit on it
+  **armchair** keeps its shape when you build it into your ship (it used to become a plain cube; a ship you built
+  yourself block by block still takes plain blocks only), and you can sit on it
   there like on the ground; taking it out gives you the shaped block back. A **lamp** in the ship joins the ship's own
   **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
   warm lamps keep their warm light.

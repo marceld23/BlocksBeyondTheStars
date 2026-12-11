@@ -102,7 +102,8 @@ public sealed partial class StructureSourceTests
         AssertSame(Build("station", SeedA, ("tier", "large")), StationGenerator.Generate("large", SeedA, Content));
 
         var kit = Content.KitsFor(StructureKit.KindStation, null, null, null).First();
-        var composed = StationKitComposer.Compose(kit, key => Content.TemplateByKey(StructureKit.KindStation, key), SeedB, Content, out _, out _);
+        var composed = StationKitComposer.Compose(kit, key => Content.TemplateByKey(StructureKit.KindStation, key), SeedB, Content, out _, out _,
+            terrainGeneration: WorldDescription.CurrentTerrainGeneration); // the request's default generation furnishes the rooms (#4341)
         Assert.NotNull(composed);
         AssertSame(Build("station_kit", SeedB, ("kit", kit.Key)), composed!);
     }

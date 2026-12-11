@@ -84,7 +84,7 @@ public sealed partial class StructureSourceTests
         long lane = SeedB ^ WorldGenerator.StableHash("kitlayout");
         var layout = SettlementLayoutSpec.FromKit(kit, kit.Tier, new Random(unchecked((int)(lane ^ (lane >> 32)))));
         var direct = SettlementGenerator.Generate(kit.Tier, false, SeedB, "stone", Content, modules, chance, new List<string>(), null,
-            layout, kit, Content.SettlementTemplates.Where(t => t.IsModule).ToList());
+            layout, kit, Content.SettlementTemplates.Where(t => t.IsModule).ToList(), terrainGeneration: Generation); // the rooms follow it (#4341)
         var b = Build("settlement", SeedB, ("kit", kit.Key));
         AssertSame(b, direct);
         Assert.Equal(direct.Markers.Count, b.Markers.Count);

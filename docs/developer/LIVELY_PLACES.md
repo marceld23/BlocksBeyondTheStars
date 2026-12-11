@@ -19,8 +19,9 @@ routine and pathfinding), [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) (kits, 
 A world never changes under a player: the plan of a settlement is pinned text (`SettlementPlan.Serialize`) with a
 **revision**, and the baker follows the revision, not the world's generation. `SettlementPlan.ClassicRevision` (1) bakes
 what it always baked; `LivelyRevision` (2) is the lively place; `ApiaryRevision` (3, terrain generation 53, #4273) is
-the lively place that may keep bees (§2.4). `SettlementPlan.RevisionFor(generation)` picks the revision of a new plan
-(53+ → 3, 46 … 52 → 2, older → 1). A station's purpose and colour are pinned in its `StationKitRecord`.
+the lively place that may keep bees (§2.4); `CosyRevision` (4, terrain generation 54, #4341) is that place with cosy
+rooms (§2.5). `SettlementPlan.RevisionFor(generation)` picks the revision of a new plan (54+ → 4, 53 → 3, 46 … 52 → 2,
+older → 1). A station's purpose and colour are pinned in its `StationKitRecord`.
 
 ## 2. A settlement of generation 46
 
@@ -105,6 +106,21 @@ settlement rule like its houses (`IsSettlementProtected` — a visitor cannot mi
 guarded village; an open one lets players mine everything, the hives included). They fill and empty by the hive rules of
 [HIVES_AND_HONEY.md](HIVES_AND_HONEY.md); nothing about them is settlement-specific. The `beekeeper` marker is staffed by
 the profession of that name ([NPC_ROUTINES.md](NPC_ROUTINES.md) §11), who sells from the `honey` counter.
+
+### 2.5 The furnished rooms (plan revision 4, terrain generation 54, #4341)
+
+Every room of a settlement is furnished by `RoomFurnisher` in the place's style (village, town, alien, station): a bed,
+a table and chair, crates, a plant, a light — and a counter in a tavern, a workbench and forge in a workshop. From terrain
+generation 54 (plan revision 4 for a planned settlement) the furnisher's **level 2** dresses that result: a home gets a
+table lamp on its table instead of the torch, a cushioned armchair and a carpet in the middle; a tavern or canteen a floor
+lamp, a sofa along a wall and stools at the counter; a hall, market or notice house a floor lamp, a bookcase and a planter
+box; a store room shelves instead of every second crate. Sick bays and workshops stay as they were. A lamp replaces the
+light and never adds one; carpet and cushions take the place's colour (§2.3), else a warm tone of the style; the door
+lanes, the residents' spots and the ladder corner stay free, so the people find their way and their seat as before — an
+armchair, a sofa end or a stool is a seat to them like a chair. A ruin, and every settlement of an older world, keeps its
+level-1 rooms. A kit station composed in a generation-54 world gets the same dressing (without lamps: its ceiling lights
+its rooms); it is stamped again every session with the generation of its save. Details in
+[WORLD_GENERATION.md](WORLD_GENERATION.md) §69.
 
 ## 3. What the client is told
 
@@ -367,7 +383,7 @@ are plain lanterns and burn round the clock. Do not wire place features into the
 `LivelyPlacesFoundationTests`, `LivelySettlementBakeTests`, `LivelyModuleContentTests`, `NpcErrandTests`,
 `PlaceEventTests`, `PlaceSoundAndSightTests`, `ChildVillagerTests`, `PlazaBenchSeatTests`, `StationPurposeTests`,
 `StationPurposeKitTests`, `StationPurposeShapeTests`, `StationArchiveTests`, `StationRoundsTests`, `KitsFromBeforeTests`,
-`DockedTraderTests`, the
+`DockedTraderTests`, `CosyRoomsGenerationTests`, `RoomFurnisherGoldenTests`, the
 pilot's walk in `LandedTraderStayTests` (server); `PlaceTrackerTests`, `StationLifePlanTests` and the emitter and
 place-list cases in `LandmarkClientTests` (client core).
 
