@@ -875,7 +875,7 @@ namespace BlocksBeyondTheStars.Client
         internal static Vector3? SunDirection()
         {
             Light best = null;
-            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (var l in FindObjectsByType<Light>())
             {
                 if (l.type == LightType.Directional && l.isActiveAndEnabled && (best == null || l.intensity > best.intensity))
                 {

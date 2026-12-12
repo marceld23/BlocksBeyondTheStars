@@ -101,6 +101,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            IndirectLight.AddVolume(profile); // #4361: the settings of Unity's indirect light (desktop High only)
 
             _tonemap = profile.Add<Tonemapping>(true);
             // Filmic ACES needs an HDR buffer to have anything to roll off; on an LDR buffer (WebGL Low/Potato,
@@ -221,7 +222,7 @@ namespace BlocksBeyondTheStars.Client
                 if (_focusSeek <= 0f)
                 {
                     _focusSeek = 1f;
-                    _focusPlayer = FindFirstObjectByType<PlayerController>();
+                    _focusPlayer = FindAnyObjectByType<PlayerController>();
                 }
 
                 if (_focusPlayer == null)

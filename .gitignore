@@ -31,6 +31,11 @@ client/MemoryCaptures/
 client/Recordings/
 client/Assets/_Recovery/
 client/Assets/_Recovery.meta
+# The indirect light's URP renderer is generated for each Windows build and removed again (IndirectLightBuild.cs, #4361).
+client/Assets/Settings/BlocksBeyondTheStarsURP_Renderer_IndirectLight.asset
+client/Assets/Settings/BlocksBeyondTheStarsURP_Renderer_IndirectLight.asset.meta
+# Written by the Unity 6.7 package manager per machine (a signed policy token, not a project setting).
+client/ProjectSettings/PackageManager.policy
 client/[Bb]uild/
 client/*.csproj
 client/*.sln

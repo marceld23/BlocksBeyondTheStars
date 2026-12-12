@@ -219,6 +219,42 @@ Shader "BlocksBeyondTheStars/LitColor"
             half4 depthFrag(DVary i) : SV_Target { return 0; }
             ENDHLSL
         }
+
+        // #4361: the same pass once more as URP's depth + normals prepass, which the indirect light needs (IndirectLight.hlsl).
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On ColorMask RGBA Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex depthVert
+            #pragma fragment depthFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            // Same UnityPerMaterial layout as the forward pass (SRP Batcher).
+            CBUFFER_START(UnityPerMaterial)
+                float4 _MainTex_ST;
+                float4 _Color;
+                float _Floor;
+                float _Fill;
+                float _Glow;
+            CBUFFER_END
+
+            struct DAttr { float4 positionOS : POSITION; };
+            struct DVary { float4 positionCS : SV_POSITION; };
+
+            DVary depthVert(DAttr v)
+            {
+                DVary o;
+                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                return o;
+            }
+
+            #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
+            half4 depthFrag(DVary i) : SV_Target { return BbtsFlatNormal(i.positionCS); }
+            ENDHLSL
+        }
     }
 
     // ---------------- Built-in RP (original, unchanged) ----------------

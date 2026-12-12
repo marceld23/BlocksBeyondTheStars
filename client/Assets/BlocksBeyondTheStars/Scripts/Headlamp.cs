@@ -95,6 +95,21 @@ namespace BlocksBeyondTheStars.Client
             LocalLit = true;
         }
 
+        private static readonly int BounceId = Shader.PropertyToID("_Sc_LampBounce");
+        private static readonly int BounceDirId = Shader.PropertyToID("_Sc_LampBounceDir");
+
+        /// <summary>The own lamp's scattered light (#4359; <see cref="HeadlampScatter"/> follows the beam and sets it):
+        /// the spot the beam lights sends a share of that light back into the room. <paramref name="source"/> is that
+        /// spot, a little off the block, <paramref name="normal"/> the lit face's outward normal,
+        /// <paramref name="strength"/> its strength relative to the beam (0 = none; the shaders only read it while the
+        /// own lamp is lit) and <paramref name="softRadius"/> the radius (m) that keeps surfaces right beside the spot
+        /// from burning out.</summary>
+        public static void PublishBounce(Vector3 source, Vector3 normal, float strength, float softRadius)
+        {
+            Shader.SetGlobalVector(BounceId, new Vector4(source.x, source.y, source.z, Mathf.Max(0f, strength)));
+            Shader.SetGlobalVector(BounceDirId, new Vector4(normal.x, normal.y, normal.z, softRadius * softRadius));
+        }
+
         /// <summary>Darkens the own lamp; the colour stays for the other players' lamps.</summary>
         public static void ClearLocal()
         {

@@ -179,5 +179,37 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             }
             ENDHLSL
         }
+
+        // #4361: the same pass once more as URP's depth + normals prepass, which the indirect light needs (IndirectLight.hlsl).
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On ColorMask RGBA
+
+            HLSLPROGRAM
+            #pragma vertex depthVert
+            #pragma fragment depthFrag
+
+            struct DAttr { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
+            struct DVary { float4 positionCS : SV_POSITION; float3 wp : TEXCOORD0; float inner : TEXCOORD1; };
+
+            DVary depthVert(DAttr v)
+            {
+                DVary o;
+                o.wp = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.wp);
+                o.inner = v.uv.x;
+                return o;
+            }
+
+            #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
+            half4 depthFrag(DVary i) : SV_Target
+            {
+                FarClip(i.wp, i.inner);
+                return BbtsFlatNormal(i.positionCS);
+            }
+            ENDHLSL
+        }
     }
 }

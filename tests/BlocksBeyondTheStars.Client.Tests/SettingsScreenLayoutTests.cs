@@ -49,6 +49,7 @@ public sealed class SettingsScreenLayoutTests
     [InlineData("S.ApplyAtmosphereMode(")]
     [InlineData("\"fog_banks\", S.FogBanks")]
     [InlineData("\"lamp_shadows\", S.HighLampShadows")]
+    [InlineData("\"indirect_light\", S.HighIndirectLight")]
     [InlineData("S.MasterVolume")]
     [InlineData("S.MusicVolume")]
     [InlineData("S.SfxVolume")]

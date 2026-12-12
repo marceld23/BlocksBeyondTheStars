@@ -10,7 +10,7 @@ built player. Contributor rules (language, architecture, conventions) live in
 | Tool | Version | Notes |
 |---|---|---|
 | .NET SDK | 10.x | builds the server, shared libs, tests and tools (all projects target `net10.0` / `netstandard2.1`) |
-| Unity Editor | 6.6 (6000.6.x, see `client/ProjectSettings/ProjectVersion.txt`) | required only for the client build; the Windows scripts find it via `scripts/resolve-unity.ps1` (Hub default `C:\Program Files\Unity\Hub\Editor\<version>`, per-user `%USERPROFILE%\Unity\Editors\<version>`, or `$env:UNITY_EDITOR_PATH`); Linux looks in `/opt/Unity/Hub/Editor/*/Editor/Unity`. Unity 6.4+ are *Supported* releases patched only until the next one ships, so the pin moves with Unity's cadence |
+| Unity Editor | 6.7 (6000.7.x, see `client/ProjectSettings/ProjectVersion.txt`) | required only for the client build; the Windows scripts find it via `scripts/resolve-unity.ps1` (Hub default `C:\Program Files\Unity\Hub\Editor\<version>`, per-user `%USERPROFILE%\Unity\Editors\<version>`, or `$env:UNITY_EDITOR_PATH`); Linux looks in `/opt/Unity/Hub/Editor/*/Editor/Unity`. Unity 6.4+ are *Supported* releases patched only until the next one ships, so the pin moves with Unity's cadence |
 | Windows | 10/11 | for the Windows client build; the dedicated server also publishes for Linux |
 | Linux | any modern distro | for the Linux client build and/or server hosting |
 | PowerShell | 7+ | for the Windows `scripts/*.ps1` build scripts |
@@ -366,13 +366,30 @@ Useful parameters:
 
 ```powershell
 ./scripts/build-client.ps1 -SkipPrereqs    # rebuild only the Unity player (client-only changes)
-./scripts/build-client.ps1 -UnityPath "C:\...\6000.6.x\Editor\Unity.exe"   # override the auto-detected editor
+./scripts/build-client.ps1 -UnityPath "C:\...\6000.7.x\Editor\Unity.exe"   # override the auto-detected editor
 ./scripts/build-client.ps1 -Out Build/SomewhereElse
 ```
 
 > **Important:** after changing anything under `src/` (Shared, WorldGeneration, Networking)
 > or `data/`, run the **full** build *without* `-SkipPrereqs` — those changes reach the
 > client only through the synced DLLs/content from step 1.
+
+**The Windows build carries the real-time indirect light** (#4361,
+[ADR 0023](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md)). `BuildScript` calls
+`IndirectLightBuild.Prepare` before the player build and `Restore` after it: a copy of the High URP renderer with
+Unity's Surface Cache GI feature is generated (`Assets/Settings/BlocksBeyondTheStarsURP_Renderer_IndirectLight.asset`,
+git-ignored), appended to the URP asset, and removed again — the build leaves the project as it found it. The Linux,
+macOS and WebGL builds never get that renderer (Unity fails a build that carries the feature for a target without
+support, and the game's `DepthNormals` passes are stripped from them). Things to know:
+
+- `BBS_INDIRECT_LIGHT=0` in the environment builds a Windows player **without** the light — a comparison build.
+- The **Editor's play mode runs without it**: the High preset shows the classic picture and the switch is hidden. To
+  see the light in the Editor, run *BlocksBeyondTheStars → Indirect light → Add to this project (do not commit)*; it
+  also sets *Default Mesh Buffer Target* to Raw, which Unity's feature demands in the Editor. Run *Remove from this
+  project* before you commit — the URP asset and `GraphicsSettings.asset` must not carry it.
+- A build that was killed half-way may leave the renderer in the project; the next build removes it first.
+- After an editor upgrade, check the player's log line `[HighDetails] … indirectLight=True` on High: the feature is
+  found by its type name, so a rename in a later Unity switches the light off without an error.
 
 **Playtest a chosen planet.** The create-world panel never lets you pick the planet you spawn on; the
 server does (`--start-planet`). `scripts/make-test-world.ps1` runs the built client's bundled server once
@@ -427,7 +444,7 @@ Useful parameters:
 
 ```bash
 ./scripts/build-client.sh --skip-prereqs          # rebuild only the Unity player
-./scripts/build-client.sh --unity-path /opt/Unity/Hub/Editor/6000.6.8f1/Editor/Unity
+./scripts/build-client.sh --unity-path /opt/Unity/Hub/Editor/6000.7.0f1/Editor/Unity
 ./scripts/build-client.sh --out Build/Linux
 ```
 

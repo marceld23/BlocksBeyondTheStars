@@ -46,6 +46,16 @@ namespace BlocksBeyondTheStars.Client
         /// the own beam stays faintly visible instead of veiling the cave.</summary>
         public const float OwnBeamShelterDustShare = 0.12f;
 
+        /// <summary>The share of the own beam the spot it lights sends back into the room (#4359). A rock face
+        /// (colour ~0.35) lit by the beam's effective cone (~0.45 sr) returns about 0.05 of it; 0.10, because the walls
+        /// of a cave send that light on a second time.</summary>
+        public const float ScatterShare = 0.10f;
+
+        /// <summary>How far the scattered light's source stands off the lit face (m), the radius that keeps surfaces
+        /// right beside it from burning out (m), and the time over which it follows the beam (s) — the spot glides, it
+        /// does not jump with every block edge the beam crosses.</summary>
+        public const float ScatterLift = 0.6f, ScatterSoftRadius = 1.5f, ScatterEaseSeconds = 0.12f;
+
         /// <summary>The lamp on the helmet, from the eye in the first person (m, camera space: right, up, forward) — the
         /// right side of the helmet, where the avatar's lamp sits.</summary>
         public static readonly Vector3f HelmetOffset = new Vector3f(0.13f, 0.08f, 0.05f);
@@ -108,6 +118,27 @@ namespace BlocksBeyondTheStars.Client
             float t = Math.Max(0f, (hitDistance - AdaptationNear) / (AdaptationFar - AdaptationNear));
             t = t * t * (3f - 2f * t);
             return AdaptationBrightness + (FarAdaptationBrightness - AdaptationBrightness) * t;
+        }
+
+        /// <summary>
+        /// #4359: how strongly the spot the own beam lights shines back, relative to the beam, by how far the beam runs
+        /// before it meets a block (<paramref name="hitDistance"/>, m). The light on the spot falls with
+        /// 1 / (d² + r²) (<paramref name="sourceRadius"/> r) while the lit area grows with d², so what comes back is
+        /// <see cref="ScatterShare"/> × d² / (d² + r²): little from a wall right in front of the visor, the whole share
+        /// from a wall a few metres off — eased to nothing at the lamp's <paramref name="range"/> like the beam itself.
+        /// 0 when the beam meets nothing within its range (+∞ or NaN).
+        /// </summary>
+        public static float ScatterStrength(float hitDistance, float range, float sourceRadius)
+        {
+            if (!(hitDistance < range) || hitDistance <= 0f)
+            {
+                return 0f;
+            }
+
+            float d2 = hitDistance * hitDistance;
+            float x = d2 / (range * range);
+            float window = Math.Max(0f, 1f - (x * x));
+            return ScatterShare * d2 / (d2 + (sourceRadius * sourceRadius)) * window * window;
         }
 
         /// <summary>The share of the dust near the camera the own lamp's beam scatters in, for the dust kind there:

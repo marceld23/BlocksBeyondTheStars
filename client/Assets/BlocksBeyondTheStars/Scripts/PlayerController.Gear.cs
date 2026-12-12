@@ -160,6 +160,7 @@ namespace BlocksBeyondTheStars.Client
         {
             if (!_lampLit || Camera == null)
             {
+                HeadlampScatter.Tick(null); // #4359: the scattered light eases out with the lamp
                 return;
             }
 
@@ -170,6 +171,7 @@ namespace BlocksBeyondTheStars.Client
             var aim = eye.position + (eye.forward * (HeadlampRules.AimDistance + behind));
             var axis = aim - lamp;
             Headlamp.PublishLocal(lamp, axis.sqrMagnitude > 1e-6f ? axis.normalized : eye.forward);
+            HeadlampScatter.Tick(Game != null ? Game.World : null); // #4359: the lit spot shines back into the room
         }
 
         /// <summary>True while the gear is WORN (#2110: the suit's slots, never the backpack) — the lamp, the jetpack and

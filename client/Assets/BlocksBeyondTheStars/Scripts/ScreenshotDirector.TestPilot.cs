@@ -314,7 +314,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Clicks the first visible button showing <paramref name="label"/>; false when there is none.</summary>
         private static bool ClickButtonLabelled(string label)
         {
-            foreach (var button in FindObjectsByType<Button>(FindObjectsSortMode.None))
+            foreach (var button in FindObjectsByType<Button>())
             {
                 var text = button.GetComponentInChildren<Text>();
                 if (text != null && text.text == label && button.isActiveAndEnabled)

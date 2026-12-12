@@ -196,7 +196,7 @@ wrapper script.
 ./scripts/capture-screenshots.ps1 -SkipMain -Planets lava -Seed 2468
 ```
 
-**Requirements:** the project's Unity editor (6000.6.x) for the build, and a machine with a GPU — the
+**Requirements:** the project's Unity editor (6000.7.x) for the build, and a machine with a GPU — the
 capture renders real frames, so it is *not* a headless `-nographics` run.
 
 ## How it works (for maintainers)

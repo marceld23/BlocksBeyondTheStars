@@ -29,7 +29,8 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   opaque texture at a wave-distorted screen UV so the surface refracts what's beneath.
 - **Linear colour space** (2026-06-12, see `PROFESSIONAL_LOOK_IMPLEMENTATION.md`).
 - **Organic look pass** (2026-07-01, PR #192): per-vertex ambient occlusion + texture-scale cavity AO +
-  beveled convex edges (chunk mesher + `BlockAtlas`); **GPU-instanced ground-detail scatter** (grass tufts on
+  beveled convex edges (chunk mesher + `BlockAtlas`; where a chamfer strip ends against a covering neighbour a cap
+  triangle closes the cut, #4358, `ChunkMesher.BevelCaps.cs`); **GPU-instanced ground-detail scatter** (grass tufts on
   open ground, distance-culled, preset-gated; the pebbles were dropped in #3120 — see the ground-detail rules below);
   **3D mesh flora** (leafy flora as leaning 3-plane
   rosettes, solid flora like cactus/crystal/mushroom as real shapes); sparse **ship-hull greeble** plating on
@@ -272,6 +273,10 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
     slab that came in, one 16³ brick re-read per frame; the opacity per block id comes from the mesher's trait table,
     `ChunkMesher.LampOcclusion.cs`). The lit shaders march from the surface toward each lamp (≤ 32 jittered taps,
     ~0.7 m apart) and dim it by what they cross. Own switch; only while a lamp is lit.
+  - *Real-time indirect light* (#4361, 2026-12-12): Unity's Surface Cache GI (compute shaders, Unity 6.7) traces the
+    sky light through openings, the sun's bounce and the glow of blocks. The only High detail that needs compute
+    shaders and a renderer of its own, and for now the Windows client's alone — see
+    *Real-time indirect light* below and [ADR 0023](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md).
 - **The game look** (2026-11-22, one package, no switch): a tilted sun arc, sky-coloured ambient with a ground bounce, a
   sky gradient, models in the real sun, a stronger outdoor bloom, glowing haze and depth of field in play; the calm tile
   set and soft block edges; grass clumps, plants as bodies with a baked far picture, micro-block crowns with crown forms;
@@ -320,6 +325,14 @@ volumetric march); `Headlamp.cs` sets its globals, `HeadlampRules` (Client.Core)
   `AtmosphereProbe` walks `VoxelRay` from the lamp along its axis, 15 m, with each probe): 0.35 up to 4 m, easing to
   0.08 at 15 m or nothing — a lamp lost in a big cave leaves the eyes the whole underground cap, "Visibility in the
   dark" included.
+- **Scattered light (#4359), every tier and the browser:** the spot the own beam lights sends a share of that light
+  back, so a cave is no longer black beside the beam. `HeadlampScatter` walks `VoxelRay` from the lamp along its axis
+  (40 m, every frame, after the lamp was published) and puts a small light 0.6 m off the lit face;
+  `BbtsLampBounce` in `Headlamp.hlsl` adds it to the own beam's diffuse term: it sends into the face's half space,
+  falls with the square of the distance (1.5 m softening radius) and ends at 20 m. Its strength relative to the beam is
+  `HeadlampRules.ScatterStrength`: `ScatterShare` 0.10 × d² / (d² + r₀²), eased to 0 at the lamp's reach — the light on
+  the spot falls with 1 / (d² + r₀²) while the lit patch grows with d². The spot follows the beam over 0.12 s. It casts
+  no shadow, and the other players' lamps have none.
 - **Other players (#3234):** the `GearLook.LampLit` bit of the presence's gear mask (switched on and worn; a bit, not a
   field, so the presence stays under the compression threshold) re-sends the presence on a toggle; the
   client uploads the nearest four lit lamps within 48 m as `_Sc_RLamp*` arrays from each avatar's helmet along its head.
@@ -575,6 +588,69 @@ whatever lay beyond such a mesh was painted over by it. Two cures, one rule — 
 - The **sun disc** needs neither: it draws before all opaque geometry (`Background+10`, ZTest Always). The sun rays,
   shooting stars (20–70° up) and the aurora (really 130 m+ up in the air) keep real depth on purpose.
 
+### Real-time indirect light (#4361, ADR 0023)
+
+On the **High** preset the **Windows** client traces the light that does not come straight from the sun: sky light
+through a cave mouth or a window, the sun's bounce in the colour of what it hits, the glow of lava, crystals and lamps.
+It is Unity's Surface Cache GI (Unity 6.7, compute shaders), one of the *Details (High)* switches
+(`ClientSettings.HighIndirectLight`, on by default). [ADR 0023](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md)
+holds the decision and the tier rule.
+
+| Tier | What it gets |
+| --- | --- |
+| **High, Windows client** | the traced light, with its own switch; off = the classic picture |
+| **High, Linux and macOS client** | the classic picture (the build does not carry the technique yet) |
+| **Medium, Low, Potato** | unchanged: baked block light and flat fills |
+| **Browser** | unchanged; Unity's compute shaders do not exist for WebGPU or WebGL |
+
+- **The gate.** `IndirectLight.Supported` = desktop class, compute shaders and a build that carries Unity's renderer
+  feature; `IndirectLight.Active` adds the High preset and the player's switch (`HighDetails.Configure`). Where it is
+  not supported the switch does not show and nothing in `IndirectLight*.cs` runs.
+- **The renderer.** `IndirectLightBuild` (editor scripts) copies the High renderer, adds
+  `SurfaceCacheGIRendererFeature` and appends it to the URP asset before a Windows build, and removes it again after
+  the build — it is not committed. The gameplay camera selects it while the light is on (`IndirectLight.RendererFor`
+  from `ClientSettings.ApplyCameraLook`); every other camera keeps the classic renderer, the clip recorder's clone
+  camera included (a camera on the lit renderer gets a light cache of its own). The feature is found by its type name,
+  which exists only on targets Unity supports, so the client compiles everywhere.
+- **Parking.** Unity's scene tracking switches itself off in a player after 64 frames without a lit camera, and the
+  next lit frame then throws every frame. `IndirectLight.OnBeginCamera` tears the feature down while the gameplay
+  camera does not use it (32 idle frames) and rebuilds it in the first frame that does.
+- **The rays' scene** (`IndirectLight.RayScene.cs`): chunk renderers within 96 m of the camera carry rendering layer
+  bit 8 (`SweepNear`, 8 m of slack so a chunk does not flicker in and out), the sun carries it too. A chunk mesh
+  for the rays keeps raw vertex and index buffers and only the sub-meshes it has faces for
+  (`ChunkMesher.ToMeshes(worldChunk: true)` → `IndirectLight.LayOut`), with the glowing faces moved into a sub-mesh
+  of their own on a twin of the block material that Unity treats as emissive. Switching the light re-meshes the loaded
+  chunks through the look's mesh key (`GameBootstrap.LookTier.cs`).
+- **What the rays know of a surface.** They render each material's `Meta` pass, which has no per-vertex data. Two
+  32×32 tables, one texel per atlas tile, stand in for it: `_Sc_IndirectTileGlow` (how strongly the block glows,
+  `ChunkMesher.EmissionOf`) and `_Sc_IndirectTileTint` (#4363: the colour this world gives a plant or its bark,
+  `ChunkMesher.WorldTintModeOf` + `GameBootstrap.WorldTintOf`, republished in `RebuildFloraTints`). A new table bumps
+  `_Sc_IndirectTileVersion` on the block materials, because Unity re-renders a material's colours only when the
+  material changes.
+- **The sun.** The game keeps its sun lamp shining all night and darkens the night in the block shader. Unity's light
+  would take the lamp at its word — a sun shining up from under the ground. `IndirectLight.MatchSun` sets the lamp's
+  bounce to 0 below the horizon and to the level the block shader gives the sun above it.
+- **The block shader** (`IndirectLight.hlsl`, the `_SCREEN_SPACE_IRRADIANCE` variant of `BlockAtlas.shader`): with
+  `_Sc_IndirectLight.x` = 1 the sky ambient and the indoor fill make way for the traced light, and the baked block
+  light keeps 35 % (`_Sc_IndirectLight.y`) — glowing blocks light their surroundings through the rays then. The sun,
+  its shadows, the lamps, the cool night fill and the dark floor stay. Unity reads surface normals from a
+  `DepthNormals` pass, so the opaque world shaders have one (`BbtsFlatNormal`: the face normal from screen-space
+  derivatives); `IndirectLightShaderStripper` removes those passes from every build without the light. URP then fills
+  the camera's depth texture from that prepass too, so an opaque shader without the pass is missing from it while the
+  light is on (ambient occlusion, light shafts, soft distance and water depth read it): the fur shells
+  (`CreatureCoat`, a few centimetres over a body that is in it) and the sky bodies have none on purpose; a new opaque
+  world shader needs one.
+- **Fixed values** (the approved test build): reach 96 m, light volume 128 m with 4 cascades at Unity's *High*
+  quality, baked block light share 0.35.
+- **Limits.** Only block faces (the chunk meshes) read the traced light. Plant bodies, grass, creatures, players and
+  particles keep their classic light and neither shade nor bounce the rays; water and glass let the rays through;
+  terrain beyond 96 m does neither; rainbow, palette and bred plants, dyed blocks and painted hulls show the rays
+  their tile as painted; the seasons' tint and the glowing plants' day fade do not reach the rays.
+- **Cost.** About +5 ms a frame on the reference laptop (High, window 3840×2224, render scale 0.6: 20.0 → 25.0 ms).
+  Measure with the built-in probe: `-perfProbe -perfPreset High` against the same run with
+  `-perfFeature indirectlight` (switches only this detail off). `BBS_INDIRECT_LIGHT=0` builds a Windows player
+  without the technique.
+
 ## Design rationale worth keeping
 
 - **Why URP.** TAA, SSR, a maintained post stack, Forward+ many-lights and Shader Graph are first-class
@@ -635,8 +711,11 @@ Ordered by impact ÷ effort. These are the next polish milestones; each is prese
   `VolumetricLight.shader`, `LampVolume.cs` + `ChunkMesher.LampOcclusion.cs`; Unity-free logic in Client.Core:
   `BlockRelief`, `RoomBounds`, `MeadowField`, `FlowerSprite`, `DecalFaces`, `VoxelRay`, `DecalPatterns`,
   `VolumetricLightPolicy`, `LampOccupancy`.
-- Suit headlamp (#3229–#3234): `Shaders/Headlamp.hlsl`, `Headlamp.cs`, `PlayerController.Gear.cs`,
-  `PlayerAvatar.Lamp.cs`, `RemotePlayers.Lamps.cs`; Client.Core `HeadlampRules`.
+- Suit headlamp (#3229–#3234, scattered light #4359): `Shaders/Headlamp.hlsl`, `Headlamp.cs`, `HeadlampScatter.cs`,
+  `PlayerController.Gear.cs`, `PlayerAvatar.Lamp.cs`, `RemotePlayers.Lamps.cs`; Client.Core `HeadlampRules`.
+- Real-time indirect light (#4361, ADR 0023): `IndirectLight.cs`, `IndirectLight.RayScene.cs`,
+  `ChunkMesher.RayScene.cs`, `Shaders/IndirectLight.hlsl`, the `DepthNormals` and `Meta` passes of `BlockAtlas.shader`;
+  editor scripts `IndirectLightBuild.cs`, `IndirectLightShaderStripper.cs`.
 - The dark (#3265): `ChunkMesher.Skylight.cs`, `Sky.Dark.cs`, `AtmosphereProbe.cs`, `AtmosphereCommon.hlsl`
   (`BbtsSkyAmbient`, `BbtsDarkFloor`, `BbtsSkyLightScale`); Client.Core `SkylightRules`, `SkylightField`,
   `EyeAdaptationRules`, `DarkLightRules`.

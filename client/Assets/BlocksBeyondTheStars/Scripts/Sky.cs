@@ -150,6 +150,7 @@ namespace BlocksBeyondTheStars.Client
             bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
             _sun.shadows = urp ? LightShadows.Soft : LightShadows.None;
             _sun.shadowStrength = 0.7f; // soft, not pitch-black shadows
+            IndirectLight.RegisterSun(_sun); // #4361: Unity's indirect light reads its sun from the render settings
 
             BuildSunDisc();
             BuildSunRays();

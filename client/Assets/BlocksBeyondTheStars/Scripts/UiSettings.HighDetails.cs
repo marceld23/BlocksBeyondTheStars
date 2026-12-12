@@ -30,6 +30,10 @@ namespace BlocksBeyondTheStars.Client
             HighToggle(ref y, "decals", S.HighDecals, v => S.HighDecals = v);
             HighToggle(ref y, "volumetric_light", S.HighVolumetricLight, v => S.HighVolumetricLight = v);
             HighToggle(ref y, "lamp_shadows", S.HighLampShadows, v => S.HighLampShadows = v); // #3233
+            if (IndirectLight.Supported) // #4361: absent where the build or the graphics card cannot run it
+            {
+                HighToggle(ref y, "indirect_light", S.HighIndirectLight, v => S.HighIndirectLight = v);
+            }
         }
 
         private void HighToggle(ref float y, string key, bool on, System.Action<bool> set)

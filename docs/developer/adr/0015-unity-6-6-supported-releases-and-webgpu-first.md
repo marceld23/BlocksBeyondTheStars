@@ -23,7 +23,9 @@ no compute, no GPU particles and no modern upscaling.
 1. **The client follows Unity's Supported cadence.** The project is on 6000.6.8f1 now (moved from 6000.6.5f1 on
    2026-11-03 for Unity's eMudhra CA + Brotli security patch, #3167 — a security patch release moves the pin at once), and the pin
    (`client/ProjectSettings/ProjectVersion.txt`, the `unityVersion:` lines of the GameCI workflows) moves to the
-   next Supported release when it ships and its GameCI images exist — not to an LTS. The build scripts find the
+   next Supported release when it ships and its GameCI images exist — not to an LTS. *Moved to 6000.7.0f1 (URP 17.7)
+   on 2026-12-12 with [ADR 0023](0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md); GameCI publishes
+   the 6000.7 editor images in its generation 4 only, so the workflows pin `containerRegistryImageVersion: 4`.* The build scripts find the
    matching editor through `scripts/resolve-unity.ps1` (Hub default folder, a per-user
    `%USERPROFILE%\Unity\Editors\<version>` install, or `UNITY_EDITOR_PATH`), so a machine that cannot install
    into Program Files still builds.
@@ -35,7 +37,9 @@ no compute, no GPU particles and no modern upscaling.
    to hand-written dual-pipeline shaders, Shuriken particles and no compute (see ADR 0003 and
    [VFX.md](../VFX.md)); WebGPU-only features are not used until WebGL 2 is dropped by a later decision.
    *Narrowed by [ADR 0021](0021-graphics-tiers-desktop-high-potato-browser.md) (2026-11-21): the limit binds what the
-   browser build runs; desktop High may use techniques the browser cannot, with a working path for the other tiers.*
+   browser build runs; desktop High may use techniques the browser cannot, with a working path for the other tiers.
+   [ADR 0023](0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md) is the first to use compute shaders
+   under that rule — on desktop High only, in a build of its own.*
 4. **GPU reads go through one door.** `GpuReadback` chooses `ReadPixels` where the API allows it and an
    `AsyncGPUReadback` request on WebGPU, so the photo item, the chat and F1/F2 screenshots and the texture
    editor work on both; new readers use it too.

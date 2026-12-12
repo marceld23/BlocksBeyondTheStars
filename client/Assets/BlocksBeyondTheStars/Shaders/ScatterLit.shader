@@ -169,6 +169,59 @@ Shader "BlocksBeyondTheStars/ScatterLit"
             }
             ENDHLSL
         }
+
+        // #4361: the same pass once more as URP's depth + normals prepass, which the indirect light needs (IndirectLight.hlsl).
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            ColorMask RGBA
+
+            HLSLPROGRAM
+            #pragma vertex depthVert
+            #pragma fragment depthFrag
+            #pragma multi_compile_instancing
+            #pragma instancing_options procedural:BbtsScatterInstance
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "AtmosphereCommon.hlsl" // the tufts' wind sway
+
+            #include "GpuInstances.hlsl" // #4046: on a buffer draw the instance comes from the graphics card
+            void BbtsScatterInstance()
+            {
+                #if defined(BBTS_GPU_INSTANCES)
+                    BBTS_GPU_INSTANCE(inst)
+                #endif
+            }
+
+            struct DAttr
+            {
+                float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct DVary
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            DVary depthVert(DAttr v)
+            {
+                DVary o = (DVary)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                float3 wp = TransformObjectToWorld(v.positionOS.xyz);
+                wp += BbtsWindSway(wp, false, true, saturate(v.positionOS.y / 0.4));
+                o.positionCS = TransformWorldToHClip(wp);
+                return o;
+            }
+
+            #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
+            half4 depthFrag(DVary i) : SV_Target
+            {
+                return BbtsFlatNormal(i.positionCS);
+            }
+            ENDHLSL
+        }
     }
 
     // ---------------- Built-in RP ----------------

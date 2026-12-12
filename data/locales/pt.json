@@ -3879,6 +3879,7 @@
   "ui.settings.high.decals": "Marcas de queimadura e crateras",
   "ui.settings.high.volumetric_light": "Luz volumétrica",
   "ui.settings.high.lamp_shadows": "Sombras da lanterna do traje",
+  "ui.settings.high.indirect_light": "Luz indireta (em tempo real)",
   "ui.settings.master_volume": "Volume mestre",
   "ui.settings.music_volume": "Volume da música",
   "ui.settings.sfx_volume": "Volume de efeitos",

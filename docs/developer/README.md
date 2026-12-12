@@ -299,3 +299,4 @@ ones are marked, not deleted.
 - [0020 — Seasonal festivals: the calendar sets the default, nothing can be missed](adr/0020-seasonal-festivals-calendar-sets-defaults-no-fomo.md)
 - [0021 — Graphics tiers: desktop High may go beyond the browser, Potato runs on slow devices, the browser stays](adr/0021-graphics-tiers-desktop-high-potato-browser.md)
 - [0022 — Credits: one currency as a number on the player, one shared market per world, values from the tech tree](adr/0022-credits-one-currency-shared-market.md)
+- [0023 — Real-time indirect light on desktop High (Unity's Surface Cache GI), and the move to Unity 6.7](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md)

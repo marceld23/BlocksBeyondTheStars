@@ -127,6 +127,7 @@ namespace BlocksBeyondTheStars.Client.EditorTools
             EnsureLauncherScene();
             EnsureShadersIncluded();
             EnsureRendererFeatures();
+            var indirectLight = IndirectLightBuild.Prepare(target); // #4361: the lit renderer, for the builds that carry it
             EnsureAppIcon();
             EnsureSplashLook();
             if (target == BuildTarget.WebGL)
@@ -208,6 +209,7 @@ namespace BlocksBeyondTheStars.Client.EditorTools
             };
 
             var report = BuildPipeline.BuildPlayer(options);
+            IndirectLightBuild.Restore(indirectLight); // before the result check: a failed build leaves the project clean too
             var summary = report.summary;
             // Keep the exact "BlocksBeyondTheStars build: <result>" prefix — scripts/build-client.ps1 greps for
             // "build: Succeeded" as the authoritative success marker; the target goes in parens after it.

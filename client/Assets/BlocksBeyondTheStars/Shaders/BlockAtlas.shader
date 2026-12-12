@@ -41,6 +41,9 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             // Receive the sun's real-time shadow map (URP main light).
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            // #4361: Unity's real-time indirect light, resolved per screen pixel (desktop High; IndirectLight.hlsl).
+            // Every build without the technique strips this variant.
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             // Staged crowns: the instanced variant draws the near micro-block clusters (CrownClusters.cs).
             // Everything it adds sits behind the two instancing variants (arrays, or #4046's buffer on the graphics
             // card) — the chunk meshes' variant is unchanged.
@@ -48,6 +51,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             #pragma instancing_options procedural:BbtsCrownInstance
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "IndirectLight.hlsl" // #4361: the traced indirect light in place of the flat fills
             #include "FxCommon.hlsl" // VFX overhaul (#2152): FX lights + scan wave globals
             #include "AtmosphereCommon.hlsl" // atmosphere package (#2408): haze + height fog, cloud shadows, torch flicker
             #include "FloraAccent.hlsl" // #2834: the flora re-tint with the accent colours of blossoms and berries
@@ -597,8 +601,21 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float3 indoorCol = BbtsIndoorColor();
                 float indoorShare = _Sc_Indoor * (1.0 - sky);
                 // BbtsWorldLight is the plain light * (amb + 0.5 * ndl * sunOpen * shadow) at an amount of 0.
-                float3 col = albedo * (BbtsWorldLight(light, amb, ndl * sunOpen * shadow, gN) + BbtsDarkFloor() * lerp(float3(1, 1, 1), indoorCol, saturate(indoorShare))) * faceAo;
-                col += albedo * indoorCol * (indoorShare * 0.5) * faceAo;
+                // #4361, indirect light (desktop High): Unity's traced light — the sky through openings, the sun's bounce,
+                // the glow of blocks — takes the place of the two flat fills, the sky ambient and the indoor fill. The
+                // night's cool fill below stays. Without the keyword (every other tier, every camera without the light)
+                // the share is 0, and a product with 1 and a sum with 0 are exact: the classic picture to the bit.
+                float giShare = 0.0;
+                float giBlockLight = 1.0;
+                float3 giLight = float3(0.0, 0.0, 0.0);
+                #if defined(_SCREEN_SPACE_IRRADIANCE)
+                    giShare = saturate(_Sc_IndirectLight.x);
+                    giBlockLight = lerp(1.0, _Sc_IndirectLight.y, giShare);
+                    giLight = SampleScreenSpaceGI(i.positionCS.xy, GetInvPreExposureMultiplier()) * giShare;
+                #endif
+                float giKeep = 1.0 - giShare;
+                float3 col = albedo * (BbtsWorldLight(light, amb * giKeep, ndl * sunOpen * shadow, gN) + giLight + BbtsDarkFloor() * lerp(float3(1, 1, 1), indoorCol, saturate(indoorShare))) * faceAo;
+                col += albedo * indoorCol * (indoorShare * 0.5 * giKeep) * faceAo;
 
                 // Night/atmosphere ambient floor: a faint cool fill on open-sky faces, strongest when the sun
                 // light is weak (night/storm) and fading out toward day, so worlds read as dim atmospheric blue
@@ -718,7 +735,9 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // GGX glint + normal-map relief — so lamps sculpt the surface instead of flat-washing
                 // it. A fill floor keeps faces the light wrapped around lit; bright enough to feed the bloom.
                 // #2820: the cosiness slider lifts the light islands a little at its warm end.
-                float3 bl = BbtsBlockLightFlicker(i.bl, i.wp) * BbtsCozyLightGain(); // #2396: warm fixtures breathe, cold ones stay steady
+                // (#4361: giBlockLight is the share of this baked light that stays while the traced light carries the
+                // glow of lamps and lava itself — 1 without it.)
+                float3 bl = BbtsBlockLightFlicker(i.bl, i.wp) * (BbtsCozyLightGain() * giBlockLight); // #2396: warm fixtures breathe, cold ones stay steady
                 float blLen = length(i.blDir);
                 if (blLen > 0.01)
                 {
@@ -998,6 +1017,175 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 #endif
 
                 return 0;
+            }
+            ENDHLSL
+        }
+
+        // #4361: the same pass once more as URP's depth + normals prepass, which the indirect light needs (IndirectLight.hlsl).
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On ColorMask RGBA Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex depthVert
+            #pragma fragment depthFrag
+            #pragma multi_compile_instancing // Staged crowns: the near clusters are in the depth prepass too
+            #pragma instancing_options procedural:BbtsCrownInstance
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "AtmosphereCommon.hlsl" // #2397: the depth prepass follows the swaying leaves too
+
+            #include "GpuInstances.hlsl" // #4046: on a buffer draw the instance comes from the graphics card
+            void BbtsCrownInstance()
+            {
+                #if defined(BBTS_GPU_INSTANCES)
+                    BBTS_GPU_INSTANCE(inst)
+                #endif
+            }
+
+            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+
+            // Must match the forward pass's UnityPerMaterial layout exactly (SRP Batcher requirement).
+            CBUFFER_START(UnityPerMaterial)
+                float _LeafCutoff;
+            CBUFFER_END
+
+            struct DAttr
+            {
+                float4 positionOS : POSITION; float2 uv : TEXCOORD0; float2 sky : TEXCOORD1; float4 leaf : TEXCOORD2; float4 color : COLOR;
+                #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                float3 cube : TEXCOORD5; // The middle of the small cube this vertex belongs to (cluster-local)
+                #endif
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct DVary { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float cut : TEXCOORD1; float3 wp : TEXCOORD2; }; // cut = the cutout code, wp = the world position
+
+            DVary depthVert(DAttr v)
+            {
+                DVary o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                    // Staged crowns: the same shrink right at the eye as in the forward pass.
+                    float ccScale = BbtsCrownCubeScale(TransformObjectToWorld(v.cube), _WorldSpaceCameraPos);
+                    v.positionOS.xyz = lerp(v.cube, v.positionOS.xyz, ccScale);
+                #endif
+                float3 wp = TransformObjectToWorld(v.positionOS.xyz);
+                float tintMode = fmod(v.sky.y, 16.0);
+                wp += BbtsBlockSway(wp, v.leaf.x, tintMode, v.sky.x, frac(v.uv.y * 32.0)); // #2519: same sway as the forward pass
+                // … and the same flutter (the near clusters of staged crowns only, as in the forward pass)
+                #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                    wp += BbtsCrownFlutter(wp, v.leaf.x, v.color.r);
+                #else
+                    if (_Sc_Look2.y < 2.5)
+                    {
+                        wp += BbtsCrownFlutter(wp, v.leaf.x, v.color.r);
+                    }
+                #endif
+                o.wp = wp;
+                o.positionCS = TransformWorldToHClip(wp);
+                o.uv = v.uv;
+                o.cut = v.leaf.x;
+                return o;
+            }
+
+            #include "PlantFar.hlsl" // The depth prepass must cut the same outline as the forward pass
+
+            #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
+            half4 depthFrag(DVary i) : SV_Target
+            {
+                float a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a;
+                // Plant far pictures: explicit gradients taken outside the branch (WebGPU allows no implicit
+                // derivatives in non-uniform control flow).
+                float2 farDx = BbtsPlantFarGrad(ddx(i.uv)), farDy = BbtsPlantFarGrad(ddy(i.uv));
+                float2 farUv, farCell;
+                if (BbtsPlantFarUv(i.uv, i.cut, farUv, farCell))
+                {
+                    a = SAMPLE_TEXTURE2D_GRAD(_Sc_LookPlantFar, sampler_MainTex, farUv, farDx, farDy).a;
+                }
+
+                if (!(_Sc_Look2.y > 0.5 && i.cut > 0.5 && i.cut < 1.5)) // A closed crown has no holes in the depth either
+                {
+                    clip(a - _LeafCutoff); // foliage holes stay holes in the depth buffer too
+                }
+
+                // Staged crowns: the same screen-door cross-fade as the forward pass, pixel for pixel.
+                #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                    clip(BbtsCrownNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
+                #else
+                    if (_Sc_Look2.y > 2.5 && i.cut > 0.5 && i.cut < 1.5)
+                    {
+                        clip(BbtsIgn(i.positionCS.xy) - BbtsCrownNearShare(i.wp, _WorldSpaceCameraPos));
+                    }
+
+                    // Plant bodies: the same cross-fade as the forward pass, pixel for pixel.
+                    if (BbtsStagedPlant(i.cut))
+                    {
+                        clip(BbtsIgn(i.positionCS.xy) - BbtsPlantNearShare(i.wp, _WorldSpaceCameraPos));
+                    }
+                #endif
+
+                return BbtsFlatNormal(i.positionCS);
+            }
+            ENDHLSL
+        }
+
+        // #4361, indirect light (desktop High): what a block face is to Unity's light rays — its colour and what it
+        // emits. Unity draws a 0..1 UV square through this pass once per material (256 x 256 texels, again whenever
+        // the material changes) and reads the result at a ray hit by the mesh's UV0, which is the atlas UV. A material
+        // without a pass of this name is invisible to the rays (glass, water). Vertex data does not exist here, so
+        // the colour a world gives its plants and bark comes from a table per atlas tile instead (#4363); a dye or a
+        // hull paint is per block and stays out — a dyed wall bounces its tile's colour.
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode" = "Meta" }
+            Cull Off ZWrite Off ZTest Always
+
+            HLSLPROGRAM
+            #pragma vertex metaVert
+            #pragma fragment metaFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/MetaPass.hlsl"
+
+            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            // One texel per atlas tile (IndirectLight.RayScene.cs; read with the atlas' sampler at the texel's centre):
+            // how strongly the tile glows, and the colour the world gives it — rgb = that colour times the gain of the
+            // forward pass's tint, a = the share of the recolour (0 = the tile as painted).
+            TEXTURE2D(_Sc_IndirectTileGlow);
+            TEXTURE2D(_Sc_IndirectTileTint);
+
+            // Must match the forward pass's UnityPerMaterial layout exactly (SRP Batcher requirement).
+            CBUFFER_START(UnityPerMaterial)
+                float _LeafCutoff;
+            CBUFFER_END
+
+            struct MAttr { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
+            struct MVary { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            MVary metaVert(MAttr v)
+            {
+                MVary o;
+                // The square comes in clip-like coordinates with an orthographic view-projection set by the caller.
+                o.positionCS = TransformWorldToHClip(v.positionOS.xyz);
+                o.uv = v.uv;
+                return o;
+            }
+
+            half4 metaFrag(MVary i) : SV_Target
+            {
+                float4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
+                float2 tile = (floor(i.uv * 32.0) + 0.5) / 32.0;
+                float glow = SAMPLE_TEXTURE2D_LOD(_Sc_IndirectTileGlow, sampler_MainTex, tile, 0).r;
+                float4 tint = SAMPLE_TEXTURE2D_LOD(_Sc_IndirectTileTint, sampler_MainTex, tile, 0);
+                // The forward pass's recolour of flora and bark: luminance x the world's colour, blended in.
+                float3 albedo = lerp(tex.rgb, dot(tex.rgb, float3(0.299, 0.587, 0.114)) * tint.rgb, saturate(tint.a));
+                UnityMetaInput m;
+                ZERO_INITIALIZE(UnityMetaInput, m);
+                m.Albedo = albedo;
+                // The forward pass shows an emitter as albedo x emission x 3.
+                m.Emission = albedo * (glow * 3.0);
+                return UnityMetaFragment(m);
             }
             ENDHLSL
         }
