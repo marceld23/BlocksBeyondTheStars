@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🤖 Guardian variants — package `guardian variants 2026-12` (#4373–#4376) — ✅ done 2026-12-13, unreleased (server + client + data + 14 locales + docs; terrain generation 54 → 55 for new stations only; no save-version or protocol bump) (⚠ open: the look in the game)
+### 🤖 Guardian variants — package `guardian variants 2026-12` (#4373–#4376) — ✅ released in v2026.12.14, PR #4377 (`ef303b45`) and #4379 (`e959771f`) (server + client + data + 14 locales + docs; terrain generation 54 → 55 for new stations only; no save-version or protocol bump) (⚠ open: a second look at the training room; the maintainer played the other kinds and accepted them)
 
 After drawings by Justus. How it works: [docs/developer/GUARDIAN_VARIANTS.md](docs/developer/GUARDIAN_VARIANTS.md).
 
@@ -47,7 +47,7 @@ After drawings by Justus. How it works: [docs/developer/GUARDIAN_VARIANTS.md](do
 - ✅ **Codex.** Four new kinds with picture, numbers and tip, a group for the space stations, the reach of those who shoot.
 - ✅ Side fix: `tools/translate_locale.py` used a model the provider has switched off; the default is `gpt-5.4-mini` now.
 
-### 🌳 Shade under the indirect light — package `indirect light 2026-12` (#4371) — ✅ done 2026-12-13, PR #4372, unreleased (client + one Client.Core class + docs; the High preset of the Windows client only; no server, protocol, save or world-generation change)
+### 🌳 Shade under the indirect light — package `indirect light 2026-12` (#4371) — ✅ released in v2026.12.14, PR #4372 (`d903c0f7`) (client + one Client.Core class + docs; the High preset of the Windows client only; no server, protocol, save or world-generation change)
 
 - ✅ **Shaded places are no longer far too dark with the indirect light on (#4371).** The traced light had replaced the
   block shader's two flat fills completely, and alone it left a forest floor at about a quarter of its former light
@@ -56,7 +56,7 @@ After drawings by Justus. How it works: [docs/developer/GUARDIAN_VARIANTS.md](do
   (`IndirectLightRules`). Caves, the night and every tier without the traced light are unchanged. The maintainer
   chose the values in a test build that switched between both states.
 
-### 🔦 Wider suit lamp, calm grass, half-resolution SSAO on Medium — package `lamp & grass 2026-12` (#4367–#4369) — ✅ done 2026-12-13, PR #4370, unreleased (client + one Client.Core value + docs; no server, protocol, save or world-generation change) (⚠ open: the look in the game)
+### 🔦 Wider suit lamp, calm grass, half-resolution SSAO on Medium — package `lamp & grass 2026-12` (#4367–#4369) — ✅ released in v2026.12.14, PR #4370 (`385b1441`) (client + one Client.Core value + docs; no server, protocol, save or world-generation change) (⚠ open: the look in the game)
 
 - ✅ **The grass carpet no longer flickers (#4367).** On High, strands appeared and vanished from frame to frame under a
   standing camera. The cell's random seed was interpolated, came out a few bits off at every pixel, and the hash behind

@@ -11,6 +11,74 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.14] — 2026-12-13
+
+**New faces among the Guardians.** The Guardian robots on foot get variety, after drawings by Justus: some carry a
+**laser** instead of the sword, a rare one at the giant ship wrecks flies with a **jetpack**, a golden **guard** now
+protects the Guardian core, and some space stations have a **training room** with harmless robots to practise on. On
+**High**, shaded places are no longer too dark under the new indirect light, the **grass carpet no longer flickers**,
+and the **suit lamp** lights a wider spot on every preset.
+
+ℹ️ **Compatibility:** the **save version stays at 28** and the **network protocol at version 15**, and the list of blocks
+is the same, so a game on 2026.12.13 can still join a server on 2026.12.14 (it draws the new robots like the ones it knows).
+The **terrain generation goes from 54 to 55**: only the **training rooms** need a world created from now on. Everything
+else in this release works in **every world, old and new**.
+
+### 🤖 New Guardians (#4373, #4374, #4375)
+
+- **Sword or laser.** About every third plain Guardian robot carries the Guardian laser instead of the sword, never
+  both. It stops a few steps away from you and shoots from there. It needs a clear view of you, so a wall helps. In
+  every world.
+- **The Guardian with the jetpack.** A rare one, dark turquoise with red stripes, with a rifle and a jetpack on its back.
+  You only meet it at the **giant ship wrecks**, on planets and aboard the ones in space, and only one at a time. When it
+  sees you, it takes off, circles and shoots. Under a low ceiling it has to walk, and a wall four blocks high keeps it out.
+- **The guard of the core.** Four elite Guardians with a golden crown protect the Guardian core at the end of the story:
+  two in its chamber, two at the shaft. The core cannot be breached while one of the two stands in the chamber. A beaten
+  guard never comes back. Without hostile machines there is no guard, so the story can always be finished.
+- The **Codex** shows every new kind with a picture, its numbers and a tip, and it names the reach of enemies that shoot.
+
+### 🎯 Training rooms aboard space stations (#4376, #4378)
+
+- Some inhabited space stations, medium size and up, have a **training room** with two or three white-and-red Guardians
+  that carry a target on their back. They belong to the station, not to the Guardian core, and leave you alone until you
+  hit one.
+- Then all the robots in the room side-step and shoot back. Their shots **do no damage**. A beaten one hangs its head,
+  starts up again after a few seconds and goes on training.
+- In every game mode, also on peaceful worlds. Practising drops nothing and counts for no mission.
+- **Worlds created from now on.** Stations in older worlds keep the rooms they have.
+
+### 🌳 Brighter shade under the indirect light (#4371)
+
+- With the indirect light of 2026.12.13 switched on, shaded places were much too dark: a forest floor got about a quarter
+  of the light it had before. Now it gets about half, and a wall in open shade four fifths. Caves and the night stay as
+  dark as they are.
+- The **High** preset of the **Windows** game only; nobody else has this light.
+
+### 🌱 Grass that stands still (#4367)
+
+- On **High**, single strands of the grass carpet appeared and vanished from one frame to the next, even when you stood
+  still. They stay where they are now.
+
+### 🔦 A wider suit lamp (#4368)
+
+- The bright spot of the suit lamp is wider, its soft edge is wider and brighter, and the lit spot sends a little more
+  light back. It reaches as far as before, and a cave without a lamp is as dark as before.
+- On every graphics preset, in the browser, and for the lamps of the other players too.
+
+### 🛠️ Fixes
+
+- **Medium does less work again (#4369).** Since the move to Unity 6.7 the soft shading in corners was computed at full
+  resolution on **Medium**; it is back at half resolution, as intended.
+- **Machines and robbers that stop now stand still (#4378).** A short rest could be drawn as a slow walk.
+
+### 📚 Docs
+
+- The user manual describes the new Guardians, the guard of the core and the training rooms.
+- For developers: the new guide `docs/developer/GUARDIAN_VARIANTS.md` explains how the Guardian kinds work and how to add
+  one.
+
+Thank you to Justus for the drawings, and to everyone who sends us ideas and reports!
+
 ## [2026.12.13] — 2026-12-13
 
 **Light that finds its way around corners.** On the **High** preset the Windows game now works out its indirect light
@@ -13580,7 +13648,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.13...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.14...HEAD
+[2026.12.14]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.13...v2026.12.14
 [2026.12.13]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.12...v2026.12.13
 [2026.12.12]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.11...v2026.12.12
 [2026.12.11]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.10...v2026.12.11
