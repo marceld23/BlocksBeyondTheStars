@@ -122,8 +122,10 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            // Active as well: a caller that switches the light off without moving the camera to its classic renderer
+            // must not leave Unity's light running unseen.
             var cd = ClientSettings.ActiveCameraData;
-            bool lit = _gameplayLit && cd != null && camera != null && camera.gameObject == cd.gameObject;
+            bool lit = Active && _gameplayLit && cd != null && camera != null && camera.gameObject == cd.gameObject;
             int frame = Time.frameCount;
             int idle = _lastLitFrame < 0 ? int.MaxValue : frame - _lastLitFrame;
             if (!lit)

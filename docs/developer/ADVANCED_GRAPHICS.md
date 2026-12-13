@@ -646,7 +646,9 @@ holds the decision and the tier rule.
   particles keep their classic light and neither shade nor bounce the rays; water and glass let the rays through;
   terrain beyond 96 m does neither; rainbow, palette and bred plants, dyed blocks and painted hulls show the rays
   their tile as painted; the seasons' tint and the glowing plants' day fade do not reach the rays.
-- **Cost.** About +5 ms a frame on the reference laptop (High, window 3840×2224, render scale 0.6: 20.0 → 25.0 ms).
+- **Cost.** About +4 ms a frame on the reference laptop (High, window 3840×2224, render scale 0.6; final build of
+  2026-12-13, one run each: walking 20.9 → 25.2 ms, outdoors 20.8 → 24.9 ms). The Unity 6.6 build ran High at 22.1
+  and 21.2 ms there, so against the game before this change the light costs about 3 ms.
   Measure with the built-in probe: `-perfProbe -perfPreset High` against the same run with
   `-perfFeature indirectlight` (switches only this detail off). `BBS_INDIRECT_LIGHT=0` builds a Windows player
   without the technique.

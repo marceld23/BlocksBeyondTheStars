@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💡 Real-time indirect light on High, the suit lamp's scattered light, Unity 6.7 — package `indirect light 2026-12` (#4358–#4363) — ✅ 2026-12-13, PR #4364 (client + Client.Core + editor scripts + shaders + workflows + one text in all 14 languages + docs + ADR 0023; no server, protocol, save or world-generation change) (⚠ open: the look in the game — the maintainer saw the test build of 2026-12-12, nobody has seen the final build; the final build's frame times and the light's state inside a world are not measured yet)
+### 💡 Real-time indirect light on High, the suit lamp's scattered light, Unity 6.7 — package `indirect light 2026-12` (#4358–#4363) — ✅ 2026-12-13, PR #4364 (client + Client.Core + editor scripts + shaders + workflows + one text in all 14 languages + docs + ADR 0023; no server, protocol, save or world-generation change) (⚠ open: the look in the game — the maintainer saw the test build of 2026-12-12, nobody has seen the final build)
 
 - ✅ **The client is on Unity 6000.7.0f1 with URP 17.7 (#4360).** The pin moved in `ProjectVersion.txt`, the package
   manifest and the four GameCI workflows; GameCI publishes the 6000.7 editor images in its generation 4 only, so the
@@ -52,12 +52,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ➖ **The cost levers were looked at; none ships (#4362).** Depth priming is not possible on High: URP switches it off
   for a multisampled target, and High renders with 4× MSAA. Keeping the chunk mesh objects across rebuilds would need
   readable meshes (a copy of every loaded chunk in system memory), and walking over new terrain costs the same as
-  standing. Ambient occlusion from the prepass normals would change what that pass reads and so the picture. The light
-  therefore costs about 5 ms a frame on the reference laptop (test build of 2026-12-12: 20.0 → 25.0 ms).
+  standing. Ambient occlusion from the prepass normals would change what that pass reads and so the picture.
+- ✅ **Measured on the reference laptop (final build, window 3840×2224, one run each, standing / walking /
+  outdoors).** High with the light 25.1 / 25.2 / 24.9 ms, without it 20.8 (median) / 20.9 / 20.8 ms, the Unity 6.6
+  build 21.8 / 22.1 / 21.2 ms: the light costs about 4 ms, about 3 ms against the game before. Potato 5.8 / 7.6 /
+  7.2 ms against 7.4 / 9.0 / 8.2 ms on the Unity 6.6 build: the bevel caps and the engine move do not make Potato
+  slower. The lamp's scattered light costs nothing measurable there (5.87 against 5.91 ms standing). Inside a
+  world the gameplay camera sits on the lit renderer with 640 to 670 chunk meshes in the rays' scene, the glow and
+  world-colour tables are filled, and no run logged an error. `-perfFeature indirectlight` now moves the camera
+  back to its classic renderer; before, the probe left Unity's light running unseen.
 - 🔲 **Open:** Linux and macOS clients get the light only after a check on such a machine. Only block faces read the
   traced light; plant bodies, grass, creatures and players keep their classic light and do not shade or bounce the
-  rays. The suit lamp's scattered light has no shadow. Not measured yet: the final build's frame times (High with and
-  without the light, Potato against the Unity 6.6 build — the bevel caps and the lamp's scattered light are new there).
+  rays. The suit lamp's scattered light has no shadow.
 
 ### ❄️ Player reports 2026-12-11 (Lyxette): the snow cap glares, meteors fall through ceilings, snow blocks never thaw, snow on roofs, a carved wall with grooves, the lost young animal — issues #4348–#4354 — ✅ released in v2026.12.12, PR #4355 (`d7d26c6e`) (server + Shared + client + Client.Core + one text in all 14 languages + 25 tests; open: the look in the game)
 

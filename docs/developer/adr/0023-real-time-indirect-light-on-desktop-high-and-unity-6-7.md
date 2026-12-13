@@ -28,7 +28,10 @@ and Unity fails a build whose URP asset carries the feature for a target that do
 
 A test build on 2026-12-12 put it under the block world. The maintainer judged the picture (caves, rooms, a forest by
 day and night) and approved it. On the reference laptop (High, window 3840×2224, render scale 0.6) a frame took about
-5 ms longer with the light than without (20.0 → 25.0 ms standing, the same walking and outdoors).
+5 ms longer with the light than without (20.0 → 25.0 ms standing, the same walking and outdoors). The final build
+measured about 4 ms (walking 20.9 → 25.2 ms, outdoors 20.8 → 24.9 ms); High without the light is about a
+millisecond faster on Unity 6.7 than it was on 6.6 (22.1 and 21.2 ms), and Potato is not slower (7.6 against
+9.0 ms walking).
 
 ## Decision
 
@@ -80,9 +83,10 @@ day and night) and approved it. On the reference laptop (High, window 3840×2224
 
 ## Consequences
 
-- **Cost.** About 5 ms a frame on the reference laptop at High, mostly on the graphics card; the frame-time numbers
-  and what was tried to lower them are in #4362. `-perfFeature indirectlight` measures High without it. The
-  automatic preset calibration is unchanged: it steps down from High as before when High is too slow.
+- **Cost.** About 4 ms a frame on the reference laptop at High (about 3 ms against the Unity 6.6 build), mostly on
+  the graphics card; the frame-time numbers and what was tried to lower them are in #4362. `-perfFeature
+  indirectlight` measures High without it. The automatic preset calibration is unchanged: it steps down from High
+  as before when High is too slow.
 - **Known limits of the picture.** Only block faces read the traced light. Plant bodies, grass, creatures, players
   and particles are not in the rays' scene: they keep their classic light and neither shade nor bounce the rays.
   Water and glass let the rays through. Terrain beyond 96 m neither shades nor bounces. A plant whose every cell
