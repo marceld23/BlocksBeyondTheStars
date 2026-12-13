@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🔦 Wider suit lamp, calm grass, half-resolution SSAO on Medium — package `lamp & grass 2026-12` (#4367–#4369) — ✅ done 2026-12-13, unreleased (client + one Client.Core value + docs; no server, protocol, save or world-generation change) (⚠ open: the look in the game)
+### 🔦 Wider suit lamp, calm grass, half-resolution SSAO on Medium — package `lamp & grass 2026-12` (#4367–#4369) — ✅ done 2026-12-13, PR #4370, unreleased (client + one Client.Core value + docs; no server, protocol, save or world-generation change) (⚠ open: the look in the game)
 
 - ✅ **The grass carpet no longer flickers (#4367).** On High, strands appeared and vanished from frame to frame under a
   standing camera. The cell's random seed was interpolated, came out a few bits off at every pixel, and the hash behind
