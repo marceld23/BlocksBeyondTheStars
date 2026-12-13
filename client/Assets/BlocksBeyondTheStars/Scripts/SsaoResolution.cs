@@ -31,7 +31,8 @@ namespace BlocksBeyondTheStars.Client
         /// <paramref name="host"/>.</summary>
         public static void Attach(GameObject host, VolumeProfile profile)
         {
-            var defaults = VolumeManager.instance.globalDefaultProfile;
+            // From the project's settings: the volume manager knows the profile only once URP has drawn a first frame.
+            var defaults = GraphicsSettings.GetRenderPipelineSettings<URPDefaultVolumeProfileSettings>()?.volumeProfile;
             if (defaults == null || !defaults.TryGet<ScreenSpaceAmbientOcclusionVolumeOverride>(out var shared))
             {
                 Debug.LogWarning("[SsaoResolution] No SSAO settings in the default volume profile; Medium keeps the full resolution.");
@@ -42,7 +43,6 @@ namespace BlocksBeyondTheStars.Client
             half.downsample = true;         // ... at half the resolution
             half.active = _half;
             profile.components.Add(half);
-            profile.isDirty = true;
             host.AddComponent<SsaoResolution>()._override = half;
         }
 
