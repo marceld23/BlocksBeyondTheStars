@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💡 Real-time indirect light on High, the suit lamp's scattered light, Unity 6.7 — package `indirect light 2026-12` (#4358–#4363) — ✅ 2026-12-13, PR #4364 (client + Client.Core + editor scripts + shaders + workflows + one text in all 14 languages + docs + ADR 0023; no server, protocol, save or world-generation change) (⚠ open: the look in the game — the maintainer saw the test build of 2026-12-12, nobody has seen the final build)
+### 💡 Real-time indirect light on High, the suit lamp's scattered light, Unity 6.7 — package `indirect light 2026-12` (#4358–#4363) — ✅ released in v2026.12.13, PR #4364 (`5f4d8f6f`) (client + Client.Core + editor scripts + shaders + workflows + one text in all 14 languages + docs + ADR 0023; no server, protocol, save or world-generation change) (⚠ open: the look in the game — the maintainer saw the test build of 2026-12-12, nobody has seen the final build)
 
 - ✅ **The client is on Unity 6000.7.0f1 with URP 17.7 (#4360).** The pin moved in `ProjectVersion.txt`, the package
   manifest and the four GameCI workflows; GameCI publishes the 6000.7 editor images in its generation 4 only, so the
