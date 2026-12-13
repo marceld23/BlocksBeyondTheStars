@@ -11,6 +11,64 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.13] — 2026-12-13
+
+**Light that finds its way around corners.** On the **High** preset the Windows game now works out its indirect light
+while you play: daylight that falls through a cave mouth, a window or an open door also lights the walls behind it,
+sunlit ground throws a little of its colour onto what stands next to it, and lava, crystals and lamps light the rock
+around them. The **suit lamp** sends a little light back from the wall it hits, on every preset and in the browser.
+The **see-through triangles at the foot of block edges** are closed, and the game is built on **Unity 6.7** now.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 28**, the **terrain generation at 54**
+and the **network protocol at version 15**, and the list of blocks is the same, so a game on 2026.12.12 can still join a
+server on 2026.12.13. Everything in this release works in **every world, old and new**. The server is unchanged.
+
+### 💡 Indirect light in real time on High (#4361, #4363)
+
+- **Light goes around corners.** Until now light did not bounce: sunlight that fell through a cave mouth or a window
+  lit the spot it hit and nothing beyond it, and a room was as bright as a fixed fill light made it. Now the game
+  follows the light: daylight through an opening lights the walls behind it, sunlit ground throws a little of its
+  colour onto what stands next to it, and lava, crystals, lamps and glowing plants light the rock around them, with
+  soft shadows from things in the way. A room is as bright as the light that really gets in.
+- It follows the time of day and whatever you build or mine, after a moment.
+- **A switch of its own:** *Details (High)* → **Indirect light (real-time)**, on by default. Switching it reloads the
+  blocks around you once.
+- **What it costs:** about 4 ms per frame on our reference laptop (an RTX 2000 Ada at 3840×2224: about 21 ms without
+  the light, about 25 ms with it). If the game runs slowly on High, switch this one off first.
+- **Where:** the **High** preset of the **Windows** game. The Linux and macOS games, Medium, Low, Potato and the
+  browser keep the picture they had; this light is not part of their builds.
+- **What it does not do yet:** it lights blocks only. Grass, plant bodies, creatures and players keep their usual
+  light and do not block the new one, and water and glass let it through.
+- **Plants in their world's colour (#4363):** every world gives its plants and bark colours of their own. The light
+  that bounces off them, and the glow of glowing plants, carries that colour.
+
+### 🔦 The suit lamp scatters its light (#4359)
+
+- The spot your suit lamp lights sends a little of that light back, so the rock beside the beam is faintly lit and no
+  longer black. A wall a few steps away gives more of it than one right in front of your visor.
+- On every graphics preset and in the browser. This scattered light throws no shadows.
+
+### 🧱 Block edges without holes (#4358)
+
+- Blocks have slightly cut edges. Where such an edge ended against a neighbouring block — at the foot of a block on a
+  floor, between the blocks of a column — a small triangle stayed open, and you could see through it. A small cap
+  closes each of these now. On every graphics preset and in the browser.
+
+### 🛠️ Unity 6.7 (#4360)
+
+- The game is built on **Unity 6000.7** now (it was 6000.6) — the Windows, Linux and macOS games and the browser
+  version. Nothing changes in how you play.
+- On our reference laptop the game was no slower than before, neither on High without the new light nor on Potato.
+
+### 📚 Docs
+
+- The user manual describes the new switch, what the indirect light does and what it leaves out, and the suit lamp's
+  scattered light.
+- For developers: ADR 0023 records why this light runs on desktop High only, and the advanced graphics guide explains
+  how it is built.
+
+Thank you to everyone who sends us ideas and reports!
+
 ## [2026.12.12] — 2026-12-12
 
 **Calmer snow, and nothing falls through your roof.** This release answers a round of reports from **Lyxette**. The
@@ -13522,7 +13580,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.12...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.13...HEAD
+[2026.12.13]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.12...v2026.12.13
 [2026.12.12]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.11...v2026.12.12
 [2026.12.11]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.10...v2026.12.11
 [2026.12.10]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.9...v2026.12.10
