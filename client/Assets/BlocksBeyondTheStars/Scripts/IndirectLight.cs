@@ -154,7 +154,10 @@ namespace BlocksBeyondTheStars.Client
         public static void Configure(bool on)
         {
             bool active = on && Supported;
-            Shader.SetGlobalVector(GlobalId, active ? new Vector4(1f, BakedBlockLightShare, 0f, 0f) : Vector4.zero);
+            // #4371: z and w are the shade's shares (IndirectLightRules) — the flat fills that stay, the edge shade spared.
+            Shader.SetGlobalVector(GlobalId, active
+                ? new Vector4(1f, BakedBlockLightShare, IndirectLightRules.ClassicFillShare, IndirectLightRules.EdgeShadeSpare)
+                : Vector4.zero);
             if (active == Active)
             {
                 return;

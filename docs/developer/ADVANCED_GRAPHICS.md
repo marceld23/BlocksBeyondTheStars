@@ -640,7 +640,8 @@ holds the decision and the tier rule.
   would take the lamp at its word — a sun shining up from under the ground. `IndirectLight.MatchSun` sets the lamp's
   bounce to 0 below the horizon and to the level the block shader gives the sun above it.
 - **The block shader** (`IndirectLight.hlsl`, the `_SCREEN_SPACE_IRRADIANCE` variant of `BlockAtlas.shader`): with
-  `_Sc_IndirectLight.x` = 1 the sky ambient and the indoor fill make way for the traced light, and the baked block
+  `_Sc_IndirectLight.x` = 1 the sky ambient and the indoor fill make way for the traced light (all but a share, see
+  *The shade* below), and the baked block
   light keeps 35 % (`_Sc_IndirectLight.y`) — glowing blocks light their surroundings through the rays then. The sun,
   its shadows, the lamps, the cool night fill and the dark floor stay. Unity reads surface normals from a
   `DepthNormals` pass, so the opaque world shaders have one (`BbtsFlatNormal`: the face normal from screen-space
@@ -649,8 +650,21 @@ holds the decision and the tier rule.
   light is on (ambient occlusion, light shafts, soft distance and water depth read it): the fur shells
   (`CreatureCoat`, a few centimetres over a body that is in it) and the sky bodies have none on purpose; a new opaque
   world shader needs one.
-- **Fixed values** (the approved test build): reach 96 m, light volume 128 m with 4 cascades at Unity's *High*
-  quality, baked block light share 0.35.
+- **The shade (#4371).** The traced light alone left shaded places far darker than the fills it replaced. It counts
+  how much sky a spot really sees (a wall half at most, a forest floor under closed crowns about a tenth — leaves are
+  solid for the rays), its sky is `RenderSettings.ambientLight` (about 0.61 at noon, against the fill's 0.69 on every
+  open face), the dark block textures bounce little of the sun (hit colours 0.05–0.14), and the mesher's edge shade
+  darkened a corner that the traced light had already darkened. Calculated at noon against the classic picture: a wall
+  in open shade 54 %, the foot of a cliff 32 %, a forest floor 23 %, a room in a base by day 36 %; sunlit ground 95 %.
+  So the two fills keep a share under the traced light (`IndirectLightRules.ClassicFillShare` 0.3 →
+  `_Sc_IndirectLight.z`; the fill follows the baked skylight, so caves and tunnels stay dark), and the traced light
+  gets only part of the edge shade (`EdgeShadeSpare` 0.5 → `.w`: `lerp(faceAo, 1, 0.5)` in place of `faceAo`). With
+  both: wall 82 %, cliff foot 60 %, forest floor 50 %, room 60 %. The eye adaptation works from block data, not from
+  the picture; aboard a ship or a station it counts the indoor fill only by the share that is left
+  (`IndirectLightRules.InteriorFillShare`, `AtmosphereProbe`). The maintainer chose the values in a test build that
+  switched between both states.
+- **Fixed values** (the approved test builds): reach 96 m, light volume 128 m with 4 cascades at Unity's *High*
+  quality, baked block light share 0.35, classic fill share 0.3, edge shade spare 0.5.
 - **Limits.** Only block faces (the chunk meshes) read the traced light. Plant bodies, grass, creatures, players and
   particles keep their classic light and neither shade nor bounce the rays; water and glass let the rays through;
   terrain beyond 96 m does neither; rainbow, palette and bred plants, dyed blocks and painted hulls show the rays

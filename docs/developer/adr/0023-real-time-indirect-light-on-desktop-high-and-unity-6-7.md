@@ -79,7 +79,9 @@ millisecond faster on Unity 6.7 than it was on 6.6 (22.1 and 21.2 ms), and Potat
 - **Switching it re-meshes the loaded chunks**, because the mesh layout differs (`GameBootstrap.LookTier.cs`).
 - **The block shader takes the traced light in place of its flat fills** (`IndirectLight.hlsl`,
   `_SCREEN_SPACE_IRRADIANCE` in `BlockAtlas.shader`): the sky ambient, the indoor fill and 65 % of the baked block
-  light make way for it; the sun, its shadows, the lamps and the dark floor stay.
+  light make way for it; the sun, its shadows, the lamps and the dark floor stay. Since #4371 the two fills keep
+  30 % under the traced light, and the traced light gets half of the mesher's edge shade: alone it left shaded
+  places — a forest floor most of all — far darker than they had been.
 
 ## Consequences
 
