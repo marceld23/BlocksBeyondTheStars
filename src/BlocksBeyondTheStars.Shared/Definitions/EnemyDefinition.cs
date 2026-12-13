@@ -184,7 +184,7 @@ public static class EnemyCatalog
         Bursting(Make(TankSpider, EnemyWhere.Planet, ("normal", 20f, 0f, 0f, Loot(("carbon", 2), (GuardianPlate, 1)))), 30f), // #3096
         Make(GuardianGiant, EnemyWhere.Planet, ("normal", GuardianGiantRules.DefaultHull, 0f, 0f, Loot(("carbon", 6), (GuardianPlate, 14)))), // #3676
         Ranged(Make(CoreGuard, EnemyWhere.Planet, ("normal", 100f, 0f, 3f, Loot(("carbon", 3), (GuardianPlate, 4), ("data_fragment", 2)))), 10f), // #4375
-        Ranged(Make(TrainingGuardian, EnemyWhere.Station, ("normal", 40f, 0f, 0f, Loot())), 12f), // #4376: its shots do no damage, it drops nothing
+        Ranged(Make(TrainingGuardian, EnemyWhere.Station, ("normal", 150f, 0f, 0f, Loot())), 12f), // #4376: its shots do no damage, it drops nothing; sturdy enough for a bout against a Guardian weapon
         Make(Bandit, EnemyWhere.Planet, ("normal", 35f, 0f, 5f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 5f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), // #3291
         Ranged(Make(BanditGunner, EnemyWhere.Planet, ("normal", 35f, 0f, 3f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 3f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), 8f),
     };

@@ -43,6 +43,6 @@ public sealed partial class GameServer : ITrainingGuardianHost
     /// <summary>Test seam: the training robots of the active world.</summary>
     internal IReadOnlyList<CombatEntity> TrainingGuardiansForTest => TrainingGuardiansHere;
 
-    /// <summary>Test seam: adds a training post to the boarded station (its room is built at the next tick).</summary>
-    internal void AddTrainingPostForTest(string stationId, Vector3f at) => _stationsById[stationId].Markers.Add((TrainingGuardianSystem.Marker, at));
+    /// <summary>Test/util: adds a training post to the boarded station (its room is built at the next tick).</summary>
+    public void AddTrainingPostForTest(string stationId, Vector3f at) => _stationsById[stationId].Markers.Add((TrainingGuardianSystem.Marker, at));
 }

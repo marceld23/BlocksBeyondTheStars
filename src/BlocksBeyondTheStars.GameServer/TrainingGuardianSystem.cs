@@ -28,9 +28,9 @@ internal interface ITrainingGuardianHost : IServerHost
 /// <summary>
 /// The training robots (#4376, Justus' "Trainingswächter"): white-and-red Guardians with a target on their back that stand in
 /// the training room of some inhabited stations. They belong to the station, not to the Guardian core, and are no enemies:
-/// they leave everybody alone until someone hits one; then it side-steps and shoots back for a while — without any damage — and
-/// at zero it hangs its head, starts up again a few seconds later and is as good as new. No loot, no story, no fight clock, in
-/// every game mode.
+/// they leave everybody alone until someone hits one; then it and the robots beside it side-step and shoot back for a while —
+/// without any damage. At zero a robot hangs its head, starts up again a few seconds later, as good as new, and trains on. No
+/// loot, no story, no fight clock, in every game mode.
 /// <para>They are deliberately NOT in the world's machine list: sentries, blast cubes, fire, the crystal net, a companion and
 /// every other system that fights machines never sees them, so nothing but a player's own hit reaches one
 /// (<see cref="OnHit"/>). The client gets them in the same list message.</para>
@@ -41,7 +41,7 @@ internal sealed class TrainingGuardianSystem
     /// <summary>The station marker a training robot stands on.</summary>
     internal const string Marker = "training";
 
-    /// <summary>How long a hit robot keeps shooting back.</summary>
+    /// <summary>How long the robots keep shooting back after the last hit — and one that got up again after getting up.</summary>
     internal const double TrainingSeconds = 20.0;
 
     /// <summary>How long a beaten one stays down.</summary>
@@ -50,8 +50,14 @@ internal sealed class TrainingGuardianSystem
     /// <summary>A player this close meets it (the Codex) — about the size of its room.</summary>
     internal const float MeetRange = 9f;
 
+    /// <summary>A hit rouses the robots this close to the one that was hit: the whole training room answers.</summary>
+    internal const float RouseRange = 12f;
+
+    /// <summary>How long a robot stands at each end of a side-step. Longer than a second: a shorter gap between two lists reads
+    /// as one slow move on the client (<c>MotionInterpolator.LongGapSeconds</c>).</summary>
+    internal const double StepPauseSeconds = 1.25;
+
     private const float StepSpeed = 1.6f;         // blocks per second of its side-steps
-    private const double StepPauseSeconds = 1.4;  // … and how long it stands between two
     private const double SyncSeconds = 0.125;     // moving robots go out at the machines' 7.5 Hz
 
     private static readonly (int Dx, int Dz)[] SideSteps = { (1, 0), (-1, 0), (0, 1), (0, -1) };
@@ -73,7 +79,7 @@ internal sealed class TrainingGuardianSystem
         public double SinceSync { get; set; }
     }
 
-    /// <summary>A robot's side-steps: its post, where it heads, when it sets off and which side is next.</summary>
+    /// <summary>A robot's side-steps: its post, where it heads, when it sets off again and which side is next.</summary>
     private sealed class Feet
     {
         public required Vector3f Post { get; init; }
@@ -130,8 +136,8 @@ internal sealed class TrainingGuardianSystem
         }
     }
 
-    /// <summary>A player's blow on a training robot: it counts, wakes its answer and — at zero — puts it down for a moment.
-    /// False for every other target.</summary>
+    /// <summary>A player's blow on a training robot: it counts, wakes the room's answer and — at zero — puts the robot down for a
+    /// moment. False for every other target.</summary>
     internal bool OnHit(PlayerSession session, CombatEntity target, float damage)
     {
         if (target.EnemyKey != EnemyCatalog.TrainingGuardian)
@@ -145,7 +151,7 @@ internal sealed class TrainingGuardianSystem
         }
 
         target.Hull = System.Math.Max(0f, target.Hull - damage);
-        target.TrainingUntil = _host.Uptime + TrainingSeconds;
+        Rouse(target);
         if (target.Hull <= 0f)
         {
             target.TrainingUntil = 0;
@@ -158,6 +164,19 @@ internal sealed class TrainingGuardianSystem
 
         _host.BroadcastPlanetEnemies();
         return true;
+    }
+
+    /// <summary>The robot that was hit and every standing one near it answer from now on.</summary>
+    private void Rouse(CombatEntity hit)
+    {
+        foreach (var robot in Here)
+        {
+            float dx = robot.Position.X - hit.Position.X, dy = robot.Position.Y - hit.Position.Y, dz = robot.Position.Z - hit.Position.Z;
+            if (robot.DownUntil <= 0 && (dx * dx) + (dy * dy) + (dz * dz) <= RouseRange * RouseRange)
+            {
+                robot.TrainingUntil = _host.Uptime + TrainingSeconds;
+            }
+        }
     }
 
     /// <summary>The active station's room, built the first time its world is ticked; null where no robot trains.</summary>
@@ -183,7 +202,7 @@ internal sealed class TrainingGuardianSystem
             var robot = _host.NewEnemy(EnemyCatalog.TrainingGuardian, EnemyTiers.Normal, CombatEntityKind.Creature, at);
             robot.Hostile = false;
             room.Robots.Add(robot);
-            room.Steps.Add(new Feet { Post = at, Goal = at });
+            room.Steps.Add(new Feet { Post = at, Goal = at, Turn = 2 * room.Steps.Count }); // two neighbours start to different sides
         }
 
         _rooms[location] = room;
@@ -208,8 +227,8 @@ internal sealed class TrainingGuardianSystem
         }
     }
 
-    /// <summary>Starts a beaten robot up again, and ends the shooting of one nobody has hit for a while. True when it
-    /// changed.</summary>
+    /// <summary>Starts a beaten robot up again — it trains on at once — and ends the shooting when nobody has hit it for a while.
+    /// True when it changed.</summary>
     private bool Recover(CombatEntity robot)
     {
         bool up = robot.DownUntil > 0 && _host.Uptime >= robot.DownUntil;
@@ -220,25 +239,25 @@ internal sealed class TrainingGuardianSystem
         }
 
         robot.DownUntil = 0;
-        robot.TrainingUntil = 0;
+        robot.TrainingUntil = up ? _host.Uptime + TrainingSeconds : 0;
         robot.Hull = robot.HullMax;
         return true;
     }
 
-    /// <summary>One block to the side and back to its post, over and over, while it trains with somebody; back to the post
+    /// <summary>One block to the side, a rest, back to its post, a rest — while it trains with somebody; straight back to the post
     /// otherwise. True when it moved.</summary>
     private bool SideStep(CombatEntity robot, Feet feet, double dt)
     {
         if (AtGoal(robot.Position, feet.Goal))
         {
             bool home = AtGoal(feet.Goal, feet.Post);
-            if (home && (robot.TrainingUntil <= 0 || _host.Uptime < feet.SetOffAt))
+            bool trains = robot.TrainingUntil > 0;
+            if (trains ? _host.Uptime < feet.SetOffAt : home)
             {
                 return false;
             }
 
             feet.Goal = home ? NextSpot(feet) : feet.Post;
-            feet.SetOffAt = _host.Uptime + StepPauseSeconds;
         }
 
         float dx = feet.Goal.X - robot.Position.X, dz = feet.Goal.Z - robot.Position.Z;
@@ -250,24 +269,37 @@ internal sealed class TrainingGuardianSystem
 
         float step = System.Math.Min(dist, StepSpeed * (float)dt);
         robot.Position = new Vector3f(robot.Position.X + (dx / dist * step), robot.Position.Y, robot.Position.Z + (dz / dist * step));
+        if (step >= dist)
+        {
+            feet.SetOffAt = _host.Uptime + StepPauseSeconds; // arrived
+        }
+
         return true;
     }
 
-    /// <summary>The next free cell beside the post, in turn; the post itself when every side is taken.</summary>
+    /// <summary>The next free cell beside the post, in turn — first only sides with another free cell behind them, so a robot does
+    /// not walk up to a wall while it has a better way; the post itself when every side is taken.</summary>
     private Vector3f NextSpot(Feet feet)
     {
-        for (int k = 0; k < SideSteps.Length; k++)
+        for (int room = 2; room >= 1; room--)
         {
-            var (dx, dz) = SideSteps[feet.Turn++ % SideSteps.Length];
-            var spot = new Vector3f(feet.Post.X + dx, feet.Post.Y, feet.Post.Z + dz);
-            if (_host.StandableAt((int)System.Math.Floor(spot.X), (int)System.Math.Floor(spot.Y), (int)System.Math.Floor(spot.Z)))
+            for (int k = 0; k < SideSteps.Length; k++)
             {
-                return spot;
+                int side = (feet.Turn + k) % SideSteps.Length;
+                var (dx, dz) = SideSteps[side];
+                if (Free(feet.Post, dx, dz) && (room == 1 || Free(feet.Post, 2 * dx, 2 * dz)))
+                {
+                    feet.Turn = side + 1;
+                    return new Vector3f(feet.Post.X + dx, feet.Post.Y, feet.Post.Z + dz);
+                }
             }
         }
 
         return feet.Post;
     }
+
+    private bool Free(Vector3f post, int dx, int dz)
+        => _host.StandableAt((int)System.Math.Floor(post.X) + dx, (int)System.Math.Floor(post.Y), (int)System.Math.Floor(post.Z) + dz);
 
     private static bool AtGoal(Vector3f a, Vector3f b)
         => System.Math.Abs(a.X - b.X) < 0.02f && System.Math.Abs(a.Z - b.Z) < 0.02f;

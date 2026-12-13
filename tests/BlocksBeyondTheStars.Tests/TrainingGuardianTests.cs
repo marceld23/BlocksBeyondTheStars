@@ -172,7 +172,39 @@ public sealed class TrainingGuardianTests : IDisposable
             Advance(server, TrainingGuardianSystem.DownSeconds + 1);
             Assert.Contains(robot, server.TrainingGuardiansForTest);
             Assert.Equal(robot.HullMax, robot.Hull);
+            Assert.Equal(GuardianPose.Training, server.ToNetForTest(robot).Pose); // up again, and at it again
+
+            Advance(server, TrainingGuardianSystem.TrainingSeconds + 3);
             Assert.Equal(GuardianPose.Normal, server.ToNetForTest(robot).Pose);
+        }
+    }
+
+    [Fact]
+    public void ATrainingRobot_StandsAHitOfTheStrongestWeapon()
+    {
+        float strongest = _content.Items.Values.Max(i => i.Tool?.Damage ?? 0f);
+        Assert.True(strongest > 0f);
+        Assert.True(_content.Enemy(EnemyCatalog.TrainingGuardian).Tier(EnemyTiers.Normal).Hull > 2f * strongest, $"one or two hits of {strongest} and the bout is over");
+    }
+
+    [Fact]
+    public void AHit_RousesTheRobotBesideIt_ButNotOneFarAway()
+    {
+        var server = Aboard("tr_pair", out var repo, out var p);
+        using (repo)
+        {
+            string station = p.CurrentLocationId["station:".Length..];
+            var at = p.State.Position;
+            server.AddTrainingPostForTest(station, new Vector3f(at.X + 5f, at.Y, at.Z));
+            server.AddTrainingPostForTest(station, new Vector3f(at.X + 40f, at.Y, at.Z));
+            Advance(server, 1);
+            var (hit, beside, far) = (server.TrainingGuardiansForTest[^3], server.TrainingGuardiansForTest[^2], server.TrainingGuardiansForTest[^1]);
+            Arm(p, hit);
+            server.AttackEntity("Justus", hit.Id);
+            Assert.Equal(GuardianPose.Training, server.ToNetForTest(hit).Pose);
+            Assert.Equal(GuardianPose.Training, server.ToNetForTest(beside).Pose);
+            Assert.Equal(GuardianPose.Normal, server.ToNetForTest(far).Pose);
+            Assert.Equal(beside.HullMax, beside.Hull);
         }
     }
 

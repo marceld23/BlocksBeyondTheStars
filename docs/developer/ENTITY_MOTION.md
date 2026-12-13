@@ -42,7 +42,8 @@ browser JSON form small (~30 bytes per animal). Farther animals ride the 2 Hz li
 unknown tag and keeps interpolating the list; a newer client on an older server does the same.
 
 Moving machines and bandits sync every 0.125 s as well (`EnemyMotionSyncInterval`), so their display delay matches
-the animals'.
+the animals'. When all of them stand, one closing list goes out (`FlushEntityLists`, #4378): the last one still carried a walking
+speed, and a pause shorter than `MotionInterpolator.LongGapSeconds` was drawn as a slow walk.
 
 ### Movement rules that keep the curves smooth
 

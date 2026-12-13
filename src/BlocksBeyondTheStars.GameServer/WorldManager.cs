@@ -286,6 +286,10 @@ internal sealed class LoadedWorld
     // most ONCE per tick (TickCreatures alone used to emit up to five CreatureLists in one tick, and the enemy +
     // bandit sync timers published the same combined list twice per 0.2 s).
     public bool EnemyListDirty { get; set; }
+
+    /// <summary>The last machine list sent had somebody moving in it, so a closing one is due when all of them stand.</summary>
+    public bool EnemyListShowsMotion { get; set; }
+
     public bool CreatureListDirty { get; set; }
     public bool NpcListDirty { get; set; }
 
