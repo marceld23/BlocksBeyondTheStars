@@ -18,22 +18,23 @@ namespace BlocksBeyondTheStars.Client
         /// of a big cave got almost nothing.</summary>
         public const float Range = 40f;
 
-        /// <summary>Linear intensity: 1 m in front of the visor the hotspot is ~4.1, at 3 m ~2.8, at 8 m ~0.87, at 18 m ~0.19
+        /// <summary>Linear intensity: 1 m in front of the visor the hotspot is ~4.7, at 3 m ~3.2, at 8 m ~1.0, at 18 m ~0.22
         /// (before albedo). #3965: raised from 22 to 30; #4330 cave report: 70 with the wider
         /// <see cref="SourceRadius"/> — about as bright as before at 3 m, half as bright at 1 m (less glare on near
-        /// rock), twice as bright from 8 m on and ~2.7× at 18 m.</summary>
-        public const float Intensity = 70f;
+        /// rock), twice as bright from 8 m on and ~2.7× at 18 m. #4368: 80 — a wider beam, a little brighter with it.</summary>
+        public const float Intensity = 80f;
 
         /// <summary>The LED's colour, sRGB: a calm, very slightly cool white (#3229: no halogen yellow).</summary>
         public static readonly Color LedSrgb = new Color(0.93f, 0.97f, 1f, 1f);
 
-        /// <summary>Half angles of the beam (degrees): the spill's outer edge, the hotspot's edge and its core.</summary>
-        public const float SpillDegrees = 34f;
-        public const float HotspotDegrees = 12f;
-        public const float CoreDegrees = 5f;
+        /// <summary>Half angles of the beam (degrees): the spill's outer edge, the hotspot's edge and its core.
+        /// #4368: 42 / 16 / 7 (were 34 / 12 / 5) — a wider cone.</summary>
+        public const float SpillDegrees = 42f;
+        public const float HotspotDegrees = 16f;
+        public const float CoreDegrees = 7f;
 
-        /// <summary>The spill's brightness relative to the hotspot.</summary>
-        public const float SpillLevel = 0.2f;
+        /// <summary>The spill's brightness relative to the hotspot. #4368: 0.28 (was 0.2).</summary>
+        public const float SpillLevel = 0.28f;
 
         /// <summary>The source radius of the falloff (m): keeps rock right in front of the visor from burning out and
         /// flattens the falloff over the first metres. #4330 cave report: 4 (was 1.6).</summary>

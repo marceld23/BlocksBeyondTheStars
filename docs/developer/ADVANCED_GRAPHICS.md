@@ -14,6 +14,10 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   on the gameplay camera since PR #50 enabled `renderPostProcessing` there), URP SSAO, the diegetic visor
   as a render-graph blit pass, per-system sun tint, and per-preset shadow cost. Details in
   `URP_MIGRATION.md`.
+- **SSAO resolution per preset** (#374, #4369): High full, Medium half, Low/Potato/browser none. Since URP 17.7 the SSAO
+  reads its settings only from the volume stack; the values on the renderer assets' features do nothing. Shared values:
+  `client/Assets/DefaultVolumeProfile.asset`. `SsaoResolution.cs` puts a copy with downsampling on into the scene's global
+  volume and switches it with the renderer the preset selects (`ClientSettings.ApplyCameraLook`).
 - **Post stack + emissive** (Phase 1): bloom + ACES tonemap + vignette + SSAO (preset-gated) plus
   emissive blocks (ores / crystals / lava / lights / glowing flora glow via the atlas vertex-alpha + a
   `BlockAtlas` emission term), a suit headlamp and ship lights. Per-system / biome colour grading is
@@ -220,6 +224,10 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
     colour from the very atlas texel the strand grows out of (variant tile and turn mirrored by `MeadowField`, so texture
     packs work), the block shader's lighting for an upward face (sun + shadow map, skylight, placed block light,
     headlamp, haze, wind, wet/snow — snow presses the carpet down), flattening and thinning over the last 8 m.
+    *Flat per-cell values* (#4367): what is the same across a cell's layer (tile, skylight, turn, seed, block light, fade)
+    reaches the fragment with `nointerpolation`. The seed is multiplied by 613 and hashed per pixel; interpolated, its
+    last bits differed from pixel to pixel and frame to frame, so every strand was drawn anew and the carpet flickered
+    under a standing camera. Any shader that hashes a per-instance value in the fragment needs the same.
     *Against the crawl* (#3078 — the first playtest called the carpet "wuselig"): no strand gets thinner than about a
     pixel (the minimum radius comes from `fwidth` of the cell UV — the cut itself jumps at each strand cell's border);
     with MSAA (High: 4×) the forward pass turns a one-pixel ramp across the strand edge into alpha-to-coverage, and
@@ -293,10 +301,11 @@ One shared include, `Headlamp.hlsl`, lights every lit shader (`BlockAtlas` both 
 `LitColor`, `VertexColorOpaque`, the meadow's `MeadowLight`, the `Particle` shader's `_LampLit` motes and the
 volumetric march); `Headlamp.cs` sets its globals, `HeadlampRules` (Client.Core) holds the Unity-free rules.
 
-- **Beam:** an LED profile — a hotspot (12° half angle, a 5° core), a faint reflector ring just inside its edge and a
-  soft spill out to 34° at 20 % — instead of a linear cosine ramp across the whole screen.
+- **Beam:** an LED profile — a hotspot (16° half angle, a 7° core), a faint reflector ring just inside its edge and a
+  soft spill out to 42° at 28 % — instead of a linear cosine ramp across the whole screen. #4368 widened it (it was
+  12° / 5° / 34° at 20 %): on a wall 8 m off the visibly lit half angle goes from about 23° to 32° by calculation.
 - **Falloff:** windowed inverse square, `saturate(1 − (d/r)⁴)² / (d² + r₀²)` with r = 40 m and a 4 m source radius;
-  intensity 70 in a calm, slightly cool LED white. History: 22 → 30 in #3965 (a little too dim); the #4330 cave
+  intensity 80 in a calm, slightly cool LED white (70 until #4368). History: 22 → 30 in #3965 (a little too dim); the #4330 cave
   report (r 30 → 40, r₀ 1.6 → 4, intensity 30 → 70): rock at 18 m got barely more than the dark floor — now ~2.7× as
   much light there, the same at 3 m, half at 1 m (less glare). The old `(1 − d/26)²` made 10 m only 2.2× darker than 1 m.
 - **Shading:** Lambert plus the block shader's stable GGX glint with each face's own gloss; water mirrors the lamps in
@@ -330,7 +339,7 @@ volumetric march); `Headlamp.cs` sets its globals, `HeadlampRules` (Client.Core)
   (40 m, every frame, after the lamp was published) and puts a small light 0.6 m off the lit face;
   `BbtsLampBounce` in `Headlamp.hlsl` adds it to the own beam's diffuse term: it sends into the face's half space,
   falls with the square of the distance (1.5 m softening radius) and ends at 20 m. Its strength relative to the beam is
-  `HeadlampRules.ScatterStrength`: `ScatterShare` 0.10 × d² / (d² + r₀²), eased to 0 at the lamp's reach — the light on
+  `HeadlampRules.ScatterStrength`: `ScatterShare` 0.16 (0.10 until #4368) × d² / (d² + r₀²), eased to 0 at the lamp's reach — the light on
   the spot falls with 1 / (d² + r₀²) while the lit patch grows with d². The spot follows the beam over 0.12 s. It casts
   no shadow, and the other players' lamps have none.
 - **Other players (#3234):** the `GearLook.LampLit` bit of the presence's gear mask (switched on and worn; a bit, not a

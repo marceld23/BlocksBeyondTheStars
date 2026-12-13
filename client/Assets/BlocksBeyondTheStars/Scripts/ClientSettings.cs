@@ -1409,7 +1409,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The URP renderer the preset selects. The index carries the SSAO cost tier: 0 = full-resolution SSAO
         /// (High), 2 = half-resolution SSAO (Medium — Downsample renderer), 1 = SSAO-free (Potato/Low). Measured (#374):
         /// SSAO was the whole Low→Medium frame-time cliff on the reference laptop, so Medium keeps ambient occlusion but at
-        /// half resolution — most of the look, ~half the cost — while High stays untouched at full res. The clip recorder's
+        /// half resolution — most of the look, ~half the cost — while High stays untouched at full res (<see cref="SsaoResolution"/>). The clip recorder's
         /// clone camera reads it too (#2405), so a capture renders with the same renderer as play.</summary>
         public int RendererIndex => Preset switch
         {
@@ -1430,6 +1430,7 @@ namespace BlocksBeyondTheStars.Client
 
             cd.renderPostProcessing = true;
             cd.SetRenderer(IndirectLight.RendererFor(cd, RendererIndex)); // #4361: the gameplay camera's lit renderer on desktop High
+            SsaoResolution.Follow(RendererIndex); // #4369: URP reads the SSAO's resolution from the volume stack, not from the renderer
 
             bool smaa = Smaa && Preset >= QualityPreset.Medium;
             cd.antialiasing = smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;

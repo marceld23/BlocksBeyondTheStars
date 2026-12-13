@@ -439,8 +439,8 @@ namespace BlocksBeyondTheStars.Client
                         {
                             switch (val)
                             {
-                                case "full": cam.SetRenderer(0); tags.Add("ssaoFull"); break;
-                                case "half": cam.SetRenderer(2); tags.Add("ssaoHalf"); break;
+                                case "full": cam.SetRenderer(0); SsaoResolution.Follow(0); tags.Add("ssaoFull"); break;
+                                case "half": cam.SetRenderer(2); SsaoResolution.Follow(2); tags.Add("ssaoHalf"); break;
                                 default: cam.SetRenderer(1); tags.Add("ssaoOff"); break;
                             }
                         }
