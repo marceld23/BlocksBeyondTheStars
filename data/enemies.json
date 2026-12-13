@@ -83,7 +83,7 @@
   // #4376: no enemy at all — a station's training robot. It shoots back without doing damage and drops nothing.
   { "key": "training_guardian", "nameKey": "enemy.training_guardian.name", "descriptionKey": "enemy.training_guardian.desc", "tipKey": "enemy.training_guardian.tip", "where": "station",
     "tiers": {
-      "normal": { "hull": 40, "damagePerSecond": 0, "attackRange": 12, "loot": [] }
+      "normal": { "hull": 150, "damagePerSecond": 0, "attackRange": 12, "loot": [] }
     } },
   { "key": "bandit", "nameKey": "enemy.bandit.name", "descriptionKey": "enemy.bandit.desc", "tipKey": "enemy.bandit.tip", "where": "planet",
     "tiers": {

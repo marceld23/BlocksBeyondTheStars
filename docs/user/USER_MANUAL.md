@@ -2700,8 +2700,8 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
 - **Training rooms aboard space stations (worlds created since generation 55).** Some inhabited space stations, medium
   size and up, have a **training room**: two or three white Guardians with red stripes, an antenna and a **target on their
   back**. They belong to the station, not to the Guardian core, and are there to practise on: they leave you alone until
-  you hit one, then it side-steps and shoots back for a while — its shots **do no damage**. Beaten, it hangs its head,
-  starts up again after a few seconds and is as good as new. Practising drops nothing and counts for no mission and no
+  you hit one, then all the robots in the room side-step and shoot back for a while — their shots **do no damage**.
+  Beaten, a robot hangs its head, starts up again after a few seconds, as good as new, and goes on training. Practising drops nothing and counts for no mission and no
   story, and it works in every game mode, also on peaceful worlds.
 - **What the people do (every world, old or new).** By day the people without a post go on **errands**: to the stall, the
   notice board, the well, a bench, the edge of a field — the small line under a name says what somebody is doing. They

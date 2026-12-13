@@ -13,7 +13,7 @@ where it lives in the code. The boss machines are a different topic: [GUARDIAN_G
 | `guardian_laser` | the same places | 30 | 2 / 10 blocks | a third of the plain robots, by the robot's id |
 | `guardian_jetpack` | giant ship wrecks (planet and space) | 45 | 3 / 12 blocks | 15 % of the spawns within 24 blocks of a wreck, 25 % of the walking releases of a giant wreck's bay; one at a time |
 | `core_guard` | the Guardian core | 100 | 3 / 10 blocks | four posts, hostile machines on |
-| `training_guardian` | training rooms of inhabited stations | 40 | 0 / 12 blocks | one per `training` marker |
+| `training_guardian` | training rooms of inhabited stations | 150 | 0 / 12 blocks | one per `training` marker |
 
 The numbers are data (`EnemyCatalog.Defaults()` holds the same table; `EnemyCodexTests` compares both). The chances are
 constants in `GameServerGuardianVariants.cs`.
@@ -67,8 +67,13 @@ while somebody is aboard. It is no enemy:
 - It is **not in the world's machine list**. Sentries, blast cubes, fire, the Crystal Net, companions and every other system
   that fights machines never see it; only a player's own hit reaches it (`OnHit`). The client gets it in the same list message
   with `Hostile` false, so compass, thermal vision and damage warnings ignore it without a special case.
-- Hit, it side-steps and shoots back for 20 seconds — a shot is a picture and a sound, no damage.
-- At zero it powers down for 8 seconds (`GuardianPose.PoweredDown`; aiming skips it) and is whole again. No loot, no story or
+- A hit rouses the robot and every other one within 12 blocks, so the whole room answers (#4378): they side-step and shoot back
+  until 20 seconds after the last hit — a shot is a picture and a sound, no damage.
+- A side-step goes one block out and back, with a rest of 1.25 seconds at each end. The rest is longer than the client's
+  one-second limit for "it stood still", otherwise it is drawn as a slow walk. Sides with another free cell behind them come
+  first, so a robot does not walk up to a wall.
+- Its hull lasts for at least three hits of the strongest weapon.
+- At zero it powers down for 8 seconds (`GuardianPose.PoweredDown`; aiming skips it), is whole again and trains on. No loot, no story or
   mission credit, no fight clock, in every game mode.
 
 The rooms and their kits are data (`tools/gen_station_training_room.py`), for worlds of terrain generation 55 and later — see
@@ -104,5 +109,6 @@ within 9 blocks.
 
 `GuardianVariantTests` (share and stability of the weapons, reach and distance, a wall in the way, walls of three and four, low
 roofs, no jetpack away from a giant wreck, posts, the gate, a restart, hostile machines off), `TrainingGuardianTests` (kits and
-gate, posts with headroom, a hit that does not hurt, down and up again without loot, a visitor left alone),
+gate, posts with headroom, a hit that does not hurt, the neighbour that joins in, down and up again without loot, a visitor left alone),
+`TrainingGuardianMotionTests` (what the client draws: steps and rests in turn),
 `EnemyCodexTests`, `MarkerSilhouettesTests`.

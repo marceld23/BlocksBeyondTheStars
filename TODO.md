@@ -40,6 +40,10 @@ After drawings by Justus. How it works: [docs/developer/GUARDIAN_VARIANTS.md](do
   stays open.
 - ✅ **Training Guardians (#4376).** Some inhabited stations of medium size and up have a training room in worlds created from
   now on: white-and-red robots with a target on their back that shoot back without doing damage.
+- ✅ **Training Guardians: steps, rests and a partner (#4378, found in the maintainer's playtest, 2026-12-13).** One robot never
+  stopped walking, the other never moved. Machines that stop send one closing list now; the robots rest between their
+  side-steps, prefer the side away from a wall, join in when the one beside them is hit, last for a real bout (hull 40 →
+  150) and train on after getting up.
 - ✅ **Codex.** Four new kinds with picture, numbers and tip, a group for the space stations, the reach of those who shoot.
 - ✅ Side fix: `tools/translate_locale.py` used a model the provider has switched off; the default is `gpt-5.4-mini` now.
 

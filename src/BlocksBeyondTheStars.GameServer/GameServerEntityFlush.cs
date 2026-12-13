@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -25,9 +26,12 @@ public sealed partial class GameServer
         // #2665: the velocities the lists and the motion stream carry are this tick's — sample before anything is sent.
         SampleEntityVelocities();
 
-        if (w.EnemyListDirty)
+        // A machine that stops marks nothing. Its last list still says "walking", so one more goes out with everybody at rest —
+        // without it the client draws the pause as a slow walk and leaves the machine short of where it stands.
+        if (w.EnemyListDirty || (w.EnemyListShowsMotion && !AnyMachineMoves()))
         {
             w.EnemyListDirty = false;
+            w.EnemyListShowsMotion = AnyMachineMoves();
             SendPlanetEnemyList();
         }
 
@@ -53,6 +57,23 @@ public sealed partial class GameServer
                 SendPlayerState(session);
             }
         }
+    }
+
+    /// <summary>Whether anything on the machine list moved in this tick (the velocities just sampled).</summary>
+    private bool AnyMachineMoves() => AnyMoves(_planetEnemies) || AnyMoves(_bandits) || AnyMoves(TrainingGuardiansHere);
+
+    private static bool AnyMoves(List<CombatEntity> machines)
+    {
+        foreach (var m in machines)
+        {
+            var v = m.TickVel.Velocity;
+            if (v.X != 0f || v.Y != 0f || v.Z != 0f)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Marks a session's state for the end-of-tick send and records the vitals as sent, so the 2 Hz
