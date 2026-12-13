@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🌳 Shade under the indirect light — package `indirect light 2026-12` (#4371) — ✅ done 2026-12-13, unreleased (client + one Client.Core class + docs; the High preset of the Windows client only; no server, protocol, save or world-generation change)
+### 🌳 Shade under the indirect light — package `indirect light 2026-12` (#4371) — ✅ done 2026-12-13, PR #4372, unreleased (client + one Client.Core class + docs; the High preset of the Windows client only; no server, protocol, save or world-generation change)
 
 - ✅ **Shaded places are no longer far too dark with the indirect light on (#4371).** The traced light had replaced the
   block shader's two flat fills completely, and alone it left a forest floor at about a quarter of its former light
