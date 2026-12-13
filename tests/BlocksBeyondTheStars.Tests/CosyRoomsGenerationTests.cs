@@ -100,10 +100,12 @@ public sealed partial class CosyRoomsGenerationTests
     }
 
     [Fact]
-    public void Generation54_IsTheCurrentOne_AndTurnsOnTheCosyRooms()
+    public void Generation54_TurnsOnTheCosyRooms_AndEveryLaterOneKeepsThem()
     {
         Assert.Equal(54, WorldDescription.CosyRoomsGeneration);
-        Assert.Equal(WorldDescription.CosyRoomsGeneration, WorldDescription.CurrentTerrainGeneration);
+        Assert.Equal(55, WorldDescription.TrainingRoomGeneration); // #4376: only the pool of station kits grew
+        Assert.Equal(WorldDescription.TrainingRoomGeneration, WorldDescription.CurrentTerrainGeneration);
+        Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CurrentTerrainGeneration));
         Assert.Equal(RoomFurnisher.ClassicLevel, RoomFurnisher.LevelFor(WorldDescription.HivesAndGemsGeneration));
         Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CosyRoomsGeneration));
         Assert.Equal(SettlementPlan.ApiaryRevision, SettlementPlan.RevisionFor(WorldDescription.HivesAndGemsGeneration));

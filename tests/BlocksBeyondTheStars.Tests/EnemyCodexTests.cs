@@ -84,6 +84,7 @@ public sealed class EnemyCodexTests : IDisposable
                 Assert.Equal(tier.Hull, got.Hull);
                 Assert.Equal(tier.HullMax, got.HullMax);
                 Assert.Equal(tier.DamagePerSecond, got.DamagePerSecond);
+                Assert.Equal(tier.AttackRange, got.AttackRange); // #4373: the laser robot's reach
                 Assert.Equal(tier.BurstDamage, got.BurstDamage); // #3096: the tank spider's burst
                 Assert.Equal(tier.HeavyShotDamage, got.HeavyShotDamage); // #3756: the cruiser's and the raider's heavy shot
                 Assert.Equal(tier.HeavyShotInterval, got.HeavyShotInterval);

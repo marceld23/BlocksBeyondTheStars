@@ -373,6 +373,7 @@ public sealed class EnemyMovementTests : IDisposable
         }
 
         var robot = server.PlanetEnemies.First(e => e.Kind != CombatEntityKind.ScanDrone);
+        robot.AttackRange = 0f; // #4373: the sword, whatever its id rolled — a laser robot stops before it is close
         return robot;
     }
 

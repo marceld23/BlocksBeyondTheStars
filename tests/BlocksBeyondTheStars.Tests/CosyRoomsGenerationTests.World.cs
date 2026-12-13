@@ -163,7 +163,7 @@ public sealed partial class CosyRoomsGenerationTests : IDisposable
                 LandmarkChance = 0.0,
             };
             config.World.Settlements = Frequency.Frequent;
-            Assert.Equal(Gen54, config.World.TerrainGeneration);
+            Assert.Equal(WorldDescription.CurrentTerrainGeneration, config.World.TerrainGeneration); // later than Gen54: cosy still
             var server = new SvGameServer(config, Content, new LoopbackServerTransport(new LoopbackLink()), repo);
             server.Start();
             try

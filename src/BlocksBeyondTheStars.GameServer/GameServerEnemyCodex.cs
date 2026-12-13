@@ -44,6 +44,7 @@ public sealed partial class GameServer
             HullMax = tier.Hull,
             Position = at,
             DamagePerSecond = tier.DamagePerSecond,
+            AttackRange = tier.AttackRange, // #4373: how far one that shoots reaches on the ground
             Shield = tier.Shield,       // #3758
             ShieldMax = tier.Shield,
             HeavyDamage = tier.HeavyShotDamage, // #3756
@@ -97,6 +98,14 @@ public sealed partial class GameServer
                 if (WrapDistSq(s.State.Position, e.Position) <= rangeSq)
                 {
                     MeetEnemy(s, e);
+                }
+            }
+
+            foreach (var e in TrainingGuardiansHere)
+            {
+                if (WrapDistSq(s.State.Position, e.Position) <= TrainingGuardianSystem.MeetRange * TrainingGuardianSystem.MeetRange)
+                {
+                    MeetEnemy(s, e); // #4376: in the training room, not through the station's walls
                 }
             }
         }

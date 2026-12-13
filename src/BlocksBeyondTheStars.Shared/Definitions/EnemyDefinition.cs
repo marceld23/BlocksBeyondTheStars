@@ -22,7 +22,8 @@ public sealed class EnemyDefinition
     /// <summary>A short "how to beat it" line for the Codex.</summary>
     public string TipKey { get; set; } = string.Empty;
 
-    /// <summary>Where it is met: <see cref="EnemyWhere.Planet"/> (on foot) or <see cref="EnemyWhere.Space"/> (flying).</summary>
+    /// <summary>Where it is met: <see cref="EnemyWhere.Planet"/> (on foot), <see cref="EnemyWhere.Space"/> (flying) or
+    /// <see cref="EnemyWhere.Station"/> (aboard a station, #4376).</summary>
     public string Where { get; set; } = EnemyWhere.Planet;
 
     /// <summary>Its strengths by tier name — every enemy has <see cref="EnemyTiers.Normal"/>; some have a stronger
@@ -47,6 +48,10 @@ public sealed class EnemyTier
 
     /// <summary>Damage per second while it is in reach and attacking.</summary>
     public float DamagePerSecond { get; set; }
+
+    /// <summary>#4373: how many blocks away this tier still hits on the ground, for an enemy that shoots. 0 = it has to come
+    /// close (the machines' and robbers' melee reach).</summary>
+    public float AttackRange { get; set; }
 
     /// <summary>#3096: the damage of one burst at its centre, for an enemy that attacks by bursting (the tank spider) —
     /// it falls off toward the edge (<see cref="TankSpiderRules.DamageAt"/>). 0 = it does not burst.</summary>
@@ -116,6 +121,9 @@ public static class EnemyWhere
 {
     public const string Planet = "planet";
     public const string Space = "space";
+
+    /// <summary>#4376: aboard an inhabited space station — only the training guardian.</summary>
+    public const string Station = "station";
 }
 
 /// <summary>
@@ -133,6 +141,10 @@ public static class EnemyCatalog
     public const string HunterShuttle = "hunter_shuttle"; // #3097
     public const string ScanDrone = "scan_drone";
     public const string GuardianRobot = "guardian_robot";
+    public const string GuardianLaser = "guardian_laser";       // #4373: the robot that carries the Guardian laser, not the sword
+    public const string GuardianJetpack = "guardian_jetpack";   // #4374: rare, at the giant ship wrecks
+    public const string CoreGuard = "core_guard";               // #4375: the golden guard of the Guardian core
+    public const string TrainingGuardian = "training_guardian"; // #4376: harmless, in a station's training room
     public const string Hunter = "hunter";
     public const string TankSpider = "tank_spider"; // #3096
     public const string GuardianGiant = GuardianGiantRules.EnemyKey; // #3676: the boss — its hull and the base of each loot crate
@@ -164,13 +176,17 @@ public static class EnemyCatalog
         MakeEscortCruiser(), // #3900: the boss — its mega laser is the heavy shot made bigger, slower and capped
         Shielded(Heavy(Make(BanditShip, EnemyWhere.Space, ("normal", 55f, 120f, 3.5f, Loot(("data_fragment", 2), ("titanium_plate", 2)))), 13f, 9f), "normal", 25f),
         Make(HunterShuttle, EnemyWhere.Space, ("normal", 35f, 0f, 2f, Loot(("data_fragment", 2), ("circuit_board", 1)))), // #3097
-        Make(ScanDrone, EnemyWhere.Planet, ("normal", 25f, 0f, 2f, Loot(("carbon", 2), (GuardianPlate, 1)))), // #3290: robot metal
+        Ranged(Make(ScanDrone, EnemyWhere.Planet, ("normal", 25f, 0f, 2f, Loot(("carbon", 2), (GuardianPlate, 1)))), 16f), // #3290: robot metal
         Make(GuardianRobot, EnemyWhere.Planet, ("normal", 30f, 0f, 4f, Loot(("carbon", 2), (GuardianPlate, 2)))),
+        Ranged(Make(GuardianLaser, EnemyWhere.Planet, ("normal", 30f, 0f, 2f, Loot(("carbon", 2), (GuardianPlate, 2)))), 10f), // #4373
+        Ranged(Make(GuardianJetpack, EnemyWhere.Planet, ("normal", 45f, 0f, 3f, Loot(("carbon", 3), (GuardianPlate, 3)))), 12f), // #4374
         Rare(Make(Hunter, EnemyWhere.Planet, ("normal", 60f, 0f, 6f, Loot(("carbon", 2), (GuardianPlate, 2)))), HackingChip, HunterChipChance), // #3894
         Bursting(Make(TankSpider, EnemyWhere.Planet, ("normal", 20f, 0f, 0f, Loot(("carbon", 2), (GuardianPlate, 1)))), 30f), // #3096
         Make(GuardianGiant, EnemyWhere.Planet, ("normal", GuardianGiantRules.DefaultHull, 0f, 0f, Loot(("carbon", 6), (GuardianPlate, 14)))), // #3676
+        Ranged(Make(CoreGuard, EnemyWhere.Planet, ("normal", 100f, 0f, 3f, Loot(("carbon", 3), (GuardianPlate, 4), ("data_fragment", 2)))), 10f), // #4375
+        Ranged(Make(TrainingGuardian, EnemyWhere.Station, ("normal", 40f, 0f, 0f, Loot())), 12f), // #4376: its shots do no damage, it drops nothing
         Make(Bandit, EnemyWhere.Planet, ("normal", 35f, 0f, 5f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 5f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), // #3291
-        Make(BanditGunner, EnemyWhere.Planet, ("normal", 35f, 0f, 3f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 3f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))),
+        Ranged(Make(BanditGunner, EnemyWhere.Planet, ("normal", 35f, 0f, 3f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 3f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), 8f),
     };
 
     /// <summary>#3894: gives every tier of <paramref name="def"/> one rare drop.</summary>
@@ -179,6 +195,17 @@ public static class EnemyCatalog
         foreach (var tier in def.Tiers.Values)
         {
             tier.RareLoot.Add(new RareDrop { Item = item, Count = 1, Chance = chance });
+        }
+
+        return def;
+    }
+
+    /// <summary>#4373: gives every tier of <paramref name="def"/> the reach of an enemy that shoots.</summary>
+    private static EnemyDefinition Ranged(EnemyDefinition def, float range)
+    {
+        foreach (var tier in def.Tiers.Values)
+        {
+            tier.AttackRange = range;
         }
 
         return def;

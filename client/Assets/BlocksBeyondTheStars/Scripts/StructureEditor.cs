@@ -157,6 +157,7 @@ namespace BlocksBeyondTheStars.Client
             M("door_energy", new Color(0.35f, 0.80f, 1f)), // the airtight air-curtain door (#793)
             M("cabin", new Color(0.55f, 0.75f, 0.95f)),      // one resident sleeps here (#1874)
             M("lounge", new Color(0.85f, 0.65f, 0.35f)),     // a canteen / bar seat the crew gathers at (#1874)
+            M("training", new Color(0.95f, 0.3f, 0.3f)),     // #4376: a training Guardian stands here
             M("room", new Color(0.75f, 0.55f, 0.85f)),       // furnish this room procedurally (#1828)
             M("doctor", ProfessionColors[0]),                // 2026-09: the profession posts (NpcProfessions)
             M("grocer", ProfessionColors[1]),

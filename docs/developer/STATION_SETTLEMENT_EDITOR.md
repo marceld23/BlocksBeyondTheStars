@@ -436,7 +436,10 @@ purpose toggles under a station kit's exterior row, and carries the generation b
 editor keeps every one of them. The modules of a lively place come from `tools/gen_lively_settlement_modules.py` (compact
 bodies, expanded at load); the station rooms and kits made for a purpose — fifteen kits, forty rooms — from
 `tools/gen_station_purpose_modules.py` (it copies the classic kit of a tier out of `data/structure_kits.json` and adds
-the purpose's rooms, so it never rewrites a classic kit). Details in [LIVELY_PLACES.md](LIVELY_PLACES.md).
+the purpose's rooms, so it never rewrites a classic kit), and the training rooms with their twelve kits from
+`tools/gen_station_training_room.py` (run it after the former, whose kits it copies). A station template's **`training`**
+marker is the post of a harmless training Guardian ([GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §5); it works in
+every inhabited station built from such a template, whatever the world's generation. Details in [LIVELY_PLACES.md](LIVELY_PLACES.md).
 
 **Settlement modules (#1885–#1890).** Fields `style` (`""` | `alien`) and the plot functions `tavern` / `workshop`
 (house slots; markers `tavern` / `workshop` name the room's furniture and the keeper's post). Block cells may carry a

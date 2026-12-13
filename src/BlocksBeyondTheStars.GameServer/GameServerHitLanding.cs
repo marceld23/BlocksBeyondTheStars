@@ -24,6 +24,11 @@ public sealed partial class GameServer
     /// null for a hand or a thrown block.</summary>
     private void LandHit(PlayerSession session, CombatEntity target, List<CombatEntity> list, bool isCreature, float damage, ToolProperties? knockback, Vector3f aimDir)
     {
+        if (_trainingGuardianSystem.OnHit(session, target, damage))
+        {
+            return; // #4376: a training robot — no fight, no push, no loot, no story
+        }
+
         target.Hull -= damage;
         NoteCombat(session); // #2286: a blow landed — "Back to my ship" waits out the fight
         if (!isCreature && OnGuardianGiantDamaged(target, session.State.PlayerId))

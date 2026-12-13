@@ -190,6 +190,7 @@ public sealed partial class GameServer
         _storyState.FoundFragmentKeys = new HashSet<string>(stored.FoundFragmentKeys ?? new List<string>(), StringComparer.Ordinal);
         _storyState.MilestoneKeys = new HashSet<string>(stored.MilestoneKeys ?? new List<string>(), StringComparer.Ordinal);
         _storyState.BodiesWithoutFragment = stored.BodiesWithoutFragment;
+        _storyState.CoreGuardsDefeated = new HashSet<string>(stored.CoreGuardsDefeated ?? new List<string>(), StringComparer.Ordinal); // #4375
     }
 
     /// <summary>#2489: the id of the save's story pack that failed to load this run, or null. While set, the stand-in story's
@@ -220,6 +221,7 @@ public sealed partial class GameServer
             FoundFragmentKeys = _storyState.FoundFragmentKeys.ToList(),
             MilestoneKeys = _storyState.MilestoneKeys.ToList(),
             BodiesWithoutFragment = _storyState.BodiesWithoutFragment,
+            CoreGuardsDefeated = _storyState.CoreGuardsDefeated.ToList(),
         });
     }
 
@@ -827,6 +829,7 @@ public sealed partial class GameServer
         _storyState.FoundFragmentKeys.Clear();
         _storyState.MilestoneKeys.Clear(); // a new pack starts its once-per-save firsts fresh
         _storyState.BodiesWithoutFragment = 0;
+        _storyState.CoreGuardsDefeated.Clear(); // #4375: a new run of the story finds the core guarded again
         ResetFinaleRuntime();
     }
 

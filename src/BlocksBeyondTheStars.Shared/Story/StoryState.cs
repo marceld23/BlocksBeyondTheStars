@@ -40,6 +40,10 @@ public sealed class StoryState
     /// <summary>Set once the finale is won — pacifies the galaxy (gates enemy spawns off, per-save, one-way).</summary>
     public bool GuardianDefeated { get; set; }
 
+    /// <summary>#4375: the posts of the core's guard whose Guardian was beaten (see <c>CoreGuardSystem</c>) — a beaten guard
+    /// never comes back in this run of the story.</summary>
+    public HashSet<string> CoreGuardsDefeated { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Keys of net fragments already found, so the same fragment is never counted twice.</summary>
     public HashSet<string> FoundFragmentKeys { get; set; } = new(StringComparer.Ordinal);
 

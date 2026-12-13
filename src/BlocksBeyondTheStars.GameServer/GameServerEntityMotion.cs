@@ -107,6 +107,11 @@ public sealed partial class GameServer
             b.TickVel.Observe(b.Position, SnapshotTime, circ);
         }
 
+        foreach (var t in TrainingGuardiansHere)
+        {
+            t.TickVel.Observe(t.Position, SnapshotTime, circ); // #4376
+        }
+
         foreach (var n in _npcs)
         {
             n.TickVel.Observe(n.Pos, SnapshotTime, circ);

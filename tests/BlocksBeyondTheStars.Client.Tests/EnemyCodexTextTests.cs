@@ -66,6 +66,23 @@ public sealed class EnemyCodexTextTests
     }
 
     [Fact]
+    public void AGuardianThatShoots_ShowsItsReach_AndTheTrainingGuardianHasItsOwnGroup()
+    {
+        // #4373/#4376: the sword robot has to come close and names no reach; the harmless one is no planet enemy.
+        static string Text(string key) => key == "ui.wiki.enemies.range" ? "hits from {0} blocks" : L(key);
+        var enemies = EnemyCatalog.Defaults();
+        string Entry(string enemyKey) => EnemyCodexText.Entry(enemies.First(e => e.Key == enemyKey), met: false, Text, item => item);
+
+        Assert.Contains("hits from 10 blocks", Entry(EnemyCatalog.GuardianLaser), StringComparison.Ordinal);
+        Assert.Contains("hits from 12 blocks", Entry(EnemyCatalog.GuardianJetpack), StringComparison.Ordinal);
+        Assert.DoesNotContain("hits from", Entry(EnemyCatalog.GuardianRobot), StringComparison.Ordinal);
+
+        var (where, list) = EnemyCodexText.Groups(enemies).Last();
+        Assert.Equal(EnemyWhere.Station, where);
+        Assert.Equal(EnemyCatalog.TrainingGuardian, Assert.Single(list).Key);
+    }
+
+    [Fact]
     public void TheTankSpider_ShowsItsBurst_NotADamagePerSecond()
     {
         // #3096: it never bites — its damage is one burst, so the Codex names the burst instead of "0/s".

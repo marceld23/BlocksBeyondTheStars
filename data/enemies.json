@@ -1,7 +1,8 @@
 // The hostiles (#2971): the server builds every drone, UFO, cruiser, raider ship, Guardian machine and robber from
 // these tiers, and the Codex's "Enemies" chapter shows the same numbers. Order = the Codex's order.
 // hull: health; hullMax: the most a scaling tier reaches (a bigger raider hull), 0 = always hull;
-// damagePerSecond: while in reach and attacking; burstDamage (#3096): one burst's damage at its centre (the tank
+// damagePerSecond: while in reach and attacking; attackRange (#4373): how many blocks away an enemy that shoots still
+// hits on the ground, 0 = it has to come close; burstDamage (#3096): one burst's damage at its centre (the tank
 // spider; less toward the edge), 0 = it does not burst; loot: what it drops when defeated; rareLoot (#3894): what it
 // carries only now and then — each entry is rolled once per enemy with its chance (0..1).
 // Tiers: "normal" (every enemy), "elite" (the Guardian gauntlet), "camp" (a bandit camp's guard).
@@ -43,11 +44,21 @@
     } },
   { "key": "scan_drone", "nameKey": "enemy.scan_drone.name", "descriptionKey": "enemy.scan_drone.desc", "tipKey": "enemy.scan_drone.tip", "where": "planet",
     "tiers": {
-      "normal": { "hull": 25, "damagePerSecond": 2, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 1 } ] }
+      "normal": { "hull": 25, "damagePerSecond": 2, "attackRange": 16, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 1 } ] }
     } },
   { "key": "guardian_robot", "nameKey": "enemy.guardian_robot.name", "descriptionKey": "enemy.guardian_robot.desc", "tipKey": "enemy.guardian_robot.tip", "where": "planet",
     "tiers": {
       "normal": { "hull": 30, "damagePerSecond": 4, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
+    } },
+  // #4373: the same robot with the Guardian laser instead of the Guardian sword — about every third one carries it.
+  { "key": "guardian_laser", "nameKey": "enemy.guardian_laser.name", "descriptionKey": "enemy.guardian_laser.desc", "tipKey": "enemy.guardian_laser.tip", "where": "planet",
+    "tiers": {
+      "normal": { "hull": 30, "damagePerSecond": 2, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
+    } },
+  // #4374: rare, and only at the giant ship wrecks.
+  { "key": "guardian_jetpack", "nameKey": "enemy.guardian_jetpack.name", "descriptionKey": "enemy.guardian_jetpack.desc", "tipKey": "enemy.guardian_jetpack.tip", "where": "planet",
+    "tiers": {
+      "normal": { "hull": 45, "damagePerSecond": 3, "attackRange": 12, "loot": [ { "item": "carbon", "count": 3 }, { "item": "guardian_plate", "count": 3 } ] }
     } },
   { "key": "hunter", "nameKey": "enemy.hunter.name", "descriptionKey": "enemy.hunter.desc", "tipKey": "enemy.hunter.tip", "where": "planet",
     "tiers": {
@@ -64,6 +75,16 @@
     "tiers": {
       "normal": { "hull": 600, "damagePerSecond": 0, "loot": [ { "item": "carbon", "count": 6 }, { "item": "guardian_plate", "count": 14 } ] }
     } },
+  // #4375: the golden guard of the Guardian core. While one stands in the chamber the core cannot be hacked.
+  { "key": "core_guard", "nameKey": "enemy.core_guard.name", "descriptionKey": "enemy.core_guard.desc", "tipKey": "enemy.core_guard.tip", "where": "planet",
+    "tiers": {
+      "normal": { "hull": 100, "damagePerSecond": 3, "attackRange": 10, "loot": [ { "item": "carbon", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "data_fragment", "count": 2 } ] }
+    } },
+  // #4376: no enemy at all — a station's training robot. It shoots back without doing damage and drops nothing.
+  { "key": "training_guardian", "nameKey": "enemy.training_guardian.name", "descriptionKey": "enemy.training_guardian.desc", "tipKey": "enemy.training_guardian.tip", "where": "station",
+    "tiers": {
+      "normal": { "hull": 40, "damagePerSecond": 0, "attackRange": 12, "loot": [] }
+    } },
   { "key": "bandit", "nameKey": "enemy.bandit.name", "descriptionKey": "enemy.bandit.desc", "tipKey": "enemy.bandit.tip", "where": "planet",
     "tiers": {
       "normal": { "hull": 35, "damagePerSecond": 5, "loot": [ { "item": "iron_plate", "count": 2 }, { "item": "robber_cloth", "count": 1 } ] },
@@ -71,7 +92,7 @@
     } },
   { "key": "bandit_gunner", "nameKey": "enemy.bandit_gunner.name", "descriptionKey": "enemy.bandit_gunner.desc", "tipKey": "enemy.bandit_gunner.tip", "where": "planet",
     "tiers": {
-      "normal": { "hull": 35, "damagePerSecond": 3, "loot": [ { "item": "iron_plate", "count": 2 }, { "item": "robber_cloth", "count": 1 } ] },
-      "camp":   { "hull": 35, "damagePerSecond": 3, "loot": [ { "item": "iron_plate", "count": 2 }, { "item": "carbon", "count": 2 }, { "item": "robber_cloth", "count": 2 } ] }
+      "normal": { "hull": 35, "damagePerSecond": 3, "attackRange": 8, "loot": [ { "item": "iron_plate", "count": 2 }, { "item": "robber_cloth", "count": 1 } ] },
+      "camp":   { "hull": 35, "damagePerSecond": 3, "attackRange": 8, "loot": [ { "item": "iron_plate", "count": 2 }, { "item": "carbon", "count": 2 }, { "item": "robber_cloth", "count": 2 } ] }
     } }
 ]

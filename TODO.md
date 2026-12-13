@@ -27,6 +27,22 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🤖 Guardian variants — package `guardian variants 2026-12` (#4373–#4376) — ✅ done 2026-12-13, unreleased (server + client + data + 14 locales + docs; terrain generation 54 → 55 for new stations only; no save-version or protocol bump) (⚠ open: the look in the game)
+
+After drawings by Justus. How it works: [docs/developer/GUARDIAN_VARIANTS.md](docs/developer/GUARDIAN_VARIANTS.md).
+
+- ✅ **Sword or laser (#4373).** Plain Guardian robots carry the Guardian sword or, about every third one, the Guardian
+  laser — never both. The shooter hits from 10 blocks for 2 damage per second, needs a clear line and keeps its distance.
+- ✅ **The Guardian with the jetpack (#4374).** Rare, only at the giant ship wrecks (on planets and aboard the ones in
+  space), one at a time: it takes off when it sees a player, circles and shoots. A wall of four holds it.
+- ✅ **The guard of the core (#4375).** Four golden elite Guardians at the finale's core. The two in the chamber have to be
+  beaten before the core can be hacked; beaten ones stay beaten. No guard without hostile machines, so the finale always
+  stays open.
+- ✅ **Training Guardians (#4376).** Some inhabited stations of medium size and up have a training room in worlds created from
+  now on: white-and-red robots with a target on their back that shoot back without doing damage.
+- ✅ **Codex.** Four new kinds with picture, numbers and tip, a group for the space stations, the reach of those who shoot.
+- ✅ Side fix: `tools/translate_locale.py` used a model the provider has switched off; the default is `gpt-5.4-mini` now.
+
 ### 🌳 Shade under the indirect light — package `indirect light 2026-12` (#4371) — ✅ done 2026-12-13, PR #4372, unreleased (client + one Client.Core class + docs; the High preset of the Windows client only; no server, protocol, save or world-generation change)
 
 - ✅ **Shaded places are no longer far too dark with the indirect light on (#4371).** The traced light had replaced the

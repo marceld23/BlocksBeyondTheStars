@@ -131,6 +131,7 @@ namespace BlocksBeyondTheStars.Client
         {
             "npc", "vendor", "guard_post", "tavern", "workshop", "quarters", "cabin", "hangar", "greenhouse", "heal_tank", "lounge",
             "doctor", "grocer", "arms_dealer", "sage", "tamer", "blockfarmer", "streamer", "reporter",
+            "training", // #4376: a training Guardian
         };
 
         /// <summary>

@@ -217,6 +217,9 @@ refreshed 2026-10-23.
   of which wake as a boss — the record and its states, the tick (found, stir, wake), the rise, the fight's moves and their
   timed blows, taking damage, lying down lit, the corpse and a loot crate per fighter, the status message, the map, VEGA's
   one seam, `/giant guardian` and `/tp giant`.
+- [GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) — the Guardian robots' variants (#4373–#4376): sword or laser, the rare
+  jetpack robot at the giant ship wrecks, the guard of the finale's core with its posts and its gate, the harmless training
+  robots of the space stations — their numbers, rules, looks and how to add another kind.
 - [FACTORIES_RUINS_AND_CLAIMING.md](FACTORIES_RUINS_AND_CLAIMING.md) — factories with roster-limited
   production terminals, ruins/treasure chests, and access-code claiming.
 - [VOICE_CHAT.md](VOICE_CHAT.md) — push-to-talk voice chat + the tiered radio reach (planet/system/galaxy).

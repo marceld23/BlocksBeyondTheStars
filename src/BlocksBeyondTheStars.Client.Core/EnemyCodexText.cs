@@ -53,11 +53,11 @@ namespace BlocksBeyondTheStars.Client
                    + string.Format(CultureInfo.InvariantCulture, l("ui.wiki.enemies.count"), known, enemies.Count) + "\n\n";
         }
 
-        /// <summary>The enemies by where they are met — space first, then the planets — in the file's order.</summary>
+        /// <summary>The enemies by where they are met — space first, then the planets, then the stations (#4376) — in the file's order.</summary>
         public static List<(string Where, List<EnemyDefinition> Enemies)> Groups(IReadOnlyList<EnemyDefinition> enemies)
         {
             var groups = new List<(string, List<EnemyDefinition>)>();
-            foreach (var where in new[] { EnemyWhere.Space, EnemyWhere.Planet })
+            foreach (var where in new[] { EnemyWhere.Space, EnemyWhere.Planet, EnemyWhere.Station })
             {
                 var list = new List<EnemyDefinition>();
                 foreach (var e in enemies)
@@ -102,6 +102,11 @@ namespace BlocksBeyondTheStars.Client
             if (elite is not null)
             {
                 sb.Append(" (").Append(l("ui.wiki.enemies.elite")).Append(": ").Append(Damage(e, elite, l)).Append(')');
+            }
+
+            if (normal.AttackRange > 0f) // #4373: one that shoots — how far away it still hits
+            {
+                sb.Append("  ·  ").Append(string.Format(CultureInfo.InvariantCulture, l("ui.wiki.enemies.range"), Number(normal.AttackRange)));
             }
 
             sb.Append('\n');
