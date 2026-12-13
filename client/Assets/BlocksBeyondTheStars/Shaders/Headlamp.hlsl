@@ -37,6 +37,29 @@ float4 _Sc_RLampPos[BBTS_REMOTE_LAMPS];
 float4 _Sc_RLampDir[BBTS_REMOTE_LAMPS];
 float _Sc_RLampCount;
 float4 _Sc_LampVoxel;
+// The own lamp's scattered light (#4359, HeadlampScatter.cs): xyz = the spot the beam lights (a little off the block),
+// w = its strength relative to the beam (0 = none).
+float4 _Sc_LampBounce;
+// xyz = the lit face's outward normal, w = softening radius² (m²).
+float4 _Sc_LampBounceDir;
+
+#define BBTS_LAMP_BOUNCE_REACH 20.0
+
+// The light the lit spot sends back to a surface at `wp` (normal `N`), in the beam's units (× colour by the caller): a
+// small area light on the lit face — it sends into the face's own half space, strongest straight out, falls with the
+// square of the distance and ends at BBTS_LAMP_BOUNCE_REACH. Both cosines are wrapped a little: the spot is a patch,
+// not a point. No occlusion — it is a soft fill of a few percent of the beam.
+float BbtsLampBounce(float3 wp, float3 N)
+{
+    float3 toSpot = _Sc_LampBounce.xyz - wp;
+    float d2 = dot(toSpot, toSpot);
+    float3 L = toSpot * rsqrt(max(d2, 1e-6));
+    float receive = saturate((dot(N, L) + 0.25) / 1.25);
+    float send = saturate((dot(-L, _Sc_LampBounceDir.xyz) + 0.25) / 1.25);
+    float x = d2 / (BBTS_LAMP_BOUNCE_REACH * BBTS_LAMP_BOUNCE_REACH);
+    float win = saturate(1.0 - x * x);
+    return _Sc_LampBounce.w * receive * send * win * win / (d2 + _Sc_LampBounceDir.w);
+}
 
 // The beam's brightness along a direction whose cosine to the beam axis is `c` (1 on the axis): the hotspot, the reflector
 // ring and the spill, 0 beyond the spill's edge.
@@ -170,6 +193,10 @@ float3 BbtsHeadlamps(float3 wp, float3 N, float3 V, float3 albedo, float3 F0, fl
     if (_Sc_LampColor.a > 0.5)
     {
         BbtsLampTerm(_Sc_LampPos.xyz, _Sc_LampDir.xyz, _Sc_LampPos.w, wp, N, V, rough, diffuse, spec);
+        if (_Sc_LampBounce.w > 0.0)
+        {
+            diffuse += BbtsLampBounce(wp, N);
+        }
     }
 
     int count = (int)_Sc_RLampCount;

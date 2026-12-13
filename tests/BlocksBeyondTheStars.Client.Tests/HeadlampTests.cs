@@ -70,6 +70,36 @@ public sealed class HeadlampTests
     }
 
     [Fact]
+    public void TheLitSpot_ShinesBack_AShareOfTheBeam_ByHowFarTheBeamRuns()
+    {
+        // #4359: the spot the beam lights sends light back into the cave. Range 40 m and source radius 4 m are the
+        // lamp's own (Headlamp.cs).
+        const float range = 40f, radius = 4f;
+
+        Assert.Equal(0f, HeadlampRules.ScatterStrength(float.PositiveInfinity, range, radius)); // the beam meets nothing
+        Assert.Equal(0f, HeadlampRules.ScatterStrength(float.NaN, range, radius));
+        Assert.Equal(0f, HeadlampRules.ScatterStrength(range, range, radius)); // at the lamp's reach the beam is gone
+        Assert.Equal(0f, HeadlampRules.ScatterStrength(0f, range, radius));
+
+        // A wall right in front of the visor returns little (the lit patch is tiny), a wall a few metres off about
+        // the whole share, and never more than the share.
+        Assert.InRange(HeadlampRules.ScatterStrength(1f, range, radius), 0.003f, 0.01f);
+        Assert.InRange(HeadlampRules.ScatterStrength(4f, range, radius), 0.045f, 0.055f); // d = r: half the share
+        Assert.InRange(HeadlampRules.ScatterStrength(12f, range, radius), 0.08f, HeadlampRules.ScatterShare);
+        for (float d = 0.25f; d < range; d += 0.25f)
+        {
+            Assert.InRange(HeadlampRules.ScatterStrength(d, range, radius), 0f, HeadlampRules.ScatterShare);
+        }
+
+        // It eases out toward the reach instead of ending at a step.
+        Assert.True(HeadlampRules.ScatterStrength(39f, range, radius) < HeadlampRules.ScatterStrength(30f, range, radius));
+        Assert.InRange(HeadlampRules.ScatterStrength(39.9f, range, radius), 0f, 0.001f);
+
+        // A soft fill of a few percent — never a second lamp.
+        Assert.InRange(HeadlampRules.ScatterShare, 0.03f, 0.2f);
+    }
+
+    [Fact]
     public void TheOwnBeam_ScattersInAShareOfTheCaveDust_AndFadesInAwayFromTheVisor()
     {
         // 2026-12-10 cave report: the own beam's backscatter covered the wall it lit. Faint in a cave, still there.

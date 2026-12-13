@@ -1273,7 +1273,8 @@ namespace BlocksBeyondTheStars.Client
                     ushort bevSlot = cubeTiles != null ? cubeTiles.SlotOf(FaceSide.Side) : (ushort)0;
                     EmitBevel(verts, tris, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
                         new Vector3(x, y, z), openMask, bevSlot != 0 ? atlas.TileUv(bevSlot) : uv, matR, matG, emission, floraFlag, bevLeaf,
-                        light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz));
+                        light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz),
+                        BevelCapMask(build, terrainCtx, designUv, wx, wy, wz, openMask)); // #4358, ChunkMesher.BevelCaps.cs
                 }
 
                 // Vent ground: the vent's hole on the ground's top face, where that face is open (ChunkMesher.Vent.cs).
@@ -2958,7 +2959,7 @@ namespace BlocksBeyondTheStars.Client
         private static void EmitBevel(List<Vector3> verts, List<int> tris, List<Color> colors, List<Vector2> uvs,
             List<Vector4> tangents, List<Vector2> skyUv, List<Vector4> leafUv, List<Vector3> blockLight, List<Vector3> blockLightDir,
             Vector3 cell, int openMask, Rect uv, float matR, float matG, float emission, float tintMode, Vector4 leaf,
-            float sky, Vector3 bl, Vector3 blDir)
+            float sky, Vector3 bl, Vector3 blDir, int capMask = 0)
         {
             float b = BevelAmount;
             bool Open(int axis, int sign) => (openMask & (1 << FaceIndexFor(axis, sign))) != 0;
@@ -3035,6 +3036,21 @@ namespace BlocksBeyondTheStars.Client
                     Vector3 pBlo = AxisVec(axisB, bMain, axisA, aInset, axisC, tLo);
                     Vector3 pBhi = AxisVec(axisB, bMain, axisA, aInset, axisC, tHi);
                     AddPoly(pAlo, pAhi, pBhi, true, pBlo, AxisVec(axisA, sa, axisB, sb, axisC, 0f));
+
+                    // Caps (#4358, ChunkMesher.BevelCaps.cs): the strip ends flush against a neighbour without this chamfer —
+                    // the triangle the cut leaves open in the neighbour's plane, facing back along the strip.
+                    int capBit = BevelEdgeIndex(axisA, axisB, sa, sb) * 2;
+                    if ((capMask & (1 << capBit)) != 0)
+                    {
+                        AddPoly(AxisVec(axisA, aMain, axisB, bMain, axisC, 0f), pAlo, pBlo, false, Vector3.zero,
+                            AxisVec(axisC, 1f, axisA, 0f, axisB, 0f));
+                    }
+
+                    if ((capMask & (2 << capBit)) != 0)
+                    {
+                        AddPoly(AxisVec(axisA, aMain, axisB, bMain, axisC, 1f), pAhi, pBhi, false, Vector3.zero,
+                            AxisVec(axisC, -1f, axisA, 0f, axisB, 0f));
+                    }
                 }
             }
 
@@ -3096,6 +3112,10 @@ namespace BlocksBeyondTheStars.Client
 
         // Main-thread scratch for the 16-bit index upload (ToMeshes runs on the main thread only).
         private static ushort[] _index16Scratch;
+
+        /// <summary>Indirect light (#4361): which parts the last <see cref="ToMeshes"/> gave the render mesh (a bit
+        /// mask read by <c>IndirectLight.ApplyParts</c>), or -1 for the classic three parts.</summary>
+        public int RayParts = -1;
 
         /// <summary>How many entries of <see cref="Packed"/> are valid (equals <c>Verts.Count</c> after
         /// <see cref="Pack"/>).</summary>
@@ -3331,12 +3351,22 @@ namespace BlocksBeyondTheStars.Client
         /// not collect Mesh objects), which is what <c>GameBootstrap.ApplyChunkMesh</c> does.</summary>
         /// <param name="buildCollider">false = the caller keeps the collider it already has (#1529, identical
         /// collider hash) — no collision Mesh is created.</param>
-        public (Mesh Render, Mesh Collider) ToMeshes(bool buildCollider = true)
+        /// <param name="worldChunk">true for a chunk of the world: while the indirect light is on (#4361, desktop High)
+        /// its mesh is laid out for the light rays — only the parts it has, the glowing faces as a part of their own
+        /// (<see cref="RayParts"/> says which). Everywhere else this changes nothing.</param>
+        public (Mesh Render, Mesh Collider) ToMeshes(bool buildCollider = true, bool worldChunk = false)
         {
+            // Indirect light: the faces of glowing blocks go to the end of the opaque list (0 while it is off).
+            int nGlow = worldChunk ? IndirectLight.MoveGlowLast(Packed, OpaqueTris) : 0;
             // #1528: a chunk with ≤ 65535 vertices (all but pathological layouts) uploads 16-bit indices — half
             // the index bandwidth, and the format GLES/WebGL prefers.
             var indexFormat = PackedCount <= ushort.MaxValue ? Rendering.IndexFormat.UInt16 : Rendering.IndexFormat.UInt32;
             var mesh = new Mesh { indexFormat = indexFormat };
+            if (worldChunk)
+            {
+                IndirectLight.PrepareMesh(mesh); // the light rays read the buffers on the graphics card
+            }
+
             mesh.SetVertexBufferParams(PackedCount, VertexLayout);
             if (PackedCount > 0)
             {
@@ -3385,12 +3415,18 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            mesh.subMeshCount = 3;
-            // Every submesh gets the whole chunk's bounds: conservative (never culls something that is visible)
-            // and free, where a per-submesh sweep would be another pass over the vertices.
-            mesh.SetSubMesh(0, new Rendering.SubMeshDescriptor(0, nOpaque) { bounds = Bounds }, UploadFlags);
-            mesh.SetSubMesh(1, new Rendering.SubMeshDescriptor(nOpaque, nTransparent) { bounds = Bounds }, UploadFlags);
-            mesh.SetSubMesh(2, new Rendering.SubMeshDescriptor(nOpaque + nTransparent, nPaint) { bounds = Bounds }, UploadFlags);
+            // Indirect light: a world chunk for the light rays gets only the parts it has (-1 while it is off).
+            RayParts = worldChunk ? IndirectLight.LayOut(mesh, Bounds, nOpaque, nGlow, nTransparent, nPaint, UploadFlags) : -1;
+            if (RayParts < 0)
+            {
+                mesh.subMeshCount = 3;
+                // Every submesh gets the whole chunk's bounds: conservative (never culls something that is visible)
+                // and free, where a per-submesh sweep would be another pass over the vertices.
+                mesh.SetSubMesh(0, new Rendering.SubMeshDescriptor(0, nOpaque) { bounds = Bounds }, UploadFlags);
+                mesh.SetSubMesh(1, new Rendering.SubMeshDescriptor(nOpaque, nTransparent) { bounds = Bounds }, UploadFlags);
+                mesh.SetSubMesh(2, new Rendering.SubMeshDescriptor(nOpaque + nTransparent, nPaint) { bounds = Bounds }, UploadFlags);
+            }
+
             mesh.bounds = Bounds;
             mesh.UploadMeshData(true); // drop the system-RAM copy — the mesh is render-only from here on
 

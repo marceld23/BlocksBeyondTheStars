@@ -222,7 +222,9 @@ jobs:
         with:
           cliVersion: v0.1.72 # the game-ci/cli release the wrapper installs — pinned like every action
           projectPath: client
-          unityVersion: 6000.6.8f1
+          unityVersion: 6000.7.0f1
+          # GameCI publishes the 6000.7 editor images in generation 4 only; the builder defaults to 3.
+          containerRegistryImageVersion: 4
           targetPlatform: StandaloneWindows64
           buildMethod: BlocksBeyondTheStars.Client.EditorTools.BuildScript.BuildWindows
           # GameCI always applies its versioning to PlayerSettings.bundleVersion (overriding anything our
@@ -326,7 +328,9 @@ jobs:
         with:
           cliVersion: v0.1.72 # the game-ci/cli release the wrapper installs — pinned like every action
           projectPath: client
-          unityVersion: 6000.6.8f1
+          unityVersion: 6000.7.0f1
+          # GameCI publishes the 6000.7 editor images in generation 4 only; the builder defaults to 3.
+          containerRegistryImageVersion: 4
           targetPlatform: StandaloneLinux64
           buildMethod: BlocksBeyondTheStars.Client.EditorTools.BuildScript.BuildLinux
           versioning: Custom
@@ -439,7 +443,9 @@ jobs:
         with:
           cliVersion: v0.1.72 # the game-ci/cli release the wrapper installs — pinned like every action
           projectPath: client
-          unityVersion: 6000.6.8f1
+          unityVersion: 6000.7.0f1
+          # GameCI publishes the 6000.7 editor images in generation 4 only; the builder defaults to 3.
+          containerRegistryImageVersion: 4
           targetPlatform: StandaloneOSX
           buildMethod: BlocksBeyondTheStars.Client.EditorTools.BuildScript.BuildMacOS
           versioning: Custom
@@ -569,7 +575,9 @@ jobs:
         with:
           cliVersion: v0.1.72 # the game-ci/cli release the wrapper installs — pinned like every action
           projectPath: client
-          unityVersion: 6000.6.8f1
+          unityVersion: 6000.7.0f1
+          # GameCI publishes the 6000.7 editor images in generation 4 only; the builder defaults to 3.
+          containerRegistryImageVersion: 4
           targetPlatform: WebGL
           buildMethod: BlocksBeyondTheStars.Client.EditorTools.BuildScript.BuildWebGL
           versioning: Custom

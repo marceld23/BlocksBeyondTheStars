@@ -104,10 +104,15 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-11 (the furnishings, #4332): fifteen more blocks (the cushion, the four furniture lamps and their
         // unlit twins, the stove, fridge, wardrobe, toilet, sink and bathtub) shifted the block ids and atlas slots.
         // Geometry did not change (15838 / 12876 verts, 7580 + 306 / 6148 + 140 tris); sky unchanged.
+        // Re-pinned 2026-12-13 (the bevel caps, #4358): a chamfer strip that ends flush against a neighbour without the
+        // chamfer gets a triangle that closes the cut. Geometry grew by the caps alone, 3 vertices and 1 opaque triangle
+        // each: 1164 caps in the deep chunk, 849 in the surface chunk (19330 / 15423 verts, 8744 + 306 / 6997 + 140 tris).
+        // With the caps switched off the mesher reproduces the pins of 2026-12-11 bit for bit; the collider triangles
+        // (3316 / 2886) and the sky chunk are unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x90935b4e53a4cc9dUL,
-            ["surface (5,2,7)"] = 0x616fa7f9e44e63b1UL,
+            ["deep (5,1,7)"] = 0x3efa04f55d269b41UL,
+            ["surface (5,2,7)"] = 0x74f07801bcb6a4ceUL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 

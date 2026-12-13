@@ -26,6 +26,29 @@ Shader "BlocksBeyondTheStars/CritterBody"
         Cull Off
         ZWrite On
 
+        // The motion, for both passes: a wing's beat about its hinge and a wagging part's wave (the head of this file).
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+        void BbtsCritterMove(inout float3 p, inout float3 n, float4 part, float4 beat)
+        {
+            float t = _Time.y * beat.y + beat.x;
+            if (abs(part.x) > 0.5)
+            {
+                float angle = lerp(beat.w, beat.z, sin(t) * 0.5 + 0.5) * part.x;
+                float s = sin(angle);
+                float c = cos(angle);
+                float2 rel = p.xy - part.zw;
+                p.xy = part.zw + float2(rel.x * c - rel.y * s, rel.x * s + rel.y * c);
+                n.xy = float2(n.x * c - n.y * s, n.x * s + n.y * c);
+            }
+            else if (part.y > 0.0)
+            {
+                p.x += sin(t - p.z * 4.0) * part.y * beat.z;
+            }
+        }
+        ENDHLSL
+
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
@@ -65,21 +88,7 @@ Shader "BlocksBeyondTheStars/CritterBody"
                 Varyings o;
                 float3 p = v.positionOS.xyz;
                 float3 n = v.normal;
-                float t = _Time.y * v.beat.y + v.beat.x;
-                if (abs(v.part.x) > 0.5)
-                {
-                    float angle = lerp(v.beat.w, v.beat.z, sin(t) * 0.5 + 0.5) * v.part.x;
-                    float s = sin(angle);
-                    float c = cos(angle);
-                    float2 rel = p.xy - v.part.zw;
-                    p.xy = v.part.zw + float2(rel.x * c - rel.y * s, rel.x * s + rel.y * c);
-                    n.xy = float2(n.x * c - n.y * s, n.x * s + n.y * c);
-                }
-                else if (v.part.y > 0.0)
-                {
-                    p.x += sin(t - p.z * 4.0) * v.part.y * v.beat.z;
-                }
-
+                BbtsCritterMove(p, n, v.part, v.beat);
                 float3 wp = TransformObjectToWorld(p);
                 o.positionCS = TransformWorldToHClip(wp);
                 o.wn = TransformObjectToWorldNormal(n);
@@ -101,6 +110,51 @@ Shader "BlocksBeyondTheStars/CritterBody"
                 col = BbtsApplyHaze(col, i.wp, 1.0);
                 return half4(col, 1.0);
             }
+            ENDHLSL
+        }
+
+        // #4361: the same body once more as URP's depth + normals prepass, which the indirect light needs
+        // (IndirectLight.hlsl) — without it a critter is missing from the depth texture while that light is on.
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            ColorMask RGBA
+
+            HLSLPROGRAM
+            #pragma vertex depthVert
+            #pragma fragment depthFrag
+
+            // Same UnityPerMaterial layout as the forward pass (SRP Batcher).
+            CBUFFER_START(UnityPerMaterial)
+                float _Ambient;
+            CBUFFER_END
+
+            struct DAttr
+            {
+                float4 positionOS : POSITION;
+                float4 part : TEXCOORD0;
+                float4 beat : TEXCOORD1;
+            };
+
+            struct DVary
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            DVary depthVert(DAttr v)
+            {
+                DVary o;
+                float3 p = v.positionOS.xyz;
+                float3 n = float3(0.0, 1.0, 0.0);
+                BbtsCritterMove(p, n, v.part, v.beat);
+                o.positionCS = TransformObjectToHClip(p);
+                return o;
+            }
+
+            #include "IndirectLight.hlsl" // the face normal for the depth + normals prepass
+            half4 depthFrag(DVary i) : SV_Target { return BbtsFlatNormal(i.positionCS); }
             ENDHLSL
         }
     }

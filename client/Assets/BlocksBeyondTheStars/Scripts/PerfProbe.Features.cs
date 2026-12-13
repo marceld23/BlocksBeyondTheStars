@@ -27,7 +27,8 @@ namespace BlocksBeyondTheStars.Client
     ///   <c>sunshadow=hard</c>, <c>post=off</c> (every post effect), <c>opaque=off</c> (the colour copy the water reads),
     ///   <c>hudssao=off</c> (the visor's HUD camera on the renderer without ambient occlusion).</item>
     ///   <item><b>High details</b> — <c>relief</c>, <c>grass</c> (the carpet), <c>flowers</c>, <c>rooms</c> (room
-    ///   reflections), <c>decals</c>, <c>volumetric</c>, <c>lampshadows</c>: the player's switches of the High preset.</item>
+    ///   reflections), <c>decals</c>, <c>volumetric</c>, <c>lampshadows</c>, <c>indirectlight</c> (the traced light,
+    ///   #4361): the player's switches of the High preset.</item>
     ///   <item><b>The look's near drawers</b> — <c>crowns</c>, <c>clumps</c>, <c>plants</c>, <c>felt</c>,
     ///   <c>nearshadows</c> (crowns and plants cast none of their own), <c>grassshadow=single</c>, <c>dof</c>
     ///   (<see cref="LookProbe"/>).</item>
@@ -152,11 +153,13 @@ namespace BlocksBeyondTheStars.Client
                 case "decals": settings.HighDecals = false; break;
                 case "volumetric": settings.HighVolumetricLight = false; break;
                 case "lampshadows": settings.HighLampShadows = false; break;
+                case "indirectlight": settings.HighIndirectLight = false; break;
                 case "visor": settings.VisorEffects = false; break;
                 default: return false;
             }
 
             HighDetails.Configure(settings);
+            settings.ApplyCameraLook(); // #4361: without the indirect light the gameplay camera goes back to its classic renderer
             tags.Add(key + "Off");
             return true;
         }

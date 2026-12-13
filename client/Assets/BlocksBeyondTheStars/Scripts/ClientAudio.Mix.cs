@@ -197,7 +197,7 @@ namespace BlocksBeyondTheStars.Client
                 // The ENABLED one: the shell's music listener stays in the scene, disabled, while a world is loaded.
                 _listenerSearchAt = Time.unscaledTime + 1f;
                 _listener = null;
-                foreach (var l in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                foreach (var l in FindObjectsByType<AudioListener>())
                 {
                     if (l.isActiveAndEnabled)
                     {

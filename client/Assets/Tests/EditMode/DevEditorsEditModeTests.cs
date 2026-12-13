@@ -47,7 +47,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             }
 
             _spawned.Clear();
-            foreach (var canvas in UnityEngine.Object.FindObjectsByType<EditorShell>(FindObjectsSortMode.None))
+            foreach (var canvas in UnityEngine.Object.FindObjectsByType<EditorShell>())
             {
                 UnityEngine.Object.DestroyImmediate(canvas.gameObject);
             }

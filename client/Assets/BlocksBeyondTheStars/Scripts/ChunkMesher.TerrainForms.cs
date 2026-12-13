@@ -78,25 +78,39 @@ namespace BlocksBeyondTheStars.Client
             public readonly List<TerrainForms.Rect3> Rects = new List<TerrainForms.Rect3>(64);
 
             /// <summary>Whether the world cell — one of this chunk's own — is a formed terrain cell, its form carved into
-            /// <paramref name="vox"/>. A cell of another chunk answers false: its edited marks are not known here.</summary>
-            public bool FormAt(int wx, int wy, int wz, bool[] vox, out bool topCarved)
+            /// <paramref name="vox"/>. A cell of another chunk answers false: its edited marks are not known here. With
+            /// <paramref name="guessOutside"/> it answers with the form a natural cell takes there instead (the bevel caps,
+            /// ChunkMesher.BevelCaps.cs: a cap too many, never a hole).</summary>
+            public bool FormAt(int wx, int wy, int wz, bool[] vox, out bool topCarved, bool guessOutside = false)
             {
                 topCarved = false;
                 int n = WorldConstants.ChunkSize;
                 int lx = wx - Origin.X, ly = wy - Origin.Y, lz = wz - Origin.Z;
+                byte family;
                 if (lx < 0 || ly < 0 || lz < 0 || lx >= n || ly >= n || lz >= n)
                 {
-                    return false;
-                }
+                    if (!guessOutside)
+                    {
+                        return false;
+                    }
 
-                // Natural ground only: a placed, stamped, snowed-on (#3118), shaped, fronted, painted or dyed cell keeps its cube,
-                // and so does natural rock facing a dug cell (#4011, below).
-                int idx = WorldConstants.LocalIndex(lx, ly, lz);
-                byte family = Traits.TerrainFamilyOf(Chunk.Get(lx, ly, lz));
-                if (family == TerrainForms.FamilyNone || Chunk.IsEditedLocal(idx) || Chunk.GetShapeLocal(idx) != 0
-                    || Chunk.GetModifierLocal(idx).Tint != 0)
+                    family = Traits.TerrainFamilyOf(World(wx, wy, wz));
+                    if (family == TerrainForms.FamilyNone)
+                    {
+                        return false;
+                    }
+                }
+                else
                 {
-                    return false;
+                    // Natural ground only: a placed, stamped, snowed-on (#3118), shaped, fronted, painted or dyed cell keeps its
+                    // cube, and so does natural rock facing a dug cell (#4011, below).
+                    int idx = WorldConstants.LocalIndex(lx, ly, lz);
+                    family = Traits.TerrainFamilyOf(Chunk.Get(lx, ly, lz));
+                    if (family == TerrainForms.FamilyNone || Chunk.IsEditedLocal(idx) || Chunk.GetShapeLocal(idx) != 0
+                        || Chunk.GetModifierLocal(idx).Tint != 0)
+                    {
+                        return false;
+                    }
                 }
 
                 int open = 0;

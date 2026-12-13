@@ -385,6 +385,29 @@ Shader "BlocksBeyondTheStars/PlantBody"
             }
             ENDHLSL
         }
+
+        // #4361: the same pass once more as URP's depth + normals prepass, which the indirect light needs (IndirectLight.hlsl).
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            ColorMask RGBA
+
+            HLSLPROGRAM
+            #pragma vertex BbtsBodyVert
+            #pragma fragment depthFrag
+            #pragma multi_compile_instancing
+            #pragma instancing_options procedural:BbtsPlantBodyInstance
+
+            #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
+            half4 depthFrag(BodyVaryings i) : SV_Target
+            {
+                clip(BbtsPlantNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
+                return BbtsFlatNormal(i.positionCS);
+            }
+            ENDHLSL
+        }
     }
 
     Fallback Off

@@ -53,5 +53,9 @@ client on High the graphics shall look as good as they can; on Potato the deskto
 - A feature that differs by tier has to be looked at on the tiers it names, the browser included. For the 2026-11-22
   look neither the frame cost on the four presets nor a browser build has been checked yet; that is the open issue
   #3947 in [TODO.md](../../TODO.md), to be done before the next release.
+- [ADR 0023](0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md) (2026-12-12) is the first technique the
+  browser cannot even compile (Unity's real-time indirect light, compute shaders): desktop High only, and it adds a
+  rule of its own — such a technique may not be in a build for a target that cannot run it, and may not cost the other
+  tiers a shader variant, a pass or a byte of download.
 - The Art Bible's rule 7 (preset-gated effects) and the strategy's small-hardware constraint stay; this ADR says which
   way the gating points: up for desktop High, down to a working floor for Potato and the browser.

@@ -1429,7 +1429,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             cd.renderPostProcessing = true;
-            cd.SetRenderer(RendererIndex);
+            cd.SetRenderer(IndirectLight.RendererFor(cd, RendererIndex)); // #4361: the gameplay camera's lit renderer on desktop High
 
             bool smaa = Smaa && Preset >= QualityPreset.Medium;
             cd.antialiasing = smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;

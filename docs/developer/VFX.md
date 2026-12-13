@@ -13,6 +13,9 @@ Status: **implemented** (VFX overhaul, epic #2159: #2151–#2158, 2026-10-01). N
 - **WebGL2 and small hardware.** The browser build runs on WebGPU where the browser has it (#2390), but
   WebGL2 stays the automatic fallback, so every effect must still work there:
   - Not available: VFX Graph (needs compute), geometry shaders, DBuffer decals, Forward+.
+  - One exception, outside the effects: the real-time indirect light of desktop High uses compute shaders, in a
+    Windows build of its own ([ADR 0023](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md)). No
+    effect may depend on it.
   - Everything is Shuriken `ParticleSystem`s, meshes and hand-written shaders.
   - Particle budgets scale per quality preset.
   - WebGPU adds its own rule: no texture *samples* (implicit derivatives) inside loops with a data-dependent

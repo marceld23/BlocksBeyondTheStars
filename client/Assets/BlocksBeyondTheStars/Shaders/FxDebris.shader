@@ -100,6 +100,48 @@ Shader "BlocksBeyondTheStars/FxDebris"
             }
             ENDHLSL
         }
+
+        // #4361: the same cube once more as URP's depth + normals prepass, which the indirect light needs
+        // (IndirectLight.hlsl) — without it a chip is missing from the depth texture while that light is on.
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            ColorMask RGBA
+
+            HLSLPROGRAM
+            #pragma vertex depthVert
+            #pragma fragment depthFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            // Same UnityPerMaterial layout as the forward pass (SRP Batcher).
+            CBUFFER_START(UnityPerMaterial)
+                float _Ambient;
+                float _Emission;
+            CBUFFER_END
+
+            struct DAttr
+            {
+                float4 positionOS : POSITION;
+            };
+
+            struct DVary
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            DVary depthVert(DAttr v)
+            {
+                DVary o;
+                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                return o;
+            }
+
+            #include "IndirectLight.hlsl" // the face normal for the depth + normals prepass
+            half4 depthFrag(DVary i) : SV_Target { return BbtsFlatNormal(i.positionCS); }
+            ENDHLSL
+        }
     }
 
     Fallback "BlocksBeyondTheStars/VertexColorOpaque"

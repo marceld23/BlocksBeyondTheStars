@@ -10,7 +10,8 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The "Details (High)" extras (epic #3066): desktop-class effects that run only on the High preset of a desktop
     /// client — never in the browser (WebGL/WebGPU) or on mobile, which keep the plain High look. Every effect still uses
-    /// only what WebGL 2 can do (ADR 0015 §3); High simply may cost more on a desktop than a browser tab can afford.
+    /// only what WebGL 2 can do (ADR 0015 §3); High simply may cost more on a desktop than a browser tab can afford. The
+    /// one exception is the real-time indirect light, which needs compute shaders (ADR 0023).
     /// <see cref="ClientSettings.Apply"/> pushes the player's switches here (#3061); the effects read the flags live and
     /// may subscribe to <see cref="Changed"/>.
     /// </summary>
@@ -45,6 +46,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Headlamp shadows from the occupancy volume around the player (#3233).</summary>
         public static bool LampShadows { get; private set; }
 
+        /// <summary>Real-time indirect light (#4361) — on only where <see cref="IndirectLight.Supported"/>.</summary>
+        public static bool IndirectLighting { get; private set; }
+
         /// <summary>Raised whenever one of the flags changes (on the main thread, from <see cref="Configure"/>).</summary>
         public static event Action Changed;
 
@@ -59,11 +63,13 @@ namespace BlocksBeyondTheStars.Client
             bool decals = active && s.HighDecals;
             bool volumetric = active && s.HighVolumetricLight;
             bool lampShadows = active && s.HighLampShadows;
+            IndirectLight.Configure(active && s.HighIndirectLight); // decides itself whether this client can run it
+            bool indirect = IndirectLight.Active;
 
             Shader.SetGlobalFloat(ReliefId, relief ? 1f : 0f);
 
             if (active == Active && relief == Relief && grass == Grass && flowers == Flowers && rooms == RoomReflections
-                && decals == Decals && volumetric == VolumetricLight && lampShadows == LampShadows)
+                && decals == Decals && volumetric == VolumetricLight && lampShadows == LampShadows && indirect == IndirectLighting)
             {
                 return;
             }
@@ -76,7 +82,8 @@ namespace BlocksBeyondTheStars.Client
             Decals = decals;
             VolumetricLight = volumetric;
             LampShadows = lampShadows;
-            Debug.Log($"[HighDetails] active={active} relief={relief} grass={grass} flowers={flowers} rooms={rooms} decals={decals} volumetric={volumetric} lampShadows={lampShadows}");
+            IndirectLighting = indirect;
+            Debug.Log($"[HighDetails] active={active} relief={relief} grass={grass} flowers={flowers} rooms={rooms} decals={decals} volumetric={volumetric} lampShadows={lampShadows} indirectLight={indirect}");
             Changed?.Invoke();
         }
     }

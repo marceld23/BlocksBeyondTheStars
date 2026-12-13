@@ -1038,6 +1038,16 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>The materials of a chunk mesh's classic three parts: submesh 0 → opaque atlas, submesh 1 →
+        /// see-through atlas (glass/fields), submesh 2 → paint designs. Fewer materials if a shader is missing (a spare
+        /// submesh just won't draw).</summary>
+        private Material[] ClassicChunkMaterials()
+            => ChunkMaterialTransparent != null && ChunkMaterialPaint != null
+                ? new[] { ChunkMaterial, ChunkMaterialTransparent, ChunkMaterialPaint }
+                : ChunkMaterialTransparent != null
+                    ? new[] { ChunkMaterial, ChunkMaterialTransparent }
+                    : new[] { ChunkMaterial };
+
         /// <summary>Main-thread upload of a built chunk: turns the <see cref="ChunkMeshData"/> into the render
         /// mesh, (re)creates the chunk GameObject if needed, assigns the mesh, and kicks off the off-thread
         /// collider bake (P2). A null collider (only fluids/air) clears the collider immediately.</summary>
@@ -1053,7 +1063,7 @@ namespace BlocksBeyondTheStars.Client
             // re-dirties are the common case.
             bool colliderUnchanged = exists && data.ColliderHash != 0 && view.ColliderHash == data.ColliderHash
                 && ((view.Collider != null && view.Collider.sharedMesh != null) || view.PendingCollider != null);
-            var (mesh, collider) = data.ToMeshes(buildCollider: !colliderUnchanged);
+            var (mesh, collider) = data.ToMeshes(buildCollider: !colliderUnchanged, worldChunk: true);
 
             // #1515: an all-air (or all-fluid-free, geometry-less) chunk gets NO GameObject. A large share of the
             // streamed set at a big view distance is sky, and each empty chunk used to carry a GameObject + three
@@ -1082,13 +1092,7 @@ namespace BlocksBeyondTheStars.Client
                 go.transform.position = scenePos;
                 var filter = go.AddComponent<MeshFilter>();
                 var mr = go.AddComponent<MeshRenderer>();
-                // Submesh 0 → opaque atlas, submesh 1 → see-through atlas (glass/fields), submesh 2 → paint
-                // designs. Fall back to fewer materials if a shader is missing (a spare submesh just won't draw).
-                mr.sharedMaterials = ChunkMaterialTransparent != null && ChunkMaterialPaint != null
-                    ? new[] { ChunkMaterial, ChunkMaterialTransparent, ChunkMaterialPaint }
-                    : ChunkMaterialTransparent != null
-                        ? new[] { ChunkMaterial, ChunkMaterialTransparent }
-                        : new[] { ChunkMaterial };
+                mr.sharedMaterials = ClassicChunkMaterials();
                 var mc = go.AddComponent<MeshCollider>();
                 view = new ChunkView { Go = go, Filter = filter, Renderer = mr, Collider = mc, ScenePos = scenePos, ScenePosKnown = true };
                 _chunkObjects[coord] = view;
@@ -1099,6 +1103,13 @@ namespace BlocksBeyondTheStars.Client
 
             var staleMesh = view!.Filter.sharedMesh; // the mesh this rebuild replaces (null on the first build)
             view.Filter.sharedMesh = mesh;
+            // Indirect light (#4361, desktop High): a mesh laid out for the light rays has only the parts it needs — one
+            // material each. A chunk that comes back to the classic layout gets the classic three again.
+            if (!IndirectLight.ApplyParts(view.Renderer, data.RayParts, ChunkMaterial, ChunkMaterialTransparent, ChunkMaterialPaint))
+            {
+                view.Renderer.sharedMaterials = ClassicChunkMaterials();
+            }
+
             if (staleMesh != null && staleMesh != mesh)
             {
                 Destroy(staleMesh);

@@ -77,6 +77,32 @@ Shader "BlocksBeyondTheStars/MeadowFlower"
             }
             ENDHLSL
         }
+
+        // #4361: the same pass once more as URP's depth + normals prepass, which the indirect light needs (IndirectLight.hlsl).
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            ColorMask RGBA
+
+            HLSLPROGRAM
+            #pragma vertex BbtsFlowerVert
+            #pragma fragment depthFrag
+            #pragma multi_compile_instancing
+            #pragma instancing_options procedural:BbtsMeadowFlowerInstance
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "AtmosphereCommon.hlsl"
+            #include "MeadowFlowerCommon.hlsl"
+
+            #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
+            half4 depthFrag(FlowerVaryings i) : SV_Target
+            {
+                clip(SAMPLE_TEXTURE2D(_FlowerTex, sampler_FlowerTex, i.uv).a - 0.5);
+                return BbtsFlatNormal(i.positionCS);
+            }
+            ENDHLSL
+        }
     }
 
     Fallback Off

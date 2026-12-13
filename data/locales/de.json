@@ -3879,6 +3879,7 @@
   "ui.settings.high.decals": "Brandspuren und Krater",
   "ui.settings.high.volumetric_light": "Volumetrisches Licht",
   "ui.settings.high.lamp_shadows": "Schatten der Anzuglampe",
+  "ui.settings.high.indirect_light": "Indirektes Licht (Echtzeit)",
   "ui.settings.master_volume": "Gesamtlautstärke",
   "ui.settings.music_volume": "Musiklautstärke",
   "ui.settings.sfx_volume": "Effektlautstärke",

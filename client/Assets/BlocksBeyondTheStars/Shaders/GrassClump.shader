@@ -189,6 +189,28 @@ Shader "BlocksBeyondTheStars/GrassClump"
             }
             ENDHLSL
         }
+
+        // #4361: the same pass once more as URP's depth + normals prepass, which the indirect light needs (IndirectLight.hlsl).
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            ColorMask RGBA
+
+            HLSLPROGRAM
+            #pragma vertex BbtsClumpVert
+            #pragma fragment depthFrag
+            #pragma multi_compile_instancing
+            #pragma instancing_options procedural:BbtsGrassClumpInstance
+
+            #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
+            half4 depthFrag(ClumpVaryings i) : SV_Target
+            {
+                return BbtsFlatNormal(i.positionCS);
+            }
+            ENDHLSL
+        }
     }
 
     Fallback Off

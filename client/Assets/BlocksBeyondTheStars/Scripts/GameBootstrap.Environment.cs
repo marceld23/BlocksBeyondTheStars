@@ -85,6 +85,7 @@ namespace BlocksBeyondTheStars.Client
             _floraHarmony = WorldHarmony.For(_worldSeed, LocationId, _floraPlanet, TerrainGeneration);
             var map = BuildFloraTintMap();
             _floraTintByBlock = map;
+            IndirectLight.PublishWorldColours(Content, Atlas, WorldTintOf); // #4363: the rays see the plants in this world's colours
             ChunkMesher.LinearColorSpace = QualitySettings.activeColorSpace == ColorSpace.Linear; // main thread: the mesher may run on a worker
             ChunkMesher.GroveCircumference = Circumference; // #2856: the grove colour drift wraps with this world's seams
             RebuildPlantLights();

@@ -3879,6 +3879,7 @@
   "ui.settings.high.decals": "Ślady spalenizny i kratery",
   "ui.settings.high.volumetric_light": "Światło wolumetryczne",
   "ui.settings.high.lamp_shadows": "Cienie lampy skafandra",
+  "ui.settings.high.indirect_light": "Światło pośrednie (w czasie rzeczywistym)",
   "ui.settings.master_volume": "Głośność główna",
   "ui.settings.music_volume": "Głośność muzyki",
   "ui.settings.sfx_volume": "Głośność efektów",

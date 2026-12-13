@@ -20,7 +20,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>From the chunk tick, before the dirty chunks are dispatched.</summary>
         private void RemeshOnLookTierChange()
         {
-            int tier = GameLook.MeshTierKey;
+            // #4361: a chunk mesh for the indirect light's rays is laid out differently from a classic one, so the
+            // player's switch re-meshes the loaded chunks the same way a preset change does.
+            int tier = (GameLook.MeshTierKey << 1) | IndirectLight.MeshKey;
             if (tier == _lookMeshTierSeen)
             {
                 return;

@@ -346,6 +346,7 @@ namespace BlocksBeyondTheStars.Client
                 PaintAtlas = new PaintDesignAtlas();
                 ChunkMaterialPaint = new Material(atlasShader) { mainTexture = PaintAtlas.Texture };
                 ChunkMaterialPaint.SetTexture("_NormalTex", PaintAtlas.FlatNormal);
+                IndirectLight.Attach(gameObject, Content, Atlas, ChunkMaterial, ChunkMaterialPaint); // #4361: desktop High only
             }
             else
             {

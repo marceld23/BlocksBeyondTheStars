@@ -25,6 +25,9 @@ namespace BlocksBeyondTheStars.Client
         public bool HighVolumetricLight = true;
         /// <summary>Headlamp shadows from the blocks around the player (#3233).</summary>
         public bool HighLampShadows = true;
+        /// <summary>Real-time indirect light (#4361): sky light through openings, the sun's bounce, the glow of blocks.
+        /// Needs a build that carries the technique and a graphics card with compute shaders (<see cref="IndirectLight"/>).</summary>
+        public bool HighIndirectLight = true;
 
         /// <summary>Shadow reach and the shadow map by preset (the single URP asset serves every level). Potato turns
         /// shadows off; High reaches furthest. High on a desktop client (#3054) adds two cascades — the asset's 4-split

@@ -28,8 +28,8 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            _highBefore = new[] { s.HighRelief, s.HighGrass, s.HighFlowers, s.HighRoomReflections, s.HighDecals, s.HighVolumetricLight, s.HighLampShadows };
-            s.HighRelief = s.HighGrass = s.HighFlowers = s.HighRoomReflections = s.HighDecals = s.HighVolumetricLight = s.HighLampShadows = on;
+            _highBefore = new[] { s.HighRelief, s.HighGrass, s.HighFlowers, s.HighRoomReflections, s.HighDecals, s.HighVolumetricLight, s.HighLampShadows, s.HighIndirectLight };
+            s.HighRelief = s.HighGrass = s.HighFlowers = s.HighRoomReflections = s.HighDecals = s.HighVolumetricLight = s.HighLampShadows = s.HighIndirectLight = on;
             s.Apply();
             Debug.Log($"[Clip] highDetails={(on ? "All" : "Off")} (restored on exit)");
         }
@@ -48,6 +48,7 @@ namespace BlocksBeyondTheStars.Client
             s.HighDecals = _highBefore[4];
             s.HighVolumetricLight = _highBefore[5];
             s.HighLampShadows = _highBefore[6]; // #3233
+            s.HighIndirectLight = _highBefore[7]; // #4361
             _highBefore = null;
         }
     }
