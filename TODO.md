@@ -27,6 +27,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔦 Wider suit lamp, calm grass, half-resolution SSAO on Medium — package `lamp & grass 2026-12` (#4367–#4369) — ✅ done 2026-12-13, PR #4370, unreleased (client + one Client.Core value + docs; no server, protocol, save or world-generation change) (⚠ open: the look in the game)
+
+- ✅ **The grass carpet no longer flickers (#4367).** On High, strands appeared and vanished from frame to frame under a
+  standing camera. The cell's random seed was interpolated, came out a few bits off at every pixel, and the hash behind
+  it drew each strand anew. The per-cell values now travel flat (`nointerpolation`, `GrassShellCommon.hlsl`).
+- ✅ **The suit lamp's cone is wider and a cave a little easier to read (#4368).** Hotspot 12° → 16°, soft edge 34° → 42°
+  and brighter (20 → 28 %), intensity 70 → 80, scattered light 10 → 16 %. Every preset, the browser and the other
+  players' lamps. The reach (40 m) and the darkness without a lamp are unchanged.
+- ✅ **Medium computes its SSAO at half resolution again (#4369).** URP 17.7 stopped reading the renderer's own switch, so
+  Medium paid for the full resolution since v2026.12.13. `SsaoResolution` sets it through the volume stack and follows a
+  preset change at once.
+
 ### 💡 Real-time indirect light on High, the suit lamp's scattered light, Unity 6.7 — package `indirect light 2026-12` (#4358–#4363) — ✅ released in v2026.12.13, PR #4364 (`5f4d8f6f`) (client + Client.Core + editor scripts + shaders + workflows + one text in all 14 languages + docs + ADR 0023; no server, protocol, save or world-generation change) (⚠ open: the look in the game — the maintainer saw the test build of 2026-12-12, nobody has seen the final build)
 
 - ✅ **The client is on Unity 6000.7.0f1 with URP 17.7 (#4360).** The pin moved in `ProjectVersion.txt`, the package

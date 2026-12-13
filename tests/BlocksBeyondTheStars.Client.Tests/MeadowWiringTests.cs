@@ -94,6 +94,22 @@ public sealed class MeadowWiringTests
         Assert.DoesNotContain("SAMPLE_TEXTURE2D(_MainTex", shader);
     }
 
+    /// <summary>#4367: a cell's seed is hashed per pixel (× 613), so a value rounded by the interpolation re-rolled every
+    /// strand in every frame and the carpet flickered. What is the same across a cell's layer has to reach the fragment flat.</summary>
+    [Theory]
+    [InlineData("float4 tile")]
+    [InlineData("float4 info")]
+    [InlineData("float3 bl")]
+    [InlineData("float fade")]
+    public void TheCarpetsPerCellValues_AreNotInterpolated(string field)
+    {
+        string common = Shader("GrassShellCommon.hlsl");
+        int start = common.IndexOf("struct ShellVaryings", StringComparison.Ordinal);
+        string varyings = common.Substring(start, common.IndexOf("};", start, StringComparison.Ordinal) - start);
+        Assert.Contains("    nointerpolation " + field + " : TEXCOORD", varyings);
+        Assert.Contains("    float2 cellUv : TEXCOORD0;", varyings); // runs across the cell: stays interpolated
+    }
+
     [Fact]
     public void Ranges_AgreeBetweenCSharpAndHlsl()
     {

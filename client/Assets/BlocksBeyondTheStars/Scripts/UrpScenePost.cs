@@ -102,6 +102,7 @@ namespace BlocksBeyondTheStars.Client
 
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             IndirectLight.AddVolume(profile); // #4361: the settings of Unity's indirect light (desktop High only)
+            SsaoResolution.Attach(gameObject, profile); // #4369: half-resolution SSAO on Medium
 
             _tonemap = profile.Add<Tonemapping>(true);
             // Filmic ACES needs an HDR buffer to have anything to roll off; on an LDR buffer (WebGL Low/Potato,

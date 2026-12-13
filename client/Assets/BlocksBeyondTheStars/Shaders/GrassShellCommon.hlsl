@@ -49,15 +49,18 @@ struct ShellAttributes
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
+// What is the same across a cell's layer travels flat (nointerpolation, #4367). Interpolated, the strand seed came out a few
+// bits off at every pixel and in every frame, and BbtsShellStrand multiplies it by 613 and hashes it: each strand's height,
+// lean and thickness were drawn anew all the time, so the grass flickered under a standing camera.
 struct ShellVaryings
 {
     float4 positionCS : SV_POSITION;
     float2 cellUv : TEXCOORD0;
-    float4 tile : TEXCOORD1;  // _ShellTile
-    float4 info : TEXCOORD2;  // x skylight, y UV turns, z strand seed, w layer 0 … 1
+    nointerpolation float4 tile : TEXCOORD1;  // _ShellTile
+    nointerpolation float4 info : TEXCOORD2;  // x skylight, y UV turns, z strand seed, w layer 0 … 1
     float3 wp : TEXCOORD3;
-    float3 bl : TEXCOORD4;    // placed block light
-    float fade : TEXCOORD5;   // 1 near … 0 where the carpet lies flat
+    nointerpolation float3 bl : TEXCOORD4;    // placed block light
+    nointerpolation float fade : TEXCOORD5;   // 1 near … 0 where the carpet lies flat
 };
 
 // A cheap, sine-free 2D hash (stable across GPUs): 0 … 1.

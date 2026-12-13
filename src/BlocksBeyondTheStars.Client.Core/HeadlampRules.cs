@@ -47,9 +47,9 @@ namespace BlocksBeyondTheStars.Client
         public const float OwnBeamShelterDustShare = 0.12f;
 
         /// <summary>The share of the own beam the spot it lights sends back into the room (#4359). A rock face
-        /// (colour ~0.35) lit by the beam's effective cone (~0.45 sr) returns about 0.05 of it; 0.10, because the walls
-        /// of a cave send that light on a second time.</summary>
-        public const float ScatterShare = 0.10f;
+        /// (colour ~0.35) lit by the beam's effective cone (~0.45 sr) returns about 0.05 of it; more, because the walls
+        /// of a cave send that light on a second time. #4368: 0.16 (was 0.10) — a little more of the cave beside the beam.</summary>
+        public const float ScatterShare = 0.16f;
 
         /// <summary>How far the scattered light's source stands off the lit face (m), the radius that keeps surfaces
         /// right beside it from burning out (m), and the time over which it follows the beam (s) — the spot glides, it

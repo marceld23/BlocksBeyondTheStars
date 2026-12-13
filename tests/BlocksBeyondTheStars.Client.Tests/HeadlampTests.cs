@@ -83,9 +83,9 @@ public sealed class HeadlampTests
 
         // A wall right in front of the visor returns little (the lit patch is tiny), a wall a few metres off about
         // the whole share, and never more than the share.
-        Assert.InRange(HeadlampRules.ScatterStrength(1f, range, radius), 0.003f, 0.01f);
-        Assert.InRange(HeadlampRules.ScatterStrength(4f, range, radius), 0.045f, 0.055f); // d = r: half the share
-        Assert.InRange(HeadlampRules.ScatterStrength(12f, range, radius), 0.08f, HeadlampRules.ScatterShare);
+        Assert.InRange(HeadlampRules.ScatterStrength(1f, range, radius), 0.005f, 0.012f);
+        Assert.InRange(HeadlampRules.ScatterStrength(4f, range, radius), 0.075f, 0.085f); // d = r: half the share
+        Assert.InRange(HeadlampRules.ScatterStrength(12f, range, radius), 0.13f, HeadlampRules.ScatterShare);
         for (float d = 0.25f; d < range; d += 0.25f)
         {
             Assert.InRange(HeadlampRules.ScatterStrength(d, range, radius), 0f, HeadlampRules.ScatterShare);
@@ -95,7 +95,7 @@ public sealed class HeadlampTests
         Assert.True(HeadlampRules.ScatterStrength(39f, range, radius) < HeadlampRules.ScatterStrength(30f, range, radius));
         Assert.InRange(HeadlampRules.ScatterStrength(39.9f, range, radius), 0f, 0.001f);
 
-        // A soft fill of a few percent — never a second lamp.
+        // A soft fill — never a second lamp. #4368 raised it from 0.10 to 0.16.
         Assert.InRange(HeadlampRules.ScatterShare, 0.03f, 0.2f);
     }
 
