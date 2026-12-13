@@ -55,7 +55,7 @@ public sealed class StationHullTests
     public void ShippedKits_CarryExteriorDetail()
     {
         var kits = ShippedStationKits();
-        Assert.Equal(20, kits.Count); // the five classic kits and, since the lively places, one per tier and purpose
+        Assert.Equal(32, kits.Count); // the five classic kits, since the lively places one per tier and purpose, and the twelve with a training room (#4376)
         Assert.All(kits, k => Assert.True(k.SolarWings > 0 && k.Antennas > 0 && k.Domes > 0, $"kit '{k.Key}' has no exterior detail"));
         var small = kits.First(k => k.Tier == "small");
         var colossal = kits.First(k => k.Tier == "colossal");

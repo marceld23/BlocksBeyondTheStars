@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
 /// The lively places — the shipped station kits made for a purpose (<c>tools/gen_station_purpose_modules.py</c>): one per
-/// tier and purpose, each with the purpose's own rooms; a trade station has a stall for each of the four trades and the
+/// tier and purpose — and from medium size up a second one with a training room (#4376) — each with the purpose's own rooms; a trade station has a stall for each of the four trades and the
 /// cabins to staff them; a room's sound marker keeps its settings through the bake; the classic kits have no purpose and
 /// are what a station without one draws.
 /// </summary>
@@ -53,18 +53,23 @@ public sealed class StationPurposeKitTests
             Assert.Single(ofTier, k => k.Purposes.Count == 0); // the classic kit: every older world, every station without a purpose
             foreach (string purpose in StationPurposes.All)
             {
-                var kit = Assert.Single(ofTier, k => k.Purposes.Contains(purpose));
-                Assert.Equal(new[] { purpose }, kit.Purposes);
-                Assert.Equal($"station_{tier}_{purpose}_1", kit.Key);
-                Assert.Equal($"st_{tier}_hub", kit.Start);
-
-                // Everything the classic kit of the tier has is in it too (the profession rooms, the old halls).
+                // #4376: from medium size up there is a second one, with the training room, for worlds of generation 55 on.
+                var own = ofTier.Where(k => k.Purposes.Contains(purpose)).ToList();
+                string key = $"station_{tier}_{purpose}_";
+                Assert.Equal(tier == "small" ? new[] { key + "1" } : new[] { key + "1", key + "2" }, own.Select(k => k.Key));
                 var classic = ofTier.Single(k => k.Purposes.Count == 0);
-                Assert.Subset(kit.Entries.Select(e => e.Module).ToHashSet(StringComparer.Ordinal), classic.Entries.Select(e => e.Module).ToHashSet(StringComparer.Ordinal));
+                foreach (var kit in own)
+                {
+                    Assert.Equal(new[] { purpose }, kit.Purposes);
+                    Assert.Equal($"st_{tier}_hub", kit.Start);
+
+                    // Everything the classic kit of the tier has is in it too (the profession rooms, the old halls).
+                    Assert.Subset(kit.Entries.Select(e => e.Module).ToHashSet(StringComparer.Ordinal), classic.Entries.Select(e => e.Module).ToHashSet(StringComparer.Ordinal));
+                }
             }
         }
 
-        Assert.Equal(Tiers.Length * (1 + StationPurposes.All.Length), kits.Count);
+        Assert.Equal((Tiers.Length * (1 + StationPurposes.All.Length)) + ((Tiers.Length - 1) * StationPurposes.All.Length), kits.Count);
     }
 
     [Fact]
@@ -153,7 +158,7 @@ public sealed class StationPurposeKitTests
                 {
                     // A kit station of the start system: it trades, built from the trade kit of its tier.
                     Assert.Equal(StationPurposes.Trade, server.StationPurposeForTest(station.Id).Purpose);
-                    Assert.EndsWith("_trade_1", kit, StringComparison.Ordinal);
+                    Assert.Contains("_trade_", kit, StringComparison.Ordinal); // _1, or _2 with the training room
                     var trades = server.NpcCrewForTest().Where(n => n.Role == "vendor").Select(n => n.Theme).ToHashSet(StringComparer.Ordinal);
                     Assert.Superset(new HashSet<string>(StringComparer.Ordinal) { "traders", "miners", "researchers", "settlers" }, trades);
                     tradeKitStations++;

@@ -339,6 +339,12 @@ public sealed partial class GameServer
             return;
         }
 
+        // #4375: the core's guard comes first — while one stands in the chamber the breach does not channel.
+        if (_coreGuardSystem.RefusesHack(session))
+        {
+            return;
+        }
+
         _coreHackProgress = System.Math.Min(100, _coreHackProgress + CoreHackTickAmount);
         bool complete = _coreHackProgress >= 100;
         BroadcastToFinaleAudience(new CoreHackProgress { Progress = _coreHackProgress, Complete = complete });

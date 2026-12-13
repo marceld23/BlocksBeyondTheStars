@@ -6,6 +6,7 @@ using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
+using GuardianPose = BlocksBeyondTheStars.Networking.Messages.GuardianPose;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -177,9 +178,9 @@ namespace BlocksBeyondTheStars.Client
         {
             foreach (var e in Game.PlanetEnemies)
             {
-                if (CreatureView.GiantCollidersFor(e.Id).Length > 0)
+                if (CreatureView.GiantCollidersFor(e.Id).Length > 0 || e.Pose == GuardianPose.PoweredDown)
                 {
-                    continue;
+                    continue; // (#4376: a beaten training robot is nothing to aim at until it starts up again)
                 }
 
                 var basePos = Game.ScenePos(e.X, e.Y, e.Z); // seam-aware (longitude wraps)
@@ -294,6 +295,11 @@ namespace BlocksBeyondTheStars.Client
                 {
                     Consider(e.Id, giantNear - Vector3.up * 0.9f, giantNear);
                     continue;
+                }
+
+                if (e.Pose == GuardianPose.PoweredDown)
+                {
+                    continue; // #4376
                 }
 
                 var ep = Game.ScenePos(e.X, e.Y, e.Z);

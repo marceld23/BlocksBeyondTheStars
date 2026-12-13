@@ -71,6 +71,11 @@ never the count — toggled by `GameRules.MachineWreckCoupling`.
 3. **Stage 2 — two routes to the inner core:** a buried iron chamber with a glowing red core column, reached
    either via a pre-carved descent shaft (Route A) or by digging down through the shell (Route B). Both
    converge; the breach is proximity-gated to the core terminal.
+   **The core's guard (#4375, `CoreGuardSystem`):** with hostile machines on, four golden elite Guardians keep their posts
+   there — two beside the mouth of the shaft, two in the chamber. The hack is refused (`@srv.finale.guarded`) while one of
+   the chamber's two stands. Beaten posts are saved with the story (`StoryState.CoreGuardsDefeated`) and stay beaten until
+   the story starts over. The gate looks at guards that really stand there, so no setting can lock the finale. Details:
+   [GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §4.
 4. **Stage 3 — hack:** hold to channel a server-authoritative `CoreHackProgress`; at 100% the duel opens.
 5. **Stage 4 — argument duel:** data-driven from the pack's `coreArguments`; a correct contradiction
    advances, a wrong pick re-presents the node (the duel can stall but never be lost). Clearing the last node

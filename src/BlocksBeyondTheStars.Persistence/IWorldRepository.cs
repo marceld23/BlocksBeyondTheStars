@@ -275,6 +275,9 @@ public sealed class StoredStoryState
     /// <summary>Pity budget (#1109): bodies stamped in a row without a surface fragment. Absent → 0.</summary>
     public int BodiesWithoutFragment { get; set; }
 
+    /// <summary>The posts of the core's guard that were beaten (#4375). Absent in older blobs → empty.</summary>
+    public List<string> CoreGuardsDefeated { get; set; } = new();
+
     /// <summary>#2460 (B05): true on the row of the save's ACTIVE pack. Every write of the active state sets it, and
     /// an admin switch clears it on the row it switched away from — so a save that holds several rows (one per pack
     /// it ever ran) restores the right one instead of whichever the database lists first. Absent in older blobs →

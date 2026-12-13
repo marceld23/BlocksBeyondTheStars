@@ -45,9 +45,10 @@ public sealed partial class GameServer
     /// <summary>True for machines that attack at range rather than by touching the player.</summary>
     private static bool IsRangedEnemy(CombatEntityKind kind) => kind == CombatEntityKind.ScanDrone;
 
-    /// <summary>Reach of a machine's damage aura: melee for walkers, the full firing range for shooters.</summary>
-    private static float EnemyDamageRange(CombatEntityKind kind)
-        => IsRangedEnemy(kind) ? EnemyRangedRange : EnemyProximityRange;
+    /// <summary>Reach of a machine's damage aura: melee for walkers, the full firing range for shooters — the reach its
+    /// data names (#4373, <see cref="CombatEntity.AttackRange"/>), else the one of its kind.</summary>
+    private static float EnemyDamageRange(CombatEntity enemy)
+        => enemy.AttackRange > 0f ? enemy.AttackRange : IsRangedEnemy(enemy.Kind) ? EnemyRangedRange : EnemyProximityRange;
 
     private List<CombatEntity> _planetEnemies => _worlds.Active.PlanetEnemies;
     private double _enemySpawnTimer { get => _worlds.Active.EnemySpawnTimer; set => _worlds.Active.EnemySpawnTimer = value; }
@@ -100,6 +101,10 @@ public sealed partial class GameServer
             {
                 TickDerelictGuardians(dt);
             }
+            else
+            {
+                _trainingGuardianSystem.Tick(dt); // #4376: the harmless robots of a station's training room
+            }
 
             return;
         }
@@ -135,7 +140,7 @@ public sealed partial class GameServer
         }
 
         int cap = PlanetEnemyCap(targets.Count);
-        if (_planetEnemies.Count - GuardianGiantsInEnemyList() >= cap) // #3676: an awake guardian giant takes no machine's slot
+        if (_planetEnemies.Count - MachinesOutsideTheCap() >= cap) // #3676: an awake guardian giant takes no machine's slot, nor does a core guard (#4375)
         {
             // At the cap the timer must not bank time (#740): it used to keep accumulating here, so the
             // moment a machine died its replacement spawned on the very next tick — fighting back turned
@@ -171,7 +176,8 @@ public sealed partial class GameServer
             bool asTankSpider = !asDrone && TankSpiderTurn(); // #3096: some refills walk in as a tank spider
             // #2554: a walking robot never appears with water on its feet — when every spot tried is wet (a player on
             // an island), this spawn is skipped and the next interval tries again.
-            if (SpawnPlanetEnemyNear(targets[_planetEnemies.Count % targets.Count].State, asDrone, asTankSpider))
+            var prey = targets[_planetEnemies.Count % targets.Count].State;
+            if (SpawnPlanetEnemyNear(prey, asDrone, asTankSpider, asJetpack: !asDrone && !asTankSpider && JetpackTurnAtGiantWreck(prey.Position))) // #4374
             {
                 BroadcastPlanetEnemies();
 
@@ -203,7 +209,7 @@ public sealed partial class GameServer
                 }
             }
 
-            if (!near && e.Kind != CombatEntityKind.GuardianGiant) // #3676: a giant leaves by its own leash (it lies down)
+            if (!near && e.Kind != CombatEntityKind.GuardianGiant && e.Post is null) // #3676: a giant leaves by its own leash (it lies down); #4375: a guard keeps its post
             {
                 _planetEnemies.RemoveAt(i);
                 _enemyWander.Remove(e.Id);
@@ -298,7 +304,7 @@ public sealed partial class GameServer
                     continue;
                 }
 
-                float reach = EnemyDamageRange(enemy.Kind); // shooters reach as far as they fire; walkers bite
+                float reach = EnemyDamageRange(enemy); // shooters reach as far as they fire; walkers bite
                 if (WrapDistSq(p.Position, enemy.Position) <= reach * reach
                     && HasLineOfSight(enemy.Position, p.Position)) // can't bite a target it can't see — duck behind cover/into a cave to break it
                 {
@@ -477,7 +483,7 @@ public sealed partial class GameServer
         // Ground from REAL blocks (like creatures, #650), not the pure noise surface, so machines honour
         // stamped structures and player edits instead of walking on air over them (#711). The reference Y
         // is the feet (a drone's hover offset removed); noise surface only when the chunk isn't loaded.
-        int refY = (int)System.Math.Floor(enemy.Position.Y) - hover;
+        int refY = (int)System.Math.Floor(enemy.Position.Y - enemy.Lift) - hover; // #4374: a jetpack robot's feet are its height over the ground
         int ownX = (int)System.Math.Floor(enemy.Position.X), ownZ = (int)System.Math.Floor(enemy.Position.Z);
         int prevGround = drone ? DroneGroundAt(ownX, ownZ, refY) : WalkerFeetAt(ownX, ownZ, refY); // #2586: a drone over open gas rides its surface
 
@@ -496,9 +502,9 @@ public sealed partial class GameServer
         double bestSq = (double)EnemyHuntRange * EnemyHuntRange;
         foreach (var s in targets)
         {
-            if (HostilesIgnore(s.State) || warded.Contains(s.State.PlayerId))
+            if (HostilesIgnore(s.State) || warded.Contains(s.State.PlayerId) || BeyondGuardPost(enemy, s.State.Position))
             {
-                continue;
+                continue; // #4375: a guard fights who comes near its post and follows nobody away from it
             }
 
             double sq = WrapDistSq(s.State.Position, enemy.Position);
@@ -529,35 +535,38 @@ public sealed partial class GameServer
         var profile = drone ? DroneProfile : enemy.Kind == CombatEntityKind.TankSpider ? TankSpiderProfile // #3096: it skitters
             : (enemy.Kind == CombatEntityKind.AlienMonster ? ToughRobotProfile : RobotProfile);
 
+        bool rose = StepJetpackLift(enemy, hunting: nearest != null, ownX, ownZ, prevGround, dt); // #4374
         MoveMode intent;
         Vector3f? target;
         if (nearest != null)
         {
             if (bestSq <= EnemyStopRange * EnemyStopRange)
             {
-                return false; // in biting range — hold position (the aura damages)
+                return rose; // in biting range — hold position (the aura damages)
             }
 
             intent = MoveMode.Seek;
 
             // Resolve the player to the enemy's local (unwrapped) frame so heading points the short way round the seams.
             var player = Unwrapped(enemy.Position, nearest.State.Position);
-            if (drone)
+            if (drone || enemy.Lift > 0f)
             {
-                // Don't ram: orbit the player at a standoff that oscillates in/out for darting strafes, so the
-                // drone circles + banks. Target a moving point on a ring around the player.
-                float bearing = (float)System.Math.Atan2(enemy.Position.Z - player.Z, enemy.Position.X - player.X);
-                bearing += DroneOrbitSpeed * (float)dt; // advance around the ring → it circles
-                bool cramped = _world.Planet.Void; // #2635: a derelict's rooms are a few blocks wide — a tight ring
-                float ring = (cramped ? GuardianDroneStandoff : DroneStandoff) + (cramped ? GuardianDroneStrafe : DroneStrafe) *
-                    (float)System.Math.Sin(_uptime * 0.7 + DroneBobPhase(enemy.Id));
-                target = new Vector3f(player.X + (float)System.Math.Cos(bearing) * ring, player.Y,
-                                      player.Z + (float)System.Math.Sin(bearing) * ring);
+                target = StrafeRingPoint(enemy, player, dt); // don't ram: circle the player (#4374: a flying robot too)
             }
-            else
+            else if (!TryShooterGoal(enemy, player, out target)) // #4373: a robot with a laser keeps its distance
             {
-                target = player; // robots stalk straight in — now eased + heavy via the controller
+                return rose;
             }
+        }
+        else if (enemy.Post is { } post)
+        {
+            if (WrapDistSq(enemy.Position, post) <= GuardPostSlack * GuardPostSlack)
+            {
+                return rose; // #4375: on its post — it stands guard
+            }
+
+            intent = MoveMode.Seek;
+            target = Unwrapped(enemy.Position, post);
         }
         else
         {
@@ -582,7 +591,7 @@ public sealed partial class GameServer
         // cells above the feet, so a walker's body never lands inside a wall; #2950: a drone needs every cell up to
         // its hovering body clear — tree crowns and water still pass, a roof or a low tunnel is a wall.)
         if (!MachineGroundAt(nextX, nextZ, refY, realWaterBed: !drone, out int groundY, overGas: drone)
-            || groundY - prevGround > (drone ? hover - 1 : MachineStepUp)
+            || groundY - prevGround > (drone ? hover - 1 : MachineStepUpOf(enemy))
             || prevGround - groundY > MachineStepDown || (drone && !DroneBodyClear(nextX, nextZ, groundY, hover)))
         {
             enemy.Loco.ModeTimer = 0f; // wall/cliff/spike in the way — pick a new direction next tick
@@ -606,7 +615,8 @@ public sealed partial class GameServer
             return false;
         }
 
-        var candidate = new Vector3f(nx, groundY + hover + bob, nz);
+        float lift = JetpackLiftAt(enemy, nextX, nextZ, prevGround, groundY); // #4374: over a step it keeps its height, not its hover
+        var candidate = new Vector3f(nx, groundY + hover + bob + lift, nz);
         if (EntityBlockedByShip(candidate) || BlockedByEnergyFence(enemy.Position, candidate))
         {
             enemy.Loco.ModeTimer = 0f; // ship hull or an energy fence in the way — re-roll the heading next tick
@@ -630,7 +640,8 @@ public sealed partial class GameServer
         }
 
         enemy.Position = candidate;
-        return res.Moving;
+        enemy.Lift = lift;
+        return res.Moving || rose;
     }
 
     /// <summary>Blocks a walking machine steps up in one go (#1482): a natural two-block ledge, never a three-block wall.</summary>
@@ -1104,8 +1115,9 @@ public sealed partial class GameServer
     /// robot never appears with water on its feet (#2554): a wet spot is passed over for the next slot, and when every
     /// try is wet nothing spawns (returns false). A hovering scan-drone takes the classic spot as before. Neither ever
     /// appears in a gas giant's gas sea (#2586): a robot needs an island or a deck under it, a drone hovers over the gas.
-    /// <paramref name="asTankSpider"/> (#3096) makes the walker a tank spider, placed by the same rules.</summary>
-    private bool SpawnPlanetEnemyNear(Shared.State.PlayerState player, bool asDrone, bool asTankSpider = false)
+    /// <paramref name="asTankSpider"/> (#3096) makes the walker a tank spider, <paramref name="asJetpack"/> (#4374) the rare
+    /// robot with a jetpack, both placed by the same rules.</summary>
+    private bool SpawnPlanetEnemyNear(Shared.State.PlayerState player, bool asDrone, bool asTankSpider = false, bool asJetpack = false)
     {
         // Frontier danger (#1122, opt-in world rule): out in the full-frontier tier the machines hit like
         // the Frequent/Extreme ones — never in the home system, never unless the admin switched it on
@@ -1194,12 +1206,13 @@ public sealed partial class GameServer
 
         var spawnAt = new Vector3f(ex, ey, ez);
         _planetEnemies.Add(asTankSpider && !asDrone ? NewTankSpider(spawnAt) // #3096: its burst is the same at a wreck
+            : asJetpack && !asDrone ? NewJetpackGuardian(spawnAt) // #4374
             : NewPlanetMachine(spawnAt, asDrone, tougher, atWreck ? 1.5f : 1f)); // wreck machines are angrier
         return true;
     }
 
-    /// <summary>A planet machine's body and stats — a hovering scan-drone, a walking Guardian robot or (with
-    /// <paramref name="tougher"/>) the hunter — shared by the surface spawner and a derelict's guardian bay (#2635).</summary>
+    /// <summary>A planet machine's body and stats — a hovering scan-drone, a walking Guardian robot (with the sword or, about
+    /// one in three, with the laser: <see cref="NewGuardianRobot"/>) or (with <paramref name="tougher"/>) the hunter — shared by the surface spawner and a derelict's guardian bay (#2635).</summary>
     private CombatEntity NewPlanetMachine(Vector3f at, bool asDrone, bool tougher, float damageFactor = 1f)
     {
         // #2971: the stats are data/enemies.json's. The scan drone's 3/s was written for an aura it could never enter; now
@@ -1207,7 +1220,7 @@ public sealed partial class GameServer
         // 50 s of being ignored before it kills you, which is pressure without being a young player's ambush.
         var machine = asDrone ? NewEnemy(EnemyCatalog.ScanDrone, EnemyTiers.Normal, CombatEntityKind.ScanDrone, at)
             : tougher ? NewEnemy(EnemyCatalog.Hunter, EnemyTiers.Normal, CombatEntityKind.AlienMonster, at)
-            : NewEnemy(EnemyCatalog.GuardianRobot, EnemyTiers.Normal, CombatEntityKind.Creature, at);
+            : NewGuardianRobot(at);
         machine.DamagePerSecond *= damageFactor; // a wreck's machines are angrier
         return machine;
     }
@@ -1268,6 +1281,12 @@ public sealed partial class GameServer
         if (_bandits.FirstOrDefault(e => e.Id == entityId) is { } bandit)
         {
             AttackCombatEntity(session, bandit, _bandits, isCreature: false, dir);
+            return;
+        }
+
+        if (TrainingGuardiansHere.FirstOrDefault(e => e.Id == entityId) is { } trainer)
+        {
+            AttackCombatEntity(session, trainer, TrainingGuardiansHere, isCreature: false, dir); // #4376: a hit counts, nothing more (OnTrainingGuardianHit)
             return;
         }
 
@@ -1434,7 +1453,7 @@ public sealed partial class GameServer
     private void BroadcastPlanetEnemies() => _worlds.Active.EnemyListDirty = true; // #1530: flushed once per tick
 
     private void SendPlanetEnemyList()
-        => BroadcastToWorld(new PlanetEnemyList { Enemies = _planetEnemies.Concat(_bandits).Select(ToNet).ToArray(), ServerTime = SnapshotTime });
+        => BroadcastToWorld(new PlanetEnemyList { Enemies = _planetEnemies.Concat(_bandits).Concat(TrainingGuardiansHere).Select(ToNet).ToArray(), ServerTime = SnapshotTime });
 
     private void HandleAttackEntity(PlayerSession session, AttackEntityIntent intent)
         => AttackEntity(session.State.PlayerId, intent.EntityId, intent.DirX, intent.DirY, intent.DirZ, intent.Charge);

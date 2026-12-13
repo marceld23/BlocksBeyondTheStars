@@ -140,7 +140,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            float range = bandit.Kind == CombatEntityKind.BanditGunner ? BanditGunRange : BanditMeleeRange;
+            float range = bandit.AttackRange > 0f ? bandit.AttackRange : bandit.Kind == CombatEntityKind.BanditGunner ? BanditGunRange : BanditMeleeRange; // #4373: the data names a gun's reach
             float dps = bandit.DamagePerSecond; // #2971: data/enemies.json, per robber (blade or gun)
             foreach (var session in targets)
             {

@@ -20,6 +20,7 @@ public sealed partial class GameServer : IServerHost
     private BioLabSystem _bioLabSystem = null!;
     private CarriedContentsSystem _carriedContentsSystem = null!;
     private ContainerSystem _containerSystem = null!;
+    private CoreGuardSystem _coreGuardSystem = null!;
     private CrewSystem _crewSystem = null!;
     private EquipmentSystem _equipmentSystem = null!;
     private FarTerrainSystem _farTerrainSystem = null!;
@@ -32,6 +33,7 @@ public sealed partial class GameServer : IServerHost
     private ObserverSystem _observerSystem = null!;
     // ShipExtension: ShipExtensionGeometry is a static class (the glue stays in GameServerShipExtension.cs) — no field.
     private TemperatureSystem _temperatureSystem = null!;
+    private TrainingGuardianSystem _trainingGuardianSystem = null!;
     private TutorialSystem _tutorialSystem = null!;
     private VehicleSystem _vehicleSystem = null!;
 
@@ -45,6 +47,7 @@ public sealed partial class GameServer : IServerHost
         _bioLabSystem = new BioLabSystem(this, _content);
         _carriedContentsSystem = new CarriedContentsSystem(this, _content, _repo);
         _containerSystem = new ContainerSystem(this, _content, _repo);
+        _coreGuardSystem = new CoreGuardSystem(this, _log);
         _crewSystem = new CrewSystem(this, _repo, _log);
         _equipmentSystem = new EquipmentSystem(this, _content, _log);
         _farTerrainSystem = new FarTerrainSystem(this, _repo);
@@ -57,6 +60,7 @@ public sealed partial class GameServer : IServerHost
         _observerSystem = new ObserverSystem(this, _repo, _config);
         // ShipExtension: ShipExtensionGeometry is static — nothing to build.
         _temperatureSystem = new TemperatureSystem(this, _content);
+        _trainingGuardianSystem = new TrainingGuardianSystem(this);
         _tutorialSystem = new TutorialSystem(this, _content);
         _vehicleSystem = new VehicleSystem(this, _content, _repo);
     }

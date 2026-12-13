@@ -15,7 +15,7 @@ public sealed class MarkerSilhouettesTests
     /// <summary>The station and settlement marker palettes of the structure editor (doors aside — those are real doors).</summary>
     private static readonly string[] StructureMarkers =
     {
-        "hangar", "vendor", "mission_board", "heal_tank", "quarters", "console", "npc", "greenhouse", "spawn", "cabin", "lounge", "room",
+        "hangar", "vendor", "mission_board", "heal_tank", "quarters", "console", "npc", "greenhouse", "spawn", "cabin", "lounge", "training", "room",
         "doctor", "grocer", "arms_dealer", "sage", "tamer", "blockfarmer", "streamer", "reporter",
         "loot", "chest", "data_terminal", "tavern", "workshop", "guard_post",
     };

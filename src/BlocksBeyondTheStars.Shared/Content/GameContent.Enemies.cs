@@ -84,14 +84,14 @@ public sealed partial class GameContent
                 problems.Add($"Enemy '{e.Key}' has no '{EnemyTiers.Normal}' tier.");
             }
 
-            if (e.Where is not (EnemyWhere.Planet or EnemyWhere.Space))
+            if (e.Where is not (EnemyWhere.Planet or EnemyWhere.Space or EnemyWhere.Station))
             {
-                problems.Add($"Enemy '{e.Key}' has an unknown 'where' '{e.Where}' (planet or space).");
+                problems.Add($"Enemy '{e.Key}' has an unknown 'where' '{e.Where}' (planet, space or station).");
             }
 
             foreach (var (name, tier) in e.Tiers)
             {
-                if (tier.Hull <= 0f || tier.DamagePerSecond < 0f || tier.BurstDamage < 0f || (tier.HullMax > 0f && tier.HullMax < tier.Hull))
+                if (tier.Hull <= 0f || tier.DamagePerSecond < 0f || tier.AttackRange < 0f || tier.BurstDamage < 0f || (tier.HullMax > 0f && tier.HullMax < tier.Hull))
                 {
                     problems.Add($"Enemy '{e.Key}' tier '{name}' needs a hull above 0, no negative damage and a HullMax of 0 or at least the hull.");
                 }

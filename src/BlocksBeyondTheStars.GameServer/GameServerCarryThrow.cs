@@ -255,6 +255,15 @@ public sealed partial class GameServer
             }
         }
 
+        foreach (var e in TrainingGuardiansHere)
+        {
+            if (ThrownBlockTouches(at, e))
+            {
+                (hit, list, isCreature) = (e, TrainingGuardiansHere, false); // #4376
+                return true;
+            }
+        }
+
         foreach (var c in _creatures)
         {
             if (ProtectedFromPlayers(c))

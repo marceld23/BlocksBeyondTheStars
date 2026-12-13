@@ -70,8 +70,13 @@ public sealed class Reports20261030WiringTests
         Assert.Contains("y = RenderEnemies(content, textW, y);", wiki);
         string rows = Script("WikiUI.Enemies.cs");
         Assert.Contains("EnemyPortraitRig.Portrait(transform, enemyKey)", rows);
-        string entities = Script("WorldEntities.cs");
-        Assert.Contains("hunter: e.Kind == \"AlienMonster\"", entities); // #3032: the hunter has a look of its own
+        Assert.Contains("GuardianKeyOf(e)", Script("WorldEntities.cs"));
+        string guardians = Script("WorldEntities.Guardians.cs");
+        Assert.Contains("e.Kind == \"AlienMonster\" ? EnemyCatalog.Hunter", guardians); // #3032: the hunter has a look of its own
+        foreach (string variant in new[] { "GuardianLaser", "GuardianJetpack", "CoreGuard", "TrainingGuardian" })
+        {
+            Assert.Contains("case EnemyCatalog." + variant + ":", guardians); // #4373: … and so has every variant
+        }
     }
 
     [Fact]

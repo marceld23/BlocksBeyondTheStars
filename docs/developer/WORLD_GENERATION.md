@@ -4554,7 +4554,7 @@ torch on the floor — the same few pieces since the furnisher was written. The 
 the bitmap forms armchair, sofa ends, stool, shelf, bookcase and planter box) makes a room look lived in, and a new
 world should show it without the player building it first.
 
-**The gate.** `WorldDescription.CosyRoomsGeneration` = 54 = `CurrentTerrainGeneration`. The furnisher has a **level**
+**The gate.** `WorldDescription.CosyRoomsGeneration` = 54. The furnisher has a **level**
 (`RoomFurnisher.Palette.Level`): `RoomFurnisher.LevelFor(generation)` gives `ClassicLevel` (1) below 54 and `CosyLevel`
 (2) from 54; `PaletteFor(style, content, level, colour)` builds the palette, and level 1 is exactly the palette of
 before. Every caller that furnishes a room asks the world's generation:
@@ -4633,3 +4633,19 @@ palette, role, room and seed, plus narrow rooms); a generation-54 settlement, pl
 keeps every way that is open in its generation-53 twin and has the same marker cells; every backed piece of every
 settlement template leans on a real wall and none stands beside an authored fixture; the resident's fallback spot sits
 where it sits at generation 53.
+
+## 70. Generation 55 — the training room (#4376, 2026-12-13)
+
+**What.** Some inhabited space stations have a training room with harmless white-and-red Guardians
+([GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §5). Nothing on a planet changes: terrain, settlements and rooms of a
+generation-55 world are those of generation 54.
+
+**The gate.** `WorldDescription.TrainingRoomGeneration` = 55 = `CurrentTerrainGeneration`. It lives in the data alone: the
+twelve kits `station_<tier>_<purpose>_2` (`tools/gen_station_training_room.py`) carry `minTerrainGeneration` 55, so the kit
+draw of an older world never sees them and composes what it always did. A station that was composed already replays its
+pinned rooms. The twins weigh half of the first kits: about every third station of medium size and up has the room.
+
+**No save or protocol bump.** No block was added; the robots are runtime state.
+
+**Tests.** `TrainingGuardianTests` (the twins carry the gate and the room; the robots themselves), `StationPurposeKitTests`
+(the kits per tier and purpose, the rooms' rules).

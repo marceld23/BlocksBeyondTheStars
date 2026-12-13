@@ -273,8 +273,15 @@ public sealed class WorldDescription
     /// Bürgerhaus with a mayor, a clock tower, a pharmacy and a tuning garage in the cities, and the Blocks Restaurant
     /// among the landmarks, #4267 the hives and gems: wild hives where flowers and trees grow, veins of quartz and lapis
     /// lazuli, hives and a beekeeper beside a village's fields, and the Dignarkdinner, #4341 the cosy rooms: carpets,
-    /// cushioned armchairs and sofas, lamps, bookcases and shelves in the rooms of villages, cities and space stations).</summary>
-    public const int CurrentTerrainGeneration = CosyRoomsGeneration;
+    /// cushioned armchairs and sofas, lamps, bookcases and shelves in the rooms of villages, cities and space stations, #4376 the
+    /// training room: about every third space station from medium size up has one).</summary>
+    public const int CurrentTerrainGeneration = TrainingRoomGeneration;
+
+    /// <summary>The generation of the training room (#4376, docs/developer/LIVELY_PLACES.md §8): a kit station of medium size or
+    /// bigger that is composed for the first time in a world of this generation or later may draw a kit with a training room
+    /// (<c>station_&lt;tier&gt;_&lt;purpose&gt;_2</c>, <c>StructureKit.MinTerrainGeneration</c>). Only the kit pool grows: no
+    /// chunk, no settlement and no station that was composed before changes.</summary>
+    public const int TrainingRoomGeneration = 55;
 
     /// <summary>The generation of the cosy rooms (#4341, docs/developer/WORLD_GENERATION.md "Generation 54"): the room
     /// furnisher fills a room of a settlement, a city or a kit station stamped in a world of this generation or later with its

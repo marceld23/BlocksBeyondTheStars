@@ -47,6 +47,7 @@ namespace BlocksBeyondTheStars.Client
             public TankSpiderParts Spider; // #3096: the tank spider's legs and tank (null for every other machine)
             public BanditRig Bandit;       // #3094: a robber's human figure (null for every machine)
             public RobotIdle Idle;         // #3095: a Guardian robot's idle fidgets (null for drones, robbers and the spider)
+            public GuardianRig Guardian;   // #4373: a robot variant's weapon and extras (WorldEntities.Guardians.cs)
         }
 
         private readonly Dictionary<string, Entry> _enemies = new();
@@ -111,7 +112,7 @@ namespace BlocksBeyondTheStars.Client
                     en = e.Kind == "ScanDrone" ? BuildDrone(e.Id, transform)
                         : e.Kind == "Bandit" || e.Kind == "BanditGunner" ? BuildBandit(e.Id, e.Name, transform, e.Kind == "BanditGunner")
                         : e.Kind == "TankSpider" ? BuildTankSpider(e.Id, transform) // #3096
-                        : Build(e.Id, transform, hunter: e.Kind == "AlienMonster"); // #3032: the hunter has a look of its own
+                        : Build(e.Id, transform, GuardianKeyOf(e)); // #3032: the hunter has a look of its own, #4373 so has every variant
                     en.Settled = new Vector3(e.X, e.Y, e.Z);
                     _enemies[e.Id] = en;
                 }
@@ -152,8 +153,10 @@ namespace BlocksBeyondTheStars.Client
                         Game.NearestHostileSqr = hostileSqr;
                     }
                 }
+                TickGuardian(en, e, scenePos, toPlayer); // #4373: whom a robot with a gun aims at, its shots and its flame
                 // A bandit faces you even while peaceful — it's walking up to TALK (the hold-up), not to graze.
-                Vector3 face = (e.Hostile || en.IsBandit) && nearPlayer && !playerAboard ? toPlayer : vel;
+                bool facesPlayer = en.Guardian is { Aims: true } || ((e.Hostile || en.IsBandit) && nearPlayer && !playerAboard);
+                Vector3 face = facesPlayer ? toPlayer : vel;
                 if (face.sqrMagnitude > 0.01f)
                 {
                     en.Root.transform.rotation = Quaternion.Slerp(
@@ -184,8 +187,9 @@ namespace BlocksBeyondTheStars.Client
                 var audio = ClientAudio.Instance;
                 if (audio != null)
                 {
-                    // Periodic menacing growl, spatialised at the enemy (bandits are people — no robot growls).
-                    if (!en.IsBandit && Game.WorldTime >= en.NextGrowl)
+                    // Periodic menacing growl, spatialised at the enemy (bandits are people — no robot growls; nor does a training
+                    // robot of a station growl at its visitors, #4376).
+                    if (!en.IsBandit && en.Guardian?.Key != EnemyCatalog.TrainingGuardian && Game.WorldTime >= en.NextGrowl)
                     {
                         en.NextGrowl = Game.WorldTime + Random.Range(6f, 14f);
                         audio.At("enemy_growl", en.Root.transform.position, en.Pitch * MachineJitter(), 0.9f);
@@ -229,7 +233,7 @@ namespace BlocksBeyondTheStars.Client
                                 FireDroneLaser(en, audio);
                             }
                         }
-                        else if (en.Spider == null && toPlayer.sqrMagnitude < 7f) // #3096: the tank spider never claws
+                        else if (en.Spider == null && en.Guardian is not { Shoots: true } && toPlayer.sqrMagnitude < 7f) // #3096: the tank spider never claws
                         {
                             en.NextAttack = Game.WorldTime + Random.Range(1.4f, 2.8f);
                             en.AttackUntil = Game.WorldTime + 0.35f;
@@ -422,14 +426,26 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            // Muzzle (world space): the bandit's blaster tip in its weapon hand (#3094: the human rig's held gun), or the
-            // drone's glowing eye. Aim at the player's chest with slight scatter.
+            // Muzzle (world space): the bandit's blaster tip in its weapon hand (#3094: the human rig's held gun), the tip of a
+            // robot's laser or rifle (#4373), or the drone's glowing eye. Aim at the player's chest with slight scatter.
             Vector3 muzzle = en.Bandit != null ? BanditMuzzle(en)
+                : en.Guardian != null ? GuardianMuzzle(en)
                 : en.Body.TransformPoint(new Vector3(0f, -0.02f, 0.26f));
             Vector3 target = Game.PlayerPosition + Vector3.up * 0.9f
                 + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.2f, 0.2f), Random.Range(-0.3f, 0.3f));
-            // Human tech reads cold blue; the machines keep the angry red that matches the space hostiles.
-            _weapons.Shoot(muzzle, target, en.IsBandit ? BanditEnergyColor : new Color(1f, 0.2f, 0.12f));
+            _weapons.Shoot(muzzle, target, ShotColorOf(en));
+        }
+
+        /// <summary>A hovering scan-drone: a gentle bob + a slow scanning yaw; no limbs to pose.</summary>
+        private void AnimateDrone(Entry en)
+        {
+            float pitch = Mathf.Sin((Game.WorldTime + en.Seed) * 2f) * 4f;
+            if (Game.WorldTime < en.AttackUntil)
+            {
+                pitch -= 12f; // a brief nose-up recoil kick when it fires
+            }
+
+            en.Body.localRotation = Quaternion.Euler(pitch, (Game.WorldTime * 50f) % 360f, 0f);
         }
 
         /// <summary>Drives the stalk/attack/flinch pose from movement + state (no Animator — procedural).</summary>
@@ -437,14 +453,7 @@ namespace BlocksBeyondTheStars.Client
         {
             if (en.IsDrone)
             {
-                // Hovering scan-drone: a gentle bob + a slow scanning yaw; no limbs to pose.
-                float pitch = Mathf.Sin((Game.WorldTime + en.Seed) * 2f) * 4f;
-                if (Game.WorldTime < en.AttackUntil)
-                {
-                    pitch -= 12f; // a brief nose-up recoil kick when it fires
-                }
-
-                en.Body.localRotation = Quaternion.Euler(pitch, (Game.WorldTime * 50f) % 360f, 0f);
+                AnimateDrone(en);
                 return;
             }
 
@@ -489,6 +498,7 @@ namespace BlocksBeyondTheStars.Client
             en.LegR.localRotation = Quaternion.Euler(legR, 0f, 0f);
             en.Body.localRotation = Quaternion.Euler(bodyPitch, 0f, 0f);
             en.Head.localRotation = Quaternion.Euler(-bodyPitch * 0.6f, headYaw, 0f); // head counteracts the hunch
+            PoseGuardian(en, hostile); // #4373: the arms on the weapon, a flier's legs, a beaten training robot's hanging head
 
             // #3095: left alone, a robot looks at its hands, rolls its shoulders or scans around now and then.
             ApplyRobotIdle(en, moving < 0.05f && !hostile && Game.WorldTime >= en.AttackUntil && Game.WorldTime >= en.FlinchUntil);
@@ -502,25 +512,26 @@ namespace BlocksBeyondTheStars.Client
             var en = enemyKey switch
             {
                 EnemyCatalog.ScanDrone => BuildDrone(id, parent),
-                EnemyCatalog.Hunter => Build(id, parent, hunter: true),
                 EnemyCatalog.TankSpider => BuildTankSpider(id, parent), // #3096
                 EnemyCatalog.Bandit => BuildBandit(id, null, parent, gunner: false),
                 EnemyCatalog.BanditGunner => BuildBandit(id, null, parent, gunner: true),
-                _ => Build(id, parent, hunter: false),
+                _ => Build(id, parent, enemyKey), // the robots: the plain one, its variants (#4373) and the hunter
             };
             return en.Root;
         }
 
         /// <summary>Builds the blocky alien fiend: hunched textured torso, horned head with glowing eyes,
         /// clawed arms and digitigrade legs hanging from animation pivots. Per-enemy size/pitch variation.
-        /// <para>#3032: the <paramref name="hunter"/> (the server's <c>AlienMonster</c>, "the toughest Guardian on the
+        /// <para>#3032: the hunter (the server's <c>AlienMonster</c>, "the toughest Guardian on the
         /// ground") was the same robot with a random size; it now stands a head taller in heavier armour — shoulder
-        /// plates, a reactor on its back, one wide visor instead of the three eyes and blades along its forearms.</para></summary>
-        private static Entry Build(string id, Transform parent, bool hunter = false)
+        /// plates, a reactor on its back, one wide visor instead of the three eyes and blades along its forearms.</para>
+        /// <para>#4373: <paramref name="key"/> is the robot's enemy key: every variant is this body in its own plates
+        /// (<see cref="SkinOf"/>) with its own extras and weapon (<see cref="DressGuardian"/>).</para></summary>
+        private static Entry Build(string id, Transform parent, string key)
         {
-            EnsureMaterials();
+            var skin = SkinOf(key);
             int h = Hash(id);
-            float size = RobotSize(h, hunter);
+            float size = RobotSize(h, key);
             var en = new Entry
             {
                 Seed = (h & 0x3ff) * 0.137f,
@@ -528,76 +539,101 @@ namespace BlocksBeyondTheStars.Client
                 Idle = new RobotIdle(h),                           // #3095: its own rhythm of idle fidgets
             };
 
-            var root = new GameObject(hunter ? "Hunter" : "Enemy");
+            var root = new GameObject(key == EnemyCatalog.Hunter ? "Hunter" : "Enemy");
             root.transform.SetParent(parent, true); // under the game root → not leaked into menus/editors
             root.transform.localScale = Vector3.one * size;
             en.Root = root;
 
             // Body pivot at the hip so the hunch pitches the whole torso.
             en.Body = Pivot(root.transform, new Vector3(0f, 0.95f, 0f));
-            Cube(en.Body, "Torso", new Vector3(0f, 0.32f, 0f), new Vector3(0.62f, 0.7f, 0.42f), _hideMat);
-            Cube(en.Body, "Pelvis", new Vector3(0f, -0.06f, 0f), new Vector3(0.5f, 0.24f, 0.36f), _hideDarkMat);
-            // Dorsal spikes along the back.
-            Cube(en.Body, "Spike1", new Vector3(0f, 0.62f, -0.18f), new Vector3(0.1f, 0.22f, 0.1f), _clawMat);
-            Cube(en.Body, "Spike2", new Vector3(0f, 0.44f, -0.24f), new Vector3(0.08f, 0.18f, 0.08f), _clawMat);
-
-            // Head on the body so it hunches with it; horns + a row of glowing eyes.
-            en.Head = Pivot(en.Body, new Vector3(0f, 0.78f, 0.08f));
-            Cube(en.Head, "Skull", new Vector3(0f, 0.1f, 0f), new Vector3(0.4f, 0.34f, 0.4f), _hideMat);
-            Cube(en.Head, "Jaw", new Vector3(0f, -0.06f, 0.12f), new Vector3(0.3f, 0.12f, 0.24f), _hideDarkMat);
-            Cube(en.Head, "HornL", new Vector3(-0.16f, 0.3f, -0.04f), new Vector3(0.08f, 0.22f, 0.08f), _clawMat);
-            Cube(en.Head, "HornR", new Vector3(0.16f, 0.3f, -0.04f), new Vector3(0.08f, 0.22f, 0.08f), _clawMat);
-            AddRobotEyes(en.Head, hunter);
-
-            // Clawed arms from shoulder pivots on the body.
-            en.ArmL = Pivot(en.Body, new Vector3(-0.4f, 0.55f, 0f));
-            Cube(en.ArmL, "ArmLMesh", new Vector3(0f, -0.3f, 0f), new Vector3(0.16f, 0.62f, 0.16f), _hideMat);
-            Cube(en.ArmL, "ClawL", new Vector3(0f, -0.66f, 0.06f), new Vector3(0.14f, 0.16f, 0.22f), _clawMat);
-            en.ArmR = Pivot(en.Body, new Vector3(0.4f, 0.55f, 0f));
-            Cube(en.ArmR, "ArmRMesh", new Vector3(0f, -0.3f, 0f), new Vector3(0.16f, 0.62f, 0.16f), _hideMat);
-            Cube(en.ArmR, "ClawR", new Vector3(0f, -0.66f, 0.06f), new Vector3(0.14f, 0.16f, 0.22f), _clawMat);
-
-            // Digitigrade legs from hip pivots on the root (they carry the body).
-            en.LegL = Pivot(root.transform, new Vector3(-0.18f, 0.95f, 0f));
-            Cube(en.LegL, "ThighL", new Vector3(0f, -0.28f, 0.04f), new Vector3(0.2f, 0.5f, 0.22f), _hideMat);
-            Cube(en.LegL, "ShinL", new Vector3(0f, -0.68f, -0.06f), new Vector3(0.16f, 0.4f, 0.16f), _hideDarkMat);
-            Cube(en.LegL, "FootL", new Vector3(0f, -0.9f, 0.08f), new Vector3(0.2f, 0.1f, 0.3f), _clawMat);
-            en.LegR = Pivot(root.transform, new Vector3(0.18f, 0.95f, 0f));
-            Cube(en.LegR, "ThighR", new Vector3(0f, -0.28f, 0.04f), new Vector3(0.2f, 0.5f, 0.22f), _hideMat);
-            Cube(en.LegR, "ShinR", new Vector3(0f, -0.68f, -0.06f), new Vector3(0.16f, 0.4f, 0.16f), _hideDarkMat);
-            Cube(en.LegR, "FootR", new Vector3(0f, -0.9f, 0.08f), new Vector3(0.2f, 0.1f, 0.3f), _clawMat);
-
-            if (hunter)
+            Cube(en.Body, "Torso", new Vector3(0f, 0.32f, 0f), new Vector3(0.62f, 0.7f, 0.42f), skin.Plates);
+            Cube(en.Body, "Pelvis", new Vector3(0f, -0.06f, 0f), new Vector3(0.5f, 0.24f, 0.36f), skin.Joints);
+            bool bareBack = key == EnemyCatalog.GuardianJetpack || key == EnemyCatalog.TrainingGuardian; // a pack, a target
+            if (!bareBack)
             {
-                AddHunterArmour(en);
+                // Dorsal spikes along the back.
+                Cube(en.Body, "Spike1", new Vector3(0f, 0.62f, -0.18f), new Vector3(0.1f, 0.22f, 0.1f), skin.Trim);
+                Cube(en.Body, "Spike2", new Vector3(0f, 0.44f, -0.24f), new Vector3(0.08f, 0.18f, 0.08f), skin.Trim);
             }
 
+            // Head on the body so it hunches with it; horns + a row of glowing eyes. An antenna or a crown takes the horns' place.
+            en.Head = Pivot(en.Body, new Vector3(0f, 0.78f, 0.08f));
+            Cube(en.Head, "Skull", new Vector3(0f, 0.1f, 0f), new Vector3(0.4f, 0.34f, 0.4f), skin.Plates);
+            Cube(en.Head, "Jaw", new Vector3(0f, -0.06f, 0.12f), new Vector3(0.3f, 0.12f, 0.24f), skin.Joints);
+            if (!bareBack && key != EnemyCatalog.CoreGuard)
+            {
+                Cube(en.Head, "HornL", new Vector3(-0.16f, 0.3f, -0.04f), new Vector3(0.08f, 0.22f, 0.08f), skin.Trim);
+                Cube(en.Head, "HornR", new Vector3(0.16f, 0.3f, -0.04f), new Vector3(0.08f, 0.22f, 0.08f), skin.Trim);
+            }
+
+            var eyes = AddRobotEyes(en.Head, key);
+
+            // Clawed arms from shoulder pivots on the body, digitigrade legs from hip pivots on the root (they carry the body).
+            en.ArmL = BuildRobotArm(en.Body, -0.4f, skin);
+            en.ArmR = BuildRobotArm(en.Body, 0.4f, skin);
+            en.LegL = BuildRobotLeg(root.transform, -0.18f, skin);
+            en.LegR = BuildRobotLeg(root.transform, 0.18f, skin);
+            DressGuardian(en, key, skin, eyes);
             return en;
         }
 
+        private static Transform BuildRobotArm(Transform body, float x, GuardianSkin skin)
+        {
+            var arm = Pivot(body, new Vector3(x, 0.55f, 0f));
+            Cube(arm, "ArmMesh", new Vector3(0f, -0.3f, 0f), new Vector3(0.16f, 0.62f, 0.16f), skin.Plates);
+            Cube(arm, "Claw", new Vector3(0f, -0.66f, 0.06f), new Vector3(0.14f, 0.16f, 0.22f), skin.Trim);
+            return arm;
+        }
+
+        private static Transform BuildRobotLeg(Transform root, float x, GuardianSkin skin)
+        {
+            var leg = Pivot(root, new Vector3(x, 0.95f, 0f));
+            Cube(leg, "Thigh", new Vector3(0f, -0.28f, 0.04f), new Vector3(0.2f, 0.5f, 0.22f), skin.Plates);
+            Cube(leg, "Shin", new Vector3(0f, -0.68f, -0.06f), new Vector3(0.16f, 0.4f, 0.16f), skin.Joints);
+            Cube(leg, "Foot", new Vector3(0f, -0.9f, 0.08f), new Vector3(0.2f, 0.1f, 0.3f), skin.Trim);
+            return leg;
+        }
+
         /// <summary>Per-individual size from the id: a "bell" ±30 % (matching the fauna variance), so a pack reads as a mix of
-        /// runts and big ones, most near the normal size; the hunter (#3032) a head taller than any robot, with little spread.</summary>
-        private static float RobotSize(int h, bool hunter)
+        /// runts and big ones, most near the normal size; the hunter (#3032) a head taller than any robot, with little spread —
+        /// and so the rare variants (#4374–#4376): the core's guard tall, the jetpack and the training robot about normal.</summary>
+        private static float RobotSize(int h, string key)
         {
             uint uh = (uint)h;
             float sa = (uh & 0xFF) / 255f, sb = ((uh >> 8) & 0xFF) / 255f;
             float bell = ((sa + sb) * 0.5f) - 0.5f;
-            return hunter ? 1.25f + (bell * 0.2f) : 1f + (bell * 2f * 0.30f); // ~0.7..1.3, centred 1.0
+            return key switch
+            {
+                EnemyCatalog.Hunter => 1.25f + (bell * 0.2f),
+                EnemyCatalog.CoreGuard => 1.15f + (bell * 0.08f),
+                EnemyCatalog.GuardianJetpack or EnemyCatalog.TrainingGuardian => 1f + (bell * 0.1f),
+                _ => 1f + (bell * 2f * 0.30f), // ~0.7..1.3, centred 1.0
+            };
         }
 
-        /// <summary>The robot's row of three red sensor eyes — or, on the hunter (#3032), one wide visor under a crest.</summary>
-        private static void AddRobotEyes(Transform head, bool hunter)
+        /// <summary>The robot's row of three red sensor eyes — or, on the hunter (#3032), one wide visor under a crest, on the
+        /// jetpack robot (#4374) two visor slits. Returns the pivot they sit on (a robot that is down has them off).</summary>
+        private static Transform AddRobotEyes(Transform head, string key)
         {
-            if (hunter)
+            var eyes = Pivot(head, Vector3.zero);
+            if (key == EnemyCatalog.Hunter)
             {
-                Cube(head, "Visor", new Vector3(0f, 0.14f, 0.2f), new Vector3(0.34f, 0.07f, 0.03f), _eyeMat);
+                Cube(eyes, "Visor", new Vector3(0f, 0.14f, 0.2f), new Vector3(0.34f, 0.07f, 0.03f), _eyeMat);
                 Cube(head, "Crest", new Vector3(0f, 0.3f, -0.02f), new Vector3(0.06f, 0.1f, 0.34f), _hideDarkMat);
-                return;
+                return eyes;
             }
 
-            Cube(head, "EyeL", new Vector3(-0.1f, 0.12f, 0.2f), new Vector3(0.09f, 0.06f, 0.03f), _eyeMat);
-            Cube(head, "EyeR", new Vector3(0.1f, 0.12f, 0.2f), new Vector3(0.09f, 0.06f, 0.03f), _eyeMat);
-            Cube(head, "EyeC", new Vector3(0f, 0.2f, 0.2f), new Vector3(0.06f, 0.05f, 0.03f), _eyeMat);
+            if (key == EnemyCatalog.GuardianJetpack)
+            {
+                Cube(eyes, "SlitHigh", new Vector3(0f, 0.17f, 0.2f), new Vector3(0.32f, 0.04f, 0.03f), _eyeMat);
+                Cube(eyes, "SlitLow", new Vector3(0f, 0.09f, 0.2f), new Vector3(0.24f, 0.03f, 0.03f), _eyeMat);
+                return eyes;
+            }
+
+            Cube(eyes, "EyeL", new Vector3(-0.1f, 0.12f, 0.2f), new Vector3(0.09f, 0.06f, 0.03f), _eyeMat);
+            Cube(eyes, "EyeR", new Vector3(0.1f, 0.12f, 0.2f), new Vector3(0.09f, 0.06f, 0.03f), _eyeMat);
+            Cube(eyes, "EyeC", new Vector3(0f, 0.2f, 0.2f), new Vector3(0.06f, 0.05f, 0.03f), _eyeMat);
+            return eyes;
         }
 
         /// <summary>#3032: the hunter's armour — shoulder plates, a glowing reactor on the back, blades along the forearms.</summary>

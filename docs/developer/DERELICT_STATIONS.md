@@ -468,7 +468,9 @@ generated derelict's interior world it runs `TickDerelictGuardians` instead — 
 - **What comes** — beside the bay (a ring of 12 cells, the start rotating per release): a walking Guardian robot, every
   other time a scan-drone (`Rules.PlanetDrones`; only drones in the Remnant era — the planet rule), the hunter variant
   when hostile machines are Frequent/Extreme. Same bodies, stats and loot as the planet machines (`NewPlanetMachine`,
-  extracted from `SpawnPlanetEnemyNear`); a drone needs four free cells or a robot comes instead. Each release plays the
+  extracted from `SpawnPlanetEnemyNear`); a drone needs four free cells or a robot comes instead. Aboard a **giant
+  wreck** a quarter of the walking releases are the jetpack robot (#4374, `JetpackTurnAtGiantDerelict`, one at a time) —
+  see [GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §3. Each release plays the
   `guardian_bay` cue (`SoundFx`) and a red spark `WorldFx` (`guardian_bay`) at the bay.
 - **Movement and fights** — the planet machines' own pass (`RunMachinePass`, extracted from `TickEnemies`): hunting by
   sight, roaming, the damage aura, the companion ward. Inside a station a drone hovers 2 above the deck instead of 4

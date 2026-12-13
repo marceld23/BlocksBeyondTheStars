@@ -78,6 +78,32 @@ public sealed class NetCombatEntity
     /// <summary>#3758: a space hostile's shield as a share of its full shield (0 = none, or gone) — the client draws the
     /// shield bubble on a hit while there is any. Contractless-additive like <see cref="Scale"/>.</summary>
     public float Shield { get; set; }
+
+    /// <summary>#4373: which Guardian robot this is when <see cref="Kind"/> alone does not say it — the key of its Codex entry
+    /// (<c>EnemyCatalog.GuardianLaser</c>, <c>GuardianJetpack</c>, <c>CoreGuard</c>, <c>TrainingGuardian</c>); empty for
+    /// everything else. The client picks the body, the colours and the weapon by it. Contractless-additive like
+    /// <see cref="Scale"/>: an older client draws the plain robot.</summary>
+    public string Variant { get; set; } = string.Empty;
+
+    /// <summary>#4374/#4376: what a <see cref="Variant"/> is doing — a <see cref="GuardianPose"/>. Contractless-additive like
+    /// <see cref="Scale"/>.</summary>
+    public byte Pose { get; set; }
+}
+
+/// <summary>The values of <see cref="NetCombatEntity.Pose"/>.</summary>
+public static class GuardianPose
+{
+    /// <summary>It stands or walks — a hostile one shoots at whoever is in its reach.</summary>
+    public const byte Normal = 0;
+
+    /// <summary>#4374: its jetpack carries it — the client lights the flame.</summary>
+    public const byte Flying = 1;
+
+    /// <summary>#4376: a training guardian that shoots back (without damage).</summary>
+    public const byte Training = 2;
+
+    /// <summary>#4376: a beaten training guardian — it hangs its head until it starts up again.</summary>
+    public const byte PoweredDown = 3;
 }
 
 /// <summary>Snapshot of hostile entities near the player on the planet surface.</summary>

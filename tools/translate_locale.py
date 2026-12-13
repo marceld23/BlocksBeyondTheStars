@@ -23,7 +23,7 @@ the player's menu shows it (--no-glossary leaves this out). A value that comes b
 counts as a failure like a broken placeholder.
 
 Chunks are translated concurrently (--workers, default 4) and each request asks the model for
-minimal reasoning effort (--effort; pass --effort "" for models that reject the parameter) —
+low reasoning effort (--effort; pass --effort "" for models that reject the parameter) —
 together roughly an order of magnitude faster than the old one-request-at-a-time loop.
 
 Usage (stdlib only — no venv needed):
@@ -227,7 +227,7 @@ def chat(api_key: str, model: str, system: str, user: str, timeout: float, effor
         ],
         "response_format": {"type": "json_object"},
     }
-    if effort:  # reasoning models only — translation needs no chain of thought, so "minimal" is much faster
+    if effort:  # reasoning models only — translation needs no chain of thought, so "low" is much faster
         payload["reasoning_effort"] = effort
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
@@ -277,10 +277,10 @@ def main() -> int:
     ap.add_argument("lang", choices=sorted(LANGUAGES), help="target language code")
     ap.add_argument("--source", default=None, help="source en.json (default: data/locales/en.json)")
     ap.add_argument("--file", default=None, help="target file (default: data/locales/<lang>.json)")
-    ap.add_argument("--model", default="gpt-5-mini", help="chat model (any OpenAI-compatible id)")
+    ap.add_argument("--model", default="gpt-5.4-mini", help="chat model (any OpenAI-compatible id)")
     ap.add_argument("--chunk", type=int, default=50, help="keys per request")
     ap.add_argument("--workers", type=int, default=4, help="concurrent requests")
-    ap.add_argument("--effort", default="minimal",
+    ap.add_argument("--effort", default="low",
                     help='reasoning_effort for reasoning models (gpt-5*); "" omits the parameter')
     ap.add_argument("--timeout", type=float, default=180.0, help="per-request timeout seconds")
     ap.add_argument("--dry-run", action="store_true", help="only report what would be translated")

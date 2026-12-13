@@ -361,7 +361,8 @@ boarding (anyone's) every surviving `chest` marker becomes a one-time salvage co
 `GeneratedLoot`, container `loot_giantchest_<id>_<n>`, lane `giantwreck`): its crate (setting `block`, default the metal
 `crate`; `hidden=1` puts a `scrap_pile` on top) is set in the interior AND written into the build like a player edit, so
 the hull from space and the delta keep it. The `sound` markers play aboard (the station marker life). The guardian bay
-follows the derelict machinery (survival only, [DERELICT_STATIONS.md](DERELICT_STATIONS.md) § Guardians).
+follows the derelict machinery (survival only, [DERELICT_STATIONS.md](DERELICT_STATIONS.md) § Guardians); aboard a giant
+wreck, and beside one on a planet, a rare release is the jetpack Guardian (#4374, [GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §3).
 
 **VEGA and the scanner.** `vega.giantwreck.approach` once per player and wreck within 150 of the **hull box** (milestone
 `giantwreck:seen:<id>`); `vega.giantwreck.boarded` at the first boarding of each giant wreck (the very first derelict

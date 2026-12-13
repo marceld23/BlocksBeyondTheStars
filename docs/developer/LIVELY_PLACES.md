@@ -300,6 +300,11 @@ are plain lanterns and burn round the clock. Do not wire place features into the
   composer now carries a module's sound marker with its settings into the station (`StationMarker.Data`) — every other
   marker of a kit module stays without settings. The hull shows the purpose too: more antennas on a trade station,
   more solar wings on a mining station, more domes on a research station (the kit's exterior counts).
+- **The training room** (#4376, terrain generation 55, `tools/gen_station_training_room.py`): every purpose kit from medium
+  up has a twin `station_<tier>_<purpose>_2` with `st_<tier>_training` as well, at half the first kit's weight and with
+  `minTerrainGeneration` 55 — about every third such station composed from then on trains. Its `training` markers are the
+  posts of the harmless training Guardians ([GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §5). The room has no `room` marker:
+  the furnisher would put a table into the line of fire.
 - **Three rules only a station with a purpose has** (so every station composed before stays block for block what it
   is): no module is placed in front of a hangar's mouth (`BlocksAHangarMouth` — the kits are bigger, and a walled-in
   mouth leaves a ship to dock at a wall), no exterior piece lies beside a window of any module (`clearOfWindows`), and

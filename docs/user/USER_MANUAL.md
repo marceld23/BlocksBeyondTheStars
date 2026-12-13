@@ -666,8 +666,10 @@ separate unlock; admins can still disable it through server world rules.
   that page.
 - **Codex → Enemies** (#2971) — every kind of enemy, from space drones, Guardian UFOs (saucers of the old exploration
   network the Guardian core turned into hunters — not aliens, #3288), cruisers, raider ships and hunter shuttles to the scan
-  drones, Guardian robots, hunters, tank spiders and robbers on the ground: its **health**, **damage per second** (the
-  tank spider's one burst instead, #3096; and the stronger kind's), its **loot**, what it is and a tip how to beat it — every enemy from the start (#3031), each beside a
+  drones, Guardian robots (with a sword, with a laser, with a jetpack), hunters, tank spiders and robbers on the ground,
+  the **guard of the core** and, under a heading of their own, the **training Guardians** of the space stations: its
+  **health**, **damage per second** (the tank spider's one burst instead, #3096; and the stronger kind's), from how far
+  away it hits when it shoots, its **loot**, what it is and a tip how to beat it — every enemy from the start (#3031), each beside a
   **picture** of it (#3032, drawn by the game from the real model). One you have **met** — it came within a weapon's
   reach, on foot or in your ship — carries a green **✓ met**, and the head counts them. A first meeting says so
   (*First met: …*). The numbers are the game's own (`data/enemies.json`), so they are always right.
@@ -1421,6 +1423,16 @@ round.
   boards, copper wire and a power cell) and the camp is finished for good — a loot crate appears in the shuttle's
   hold. A defeated hunter never comes back. Hunter shuttles never appear on peaceful worlds, in Creative, with
   space hostiles off or where your ship cannot fight back; at most three camps are open in a galaxy at once.
+- **Guardian robots carry a sword or a laser** (every world, old or new) — never both, and you see from afar which
+  one it is. The robot with the **Guardian sword** has to come close. About every third one carries the **Guardian
+  laser**: it stops a few blocks away, shoots from up to **10 blocks** (2 damage per second, half of what the sword
+  does) and steps back when you walk up to it. It needs a clear line — **stand behind a wall, a rock or a tree** and it
+  cannot hit you. It has the health and the loot of the other one.
+- **The Guardian with the jetpack is rare** (every world, old or new): dark turquoise with red stripes, red eyes, an
+  antenna, a rifle and a jetpack on its back. You only meet one at the **giant ship wrecks**, on a planet or aboard one in
+  space, and never two at once. It walks until it sees you; then it takes off, circles above you and shoots from up to 12
+  blocks. More health (45) and more Guardian plates than a plain robot. A wall of **four** blocks holds it, like a
+  scan-drone.
 - **A Guardian robot left alone fidgets**: standing about, it now and then looks at its hands, rolls its shoulders or
   scans far around — never while it walks or hunts you.
 - **Walking Guardian robots stay out of deep water**: like land animals they wade through water **one block**
@@ -2685,6 +2697,12 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   a hall, market or notice house has a **bookcase**, a **planter box** and a floor lamp; a store room gets **shelves** on
   its walls (its crates stay as they are). Carpets and cushions come in the place's colour. The people sit on armchairs, sofas and stools
   like on chairs. Rooms in worlds created before, and ruins, keep the furniture they had.
+- **Training rooms aboard space stations (worlds created since generation 55).** Some inhabited space stations, medium
+  size and up, have a **training room**: two or three white Guardians with red stripes, an antenna and a **target on their
+  back**. They belong to the station, not to the Guardian core, and are there to practise on: they leave you alone until
+  you hit one, then it side-steps and shoots back for a while — its shots **do no damage**. Beaten, it hangs its head,
+  starts up again after a few seconds and is as good as new. Practising drops nothing and counts for no mission and no
+  story, and it works in every game mode, also on peaceful worlds.
 - **What the people do (every world, old or new).** By day the people without a post go on **errands**: to the stall, the
   notice board, the well, a bench, the edge of a field — the small line under a name says what somebody is doing. They
   nod to each other, some **sweep** in front of their house in the morning, the gardener carries the harvest to the
@@ -3660,6 +3678,7 @@ with a game version that has generation 35 get them — an older world never cha
   alike. Also on moons and asteroids without air when they are big enough; never on a gas giant. Walk in through its
   hull doors or hangars, or climb in through a hole. On a world with air plants grow through it; on one without air its
   water is **ice** (the liner's pools become skating rinks). A wreck is **yours to mine** — what you take stays gone.
+  With hostile machines on, the machines near a wreck are now and then joined by the rare **Guardian with the jetpack**.
 - **Chests** stand inside, some hidden under a stone; each fills only once, for whoever opens it first. Some halls have
   a **sound** of their own — soft creaks of the old hull, water trickling in a greenhouse, or a crystal hum.
 - A wreck goes on your **planet map** (✖, steel blue, legend *Giant wreck*) once you come within about 100 blocks of it on
@@ -3975,8 +3994,9 @@ worlds created with a game version that has generation 43 have them; an older wo
   **Discoveries → Station logs**, so you can read it again even after you dropped the note. Each crate fills only once,
   for whoever opens it first. In one of the bigger rooms stands an old **Guardian Bay** — a broken maintenance dock
   that still glows red. About a minute after you come aboard it wakes up and sends out a **Guardian robot** or a
-  **scan-drone**, then another one about **every 5 minutes** while you are aboard — never more than **three** of its
-  machines at a time (VEGA warns you when the first one shows up). They fight like the machines on planets: shoot or
+  **scan-drone** (aboard a giant ship wreck now and then the rare Guardian with the jetpack), then another one about
+  **every 5 minutes** while you are aboard — never more than **three** of its machines at a time (VEGA warns you when the
+  first one shows up). They fight like the machines on planets: shoot or
   hit them with any weapon, and each drops a little carbon. **Mine the bay** (any drill) and no more machines come —
   for good, also after a restart — and you get circuit boards, copper wire and a power cell out of it. The guardians
   never leave the station, and on **Peaceful** or **Creative** worlds (or with hostile machines switched off) the bay
@@ -4619,6 +4639,12 @@ called **stories**:
   there instead of digging (the same words stay in her panel if you skip early), then shows what sleeps below. When your
   hack breaks the core open, the camera moves close to the red column — **"The core wakes"** — and the **argument duel**
   begins.
+- **The guard of the core.** With hostile machines on, four golden elite Guardians with a crown and a golden rifle
+  protect the core: two beside the mouth of the shaft, two in the chamber. Each stays at its post and fights whoever comes
+  within about 14 blocks (3 damage per second, 100 health). As long as one of the **two in the chamber** stands, the core
+  cannot be hacked — the game tells you so, and tells you when the way is free. You have to beat those two; the two outside
+  you may also run past. A beaten guard **stays beaten**, also after you died or the game was restarted. On peaceful worlds,
+  in Creative or with hostile machines switched off there is no guard and the core is open as before.
 - **The duel.** The core speaks in its own red box at the top ("Argument 2 of 4"); your answers are **big buttons** below
   it — click them, tap them, or pick one with the pad's stick and **(A)**. The number keys no longer answer (they are
   your hotbar). A wrong answer is never lost: the core replies (in italics) and asks again. In singleplayer the world
@@ -6583,7 +6609,7 @@ the next time you start the game.
 | Editor | Designs | Export → merge tool |
 |---|---|---|
 | **Ship Editor** | Custom ship types (hull, viewports, lights, engine, hatch, station tiles) | `ship.json` + `layout.json` → `tools/merge_ship.py`; Save also writes `usercontent/ship_types/<key>.json`, so your ship can fly past as a trader or a pirate in your own worlds (see below) |
-| **Station Editor** | Space stations or station kit modules (hull/glass/light + hangar/vendor/mission/heal/quarters/console/cabin/lounge markers, docking ports) and station kits | `structure.json` + `layout.json` (+ `kit.json`) → `tools/merge_structure.py` |
+| **Station Editor** | Space stations or station kit modules (hull/glass/light + hangar/vendor/mission/heal/quarters/console/cabin/lounge/training markers, docking ports) and station kits | `structure.json` + `layout.json` (+ `kit.json`) → `tools/merge_structure.py` |
 | **Village Editor** | Settlements/villages or their modules (walls, windows, ladders/stairs, lamps + vendor/mission/NPC markers) and settlement / city kits | `structure.json` + `layout.json` (+ `kit.json`) → `tools/merge_structure.py` |
 | **Avatar Editor** | Player skin (per-part colours, pixel face, body paintings + gear preview) and up to eight saved **outfits** | `skin.json` (the whole look) → `tools/gen_pioneer_skins.py --from-skin` — an adopted skin becomes a pioneer's look (Apply also saves locally) |
 | **Item & Recipe Editor** | Items (stats, tool/weapon properties, worn + eaten effects) + recipes (station, inputs) + optional blueprint gating | `content.json` → `tools/merge_recipe.py` |
@@ -6968,7 +6994,7 @@ and that option is off by default on hosted worlds.
 | `/players` | Every player this world knows — role, body, position and when they were last seen. Offline players come from the save |
 | `/builds [Player]` | Named structures (bases, beacons, beam pads, stations) with owner, body and a ready-to-use `/goto` line; optionally for one player |
 | `/where Player` | One player's body, position and last-seen time — works while they are offline |
-| `/basewalls` | Why animals do (not) spawn in a yard: the nearest base core, the enclosure fill at your feet level (cells reached, budget, fail-open — and, on a big base right after a change, that a refresh is still running: ask again in a few seconds), whether your own cell reads enclosed / sealed / open **for animals**, and the rules (2-high walls, hinge doors leak, unloaded chunks read as open; walking Guardian robots step up two blocks and are stopped by a wall of three or more and by water two or more blocks deep, hovering scan-drones by four or more; fliers are not). Since #2542 also the **air at your cell** and why there is none (leaky — since #2649 every closed room of a base breathes, however big, and every door holds air) and the air rules; since #2614 a leak names where the air gets out (the block or the opening, its coordinates and its height) |
+| `/basewalls` | Why animals do (not) spawn in a yard: the nearest base core, the enclosure fill at your feet level (cells reached, budget, fail-open — and, on a big base right after a change, that a refresh is still running: ask again in a few seconds), whether your own cell reads enclosed / sealed / open **for animals**, and the rules (2-high walls, hinge doors leak, unloaded chunks read as open; walking Guardian robots step up two blocks and are stopped by a wall of three or more and by water two or more blocks deep, hovering scan-drones and flying jetpack Guardians by four or more; fliers are not). Since #2542 also the **air at your cell** and why there is none (leaky — since #2649 every closed room of a base breathes, however big, and every door holds air) and the air rules; since #2614 a leak names where the air gets out (the block or the opening, its coordinates and its height) |
 | `/creatures` | Creature footing within 64 blocks: per animal its species and motion class, feet height, the real ground of its column, the delta between them, the generator's noise surface and a verdict (ok / floating / BURIED) — the readout for "animals standing in the ground" reports |
 | `/silence Player [Minutes]` | Pauses that player's chat for a while (10 minutes by default, a day at most). They are told how long, and can keep playing — see below |
 | `/unsilence Player` | Ends the pause right away |

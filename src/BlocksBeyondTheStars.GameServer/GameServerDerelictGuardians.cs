@@ -262,7 +262,9 @@ public sealed partial class GameServer
                 continue;
             }
 
-            var guardian = NewPlanetMachine(at, drone, tougher && !drone);
+            var guardian = !drone && JetpackTurnAtGiantDerelict(station.Id, bay.Released) // #4374: rare, and only aboard the giants
+                ? NewJetpackGuardian(at)
+                : NewPlanetMachine(at, drone, tougher && !drone);
             _planetEnemies.Add(guardian);
             bay.Guardians.Add(guardian.Id);
             BroadcastPlanetEnemies();

@@ -287,7 +287,7 @@ public sealed partial class GameServer
             feet = FindSessionByPlayerId(victim) is { Joined: true } other ? other.State.Position : null;
         }
         else if ((_planetEnemies.FirstOrDefault(e => e.Id == entityId) ?? _creatures.FirstOrDefault(e => e.Id == entityId)
-                     ?? _bandits.FirstOrDefault(e => e.Id == entityId)) is { } entity)
+                     ?? _bandits.FirstOrDefault(e => e.Id == entityId) ?? TrainingGuardiansHere.FirstOrDefault(e => e.Id == entityId)) is { } entity)
         {
             feet = entity.Position;
         }
