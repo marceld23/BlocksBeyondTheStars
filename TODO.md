@@ -27,6 +27,15 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🌳 Shade under the indirect light — package `indirect light 2026-12` (#4371) — ✅ done 2026-12-13, PR #4372, unreleased (client + one Client.Core class + docs; the High preset of the Windows client only; no server, protocol, save or world-generation change)
+
+- ✅ **Shaded places are no longer far too dark with the indirect light on (#4371).** The traced light had replaced the
+  block shader's two flat fills completely, and alone it left a forest floor at about a quarter of its former light
+  (a wall in open shade at half). The fills keep 30 % under it now, the traced light gets only half of the mesher's
+  edge shade, and the eye adaptation aboard counts the indoor fill by the share that is left
+  (`IndirectLightRules`). Caves, the night and every tier without the traced light are unchanged. The maintainer
+  chose the values in a test build that switched between both states.
+
 ### 🔦 Wider suit lamp, calm grass, half-resolution SSAO on Medium — package `lamp & grass 2026-12` (#4367–#4369) — ✅ done 2026-12-13, PR #4370, unreleased (client + one Client.Core value + docs; no server, protocol, save or world-generation change) (⚠ open: the look in the game)
 
 - ✅ **The grass carpet no longer flickers (#4367).** On High, strands appeared and vanished from frame to frame under a

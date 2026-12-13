@@ -921,7 +921,9 @@ only says "Only on the High graphics level". Each detail has its own switch (all
   way around corners. Daylight that falls through a cave mouth, a window or an open door also lights the walls behind
   it; sunlit ground throws a little of its colour onto what stands next to it; lava, crystals, lamps and glowing
   plants light the rock around them and things in the way throw soft shadows in that glow; a room is as bright as the
-  light that really gets in. It follows the time of day and whatever you build or mine, after a moment. It costs
+  light that really gets in. Shaded places — under trees, beside a wall, at the foot of a cliff — keep part of their
+  former soft light, so they do not turn too dark. The light follows the time of day and whatever you build or mine,
+  after a moment. It costs
   noticeably more graphics power than the other details — if the game runs slowly on High, switch this one off first.
   Switching it reloads the blocks around you once. It lights blocks only: grass, plant bodies, creatures and players
   keep their usual light and do not block it yet, and water and glass let it through.

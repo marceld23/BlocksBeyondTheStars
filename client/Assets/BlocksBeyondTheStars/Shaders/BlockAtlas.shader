@@ -602,18 +602,25 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float indoorShare = _Sc_Indoor * (1.0 - sky);
                 // BbtsWorldLight is the plain light * (amb + 0.5 * ndl * sunOpen * shadow) at an amount of 0.
                 // #4361, indirect light (desktop High): Unity's traced light — the sky through openings, the sun's bounce,
-                // the glow of blocks — takes the place of the two flat fills, the sky ambient and the indoor fill. The
+                // the glow of blocks — takes the place of most of the two flat fills, the sky ambient and the indoor fill. The
                 // night's cool fill below stays. Without the keyword (every other tier, every camera without the light)
                 // the share is 0, and a product with 1 and a sum with 0 are exact: the classic picture to the bit.
+                // #4371, the shade under the traced light: the two flat fills keep a share (_Sc_IndirectLight.z) — the
+                // traced sky alone left a forest floor at about a quarter of its old light, a wall in open shade at half —
+                // and the traced light is spared part of the mesher's edge shade (.w): it is already weaker in a corner,
+                // and the full edge shade on top darkened corners twice. The numbers: IndirectLightRules (Client.Core).
                 float giShare = 0.0;
                 float giBlockLight = 1.0;
+                float giKeep = 1.0;
                 float3 giLight = float3(0.0, 0.0, 0.0);
                 #if defined(_SCREEN_SPACE_IRRADIANCE)
                     giShare = saturate(_Sc_IndirectLight.x);
                     giBlockLight = lerp(1.0, _Sc_IndirectLight.y, giShare);
-                    giLight = SampleScreenSpaceGI(i.positionCS.xy, GetInvPreExposureMultiplier()) * giShare;
+                    giKeep = lerp(1.0, saturate(_Sc_IndirectLight.z), giShare);
+                    // Everything below is multiplied by faceAo; the traced light gets lerp(faceAo, 1, spare) instead.
+                    giLight = SampleScreenSpaceGI(i.positionCS.xy, GetInvPreExposureMultiplier())
+                        * (giShare * lerp(faceAo, 1.0, saturate(_Sc_IndirectLight.w)) / max(faceAo, 0.05));
                 #endif
-                float giKeep = 1.0 - giShare;
                 float3 col = albedo * (BbtsWorldLight(light, amb * giKeep, ndl * sunOpen * shadow, gN) + giLight + BbtsDarkFloor() * lerp(float3(1, 1, 1), indoorCol, saturate(indoorShare))) * faceAo;
                 col += albedo * indoorCol * (indoorShare * 0.5 * giKeep) * faceAo;
 
