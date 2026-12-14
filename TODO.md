@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💬 Status messages that fit their box — package `status toast 2026-12` (#4384–#4388) — ✅ 2026-12-14 (client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change) (⚠ open: the look in the game)
+### 💬 Status messages that fit their box — package `status toast 2026-12` (#4384–#4388) — ✅ released in v2026.12.15, PR #4389 (`5aa8d147`) (client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change) (⚠ open: the look in the game)
 
 - ✅ **Long messages wrap (#4384).** The status toast was one line on a plate capped at 868 units; about 100 German and more
   than 120 Russian messages stuck out of it, eight German ones past both screen edges. The text wraps into lines of about
