@@ -11,6 +11,44 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.15] — 2026-12-15
+
+**Messages that fit their box.** The game tells you what just happened in a small box at the top centre. Long messages
+used to stick out of it on both sides, and the longest ones lost their beginning and end at the edges of the screen.
+Now a long message takes **several lines**, the **box grows with it**, and it **stays longer** so you can read it to the
+end.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 28**, the **terrain generation at 55**
+and the **network protocol at version 15**, and the list of blocks is the same, so a game on 2026.12.14 can still join a
+server on 2026.12.15. There is no new text, picture or sound in this release. The change is the same on every graphics
+preset, in the browser and on touch devices.
+
+### 💬 Status messages (#4384, #4385, #4386)
+
+- **Long messages wrap (#4384).** The box was only one line high and had a widest size. About 100 of the German messages
+  and more than 120 of the Russian ones were too long for it. They now take several lines of about the same length, and
+  the box grows downwards. A message that fits on one line looks as before. On touch devices long messages wrap too,
+  where they used to shrink to tiny letters.
+- **More time to read (#4386).** A short message still stays for 8 seconds and a warning for 15. A longer one now stays
+  as long as it takes to read, up to 20 seconds. Messages from the server are in the chat history as well.
+- **No longer hidden while you tame an animal (#4385).** The taming card used to cover the messages. Now they move down
+  below it.
+- **Always in the same place (#4385).** The first message after you joined a world stood higher up than all the later
+  ones. Now they all appear at the same height.
+
+### 🛠️ Crafting and the other ship interface tabs (#4388)
+
+- The same messages appear at the bottom of the ship interface, for example while you craft. Long ones ran off the screen
+  there; now they take two lines.
+
+### 🔧 Under the hood
+
+- **Every message is measured (#4387).** A new test measures every status message in all 14 languages against the box, so
+  a text that is too long is noticed before it ships.
+- **Author name (#4382).** The program files now name JuMaVe Games as their author, like the installers already do.
+- **Contributor guide (#4383).** `AGENTS.md` names the right .NET version of the admin API and all projects that target
+  `netstandard2.1`.
+
 ## [2026.12.14] — 2026-12-13
 
 **New faces among the Guardians.** The Guardian robots on foot get variety, after drawings by Justus: some carry a
@@ -13648,7 +13686,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.14...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.15...HEAD
+[2026.12.15]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.14...v2026.12.15
 [2026.12.14]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.13...v2026.12.14
 [2026.12.13]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.12...v2026.12.13
 [2026.12.12]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.11...v2026.12.12
