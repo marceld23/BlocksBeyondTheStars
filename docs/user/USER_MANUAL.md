@@ -1098,6 +1098,9 @@ round.
   #2993); **Settings → Display & HUD → Show coordinates** (off by default) adds the same line right under your health, oxygen,
   energy and food bars (#3033), and typing
   **`/pos`** in the chat prints it too. Coordinates exist on a surface only — not aboard, in a station or in space.
+- **Messages** — the game tells you what just happened in a small box at the top centre. A long message takes several
+  lines and stays longer, up to 20 seconds, so you can read it to the end. Messages from the server stay in the chat
+  history as well.
 - **HUD** — health/oxygen/food/energy, hotbar, location, compass, scan readout (bottom-left), and the
   wreck panel (right) when near a repairable wreck. With **Settings → Display & HUD → Show coordinates** a line
   **X · Y · Z** sits right under the health/oxygen/energy/food bars and changes with every block you step (#3033).

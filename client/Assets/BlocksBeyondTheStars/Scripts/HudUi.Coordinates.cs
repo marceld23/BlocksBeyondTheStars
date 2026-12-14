@@ -12,14 +12,11 @@ namespace BlocksBeyondTheStars.Client
     /// Teleporter takes. Hidden in space, on a spacewalk, aboard a ship or a station: those scenes share their interior
     /// coordinates and a number there would mean nothing.
     /// <para>#3033 (Justus: "under the player values, like in Minecraft"): the line sits right under the vitals panel, whose
-    /// height varies (<see cref="VitalsBottomY"/>), and the toast line makes room below it while it shows.</para>
+    /// height varies (<see cref="VitalsBottomY"/>).</para>
     /// </summary>
     public sealed partial class HudUi
     {
         private const float CoordsGap = 4f, CoordsH = 30f;
-
-        /// <summary>The toast line's own height (y down from the top) when nothing sits between it and the vitals.</summary>
-        private const float ToastBaseY = 268f;
 
         private GameObject _coordsPanel;
         private RectTransform _coordsRect;
@@ -55,7 +52,6 @@ namespace BlocksBeyondTheStars.Client
                 _coordsRect.anchoredPosition = new Vector2(_coordsRect.anchoredPosition.x, -top);
             }
 
-            _toastBasePos = new Vector2(_toastBasePos.x, -(show ? Mathf.Max(ToastBaseY, top + CoordsH + CoordsGap) : ToastBaseY));
             if (!show)
             {
                 return;
