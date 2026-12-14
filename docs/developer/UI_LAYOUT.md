@@ -101,7 +101,14 @@ the plan:
 
 - **A** — location and vitals; aboard also hull and shield as rows of the same panel, in flight too (#3670: the
   flight view's own `HULL/SHD` bars in hard-coded English are gone), the cargo line under it.
-- **B** — `HudUi` toasts, top centre (they used to sit in the status column).
+- **B** — `HudUi` toasts, top centre (they used to sit in the status column). The **status toast** stands at y 268
+  (`Client.Core/StatusToastLayout.Top`, #4385): under the achievement / research banner (64–150) and the boss bar
+  (156–206), above the crosshair. While the taming card (150–356) shows, it steps under the card. A message that fits the
+  lane's 840 units is one line; a longer one wraps into lines of about equal length and the plate grows downwards (#4384).
+  Our own messages take at most **four lines in every language** — `StatusToastTextTests` collects and measures them, so a
+  new message is checked by itself (#4387). Free text beyond five lines (an admin's) shrinks into the tallest box. The
+  toast stays 8 s (a warning 15 s), a long one as long as it takes to read, at most 20 s (`HudToastPolicy`, #4386).
+  The crafting menu's footer shows the same messages while the HUD is hidden, on one or two lines (#4388).
 - **C** — on foot the compass (captions below the dial) and the clock with the playtime right under it; in space the
   radar (`SpaceRadar`, moved here from top centre; rim labels that would overlap stay off).
 - **D** — VEGA's objective chip and its "all objectives" rows (`VegaPanel.PlaceObjectives`), 330 wide.
@@ -109,7 +116,7 @@ the plan:
   they were toasts too long for lane B; the text comes from `Client.Core/ScannerCardText`), the wreck / ship repair
   cards, the planet card in space. They stack: each card that shows takes the next free place (`HudUi.StackContextCard`),
   and the planet card starts under the HUD's own cards (`HudZones.FreeContextTop`) and never runs past the screen's
-  bottom edge. A reading that needs more than one line belongs here, not in a toast: lane B is one line, 840 wide.
+  bottom edge. A reading with several facts belongs here, not in a toast: lane B is for one message.
 - **F** — VEGA's speech panel at the bottom (`VegaPanel.SpeechX/Y/W/H`: 16, 546, 440 × 190 — the column ends left of the
   melody bar), her folded tab on its
   last row (`VegaPanel.ChipY`), the chat lane and the opened chat window above it (`ChatWindowLayout`, #3669 — only
@@ -139,7 +146,7 @@ with mouse, keyboard or pad, so the desktop layout never changes). From it:
 - VEGA's speech panel takes the free spot nearest its desktop one, measured every frame against the touch controls,
   the gear strip / melody bar / quick bar, the flight instruments and the chat lane (`Client.Core/TouchCommsLayout`,
   `VegaPanel.Layout.cs`; 464–904 × 472–662 on foot at 16:9), and the touch layer's NEXT button sits right beside it;
-- the toast lane narrows past the MAP button, the chat lane ends above RUN and the stick, the opened chat window stays
+- the toast lane narrows past the controls beside it, the chat lane ends above RUN and the stick, the opened chat window stays
   under the top row, and the look pad lets taps through to the chat window and to the wreck / repair buttons.
 
 The browser's fullscreen button (bottom right of the page) pulls both short controls lines in

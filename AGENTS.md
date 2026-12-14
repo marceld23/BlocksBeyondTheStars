@@ -31,11 +31,12 @@ LAN/self-hosting and anti-cheat correct by construction.
   so the editor pin (`client/ProjectSettings/ProjectVersion.txt` + the `unityVersion:` lines in the workflows) moves
   with Unity's cadence — `scripts/resolve-unity.ps1` finds the matching editor for the build scripts.
 - **Server:** .NET 10, standalone console host. **No Unity runtime on the server.**
-- **Admin/API:** ASP.NET Core 8 (Minimal API).
+- **Admin/API:** ASP.NET Core on .NET 10 (Minimal API).
 - **DB:** SQLite by default (portable); PostgreSQL later.
 - **Realtime networking:** LiteNetLib (UDP). MessagePack for wire serialization.
-- **Shared/WorldGeneration target `netstandard2.1`** so the *same* code runs in both
-  Unity and the .NET server. Everything else targets `net10.0`.
+- **The libraries Unity loads target `netstandard2.1`** (`Shared`, `WorldGeneration`, `Networking`, `Client.Core`) so
+  the *same* code runs in both Unity and the .NET server. `GameServer` and `Persistence` build for both `net10.0` and
+  `netstandard2.1` — the second flavor is the in-browser singleplayer server. Everything else targets `net10.0`.
 
 ## Repository layout
 

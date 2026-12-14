@@ -27,6 +27,27 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 💬 Status messages that fit their box — package `status toast 2026-12` (#4384–#4388) — ✅ released in v2026.12.15, PR #4389 (`5aa8d147`) (client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change) (⚠ open: the look in the game)
+
+- ✅ **Long messages wrap (#4384).** The status toast was one line on a plate capped at 868 units; about 100 German and more
+  than 120 Russian messages stuck out of it, eight German ones past both screen edges. The text wraps into lines of about
+  equal length now and the box grows downwards (`StatusToastLayout`). A message that fits one line looks as before. Touch
+  devices wrap too instead of shrinking to 11 px.
+- ✅ **One place (#4385).** Two parts of the HUD disagreed: the zone plan's y 80 held for the first message of a session, a
+  leftover in the coordinate line moved every later one to y 268. 268 is the place now, with or without the coordinate
+  line, and the toast steps under the taming card, which used to cover it.
+- ✅ **Time to read (#4386).** 8 s (a warning 15 s) for a short message, up to 20 s for a long one. `HudToastPolicy` moved to
+  Client.Core, its tests run headless.
+- ✅ **Guard (#4387).** `StatusToastTextTests` collects every `srv.*` message and every key the client hands to the toast and
+  measures it in all 14 languages: at most four lines.
+- ✅ **Crafting menu footer (#4388).** The same messages take two lines there instead of running off the screen.
+
+### 📄 AGENTS.md tech stack — ✅ 2026-12-14
+
+- ✅ The agent guide still named ASP.NET Core 8 for the admin API; the project has targeted `net10.0` since the .NET 10
+  move (#309). The line says so now, and the `netstandard2.1` sentence names every project it applies to (`Shared`,
+  `WorldGeneration`, `Networking`, `Client.Core`, plus the second flavor of `GameServer` and `Persistence`).
+
 ### 🏷️ Author metadata — ✅ 2026-12-14
 
 - ✅ `Directory.Build.props` names **JuMaVe Games** as the author, like the installers and the Unity project already do; the
