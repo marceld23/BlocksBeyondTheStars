@@ -12,7 +12,7 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <Authors>JAM Software</Authors>
+    <Authors>JuMaVe Games</Authors>
     <Product>Blocks Beyond the Stars</Product>
   </PropertyGroup>
 
