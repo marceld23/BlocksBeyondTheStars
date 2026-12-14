@@ -205,9 +205,14 @@ namespace BlocksBeyondTheStars.Client
         {
             _w = Mathf.Max(2, Screen.width);
             _h = Mathf.Max(2, Screen.height);
-            // URP's render graph requires a camera output texture to carry a depth buffer; Built-in is happy
-            // without one (and skipping it saves memory there).
-            int depth = GraphicsSettings.currentRenderPipeline != null ? 24 : 0;
+            // Color-only on purpose: the visor compositor samples color; nothing reads depth.
+            // A depth buffer would make RenderGraph.ImportTexture throw ("Both a color and a
+            // depthStencil format are provided") under render-graph validity checks (Editor/dev
+            // builds, platform-independent; observed on Metal). The per-frame URP warning about
+            // the missing depth buffer is benign and expected: CreateBackbufferInfo substitutes
+            // the platform default depth-stencil format anyway, so the HUD camera gets a depth
+            // attachment it never uses.
+            int depth = 0;
             _rt = new RenderTexture(_w, _h, depth, RenderTextureFormat.ARGB32)
             {
                 name = "VisorHudRT",
