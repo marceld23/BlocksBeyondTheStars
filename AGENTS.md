@@ -322,7 +322,7 @@ fleet roll itself (server-image pin, pool recycle, `/play` refresh) is documente
 - **Line endings are LF** everywhere — even on Windows. `.gitattributes` (`* text=auto eol=lf`) checks out
   LF on all platforms and `.editorconfig` (`end_of_line = lf`) must match it, or `dotnet format` fails on a
   fresh checkout. Don't reintroduce CRLF; modern Windows tooling handles LF fine.
-- The author is JAM Software; follow sensible, consistent C# conventions.
+- The author is JuMaVe Games; follow sensible, consistent C# conventions.
 - **Automated checks on every PR** (see [docs/developer/DEVELOPER.md](docs/developer/DEVELOPER.md) §CI):
   `ci.yml` builds + tests with `-warnaserror` (Roslyn/Meziantou/VS.Threading analyzers as errors = the C#
   syntax/static-analysis gate) **and** runs `dotnet format --verify-no-changes` (C# style); `lint.yml` runs

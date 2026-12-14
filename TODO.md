@@ -27,6 +27,11 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🏷️ Author metadata — ✅ 2026-12-14
+
+- ✅ `Directory.Build.props` names **JuMaVe Games** as the author, like the installers and the Unity project already do; the
+  .NET assemblies carry it as their company name from the next release on.
+
 ### 🤖 Guardian variants — package `guardian variants 2026-12` (#4373–#4376) — ✅ released in v2026.12.14, PR #4377 (`ef303b45`) and #4379 (`e959771f`) (server + client + data + 14 locales + docs; terrain generation 54 → 55 for new stations only; no save-version or protocol bump) (⚠ open: a second look at the training room; the maintainer played the other kinds and accepted them)
 
 After drawings by Justus. How it works: [docs/developer/GUARDIAN_VARIANTS.md](docs/developer/GUARDIAN_VARIANTS.md).
