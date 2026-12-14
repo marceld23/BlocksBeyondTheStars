@@ -27,6 +27,12 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📄 AGENTS.md tech stack — ✅ 2026-12-14
+
+- ✅ The agent guide still named ASP.NET Core 8 for the admin API; the project has targeted `net10.0` since the .NET 10
+  move (#309). The line says so now, and the `netstandard2.1` sentence names every project it applies to (`Shared`,
+  `WorldGeneration`, `Networking`, `Client.Core`, plus the second flavor of `GameServer` and `Persistence`).
+
 ### 🏷️ Author metadata — ✅ 2026-12-14
 
 - ✅ `Directory.Build.props` names **JuMaVe Games** as the author, like the installers and the Unity project already do; the
