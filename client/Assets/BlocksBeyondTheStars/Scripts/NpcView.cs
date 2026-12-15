@@ -32,6 +32,7 @@ namespace BlocksBeyondTheStars.Client
             public IReadOnlyList<string> Hums;
             public float SounderHead;
             public bool LivesOverThere;    // #4024: an Echo — the only person who still turns to a player over there
+            public bool Mute;              // #4407: an alien visitor — no villager babble, murmur or reaction (its own clips)
             public Vector3 Target;        // canonical world space (the newest snapshot)
             public Vector3 SettledWorld;   // interpolated world position (mapped to scene for display)
             public float Yaw;              // the drawn yaw, degrees
@@ -572,7 +573,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var audio = ClientAudio.Instance;
-            if (audio == null || _reactionChannel?.Src == null)
+            if (audio == null || _reactionChannel?.Src == null || n.Mute)
             {
                 return;
             }
@@ -624,7 +625,14 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private void QueueBabble(int npcId, NpcVoicePriority priority, int length)
-            => _pendingBabbles.Add(new PendingBabble { NpcId = npcId, Priority = priority, Length = length });
+        {
+            if (_npcs.TryGetValue(npcId, out var n) && n.Mute)
+            {
+                return; // #4407: an alien visitor speaks with its own clips (the server's SoundFx), never the villagers' babble
+            }
+
+            _pendingBabbles.Add(new PendingBabble { NpcId = npcId, Priority = priority, Length = length });
+        }
 
         /// <summary>Resolves this frame's babble requests — the most important first, then the nearest — against the voice
         /// budget; the first one granted speaks, the rest stay silent bubbles.</summary>
@@ -940,6 +948,7 @@ namespace BlocksBeyondTheStars.Client
                     // wire. Its base colours replace the server's palette; the face and paintings go on after the build.
                     var pixelSkin = nd.Look == PixelSkins.LookKey && !nd.IsRobot ? PixelSkinTextures.Pool.SkinFor(seed) : null;
                     bool tumbli = TumbliLook.Is(nd.Look) && !nd.IsRobot; // #4153: a Tumbli — painted face, big head
+                    bool visitor = AlienVisitorLook.Is(nd.Look) && !nd.IsRobot; // #4407: ML11 or Zorby
                     if (pixelSkin != null)
                     {
                         avatar.Build(FacePalette.ColorOf(pixelSkin.Skin), FacePalette.ColorOf(pixelSkin.Torso), FacePalette.ColorOf(pixelSkin.Arms),
@@ -957,6 +966,12 @@ namespace BlocksBeyondTheStars.Client
                         // #4153: the server's mint skin and patchwork colours, no hair, and the painted face (its own texture).
                         avatar.Build(skin, outfit, outfit * 0.9f, legs, spacesuit: false, variantSeed: seed, hair: null, lowerFace: LowerFace.Bare);
                         avatar.SetFace(TumbliLook.FaceFor(seed));
+                    }
+                    else if (visitor)
+                    {
+                        // #4407: the server's skin and suit colours, no hair — face, paintings, big head and extra boxes in one call.
+                        avatar.Build(skin, outfit, outfit, legs, spacesuit: false, variantSeed: seed, hair: null, lowerFace: LowerFace.Bare);
+                        avatar.SetAlienVisitorLook(nd.Look);
                     }
                     else
                     {
@@ -1001,7 +1016,8 @@ namespace BlocksBeyondTheStars.Client
                         GestureHi = hi,
                         GestureTimer = Random.Range(lo, hi),
                         IsRobot = nd.IsRobot,
-                        Child = child || tumbli, // the nameplate sits over the big head
+                        Child = child || tumbli || visitor, // the nameplate sits over the big head
+                        Mute = visitor,
                         Seed = seed,
                         Voice = NpcVoice.VoiceFor(seed, nd.IsRobot, guardian),
                         Pitch = NpcVoice.Pitch(seed, nd.IsRobot, nd.Size > 0f ? nd.Size : 1f),

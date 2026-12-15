@@ -1,7 +1,8 @@
 # Random mini events ("incidents") — how it works
 
-Status: implemented (epic #4169, issues #4152–#4168). Last updated 2026-12-03. Live Done/Open status:
-[../../TODO.md](../../TODO.md). The idea comes from the school club "Building Games with AI".
+Status: implemented (epic #4169, issues #4152–#4168; the two alien visitors: epic #4406, issues #4407–#4412). Last
+updated 2026-12-15. Live Done/Open status: [../../TODO.md](../../TODO.md). The idea comes from the school club
+"Building Games with AI"; the two visitors were designed by Ms Krämer's English class.
 
 ## Overview
 
@@ -11,7 +12,7 @@ the Tumblis needs a few materials, a young animal has lost its herd. An **incide
 training or in the middle of a story. Nothing an incident does can hurt, be lost or run against a clock the player
 feels.
 
-Fourteen incidents ship; all of them are data rows in `data/incidents.json` plus one handler each.
+Sixteen incidents ship; all of them are data rows in `data/incidents.json` plus one handler each.
 
 | Key | Where | What happens | Reward |
 |---|---|---|---|
@@ -24,6 +25,8 @@ Fourteen incidents ship; all of them are data rows in `data/incidents.json` plus
 | `bottle_post` | planet | a bottle at the shore holds a map to a chest | the chest, 2 knowledge |
 | `unknown_signal` | planet | tune in with the Signal Tuner and find a cache | the cache, 2 knowledge |
 | `lost_young` | planet | a young animal follows the player back to its herd | 3 knowledge |
+| `ml11_visit` | planet | **rare:** ML11, a small visitor from Banana Planet, is hungry; bring it fruit this world grows | banana saplings and a small present, 3 knowledge |
+| `zorby_hide` | planet | **rare:** Zorby from Zorbon plays hide-and-seek in three rounds: fast, flying, invisible | a small present, 3 knowledge |
 | `kite_tree` | village | a child's kite is stuck in a tree top | a small present, 1 knowledge, standing |
 | `starfall` | village | a night of shooting stars: the village gathers | a small present, 1 knowledge |
 | `vega_hiccup` | any | VEGA has the hiccups | 1 knowledge |
@@ -106,6 +109,7 @@ Handlers live in four files by place: `GameServerIncidentsFlight.cs`, `GameServe
 | an NPC and a talk | `IncidentNpc`, `IncidentDialog`, `IncidentDialogReply` | a guest NPC (never remembered, never saved); the dialogue is synthetic like a villager's wish |
 | a voxel object | `PlaceIncidentObject`, `RemoveIncidentObject` | a `LandedShipState` with the owner `npc:incident:<id>:<name>`; standing in it never counts as "aboard" |
 | a spot on the ground | `TryFindIncidentSpot`, `TryIncidentStandSpot` | dry, level, untouched ground away from bases, settlements, pads and hulls |
+| a one-shot effect in the world | `VisitorPop`, `VisitorTravel`, `VisitorSound` | a `WorldFx` of a kind from `IncidentWire` (`visitor_pop`, `visitor_dash`, `visitor_fly`) or a `SoundFx`; an older client ignores an unknown kind |
 | a calm flight, space entities | `HoldIncidentFlight`, `AddIncidentSpaceEntity` | see above |
 
 ## Notes per incident
@@ -141,6 +145,17 @@ Handlers live in four files by place: `GameServerIncidentsFlight.cs`, `GameServe
 - `bottle_post` and `unknown_signal` end in an **ordinary treasure chest** (`SpawnStructureLoot`, revealed on the
   planet map): it is saved like every chest and simply stays when the incident ends first. The bottle lies on dry
   ground with open water on one of its four sides; both incidents pick the chest's spot before they start.
+- `ml11_visit` (`…Planet.Ml11.cs`): ML11 stands 60–150 blocks away. Its need sets are all food a plant drops
+  (`requires: "flora_drop"`, so a world without such a plant never hosts it); where bananas grow it asks for bananas.
+  The hand-over is all at once (backpack, and hold when aboard). It pays the helper and everyone within 24 blocks, says
+  goodbye 6 s later and leaves with a sparkle pop 9 s after that — no ship, no block.
+- `zorby_hide` (`…Planet.Zorby.cs`): after "Let's play!" Zorby shows one power per round. Round 1 it dashes
+  (`visitor_dash`), round 2 it flies (`visitor_fly`) — in both it is **out of the world while it moves** (the NPC is
+  removed and put back at the new spot 14–24 blocks away; an NPC route faster than 0.9 blocks/s jams, so it never
+  walks there) and then stands and waits. Round 3 it is invisible: no NPC at all, the marker stays where it vanished,
+  and every 4 s a few green sparkles show the place, with a giggle at every second hint. Coming within 3.5 blocks —
+  or, while it stands, talking to it — finds it. The third find pays once, to everyone within 24 blocks; then it says
+  goodbye and flies off into the sky. A game nobody finishes ends with the incident's lifetime.
 
 **Village and animals** (`GameServerIncidentsVillage.cs` and its parts)
 
@@ -185,6 +200,45 @@ three faces (big round eyes, a smile, pale freckles — a 32 × 32 palette pictu
 gives it the big head of a child's proportions: a Tumbli stands about 1.5–1.65 blocks tall. An older client shows a
 small plain NPC. A talk starts with one of three chirps (`tumbli_chirp_1…3`, [SOUND_DESIGN.md](SOUND_DESIGN.md) §44).
 
+## The alien visitors: ML11 and Zorby
+
+Two figures a school English class designed (#4406; canon in [LORE_STRUCTURE.md](LORE_STRUCTURE.md)): the class drew
+aliens and picked two for the game. Each is **one single figure** that comes as a rare incident: weight 1, against 2–3
+for the other planet incidents — about one roll in fifteen on a planet each, and a roll comes every 30–45 minutes
+(world rule Normal).
+
+**The look** (#4407). On the wire a visitor is an NPC with `Look = "ml11"` or `"zorby"` (`IncidentWire`), its size
+(0.8 and 0.6) and its colours. The client builds the ordinary avatar and `PlayerAvatar.SetAlienVisitorLook` puts the
+look on it from plain data in `AlienVisitorLook` (Client.Core): a painted 32 × 32 face, body paintings and extra boxes.
+ML11 is green with three forehead spots, big slanted black eyes, a wide smile and two striped antennae with a ball; it
+wears a grey spacesuit with purple bands, a chest panel, white three-finger gloves and dark boots. Zorby is bright
+green all over, with a wide head that ends in a tip on each side, one short antenna, two huge round eyes and three
+toes on each foot. Both get a child's big head. The figures are **built by hand from a description** of the worksheets:
+the worksheets are in no file of the repository and went to no image generator. An older client shows a small plain
+NPC.
+
+**English only** (#4410). The two speak English to every player, whatever the game's language — that is what the
+class wrote. The rule in code:
+
+- A spoken line is resolved with the fixed locale `"en"` (`VisitorSpeech`), never with the player's.
+- Its key carries the segment `.say.` (`incident.ml11_visit.say.*`, `incident.zorby_hide.say.*`) and holds the
+  **same English text in all fourteen locale files**, so a translation pass (which fills only missing keys) leaves it
+  alone. `IncidentPlanetVisitorsTests.TheSpokenLines_AreTheSameEnglishText_InEveryLocaleFile` guards it.
+- What the player must understand comes from VEGA **in the player's language**: in a dialogue as a note after the
+  English line (`VisitorSpeechWithNote`), elsewhere as an ordinary VEGA line. The answer buttons, the marker, the
+  objective row and the role label under the name are localized as usual. The names stay `ML11`, `Zorby`, `Zorbon`.
+- The server's generic lines in the player's language never come from them: a visitor is not greeted for in passing
+  and not startled (`MayGreetInPassing`, `MayBeStartled` check `IncidentWire.IsAlienVisitorLook`), and the client
+  plays no villager babble, reaction or idle murmur for it (`NpcView`, the `Mute` flag) — it has its own clips.
+
+**Sound** (#4411). Eight clips, played by the server as `SoundFx`: `ml11_hello`, `ml11_thanks`, `ml11_bye`,
+`zorby_hello`, `zorby_giggle`, `zorby_bye`, `visitor_pop`, `visitor_whoosh` ([SOUND_DESIGN.md](SOUND_DESIGN.md) §49).
+
+**Effects** (`VisitorFx`, client). `visitor_pop`: sparkle motes, with a flash and a ground ring at full strength (a
+weak one is the hint of the invisible round). `visitor_dash`: a glowing streak along the ground to the target.
+`visitor_fly`: a small cube figure on an arc — or, when the target lies far above, a climb that shrinks away. None of
+them shakes the camera or pushes anything.
+
 ## Key files
 
 - Shared: `Definitions/IncidentDefinition.cs`, `Content/GameContent.Incidents.cs`, `Configuration/GameRules.cs`
@@ -192,20 +246,24 @@ small plain NPC. A talk starts with one of three chirps (`tumbli_chirp_1…3`, [
 - Networking: `Messages/IncidentMessages.cs` (`IncidentState`, `IncidentEffects`, `IncidentWire`),
   `Messages/WorldRulesMessages.cs`, `Messages/VegaMessages.cs` (`ObjectiveSources.Incident`).
 - GameServer: `GameServerIncidents.cs`, `GameServerIncidentGate.cs`, `GameServerIncidentHelpers.cs`,
-  `GameServerIncidentWorld.cs`, `GameServerIncidentAdmin.cs`, `PlayerSessionIncidents.cs` and the four handler files.
-- Client.Core: `IncidentEffectsState.cs`, `TumbliLook.cs`, `Minigames/StoryMinigameRules.cs`,
+  `GameServerIncidentWorld.cs`, `GameServerIncidentAdmin.cs`, `PlayerSessionIncidents.cs` and the four handler files
+  (the visitors: `GameServerIncidentsPlanet.Visitors.cs`, `….Ml11.cs`, `….Zorby.cs`).
+- Client.Core: `IncidentEffectsState.cs`, `TumbliLook.cs`, `AlienVisitorLook.cs`, `Minigames/StoryMinigameRules.cs`,
   `Minigames/Games/StartSequenceGame.cs` + `StartSequenceRun.cs`.
 - Unity: `StoryMinigameUI.cs`, `GameBootstrap.SoundersItems.cs` (the effects), `SpaceView.Flight.cs` (no thrust),
-  `ShootingStars.cs`, `NpcView.cs` (the Tumbli), `CraftingTechShipUI.Character.cs` (the world-rule row), `ChatUi.cs`.
+  `ShootingStars.cs`, `NpcView.cs` (the Tumbli, the visitors), `PlayerAvatar.AlienVisitor.cs`, `VisitorFx.cs`,
+  `CraftingTechShipUI.Character.cs` (the world-rule row), `ChatUi.cs`.
 - Tests: `Incident*Tests` in `tests/BlocksBeyondTheStars.Tests` (fixture `IncidentTestWorld`), and
-  `StartSequenceGameTests`, `StoryMinigameRulesTests`, `IncidentClientTests`, `TumbliLookTests` in the client suite.
+  `StartSequenceGameTests`, `StoryMinigameRulesTests`, `IncidentClientTests`, `TumbliLookTests`,
+  `AlienVisitorLookTests` in the client suite.
 
 ## Adding an incident
 
 1. A row in `data/incidents.json` (key, where, weight, lifetime, knowledge, reward, and the needs / gifts / goods the
    handler reads).
 2. A handler in the group file of its place, registered in that file's `Register…Incidents`.
-3. Its texts as `incident.<key>.*` in all fourteen locale tables.
+3. Its texts as `incident.<key>.*` in all fourteen locale tables. (A line one of the alien visitors **speaks** is a
+   `.say.` key with the same English text in every table — see above.)
 4. Tests on the `IncidentTestWorld` fixture: start it with `StartIncidentForTest(session, key)`.
 
 ## Known gaps / deferred
@@ -222,3 +280,7 @@ small plain NPC. A talk starts with one of three chirps (`tumbli_chirp_1…3`, [
   incident ends quietly.
 - Open: a look at the pod, the probe, the bottle, the kite and the Tumblis in the running game (the maintainer's
   acceptance).
+- Open: a look at ML11 and Zorby and their effects, and a listen to their eight clips, in the running game (the
+  maintainer's acceptance). The spoken clips were checked by a local speech recogniser only.
+- In the invisible round the marker shows where Zorby vanished, not where it hides; a player who walks away from the
+  sparkles has only the lifetime as an end.

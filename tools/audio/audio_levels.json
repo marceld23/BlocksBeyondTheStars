@@ -2565,6 +2565,24 @@
    "peak": -0.9,
    "sha256": "1063f2b0139dc1f9ae1cbde81d1830b643d843ddacd58c83e474c5a482833e55"
   },
+  "ml11_bye": {
+   "class": "oneshot",
+   "level": -12.5,
+   "peak": -2.3,
+   "sha256": "c31d3cb5c3aeb9eff1f3ace04a7361827e6ac4a6b060849d7237cdffec51a740"
+  },
+  "ml11_hello": {
+   "class": "oneshot",
+   "level": -12.6,
+   "peak": -2.1,
+   "sha256": "ac1575273fc6f6a27a2c040847c3b463219c7ecaef0ce5b9f046c1e137102370"
+  },
+  "ml11_thanks": {
+   "class": "oneshot",
+   "level": -11.1,
+   "peak": -1.5,
+   "sha256": "cc2687b534db49f42604f4f35d1a51ca36e897118b1c72adc778d8a33838933d"
+  },
   "night_chimes": {
    "class": "bed",
    "level": -20.5,
@@ -4023,6 +4041,18 @@
    "peak": -11.8,
    "sha256": "2b3abce4366c444e7649010a89abcd187159093e21f783736797082a5d4661e8"
   },
+  "visitor_pop": {
+   "class": "oneshot",
+   "level": -13.9,
+   "peak": -1.3,
+   "sha256": "986f436280c930cde76d11ffd380d36d871966fdf61d426b230d0379310016ce"
+  },
+  "visitor_whoosh": {
+   "class": "oneshot",
+   "level": -12.7,
+   "peak": -0.6,
+   "sha256": "a19da73bf1cfb136caefb58fe7d52c5d924786658271bb5143387c3d06b84b86"
+  },
   "water_brook": {
    "class": "bed",
    "level": -20.5,
@@ -4160,6 +4190,24 @@
    "level": -18.9,
    "peak": -1.6,
    "sha256": "3ce55ec0944dddd56bba33f9f1e075c8dc736aad58033b3ae6a2d087c4423e84"
+  },
+  "zorby_bye": {
+   "class": "oneshot",
+   "level": -12.5,
+   "peak": -2.8,
+   "sha256": "2cea01d7b4405de052fe9770c9e01219f95ff5ab1afe54ecf341683a2ba730b2"
+  },
+  "zorby_giggle": {
+   "class": "oneshot",
+   "level": -13.0,
+   "peak": 1.8,
+   "sha256": "2132379e1966fdd90d092a5363e5facbe66611d5a7956cc04d4a9e0573bc6c8e"
+  },
+  "zorby_hello": {
+   "class": "oneshot",
+   "level": -12.7,
+   "peak": -4.5,
+   "sha256": "95b38e764b7d0667af27c9a689bc2c6f01ce9f09e7fd99ca561bd7593da16dac"
   }
  }
 }
