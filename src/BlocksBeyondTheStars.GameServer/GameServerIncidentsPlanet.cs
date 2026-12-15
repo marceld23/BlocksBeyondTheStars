@@ -16,7 +16,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// The random mini events on a planet (#4152): <c>tumbli_crash</c> (the Tumblis' crash landing, #4159 —
 /// <c>GameServerIncidentsPlanet.Tumbli*.cs</c>), <c>sps_probe</c> (an old survey probe, #4160 —
 /// <c>GameServerIncidentsPlanet.Probe.cs</c>), <c>bottle_post</c> (a message in a bottle, #4161) and <c>unknown_signal</c>
-/// (an unknown signal, #4162 — both in <c>GameServerIncidentsPlanet.Caches.cs</c>). This file registers them and holds what
+/// (an unknown signal, #4162 — both in <c>GameServerIncidentsPlanet.Caches.cs</c>), and the two rare alien visitors
+/// <c>ml11_visit</c> and <c>zorby_hide</c> (#4406 — <c>GameServerIncidentsPlanet.Visitors.cs</c>). This file registers them and holds what
 /// they share: what the world can grant, item lists in the player's language, distances on the wrapped planet.
 /// </summary>
 public sealed partial class GameServer
@@ -42,6 +43,10 @@ public sealed partial class GameServer
             Choice = UnknownSignalChoice,
             MinigameDone = UnknownSignalDecoded,
         };
+
+        // #4406: the two alien visitors an English class designed (GameServerIncidentsPlanet.Visitors/Ml11/Zorby.cs).
+        table[Ml11VisitKey] = new IncidentHandler(Ml11VisitStart) { Tick = Ml11VisitTick, Talk = Ml11VisitTalk, Choice = Ml11VisitChoice };
+        table[ZorbyHideKey] = new IncidentHandler(ZorbyHideStart) { Tick = ZorbyHideTick, Talk = ZorbyHideTalk, Choice = ZorbyHideChoice };
     }
 
     // ---------------------------------------------------------------------------------------------

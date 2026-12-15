@@ -181,8 +181,9 @@ refreshed 2026-10-23.
   players and on missions, and how to tune it all in `data/market.json`.
 - [INCIDENTS.md](INCIDENTS.md) — the random mini events (epic #4169): short optional missions that come at random but
   never while the player is busy — the director (schedule, quiet check, one per place, shared, not saved), what a handler
-  uses (VEGA lines with buttons, markers, voxel objects, minigames, client effects), the fourteen incidents, the world
-  rule and `/incident`, and the Tumblis, a new friendly traveller people.
+  uses (VEGA lines with buttons, markers, voxel objects, minigames, client effects), the sixteen incidents, the world
+  rule and `/incident`, the Tumblis, a new friendly traveller people, and the two alien visitors ML11 and Zorby (#4406),
+  who speak English only in every language of the game.
 - [FESTIVALS.md](FESTIVALS.md) — the real-world calendar's festivals (epic #3000): `data/festivals.json` (fixed, weekday and
   dated windows), the order of authority (operator override → world rule → `/festival` pick → calendar), VEGA's greeting,
   the menu card, HUD chip and the client-side mood; fifty-two multicultural festivals with kid-friendly explanations.

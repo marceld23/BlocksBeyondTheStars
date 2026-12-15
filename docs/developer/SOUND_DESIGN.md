@@ -1165,6 +1165,30 @@ to by the maintainer yet.**
 | `animal_crystal_call_a` / `_b` | creature | 1.2 s / 1.4 s | the Dignarkdinner's calm call (also its friendly call), two takes | see `earth_animal_calls.py`: a glassy chirp of two ringing tones / a soft hum like a struck crystal bowl |
 | `animal_crystal_alarm_a` / `_b` | creature | 1.0 s / 1.2 s | the Dignarkdinner's alarm, two takes | see `earth_animal_calls.py`: a sharp bright glassy screech / a rattle of shards and a high ringing tone |
 
+## 49. The alien visitors ML11 and Zorby (#4411, 2026-12-15) — *ElevenLabs clips*
+
+Eight clips for the two visitors of [INCIDENTS.md](INCIDENTS.md) (§ "The alien visitors"). Made with
+`tools/ai-assets/gen_sound.py` (model `eleven_text_to_sound_v3`, `--influence 0.5`), one take each — `zorby_bye` is the
+second roll —, imported, trimmed and levelled by `tools/audio/level_clips.py --import … --only …` as `oneshot`s (§27).
+The server sends each as a positional `SoundFx`; the client plays none of the villagers' babble for the two (they are
+muted in `NpcView`), so these clips are their whole voice.
+
+The visitors speak **English only** (#4410), so five clips are spoken English words. Their words were checked with a
+local speech recogniser (faster-whisper `large-v3-turbo`): it read "Hello!", "Thank you.", "Bye-bye!", "Hello!" and
+"Bye bye!" — the first roll of `zorby_bye` came out as an unsure "Bye." and was replaced. A clip whose words cannot be
+understood would be replaced by a wordless take. **None of the eight has been listened to by the maintainer yet.**
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `ml11_hello` | oneshot | 1.2 s | ML11 greets a player who comes close; a talk with it starts | "A small friendly cartoon alien says the English word 'Hello!' clearly and cheerfully, in a soft high slightly nasal voice. One word, clean, no music, no background noise." |
+| `ml11_thanks` | oneshot | 1.4 s | ML11 got its food | "A small friendly cartoon alien says 'Thank you!' in English, clearly and happily, in a soft high slightly nasal voice. Clean, no music, no background noise." |
+| `ml11_bye` | oneshot | 1.4 s | ML11 says goodbye before it is gone | "A small friendly cartoon alien says 'Bye-bye!' in English, clearly and warmly, in a soft high slightly nasal voice. Clean, no music, no background noise." |
+| `zorby_hello` | oneshot | 1.0 s | Zorby greets a player; a talk starts; it is found | "A tiny playful cartoon alien says the English word 'Hello!' quickly and brightly, in a squeaky fast high voice. One word, clean, no music, no background noise." |
+| `zorby_giggle` | oneshot | 1.3 s | the invisible round: every second sparkle hint | "A tiny playful cartoon alien giggles mischievously while hiding: a short high squeaky giggle. Clean, no music, no background noise." |
+| `zorby_bye` | oneshot | 1.2 s | Zorby says goodbye before it flies off | "A tiny playful cartoon alien says 'Bye-bye!' in English, clearly, bright and squeaky and quick. Two words, clean, no music, no background noise." |
+| `visitor_pop` | oneshot | 0.8 s | a visitor appears or is gone in a sparkle | "A soft magical pop with a quick sparkle of tiny chimes, a cartoon puff of something small appearing out of thin air, bright and friendly, short." |
+| `visitor_whoosh` | oneshot | 1.0 s | Zorby dashes or flies away | "A quick light cartoon whoosh of something small zooming past very fast, airy with a faint sparkle tail, friendly, short." |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

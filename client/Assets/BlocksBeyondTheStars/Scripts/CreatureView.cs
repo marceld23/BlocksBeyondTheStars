@@ -1384,6 +1384,11 @@ namespace BlocksBeyondTheStars.Client
                         }
 
                         break;
+                    case IncidentWire.VisitorPopFx: // #4409: an alien visitor's powers — sparkles, no shake (its sound is a SoundFx)
+                    case IncidentWire.VisitorDashFx:
+                    case IncidentWire.VisitorFlyFx:
+                        VisitorFx.Play(Game, fx, at);
+                        break;
                 }
 
                 // Inside the blast: thrown clear — away from the spot and up. Only a giant's stomp and a worm's or a

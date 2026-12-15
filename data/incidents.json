@@ -38,7 +38,31 @@
   { "key": "bottle_post",      "where": "planet",  "weight": 2, "lifetimeSeconds": 1200, "knowledge": 2 },
   { "key": "unknown_signal",   "where": "planet",  "weight": 2, "lifetimeSeconds": 900,  "knowledge": 2 },
   { "key": "lost_young",       "where": "planet",  "weight": 2, "lifetimeSeconds": 1200, "knowledge": 3 },
-  { "key": "kite_tree",        "where": "village", "weight": 2, "lifetimeSeconds": 900,  "knowledge": 1,
+  // The two alien visitors an English class designed (#4406) — rare (weight 1), and they speak English only (#4410).
+  // ML11 comes from Banana Planet and is hungry: bananas where bananas grow (the first set, preferred), else any fruit
+  // or berries; every set needs a plant of this world that drops it, so the event never starts where nothing edible grows.
+  { "key": "ml11_visit",       "where": "planet",  "weight": 1, "lifetimeSeconds": 1500, "knowledge": 3,
+    "needs": [
+      { "items": [ { "item": "fruit_banana", "count": 3 } ], "requires": "flora_drop" },
+      { "items": [ { "item": "fruit_round", "group": "fruit", "count": 3 } ], "requires": "flora_drop" },
+      { "items": [ { "item": "fruit_long", "group": "fruit", "count": 3 } ], "requires": "flora_drop" },
+      { "items": [ { "item": "fruit_grape", "group": "fruit", "count": 3 } ], "requires": "flora_drop" },
+      { "items": [ { "item": "berries", "count": 6 } ], "requires": "flora_drop" }
+    ],
+    "gifts": [
+      [ { "item": "sapling_fruit_banana", "count": 2 }, { "item": "crystal", "count": 1 } ],
+      [ { "item": "sapling_fruit_banana", "count": 2 }, { "item": "gold_ingot", "count": 1 } ],
+      [ { "item": "sapling_fruit_banana", "count": 2 }, { "item": "data_fragment", "count": 1 } ]
+    ] },
+  // Zorby from Zorbon plays hide-and-seek with its three powers (fast, fly, invisible) and gives a present at the end.
+  { "key": "zorby_hide",       "where": "planet",  "weight": 1, "lifetimeSeconds": 1200, "knowledge": 3,
+    "gifts": [
+      [ { "item": "crystal", "count": 2 } ],
+      [ { "item": "gold_ingot", "count": 2 } ],
+      [ { "item": "titanium_plate", "count": 2 } ],
+      [ { "item": "data_fragment", "count": 1 } ]
+    ] },
+  { "key": "kite_tree",       "where": "village", "weight": 2, "lifetimeSeconds": 900,  "knowledge": 1,
     "reward": [ { "item": "berries", "count": 4 } ] },
   { "key": "starfall",         "where": "village", "weight": 1, "lifetimeSeconds": 150,  "knowledge": 1,
     "reward": [ { "item": "crystal", "count": 1 } ] },

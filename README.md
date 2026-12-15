@@ -282,6 +282,15 @@ flowerling, the scrap planet, the gaming planet, Leni the ice creature and the P
 - **Andreas Selders** — teacher and IT officer at KuBa West
 - **Christopher Korb** (K&K Multimedia) — IT support for the club
 
+### Ms Krämer's English class
+
+In their English lesson the children designed aliens and described them in English — and picked the two the class
+liked best for the game. Both now come to visit as rare mini events ([#4406](https://github.com/marceld23/BlocksBeyondTheStars/issues/4406)):
+**ML11**, the hungry visitor from Banana Planet, and **Zorby** from Zorbon, who plays hide-and-seek and can fly, run
+fast and turn invisible. Just as the class wrote them, both speak English only — in every language of the game.
+
+- **Ms Krämer and her English class** — the aliens ML11 and Zorby
+
 ### Contributors
 
 Community contributions we're grateful for:

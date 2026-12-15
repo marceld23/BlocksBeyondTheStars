@@ -28,6 +28,8 @@ public sealed class IncidentContentTests
         { "bottle_post", "planet", 2, 1200, 2 },
         { "unknown_signal", "planet", 2, 900, 2 },
         { "lost_young", "planet", 2, 1200, 3 },
+        { "ml11_visit", "planet", 1, 1500, 3 }, // #4406: the two alien visitors are rare (weight 1)
+        { "zorby_hide", "planet", 1, 1200, 3 },
         { "kite_tree", "village", 2, 900, 1 },
         { "starfall", "village", 1, 150, 1 },
         { "vega_hiccup", "any", 2, 180, 1 },
