@@ -27,17 +27,36 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧪 A guard against `??` and `?.` on built-in component lookups — 🚧 PR open, merge after PR #4394 (one test + two client lines + docs; no server, protocol, save, text or world-generation change)
+### 🧪 A guard against `??` and `?.` on built-in component lookups — 🚧 PR #4401 open (one test + three client spots + docs; no server, protocol, save, text or world-generation change)
 
 - 🚧 **The guard.** `UnityComponentNullOperatorTests` reads the client scripts and fails when the result of a
   `GetComponent…<T>()` goes straight into `??` or `?.` and `T` is not a class of the client's own. In the Editor such a
   lookup returns a placeholder for a missing built-in component, so both operators take it for a real one (#4393); a
-  player build returns `null`. On `main` the test finds exactly the Canvas lookup that PR #4394 repairs, so this merges
-  after it. A second test runs the scan on a small sample, so it cannot stop finding things unnoticed.
+  player build returns `null`. A second test runs the scan on a small sample, so it cannot stop finding things unnoticed.
 - 🚧 **Two more lookups.** `BeamView` and `StationDecorView` read `GetComponent<Renderer>()?.sharedMaterial`; both
   compare with `!= null` now. Nothing changes in a player build.
+- 🚧 **The comment in `UiKit.AddSubCanvas`** gives the real cause now (the Editor's placeholder, not a destroyed
+  Canvas).
 - 🚧 **Docs.** `DEVELOPER.md` has a section "works in the build, broken in the Editor" with the three kinds found so
   far (the working-directory pin #4390, these operators #4393, the render-graph checks #4395).
+
+### 🧩 The HUD canvases in the Unity Editor (#4393) — ✅ merged 2026-12-15, PR #4394 (`20375179`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+
+- ✅ **`UiKit.AddSubCanvas` compares with `== null` (#4393).** It read `GetComponent<Canvas>() ?? AddComponent<Canvas>()`.
+  In the Editor `GetComponent` returns a placeholder for a missing built-in component, so `??` never added the Canvas and
+  the first property access threw `MissingComponentException` — for the boss bar and the four HUD movers, on every play
+  in the Editor. A player build returns `null`, so the released game was never affected. Unity build checked locally on
+  `main` plus the PR (2026-12-15).
+
+### 🧪 The Unity PlayMode suite is green again (#4399) — ✅ merged 2026-12-15, PR #4400 (`6e29fa1e`) (one client line + one test line; no server, protocol, save, text or world-generation change)
+
+- ✅ **The cruiser builder without a game object (#4399).** `SpaceEntityAssetsPlayModeTests` builds every entity model
+  on a stand-in flight view that never wakes up. Since the escort cruiser (#3900, PR #3913, 2026-11-21) the builder for
+  the kind `Cruiser` asked the game for the world time and the boss bar and threw there, so the `UnityPlay` suite was red
+  for three and a half weeks without anyone noticing — the Unity suites are opt-in and no CI job runs them. The builder
+  returns the plain cruiser on a view without a game now. Nothing changes in the game, where the view always has one.
+  `EscortCruiserWiringTests` quoted the old line and checks the new one. Run on Unity 6000.7.0f1, 2026-12-15: EditMode
+  1039 passed / 2 skipped, PlayMode 22 of 22 with the fix.
 
 ### 🍎 The Unity Editor on a Mac starts the game again (#4390) — ✅ merged 2026-12-15, PR #4391 (`bcb6af9d`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
 
