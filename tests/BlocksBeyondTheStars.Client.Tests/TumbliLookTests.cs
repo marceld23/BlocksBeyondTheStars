@@ -82,6 +82,6 @@ public sealed class TumbliLookTests
         Assert.Contains("bool tumbli = TumbliLook.Is(nd.Look) && !nd.IsRobot;", view);
         Assert.Contains("avatar.SetFace(TumbliLook.FaceFor(seed));", view);
         Assert.Contains("else if (child || tumbli)", view);
-        Assert.Contains("Child = child || tumbli,", view);
+        Assert.Contains("Child = child || tumbli || visitor,", view); // #4407: the alien visitors have the big head too
     }
 }

@@ -27,6 +27,36 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 👽 Two alien visitors from an English class: ML11 and Zorby — package `english class aliens 2026-12` (epic #4406, #4407–#4412) — ✅ merged 2026-12-15, PR #4413 (server + Networking + data + client + Client.Core + 48 texts in all 14 languages + 8 new sounds; no block → no save-version bump; no new message → no protocol bump; no world-generation change)
+
+The children of Ms Krämer's English class designed aliens and picked two for the game. Both come as **rare** random
+mini events on planets (weight 1 — about one planet roll in fifteen each). How it works:
+[docs/developer/INCIDENTS.md](docs/developer/INCIDENTS.md) § "The alien visitors"; player-facing: the manual's
+*Mini events (incidents)*.
+
+- ✅ **#4407 The looks.** NPC looks `ml11` and `zorby`: the ordinary avatar with a hand-painted face, body paintings
+  and extra boxes (antennae, head tips, fingers, toes) from plain data in `AlienVisitorLook` (Client.Core). Built by
+  hand from a description — the worksheets are in no file and went to no image generator.
+- ✅ **#4408 `ml11_visit`.** ML11 from Banana Planet is hungry: it asks for fruit or berries this world's plants drop
+  (bananas where they grow; a world without such a plant never hosts it), takes all at once, gives banana saplings
+  and a small present plus 3 knowledge (also to a helper nearby) and leaves in a sparkle.
+- ✅ **#4409 `zorby_hide`.** Zorby from Zorbon plays hide-and-seek in three rounds — a dash, a flight, invisible (green
+  sparkles and a giggle give the place away); the third find pays a present and 3 knowledge once. Three new one-shot
+  world effects (`visitor_pop`, `visitor_dash`, `visitor_fly`; an older client ignores them).
+- ✅ **#4410 English only.** Both speak English to every player in every language: spoken lines are `.say.` keys
+  resolved with the locale `en` and hold the same English text in all 14 locale files (guard test); VEGA adds a note in
+  the player's language; the visitors are left out of the generic greetings and startle lines and of the villagers'
+  babble.
+- ✅ **#4411 Sounds.** Eight ElevenLabs clips (SOUND_DESIGN.md §49); the spoken words were checked by a local speech
+  recogniser.
+- ✅ **#4412 Credits, texts, docs.** "Ms Krämer and her English class" in the Credits screen (all 14 languages) and the
+  README; 26 localized texts in all 14 languages; INCIDENTS.md, LORE_STRUCTURE.md, SOUND_DESIGN.md, the manual.
+- **Open:** the maintainer's look at both figures and their effects and a listen to the eight clips in the running
+  game (try them with `/incident start ml11_visit` and `/incident start zorby_hide`); the class's own look.
+- **Decided alone, to be confirmed:** the first alien's name is shown as "ML11"; one credit line for the whole class
+  (no single child named); answer buttons in the player's language; sizes 0.8 (ML11) and 0.6 (Zorby); ML11 gives banana
+  saplings and leaves without a ship; Zorby's order fast → fly → invisible, three rounds, found within 3.5 blocks.
+
 ### 🧪 The Unity PlayMode suite is green again (#4399) — 🚧 PR open (one client line; no server, protocol, save, text or world-generation change)
 
 - 🚧 **The cruiser builder without a game object (#4399).** `SpaceEntityAssetsPlayModeTests` builds every entity model
