@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405) — ✅ 2026-12-15, PR #PRNUM (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fix applies to every world)
+### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405) — ✅ 2026-12-15, PR #4414 (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fix applies to every world)
 
 - ✅ **Nothing roots over a cave mouth (#4402).** A worm tunnel may open a column's surface cell. The surface plants and the
   root passes (trees, giant mushrooms, the giant flora, giant trees, Fifi plants, props, stone-circle pillars, geyser vents)
