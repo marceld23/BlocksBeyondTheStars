@@ -27,6 +27,28 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405) — ✅ 2026-12-15, PR #PRNUM (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fix applies to every world)
+
+- ✅ **Nothing roots over a cave mouth (#4402).** A worm tunnel may open a column's surface cell. The surface plants and the
+  root passes (trees, giant mushrooms, the giant flora, giant trees, Fifi plants, props, stone-circle pillars, geyser vents)
+  still stood on the column's surface height, one cell over the mouth in the air — thirteen plants and a giant fern's
+  trunk at the reported site.
+  `TunnelOpensGround` (`WorldGenerator.TunnelMouths.cs`) asks the fill's own tunnel decision (the span test is shared now).
+  Every generation; none of the chunk goldens moved. On an existing world the floating plants are gone once the chunk is
+  generated again. WORLD_GENERATION.md §71.
+- ✅ **No regrowth without ground (#4403).** A harvested plant with no valid ground under it starts no regrowth: no timer,
+  no stored row and no cue — the client used to show it growing back in mid-air for 30 s.
+- ✅ **The regrow cue rides the block channel (#4404).** `FloraRegrowStarted` goes out on the world-stream channel with
+  `BlockChanged`, so a marker whose ground goes in the same burst is removed again (the two channels are ordered
+  separately). Wire format and protocol version unchanged.
+- ✅ **Area mining at the seam (#4405).** Every cell of an area burst is wrapped onto 0 … circumference − 1 before it is
+  handled, so the block changes, the regrow cue and the regrow table name the one cell.
+- Tests: `TunnelMouthFloraTests` (both reported sites regenerated from their seeds; the probe agrees with the fill on
+  generation 0, 3, 24 and current worlds), `WorldGenColumnCacheTests` (a world-mode change drops the probe),
+  `FloraRegrowCueTests` (no ground → no regrowth; the cue's channel; a burst across the seam). ⚠ Open: the reply to the
+  reporter; a multi-cell prop rooted on solid ground beside a mouth (a boulder's second rock, a coral outcrop's second
+  coral) can still reach over it — older, a different cause, not part of this package.
+
 ### 👽 Two alien visitors from an English class: ML11 and Zorby — package `english class aliens 2026-12` (epic #4406, #4407–#4412) — ✅ merged 2026-12-15, PR #4413 (server + Networking + data + client + Client.Core + 48 texts in all 14 languages + 8 new sounds; no block → no save-version bump; no new message → no protocol bump; no world-generation change)
 
 The children of Ms Krämer's English class designed aliens and picked two for the game. Both come as **rare** random

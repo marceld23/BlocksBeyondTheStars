@@ -294,9 +294,9 @@ public sealed partial class WorldGenerator
 
                 if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
                     || SurfaceGen1WaterDepth(planet, wx, wz) > 0 || OilSeepNear(planet, wx, wz)
-                    || RuneShrineClaims(planet, wx, wz, 8))
+                    || RuneShrineClaims(planet, wx, wz, 8) || TunnelOpensGround(planet, wx, wz, sy))
                 {
-                    continue; // dry ground only, never on a seep's tar (#2371), never into a rune shrine (#3416)
+                    continue; // dry ground only, never on a seep's tar (#2371), never into a rune shrine (#3416), never over a cave mouth (#4402)
                 }
 
                 int h1 = (int)(Noise.Value01(seed + 0x5E7D, cx, 41, cz) * 997); // per-column shape hash
@@ -339,6 +339,11 @@ public sealed partial class WorldGenerator
 
             int px = s.Wx + ring[r].X, pz = s.Wz + ring[r].Z;
             int py = s.Generator.SurfaceHeight(s.Planet, px, pz);
+            if (s.Generator.TunnelOpensGround(s.Planet, px, pz, py))
+            {
+                continue; // #4402: a pillar over a cave mouth would stand in the air — it lies collapsed instead
+            }
+
             int ph = 2 + ((s.ShapeHash >> r) & 1);
             for (int dy = 1; dy <= ph; dy++)
             {
@@ -412,9 +417,10 @@ public sealed partial class WorldGenerator
 
                 if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
                     || SurfaceGen1WaterDepth(planet, wx, wz) > 0 || OilSeepNear(planet, wx, wz)
-                    || RuneShrineClaims(planet, wx, wz, 0))
+                    || RuneShrineClaims(planet, wx, wz, 0) || TunnelOpensGround(planet, wx, wz, sy))
                 {
-                    continue; // a vent needs open ground (not a sea/pond column, not a seep's tar — #2371, not a rune shrine — #3416)
+                    continue; // a vent needs open ground (not a sea/pond column, not a seep's tar — #2371, not a rune shrine — #3416,
+                              // not a cave mouth's carved cell — #4402: the vent would refill it and hang over the tunnel)
                 }
 
                 int ly = sy - origin.Y;
@@ -480,9 +486,9 @@ public sealed partial class WorldGenerator
 
                 if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
                     || SurfaceGen1WaterDepth(planet, wx, wz) > 0 || OilSeepNear(planet, wx, wz)
-                    || RuneShrineClaims(planet, wx, wz, maxCapR))
+                    || RuneShrineClaims(planet, wx, wz, maxCapR) || TunnelOpensGround(planet, wx, wz, sy))
                 {
-                    continue; // not in water, not on a seep's tar (#2371), not into a rune shrine (#3416)
+                    continue; // not in water, not on a seep's tar (#2371), not into a rune shrine (#3416), not over a cave mouth (#4402)
                 }
 
                 if (DryBeachAt(planet, calib, seed, RiverFieldFor(planet),
@@ -668,9 +674,9 @@ public sealed partial class WorldGenerator
                     kind = TreeKind.Palm;
                 }
 
-                if (sy + 1 <= fluidLevel)
+                if (sy + 1 <= fluidLevel || TunnelOpensGround(planet, wx, wz, sy))
                 {
-                    continue; // not in the sea
+                    continue; // not in the sea; #4402: not over a cave mouth that carved the root cell away
                 }
 
                 if (SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0

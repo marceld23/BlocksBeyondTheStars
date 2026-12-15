@@ -883,7 +883,7 @@ underground mega-caverns (`TryGetCavernSpan`, water/lava lakes, crystal-studded 
 
 **Wave 3 — the tunnel carver (#708/#709).** `TunnelSpans` rebuilds a seeded worm polyline per
 hotspot cell (xorshift, capsule y-spans per column) — noodle tunnels, wider lava tubes on volcano
-worlds, skylight shafts, and real cave MOUTHS (tunnels may break the surface). River waterfall
+worlds, skylight shafts, and real cave MOUTHS (tunnels may break the surface — nothing roots on the carved cell, §71). River waterfall
 columns incise a plunge-pool slot; ≤ −8 °C worlds grow crevasse fields.
 
 ---
@@ -4649,3 +4649,34 @@ pinned rooms. The twins weigh half of the first kits: about every third station 
 
 **Tests.** `TrainingGuardianTests` (the twins carry the gate and the room; the robots themselves), `StationPurposeKitTests`
 (the kits per tier and purpose, the rooms' rules).
+
+## 71. Nothing roots over a cave mouth (#4402, every generation, 2026-12-15)
+
+**What.** A worm tunnel (wave 3, #708) may open a column's surface cell — a cave mouth cut into a hillside. The surface
+flora (`PlantColumnFlora`) and the root passes — ordinary trees, giant mushrooms, the generation-1 giant flora, the giant
+trees, the Fifi plants and the set-dressing props (the wild hive among them, a stone circle's pillars, a geyser vent) —
+placed their plant on the column's surface height, which knows nothing of the carve. So reeds, glowcaps, ferns and a giant fern's trunk stood one cell over the
+mouth, in the air (a player report on a generation-25 world; a fern patch on a generation-55 world).
+
+**How.** `TunnelOpensGround` (`WorldGenerator.TunnelMouths.cs`) answers from the column profile alone whether the tunnel
+carver opens a ground cell — the decision `FillColumnCells` makes: the claims the fill makes ahead of the carver (gas,
+world floor, cavern, sub-surface fluid, geode, oil) keep the cell, `TunnelSpanAt` decides (the span test with the
+generation-24 seal, now shared by the fill and the probe, so the two cannot drift apart), and a span's dripstone keeps the
+cell. The answer does not depend on the chunk, so a tree rooted in the neighbouring chunk is judged the same from either
+side, and the streaming's tall-flora top runs the same giant-tree site test as the stamp. A cheap necessary condition
+comes first (the column's raw worm spans or an underground river's passage must reach the cell), so the stamps' margin
+scans read no extra column profiles away from a mouth. The probe's per-planet constants (sea level, lava table, world
+floor) belong to the world mode: InvalidateColumnCaches drops them with the column memos, so a chunk-pool worker that
+switches to another body of the same planet type never judges a mouth with the old body's context.
+
+Only what roots on the carved cell itself asks. A multi-cell prop rooted on solid ground beside the mouth (a boulder's
+second rock, a coral outcrop's second coral) and a tree's canopy may still reach over it — they are not part of this fix.
+
+**No gate.** Every generation (decided in #4402): a plant over air was never intended, and only the plants and props at a
+cave mouth change — none of the pinned chunk goldens moved. On an existing world the floating plants are gone once the
+chunk is generated again; a stored player edit there stays as it is.
+
+**Tests.** `TunnelMouthFloraTests`: both reported sites regenerated from their seeds — no standing plant and no trunk over
+air, a cave mouth is in the box, and the probe and the fill agree on every dry column's ground cell; on the generator alone,
+the same agreement around the first cave mouths of generation 0, 3, 24 and current worlds. `WorldGenColumnCacheTests`:
+a world-mode change drops the probes.

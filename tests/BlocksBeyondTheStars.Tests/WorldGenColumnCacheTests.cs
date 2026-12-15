@@ -156,6 +156,21 @@ public class WorldGenColumnCacheTests
     }
 
     [Fact]
+    public void WorldModeChange_DropsTheTunnelMouthProbes()
+    {
+        // #4402: a probe holds the planet's fill context (sea level, lava table, world floor), which belongs to the world
+        // mode — a chunk-pool worker that switches to another body of the same planet type must not judge that body's cave
+        // mouths with the old one (it would read, and memoise, column profiles of the wrong world).
+        var planet = Content.GetPlanet("varied")!;
+        var gen = new WorldGenerator(424242, Content);
+        gen.TunnelOpensGroundForTest(planet, 8, 8, gen.SurfaceHeight(planet, 8, 8)); // what every tree and plant root asks
+        Assert.Equal(1, gen.CachedTunnelProbes);
+
+        gen.SetWorldMode(5472, cratered: false, landingPads: null, locationId: "cache-test:body");
+        Assert.Equal(0, gen.CachedTunnelProbes);
+    }
+
+    [Fact]
     public void ReapplyingTheSameWorldMode_KeepsTheColumnProfiles_ButAMutatedPadListDropsThem()
     {
         // #1816: ServerWorld re-applies the mode before every chunk; the identical mode must not wipe the memos.

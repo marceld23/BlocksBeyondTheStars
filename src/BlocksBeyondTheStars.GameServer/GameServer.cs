@@ -5585,12 +5585,15 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>One cell of an area burst: broken when it is mineable by the tool and nobody's protected block.</summary>
-    private void BreakAreaCell(PlayerSession session, Vector3i p, ToolProperties tool, MaterialPool pool)
+    /// <summary>One cell of an area burst: broken when it is mineable by the tool and nobody's protected block. #4405: the
+    /// cell is wrapped onto the world's X range first — a burst at the seam adds its offsets to the canonical aimed cell,
+    /// and every message and table after this point (the block change, the regrow cue and timer) must name the one cell.</summary>
+    private void BreakAreaCell(PlayerSession session, Vector3i cell, ToolProperties tool, MaterialPool pool)
     {
+        var p = WorldConstants.CanonicalBlock(cell, _world.Circumference);
         var b = _world.GetBlock(p);
         if (b.IsAir || IsBreakProtected(p, b, session.State.PlayerId, session.State.IsAdmin)
-            || HiveHitInGrace(WorldConstants.CanonicalBlock(p, _world.Circumference), b)) // #4270: a hive the burst just harvested
+            || HiveHitInGrace(p, b)) // #4270: a hive the burst just harvested
         {
             return;
         }
@@ -7550,6 +7553,9 @@ public sealed partial class GameServer
             case FarTerrainTile:
                 mode = DeliveryMode.ReliableOrderedBulk; // #1821: terrain data rides the world-stream channel
                 break;
+            case FloraRegrowStarted:
+                mode = DeliveryMode.ReliableOrderedBulk; // #4404: in order with the block changes it depends on
+                break;
         }
 
         if (_objectTransport != null)
@@ -7716,6 +7722,13 @@ public sealed partial class GameServer
         if (message is BlockChanged change)
         {
             change.WorldId = ActiveWorldId; // #1534: the recipients are exactly the active world's players
+            mode = DeliveryMode.ReliableOrderedBulk;
+        }
+        else if (message is FloraRegrowStarted)
+        {
+            // #4404: a regrow cue rides the world-stream channel too. A client drops the marker when the ground under it
+            // turns to air, which only works when the cue arrives before that block change — the two channels are
+            // ordered separately, so on different channels nothing kept the order the server sent them in.
             mode = DeliveryMode.ReliableOrderedBulk;
         }
 
