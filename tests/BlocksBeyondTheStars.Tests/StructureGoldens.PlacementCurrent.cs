@@ -218,7 +218,7 @@ public sealed class CurrentGenerationPlacementGoldenTests : IDisposable
         ["varied_1:loot"] = "586ffe1637e264f6",
         ["varied_1:pads"] = "54e1faff15917818",
         ["varied_1:records"] = "73bef809c1a06002",
-        ["varied_4242:edits"] = "9b08483beea4fc13",
+        ["varied_4242:edits"] = "5d5ffe35aa7f319e", // re-pinned 2026-12-15: props rest on their ground (#4415)
         ["varied_4242:features"] = "be2a6680cf431f74",
         ["varied_4242:loot"] = "4051c7a1e628b365",
         ["varied_4242:pads"] = "fe38a1da7c59c258",

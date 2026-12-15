@@ -186,7 +186,7 @@ public sealed class WorldGenerationGoldenTests
             ["rocky-gen1"] = 0x9981bc39fdae70e5UL, // re-pinned for #1647
             // Pinned 2026-09-05 (#1647, Windows 11, .NET 10).
             ["ocean-gen1"] = 0xcd2223af53fc3766UL,
-            ["jungle-gen1"] = 0xc9e7499dcae9f034UL,
+            ["jungle-gen1"] = 0x5dd7012b22de63f8UL, // re-pinned 2026-12-15: props rest on their ground (#4415, every generation)
             // Pinned 2026-09-06 (#1648, Windows 11, .NET 10).
             ["savanna-gen1"] = 0x1f2b23eba6c17a34UL,
             ["swamp-gen1"] = 0x5c5a1959a7982a19UL,
@@ -202,7 +202,7 @@ public sealed class WorldGenerationGoldenTests
             ["red_desert-gen3"] = 0xc9b35bc8e7953302UL, // re-pinned for part 5
             ["dust_bowl-gen3"] = 0xdbd5c91922585dd8UL, // re-pinned for part 5
             // Pinned 2026-09-07 (part 3, the caves; unreleased — later parts re-pin these).
-            ["jungle-gen3"] = 0x604c4eaed2ed4148UL, // re-pinned for part 5 (river morphology, flora on paints)
+            ["jungle-gen3"] = 0xd42a9c1a5883a724UL, // re-pinned for part 5 (river morphology, flora on paints) and #4415 (props)
             // Pinned 2026-09-07 (part 4, volcanic + desert; unreleased — later parts re-pin these).
             ["lava-gen3"] = 0xe08b8deab2d122deUL,
             ["tundra-gen3"] = 0xd568581839e0daf1UL, // re-pinned for part 7 (glaciers, ice sheet, hanging valleys)
@@ -216,13 +216,13 @@ public sealed class WorldGenerationGoldenTests
             ["ice-gen3"] = 0x3e04e32f31a07609UL,
             // Pinned 2026-09-08 (part 8, the new planet types).
             ["coral_sea-gen3"] = 0x1fb61378b5bb1fa2UL,
-            ["icecap-gen3"] = 0x786cf683677e2526UL,
+            ["icecap-gen3"] = 0x93950f1ac8683265UL, // re-pinned 2026-12-15: props rest on their ground (#4415, every generation)
             ["river_lowlands-gen3"] = 0xee25a930cd9958d9UL,
             // Pinned 2026-09-11 (school club wave 3, generation 5; Windows 11, .NET 10).
             ["rainbow_sea-gen5"] = 0xecea3d3d9016ba55UL, // re-pinned 2026-09-11: islands afloat on the sea (#1757)
             ["flower_fields-gen5"] = 0xe2e2a978c783cfbfUL,
             ["scrapyard-gen5"] = 0x7710a0c97aa3539aUL,
-            ["gamer_hills-gen5"] = 0xff174bd31c1655e3UL, // re-pinned 2026-09-11: less nature, more gaming gear (#1762)
+            ["gamer_hills-gen5"] = 0x8510d7fe0d31df4bUL, // re-pinned 2026-09-11: less nature, more gaming gear (#1762); 2026-12-15: #4415
             ["meadowlands-gen5"] = 0x6a1d26df3784c73cUL,
             // Pinned 2026-09-16 (Titas, generation 8; Windows 11, .NET 10).
             ["titas-gen8"] = 0xb916e711d799bed4UL,
@@ -236,7 +236,7 @@ public sealed class WorldGenerationGoldenTests
             ["meadowlands-gen16"] = 0x3ec554a1642681e7UL,
             ["desert-gen16"] = 0x5ee850488e4f46b8UL,
             // Pinned 2026-09-27 (Arena Nigra, generation 17; Windows 11, .NET 10).
-            ["arena_nigra-gen17"] = 0xea4db59aa9b556e4UL,
+            ["arena_nigra-gen17"] = 0x07d392b3a89093f9UL, // re-pinned 2026-12-15: props rest on their ground (#4415, every generation)
             // Pinned 2026-09-27 (oil pockets, generation 18; Windows 11, .NET 10).
             ["jungle-gen18"] = 0x77b4051ac5c69436UL,
             // Pinned 2026-09-27 (the gas giant, generation 18; Windows 11, .NET 10). Re-pinned 2026-09-29 (#2134): dense gas
@@ -246,7 +246,7 @@ public sealed class WorldGenerationGoldenTests
             ["arch_lands-gen21"] = 0xb8c9b3d4f7647324UL,
             ["pillar_world-gen21"] = 0x75d2491cbf72a7acUL,
             ["hollow_world-gen21"] = 0xf42cefa339a8ed4aUL,
-            ["bone_desert-gen21"] = 0x7d70da7ea2a3fec3UL,
+            ["bone_desert-gen21"] = 0x924af0fd63e52c7cUL, // re-pinned 2026-12-15: props rest on their ground (#4415, every generation)
             ["desert-gen21"] = 0x88b994418402ffabUL,
             ["karst-gen21"] = 0xce432b6e64c242b0UL,
             // Pinned 2026-10-07 (oil you can find, generation 22; Windows 11, .NET 10). Equal to jungle-gen18: no pocket or
@@ -261,7 +261,7 @@ public sealed class WorldGenerationGoldenTests
             ["meadowlands-gen28"] = 0xf8b273af19941b54UL,
             // Pinned 2026-10-21 (the tree variety and glow package, generation 29, #2848–#2859; Windows 11, .NET 10).
             ["meadowlands-gen29"] = 0x960e9223fd48b5feUL,
-            ["jungle-gen29"] = 0xcdecc0e8253d7efcUL,
+            ["jungle-gen29"] = 0xde435e00abac2409UL, // re-pinned 2026-12-15: props rest on their ground (#4415, every generation)
             ["desert-gen29"] = 0xeaf24c386be59d88UL,
             // Pinned 2026-11-07 (KuBa-W, generation 33, #3307; Windows 11, .NET 10).
             ["asteroid_kuba_w-gen33"] = 0xdac3b1d5e4773a8eUL,
@@ -272,7 +272,7 @@ public sealed class WorldGenerationGoldenTests
             // Pinned 2026-11-13 (the geography package, generation 40, #3555; Windows 11, .NET 10).
             ["river_lowlands-gen40"] = 0x4e2fb2addddd1142UL,
             ["highland-gen40"] = 0x6618be7212975e14UL,
-            ["jungle-gen40"] = 0x77867e40fd4142b4UL,
+            ["jungle-gen40"] = 0x1a0ecc00c7b839e6UL, // re-pinned 2026-12-15: props rest on their ground (#4415, every generation)
         },
         // Linux (ubuntu CI runners): filled in from the first CI run of this test; a group absent here falls
         // back to the Windows value above and fails with the value to pin if the libm differs.

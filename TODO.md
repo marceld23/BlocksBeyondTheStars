@@ -40,7 +40,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - 🚧 **Docs.** `DEVELOPER.md` has a section "works in the build, broken in the Editor" with the three kinds found so
   far (the working-directory pin #4390, these operators #4393, the render-graph checks #4395).
 
-### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405) — ✅ 2026-12-15, PR #4414 (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fix applies to every world)
+### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405, #4415) — ✅ merged 2026-12-15, PR #4414 (`5e83d20f`) + PR #PRNUM (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fixes apply to every world)
 
 - ✅ **Nothing roots over a cave mouth (#4402).** A worm tunnel may open a column's surface cell. The surface plants and the
   root passes (trees, giant mushrooms, the giant flora, giant trees, Fifi plants, props, stone-circle pillars, geyser vents)
@@ -58,9 +58,15 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   handled, so the block changes, the regrow cue and the regrow table name the one cell.
 - Tests: `TunnelMouthFloraTests` (both reported sites regenerated from their seeds; the probe agrees with the fill on
   generation 0, 3, 24 and current worlds), `WorldGenColumnCacheTests` (a world-mode change drops the probe),
-  `FloraRegrowCueTests` (no ground → no regrowth; the cue's channel; a burst across the seam). ⚠ Open: the reply to the
-  reporter; a multi-cell prop rooted on solid ground beside a mouth (a boulder's second rock, a coral outcrop's second
-  coral) can still reach over it — older, a different cause, not part of this package.
+  `FloraRegrowCueTests` (no ground → no regrowth; the cue's channel; a burst across the seam).
+- ✅ **Props rest on their ground (#4415, PR #PRNUM).** Found while fixing #4402: set-dressing props left cells hanging in
+  the air on 8 of 10 sample worlds. The older shapes placed side cells at the root's height (over a lower neighbour or a
+  cave mouth), the chunk early-out skipped the low cells of props seated on a slope (the cell stacked on them hung), and
+  the PC heap's keyboards lay at fixed heights. Side cells now sit only where their column's ground carries them
+  (`PropStamp.Foot`/`SetFoot`), no prop cell stands over a cave mouth, the early-out reaches `MaxStampRise` under the root,
+  and the keyboards lie on their stacks. Every generation (decided 2026-12-15): 8 chunk goldens and the `edits` of 7
+  structure placement goldens re-pinned. Test: `PropFootingTests`. WORLD_GENERATION.md §72.
+- ⚠ Open: the reply to the reporter.
 
 ### 👽 Two alien visitors from an English class: ML11 and Zorby — package `english class aliens 2026-12` (epic #4406, #4407–#4412) — ✅ merged 2026-12-15, PR #4413 (server + Networking + data + client + Client.Core + 48 texts in all 14 languages + 8 new sounds; no block → no save-version bump; no new message → no protocol bump; no world-generation change)
 

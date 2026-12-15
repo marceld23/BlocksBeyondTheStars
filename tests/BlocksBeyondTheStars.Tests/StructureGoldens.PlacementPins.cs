@@ -7,7 +7,10 @@ using System.Collections.Generic;
 namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>The pinned placement goldens of #3511 — taken from main @ 7604df5c (Windows 11, .NET 10), before the structure
-/// pipeline refactor (#3510). Never edit by hand; never re-pin for terrain generation ≤ 37.</summary>
+/// pipeline refactor (#3510). Never edit by hand; never re-pin for terrain generation ≤ 37. One deliberate exception, decided
+/// 2026-12-15: the `edits` of six worlds were re-pinned for #4415 (set-dressing props rest on their ground in every
+/// generation — the props under and beside the structures changed, so the block edits the boot wrote did; the records,
+/// features, stations and loot did not move).</summary>
 public sealed partial class StructurePlacementGoldenTests
 {
     /// <summary>The placement-record kinds that exist today. A record of any other kind (a later one) is not hashed.</summary>
@@ -41,12 +44,12 @@ public sealed partial class StructurePlacementGoldenTests
         ["asteroid_14:loot"] = "6e02bf1df7aa75e1",
         ["asteroid_14:records"] = "96421925c69e7f75",
         ["asteroid_14:stations"] = "af63bd4c8601b7df",
-        ["asteroid_kuba_w_20261112:edits"] = "fc82813417b2db5c",
+        ["asteroid_kuba_w_20261112:edits"] = "4c2d7e9730a35ebd", // #4415
         ["asteroid_kuba_w_20261112:features"] = "1b5ec9478fa1609f",
         ["asteroid_kuba_w_20261112:loot"] = "af63bd4c8601b7df",
         ["asteroid_kuba_w_20261112:records"] = "af63bd4c8601b7df",
         ["asteroid_kuba_w_20261112:stations"] = "af63bd4c8601b7df",
-        ["desert_20261112:edits"] = "820493ec243a8a90",
+        ["desert_20261112:edits"] = "e93ca0c752150232", // #4415
         ["desert_20261112:features"] = "92b990d9c0d513c6",
         ["desert_20261112:loot"] = "327eafe8dcce1c6d",
         ["desert_20261112:records"] = "62d5d7dafca19df6",
@@ -61,17 +64,17 @@ public sealed partial class StructurePlacementGoldenTests
         ["gas_giant_20261112:loot"] = "b0718a94b28ce63b",
         ["gas_giant_20261112:records"] = "4b04f5afd97caac1",
         ["gas_giant_20261112:stations"] = "af63bd4c8601b7df",
-        ["gds_desert_20261107:edits"] = "27be6606063bf368",
+        ["gds_desert_20261107:edits"] = "12279c2c41d20e17", // #4415
         ["gds_desert_20261107:features"] = "48f100d131267ec3",
         ["gds_desert_20261107:loot"] = "1d02f64ddd56423b",
         ["gds_desert_20261107:records"] = "0997b1c288ecf39e",
         ["gds_desert_20261107:stations"] = "af63bd4c8601b7df",
-        ["landmarks_meadowlands_20261111:edits"] = "461a4a290ac0c21e",
+        ["landmarks_meadowlands_20261111:edits"] = "cee4053848bc5e92", // #4415
         ["landmarks_meadowlands_20261111:features"] = "a86e12e1a1d2f230",
         ["landmarks_meadowlands_20261111:loot"] = "6038a9a95a5ead0a",
         ["landmarks_meadowlands_20261111:records"] = "f3d7c420faeb8dca",
         ["landmarks_meadowlands_20261111:stations"] = "af63bd4c8601b7df",
-        ["meadowlands_20261112:edits"] = "7922ede0665c5584",
+        ["meadowlands_20261112:edits"] = "4cec4d78a4504adc", // #4415
         ["meadowlands_20261112:features"] = "79f6d20709d81daa",
         ["meadowlands_20261112:loot"] = "168c0493abb6c559",
         ["meadowlands_20261112:records"] = "b924f19f431d16b3",
@@ -86,7 +89,7 @@ public sealed partial class StructurePlacementGoldenTests
         ["sounder_world_20261112:loot"] = "3a5a12d85ef11edb",
         ["sounder_world_20261112:records"] = "7d9d1727dd81ab18",
         ["sounder_world_20261112:stations"] = "af63bd4c8601b7df",
-        ["titas_20261112:edits"] = "42c7a284b4cb6b0a",
+        ["titas_20261112:edits"] = "255889a722167dcb", // #4415
         ["titas_20261112:features"] = "b8aefa3791b7c2fc",
         ["titas_20261112:loot"] = "7f95d600cfacfaf7",
         ["titas_20261112:records"] = "7fc8d1401c08ba35",
