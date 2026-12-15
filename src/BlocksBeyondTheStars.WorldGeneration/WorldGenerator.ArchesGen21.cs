@@ -309,8 +309,8 @@ public sealed partial class WorldGenerator
 
         var material = w.BandMaterial.IsAir ? s.Material : w.BandMaterial;
         s.Set(s.Wx, s.Sy + 1, s.Wz, material);
-        if ((s.ShapeHash & 1) == 0) s.Set(s.Wx + 1, s.Sy + 1, s.Wz, material);
-        if ((s.ShapeHash & 2) == 0) s.Set(s.Wx, s.Sy + 1, s.Wz + 1, material);
+        if ((s.ShapeHash & 1) == 0) s.SetFoot(s.Wx + 1, s.Wz, material);
+        if ((s.ShapeHash & 2) == 0) s.SetFoot(s.Wx, s.Wz + 1, material);
         if ((s.ShapeHash & 12) == 0) s.Set(s.Wx, s.Sy + 2, s.Wz, material);
     }
 

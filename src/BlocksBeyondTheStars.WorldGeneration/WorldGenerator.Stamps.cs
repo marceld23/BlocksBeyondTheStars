@@ -21,38 +21,6 @@ public sealed partial class WorldGenerator
         DeadLog,
     }
 
-    /// <summary>Everything a prop shape needs to stamp itself (#1644): the column, the surface height, the
-    /// per-column shape hash, the resolved blocks and the air-only cell setter.</summary>
-    private readonly struct PropStamp
-    {
-        public PropStamp(WorldGenerator generator, PlanetType planet, int wx, int sy, int wz, int shapeHash,
-            BlockId material, BlockId cache, System.Action<int, int, int, BlockId> set, BlockId secondary = default, ChunkData? chunk = null)
-        {
-            Chunk = chunk;
-            Generator = generator;
-            Planet = planet;
-            Wx = wx;
-            Sy = sy;
-            Wz = wz;
-            ShapeHash = shapeHash;
-            Material = material;
-            Cache = cache;
-            Set = set;
-            Secondary = secondary;
-        }
-
-        public readonly BlockId Secondary;                      // #1648: a row's second block (glass, pipe), Air if none
-        public readonly ChunkData? Chunk;                       // #4272: the chunk being stamped (a wild hive may take a small plant's cell)
-
-        public readonly WorldGenerator Generator;
-        public readonly PlanetType Planet;
-        public readonly int Wx, Sy, Wz;
-        public readonly int ShapeHash;                          // per-column 0..996 (the former h1)
-        public readonly BlockId Material;                       // the row's material, resolved for this world
-        public readonly BlockId Cache;                          // data_cache (Air when the content lacks it)
-        public readonly System.Action<int, int, int, BlockId> Set; // fills AIR cells only, never carves
-    }
-
     /// <summary>One row of the set-dressing prop table (#1644): the per-column roll (its own salt + hash row +
     /// chance), the material whose absence disables the row, and the shape. Rows are tried in table order
     /// and the first hit wins — the order below is exactly the former if/else precedence (monolith &gt;
@@ -200,21 +168,25 @@ public sealed partial class WorldGenerator
         var origin = WorldConstants.ChunkOrigin(coord);
         int cs = WorldConstants.ChunkSize;
 
-        void SetCell(int wx, int wy, int wz, BlockId block)
+        bool SetCell(int wx, int wy, int wz, BlockId block)
         {
             int lx = wx - origin.X, ly = wy - origin.Y, lz = wz - origin.Z;
             if (lx < 0 || lx >= cs || ly < 0 || ly >= cs || lz < 0 || lz >= cs)
             {
-                return;
+                return false;
             }
 
-            if (chunk.Get(lx, ly, lz).IsAir)
+            if (!chunk.Get(lx, ly, lz).IsAir || PropOverCaveMouth(planet, wx, wy, wz))
             {
-                chunk.Set(lx, ly, lz, block); // props fill air only — never carve terrain/other features
+                return false; // props fill air only — never carve terrain/other features; never over a cave mouth (#4415)
             }
+
+            chunk.Set(lx, ly, lz, block);
+            return true;
         }
 
-        System.Action<int, int, int, BlockId> set = SetCell;
+        System.Action<int, int, int, BlockId> set = (x, y, z, b) => SetCell(x, y, z, b);
+        var written = PropCellWrittenForTest;
         var cacheId = _content.GetBlock("data_cache")?.NumericId ?? BlockId.Air;
 
         BlockId MaterialOf(PropMaterial m) => m switch
@@ -287,9 +259,12 @@ public sealed partial class WorldGenerator
                     sy = hallFloor; // generation 21 (#2340): under a skylight the props lie on the hall floor
                 }
 
-                if (sy + 1 > origin.Y + cs - 1 || sy + MaxStampRise < origin.Y)
+                if (sy + 1 - MaxStampRise > origin.Y + cs - 1 || sy + MaxStampRise < origin.Y)
                 {
-                    continue; // #1527: props write sy+1 .. sy+7 — none of it lands in this chunk
+                    // #1527: props write sy+1 .. sy+7 — none of it lands in this chunk. #4415: a shape that seats a cell on
+                    // its own column's ground reaches below the root's ground on a slope, so a chunk under the root's runs
+                    // the prop too — before, the low cells were never written and the cells stacked on them hung in the air.
+                    continue;
                 }
 
                 if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
@@ -306,7 +281,21 @@ public sealed partial class WorldGenerator
                     continue; // #1648: coral outcrops sit on the dry strip right above the waterline only
                 }
 
-                row.Shape(new PropStamp(this, planet, wx, sy, wz, h1, rowMaterial[hit], cacheId, set, rowSecondary[hit], chunk));
+                var rowSet = set;
+                if (written is not null)
+                {
+                    string name = row.Name;
+                    int rx = wx, rz = wz;
+                    rowSet = (x, y, z, b) =>
+                    {
+                        if (SetCell(x, y, z, b))
+                        {
+                            written(name, rx, rz, new Vector3i(x, y, z));
+                        }
+                    };
+                }
+
+                row.Shape(new PropStamp(this, planet, wx, sy, wz, h1, rowMaterial[hit], cacheId, rowSet, rowSecondary[hit], chunk));
             }
     }
 
@@ -321,7 +310,7 @@ public sealed partial class WorldGenerator
 
         if (!s.Cache.IsAir)
         {
-            s.Set(s.Wx + 1, s.Sy + 1, s.Wz, s.Cache);
+            s.SetFoot(s.Wx + 1, s.Wz, s.Cache);
         }
     }
 
@@ -362,8 +351,8 @@ public sealed partial class WorldGenerator
     {
         int h1 = s.ShapeHash;
         s.Set(s.Wx, s.Sy + 1, s.Wz, s.Material);
-        if ((h1 & 1) == 0) s.Set(s.Wx + 1, s.Sy + 1, s.Wz, s.Material);
-        if ((h1 & 2) == 0) s.Set(s.Wx, s.Sy + 1, s.Wz + 1, s.Material);
+        if ((h1 & 1) == 0) s.SetFoot(s.Wx + 1, s.Wz, s.Material);
+        if ((h1 & 2) == 0) s.SetFoot(s.Wx, s.Wz + 1, s.Material);
         if ((h1 & 12) == 0) s.Set(s.Wx, s.Sy + 2, s.Wz, s.Material); // the odd two-tall rock
     }
 

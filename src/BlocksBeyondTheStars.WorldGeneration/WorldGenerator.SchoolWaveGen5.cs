@@ -51,7 +51,7 @@ public sealed partial class WorldGenerator
         s.Set(mx, s.Generator.SurfaceHeight(s.Planet, mx, mz) + 2, mz, (s.ShapeHash & 2) == 0 ? s.Material : core);
         if (!s.Cache.IsAir && s.ShapeHash % 20 == 0)
         {
-            s.Set(s.Wx - 1, s.Sy + 1, s.Wz, s.Cache); // one heap in twenty hides a data cache
+            s.SetFoot(s.Wx - 1, s.Wz, s.Cache); // one heap in twenty hides a data cache
         }
     }
 
@@ -130,21 +130,28 @@ public sealed partial class WorldGenerator
     private static void StampPcHeap(PropStamp s)
     {
         var keyboard = s.Secondary.IsAir ? s.Material : s.Secondary;
+        int rootTop = 0, farTop = 0;
         for (int dx = 0; dx <= 1; dx++)
             for (int dz = 0; dz <= 1; dz++)
             {
                 int py = s.Generator.SurfaceHeight(s.Planet, s.Wx + dx, s.Wz + dz);
                 s.Set(s.Wx + dx, py + 1, s.Wz + dz, s.Material);
+                int top = py + 1;
                 if (((s.ShapeHash >> (dx * 2 + dz)) & 1) == 0)
                 {
                     s.Set(s.Wx + dx, py + 2, s.Wz + dz, s.Material);
+                    top = py + 2;
                 }
+
+                rootTop = dx == 0 && dz == 0 ? top : rootTop;
+                farTop = dx == 1 && dz == 1 ? top : farTop;
             }
 
-        s.Set(s.Wx, s.Sy + 3, s.Wz, keyboard);
+        // #4415: each keyboard lies on its own stack — at a fixed height it hung over a one-tall or a lower stack.
+        s.Set(s.Wx, rootTop + 1, s.Wz, keyboard);
         if ((s.ShapeHash & 16) == 0)
         {
-            s.Set(s.Wx + 1, s.Sy + 2, s.Wz + 1, keyboard);
+            s.Set(s.Wx + 1, farTop + 1, s.Wz + 1, keyboard);
         }
     }
 
