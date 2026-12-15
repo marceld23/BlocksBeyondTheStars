@@ -27,6 +27,15 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧪 The Unity PlayMode suite is green again (#4399) — 🚧 PR open (one client line; no server, protocol, save, text or world-generation change)
+
+- 🚧 **The cruiser builder without a game object (#4399).** `SpaceEntityAssetsPlayModeTests` builds every entity model
+  on a stand-in flight view that never wakes up. Since the escort cruiser (#3900, PR #3913, 2026-11-21) the builder for
+  the kind `Cruiser` asked the game for the world time and the boss bar and threw there, so the `UnityPlay` suite was red
+  for three and a half weeks without anyone noticing — the Unity suites are opt-in and no CI job runs them. The builder
+  returns the plain cruiser on a view without a game now. Nothing changes in the game, where the view always has one.
+  Run on Unity 6000.7.0f1, 2026-12-15: EditMode 1039 passed / 2 skipped, PlayMode 22 of 22 with the fix.
+
 ### 🍎 The Unity Editor on a Mac starts the game again (#4390) — ✅ merged 2026-12-15, PR #4391 (`bcb6af9d`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
 
 - ✅ **No working-directory pin in the Editor (#4390).** `AppShell.PinWorkingDirectory()` (#1250) also ran in the Unity
