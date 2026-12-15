@@ -226,7 +226,7 @@ public sealed partial class WorldGenerator
                 if (h > maxSy) maxSy = h;
             }
 
-        if (maxSy - minSy > GiantTreeFootprintRelief)
+        if (maxSy - minSy > GiantTreeFootprintRelief || FootprintOverCaveMouth(planet, wx - half, wz - half, trunk))
         {
             return false;
         }

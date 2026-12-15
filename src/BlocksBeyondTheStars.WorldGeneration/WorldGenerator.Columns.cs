@@ -63,9 +63,12 @@ public sealed partial class WorldGenerator
                 TorusColumnSampler.ResetAll(k.Samplers); // #1527: the per-column noise lattices rebuild lazily
                 groundTops[lx * WorldConstants.ChunkSize + lz] = col.SeabedY;
                 waterTops[lx * WorldConstants.ChunkSize + lz] = col.WaterTop;
-                int sealCount = CollectSealSpans(ctx, k, col, worldX, worldZ, bandScratch, tunnelScratch, sealSpans, out bool ownFluid);
+                int sealCount = CollectSealSpans(ctx, k.WaterSealed, col, worldX, worldZ, bandScratch, tunnelScratch, sealSpans, out bool ownFluid);
                 FillColumnCells(chunk, k, col, lx, lz, worldX, worldZ, sealSpans, sealCount, ownFluid);
-                PlantColumnFlora(chunk, k, col, lx, lz, worldX, worldZ);
+                // #4402: a tunnel that opened the column's surface cell (a cave mouth) leaves a plant nothing to stand on.
+                bool groundCarved = col.Tunnels.Length > 0
+                    && TunnelOpensGround(TunnelProbeFor(k.Planet), col, worldX, worldZ, col.SeabedY, sealSpans, sealCount, ownFluid);
+                PlantColumnFlora(chunk, k, col, lx, lz, worldX, worldZ, groundCarved);
             }
 
         StampChunkPasses(chunk, k, groundTops, waterTops);

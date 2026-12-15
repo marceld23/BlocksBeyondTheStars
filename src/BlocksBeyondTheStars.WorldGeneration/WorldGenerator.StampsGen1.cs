@@ -614,9 +614,9 @@ public sealed partial class WorldGenerator
                     if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
                         || SurfaceGen1WaterDepth(planet, wx, wz) > 0
                         || DryBeachAt(planet, calib, seed, RiverFieldFor(planet), waterId, wx, wz, sy) || OilSeepNear(planet, wx, wz)
-                        || RuneShrineClaims(planet, wx, wz, maxR))
+                        || RuneShrineClaims(planet, wx, wz, maxR) || TunnelOpensGround(planet, wx, wz, sy))
                     {
-                        continue; // #3416: and never into a rune shrine
+                        continue; // #3416: and never into a rune shrine; #4402: never over a cave mouth
                     }
 
                     double sizeF = SizeFactor(seed + row.Salt + 1, wx, wz, 0.30);
