@@ -203,7 +203,8 @@ namespace BlocksBeyondTheStars.Client
 
             private void Start()
             {
-                _mat = GetComponent<Renderer>()?.sharedMaterial;
+                var rend = GetComponent<Renderer>(); // `== null`, not `?.`: the Editor returns a placeholder for a missing built-in component
+                _mat = rend != null ? rend.sharedMaterial : null;
                 _seed = (transform.position.x + transform.position.z) * 0.37f;
             }
 

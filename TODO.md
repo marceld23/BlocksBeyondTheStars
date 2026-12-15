@@ -27,6 +27,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧪 A guard against `??` and `?.` on built-in component lookups — 🚧 PR open, merge after PR #4394 (one test + two client lines + docs; no server, protocol, save, text or world-generation change)
+
+- 🚧 **The guard.** `UnityComponentNullOperatorTests` reads the client scripts and fails when the result of a
+  `GetComponent…<T>()` goes straight into `??` or `?.` and `T` is not a class of the client's own. In the Editor such a
+  lookup returns a placeholder for a missing built-in component, so both operators take it for a real one (#4393); a
+  player build returns `null`. On `main` the test finds exactly the Canvas lookup that PR #4394 repairs, so this merges
+  after it. A second test runs the scan on a small sample, so it cannot stop finding things unnoticed.
+- 🚧 **Two more lookups.** `BeamView` and `StationDecorView` read `GetComponent<Renderer>()?.sharedMaterial`; both
+  compare with `!= null` now. Nothing changes in a player build.
+- 🚧 **Docs.** `DEVELOPER.md` has a section "works in the build, broken in the Editor" with the three kinds found so
+  far (the working-directory pin #4390, these operators #4393, the render-graph checks #4395).
+
 ### 🍎 The Unity Editor on a Mac starts the game again (#4390) — ✅ merged 2026-12-15, PR #4391 (`bcb6af9d`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
 
 - ✅ **No working-directory pin in the Editor (#4390).** `AppShell.PinWorkingDirectory()` (#1250) also ran in the Unity
