@@ -357,6 +357,20 @@ public sealed partial class GameServer
     /// regrow survives a restart — without it the harvest's air edit would keep the cell bare for good.</summary>
     private void ScheduleFloraRegrow(Vector3i pos, ushort floraId, int tint = 0)
     {
+        // #4403: a plant without ground (one that stood over a cave mouth, or whose ground went first) does not grow back —
+        // no timer, no stored row and no cue, which a client would show for the whole regrow time as a plant growing in
+        // mid-air before the expiry found no ground and dropped it. A bred plant's record goes with it.
+        bool bred = IsBredPlant(floraId);
+        if (!(bred ? BredHostValid(pos) : IsValidFloraHost(floraId, pos)))
+        {
+            if (bred)
+            {
+                ForgetBredPlant(pos);
+            }
+
+            return;
+        }
+
         // #2038: a fruit takes longer to ripen again than a tuft of grass, and it comes back in the colour its tree kind
         // rolled — the cell's tint, read by the harvest before the cell was cleared and persisted with the timer.
         // #2209: a bred plant grows back more slowly than a wild one — its samples must not come faster than a wild plant's.

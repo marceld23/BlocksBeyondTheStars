@@ -986,6 +986,7 @@ public sealed partial class WorldGenerator
         }
 
         InvalidateRuneShrines(); // #3416: a shrine's site reads the ground, the pads and the generation
+        _tunnelProbes.Clear(); // #4402: a probe's fill context (sea, lava table, floor) belongs to the world mode
     }
 
     /// <summary>How many column profiles are memoised right now (tests).</summary>

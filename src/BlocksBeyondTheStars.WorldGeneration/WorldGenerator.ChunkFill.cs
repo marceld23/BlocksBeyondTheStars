@@ -361,11 +361,10 @@ public sealed partial class WorldGenerator
 
     /// <summary>Stage 3 (generation 24, #2516): the fluid spans of the four neighbouring columns into
     /// <paramref name="sealSpans"/>; returns their count. <paramref name="ownFluid"/> = the column holds its own fluid.</summary>
-    private int CollectSealSpans(ColumnContext ctx, FillContext k, ColumnProfile col, int worldX, int worldZ,
+    private int CollectSealSpans(ColumnContext ctx, bool waterSealed, ColumnProfile col, int worldX, int worldZ,
         System.Span<ColumnBand> bandScratch, System.Span<(int Lo, int Hi)> tunnelScratch, System.Span<(int Lo, int Hi)> sealSpans,
         out bool ownFluid)
     {
-        bool waterSealed = k.WaterSealed;
         int seabedY = col.SeabedY;
         int waterTop = col.WaterTop;
         var columnFluid = col.ColumnFluid;
@@ -726,51 +725,27 @@ public sealed partial class WorldGenerator
                 continue;
             }
 
-            // Tunnel carver (#708): worm tunnels may reach all the way to the surface — cave MOUTHS.
-            if (tunnelCount > 0)
+            // Tunnel carver (#708): worm tunnels may reach all the way to the surface — cave MOUTHS. The span test with the
+            // generation-24 seal (#2516) is TunnelSpanAt, shared with the #4402 ground probe (WorldGenerator.TunnelMouths.cs).
+            if (tunnelCount > 0
+                && TunnelSpanAt(tunnelSpans, worldY, seabedY, sealSpans, sealCount, ownFluid, out int spanLo, out int spanHi))
             {
-                bool inTunnel = false;
-                int spanLo = 0, spanHi = -1;
-                for (int t = 0; t < tunnelCount; t++)
+                // Below the lava table the same molten-pocket rule as blob caves applies (#580).
+                if (!airlessBody && depth > lavaTableDepth
+                    && SampleField(samplers, LavaSampler, seed + 0xDEE9, worldX, worldZ, 56.0, 40.0, 56.0, worldY) > 0.47)
                 {
-                    if (worldY >= tunnelSpans[t].Lo && worldY <= tunnelSpans[t].Hi)
-                    {
-                        inTunnel = true;
-                        spanLo = tunnelSpans[t].Lo;
-                        spanHi = tunnelSpans[t].Hi;
-                        break;
-                    }
+                    chunk.Set(lx, ly, lz, lavaFloorId);
+                }
+                else if (TunnelDripstoneAt(col, spanLo, spanHi, worldY))
+                {
+                    // Dripstone (generation 3) at the span's ends. An underground river's passage is the
+                    // one span inside the cave shield and never drips: its floor is water or a bank
+                    // ledge and its three cells of headroom are the promise the reach is passable.
+                    // Zero-length on every generation 0–2 column.
+                    chunk.Set(lx, ly, lz, dripstoneId);
                 }
 
-                // Generation 24 (#2516): sealed water — the cell stays rock beside a neighbour's fluid, and under the
-                // column's own fluid the bed stays shut.
-                if (inTunnel && sealCount + (ownFluid ? 1 : 0) > 0
-                    && ((ownFluid && worldY >= seabedY) || InSealSpans(sealSpans, sealCount, worldY)))
-                {
-                    inTunnel = false;
-                }
-
-                if (inTunnel)
-                {
-                    // Below the lava table the same molten-pocket rule as blob caves applies (#580).
-                    if (!airlessBody && depth > lavaTableDepth
-                        && SampleField(samplers, LavaSampler, seed + 0xDEE9, worldX, worldZ, 56.0, 40.0, 56.0, worldY) > 0.47)
-                    {
-                        chunk.Set(lx, ly, lz, lavaFloorId);
-                    }
-                    else if ((dripDown | dripUp) != 0 && DripstoneFits(spanLo, spanHi, dripDown, dripUp, seabedY)
-                        && !(spanLo >= shieldLo && spanHi <= shieldHi)
-                        && (worldY > spanHi - dripDown || worldY < spanLo + dripUp))
-                    {
-                        // Dripstone (generation 3) at the span's ends. An underground river's passage is the
-                        // one span inside the cave shield and never drips: its floor is water or a bank
-                        // ledge and its three cells of headroom are the promise the reach is passable.
-                        // Zero-length on every generation 0–2 column.
-                        chunk.Set(lx, ly, lz, dripstoneId);
-                    }
-
-                    continue;
-                }
+                continue;
             }
 
             // Carve caves below the surface layer (quantile-calibrated per world, #472). The cave shield
@@ -850,8 +825,10 @@ public sealed partial class WorldGenerator
     }
 
     /// <summary>Stage 5: the column's plants — the surface or water flora, the sky island's meadow, the further band
-    /// tops (generation 21) and the hanging kelp under an island (generation 5).</summary>
-    private void PlantColumnFlora(ChunkData chunk, FillContext k, ColumnProfile col, int lx, int lz, int worldX, int worldZ)
+    /// tops (generation 21) and the hanging kelp under an island (generation 5). <paramref name="groundCarved"/>: a tunnel
+    /// opened the column's surface cell (#4402), so no surface plant grows over it.</summary>
+    private void PlantColumnFlora(ChunkData chunk, FillContext k, ColumnProfile col, int lx, int lz, int worldX, int worldZ,
+        bool groundCarved)
     {
         var planet = k.Planet;
         long seed = k.Seed;
@@ -911,7 +888,7 @@ public sealed partial class WorldGenerator
             {
                 localFloraDensity *= 0.35; // beaches read best mostly bare
             }
-            if (!floraId.IsAir && fly >= 0 && fly < WorldConstants.ChunkSize
+            if (!floraId.IsAir && fly >= 0 && fly < WorldConstants.ChunkSize && !groundCarved
                 && Noise.Value01(seed + 9001, WorldConstants.WrapX(worldX, _circumference), 7, Wz(worldZ)) < localFloraDensity)
             {
                 chunk.Set(lx, fly, lz, floraId);
