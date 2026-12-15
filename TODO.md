@@ -27,20 +27,20 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧪 A guard against `??` and `?.` on built-in component lookups — 🚧 PR #4401 open (one test + three client spots + docs; no server, protocol, save, text or world-generation change)
+### 🧪 A guard against `??` and `?.` on built-in component lookups — ✅ merged 2026-12-15, released in v2026.12.16, PR #4401 (`c93a573f`) (one test + three client spots + docs; no server, protocol, save, text or world-generation change)
 
-- 🚧 **The guard.** `UnityComponentNullOperatorTests` reads the client scripts and fails when the result of a
+- ✅ **The guard.** `UnityComponentNullOperatorTests` reads the client scripts and fails when the result of a
   `GetComponent…<T>()` goes straight into `??` or `?.` and `T` is not a class of the client's own. In the Editor such a
   lookup returns a placeholder for a missing built-in component, so both operators take it for a real one (#4393); a
   player build returns `null`. A second test runs the scan on a small sample, so it cannot stop finding things unnoticed.
-- 🚧 **Two more lookups.** `BeamView` and `StationDecorView` read `GetComponent<Renderer>()?.sharedMaterial`; both
+- ✅ **Two more lookups.** `BeamView` and `StationDecorView` read `GetComponent<Renderer>()?.sharedMaterial`; both
   compare with `!= null` now. Nothing changes in a player build.
-- 🚧 **The comment in `UiKit.AddSubCanvas`** gives the real cause now (the Editor's placeholder, not a destroyed
+- ✅ **The comment in `UiKit.AddSubCanvas`** gives the real cause now (the Editor's placeholder, not a destroyed
   Canvas).
-- 🚧 **Docs.** `DEVELOPER.md` has a section "works in the build, broken in the Editor" with the three kinds found so
+- ✅ **Docs.** `DEVELOPER.md` has a section "works in the build, broken in the Editor" with the three kinds found so
   far (the working-directory pin #4390, these operators #4393, the render-graph checks #4395).
 
-### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405, #4415) — ✅ merged 2026-12-15, PR #4414 (`5e83d20f`) + PR #4416 (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fixes apply to every world)
+### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405, #4415) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4414 (`5e83d20f`) + PR #4416 (`ae7770c5`) (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fixes apply to every world)
 
 - ✅ **Nothing roots over a cave mouth (#4402).** A worm tunnel may open a column's surface cell. The surface plants and the
   root passes (trees, giant mushrooms, the giant flora, giant trees, Fifi plants, props, stone-circle pillars, geyser vents)
@@ -66,9 +66,9 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   (`PropStamp.Foot`/`SetFoot`), no prop cell stands over a cave mouth, the early-out reaches `MaxStampRise` under the root,
   and the keyboards lie on their stacks. Every generation (decided 2026-12-15): 8 chunk goldens and the `edits` of 7
   structure placement goldens re-pinned. Test: `PropFootingTests`. WORLD_GENERATION.md §72.
-- ⚠ Open: the reply to the reporter.
+- ✅ The reply to the reporter went out on 2026-12-15.
 
-### 👽 Two alien visitors from an English class: ML11 and Zorby — package `english class aliens 2026-12` (epic #4406, #4407–#4412) — ✅ merged 2026-12-15, PR #4413 (server + Networking + data + client + Client.Core + 48 texts in all 14 languages + 8 new sounds; no block → no save-version bump; no new message → no protocol bump; no world-generation change)
+### 👽 Two alien visitors from an English class: ML11 and Zorby — package `english class aliens 2026-12` (epic #4406, #4407–#4412) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4413 (`c5ecd86b`) (server + Networking + data + client + Client.Core + 48 texts in all 14 languages + 8 new sounds; no block → no save-version bump; no new message → no protocol bump; no world-generation change)
 
 The children of Ms Krämer's English class designed aliens and picked two for the game. Both come as **rare** random
 mini events on planets (weight 1 — about one planet roll in fifteen each). How it works:
@@ -98,7 +98,7 @@ mini events on planets (weight 1 — about one planet roll in fifteen each). How
   (no single child named); answer buttons in the player's language; sizes 0.8 (ML11) and 0.6 (Zorby); ML11 gives banana
   saplings and leaves without a ship; Zorby's order fast → fly → invisible, three rounds, found within 3.5 blocks.
 
-### 🧩 The HUD canvases in the Unity Editor (#4393) — ✅ merged 2026-12-15, PR #4394 (`20375179`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+### 🧩 The HUD canvases in the Unity Editor (#4393) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4394 (`20375179`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
 
 - ✅ **`UiKit.AddSubCanvas` compares with `== null` (#4393).** It read `GetComponent<Canvas>() ?? AddComponent<Canvas>()`.
   In the Editor `GetComponent` returns a placeholder for a missing built-in component, so `??` never added the Canvas and
@@ -106,7 +106,7 @@ mini events on planets (weight 1 — about one planet roll in fifteen each). How
   in the Editor. A player build returns `null`, so the released game was never affected. Unity build checked locally on
   `main` plus the PR (2026-12-15).
 
-### 🧪 The Unity PlayMode suite is green again (#4399) — ✅ merged 2026-12-15, PR #4400 (`6e29fa1e`) (one client line + one test line; no server, protocol, save, text or world-generation change)
+### 🧪 The Unity PlayMode suite is green again (#4399) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4400 (`6e29fa1e`) (one client line + one test line; no server, protocol, save, text or world-generation change)
 
 - ✅ **The cruiser builder without a game object (#4399).** `SpaceEntityAssetsPlayModeTests` builds every entity model
   on a stand-in flight view that never wakes up. Since the escort cruiser (#3900, PR #3913, 2026-11-21) the builder for
@@ -116,7 +116,7 @@ mini events on planets (weight 1 — about one planet roll in fifteen each). How
   `EscortCruiserWiringTests` quoted the old line and checks the new one. Run on Unity 6000.7.0f1, 2026-12-15: EditMode
   1039 passed / 2 skipped, PlayMode 22 of 22 with the fix.
 
-### 🍎 The Unity Editor on a Mac starts the game again (#4390) — ✅ merged 2026-12-15, PR #4391 (`bcb6af9d`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+### 🍎 The Unity Editor on a Mac starts the game again (#4390) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4391 (`bcb6af9d`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
 
 - ✅ **No working-directory pin in the Editor (#4390).** `AppShell.PinWorkingDirectory()` (#1250) also ran in the Unity
   Editor. As reported from a Mac (Apple Silicon, Unity 6000.7.0f1), the Editor answers a changed working directory during
