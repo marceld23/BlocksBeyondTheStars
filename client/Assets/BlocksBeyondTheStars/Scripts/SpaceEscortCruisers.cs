@@ -251,15 +251,16 @@ namespace BlocksBeyondTheStars.Client
         /// cruiser as ever. Runs inside <see cref="BuildEntityModel"/>'s owned scope like every entity builder.</summary>
         internal GameObject BuildCruiserEntityModel(Transform parent, NetCombatEntity e)
         {
-            float now = _view.Game.WorldTime;
-            if (!EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, _view.Game.BossBar.IsSpaceBoss(e.Id, now)))
+            var game = _view.Game; // none on a view that never woke up: the model builders also run on a stand-in view (#4399)
+            float now = game != null ? game.WorldTime : 0f;
+            if (game == null || !EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, game.BossBar.IsSpaceBoss(e.Id, now)))
             {
                 return BuildCruiserModel(parent);
             }
 
             var go = BuildEscortCruiserModel(parent, EscortCruiserLook.ModelScale(e.Scale));
             var rig = go.GetComponent<EscortCruiserRig>();
-            rig.SetEnraged(_view.Game.BossBar.PhaseOf(e.Id, now) >= EscortCruiserRules.PhaseEnraged); // a pilot who joins late sees the phase it is in
+            rig.SetEnraged(game.BossBar.PhaseOf(e.Id, now) >= EscortCruiserRules.PhaseEnraged); // a pilot who joins late sees the phase it is in
             AttachEscortPlumes(go, rig);
             _escortRigs[e.Id] = rig;
             return go;
