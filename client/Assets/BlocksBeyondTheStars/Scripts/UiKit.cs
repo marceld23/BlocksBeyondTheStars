@@ -621,7 +621,15 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
-            var canvas = go.GetComponent<Canvas>() ?? go.AddComponent<Canvas>();
+            // A destroyed Canvas compares as non-null to C# `??` (fake null), but Unity's `== null`
+            // overload treats it as null; the explicit check below replaces a stale reference instead
+            // of throwing MissingComponentException on the first property access.
+            var canvas = go.GetComponent<Canvas>();
+            if (canvas == null)
+            {
+                canvas = go.AddComponent<Canvas>();
+            }
+
             var parent = go.transform.parent != null ? go.transform.parent.GetComponentInParent<Canvas>() : null;
             canvas.additionalShaderChannels = parent != null
                 ? parent.additionalShaderChannels
