@@ -27,6 +27,16 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🍎 The Unity Editor on a Mac starts the game again (#4390) — ✅ merged 2026-12-15, PR #4391 (`bcb6af9d`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+
+- ✅ **No working-directory pin in the Editor (#4390).** `AppShell.PinWorkingDirectory()` (#1250) also ran in the Unity
+  Editor. As reported from a Mac (Apple Silicon, Unity 6000.7.0f1), the Editor answers a changed working directory during
+  Play Mode with a fatal dialog and quits, so the game never started there. The pin is compiled for player builds only now
+  (`#if !UNITY_WEBGL && !UNITY_EDITOR`); in the Editor the working directory is the project folder anyway. Player builds
+  and the browser build compile the same code as before. ⚠ Checked on a Mac by the contributor only — there is no Mac here.
+- ✅ **Credit.** ChrissiD is in the README's contributor list and in the game's Credits screen (`ui.credits.body`) in all
+  14 languages.
+
 ### 💬 Status messages that fit their box — package `status toast 2026-12` (#4384–#4388) — ✅ released in v2026.12.15, PR #4389 (`5aa8d147`) (client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change) (⚠ open: the look in the game)
 
 - ✅ **Long messages wrap (#4384).** The status toast was one line on a plate capped at 868 units; about 100 German and more
