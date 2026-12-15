@@ -621,9 +621,9 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
-            // A destroyed Canvas compares as non-null to C# `??` (fake null), but Unity's `== null`
-            // overload treats it as null; the explicit check below replaces a stale reference instead
-            // of throwing MissingComponentException on the first property access.
+            // In the Editor, GetComponent returns a placeholder object for a missing built-in component (it is what
+            // raises MissingComponentException on first use). C# `??` sees that placeholder as non-null, so the
+            // AddComponent never ran; Unity's `== null` treats it as null (#4393). A player build returns a real null.
             var canvas = go.GetComponent<Canvas>();
             if (canvas == null)
             {
