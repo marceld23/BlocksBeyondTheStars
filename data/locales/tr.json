@@ -7137,6 +7137,7 @@
   "srv.protect.base": "Bu üs korunuyor — burada inşa etmek için sahibinin müttefiki ol.",
   "srv.protect.factory": "Bu fabrika korunuyor — yeniden inşa etmek için erişim kodu ile sahiplen.",
   "srv.protect.settlement": "Bu yerleşim korunuyor.",
+  "srv.protect.settlement_sandbox": "Bu yerleşim korunuyor — Sandbox'ta da, çünkü burada insanlar yaşıyor.",
   "srv.protect.station": "Bu istasyon korunuyor.",
   "srv.protect.structure": "Bu yapı korumalı — yapıldığı haliyle kalır.",
   "srv.protect.core": "Muhafız çekirdeği aletlerine dayanıyor — onu kır, kazmaya çalışma.",

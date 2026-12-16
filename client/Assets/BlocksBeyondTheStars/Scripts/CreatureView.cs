@@ -335,7 +335,7 @@ namespace BlocksBeyondTheStars.Client
                 SetStasis(entry, c.Frozen, c.Size); // icy-blue shell while held in stasis (item 36)
                 UpdateDaze(entry, c);               // #2278: stars circling a creature the shock gloves dazed
                 UpdateNameplate(entry, c);          // floating name label above a tamed companion
-                UpdateSleep(entry, c);              // breathing bob + "z z z" while the creature is asleep (off-phase)
+                UpdateSleep(entry, c);              // "z z z" while the creature is asleep (off-phase)
                 UpdateRobotGear(entry, c);          // #3398/#3399: the robot's weapon in hand, its jetpack and the flame
 
                 // The voice (#902, #3243 — CreatureView.Audio.cs): the species' phrase at its rate × the hour and the weather,
@@ -883,11 +883,14 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A creature in its off-phase (night for a diurnal animal, day for a nocturnal one) sleeps in
-        /// place — the server flags it <see cref="NetCreature.Asleep"/>. Render it as resting: settle a touch
-        /// lower with a slow breathing bob, and float a soft "z z z" above it so the player can read that it is
-        /// asleep (and can be snuck up on, or woken by coming close / hitting it). Label is built lazily, kept
-        /// under the game root (upright, not the creature rig) and billboarded + distance-faded like nameplates.
-        /// #2531: drawn depth-tested (<see cref="WorldTextMaterial"/>), so a sleeper behind a wall stays hidden.</summary>
+        /// place — the server flags it <see cref="NetCreature.Asleep"/>. Float a soft "z z z" above it so the player can
+        /// read that it is asleep (and can be snuck up on, or woken by coming close / hitting it). Label is built lazily,
+        /// kept under the game root (upright, not the creature rig) and billboarded + distance-faded like nameplates.
+        /// #2531: drawn depth-tested (<see cref="WorldTextMaterial"/>), so a sleeper behind a wall stays hidden.
+        /// #4419: the figure stays where the server stands it. This used to lower the whole sleeper by 12 % of its size
+        /// (from the time sleepers still stood) — on top of the lying-down the animator does since #1674, which sank the
+        /// belly of nearly every sleeping walker into the ground. The lying-down and the breathing are the animator's now
+        /// (<see cref="CreatureRestPose"/>).</summary>
         private void UpdateSleep(Entry e, NetCreature c)
         {
             if (!c.Asleep)
@@ -897,8 +900,6 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float s = Mathf.Clamp(c.Size, 0.4f, 8f); // 8: titans (#638)
-            float breathe = Mathf.Sin(Game.WorldTime * 1.6f) * 0.03f * s;
-            e.Root.transform.position += Vector3.up * (breathe - 0.12f * s); // settle low + gentle breathing
 
             if (e.Zzz == null)
             {

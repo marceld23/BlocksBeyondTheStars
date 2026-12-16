@@ -7137,6 +7137,7 @@
   "srv.protect.base": "该基地受保护 — 与所有者结盟以在此建造。",
   "srv.protect.factory": "该工厂受保护 — 使用访问代码认领才能重建。",
   "srv.protect.settlement": "该定居点受保护。",
+  "srv.protect.settlement_sandbox": "该定居点受保护——沙盒模式下也一样，因为这里有人居住。",
   "srv.protect.station": "该站点受保护。",
   "srv.protect.structure": "此建筑受保护 —— 将保持建造者的原样。",
   "srv.protect.core": "守护者核心挡得住你的工具——要攻破它，而不是挖它。",

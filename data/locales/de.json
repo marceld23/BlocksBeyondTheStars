@@ -7137,6 +7137,7 @@
   "srv.protect.base": "Diese Basis ist geschützt — verbünde dich mit ihrem Besitzer, um hier zu bauen.",
   "srv.protect.factory": "Diese Fabrik ist geschützt — beanspruche sie mit einem Zugangscode, um umzubauen.",
   "srv.protect.settlement": "Diese Siedlung ist geschützt.",
+  "srv.protect.settlement_sandbox": "Diese Siedlung ist geschützt — auch im Sandbox-Modus, denn hier wohnen Leute.",
   "srv.protect.station": "Diese Station ist geschützt.",
   "srv.protect.structure": "Dieses Bauwerk ist geschützt — es bleibt, wie seine Erbauer es geschaffen haben.",
   "srv.protect.core": "Der Wächter-Kern hält deinem Werkzeug stand — knacke ihn, statt ihn abzubauen.",

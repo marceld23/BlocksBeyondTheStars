@@ -7137,6 +7137,7 @@
   "srv.protect.base": "Esta base é protegida — faça aliança com o dono para construir aqui.",
   "srv.protect.factory": "Esta fábrica é protegida — reivindique-a com um código de acesso para reconstruí-la.",
   "srv.protect.settlement": "Esta povoação é protegida.",
+  "srv.protect.settlement_sandbox": "Esta povoação é protegida — também no Sandbox, porque aqui vivem pessoas.",
   "srv.protect.station": "Esta estação é protegida.",
   "srv.protect.structure": "Este prédio é protegido — fica como seus construtores fizeram.",
   "srv.protect.core": "O núcleo do Guardião resiste às suas ferramentas — rompa-o, não escave.",

@@ -7137,6 +7137,7 @@
   "srv.protect.base": "이 기지는 보호되어 있습니다 — 여기서 건설하려면 소유자와 동맹을 맺으세요.",
   "srv.protect.factory": "이 공장은 보호되어 있습니다 — 재건하려면 접근 코드로 소유권을 주장하세요.",
   "srv.protect.settlement": "이 정착지는 보호되어 있습니다.",
+  "srv.protect.settlement_sandbox": "이 정착지는 샌드박스에서도 보호되어 있습니다 — 여기에 사람들이 살고 있어요.",
   "srv.protect.station": "이 역은 보호되어 있습니다.",
   "srv.protect.structure": "이 건물은 보호되어 있습니다 — 건축자가 만든 모습 그대로 남아요.",
   "srv.protect.core": "수호자 핵심은 네 도구로는 캘 수 없어 — 파내지 말고 뚫고 들어가.",

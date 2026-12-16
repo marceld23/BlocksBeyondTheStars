@@ -7137,6 +7137,7 @@
   "srv.protect.base": "Ta baza jest chroniona — sprzymierz się z jej właścicielem, by tu budować.",
   "srv.protect.factory": "Ta fabryka jest chroniona — przejmij ją kodem dostępu, by ją odbudować.",
   "srv.protect.settlement": "Ta osada jest chroniona.",
+  "srv.protect.settlement_sandbox": "Ta osada jest chroniona — także w trybie Sandbox, bo mieszkają tu ludzie.",
   "srv.protect.station": "Ta stacja jest chroniona.",
   "srv.protect.structure": "Ten budynek jest chroniony — pozostanie taki, jak go zbudowano.",
   "srv.protect.core": "Rdzeń Strażnika jest odporny na twoje narzędzia — przełam go, nie kop.",

@@ -830,15 +830,10 @@ namespace BlocksBeyondTheStars.Client
                 squash = Mathf.Sin(Mathf.Clamp01(_squashT / SquashDuration) * Mathf.PI) * 0.12f; // 0 → 0.12 → 0
             }
 
-            // Lying down drops the body onto the ground; the tucked legs (PoseLegs) raise the feet to meet it,
-            // so the two together land the belly just above the surface. A perched bird settles a little too.
-            float restDrop = _rest * _rig.LegLength * (_rig.Giant ? 0.4f : 0.6f);
-            if (_perched && !_airborne)
-            {
-                restDrop += _rig.LegLength * 0.04f;
-            }
-
-            restDrop += _lurk * _rig.LegLength * 0.3f; // #2009: an ambusher flattens itself to the ground
+            // Lying down drops the body onto the ground; the tucked legs (PoseLegs) raise the feet to meet it. A perched bird
+            // settles a little too, and an ambusher flattens itself to the ground (#2009). #4419: never further than the
+            // body's own clearance (the builder measured it), so the belly — or a big head's chin — stays above the surface.
+            float restDrop = CreatureRestPose.BodyDrop(_rest, _perched && !_airborne, _lurk, _rig.LegLength, _rig.Giant, _rig.LieDownLimit);
             // #2018: the beggar's excited little bounce — a quick body beat on top of whatever the gait does (the real hops
             // come from the server as airborne arcs; this is the fidget between them).
             restDrop -= Mathf.Max(0f, Mathf.Sin(t * 9f)) * 0.06f * _rig.LegLength * _beg;
@@ -856,7 +851,10 @@ namespace BlocksBeyondTheStars.Client
 
             _body.localRotation = Quaternion.Euler(bodyPitch - footPitch, weave, roll);
             _body.localPosition = new Vector3(0f, glide + bob - restDrop + footLift, 0f);
-            _body.localScale = new Vector3(1f + squash * 0.6f, 1f - squash, 1f + squash * 0.6f);
+            // #4419: a lying sleeper breathes with its body — a slow 2 % stretch (the whole figure used to bob up and down,
+            // CreatureView.UpdateSleep). The clearance margin covers the low point of the breath.
+            float breath = _rest * Mathf.Sin(t * 1.6f) * 0.02f;
+            _body.localScale = new Vector3(1f + squash * 0.6f, 1f - squash + breath, 1f + squash * 0.6f);
         }
 
         /// <summary>Head: breathing + a per-temperament idle gesture (graze / alert / lunge) while stationary.

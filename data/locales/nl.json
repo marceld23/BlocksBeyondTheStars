@@ -7137,6 +7137,7 @@
   "srv.protect.base": "Deze basis is beschermd — sluit je aan bij de eigenaar om hier te bouwen.",
   "srv.protect.factory": "Deze fabriek is beschermd — claim hem met een toegangscode om hem te herbouwen.",
   "srv.protect.settlement": "Deze nederzetting is beschermd.",
+  "srv.protect.settlement_sandbox": "Deze nederzetting is beschermd — ook in Sandbox, want hier wonen mensen.",
   "srv.protect.station": "Dit station is beschermd.",
   "srv.protect.structure": "Dit gebouw is beschermd — het blijft zoals de bouwers het maakten.",
   "srv.protect.core": "De kern van de Bewaker is bestand tegen je gereedschap — breek erdoorheen, graaf niet.",
