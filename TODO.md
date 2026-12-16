@@ -27,6 +27,33 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🐾 Player reports 2026-12-16: sleepers in the ground, VEGA's continue key under menus, the Sandbox refusal at a settlement — package `reports 2026-12-16` (#4419–#4421) — ✅ 2026-12-16 (client + Client.Core + server + one text in all 14 languages + tests + USER_MANUAL.md; no protocol, save-version or world-generation change)
+
+- ✅ **Sleepers lie on their ground, not in it (#4419, report by Lyxette).** The server stands a sleeper exactly on its
+  ground; the client drew it sunk in, with two lowerings on top of each other: `CreatureView.UpdateSleep` lowered the
+  whole figure by 12 % of its size (from the time sleepers still stood), and since #1674 the animator also lays the body
+  down by a share of the leg length — which knew neither the first lowering nor the long legs of the random proportions.
+  The belly of nearly every sleeping walker and crawler ended up to a third of a block inside the ground, in every world.
+  Now the figure stays where the server stands it, and the lying-down never goes further than the body's own clearance:
+  the builder measures the lowest part as it lies down (the belly, the chin of a head lowered to its resting pitch; the
+  folding limbs — legs, arms, tail, trunk, tentacles — do not count) and `CreatureRestPose` caps the drop a small margin
+  above it. The same cap holds a lurking ambusher (#2009) above the ground. The breathing moved from a bob of the whole
+  figure to a slow 2 % stretch of the body. Tests: `CreatureRestPoseTests`.
+- ✅ **VEGA's continue key under menus (#4420, report by Ben).** Since #4133 N worked only over the Tab menu and the bio
+  lab; under every other window her line kept showing "Continue · [N]" while the key did nothing, and under the Advent
+  calendar (drawn over her) N paged lines nobody could see. Every open menu is sorted now (`VegaContinueGate`,
+  `VegaPanel.MenuState`): she rises above the surface map, the flight chart, a crate and the bag as well (N works there),
+  stays beside a conversation, the taming prompt and the other HUD-level menus (the F1 screenshot still shows her line,
+  #2622), and is hidden under every other window until it closes — her line waits, nothing is lost. The appearance and
+  texture editors over the Tab menu hide her too. USER_MANUAL.md corrected (it said the Continue button still took a
+  click under a covering panel; the panel's scrim took it). Tests: `VegaContinueGateTests`.
+- ✅ **Sandbox and settlements (#4421, report by Ben).** Settlement protection holds in Sandbox as everywhere (decided
+  2026-12-16: the protection stays). A player in Sandbox — the world's mode or a creative override — is now told so
+  (`srv.protect.settlement_sandbox`: "This settlement is protected — in Sandbox too, because people live here.") instead
+  of the plain refusal that read like a bug. One new text in all 14 languages. Tests: `SandboxSettlementRefusalTests`.
+- Not taken (decided 2026-12-16): the two texture submissions for the broken machine (one frame shows a well-known logo,
+  one a character from another game), and the space-drone idea.
+
 ### 🧪 A guard against `??` and `?.` on built-in component lookups — ✅ merged 2026-12-15, released in v2026.12.16, PR #4401 (`c93a573f`) (one test + three client spots + docs; no server, protocol, save, text or world-generation change)
 
 - ✅ **The guard.** `UnityComponentNullOperatorTests` reads the client scripts and fails when the result of a

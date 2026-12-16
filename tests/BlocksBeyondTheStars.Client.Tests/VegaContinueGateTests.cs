@@ -5,17 +5,45 @@ using Xunit;
 
 namespace BlocksBeyondTheStars.Client.Tests;
 
-/// <summary>#4133: VEGA's continue key works where her panel is readable — in the world and above the console and the bio
-/// lab — and never while a text field has the keyboard or a panel covers her.</summary>
+/// <summary>#4133 + #4420: VEGA's continue key works wherever her panel is readable — in the world, beside a conversation,
+/// above the console, the bio lab, the maps, a crate and the bag — and never while a text field has the keyboard. A menu
+/// that covers her hides her panel, so no line is shown or paged away under it.</summary>
 public sealed class VegaContinueGateTests
 {
     [Theory]
-    [InlineData(false, false, false, false)] // in the world: the key pages her
-    [InlineData(true, true, false, false)]   // the inventory (the console): she rose above it — the reported case
-    [InlineData(true, false, false, true)]   // trade, a dialogue: she is under the panel, the key stays with it
-    [InlineData(false, false, true, true)]   // typing in the chat
-    [InlineData(true, true, true, true)]     // typing into a field of the console (a search, a name)
-    [InlineData(true, false, true, true)]
-    public void TheKeyIsCaptured_ByATextField_OrByAMenuThatCoversHer(bool menuOpen, bool vegaAboveMenu, bool textFieldFocused, bool captured)
-        => Assert.Equal(captured, VegaContinueGate.KeyCaptured(menuOpen, vegaAboveMenu, textFieldFocused));
+    [InlineData(VegaMenuState.Free, false, false)]       // in the world: the key pages her
+    [InlineData(VegaMenuState.RisenAbove, false, false)] // the inventory (the console), a crate, the map: she rose above it
+    [InlineData(VegaMenuState.Hidden, false, true)]      // the pause menu, trade, the calendar: she is hidden, the key waits
+    [InlineData(VegaMenuState.Free, true, true)]         // typing in the chat
+    [InlineData(VegaMenuState.RisenAbove, true, true)]   // typing into a field of the console (a search, a name)
+    [InlineData(VegaMenuState.Hidden, true, true)]
+    public void TheKeyIsCaptured_ByATextField_OrWhileAMenuHidesHer(VegaMenuState menus, bool textFieldFocused, bool captured)
+        => Assert.Equal(captured, VegaContinueGate.KeyCaptured(menus, textFieldFocused));
+
+    [Theory]
+    [InlineData(VegaMenuState.Free, VegaMenuPlace.Beside, VegaMenuState.Free)]           // a conversation: she stays put
+    [InlineData(VegaMenuState.Free, VegaMenuPlace.Below, VegaMenuState.RisenAbove)]      // the console: she rises
+    [InlineData(VegaMenuState.Free, VegaMenuPlace.Covers, VegaMenuState.Hidden)]         // the pause menu: she hides
+    [InlineData(VegaMenuState.RisenAbove, VegaMenuPlace.Beside, VegaMenuState.RisenAbove)]
+    [InlineData(VegaMenuState.RisenAbove, VegaMenuPlace.Covers, VegaMenuState.Hidden)]   // the calendar over the console
+    [InlineData(VegaMenuState.Hidden, VegaMenuPlace.Below, VegaMenuState.Hidden)]        // a crate under the pause menu
+    [InlineData(VegaMenuState.Hidden, VegaMenuPlace.Beside, VegaMenuState.Hidden)]
+    public void Combine_LetsACoveringMenuWin_OverOneSheRisesAbove(VegaMenuState soFar, VegaMenuPlace next, VegaMenuState expected)
+        => Assert.Equal(expected, VegaContinueGate.Combine(soFar, next));
+
+    [Fact]
+    public void TheOrderOfTheOpenMenus_DoesNotMatter()
+    {
+        var places = new[] { VegaMenuPlace.Below, VegaMenuPlace.Beside, VegaMenuPlace.Covers };
+        var forward = VegaMenuState.Free;
+        var backward = VegaMenuState.Free;
+        for (int i = 0; i < places.Length; i++)
+        {
+            forward = VegaContinueGate.Combine(forward, places[i]);
+            backward = VegaContinueGate.Combine(backward, places[places.Length - 1 - i]);
+        }
+
+        Assert.Equal(VegaMenuState.Hidden, forward);
+        Assert.Equal(forward, backward);
+    }
 }

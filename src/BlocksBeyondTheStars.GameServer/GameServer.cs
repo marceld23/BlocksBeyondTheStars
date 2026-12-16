@@ -5119,6 +5119,14 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>#4421: the refusal for a block of a protected settlement. A player in Sandbox — the world's mode or a
+    /// per-player creative override — is told the village stays protected there too: Sandbox frees everything else, so the
+    /// plain "This settlement is protected." read like a bug to a player who expected to take everything apart.</summary>
+    private string SettlementProtectRefusal(PlayerSession session)
+        => Rules.ModeFor(session.State.ModeOverride) == GameMode.Creative
+            ? "@srv.protect.settlement_sandbox"
+            : "@srv.protect.settlement";
+
     private void HandleMine(PlayerSession session, MineBlockIntent mine)
     {
         if (session.OtherSide)
@@ -5167,7 +5175,7 @@ public sealed partial class GameServer
         {
             Reject(session, "mine", IsStationBlock(pos) ? "@srv.protect.station"
                 : IsLodgeBlock(pos) ? LodgeProtectRefusal(pos) // #2640: a hut's door (#2681: an outpost's)
-                : "@srv.protect.settlement");
+                : SettlementProtectRefusal(session));
             return;
         }
 
@@ -5233,7 +5241,7 @@ public sealed partial class GameServer
             // #2640: a lodge says whose hut it is (the plants in its plot stay pickable — harvestingPlant above).
             Reject(session, "mine", IsLodgeBlock(pos) && !IsSettlementBoxBlock(pos) && !IsIntercityRailBlock(pos)
                 ? LodgeProtectRefusal(pos) // #2681: a pioneer's outpost says "outpost"
-                : "@srv.protect.settlement");
+                : SettlementProtectRefusal(session));
             return;
         }
 

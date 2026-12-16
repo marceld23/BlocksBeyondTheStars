@@ -335,9 +335,113 @@ namespace BlocksBeyondTheStars.Client
                 Giant = c.BodyPlan == "Titan" || c.Size >= CreatureMotion.GiantSize,
                 LegLength = legLength,
                 Unit = unit,
+                LieDownLimit = CreatureRestPose.LieDownLimit(LowestRestingPart(body), unit), // #4419
                 IdHash = idHash,
                 Ground = Ground,
             };
+
+        /// <summary>The head's pitch while lying down (<c>CreatureAnimator.PoseHead</c>: the head lowers and tucks aside).</summary>
+        private const float RestHeadPitch = 34f;
+
+        /// <summary>
+        /// #4419: the height above the ground (the root's y = 0, where the feet stand) of the body's lowest part as it lies
+        /// down — every mesh under <paramref name="body"/> except the limbs that fold or curl as it comes down (legs, arms,
+        /// tail, trunk, tentacles — <see cref="HangsFromALimb"/>); a part on a
+        /// head is taken with the head lowered to its resting pitch, so a big head's chin limits the drop as much as the
+        /// belly does. Measured once on the built parts (the eight corners of every mesh's bounds).
+        /// </summary>
+        private float LowestRestingPart(Transform body)
+        {
+            var root = body.parent;
+            if (root == null)
+            {
+                return float.MaxValue;
+            }
+
+            float lowest = float.MaxValue;
+            var restTilt = Quaternion.Euler(RestHeadPitch, 0f, 0f);
+            foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (mesh == null || HangsFromALimb(filter.transform, body))
+                {
+                    continue;
+                }
+
+                var head = HeadOf(filter.transform, body);
+                var b = mesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents,
+                        new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                    var world = filter.transform.TransformPoint(corner);
+                    if (head != null && head.parent != null)
+                    {
+                        // Where the corner goes once the head pivot turns to its resting pitch.
+                        var onHead = Vector3.Scale(head.localScale, head.InverseTransformPoint(world));
+                        world = head.parent.TransformPoint(head.localPosition + (restTilt * onHead));
+                    }
+
+                    lowest = Mathf.Min(lowest, root.InverseTransformPoint(world).y);
+                }
+            }
+
+            return lowest;
+        }
+
+        /// <summary>True when <paramref name="part"/> hangs from a limb that folds or curls out of the way as the body comes
+        /// down — a leg, an arm, the tail, a trunk or a tentacle. Counting them would pin a long tail or a trunk that reaches
+        /// the ground at the build pose to "no room", and the body would hover over its tucked legs instead of lying down.</summary>
+        private bool HangsFromALimb(Transform part, Transform body)
+        {
+            for (var t = part; t != null && t != body; t = t.parent)
+            {
+                if (_tailChain.Contains(t) || _trunkChain.Contains(t))
+                {
+                    return true;
+                }
+
+                foreach (var leg in _legs)
+                {
+                    if (leg.Hip == t)
+                    {
+                        return true;
+                    }
+                }
+
+                foreach (var arm in _arms)
+                {
+                    if (arm.Shoulder == t)
+                    {
+                        return true;
+                    }
+                }
+
+                foreach (var chain in _tentacleChains)
+                {
+                    if (chain != null && chain.Length > 0 && chain[0] == t)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The head pivot <paramref name="part"/> hangs from, or null when it is not on a head.</summary>
+        private Transform HeadOf(Transform part, Transform body)
+        {
+            for (var t = part; t != null && t != body; t = t.parent)
+            {
+                if (t == _headPivot || _heads.Contains(t))
+                {
+                    return t;
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>Adds a part on its own pivot (hinge) so it can be rotated for animation. The cube hangs
         /// at <paramref name="cubeOffset"/> from the pivot; returns the pivot transform.</summary>

@@ -1120,9 +1120,11 @@ round.
   chip** directly below it (live progress, e.g. "mine 1/3") during the basic training. Advance lines with **N** or the **Continue** button in
   the panel (clickable whenever the mouse cursor is free, tappable on touch) — a line stays until you do (no
   auto-dismiss), and further lines wait in the queue. **N** also works while the **Tab menu** (the inventory and its
-  other tabs) or the **bio lab** is open: VEGA's line rises above that screen, so you can read on without closing it.
-  The key does nothing while you type into a text field, or while another panel (trade, a dialogue) covers her line —
-  the **Continue** button still takes a click there. Leave a line for about 45 seconds and the panel **folds into a
+  other tabs), the **bio lab**, the **map** (on a planet or in flight), a **crate** or your **bag** is open: VEGA's line
+  rises above that screen, so you can read on without closing it. Beside a **conversation** with a resident or the
+  **taming** panel her line stays where it is, and **N** works there too. Any other window — the pause menu, trading,
+  the Advent calendar, the bug-report form and the like — hides VEGA until you close it: her line waits, nothing is
+  lost. The key does nothing while you type into a text field. Leave a line for about 45 seconds and the panel **folds into a
   small VEGA tab** beside the objective, showing how many messages are waiting; press **N** (pad **View**, touch
   **NEXT ▶**) or click/tap the tab to open it again — nothing is lost. The training's next instruction goes ahead of
   tips that are still waiting. A tip about what you are doing right now (a high wall to climb, a screen you just

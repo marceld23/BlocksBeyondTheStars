@@ -7137,6 +7137,7 @@
   "srv.protect.base": "Cette base est protégée — allie-toi au propriétaire pour construire ici.",
   "srv.protect.factory": "Cette usine est protégée — revendique-la avec un code d'accès pour la reconstruire.",
   "srv.protect.settlement": "Cette colonie est protégée.",
+  "srv.protect.settlement_sandbox": "Cette colonie est protégée — en mode Bac à sable aussi, car des gens y vivent.",
   "srv.protect.station": "Cette station est protégée.",
   "srv.protect.structure": "Ce bâtiment est protégé — il reste tel que ses bâtisseurs l'ont créé.",
   "srv.protect.core": "Le noyau du Gardien résiste à tes outils — force-le, ne le creuse pas.",

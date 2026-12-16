@@ -132,6 +132,16 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>The open menu owners, walked without allocating (a struct enumerator: <c>while (e.MoveNext())</c>). #4420:
+        /// VEGA sorts them into the windows she rises above, the ones laid out beside her and the ones that cover her
+        /// (<see cref="VegaPanel"/>).</summary>
+        public System.Collections.Generic.HashSet<object>.Enumerator MenuOwners() => _menuOwners.GetEnumerator();
+
+        /// <summary>True when <paramref name="owner"/> is open as a HUD-level menu owner (<see cref="SetHudMenuOwner"/>): the
+        /// taming prompt, the playtest start card, the F1 dialog until its screenshot is taken (#2622). #4420: VEGA, a part
+        /// of the HUD, stays up beside them.</summary>
+        public bool IsHudMenuOwner(object owner) => owner != null && _hudMenuOwners.Contains(owner);
+
         /// <summary>Registers/unregisters <paramref name="owner"/> as a cursor-only owner: frees the cursor
         /// WITHOUT pausing gameplay (e.g. the landing-pad chooser, the respawn prompt, a maintenance
         /// notice — their systems hold position through their own flags). Idempotent per owner.</summary>

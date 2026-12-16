@@ -7137,6 +7137,7 @@
   "srv.protect.base": "This base is protected — ally with its owner to build here.",
   "srv.protect.factory": "This factory is protected — claim it with an access code to rebuild it.",
   "srv.protect.settlement": "This settlement is protected.",
+  "srv.protect.settlement_sandbox": "This settlement is protected — in Sandbox too, because people live here.",
   "srv.protect.station": "This station is protected.",
   "srv.protect.structure": "This building is protected — it stays as its builders made it.",
   "srv.protect.core": "The Guardian core is beyond your tools — breach it, don't dig it.",

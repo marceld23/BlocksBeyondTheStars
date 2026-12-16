@@ -101,11 +101,17 @@ namespace BlocksBeyondTheStars.Client
         /// readable; the objective chip and the folded tab step aside (<see cref="YieldChipRowToMelodyBar"/>). The bio lab
         /// likewise: three of her lines are about the lab's own tabs while it is open (its client lesson
         /// <c>vega.hint.bio_lab_tabs</c>, the first-analysis and no-change hints), and its opaque 1500 × 900 window at order
-        /// 59 would hide them. Trade, a dialogue (laid out clear of her panel) and the taming panel keep VEGA under them.
+        /// 59 would hide them.
+        /// <para>#4420: so do the surface map and the flight chart (60 — the chart's first opening brings her lesson on
+        /// waypoints, <c>vega.hint.chart_waypoint</c>), a crate and the bag (58): she rises to 61 over them and the continue key
+        /// works there. A conversation and the taming prompt are laid out clear of her panel (#3668), and a HUD-level menu keeps
+        /// the HUD up: they leave her where she is. Every other menu covers her and hides her panel (<see cref="MenuState"/>,
+        /// <see cref="VegaContinueGate"/>).</para>
         /// <para>#4071: the console's Codex and DataQubes sub-screens draw on their own canvases at order 55, above the console;
         /// with VEGA just above the console (52) her line shone through their near-opaque backdrop as an unreadable ghost. So
         /// "above the console" means above those two as well — and still under what opens over the console: the appearance
-        /// editor (59), the texture editor and trade (60) and the console's own dialogs (61).</para>
+        /// editor (59), the texture editor (60) and the console's own dialogs (61). The two editors and the Advent calendar
+        /// (61, its own menu owner) hide her since #4420, so her key no longer pages lines under them.</para>
         /// <para>The sorting order alone does not do it under the visor effect: there VEGA's canvas, like every diegetic
         /// canvas, renders through the visor's HUD camera into its render texture, which the visor composite puts under every
         /// screen-space-overlay canvas — the console's included, whatever the order. So while the console is open her canvas
@@ -114,11 +120,10 @@ namespace BlocksBeyondTheStars.Client
         /// re-targeting (UiKit.RetargetDiegeticCanvases) applies the same rule, and this check runs every frame, so the two
         /// never disagree for longer than a frame.</para>
         /// </summary>
-        private void RiseAboveMenu()
+        private void RiseAboveMenu(VegaMenuState menus, bool overWindow)
         {
-            bool lab = BioLabOpen;
-            bool above = Game.ConsoleOpen || lab;
-            int order = lab ? AboveLabSortingOrder : above ? AboveMenuSortingOrder : HudSortingOrder;
+            bool above = menus == VegaMenuState.RisenAbove;
+            int order = !above ? HudSortingOrder : overWindow ? AboveWindowSortingOrder : AboveMenuSortingOrder;
             if (_canvas.sortingOrder != order)
             {
                 _canvas.sortingOrder = order;
@@ -138,10 +143,54 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>VEGA's canvas order: just above the HUD (10); above the console (50) and its Codex / DataQubes screens (55,
-        /// #4071) or the bio lab (59) while one is open.</summary>
-        private const int HudSortingOrder = 11, AboveMenuSortingOrder = 56, AboveLabSortingOrder = 61;
+        /// #4071); or above a window — the bio lab (59), the maps (60), a crate or the bag (58) — while one is open.</summary>
+        private const int HudSortingOrder = 11, AboveMenuSortingOrder = 56, AboveWindowSortingOrder = 61;
 
-        /// <summary>True while the bio lab's window is open (a lookup — never builds the panel).</summary>
-        private bool BioLabOpen => Game?.Context.Panel<BioLabUi>()?.IsOpen ?? false;
+        /// <summary>#4420: what the open menus make of her panel — every menu owner sorted by <see cref="PlaceOf"/> and folded
+        /// by <see cref="VegaContinueGate.Combine"/>. <paramref name="overWindow"/> is true when one she rises above is a
+        /// window other than the console (she needs order 61 then, not 56). Walks the owner set without allocating.</summary>
+        private VegaMenuState MenuState(out bool overWindow)
+        {
+            overWindow = false;
+            var state = VegaMenuState.Free;
+            if (Game == null || !Game.MenuOpen)
+            {
+                return state;
+            }
+
+            var owners = Game.MenuOwners();
+            while (owners.MoveNext())
+            {
+                var owner = owners.Current;
+                var place = PlaceOf(owner);
+                overWindow |= place == VegaMenuPlace.Below && !(owner is GameMenu);
+                state = VegaContinueGate.Combine(state, place);
+            }
+
+            return state;
+        }
+
+        /// <summary>Where one open menu sits relative to her panel (#4420; <see cref="VegaMenuPlace"/>).</summary>
+        private VegaMenuPlace PlaceOf(object owner)
+        {
+            switch (owner)
+            {
+                case GameMenu console:
+                    // The appearance and texture editors open over the console (59 / 60) — over her raised panel too.
+                    return console.AppearanceEditorOpen || console.TextureEditorOpen ? VegaMenuPlace.Covers : VegaMenuPlace.Below;
+                case BioLabUi _:
+                case WorldMap _:
+                case SpaceMap _:
+                case CrateUi _:
+                case BagUi _:
+                    return VegaMenuPlace.Below;
+                case NpcDialogUi _:
+                    return VegaMenuPlace.Beside; // #3668: no scrim, clear of her panel — her lesson on answering comes here
+                default:
+                    // A HUD-level owner keeps the HUD up, and VEGA with it: the taming prompt (laid out clear of her, #3668), the
+                    // playtest start card, and the F1 dialog until its screenshot is taken — the shot shows her line (#2622).
+                    return Game.IsHudMenuOwner(owner) ? VegaMenuPlace.Beside : VegaMenuPlace.Covers;
+            }
+        }
     }
 }

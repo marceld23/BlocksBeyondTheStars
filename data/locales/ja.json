@@ -7137,6 +7137,7 @@
   "srv.protect.base": "この基地は保護されています — ここで建てるには所有者と同盟を組んでください。",
   "srv.protect.factory": "この工場は保護されています — 再建するにはアクセスコードで請求してください。",
   "srv.protect.settlement": "この集落は保護されています。",
+  "srv.protect.settlement_sandbox": "この集落は保護されています — サンドボックスでも同じです。ここには人が住んでいます。",
   "srv.protect.station": "このステーションは保護されています。",
   "srv.protect.structure": "この建物は保護されています — 建てた人のまま残ります。",
   "srv.protect.core": "ガーディアン・コアは道具では掘れません — 掘るのではなく、打ち破ろう。",
