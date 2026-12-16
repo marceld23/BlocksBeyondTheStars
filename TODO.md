@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🐾 Player reports 2026-12-16: sleepers in the ground, VEGA's continue key under menus, the Sandbox refusal at a settlement — package `reports 2026-12-16` (#4419–#4421) — ✅ 2026-12-16 (client + Client.Core + server + one text in all 14 languages + tests + USER_MANUAL.md; no protocol, save-version or world-generation change)
+### 🐾 Player reports 2026-12-16: sleepers in the ground, VEGA's continue key under menus, the Sandbox refusal at a settlement — package `reports 2026-12-16` (#4419–#4421) — ✅ 2026-12-16, PR #4422 (client + Client.Core + server + one text in all 14 languages + tests + USER_MANUAL.md; no protocol, save-version or world-generation change)
 
 - ✅ **Sleepers lie on their ground, not in it (#4419, report by Lyxette).** The server stands a sleeper exactly on its
   ground; the client drew it sunk in, with two lowerings on top of each other: `CreatureView.UpdateSleep` lowered the
