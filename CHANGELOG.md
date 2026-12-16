@@ -11,6 +11,56 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.17] — 2026-12-17
+
+**Animals sleep on the ground, and VEGA waits for you.** Three fixes from your reports: sleeping animals no longer sink
+into the ground, VEGA's **N** key works under more windows (and under the others she waits until you close them), and in
+**Sandbox** the game now tells you why a village stays protected.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 28**, the **terrain generation at 55**
+and the **network protocol at version 15**, and the list of blocks is the same, so a game on 2026.12.16 can still join a
+server on 2026.12.17. There is one new text, in all 14 languages. The fixes work in **every world, old and new**.
+
+### 🐾 Sleeping animals lie on the ground (#4419)
+
+- **Lyxette reported animals that sat in the floor.** They were asleep. The server put them right on the ground, but the
+  game drew them lower twice over: the whole animal sank a little, and on top of that its body lay down as far as its
+  legs allowed. So the belly of nearly every sleeping animal that walks or crawls ended up to a third of a block inside
+  the ground, in every world.
+- **Now a sleeping animal stays where the server puts it**, and it lies down only as far as its own body allows: the
+  belly, or the chin of a lowered head, stops just above the ground. Legs, arms, tails, trunks and tentacles fold away.
+- **Animals that lie in wait** for their prey stay above the ground too.
+- **Breathing while asleep** is now a slow rise and fall of the body, instead of the whole animal bobbing up and down.
+
+### 💬 VEGA and the N key under menus (#4420)
+
+- **Ben reported that VEGA's lines could not be skipped with N while a menu was open.** Until now N worked only over the
+  Tab menu and the Bio Lab. Under every other window her line still showed "Continue · [N]", but the key did nothing.
+  Under the Advent calendar, which covers her, N even paged through lines nobody could see.
+- **VEGA rises above more screens:** the Tab menu, the Bio Lab, the **map** (on a planet or in flight), a **crate** and
+  your **bag**. N works there.
+- **Beside a conversation** with a resident and beside the **taming** panel her line stays where it is, and N works there
+  too.
+- **Every other window** (the pause menu, trading, the Advent calendar and the like) **hides VEGA until you close it**.
+  Her line waits, nothing is lost.
+
+### 🏘️ Villages stay protected in Sandbox (#4421)
+
+- **Ben wished to take every block apart in Sandbox.** Villages stay protected in Sandbox too, because people live
+  there. Until now the game only said "This settlement is protected.", and in Sandbox that read like a bug. Now it says
+  *"This settlement is protected — in Sandbox too, because people live here."*, in a Sandbox world and while an admin
+  gave you the Creative mode.
+
+### 🔧 Under the hood
+
+- **New tests** check the lying-down of sleeping animals (with the proportions from the report, giants and animals lying
+  in wait), the N key under several open menus, and the refusal at a village block in Survival and in Sandbox.
+- **The user manual** now says correctly where N works. It used to claim that the Continue button still took a click
+  under a covering window, but the window took the click.
+- **The "What's new?" texts of 2026.12.16** are now in the twelve community languages too (#4418).
+
+Thank you to Lyxette and Ben for the reports, and to everyone who sends us ideas and reports!
+
 ## [2026.12.16] — 2026-12-16
 
 **Two visitors from an English class, and plants that stay on the ground.** The children of Ms Krämer's English class
@@ -13759,7 +13809,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.16...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.17...HEAD
+[2026.12.17]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.16...v2026.12.17
 [2026.12.16]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.15...v2026.12.16
 [2026.12.15]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.14...v2026.12.15
 [2026.12.14]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.13...v2026.12.14
