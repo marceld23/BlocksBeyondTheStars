@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🚪 School playtest reports 2026-12-17: the hatch that took the hull, the free repair by being shot down, the stale repair card — package `reports 2026-12-17` (#4426–#4428) — ✅ 2026-12-17, PR #PRNUM (server + two texts in all 14 languages + tests + USER_MANUAL.md, SHIP_REPAIR.md, SPACE_COMBAT_CONCEPT.md; no client, protocol, save-version or world-generation change)
+### 🚪 School playtest reports 2026-12-17: the hatch that took the hull, the free repair by being shot down, the stale repair card — package `reports 2026-12-17` (#4426–#4428) — ✅ 2026-12-17, PR #4429 (server + two texts in all 14 languages + tests + USER_MANUAL.md, SHIP_REPAIR.md, SPACE_COMBAT_CONCEPT.md; no client, protocol, save-version or world-generation change)
 
 - ✅ **A hull block taken out beside the hatch goes back in (#4426, report by Nils).** "The ship's door takes the whole
   free space by itself … and where it takes the space nothing can be placed." A design door measures its opening from
