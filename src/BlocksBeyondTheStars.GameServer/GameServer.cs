@@ -5164,18 +5164,17 @@ public sealed partial class GameServer
         }
 
         // #2119: a door the player built into their own parked ship is the ship's — picking it up is a ship edit.
-        if (TryPickUpShipDoor(session, pos))
+        // #4430: so is a door of their self-built ship, on its construction site or commissioned.
+        if (TryPickUpShipDoor(session, pos) || TryTakeSelfBuiltShipDoor(session, pos))
         {
             return;
         }
 
         // #1746: the client can aim at doors now, so a stamped station / settlement door arrives here as well.
         // It is protected like the wall it sits in — say so, rather than healing a "ghost block" at its air cell.
-        if (StampedDoorAt(pos))
+        if (StampedDoorRefusal(session, pos) is { } doorRefusal)
         {
-            Reject(session, "mine", IsStationBlock(pos) ? "@srv.protect.station"
-                : IsLodgeBlock(pos) ? LodgeProtectRefusal(pos) // #2640: a hut's door (#2681: an outpost's)
-                : SettlementProtectRefusal(session));
+            Reject(session, "mine", doorRefusal);
             return;
         }
 

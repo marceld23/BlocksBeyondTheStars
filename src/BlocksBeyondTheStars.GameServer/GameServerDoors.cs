@@ -54,6 +54,7 @@ public sealed partial class GameServer
         public Shared.Definitions.DoorMode Mode; // #2048: derived from the conduit beside it on every Crystal Net beat
         public string Owner = string.Empty; // #2253: who hung a player-built door — only their (alliance's) net drives it
         public string ShipOwner = string.Empty; // #2268: the parked ship this doorway belongs to (its net drives it), or empty
+        public Vector3i? ShipCell;     // #4430: the cell of that ship's own grid the door stands in (a construction site's too)
     }
 
     /// <summary>
@@ -193,6 +194,7 @@ public sealed partial class GameServer
                         Width = 1f,
                         OpenRange = SlideDoorOpenRange,
                         ShipOwner = shipOwner,
+                        ShipCell = local,
                     });
                     continue;
                 }
@@ -200,6 +202,7 @@ public sealed partial class GameServer
                 var hatch = MakeDoor(kind, pos, ShipHatchOpenRange, forceAxisX: local.Z == 0 ? true : (bool?)null,
                     solid: (x, y, z) => !ship.Structure.Get(ship.ToLocal(new Vector3i(x, y, z), _world.Circumference)).IsAir);
                 hatch.ShipOwner = shipOwner;
+                hatch.ShipCell = local;
                 _doors.Add(hatch);
             }
         }
@@ -459,33 +462,59 @@ public sealed partial class GameServer
     /// <summary>#1746: a stamped (station / settlement) door occupies the cell. Since the client aims at doors,
     /// a mine intent can land on one of these too — it is protected like the walls around it and must be
     /// answered as such, not with the "ghost block" heal an air cell would get.</summary>
-    private bool StampedDoorAt(Vector3i pos)
+    private bool StampedDoorAt(Vector3i pos) => StampedDoorCovering(pos) is not null;
+
+    /// <summary>The stamped door whose doorway holds the cell, if any (see <see cref="StampedDoorAt"/>).</summary>
+    private ServerDoor? StampedDoorCovering(Vector3i pos)
     {
         foreach (var d in _doors)
         {
-            if (d.PlayerBuilt)
+            if (!d.PlayerBuilt && DoorwayHolds(d, pos))
             {
-                continue;
-            }
-
-            int by = (int)System.Math.Floor(d.Pos.Y);
-            if (pos.Y < by || pos.Y > by + 2)
-            {
-                continue;
-            }
-
-            // The doorway is Width cells wide along its wall axis and one cell deep across it.
-            float half = System.Math.Max(0.5f, d.Width * 0.5f);
-            bool along = d.AxisX
-                ? pos.X + 0.5f > d.Pos.X - half && pos.X + 0.5f < d.Pos.X + half && (int)System.Math.Floor(d.Pos.Z) == pos.Z
-                : pos.Z + 0.5f > d.Pos.Z - half && pos.Z + 0.5f < d.Pos.Z + half && (int)System.Math.Floor(d.Pos.X) == pos.X;
-            if (along)
-            {
-                return true;
+                return d;
             }
         }
 
-        return false;
+        return null;
+    }
+
+    /// <summary>Whether the cell lies in a door's doorway: Width cells wide along its wall axis, one cell deep across
+    /// it and three cells high. X is compared the short way round the seam (#1773, #4430): a parked ship's doors keep
+    /// the coordinates the hull stands at — left of x = 0 in every ship interior — while a mined cell arrives canonical,
+    /// so a mine aimed at a door inside a ship in flight used to find no door at all.</summary>
+    private bool DoorwayHolds(ServerDoor d, Vector3i pos)
+    {
+        int by = (int)System.Math.Floor(d.Pos.Y);
+        if (pos.Y < by || pos.Y > by + 2)
+        {
+            return false;
+        }
+
+        double dx = WorldConstants.WrapDeltaX((pos.X + 0.5) - d.Pos.X, _world.Circumference);
+        double dz = (pos.Z + 0.5) - d.Pos.Z;
+        double along = d.AxisX ? dx : dz;
+        double across = d.AxisX ? dz : dx; // the door's centre lies in the cell: floor(centre) == cell
+        return System.Math.Abs(along) < System.Math.Max(0.5, d.Width * 0.5) && across > -0.5 && across <= 0.5;
+    }
+
+    /// <summary>#1746: why a mine aimed at a stamped door is refused, or null when no stamped door fills the cell. The
+    /// door is protected like what it belongs to. #4431: a parked ship's door names the ship — it used to fall through
+    /// to the settlement's answer, on the player's own ship far from any settlement.</summary>
+    private string? StampedDoorRefusal(PlayerSession session, Vector3i pos)
+    {
+        if (StampedDoorCovering(pos) is not { } door)
+        {
+            return null;
+        }
+
+        if (door.ShipOwner.Length > 0)
+        {
+            return "@srv.protect.ship_door";
+        }
+
+        return IsStationBlock(pos) ? "@srv.protect.station"
+            : IsLodgeBlock(pos) ? LodgeProtectRefusal(pos) // #2640: a hut's door (#2681: an outpost's)
+            : SettlementProtectRefusal(session);
     }
 
     /// <summary>If a player-built door fills the mined cell's column (its ~3-tall opening), remove it, return the

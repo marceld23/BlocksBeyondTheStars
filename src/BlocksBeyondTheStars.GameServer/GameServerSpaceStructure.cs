@@ -866,7 +866,7 @@ public sealed partial class GameServer
 
             if (existing.IsAir)
             {
-                Reject(session, "structure", "@srv.structure.nothing");
+                Reject(session, "structure", SpacewalkDesignDoorRefusal(s, pos) ?? "@srv.structure.nothing"); // #4430, #4431
                 return;
             }
 
@@ -1235,6 +1235,14 @@ public sealed partial class GameServer
                     RefreshParkedShipDoors(rec);
                 }
 
+                return;
+            }
+
+            // #4430: a door of a self-built ship is part of its design too — it comes out of the blob like a hull cell
+            // (a door cell is air in the structure, so the baseline below never listed it and the door stayed for good).
+            if (_ship.IsCustom && s.DoorCells.Contains(pos) && !s.PlacedDoorAxes.ContainsKey(pos))
+            {
+                HandleCustomShipMine(session, rec, pos);
                 return;
             }
 
