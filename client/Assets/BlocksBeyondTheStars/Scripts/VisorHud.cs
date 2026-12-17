@@ -205,14 +205,23 @@ namespace BlocksBeyondTheStars.Client
         {
             _w = Mathf.Max(2, Screen.width);
             _h = Mathf.Max(2, Screen.height);
-            // Color-only on purpose: the visor compositor samples color; nothing reads depth.
-            // A depth buffer would make RenderGraph.ImportTexture throw ("Both a color and a
-            // depthStencil format are provided") under render-graph validity checks (Editor/dev
-            // builds, platform-independent; observed on Metal). The per-frame URP warning about
-            // the missing depth buffer is benign and expected: CreateBackbufferInfo substitutes
-            // the platform default depth-stencil format anyway, so the HUD camera gets a depth
-            // attachment it never uses.
-            int depth = 0;
+            // The depth buffer depends on the build type (#4395); nothing reads it either way, the visor
+            // compositor samples color only.
+            // - Editor and development builds: none. There the render graph runs its validity checks
+            //   (UNITY_ENABLE_CHECKS), and VisorUrpCompositor imports this texture color-only, so a texture
+            //   that also has a depth-stencil format throws "Invalid imported texture. Both a color and a
+            //   depthStencil format are provided" (on every platform; first seen on Metal). The price is
+            //   URP's per-frame warning "the output Render Texture must have a depth buffer" for the HUD
+            //   camera, harmless: CreateBackbufferInfo substitutes the default depth-stencil format.
+            // - Player builds: 24 bits. They compile without the checks, so the import is fine, and URP's
+            //   render graph wants a depth buffer on a camera's target texture — without one it would log
+            //   that warning every frame for every player. Built-in is happy without one.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            const int UrpDepth = 0;
+#else
+            const int UrpDepth = 24;
+#endif
+            int depth = GraphicsSettings.currentRenderPipeline != null ? UrpDepth : 0;
             _rt = new RenderTexture(_w, _h, depth, RenderTextureFormat.ARGB32)
             {
                 name = "VisorHudRT",
