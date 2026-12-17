@@ -27,6 +27,36 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🚪 School playtest reports 2026-12-17: the hatch that took the hull, the free repair by being shot down, the stale repair card — package `reports 2026-12-17` (#4426–#4428) — ✅ 2026-12-17, PR #4429 (server + two texts in all 14 languages + tests + USER_MANUAL.md, SHIP_REPAIR.md, SPACE_COMBAT_CONCEPT.md; no client, protocol, save-version or world-generation change)
+
+- ✅ **A hull block taken out beside the hatch goes back in (#4426, report by Nils).** "The ship's door takes the whole
+  free space by itself … and where it takes the space nothing can be placed." A design door measures its opening from
+  the live cells (`DoorProbe`, up to three cells each side). On a spacewalk the owner may cut hull cells out; the one
+  beside the rear hatch, at its floor row, turned into a doorway cell — on the starter ship the hatch then ran on past
+  the hull — and a doorway takes no block (#2148), the repair leaves what the owner took out (#2121), a design door
+  cannot be taken: no way back. Now a cell that is hull in the ship's design (`Baseline`) always takes a block
+  (`ShipExtensionGeometry.ShipDoorwayRefusal`, the spacewalk and the cabin path), and the hatch measures its own width
+  again by itself. The design's own opening stays protected; a spot the widened hatch claims past the hull says what
+  to do (`srv.place.door_gap`) instead of "a door is standing there". **Self-built ships** had the same dead end from
+  the cabin (a block mined on foot leaves the blob, so there is no design to compare with): there the wall beside a
+  door takes a block again, only the door's own column stays a doorway. A second door never goes into a doorway gap,
+  on either kind of ship. A block built back from the cabin also drops its "taken out on purpose" mark, as on a
+  spacewalk. Tests: `ShipExtensionTests` (three),
+  `CustomShipTests.AWallBlockTakenOutBesideTheDoor_GoesBackIn`.
+- ✅ **A rescued ship comes home with half its hull (#4427, report by Milan; decided 2026-12-17).** "I crashed, but when I
+  was on the planet I could fly on at once": under "Keep ship on death" (the default) a ship whose hull reached zero
+  was rescued whole — seven iron plates at the cockpit, or nothing for being shot down. The rescue now restores the
+  shield and **half** the hull (`GameServer.RescuedHullFraction`, one `SettleLostShip` for both loss paths). Nothing is
+  lost and the ship launches again at once (kid rule), it stays above VEGA's 40 % hull warning, and half is the floor
+  however often it is lost. `srv.space.ship_disabled` says so in all 14 languages. The rule off is unchanged (wreck on
+  the pad). Tests: `ShipRescueTests`, `SpaceCombatTests`.
+- ✅ **The repair card after a rescue (#4428, found in Milan's screenshot).** The card kept "hull 32/100 · iron plate ×7 ·
+  not enough material" beside a hull bar at 100/100: the keep-ship rescue sent no `ShipRepairStatus` (only the
+  "ship lost" branch did), so the client drew the readout from before the loss until the next landing. Both loss paths
+  now send it to every pilot they send home. Tests: `ShipRescueTests`.
+- Not taken (decided 2026-12-17): the four school submissions of that day — two glass textures, a HUD frame and an
+  avatar skin (too generic, or with too many flaws).
+
 ### 🥽 The visor HUD in the Unity Editor (#4395) — ⏳ PR #4396, a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
 
 - ⏳ **The visor HUD texture has a depth buffer only in player builds (#4395).** With the visor pipeline on (Medium and

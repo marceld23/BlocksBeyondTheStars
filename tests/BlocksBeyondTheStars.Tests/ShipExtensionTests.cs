@@ -47,10 +47,10 @@ public sealed class ShipExtensionTests : IDisposable
         }
     }
 
-    private SvGameServer Started(string name, out SqliteWorldRepository repo)
+    private SvGameServer Started(string name, out SqliteWorldRepository repo, IServerTransport? transport = null)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
-        var st = new LoopbackServerTransport(new LoopbackLink());
+        var st = transport ?? new LoopbackServerTransport(new LoopbackLink());
         var config = new ServerConfig
         {
             WorldName = name,
@@ -299,6 +299,94 @@ public sealed class ShipExtensionTests : IDisposable
             server.CarveFirstShipCellForTest("Pilot");
             Assert.Equal(1, server.ShipRepairMissingCellsForTest("Pilot"));
             _ = width;
+        }
+    }
+
+    // ---------------- #4426: a hull cell taken out beside the hatch goes back in ----------------
+
+    private static int HatchCells(SvGameServer server)
+        => SvGameServer.ShipHatchCellsForTest(server.BuildShipStructureForTest("Pilot")).Count;
+
+    private static void OntoASpacewalk(SvGameServer server, PlayerSession pilot, Vector3i origin)
+    {
+        pilot.State.Position = new Vector3f(pilot.State.Position.X, pilot.State.Position.Y, origin.Z - 1000f);
+        server.Tick(0.1);
+        Assert.True(pilot.State.InEva);
+    }
+
+    [Fact]
+    public void AHullCellTakenOutBesideTheHatch_GoesBackIn_AndTheHatchHasItsWidthAgain()
+    {
+        // A school playtest report: "the ship's door takes the whole free space by itself … and where it takes the
+        // space nothing can be placed". The hatch measures its opening from the live cells, so the rear corner the
+        // owner cut out on a spacewalk became a door cell — and a door cell refused every block, for good.
+        var server = Started("ext_hatch_jamb", out var repo);
+        using (repo)
+        {
+            var (pilot, origin, _, _, _) = Inside(server);
+            int design = HatchCells(server);
+            OntoASpacewalk(server, pilot, origin);
+
+            Mine(server, 0, 1, 0); // the rear corner beside the hatch, at the hatch's floor row
+            Assert.Equal((ushort)0, server.StructureBlockForTest("Pilot", 0, 1, 0));
+            Assert.True(HatchCells(server) > design, "the hatch measures into the gap");
+
+            Build(server, 0, 1, 0, "iron_wall");
+
+            Assert.NotEqual((ushort)0, server.StructureBlockForTest("Pilot", 0, 1, 0));
+            Assert.Equal(design, HatchCells(server));
+        }
+    }
+
+    [Fact]
+    public void TheCutOutCorner_GoesBackInFromTheCabinToo()
+    {
+        var server = Started("ext_hatch_jamb_foot", out var repo);
+        using (repo)
+        {
+            var (pilot, origin, _, _, _) = Inside(server);
+            int design = HatchCells(server);
+            OntoASpacewalk(server, pilot, origin);
+            Mine(server, 0, 1, 0);
+
+            server.EnterShipInterior("Pilot");
+            Assert.True(server.InShipInterior("Pilot"));
+            var (o, _) = server.LandedShipBoundsForTest("Pilot");
+            pilot.State.Position = new Vector3f(o.X + 1.5f, o.Y + 1f, o.Z + 1.5f);
+            Build(server, 0, 1, 0, "iron_wall");
+
+            // The hull as it is saved — the cabin's grid and the flight view's are the same cells.
+            Assert.False(server.BuildShipStructureForTest("Pilot").Get(new Vector3i(0, 1, 0)).IsAir);
+            Assert.Equal(design, HatchCells(server));
+        }
+    }
+
+    [Fact]
+    public void TheHatchItself_StillTakesNoBlock_AndTheGapPastTheHullSaysWhatToDo()
+    {
+        var t = new RecordingTransport();
+        var server = Started("ext_hatch_own", out var repo, t);
+        using (repo)
+        {
+            var (pilot, origin, _, _, hatchX) = Inside(server);
+            OntoASpacewalk(server, pilot, origin);
+            Mine(server, 0, 1, 0);
+
+            string? Refusal(int x, int y, int z, string item = "iron_wall")
+            {
+                int before = t.Sent.Count;
+                Build(server, x, y, z, item);
+                Assert.Equal((ushort)0, server.StructureBlockForTest("Pilot", x, y, z));
+                return t.Sent.Skip(before).Select(s => s.Msg).OfType<ActionRejected>().LastOrDefault()?.Reason;
+            }
+
+            Assert.Equal("@srv.place.door_here", Refusal(hatchX, 1, 0));     // the hatch's own column
+            Assert.Equal("@srv.place.door_here", Refusal(hatchX - 1, 2, 0)); // the design's opening beside it
+            Assert.Equal("@srv.place.door_gap", Refusal(-1, 1, 0));          // past the hull, where the widened hatch reaches
+
+            // The gap closes with a block — not with a second door in the hatch's doorway.
+            Assert.Equal("@srv.place.door_here", Refusal(0, 1, 0, "door_slide"));
+            Assert.Empty(server.BuildShipStructureForTest("Pilot").PlacedDoorAxes);
         }
     }
 }

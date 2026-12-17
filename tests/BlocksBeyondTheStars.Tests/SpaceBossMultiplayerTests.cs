@@ -137,7 +137,7 @@ public sealed class SpaceBossMultiplayerTests : IDisposable
         Assert.Empty(transport.To<SpaceClosed>(pilots[Bob]));
         Assert.Contains("@srv.space.ally_ship_down:" + Alice, transport.TextsTo(pilots[Bob]));
         Assert.True(pilots[Alice].State.AboardShip);
-        Assert.True(ShipOf(pilots[Alice]).Hull > 1f, "KeepShipOnDeath: recovered whole");
+        Assert.True(ShipOf(pilots[Alice]).Hull > 1f, "KeepShipOnDeath: rescued (with half its hull, #4427)");
         Assert.Equal(bobBefore, ShipOf(pilots[Bob]).Hull, 3);
         Assert.DoesNotContain(server.OtherSpacePlayers(Bob), p => p.PlayerId == Alice); // Bob no longer sees that ship
 

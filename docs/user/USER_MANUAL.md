@@ -1726,6 +1726,11 @@ players.
   and in the lift-off and landing scenes (#3159) — shut, as on the ground, exactly on the hatch whatever leaves or
   blocks you build around the stern (in the lift-off and landing scenes your ship flies with all its own doors); on a
   spacewalk it stands open and a cyan light marks it.
+  A hull block you cut out **always goes back in** — also the one right beside the rear hatch. While that one is out,
+  the hatch reaches into the gap (and, at a corner, past the hull); nothing can be built into a doorway, so a spot out
+  there answers "the door reaches this far … put the block right beside the door back first". Put that block back, on
+  the spacewalk or from the cabin, and the hatch has its own width again. On a ship you built yourself the wall beside
+  a door takes a block again as well; only the door's own column stays free.
   An extension counts as ship and has **air only when it is sealed** — airtight walls (glass counts) and a door in
   every opening; step into an open one and your helmet goes on. Walking through your hatch into a sealed extension
   keeps you inside the ship; a spacewalk starts only when you leave the ship's blocks.
@@ -2171,7 +2176,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 ### Repairing your own ship
 - Combat dents your ship's **hull** (it never regenerates on its own), and hull cells lost in a wreck stay missing
   until you refill them. Cells **you** cut out on a spacewalk (to build onward) and doorways you hung a door in are
-  your ship's new shape, not damage — the repair leaves them alone. Whenever your ship needs work, a **"Repair ship" / "Schiff reparieren"** panel sits on
+  your ship's new shape, not damage — the repair leaves them alone (put the block back yourself to close one again;
+  that always works, see *Grow your ship*). Whenever your ship needs work, a **"Repair ship" / "Schiff reparieren"** panel sits on
   the right of the HUD (a hull bar plus the materials still needed and the bench that makes them, e.g.
   *Iron plate ×10 · Workbench*; it greys out and says so while you are short). To repair, stand **inside the
   ship** at the **cockpit** (the terminal at the front) or the **ship console** and press **R** — one action fixes
@@ -2180,13 +2186,16 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   you inside first — R in flight is the target lock). The station prompt at the terminal names the key too, and
   pressing R anywhere else while the panel is up answers with where to go. On a **gamepad** the Actions list
   (L3) offers *Repair* at the terminal; on **touch** tap the panel's button — that button is touch-only, on the
-  desktop the cursor stays locked in play. The panel refreshes on every landing and login and when you step inside
-  the floating ship, so it is never stale.
+  desktop the cursor stays locked in play. The panel refreshes on every landing and login, when you step inside
+  the floating ship and when your ship is rescued after being shot down, so it is never stale.
 - Hull is bought with **`iron_plate`** (10 hull per plate — pressed from 2 iron ingots at any **workbench**, which
   your ship's workshop module is; no factory needed); each missing cell costs the item that originally
   placed it (or `iron_plate` for structural blocks like lights/engine, so they never block a repair). The
   repair is **greedy/partial** — it fixes the hull first, then as many cells as your materials stretch to, and
   never hard-blocks when you're short. Only the **ship's owner** can repair it. There is no passive hull regen.
+- **Shot down (with "Keep ship on death" on — the default):** your ship is rescued to its planet. Nothing is lost
+  and you can launch again at once, but it comes home with only **half its hull** (the shield is back) — being
+  shot down is no free repair. The panel shows what the rest costs; repair it at the cockpit before the next fight.
 - **Lost ships (if "Keep ship on death" is off):** a destroyed ship becomes a **downed wreck on your landing
   pad**. Repair it through this same flow — restore the hull and refill every missing cell and it can fly again.
 
@@ -2387,7 +2396,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 
 ### Space flight & combat
 - Fly within local space instances; asteroids + NPC drones can damage hull/shield. Whether you can lose your
-  ship is set by the world's **"Keep ship on death"** rule (see *Repairing your own ship* above).
+  ship is set by the world's **"Keep ship on death"** rule (see *Repairing your own ship* above): with the rule on,
+  a ship that is shot down is rescued with half its hull.
 - **Rocks are solid.** You cannot fly into or through an asteroid, a piece of wreckage or the wreck: the ship stops
   softly at the rock and slides along it, like at a station hull. A gentle touch, resting against a rock or sliding
   along it does no harm — only **flying into an asteroid fast** dents the shield (then the hull), more the faster

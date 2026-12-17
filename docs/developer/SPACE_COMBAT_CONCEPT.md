@@ -112,7 +112,8 @@ Everything below the line "Deferred" is intentionally **not** in the MVP.
   re-read one fast hit after every cooldown now that a rammed ship rests at the surface. A suit on a spacewalk never
   rams; only asteroids ram (a wreck or a fragment stops the ship without damage). Tests: `RockKeepOutTests`
   (Client.Tests), the `#3420` block in `SpaceCombatTests`.
-- **No permanent loss**: hull ≤ 0 ⇒ `DisableShip` ⇒ respawn player, restore hull to max,
+- **No permanent loss**: hull ≤ 0 ⇒ `DisableShip` ⇒ respawn player, restore the shield and **half** the hull
+  (#4427, `RescuedHullFraction` — the whole hull until 2026-12-17, which made a lost ship a free repair),
   clear the instance, ship "recovered to base". PvP ship damage is **not implemented**: another
   player's ship is no combat target (a ship weapon only aims at the instance's combat entities), so
   it is never hit. The world rule `ShipDamageByPlayers` — like `AllowPlayerStructureDamage` — exists

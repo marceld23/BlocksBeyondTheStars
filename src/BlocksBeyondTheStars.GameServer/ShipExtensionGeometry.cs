@@ -207,22 +207,76 @@ internal static class ShipExtensionGeometry
 
     /// <summary>The air cells every door of the ship fills: its gap along the wall, three cells high. An owner-built door
     /// is one cell wide on its recorded axis; a design door is measured like its registration measures it.</summary>
-    internal static HashSet<Vector3i> DoorOpeningCells(SpaceStructure s)
+    internal static HashSet<Vector3i> DoorOpeningCells(SpaceStructure s) => DoorOpeningCells(s, hullRestored: false);
+
+    /// <summary>The doorways as <see cref="DoorOpeningCells(SpaceStructure)"/> measures them, or (#4426,
+    /// <paramref name="hullRestored"/>) as they would be with every cell of the design's hull back in place.</summary>
+    private static HashSet<Vector3i> DoorOpeningCells(SpaceStructure s, bool hullRestored)
     {
         var cells = new HashSet<Vector3i>();
         foreach (var d in s.DoorCells)
         {
-            AddDoorOpening(s, d, cells, out _);
+            AddDoorOpening(s, d, cells, out _, hullRestored);
         }
 
         return cells;
     }
 
-    /// <summary>Adds the air cells one door of the ship fills (see <see cref="DoorOpeningCells"/>) and names the wall
-    /// axis it hangs along.</summary>
-    private static void AddDoorOpening(SpaceStructure s, Vector3i d, ICollection<Vector3i> into, out bool axisX)
+    /// <summary>
+    /// #4426: what keeps a block out of this cell of a ship, as the text that says so — null when no doorway holds it.
+    /// Nothing goes into a doorway (#2148): not where the owner hung a door (#2119), not into the design's own openings.
+    /// But a design door measures its opening from the live cells, so a hull cell the owner took out beside the hatch
+    /// became a doorway cell — one no block could ever close again, because the repair leaves what the owner took out
+    /// (#2121) and a design door cannot be taken. So a cell that is hull in the design always takes a block, and the
+    /// hatch then measures its own width again; what the widened hatch claims beyond the hull says what to do, not
+    /// "a door is standing there". A <paramref name="selfBuilt"/> ship has no design to compare with — its blob is the
+    /// design, and a block mined on foot left it (#948) — so there only the door's own column is the doorway: the wall
+    /// beside it takes a block again, and the door measures the narrower gap. A <paramref name="door"/> never goes
+    /// into any doorway cell: the gap closes with a block, not with a second door in the same opening.
+    /// </summary>
+    internal static string? ShipDoorwayRefusal(SpaceStructure s, Vector3i cell, bool selfBuilt, bool door = false)
     {
-        bool Solid(int x, int y, int z) => !s.Get(new Vector3i(x, y, z)).IsAir;
+        const string DoorHere = "@srv.place.door_here";
+        if (PlacedDoorCovering(s, cell) is not null)
+        {
+            return DoorHere;
+        }
+
+        if (!DoorOpeningCells(s).Contains(cell))
+        {
+            return null;
+        }
+
+        if (door)
+        {
+            return DoorHere;
+        }
+
+        if (s.Baseline.Contains(cell))
+        {
+            return null;
+        }
+
+        if (selfBuilt)
+        {
+            bool ownColumn = s.DoorCells.Any(d => d.X == cell.X && d.Z == cell.Z && cell.Y >= d.Y && cell.Y <= d.Y + 2);
+            return ownColumn ? DoorHere : null;
+        }
+
+        return DoorOpeningCells(s, hullRestored: true).Contains(cell) ? DoorHere : "@srv.place.door_gap";
+    }
+
+    /// <summary>Adds the air cells one door of the ship fills (see <see cref="DoorOpeningCells(SpaceStructure)"/>) and
+    /// names the wall axis it hangs along. <paramref name="hullRestored"/> measures against the design's hull as well
+    /// as the live cells (#4426).</summary>
+    private static void AddDoorOpening(SpaceStructure s, Vector3i d, ICollection<Vector3i> into, out bool axisX, bool hullRestored = false)
+    {
+        bool Solid(int x, int y, int z)
+        {
+            var c = new Vector3i(x, y, z);
+            return !s.Get(c).IsAir || (hullRestored && s.Baseline.Contains(c));
+        }
+
         int lo, hi;
         if (s.PlacedDoorAxes.TryGetValue(d, out bool placedAxis))
         {
