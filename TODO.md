@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🚪 A door of a self-built ship comes out again — and a ship's door answers in the ship's own words — package `reports 2026-12-17` (#4430, #4431) — ✅ 2026-12-17, PR #TBD (server + two texts in all 14 languages + tests + USER_MANUAL.md; no client, protocol, save-version or world-generation change)
+### 🚪 A door of a self-built ship comes out again — and a ship's door answers in the ship's own words — package `reports 2026-12-17` (#4430, #4431) — ✅ 2026-12-17, PR #4432 (server + two texts in all 14 languages + tests + USER_MANUAL.md; no client, protocol, save-version or world-generation change)
 
 - ✅ **A door built into a self-built ship can be taken out (#4430, side finding of #4426).** Once a door stood in a
   self-built hull it stayed for good — on the construction site, on the commissioned ship and inside it in flight:
