@@ -285,6 +285,8 @@ ITEMS = [
     # #2237/#2240 the ship scanner (2026-10-04): the built-in scanner's hotbar icon, tier 3 and the two workbench parts.
     ("ship_scanner", "a sleek sci-fi spaceship sensor module: a slim white and gunmetal nose array with one glowing cyan lens, four small glowing cyan holographic corner brackets floating in front of it as if locking onto a target"),
     ("quantum_scanner", "an advanced sci-fi spaceship sensor array: a dark gunmetal module with a ring of small glowing white-gold lenses around a bright central crystal eye, faint golden holographic scan lines fanning out from it"),
+    # #4433 the Guardian scanner (2026-12-17): the scanner a Guardian drone or UFO carries from the start.
+    ("guardian_scanner", "an alien sci-fi spaceship sensor module: a dark charcoal-grey angular metal housing with red trim plates, one large glowing red crystal eye in the middle, a thin ring of small red lenses around it, loose black cables hanging from its back, faint red holographic scan lines fanning out from the eye"),
     ("sensor_lens", "a round polished crystal sensor lens set in a thin silver metal ring, glowing faint teal-green inside"),
     ("quantum_sensor", "a small sci-fi quantum sensor chip: a glowing white-gold crystal suspended inside a dark metal frame with fine golden circuit traces"),
     # #2113 the monorail (2026-09-27): the linker gadget, the cab and the three wagons as packable items.
@@ -378,6 +380,8 @@ MODULES = [
     ("medbay", "a ship medical bay pod with a red cross"),
     ("workshop", "a ship workshop crafting bench with tools"),
     ("cargo_hold_basic", "a small stack of ship cargo crates"),
+    # #4433 the small cargo bay of the Guardian drone (2026-12-17).
+    ("cargo_hold_small", "one single small dark charcoal-grey ship cargo crate with red trim plates on its corners and one small glowing red status light"),
     ("cargo_hold_1", "a large ship cargo container module"),
     ("cargo_hold_2", "two large stacked ship cargo container modules with glowing cyan status strips"),
     ("cargo_hold_3", "a tall triple-stack of large ship cargo container modules bound by a heavy steel frame, glowing cyan status strips"),

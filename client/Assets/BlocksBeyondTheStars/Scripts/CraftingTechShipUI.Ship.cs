@@ -54,7 +54,8 @@ namespace BlocksBeyondTheStars.Client
                 // blueprint locked, simpler modules first inside each tier. Fitted modules come first —
                 // the tab used to be a pure build catalogue that showed "Craftable" for a module already
                 // aboard, with a Build button the server then refused (#1268).
-                var modules = Game.Content.ShipModules.Values.Where(m => !m.Mandatory)
+                // #4433: a built-in module only comes with its ship — listed only on the ship that carries it.
+                var modules = Game.Content.ShipModules.Values.Where(m => !m.Mandatory && (!m.BuiltIn || ModuleFitted(m)))
                     .OrderByDescending(ModuleFitted)
                     .ThenBy(m => ReachTier(m.RequiredBlueprint, m.BuildCost))
                     .ThenBy(m => m.BuildCost.Count)
@@ -358,7 +359,8 @@ namespace BlocksBeyondTheStars.Client
 
                     if (!m.Removable)
                     {
-                        UiKit.AddText(_detail, 8, y, 620, 26, L("ui.ship.not_removable"), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
+                        // #4433: a built-in module says why — it came with the ship and stays with it.
+                        UiKit.AddText(_detail, 8, y, 620, 26, L(m.BuiltIn ? "ui.ship.built_in" : "ui.ship.not_removable"), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
                         y += 30f;
                         return y;
                     }
@@ -375,6 +377,17 @@ namespace BlocksBeyondTheStars.Client
                     SetInteractable(remove, ShipBuildOkNow());
                     y += 70f;
                     return y;
+                }
+
+                // #4433/#4434: a built-in module is never built; an afterburner is no use in a ship without a boost.
+                string unbuildable = m.BuiltIn ? "ui.ship.built_in"
+                    : Game.ShipCombat != null && Game.ShipCombat.NoBoost && ShipManeuverRules.BoostOnly(m) ? "ui.ship.no_boost_module"
+                    : null;
+                if (unbuildable != null)
+                {
+                    var why = UiKit.AddText(_detail, 8, y, 620, 52, L(unbuildable), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
+                    why.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    return y + 56f;
                 }
 
                 y = CostBlock(m.BuildCost, m.RequiredBlueprint, y);
@@ -428,7 +441,8 @@ namespace BlocksBeyondTheStars.Client
 
             // #3760: what the ship does in a fight — its boost, how often it rolls and what its weapons gain.
             var man = BlocksBeyondTheStars.Shared.Definitions.ShipManeuverRules.Stats(def, def.Handling, null);
-            string traits = $"{L("ui.ship.boost")}: {man.BoostSeconds:0.#} s ×{man.BoostPower:0.#}    {L("ui.ship.roll")} {man.RollCooldown:0.#} s";
+            string boost = man.HasBoost ? $"{L("ui.ship.boost")}: {man.BoostSeconds:0.#} s ×{man.BoostPower:0.#}" : L("ui.ship.no_boost"); // #4434
+            string traits = $"{boost}    {L("ui.ship.roll")} {man.RollCooldown:0.#} s";
             if (def.WeaponDamage > 1.001f)
             {
                 traits += $"    {L("ui.ship.weapon_bonus")}: +{(def.WeaponDamage - 1f) * 100f:0}%";

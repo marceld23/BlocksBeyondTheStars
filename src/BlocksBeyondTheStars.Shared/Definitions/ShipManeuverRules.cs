@@ -31,8 +31,13 @@ public readonly struct ShipManeuverStats
     /// <summary>The factor on the top speed while the boost is on.</summary>
     public float BoostPower { get; }
 
-    /// <summary>Seconds a full boost charge lasts.</summary>
+    /// <summary>Seconds a full boost charge lasts; 0 = the ship has no boost (<see cref="HasBoost"/>).</summary>
     public float BoostSeconds { get; }
+
+    /// <summary>#4434: whether the ship has a boost at all. A ship without one (<see cref="ShipDefinition.NoBoost"/>) has
+    /// <see cref="BoostSeconds"/> 0 and <see cref="BoostPower"/> 1: the meter never switches on, the server ignores a boost
+    /// wish, and the client shows neither the boost bar nor its key.</summary>
+    public bool HasBoost => BoostSeconds > 0f;
 
     /// <summary>Seconds an empty charge takes to fill.</summary>
     public float BoostRechargeSeconds { get; }
@@ -68,6 +73,13 @@ public struct ShipBoostMeter
     {
         if (dt <= 0f)
         {
+            return;
+        }
+
+        if (!stats.HasBoost)
+        {
+            Charge = 0f; // #4434: a ship without a boost has no charge to start one with
+            Active = false;
             return;
         }
 
@@ -164,24 +176,47 @@ public static class ShipManeuverRules
             }
         }
 
-        return Stats(design?.BoostPower ?? 0f, design?.BoostSeconds ?? 0f, design?.RollCooldown ?? 0f, handling, seconds, recharge, rollCut);
+        return Stats(design?.BoostPower ?? 0f, design?.BoostSeconds ?? 0f, design?.RollCooldown ?? 0f, handling, seconds, recharge, rollCut,
+            design?.NoBoost ?? false);
     }
 
     /// <summary>The manoeuvre values from plain numbers: the design's three values (0 = not set → the default, the
     /// roll cooldown from <paramref name="handling"/>) and the modules' three stats already summed (the server sums
-    /// them in the pass it makes over the modules anyway).</summary>
+    /// them in the pass it makes over the modules anyway). <paramref name="noBoost"/> (#4434, a design without a boost):
+    /// no charge and no speed factor whatever the modules add — an afterburner does not bring the boost back.</summary>
     public static ShipManeuverStats Stats(float boostPower, float boostSeconds, float rollCooldown, float handling,
-        float moduleBoostSeconds, float recharge, float rollCut)
+        float moduleBoostSeconds, float recharge, float rollCut, bool noBoost = false)
     {
         float power = boostPower > 0f ? boostPower : DefaultBoostPower;
         float seconds = (boostSeconds > 0f ? boostSeconds : DefaultBoostSeconds) + moduleBoostSeconds;
         float roll = rollCooldown > 0f ? rollCooldown : RollCooldownFor(handling);
+        float rechargeSeconds = DefaultBoostRechargeSeconds / (1f + Clamp(recharge, 0f, 3f));
+        float rollSeconds = Clamp(roll * (1f - Clamp(rollCut, 0f, 0.8f)), 1f, RollCooldownMax);
 
-        return new ShipManeuverStats(
-            Clamp(power, 1f, 3f),
-            Clamp(seconds, 0.5f, 12f),
-            DefaultBoostRechargeSeconds / (1f + Clamp(recharge, 0f, 3f)),
-            Clamp(roll * (1f - Clamp(rollCut, 0f, 0.8f)), 1f, RollCooldownMax));
+        return noBoost
+            ? new ShipManeuverStats(1f, 0f, rechargeSeconds, rollSeconds)
+            : new ShipManeuverStats(Clamp(power, 1f, 3f), Clamp(seconds, 0.5f, 12f), rechargeSeconds, rollSeconds);
+    }
+
+    /// <summary>#4434: whether <paramref name="module"/> does nothing but feed the boost (the afterburner: only
+    /// <see cref="StatBoostSeconds"/> and <see cref="StatBoostRecharge"/>) — such a module is of no use in a ship without a
+    /// boost, and the server does not build it there.</summary>
+    public static bool BoostOnly(ShipModuleDefinition? module)
+    {
+        if (module == null || module.Stats.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var key in module.Stats.Keys)
+        {
+            if (key != StatBoostSeconds && key != StatBoostRecharge)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The manoeuvre values of a self-built ship (#949): a hull with much thrust for its mass boosts longer

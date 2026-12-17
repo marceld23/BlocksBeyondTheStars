@@ -75,5 +75,31 @@
     "requiredBlueprint": "ship_hammerhead",
     "craftCost": [ { "item": "titanium_plate", "count": 60 }, { "item": "iron_plate", "count": 80 }, { "item": "cable", "count": 30 }, { "item": "energy_cell_1", "count": 8 }, { "item": "steel", "count": 12 }, { "item": "glass", "count": 10 }, { "item": "circuit_board", "count": 6 }, { "item": "reactor_fuel", "count": 3 } ],
     "startModules": [ "cockpit", "reactor", "life_support", "workshop", "medbay", "quarters", "cargo_hold_basic", "ship_cannon_1", "scatter_cannon" ]
+  },
+  {
+    "key": "guardian_drone", "nameKey": "ship.guardian_drone.name", "descriptionKey": "ship.guardian_drone.desc",
+    "baseHull": 60, "baseShield": 40,
+    "flightSpeed": 1.9, "handling": 1.9, "weaponDamage": 1.3, "boostPower": 2.0, "boostSeconds": 5.0,
+    "interiorWidth": 3, "interiorLength": 5, "height": 4,
+    "layout": "ship_guardian_drone",
+    "faction": "guardian",
+    "wreck": {
+      "only": true, "origin": "guardian", "rule": "space_enemies", "lootCaches": 1, "moduleCaches": 0, "breachRadius": 1,
+      "claimCost": [ { "item": "titanium_ore", "count": 12 }, { "item": "guardian_plate", "count": 6 } ]
+    },
+    "startModules": [ "cockpit", "reactor", "life_support", "workshop", "medbay", "cargo_hold_small", "laser_cannon_2", "ion_pulse", "guardian_scanner" ]
+  },
+  {
+    "key": "guardian_ufo", "nameKey": "ship.guardian_ufo.name", "descriptionKey": "ship.guardian_ufo.desc",
+    "baseHull": 230, "baseShield": 80,
+    "flightSpeed": 0.65, "handling": 0.6, "weaponDamage": 1.2, "noBoost": true,
+    "interiorWidth": 7, "interiorLength": 7, "height": 4,
+    "layout": "ship_guardian_ufo",
+    "faction": "guardian",
+    "wreck": {
+      "only": true, "origin": "guardian", "rule": "ufos",
+      "claimCost": [ { "item": "titanium_ore", "count": 20 }, { "item": "guardian_plate", "count": 10 } ]
+    },
+    "startModules": [ "cockpit", "reactor", "life_support", "workshop", "medbay", "quarters", "cargo_hold_basic", "cargo_hold_1", "laser_cannon_2", "scatter_cannon", "point_defense", "guardian_scanner" ]
   }
 ]

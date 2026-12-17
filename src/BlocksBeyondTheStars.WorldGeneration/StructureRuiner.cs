@@ -371,6 +371,7 @@ internal sealed partial class StructureRuiner
         for (int i = 0; i < spots; i++)
         {
             int r = 2 + (int)(U(LaneSpot, i, 1, 0) * (maxR + 1));
+            r = _t.MaxSpotRadius > 0 ? System.Math.Min(r, _t.MaxSpotRadius) : r;
             int cx = (int)(U(LaneSpot, i, 2, 0) * _g.W);
             int cz = (int)(U(LaneSpot, i, 3, 0) * _g.L);
             if (_hull)

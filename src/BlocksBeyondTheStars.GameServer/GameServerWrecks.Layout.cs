@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
@@ -56,8 +57,25 @@ public sealed partial class GameServer
     /// when the pool is empty. A user ship joins only from a pack the world enables. The crash-site reservation (#3514) is
     /// sized by the same pick.</summary>
     private WreckDesign? LayoutWreckPick()
-        => WreckGenerator.PickDesign(WreckGenerator.LayoutDesigns(_content, claimable: true, _meta.Description.EnabledStructurePacks),
+        => WreckGenerator.PickDesign(
+            WreckGenerator.LayoutDesigns(_content, claimable: true, _meta.Description.EnabledStructurePacks, WreckRuleOn),
             StableHashing.Mixed("wreck:design:" + _world.LocationId, _meta.Seed));
+
+    /// <summary>Test hook: the keys of the designs a fresh planet wreck of this world is drawn from, in pool order.</summary>
+    internal IReadOnlyList<string> WreckDesignPoolForTest()
+        => WreckGenerator.LayoutDesigns(_content, claimable: true, _meta.Description.EnabledStructurePacks, WreckRuleOn)
+            .ConvertAll(d => d.Design.Key);
+
+    /// <summary>#4433: whether the world rule a ship's wreck depends on (<see cref="ShipWreckRules.Rule"/>) is switched on —
+    /// the Guardian drone crashes only where the space enemies fly, the Guardian UFO only where the UFOs do. Asked when a
+    /// body's wreck is drawn for the first time; the wreck that stands is pinned and keeps its design whatever the rule
+    /// says later. A rule this build does not know is off (the content check reports it).</summary>
+    private bool WreckRuleOn(string rule) => rule switch
+    {
+        ShipWreckRules.RuleSpaceEnemies => Rules.SpaceNpcEnemies != AlienActivity.Off,
+        ShipWreckRules.RuleUfos => Rules.AlienUfos != AlienActivity.Off,
+        _ => false,
+    };
 
     /// <summary>The kit-layout line a layout wreck is recorded with: source, revision and the layout's fingerprint.</summary>
     private static string WreckLayoutPin(ShipLayout layout)
@@ -84,7 +102,8 @@ public sealed partial class GameServer
         if (why.Length > 0)
         {
             _log.Warn($"The wreck on '{_world.LocationId}' was built from the layout of '{rec.Template}', but {why} — its blocks stay where they are; it can no longer be repaired or claimed.");
-            return new WreckPlan(design, null, WreckGenerator.OriginOf(rec.Template, seed), rec.Template, rec.KitLayout);
+            string origin = design is null ? WreckGenerator.OriginOf(rec.Template, seed) : WreckGenerator.OriginOf(design, seed);
+            return new WreckPlan(design, null, origin, rec.Template, rec.KitLayout);
         }
 
         var built = WreckGenerator.GenerateFromLayout(design!, layout!, seed, _content);

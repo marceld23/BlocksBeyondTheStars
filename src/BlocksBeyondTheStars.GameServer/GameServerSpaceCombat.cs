@@ -565,6 +565,7 @@ public sealed partial class GameServer
             BoostSeconds = _shipManeuver.BoostSeconds,
             BoostRecharge = _shipManeuver.BoostRechargeSeconds,
             RollCooldown = _shipManeuver.RollCooldown,
+            NoBoost = !_shipManeuver.HasBoost, // #4434
             CombatWeaponsOn = Rules.SpaceCombat is SpaceCombatMode.PvE or SpaceCombatMode.Both
                 && Rules.ShipWeapons is not (ShipWeaponMode.Off or ShipWeaponMode.MiningOnly),
         });
@@ -575,9 +576,11 @@ public sealed partial class GameServer
     {
         var p = session.State;
         var module = _content.GetShipModule(intent.ModuleKey);
-        if (module is null)
+        if (module is null || module.BuiltIn)
         {
-            Reject(session, "build_module", "@srv.module.unknown");
+            // #4433: a built-in module only comes with its ship — not at the workshop, not at the tuning garage, not in
+            // creative or with instant build either (this runs before every one of those paths).
+            Reject(session, "build_module", module is null ? "@srv.module.unknown" : "@srv.module.built_in");
             return;
         }
 
@@ -630,13 +633,19 @@ public sealed partial class GameServer
     }
 
     /// <summary>Why <paramref name="module"/> cannot go into the served ship because of what is fitted already — the
-    /// module itself, or a higher tier that does its job (#2240: building the lower one would sit beside it) — else null.
+    /// module itself, or a higher tier that does its job (#2240: building the lower one would sit beside it) — or because
+    /// the ship has no use for it (#4434: an afterburner in a ship without a boost), else null.
     /// Shared by the workshop path and the tuning garage (#4214).</summary>
     private string? FittedModuleRefusal(ShipModuleDefinition module)
     {
         if (_ship.HasModule(module.Key))
         {
             return "@srv.module.already";
+        }
+
+        if (ShipManeuverRules.BoostOnly(module) && _content.GetShip(_ship.ShipType) is { NoBoost: true })
+        {
+            return "@srv.module.no_boost";
         }
 
         return _ship.Modules.Any(m => _content.GetShipModule(m)?.Replaces.Contains(module.Key) == true)
@@ -821,6 +830,7 @@ public sealed partial class GameServer
 
         instance.Players.Add(playerId);
         _playerInstance[playerId] = instanceId;
+        instance.WreckCards.Remove(playerId); // #4438: a new flight shows a wreck's repair card again
 
         // Seed this pilot's pose + collision baseline at the launch point (#955). Poses used to appear only
         // once the client sent its first ShipMove, so the others' avatars popped in late (and were destroyed
@@ -940,6 +950,7 @@ public sealed partial class GameServer
         }
 
         _playerInstance.Remove(playerId);
+        EndGuardianTruceFlight(playerId); // #4436: the next flight starts with the Guardian patrols' truce back
         if (FindSessionByPlayerId(playerId) is { } leaveSession)
         {
             leaveSession.State.InEva = false; // back on the surface — the spacewalk is over
@@ -1073,7 +1084,7 @@ public sealed partial class GameServer
                     // drone's (reduced) aggro range so its patrol drift can never reach the launch point.
                     float ang = -0.71f + flight * 2.39996f + i * 0.35f;
                     float rad = 205f + (i % 3) * 18f;
-                    instance.Entities.Add(NewEnemy(EnemyCatalog.SpaceDrone, EnemyTiers.Normal, CombatEntityKind.Drone, // #2971: data/enemies.json
+                    AddGuardianMachine(instance, NewGuardianPatrol(EnemyCatalog.SpaceDrone, CombatEntityKind.Drone, // #2971; #4436: a patrol; #4435: its hull
                         new Vector3f(rad * (float)System.Math.Cos(ang),
                             10f + ((i + flight) % 3 - 1) * 8f,
                             rad * (float)System.Math.Sin(ang))));
@@ -1085,7 +1096,7 @@ public sealed partial class GameServer
                     float uang = 2.42f + flight * 2.39996f; // roughly opposite the drone fan, rotating per flight
                     // Softened for a forgiving PvE feel (data/enemies.json): was 70 hull / 8 dps, which killed an unshielded
                     // ship in ~12s and took a long time to down. Now closer to a drone so UFOs read as a light threat.
-                    instance.Entities.Add(NewEnemy(EnemyCatalog.Ufo, EnemyTiers.Normal, CombatEntityKind.Ufo,
+                    AddGuardianMachine(instance, NewGuardianPatrol(EnemyCatalog.Ufo, CombatEntityKind.Ufo, // #4436: a patrol; #4435: its hull
                         new Vector3f(230f * (float)System.Math.Cos(uang), 14f, 230f * (float)System.Math.Sin(uang))));
                 }
             }
@@ -1224,7 +1235,7 @@ public sealed partial class GameServer
         {
             float ang = i * 2.39996f;
             float rad = 150f + (i % 3) * 22f;
-            instance.Entities.Add(NewEnemy(EnemyCatalog.SpaceDrone, EnemyTiers.Elite, CombatEntityKind.Drone,
+            AddGuardianMachine(instance, NewEnemy(EnemyCatalog.SpaceDrone, EnemyTiers.Elite, CombatEntityKind.Drone,
                 new Vector3f(rad * (float)System.Math.Cos(ang), (i % 5 - 2) * 12f, rad * (float)System.Math.Sin(ang))));
         }
 
@@ -1232,7 +1243,7 @@ public sealed partial class GameServer
         for (int i = 0; i < 3; i++)
         {
             float ang = i * 2.094f + 0.7f;
-            instance.Entities.Add(NewEnemy(EnemyCatalog.Ufo, EnemyTiers.Elite, CombatEntityKind.Ufo,
+            AddGuardianMachine(instance, NewEnemy(EnemyCatalog.Ufo, EnemyTiers.Elite, CombatEntityKind.Ufo,
                 new Vector3f(210f * (float)System.Math.Cos(ang), 18f, 210f * (float)System.Math.Sin(ang))));
         }
 
@@ -1368,6 +1379,7 @@ public sealed partial class GameServer
         }
 
         OnHunterShuttleKilled(instance, target); // #3097: shot down before it could land — no robot camp (no-op for other kinds)
+        DropGuardianHull(instance, target); // #4435: a drone's or UFO's hull goes the same way (no-op for other kinds)
         CreditSpaceKill(instance, session, target);
 
         if (IsCarvedKind(target.Kind) && instance.Structures.ContainsKey(target.Id))
@@ -2167,7 +2179,8 @@ public sealed partial class GameServer
 
                     if (e.Hostile && dsq <= ShipEngageRange * ShipEngageRange && !IsStaggered(e))
                     {
-                        incomingSum += e.DamagePerSecond; // (#3758: a hostile an ion pulse silenced holds its fire)
+                        // (#3758: a hostile an ion pulse silenced holds its fire; #4436: a patrol under the truce too)
+                        incomingSum += IncomingFireFrom(pilot, e);
                     }
                 }
 
@@ -2290,6 +2303,7 @@ public sealed partial class GameServer
         // pilot has a pose the hostile hunts the shared position, and every pilot is warned as before.
         _spottedPilotScratch.Clear();
         bool spottedShared = false;
+        bool patrolShared = false; // #4436: spotted by a patrol, which spares a pilot under the Guardian truce
         foreach (var e in instance.Entities)
         {
             if (!e.Hostile || e.Hull <= 0f)
@@ -2313,6 +2327,10 @@ public sealed partial class GameServer
                     {
                         _spottedPilotScratch.Add(e.ChaseTargetId);
                     }
+                    else if (e.GuardianPatrol)
+                    {
+                        patrolShared = true;
+                    }
                     else
                     {
                         spottedShared = true;
@@ -2325,14 +2343,15 @@ public sealed partial class GameServer
             }
         }
 
-        if (_spottedPilotScratch.Count == 0 && !spottedShared)
+        if (_spottedPilotScratch.Count == 0 && !spottedShared && !patrolShared)
         {
             return;
         }
 
         foreach (var playerId in instance.Players)
         {
-            if ((!spottedShared && !_spottedPilotScratch.Contains(playerId)) || !SpaceQuarry(playerId))
+            bool spotted = spottedShared || _spottedPilotScratch.Contains(playerId) || (patrolShared && !GuardianTruceHolds(playerId));
+            if (!spotted || !SpaceQuarry(playerId))
             {
                 continue; // #2712: nothing hunts a Sandbox pilot, so nothing is announced to them either
             }
@@ -2371,7 +2390,7 @@ public sealed partial class GameServer
         bool hasCurrent = e.ChaseTargetId.Length > 0
             && instance.Players.Contains(e.ChaseTargetId)
             && instance.PlayerPoses.TryGetValue(e.ChaseTargetId, out current)
-            && SpaceQuarry(e.ChaseTargetId);
+            && SpaceQuarry(e.ChaseTargetId, e);
         if (hasCurrent && _uptime < e.ChaseRetargetAt)
         {
             return current.Pos;
@@ -2388,9 +2407,9 @@ public sealed partial class GameServer
                 continue; // no pose yet — the client reports one within its first ~0.1 s in space
             }
 
-            if (!SpaceQuarry(pilotId))
+            if (!SpaceQuarry(pilotId, e))
             {
-                spared = true; // #2712: a Sandbox pilot is nobody's quarry
+                spared = true; // #2712: a Sandbox pilot is nobody's quarry; #4436: nor a Guardian ship a patrol's
                 continue;
             }
 
@@ -2610,6 +2629,7 @@ public sealed partial class GameServer
         foreach (var playerId in instance.Players.ToList())
         {
             _playerInstance.Remove(playerId);
+            EndGuardianTruceFlight(playerId); // #4436: the flight is over
             if (FindSessionByPlayerId(playerId) is not { } session)
             {
                 continue;
@@ -2755,7 +2775,8 @@ public sealed partial class GameServer
         {
             InstanceId = instance.Id,
             Kind = instance.Kind,
-            Entities = WithCruiserWreckNames(session, instance.Entities.Select(ToNet).ToArray()), // #3902: its name in the receiver's language
+            // #3902: a cruiser wreck's name in the receiver's language; #4436: the patrols as this receiver's truce sees them
+            Entities = WithGuardianTruce(session, instance, WithCruiserWreckNames(session, instance.Entities.Select(ToNet).ToArray())),
             SkipLaunch = skipLaunch,
             Hyperjump = hyperjump,
             HasResumePose = resume.HasValue || launchBeside, // #2118: where the ship floated before the flight view closed; #2440: the launch column
@@ -3029,7 +3050,8 @@ public sealed partial class GameServer
 
         if (!module.Removable)
         {
-            Reject(session, "uninstall_module", "@srv.module.not_removable");
+            // #4433: a built-in module came with the ship and stays with it — not "part of the hull" like the essentials.
+            Reject(session, "uninstall_module", module.BuiltIn ? "@srv.module.built_in_stays" : "@srv.module.not_removable");
             return;
         }
 

@@ -80,6 +80,30 @@ public sealed class PlanetScanResult
     /// <summary>#2998: false from an older server (no settler block); true when <see cref="Settlers"/> is meaningful, empty
     /// or not.</summary>
     public bool SettlersKnown { get; set; }
+
+    /// <summary>#4437: true for a Guardian-scanner report (tier 4) — the structure block below is meaningful. False below tier 4
+    /// and from an older server (no block at all).</summary>
+    public bool SitesKnown { get; set; }
+
+    /// <summary>#4437: somebody has been on the body, so its structures are pinned and counted in <see cref="Sites"/>; false =
+    /// nobody has been there yet (the card says so instead of the rows).</summary>
+    public bool SitesVisited { get; set; }
+
+    /// <summary>#4437: the structures that stand in the open on a visited body — one row per kind with its number, in the
+    /// order of <c>data/scan_structures.json</c>. The hidden kinds (vaults, chests, the Guardian core …) never appear.
+    /// Additive: an older server sends none.</summary>
+    public NetPlanetSite[] Sites { get; set; } = System.Array.Empty<NetPlanetSite>();
+}
+
+/// <summary>#4437: one structure kind in a <see cref="PlanetScanResult"/> — the client words it with
+/// <c>ui.overview.sites.&lt;kind&gt;_one</c> / <c>_many</c>.</summary>
+public sealed class NetPlanetSite
+{
+    /// <summary>The kind as <c>data/scan_structures.json</c> lists it (<c>settlement</c>, <c>city</c>, <c>ruin</c>, <c>civ</c> …).</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>How many of the kind stand on the body.</summary>
+    public int Count { get; set; }
 }
 
 /// <summary>#2998: one player in a <see cref="PlanetScanResult"/>'s settler list.</summary>

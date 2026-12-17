@@ -68,6 +68,12 @@ public sealed partial class GameServer
     private bool SpaceQuarry(string pilotId)
         => FindSessionByPlayerId(pilotId) is not { } s || PlayerTakesDamage(s.State);
 
+    /// <summary>Whether <paramref name="hunter"/> may hunt and hit this pilot: a <see cref="SpaceQuarry(string)"/>, and not
+    /// spared by the Guardian patrols' truce (#4436 — a patrol leaves a pilot in a Guardian ship alone until that pilot
+    /// fires on a Guardian).</summary>
+    private bool SpaceQuarry(string pilotId, CombatEntity hunter)
+        => SpaceQuarry(pilotId) && !GuardianTruceSpares(pilotId, hunter);
+
     /// <summary>Test seam (#2712): whether the player can be hurt right now.</summary>
     public bool PlayerTakesDamageForTest(PlayerState p) => PlayerTakesDamage(p);
 }

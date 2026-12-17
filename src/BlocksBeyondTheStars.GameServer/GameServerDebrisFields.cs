@@ -501,6 +501,7 @@ public sealed partial class GameServer
     private void CompleteWreckSalvage(string bodyId)
     {
         _meta.SpaceSalvage[WreckLedgerKey(bodyId)] = 0;
+        _repo.DeleteStructureEdits(SpaceWreckStoreId(bodyId)); // #4438: a claimable wreck's stored cells go with it
         _repo.SaveMetadata(_meta);
         _spaceSalvageDirty = false;
         BroadcastStarMap();

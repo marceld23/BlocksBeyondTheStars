@@ -216,6 +216,9 @@ public static partial class ContentLoader
         // entry is reported and dropped (its kind keeps the defaults), never a failed load.
         content.SetStructureTypes(StructureTypeRules.Load(Path.Combine(dataDir, "structure_types.json"), warn));
 
+        // What the Guardian scanner counts on a visited planet (#4437): no scan_structures.json → it counts nothing.
+        content.SetStructureScan(StructureScanRules.Load(Path.Combine(dataDir, "scan_structures.json"), warn));
+
         // The old logs in a derelict's supply crates (#2633) are optional the same way: no derelict_logs.json → no logs —
         // and so are the G.D.S. logs in a buried ruin's crates (#3341): no gds_logs.json → no G.D.S. logs.
         content.SetDerelictLogs(LoadLogFragments(Path.Combine(dataDir, "derelict_logs.json")));

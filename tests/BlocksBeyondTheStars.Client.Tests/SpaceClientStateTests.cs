@@ -125,6 +125,24 @@ public sealed class SpaceClientStateTests
         space.OnWreckRepair(new WreckRepairStatus { Claimed = true });
         Assert.Null(space.Wreck);
 
+        // #4438: a wreck in space — its card closes when the pilot flies off (that wreck's card only) or leaves space.
+        var drifting = new WreckRepairStatus { WreckId = "w1", Remaining = 3 };
+        space.OnWreckRepair(drifting);
+        Assert.False(SpaceClientState.ReadyToClaimInSpace(space.Wreck));
+        space.OnWreckRepair(new WreckRepairStatus { WreckId = "w2", Closed = true });
+        Assert.Same(drifting, space.Wreck);
+        space.OnWreckRepair(new WreckRepairStatus { WreckId = "w1", Closed = true });
+        Assert.Null(space.Wreck);
+        space.OnWreckRepair(new WreckRepairStatus { WreckId = "w1", Claimable = true });
+        Assert.True(SpaceClientState.ReadyToClaimInSpace(space.Wreck));
+        space.OnSpaceClosed();
+        Assert.Null(space.Wreck);
+        var planet = new WreckRepairStatus();
+        space.OnWreckRepair(planet);
+        space.OnSpaceClosed();
+        Assert.Same(planet, space.Wreck); // a planet wreck's card is not the flight's
+        Assert.False(SpaceClientState.ReadyToClaimInSpace(space.Wreck));
+
         var damaged = new ShipRepairStatus { NeedsRepair = true };
         space.OnShipRepair(damaged);
         Assert.Same(damaged, space.ShipRepair);

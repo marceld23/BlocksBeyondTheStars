@@ -147,6 +147,7 @@ internal sealed partial class StructureRuiner
     {
         public Func<int, int, double>? StrengthAt;
         public int ProtectRows = -1;
+        public int MaxSpotRadius; // 0 = no cap
         public bool ErodeShaped;
         public ushort Flora;
         public ushort LightOff;
@@ -164,6 +165,7 @@ internal sealed partial class StructureRuiner
             {
                 StrengthAt = o.StrengthAt,
                 ProtectRows = System.Math.Max(-1, o.ProtectRowsUpTo),
+                MaxSpotRadius = System.Math.Max(0, o.MaxSpotRadius),
                 ErodeShaped = o.ErodeShaped,
                 LightOff = B(o.LightOffBlock),
             };

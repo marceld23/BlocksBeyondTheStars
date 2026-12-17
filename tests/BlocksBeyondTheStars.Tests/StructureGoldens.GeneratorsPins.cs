@@ -65,6 +65,10 @@ public sealed partial class StructureGeneratorGoldenTests
         ["wreck:courier:20261112"] = "455e398e99a8c8d5",
         ["wreck:deathblock:1"] = "7f1a83d7bcc96d65",
         ["wreck:deathblock:20261112"] = "e780bc6fad96d037",
+        ["wreck:guardian_drone:1"] = "2ce909c82d6a5183", // #4433: new designs, pinned as first generated
+        ["wreck:guardian_drone:20261112"] = "9c584f65f645d55b",
+        ["wreck:guardian_ufo:1"] = "ed7ed5822d6a4693",
+        ["wreck:guardian_ufo:20261112"] = "2bb47a0f6018b6cc",
         ["wreck:hammerhead:1"] = "21614805a0e1b273",
         ["wreck:hammerhead:20261112"] = "269797006a54df43",
         ["wreck:hauler:1"] = "ab565d31fc18a560",

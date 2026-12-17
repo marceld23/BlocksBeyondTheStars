@@ -22,6 +22,12 @@ public sealed class ShipLayout
 
     public List<ShipLayoutCell> Cells { get; set; } = new();
 
+    /// <summary>#4433: whether the built ship gets the room accents — a 3 × 3 pad of an accent block in the floor under
+    /// each station tile. Default true (every layout from the ship editor). A layout that authors its own deck (the two
+    /// Guardian hulls: a dyed deck with cable trays, and stations stacked up a wall) switches them off with
+    /// <c>"roomAccents": false</c>.</summary>
+    public bool RoomAccents { get; set; } = true;
+
     /// <summary>
     /// The ship editor's build room (#1397): <see cref="EditorRoomWidth"/> × <see cref="EditorRoomHeight"/> ×
     /// <see cref="EditorRoomLength"/> room cells, with the layout's interior origin (0,0,0) placed at

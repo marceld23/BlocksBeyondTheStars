@@ -344,7 +344,8 @@ namespace BlocksBeyondTheStars.Client
                 SetActive(_auto?.gameObject, !eva);
                 SetActive(_flightMap?.gameObject, !eva);
                 SetActive(_target?.gameObject, !eva);
-                SetActive(_flyBoost?.gameObject, !eva); // #3755: BOOST / ROLL at the helm, UP / DOWN on a spacewalk
+                // #3755: BOOST / ROLL at the helm, UP / DOWN on a spacewalk. #4434: a ship without a boost has no BOOST.
+                SetActive(_flyBoost?.gameObject, !eva && !(Game.ShipCombat?.NoBoost ?? false));
                 SetActive(_flyRoll?.gameObject, !eva);
                 SetActive(_flightUp?.gameObject, eva);
                 SetActive(_flightDown?.gameObject, eva);

@@ -40,6 +40,11 @@ public sealed class RuinOptions
     /// them (no rubble, no flora, no weathering), and they hold what hangs on them. -1 (default) = none.</summary>
     public int ProtectRowsUpTo { get; set; } = -1;
 
+    /// <summary>The largest radius of a collapse spot (a shaft, or the ball a hull's breach is). 0 (default) = the pass's
+    /// own, two blocks and more with the size of the grid. #4433: a hull a few blocks wide asks for 1 — a ball of two or
+    /// three would take everything it has above the ground. Draws nothing: the spot's radius is drawn as ever, then capped.</summary>
+    public int MaxSpotRadius { get; set; }
+
     /// <summary>What a dead light becomes. Null (default) = its switched-off twin <c>&lt;key&gt;_off</c> where the
     /// content has one, else air.</summary>
     public string? LightOffBlock { get; set; }

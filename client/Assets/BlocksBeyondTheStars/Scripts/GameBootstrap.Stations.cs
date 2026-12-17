@@ -47,26 +47,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Type of the nearest station within <paramref name="range"/> blocks, or empty.</summary>
         public string NearestStationType(Vector3 pos, float range)
-        {
-            string best = string.Empty;
-            float bestSq = range * range;
-            foreach (var s in Stations)
-            {
-                float dx = (float)WorldConstants.WrapDeltaX(s.X - pos.x, Circumference), dy = s.Y - pos.y; // both ground axes wrap (torus)
-                float dz = (float)WorldConstants.WrapDeltaZ(s.Z - pos.z, Circumference);
-                float d = dx * dx + dy * dy + dz * dz;
-                if (d < bestSq)
-                {
-                    bestSq = d;
-                    best = s.Type;
-                }
-            }
+            => StationPick.Nearest(Stations, pos.x, pos.y, pos.z, range, Circumference)?.Type ?? string.Empty; // both ground axes wrap (torus)
 
-            return best;
-        }
-
-        /// <summary>The station the player is looking AT: raycast forward and return the station nearest the
-        /// hit point (so a cramped ship's many stations don't all read as the one you happen to stand on).
+        /// <summary>The station the player is looking AT: raycast forward and return the station whose block the ray hit,
+        /// else the one nearest the hit point (so a cramped ship's many stations don't all read as the one you happen to
+        /// stand on, and in a column of stacked stations the block in the crosshair wins — <see cref="StationPick.Looked"/>).
         /// Empty if the aim doesn't land on a station. Used in preference to <see cref="NearestStationType"/>.</summary>
         public string LookedStationType(Camera cam, float range)
         {
@@ -76,21 +61,9 @@ namespace BlocksBeyondTheStars.Client
                 return string.Empty;
             }
 
-            string best = string.Empty;
-            float bestSq = 1.6f * 1.6f; // the hit must land on (or right next to) a station tile
-            foreach (var s in Stations)
-            {
-                float dx = (float)WorldConstants.WrapDeltaX(s.X - hit.point.x, Circumference), dy = s.Y - hit.point.y;
-                float dz = (float)WorldConstants.WrapDeltaZ(s.Z - hit.point.z, Circumference);
-                float d = dx * dx + dy * dy + dz * dz;
-                if (d < bestSq)
-                {
-                    bestSq = d;
-                    best = s.Type;
-                }
-            }
-
-            return best;
+            var p = hit.point;
+            var n = hit.normal;
+            return StationPick.Looked(Stations, p.x, p.y, p.z, n.x, n.y, n.z, Circumference)?.Type ?? string.Empty;
         }
 
         /// <summary>Start's subscriptions for the station affordances: the stations in reach and a located station.

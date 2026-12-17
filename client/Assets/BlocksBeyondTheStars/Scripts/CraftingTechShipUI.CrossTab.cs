@@ -121,7 +121,7 @@ namespace BlocksBeyondTheStars.Client
 
                     break;
                 default:
-                    foreach (var m in Game.Content.ShipModules.Values.Where(m => !m.Mandatory))
+                    foreach (var m in Game.Content.ShipModules.Values.Where(m => !m.Mandatory && (!m.BuiltIn || ModuleFitted(m)))) // #4433
                     {
                         Consider(L($"module.{m.Key}.name"), Cats.OfModule(m.Key), "modules", "mod:" + m.Key);
                     }

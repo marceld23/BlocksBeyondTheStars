@@ -27,6 +27,61 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🛸 Guardian ships: the drone and the UFO as wrecks you repair, claim and fly (an idea of Justus) — package `guardian ships 2026-12` (#4433–#4438) — ⏳ 2026-12-17, PR #4439 (server + Shared + WorldGeneration + Networking + client + Client.Core + data + 60 texts in all 14 languages + 2 module icons + docs; **no block → no save-version bump (stays 28); no new message → protocol stays 15; no terrain-generation bump (stays 55)**) (⚠ open: the look and the play test — nobody has seen the two hulls, the cards, the markers or the icons in the game yet)
+
+- ✅ **The Guardian drone and the Guardian UFO are ship types (#4433, #4434).** Two entries in `data/ships.json`
+  with `faction: guardian` and a `wreck` object (`ShipWreckRules`): they exist as wrecks only — no blueprint, no craft
+  cost, not in the raider pool, the trader pool, the creative "all ships" grant or the box wrecks of old worlds. The
+  **drone** is the smallest hull the game can fly (3 × 5 × 5, two cells to stand in, medbay / cockpit / cargo stacked
+  up the bow wall): hull 60 / shield 40, speed 1.9, boost 2 × for 5 s, weapon damage × 1.3, 12 cargo slots. The
+  **UFO** is roomy and heavy: hull 230 / shield 80, speed 0.65, **no boost** (`noBoost`), weapon damage × 1.2, 72
+  cargo slots, three weapons. Both carry the `guardian_scanner`; it and the drone's `cargo_hold_small` are `builtIn`
+  modules — never built, tuned in or removed. Every other module, a bigger hold included, goes into a Guardian ship as
+  into any ship; a no-boost ship refuses a boost-only module (the afterburner). The hulls use existing blocks only
+  and are written by `tools/ships/guardian_hulls.py`; `roomAccents: false` keeps their authored deck.
+- ✅ **A Guardian wreck shares the planet's one wreck slot (#4433, #4434).** The layout pool takes a `ruleOn`
+  callback: the drone joins only while the world's space enemies are on, the UFO only while its UFOs are on. The
+  design is pinned at the first stamp, so no terrain-generation bump — an unvisited planet of an existing world can
+  already draw one. A Guardian wreck is never an alien hull of crystal (`origin: guardian`), its name starts with
+  "Guardian", and the drone's wreck is tuned for its size (`lootCaches: 1`, `moduleCaches: 0`, `breachRadius: 1` —
+  the default breach ball took everything a five-block hull has above the ground). Claiming costs a price on top of
+  the blocks (drone 12 titanium ore + 6 Guardian plates, UFO 20 + 10; free in creative and with instant build); the
+  refusal names the price and what is missing, and the repair card shows the price. The cable tray became a building
+  block (`cable_tray` item, workshop recipe) because the hulls are full of them.
+- ✅ **Stacked stations work on the client (#4433).** The crosshair picks the station whose block the ray hits
+  (`StationPick`, Client.Core) instead of the nearest floor centre, and a station with another one on top draws no
+  decor that would stand in it.
+- ✅ **Hostile drones and UFOs fly the same block hulls (#4435).** Every spawn of the two kinds goes through
+  `AddGuardianMachine`, which builds the ship's hull like a raider's (`ship:bandit:<id>`, a `ship_remote` design);
+  the combat debris is cut from it. Brackets, aim radius, explosion size and the Codex portraits follow the hull
+  (`NpcHullLook`). Content without the layout keeps the hand-built models.
+- ✅ **The patrols hold their fire on a Guardian ship — until it shoots (#4436).** `GuardianTruceSystem` (an ADR 0019
+  subsystem, runtime state only): ambient patrols neither hunt nor hit a pilot in a `faction: guardian` ship and show
+  as neutral to that pilot; the pilot's own hit on a Guardian machine ends it for the rest of the flight (VEGA says
+  so, once each way). Story fights — the finale's gauntlet, the escort cruiser and its drones, the hunter shuttle —
+  and bandits attack as always. The point-defence turret holds its fire on a sparing patrol.
+- ✅ **The Guardian scanner, tier 4 (#4437).** The planet scan of a visited body adds a block "Structures": a count
+  per kind that stands in the open (`data/scan_structures.json`: shown / hidden / landingMap), read from the pinned
+  placement records without loading the world; the hiding places (vaults, chests, data cubes, the Guardian core, the
+  story's places) are never listed, and an unvisited body says "Nobody has been here yet". The landing chooser marks
+  the settlements and cities of a visited body of the pilot's own system by name. `StructureScanRulesTests` fails
+  while a placement kind is undecided.
+- ✅ **A Guardian wreck in space is repaired on a spacewalk and claimed (#4438).** A space wreck whose ship is
+  wreck-only is claimable: the spacewalk's place path takes the block that belongs into an empty cell of the intact
+  hull (with the intact dye, glow and shape), stored per cell (`spacewreck:<bodyId>`), shown to everyone repairing
+  it; the wreck card lists what is missing per kind and the price; `ClaimWreckIntent` in a flight claims it for the
+  same price and removes it from every instance. Every other space wreck stays salvage.
+- Docs: new `docs/developer/GUARDIAN_SHIPS.md` (overview); `SPACE_COMBAT_CONCEPT.md`, `SHIP_SCANNER.md` §5a,
+  `DEBRIS_FIELDS.md` §5a, `SHIP_TYPE_EDITOR.md`, `USER_MANUAL.md`, `NOTICES.md` (two icons). Tests:
+  `GuardianShipWreckTests`, `GuardianShipRulesTests`, `GuardianHullTests`, `GuardianTruceTests`,
+  `GuardianScannerTests`, `StructureScanRulesTests`, `SpaceWreckClaimTests`, and in the client suite
+  `StationPickTests`, `NpcHullLookTests`, `PlanetSiteTextTests`.
+- Open, decided without the maintainer and easy to change in data: which structure kinds the scanner counts beyond
+  the ones named in the issue (pioneer outposts, giant buildings, lost-civilization sites, train stations, giant ship
+  wrecks, fallen Guardian giants); a jump also brings the truce back; a Guardian wreck in space pays the human
+  salvage rows when it is broken down instead of repaired; the wreck's name prefix "Guardian" is English in every
+  language, like "Wreck of the" and "Derelict" before it.
+
 ### 🚪 A door of a self-built ship comes out again — and a ship's door answers in the ship's own words — package `reports 2026-12-17` (#4430, #4431) — ✅ 2026-12-17, PR #4432 (server + two texts in all 14 languages + tests + USER_MANUAL.md; no client, protocol, save-version or world-generation change)
 
 - ✅ **A door built into a self-built ship can be taken out (#4430, side finding of #4426).** Once a door stood in a

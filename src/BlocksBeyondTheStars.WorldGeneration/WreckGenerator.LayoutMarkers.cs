@@ -26,10 +26,11 @@ public static partial class WreckGenerator
     /// <summary>
     /// The markers of a layout wreck, from its intact hull: one per marker-bearing station tile (layout order) on a free
     /// floor cell beside it (else on top of it), then loot caches and a module on free floor cells drawn from
-    /// <paramref name="rng"/> until there are <see cref="MinLootMarkers"/> and <see cref="MinModuleMarkers"/>. A free
+    /// <paramref name="rng"/> until there are <paramref name="minLoot"/> and <paramref name="minModules"/> (by default
+    /// <see cref="MinLootMarkers"/> and <see cref="MinModuleMarkers"/>; a ship's wreck rules may ask for fewer, #4433). A free
     /// floor cell is inside the hull, has air above it and a block below it, and is no doorway or the cell right inside one.
     /// </summary>
-    private static List<WreckMarker> LayoutMarkers(WreckLayoutHull hull, System.Random rng)
+    private static List<WreckMarker> LayoutMarkers(WreckLayoutHull hull, System.Random rng, int minLoot, int minModules)
     {
         var markers = new List<WreckMarker>();
         var used = new HashSet<Vector3i>();
@@ -59,8 +60,8 @@ public static partial class WreckGenerator
             }
         }
 
-        TopUp(hull, markers, "loot", MinLootMarkers, free, rng);
-        TopUp(hull, markers, "module", MinModuleMarkers, free, rng);
+        TopUp(hull, markers, "loot", minLoot, free, rng);
+        TopUp(hull, markers, "module", minModules, free, rng);
         return markers;
     }
 

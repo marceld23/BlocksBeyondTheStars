@@ -46,13 +46,14 @@ public static class TuningGarage
     public const string OfferLane = "tuning_garage_offer";
 
     /// <summary>The tuning modules (<see cref="ShipModuleDefinition.Tuning"/>) of <paramref name="modules"/>, sorted by key
-    /// (ordinal) — the order of the data file never matters.</summary>
+    /// (ordinal) — the order of the data file never matters. A built-in module (<see cref="ShipModuleDefinition.BuiltIn"/>,
+    /// #4433) is never one, even if the data flags it: it only comes with its ship.</summary>
     public static List<ShipModuleDefinition> TuningModules(IEnumerable<ShipModuleDefinition> modules)
     {
         var list = new List<ShipModuleDefinition>();
         foreach (var m in modules)
         {
-            if (m != null && m.Tuning && !string.IsNullOrEmpty(m.Key))
+            if (m != null && m.Tuning && !m.BuiltIn && !string.IsNullOrEmpty(m.Key))
             {
                 list.Add(m);
             }

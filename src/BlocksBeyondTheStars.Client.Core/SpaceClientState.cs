@@ -47,7 +47,8 @@ namespace BlocksBeyondTheStars.Client
 
         public NetOwnedShip[] OwnedShips { get; private set; } = Array.Empty<NetOwnedShip>();
 
-        /// <summary>Repair progress of the wreck the player is standing in; null once claimed.</summary>
+        /// <summary>Repair progress of the wreck the player is standing in — or, #4438, of the claimable wreck in space the pilot
+        /// is at; null once claimed (or flown off / out of space).</summary>
         public WreckRepairStatus? Wreck { get; private set; }
 
         /// <summary>Own-ship repair readout; null when the ship is fully intact.</summary>
@@ -116,12 +117,39 @@ namespace BlocksBeyondTheStars.Client
             InSpace = true;
         }
 
-        /// <summary>The flight ended.</summary>
+        /// <summary>The flight ended. The hulls of the flight's hostile ships (raiders, hunter shuttles, #4435 every drone and
+        /// UFO — keyed <see cref="NpcHullPrefix"/> + entity id) go with it: each machine has its own, the next flight's arrive
+        /// anew, and the cache must not grow with every drone of a long session. #4438: the card of a wreck in space goes too
+        /// (a planet wreck's card stays).</summary>
         public void OnSpaceClosed()
         {
             InSpace = false;
             Space = null;
+            if (Wreck != null && !string.IsNullOrEmpty(Wreck.WreckId))
+            {
+                Wreck = null;
+            }
+
+            List<string>? gone = null;
+            foreach (var id in _remoteShipDesigns.Keys)
+            {
+                if (id.StartsWith(NpcHullPrefix, StringComparison.Ordinal))
+                {
+                    (gone ??= new List<string>()).Add(id);
+                }
+            }
+
+            if (gone != null)
+            {
+                foreach (var id in gone)
+                {
+                    _remoteShipDesigns.Remove(id);
+                }
+            }
         }
+
+        /// <summary>The cache key prefix of a hostile ship's hull (the server's <c>ship:bandit:&lt;entity id&gt;</c>).</summary>
+        public const string NpcHullPrefix = "bandit:";
 
         /// <summary>#3612: a whole design arrived — the own ship ("ship" or no kind), or another pilot's ("ship_remote",
         /// keyed by the owner after <c>ship:</c>, NPC traders included). Asteroids and stations are the flight view's.</summary>
@@ -154,8 +182,27 @@ namespace BlocksBeyondTheStars.Client
 
         public void OnOwnedShips(OwnedShips m) => OwnedShips = m.Ships;
 
-        /// <summary>A claimed wreck has no repair progress left to show.</summary>
-        public void OnWreckRepair(WreckRepairStatus m) => Wreck = m.Claimed ? null : m;
+        /// <summary>A claimed wreck has no repair progress left to show. #4438: a wreck in space the pilot flew off closes its
+        /// card — only that wreck's card (<see cref="WreckRepairStatus.WreckId"/>), never another one.</summary>
+        public void OnWreckRepair(WreckRepairStatus m)
+        {
+            if (m.Closed)
+            {
+                if (Wreck != null && Wreck.WreckId == m.WreckId)
+                {
+                    Wreck = null;
+                }
+
+                return;
+            }
+
+            Wreck = m.Claimed ? null : m;
+        }
+
+        /// <summary>#4438: whether a wreck card shows a wreck in space that is repaired — the spacewalk's claim key
+        /// (<c>RepairWreck</c>) then claims it. False for a planet wreck's card and for none.</summary>
+        public static bool ReadyToClaimInSpace(WreckRepairStatus? card)
+            => card != null && !string.IsNullOrEmpty(card.WreckId) && card.Claimable;
 
         /// <summary>An intact ship has no repair readout.</summary>
         public void OnShipRepair(ShipRepairStatus m) => ShipRepair = m.NeedsRepair ? m : null;
@@ -182,8 +229,17 @@ namespace BlocksBeyondTheStars.Client
 
         public void OnDockStatus(DockStatus m) => Dock = m;
 
-        /// <summary>#2725: every world reset names the ship interior's owner when it is a docked friend's, else clears it.</summary>
-        public void OnWorldReset(string? shipOwnerId) => VisitingHost = shipOwnerId ?? string.Empty;
+        /// <summary>#2725: every world reset names the ship interior's owner when it is a docked friend's, else clears it.
+        /// #4438: a wreck in space is no card of the new world (stepping inside the own ship leaves the flight without a
+        /// <c>SpaceClosed</c>).</summary>
+        public void OnWorldReset(string? shipOwnerId)
+        {
+            VisitingHost = shipOwnerId ?? string.Empty;
+            if (Wreck != null && !string.IsNullOrEmpty(Wreck.WreckId))
+            {
+                Wreck = null;
+            }
+        }
 
         public void OnVisitRefused() => VisitRefusals++;
 

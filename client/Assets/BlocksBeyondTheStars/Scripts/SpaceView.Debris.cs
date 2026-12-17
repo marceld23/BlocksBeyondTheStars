@@ -25,6 +25,8 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Color RaiderPlume = new Color(1f, 0.35f, 0.25f);
         private static readonly Color HunterShuttlePaint = new Color(0.48f, 0.52f, 0.58f); // #3097: pale Guardian steel (the server's dye wins on the hull)
         private static readonly Color HunterShuttlePlume = new Color(1f, 0.45f, 0.2f);
+        private static readonly Color GuardianHullPaint = new Color(0.29f, 0.31f, 0.345f); // #4435: the layouts' dark plating (the cells' own dye wins)
+        private static readonly Color GuardianPlume = new Color(1f, 0.3f, 0.2f);           // #4435: the red of their threat band
         private static readonly Color DebrisCopper = new Color(0.85f, 0.55f, 0.3f);
         private static readonly Color CapsuleTeal = new Color(0.4f, 0.95f, 0.85f);
 
@@ -37,17 +39,58 @@ namespace BlocksBeyondTheStars.Client
             return d != null && ShipMeshBuilder.HasDesign(d) ? d : null;
         }
 
-        /// <summary>The bracket radius of a raider: half its hull's longest side at flight scale, else the wedge's.</summary>
+        /// <summary>The bracket radius of a raider (and every other voxel-hull ship, #4435): half its hull's longest side at
+        /// flight scale, else the hand-built model's.</summary>
         internal float RaiderDesignRadius(NetCombatEntity e)
         {
             var d = RaiderDesignFor(e.Id);
-            if (d == null)
+            return d == null ? 2.5f * Mathf.Max(1f, e.Scale) : NpcHullLook.FrameRadius(d, FlightShipScale);
+        }
+
+        /// <summary>#4435: the radius of the sphere round the voxel hull an entity shows now (the aim pick reads it), 0 while
+        /// it shows its hand-built model.</summary>
+        private float ShownHullRadius(NetCombatEntity e)
+            => _voxelRaiders.Contains(e.Id) && RaiderDesignFor(e.Id) is { } d ? NpcHullLook.HullRadius(d, FlightShipScale) : 0f;
+
+        /// <summary>#4435: a Guardian drone — the hull of the Guardian drone ship a player can claim (dark plating with the red
+        /// band, dyed by its layout) with red plumes on its engines, or the hand-built drone until the design is here (or from
+        /// a server that sends none).</summary>
+        private GameObject BuildGuardianDroneModel(Transform parent, NetCombatEntity e)
+        {
+            var hull = TryBuildVoxelHull(parent, e, "Drone", GuardianHullPaint, GuardianPlume);
+            return hull != null ? hull : BuildDroneModel(parent);
+        }
+
+        /// <summary>#4435: a Guardian UFO — the hull of the Guardian UFO ship; it does not spin (a hull keeps its attitude and
+        /// faces its course), or the hand-built spinning saucer until the design is here.</summary>
+        private GameObject BuildGuardianUfoModel(Transform parent, NetCombatEntity e)
+        {
+            var hull = TryBuildVoxelHull(parent, e, "Ufo", GuardianHullPaint, GuardianPlume);
+            return hull != null ? hull : BuildUfoModel(parent);
+        }
+
+        /// <summary>#4435: the Codex portrait of a space enemy that flies a Guardian ship — its hull built from the client's own
+        /// content (<see cref="NpcHullLook.PortraitDesign"/>) at the flight scale; null for every other enemy, for content
+        /// without the ship and while the block atlas is not ready (the portrait then keeps the hand-built model).</summary>
+        internal static GameObject BuildGuardianHullPortrait(GameBootstrap game, Transform parent, string enemyKey)
+        {
+            var design = game != null ? NpcHullLook.PortraitDesign(game.Content, enemyKey) : null;
+            if (design == null)
             {
-                return 2.5f * Mathf.Max(1f, e.Scale);
+                return null;
             }
 
-            float longest = Mathf.Max(d.Width, Mathf.Max(d.Height, d.Length));
-            return Mathf.Max(2.5f, longest * FlightShipScale * 0.55f);
+            var root = new GameObject(enemyKey);
+            root.transform.SetParent(parent, false);
+            var vox = ShipMeshBuilder.BuildVoxelShip(game, root.transform, design, out _, GuardianHullPaint);
+            if (vox == null)
+            {
+                Destroy(root);
+                return null;
+            }
+
+            vox.transform.localScale = Vector3.one * FlightShipScale;
+            return root;
         }
 
         /// <summary>The raider: its REAL voxel hull in raider livery (dyed near-black with a rust band by the server) with a

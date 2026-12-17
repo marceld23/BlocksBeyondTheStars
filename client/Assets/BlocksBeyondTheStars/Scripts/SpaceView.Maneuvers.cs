@@ -69,11 +69,14 @@ namespace BlocksBeyondTheStars.Client
             BoostLit = false;
         }
 
-        /// <summary>The flown ship's values as the server sent them (an older server sends none: the defaults).</summary>
+        /// <summary>The flown ship's values as the server sent them (an older server sends none: the defaults). #4434: a
+        /// ship without a boost gets no charge — the meter never switches on, the gauge and the touch button hide.</summary>
         private void ReadManeuverStats()
         {
             var c = Game != null ? Game.ShipCombat : null;
-            _maneuver = c != null && c.BoostSeconds > 0f
+            _maneuver = c != null && c.NoBoost
+                ? new ShipManeuverStats(1f, 0f, Mathf.Max(0.1f, c.BoostRecharge), Mathf.Max(0.5f, c.RollCooldown))
+                : c != null && c.BoostSeconds > 0f
                 ? new ShipManeuverStats(Mathf.Max(1f, c.BoostPower), c.BoostSeconds, Mathf.Max(0.1f, c.BoostRecharge), Mathf.Max(0.5f, c.RollCooldown))
                 : ShipManeuverStats.Default;
             _boost.Charge = Mathf.Min(_boost.Charge, _maneuver.BoostSeconds);
@@ -103,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
                 _boostSpent = false; // let go: the next press may boost again
             }
 
-            _boostWant = !_autopilot && thrusting && !_boostSpent && (keyHeld || _boostLatched);
+            _boostWant = !_autopilot && thrusting && !_boostSpent && (keyHeld || _boostLatched) && _maneuver.HasBoost; // #4434
 
             if (!_autopilot && InputMap.Down(InputAction.FlightRoll) && _roll.TryStart(strafe < -0.3f ? -1 : 1, _maneuver.RollCooldown))
             {
@@ -335,6 +338,7 @@ namespace BlocksBeyondTheStars.Client
                 RefreshGaugeCaptions(); // the device in hand or a binding may have changed
             }
 
+            ShowBoostGauge(_maneuver.HasBoost);
             _boostFill.fillAmount = _maneuver.BoostSeconds > 0f ? Mathf.Clamp01(_boost.Charge / _maneuver.BoostSeconds) : 0f;
             // Below the share a boost needs to start the bar dims: pressing the key now does nothing yet.
             bool canStart = _boost.Active || _boost.Charge >= _maneuver.BoostSeconds * ShipManeuverRules.BoostStartShare;
@@ -347,6 +351,22 @@ namespace BlocksBeyondTheStars.Client
             {
                 float k = UiKit.ReducedMotion ? 1f : 0.55f + (0.45f * Mathf.PingPong(Time.time * 5f, 1f));
                 _heavyWarn.color = new Color(HeavyCol.r, HeavyCol.g, HeavyCol.b, k);
+            }
+        }
+
+        /// <summary>#4434: a ship without a boost shows no boost bar and no boost key — the roll's bar moves to the middle.</summary>
+        private void ShowBoostGauge(bool hasBoost)
+        {
+            var boostGauge = _boostFill.transform.parent.gameObject;
+            if (boostGauge.activeSelf == hasBoost)
+            {
+                return;
+            }
+
+            boostGauge.SetActive(hasBoost);
+            if (_rollFill.transform.parent is RectTransform roll)
+            {
+                roll.anchoredPosition = new Vector2(hasBoost ? 84f : 0f, 0f);
             }
         }
 

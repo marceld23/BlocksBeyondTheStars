@@ -87,8 +87,10 @@ public sealed partial class GameServer
             return; // no wreck on this world
         }
 
-        // Pick a ship design to have crashed (any in content; weighted to the smaller hulls).
-        var designs = _content.Ships.Values.ToList();
+        // Pick a ship design to have crashed (any in content; weighted to the smaller hulls). #4433: a wreck-only ship (the
+        // Guardian drone, the Guardian UFO) is not in this draw — it joins through the layout pool (PlanWreck), by its world
+        // rule — so the draw, and with it every name and loot roll of an existing world, is what it was.
+        var designs = _content.Ships.Values.Where(s => !s.WreckOnly).ToList();
         if (designs.Count == 0)
         {
             return;
@@ -356,7 +358,7 @@ public sealed partial class GameServer
     {
         string[] tags = { "SC", "RV", "ISV", "XN", "KV" };
         int num = 100 + rng.Next(900);
-        string prefix = origin == "alien" ? "Derelict" : "Wreck of the";
+        string prefix = origin == "alien" ? "Derelict" : origin == ShipWreckRules.OriginGuardian ? "Guardian" : "Wreck of the";
         return $"{prefix} {tags[rng.Next(tags.Length)]}-{num}";
     }
 
@@ -477,6 +479,13 @@ public sealed partial class GameServer
             return (false, string.Empty);
         }
 
+        return PayWreckClaimPrice(session, def, "wreck_claim") ? (true, RecordWreckClaim(session, playerId, def)) : (false, string.Empty);
+    }
+
+    /// <summary>The claim itself, once everything is checked and paid: the ship joins the fleet, the claim is persisted and
+    /// the claimer is told. Returns the new ship's id.</summary>
+    private string RecordWreckClaim(PlayerSession session, string playerId, ShipDefinition def)
+    {
         string id = AddOwnedShipFromDefinition(def, "wreck");
         _wreckClaimed = true;
         // #466: persist the claim — without this record, every re-entry offered the wreck again.
@@ -494,8 +503,41 @@ public sealed partial class GameServer
                 .Replace("{name}", def.DisplayName ?? LocalizedName(session.Locale, def.NameKey, def.Key)), // #3520: a user ship's own name
         });
         SendWreckRepairStatus(session);
-        return (true, id);
+        return id;
     }
+
+    /// <summary>#4433: takes what claiming a wreck of <paramref name="def"/> costs on top of the repair
+    /// (<see cref="WreckClaimPrice"/>: a Guardian wreck's titanium ore and Guardian plates) from the claimer's backpack and
+    /// hold. False — with a refusal that names the price and what is still missing — when they do not cover it. A ship
+    /// without a price, and a builder for whom crafting costs nothing, always pass. Shared by the planet wreck and the
+    /// wreck in space (#4438).</summary>
+    private bool PayWreckClaimPrice(PlayerSession session, ShipDefinition def, string action)
+    {
+        var price = WreckClaimPrice.Of(def);
+        if (price.Count == 0 || !Rules.CraftingCostsMaterialsFor(session.State.ModeOverride) || session.State.InstantBuild)
+        {
+            return true;
+        }
+
+        var pool = new MaterialPool(_content, session.State, ShipOf(session));
+        var missing = WreckClaimPrice.Missing(def, pool);
+        if (missing.Count > 0)
+        {
+            Reject(session, action, Localize(session.Locale, "srv.wreck.price_missing")
+                .Replace("{price}", WreckPriceText(session.Locale, price))
+                .Replace("{missing}", WreckPriceText(session.Locale, missing)));
+            return false;
+        }
+
+        pool.Remove(price);
+        SendInventory(session);
+        return true;
+    }
+
+    /// <summary>A price as the player reads it: "12× Titanium Ore, 6× Guardian Plate", in their language.</summary>
+    private string WreckPriceText(string locale, IEnumerable<ItemAmount> items)
+        => string.Join(", ", items.Select(i => i.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + "× "
+            + (_content.GetItem(i.Item) is { } item ? LocalizedName(locale, item.NameKey, item.Key) : i.Item)));
 
     private int CountWreckRepairRemaining() => EnumerateWreckRepairCells().Count();
 
@@ -569,6 +611,7 @@ public sealed partial class GameServer
             Claimable = _wreckStamped && _wreck is not null && !_wreckClaimed && WreckRepairRemaining == 0,
             Claimed = _wreckClaimed,
             Needs = string.Join(",", WreckRepairCells().Select(c => c.BlockKey).Distinct()),
+            Price = _wreckClaimed ? string.Empty : WreckClaimPrice.Wire(_wreck is null ? null : _content.GetShip(_wreck.ShipType)),
         });
 
     private void HandleRepairWreck(PlayerSession session, RepairWreckIntent intent)

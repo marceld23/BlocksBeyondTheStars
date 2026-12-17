@@ -2095,7 +2095,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **What's fitted, and taking it out again:** the Modules tab lists your active ship's fit at the top and
   marks fitted modules **Fitted** (one of each per ship — there is no slot budget); the Fleet tab shows each
   hangar ship's modules. Any module except the hull essentials (cockpit, reactor, life support), the stations
-  (workshop, medbay, quarters) and the basic hold can be **removed** from its detail pane — aboard, at the
+  (workshop, medbay, quarters), the basic hold and what is built into a Guardian ship can be **removed** from its detail pane — aboard, at the
   workshop — and gives back **50 %** of its parts (per part, rounded down). A cargo expansion only comes out
   while the remaining hold still fits everything stored in it. Moving a module to another ship means removing
   it here and building it there.
@@ -2103,6 +2103,29 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   hammerhead). The **starter ship** has no blueprint: it is the ship everyone starts with and can never be crafted again
   (the build menu never offered it, and the game refuses it). The **giant ships** you find as wrecks can never be built
   at all (see *Giant ship wrecks*).
+- **Guardian ships** (an idea of Justus) are never built either: you find a **Guardian drone** or a **Guardian UFO**
+  as a wreck, repair it and claim it (see *Wrecks: repair & claim*).
+
+  | | Guardian drone | Guardian UFO |
+  |---|---|---|
+  | Inside | tiny: two cells to stand in, the medbay, the cockpit and the cargo box **stacked up the front wall** | roomy: cockpit, medbay, workshop, bunk and cargo around one round cabin under a glass dome |
+  | Hull / shield | 60 / 40 | 230 / 80 |
+  | Flying | very fast and agile, boost **2 ×** for 5 s | slow and heavy, **no boost at all** |
+  | Weapons | laser cannon and ion pulse, **+30 %** damage | laser cannon, scatter cannon and point-defence turret, **+20 %** damage |
+  | Cargo | 12 slots | 72 slots |
+  | Scanner | **Guardian scanner** | **Guardian scanner** |
+
+  - **Stacked stations:** in the drone, aim at the block you mean — the medbay at the bottom, the cockpit in the
+    middle, the cargo box on top — and press **E**.
+  - **More cargo, more modules:** a Guardian ship takes every module an ordinary ship takes, a bigger hold too. Only
+    the **Afterburner** is refused in the UFO: it has no boost to improve.
+  - **Built in:** the Guardian scanner and the drone's small cargo bay come with the ship. They cannot be built at a
+    workshop, fitted at a tuning garage or taken out — the Modules tab shows them only for a ship that has them.
+  - **The Guardians take you for one of their own.** The drones and UFOs that patrol space **do not attack a
+    Guardian ship** and show as neutral — until **you shoot one**. Then they hunt you for the rest of that flight;
+    after landing, docking or a jump they hold their fire again. Your point-defence turret leaves them alone while
+    they do. **Story fights are different:** the finale's swarm, the escort cruiser with its drones and the hunter
+    shuttle attack a Guardian ship like any other. Bandits do too.
 - **A mission board in your own ship works** (#3087). Build one into the cabin and aim at it: **E** opens its jobs —
   **cargo orders** traders radio in (gather the goods, hand them in at the board), plus the board jobs every board
   offers (the *Cable Supply Run*). Take and hand them in standing at the board, landed or out in space with you inside;
@@ -2128,19 +2151,29 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   Every first scan pays a little **knowledge**. Out of range or while the scanner recharges, the card says so briefly.
   The hand scanner's panel at the bottom left belongs to walking around: it is hidden in flight and never shows an
   old surface scan there.
-- **Scanner upgrades** — three tiers, each one replaces the one before:
+- **Scanner upgrades** — three tiers you build, each one replaces the one before, and a fourth that only comes with a
+  Guardian ship:
 
   | Tier | How you get it | Reach / speed | Adds |
   |---|---|---|---|
   | 1 — Ship scanner | built into every cockpit | short, 1.2 s hold | overviews, objects, anomalies, wormholes |
   | 2 — **Deep scanner** (`planet_scanner`) | blueprint *Deep Scanner* + a **sensor lens** (workshop) | twice the reach, 0.8 s | the **ores** of every world in the system |
   | 3 — **Quantum scanner** (`quantum_scanner`) | blueprint after the Deep scanner and the radar array + a **quantum sensor** (workshop) | longest reach, 0.5 s | **rare ores** and **data caches** — and holding fire at **empty space** sweeps the whole system: for a minute the radar pins everything scannable in it |
+  | 4 — **Guardian scanner** (`guardian_scanner`) | built into a **Guardian drone** or **Guardian UFO** — it cannot be built | the longest reach of all, 0.4 s | everything of tier 3, plus the **structures** of a world and its **settlements on the landing map** |
 
   The ore report (tier 2+) lists the world's **ore richness** (lean / average / rich), every **ore vein** — how
   **common** it is here, from **which depth**, and whether it needs a tier-2 drill — and the extras: **oil pockets**,
   **data caches**, **rare ore lying on the surface**, **metals in deep craters**, and for a gas giant that its ore sits
   only in the floating islands. The numbers come from the very rolls the terrain is generated with, so what it
   promises is really down there. Without the Deep scanner the overview says what it would take to see the ores.
+  The **Guardian scanner** adds a block **Structures** to the overview of a planet: how many **cities, settlements,
+  ruins, wilderness huts, pioneer outposts, factories, bandit camps, SPS labs, guide towers, monuments, giant
+  buildings, sites of lost civilizations, train stations, wrecks and fallen Guardian giants** stand on it — a count per kind, not where they
+  are. The hiding places stay hidden: vaults, chests, data cubes, the Guardian core, hunter camps and the places of the
+  story are never listed. A world only has structures once somebody has **been there**, so for a planet nobody has
+  visited the block says *Nobody has been here yet — there is nothing to count.* With the Guardian scanner aboard, the
+  **landing map** of a visited planet in your own star system also shows its **settlements and cities** with their
+  names (gold for a city) — markers to steer by, not landing pads.
 - **Reactor fuel** (uranium + lead at the refinery) is a **one-time build cost** of the big things: the three
   capital ships (Thunderbolt 2, Hammerhead 3, Deathblock 4), the heavy laser cannon, the missile launcher, the
   afterburner and the jump generator ignite
@@ -2404,6 +2437,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - Fly within local space instances; asteroids + NPC drones can damage hull/shield. Whether you can lose your
   ship is set by the world's **"Keep ship on death"** rule (see *Repairing your own ship* above): with the rule on,
   a ship that is shot down is rescued with half its hull.
+- **Drones and UFOs are built from blocks.** A hostile Guardian drone or UFO in space is the same hull you can find
+  as a wreck and fly yourself — the same size and the same shape, down to the engine pods.
 - **Rocks are solid.** You cannot fly into or through an asteroid, a piece of wreckage or the wreck: the ship stops
   softly at the rock and slides along it, like at a station hull. A gentle touch, resting against a rock or sliding
   along it does no harm — only **flying into an asteroid fast** dents the shield (then the hull), more the faster
@@ -2455,6 +2490,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   | Balanced | Starter, Corvette | roll every ~4 s, boost 3 s. The Corvette deals **+15 %** weapon damage and starts with a cannon |
   | Strike | Thunderbolt | **+25 %** weapon damage, a short hard boost, starts with a cannon and a **missile launcher** |
   | Heavy | Hauler, Hammerhead, Deathblock | the most hull, a roll only every 5–8 s, a weak boost. Hammerhead and Deathblock start with a **scatter cannon**, Hauler and Deathblock with a **point-defence turret** |
+  | Guardian | Guardian drone, Guardian UFO | found as wrecks only. The drone is the fastest ship there is, with the hardest boost and little hull; the UFO has no boost, rolls rarely and carries three weapons |
 
   The **Afterburner** (boost lasts 1.5 s longer and refills faster) and the **Manoeuvring Thrusters** (the roll is
   ready 40 % sooner) are modules for any ship; both blueprints follow the Docking Module. A self-built ship boosts
@@ -3389,6 +3425,24 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   and engines as the flying ship, its doors open, burnt and broken open in places. Loot lies beside the cargo bays, a
   ship module beside the reactor or workshop, a data terminal beside each cockpit. Older worlds keep their box-shaped
   wrecks. A wreck whose ship type was removed from the game can no longer be repaired (its blocks stay).
+- **Guardian wrecks** (an idea of Justus). Where your world has **space enemies** switched on, the wreck on a planet
+  can be a crashed **Guardian drone**; where it has **UFOs** switched on, a **Guardian UFO**. A planet still has one
+  wreck at most — a Guardian wreck takes that place instead of an ordinary ship. Its name starts with *Guardian*, its
+  hull is dark with red stripes, and it is full of **cable trays**.
+  - **Repair** it like every wreck: the matching block into each breach. The card lists what is missing. Cable trays
+    are built at the **workshop** (2 cables + 1 iron plate give 2).
+  - **Claiming costs a price** on top: **12 titanium ore and 6 Guardian plates** for the drone, **20 titanium ore and
+    10 Guardian plates** for the UFO. The card shows it (*Price:*), and it is taken from your backpack and your ship's
+    hold when you press **Claim ship**. If something is missing, the game tells you what. In Creative, and with
+    instant build, the claim is free.
+  - The ship you get is the real thing: see *Guardian ships* under *Ship, modules, building*.
+- **Guardian wrecks in space.** The same two hulls also drift among the wrecks of a star system. An ordinary wreck in
+  space is salvage and takes no block — a Guardian wreck is **repaired on a spacewalk**: fly close (the wreck card
+  opens), leave the ship in your suit, **drill out the burnt blocks** and **place the missing block into each gap**,
+  the way you build on your own ship out there. Only the block that belongs there goes in, and the card counts what
+  is still missing per kind. When the hull is whole, press **R** at the wreck (or the card's button on touch) to claim it for the same
+  price. Two players can repair one wreck together. You may also break a Guardian wreck down for salvage instead —
+  then it is gone for good, like a claimed one.
 
 ### Factories
 - **Factories** are rare industrial halls found on some breathable worlds — metal walls and windows with
@@ -6458,7 +6512,7 @@ between the canvas and the buttons, **(B)** steps back.
 
 **Load — start from an existing design.** The **Load** button in the Ship, Station and Village editors opens a
 sectioned list: **Built-in ships** (every shipped ship type that has a layout — scout, corvette, courier,
-hauler, thunderbolt, deathblock, hammerhead; the starter is a code-built box and is not listed) or
+hauler, thunderbolt, deathblock, hammerhead and the two Guardian hulls; the starter is a code-built box and is not listed) or
 **Built-in templates** (the shipped stations / settlements), **Your templates** (what you already saved to the
 user-content folder) and **Your designs** (your export bundles). Loading fills the build room *and* the side
 panel (name, stats, craft cost, tier, pack …) and frames the camera on it; if something is already placed the

@@ -59,6 +59,7 @@ public sealed partial class GameServer
 
         // Out of the flight, by hand: LeaveSpace would close the view with "returned" instead of the ship's loss.
         _playerInstance.Remove(playerId);
+        EndGuardianTruceFlight(playerId); // #4436: the flight is over for this pilot
         instance.Players.Remove(playerId);
         instance.PilotSims.Remove(playerId);
         instance.ShipPoses.Remove(playerId);

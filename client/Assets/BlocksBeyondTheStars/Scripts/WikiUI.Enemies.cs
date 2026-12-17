@@ -19,6 +19,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var enemies = Game.Content.Enemies;
             var met = Game.EnemiesMet;
+            EnemyPortraitRig.Bind(Game); // #4435: the drone and UFO portraits draw their Guardian ships' hulls
             y = AddTextBlock(content, textW, y, EnemyCodexText.Head(enemies, met, L));
             foreach (var (where, list) in EnemyCodexText.Groups(enemies))
             {

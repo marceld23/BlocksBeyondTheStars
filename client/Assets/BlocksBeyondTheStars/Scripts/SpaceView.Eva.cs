@@ -138,6 +138,13 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network?.SendDeployStationCore();
             }
 
+            // #4438: R at a repaired Guardian wreck claims it — the wreck card's button is for touch (the cursor stays locked).
+            // The server picks the wreck near the suit and answers a short price or a gap with a refusal.
+            if (!Game.MenuOpen && InputMap.Down(InputAction.RepairWreck) && SpaceClientState.ReadyToClaimInSpace(Game.Wreck))
+            {
+                Game.Network?.SendClaimWreck();
+            }
+
             // Board targets: the parked ship, or the nearest station in range — EvaBoardChoice picks which one E boards.
             _evaShipDist = EvaShipHullDistance(_evaPos);
             _evaNearShip = _evaShipDist <= EvaShipBoardReach;

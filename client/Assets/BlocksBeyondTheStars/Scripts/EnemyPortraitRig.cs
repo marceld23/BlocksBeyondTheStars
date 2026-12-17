@@ -24,6 +24,11 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Vector3 Origin = new Vector3(0f, 100500f, 0f);
 
         private static EnemyPortraitRig _instance;
+        private static GameBootstrap _game; // #4435: its content + block atlas draw the Guardian ships' hulls
+
+        /// <summary>#4435: the game whose content and block atlas the portraits of the enemies that fly a Guardian ship
+        /// (drone, UFO) are built from; without it they keep the hand-built models.</summary>
+        public static void Bind(GameBootstrap game) => _game = game;
 
         private readonly Dictionary<string, RenderTexture> _portraits = new Dictionary<string, RenderTexture>();
         private readonly Queue<string> _pending = new Queue<string>();
@@ -92,8 +97,9 @@ namespace BlocksBeyondTheStars.Client
 
         private static GameObject BuildModel(string key, Transform parent) => key switch
         {
-            EnemyCatalog.SpaceDrone => SpaceView.BuildDroneModel(parent),
-            EnemyCatalog.Ufo => SpaceView.BuildUfoModel(parent),
+            // #4435: the Guardian drone / UFO ship's block hull, as in flight; the hand-built model without the ship
+            EnemyCatalog.SpaceDrone => GuardianHullOr(key, parent, SpaceView.BuildDroneModel),
+            EnemyCatalog.Ufo => GuardianHullOr(key, parent, SpaceView.BuildUfoModel),
             EnemyCatalog.Cruiser => SpaceView.BuildCruiserModel(parent),
             EnemyCatalog.EscortCruiser => SpaceEscortCruisers.BuildEscortCruiserModel(parent), // #3900: the boss — the windows, the long barrel
             EnemyCatalog.BanditShip => SpaceView.BuildBanditShipModel(parent), // the hand-built raider (its voxel hull is the server's)
@@ -101,6 +107,14 @@ namespace BlocksBeyondTheStars.Client
             GuardianGiantRules.EnemyKey => GuardianGiantModel.BuildPortrait(parent), // #3676: the block-limb boss, standing and lit
             _ => WorldEntities.BuildPortraitModel(key, parent),
         };
+
+        /// <summary>#4435: the Guardian ship's block hull of a space enemy, or its hand-built model when the content has no such
+        /// ship or the block atlas is not ready.</summary>
+        private static GameObject GuardianHullOr(string key, Transform parent, System.Func<Transform, GameObject> handBuilt)
+        {
+            var hull = SpaceView.BuildGuardianHullPortrait(_game, parent, key);
+            return hull != null ? hull : handBuilt(parent);
+        }
 
         /// <summary>A three-quarter view from the front (every model faces +Z), far enough back that the whole model fits.</summary>
         private void Frame(GameObject model)

@@ -87,6 +87,13 @@ namespace BlocksBeyondTheStars.Client
             _builtFor = Game.Stations;
             foreach (var s in _builtFor ?? System.Array.Empty<NetShipStation>())
             {
+                // #4434: the decor stands in the cell above the marker block — none where that cell is another station's
+                // (stacked stations, the Guardian drone) or a solid cell of the hull or the world.
+                if (s == null || !StationDecorForms.HasRoomAbove(_builtFor, s, CellSolid, Game.Circumference))
+                {
+                    continue;
+                }
+
                 GameObject go = s.Type switch
                 {
                     "cockpit" => BuildCockpit(),

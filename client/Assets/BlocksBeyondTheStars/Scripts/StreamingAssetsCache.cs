@@ -142,10 +142,13 @@ namespace BlocksBeyondTheStars.Client
             "planets.json",
             "recipes.json",
             "relay.json",
+            "scan_structures.json", // #4437: what the Guardian scanner counts
             "settlement_templates.json",
             "ship_layouts/ship_corvette.json",
             "ship_layouts/ship_courier.json",
             "ship_layouts/ship_deathblock.json",
+            "ship_layouts/ship_guardian_drone.json",
+            "ship_layouts/ship_guardian_ufo.json",
             "ship_layouts/ship_hammerhead.json",
             "ship_layouts/ship_hauler.json",
             "ship_layouts/ship_scout.json",

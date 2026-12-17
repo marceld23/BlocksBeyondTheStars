@@ -34,7 +34,7 @@ public sealed class WreckStructure
     public int Height { get; }
     public int Length { get; }
     public string ShipType { get; }
-    public string Origin { get; }     // "human" | "alien"
+    public string Origin { get; }     // "human" | "alien" | "guardian" (#4433: a Guardian drone or UFO)
 
     private readonly ushort[] _blocks;     // current (decayed) blocks
     private readonly ushort[] _intact;     // the full hull (repair target)

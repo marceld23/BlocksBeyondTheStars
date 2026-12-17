@@ -159,5 +159,9 @@ namespace BlocksBeyondTheStars.Client
 
             return id.IsAir || (content != null && content.BlockById(id) is { Solid: false });
         }
+
+        /// <summary>#4434: true when the world cell holds a solid ship cell or a solid world block — the decor of a station
+        /// under it has no room (<see cref="StationDecorForms.HasRoomAbove"/>). A cell not streamed yet reads as air.</summary>
+        private bool CellSolid(int x, int y, int z) => !CellPassable(x, y, z);
     }
 }
