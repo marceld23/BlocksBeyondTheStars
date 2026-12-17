@@ -67,8 +67,8 @@ public sealed partial class WorldGenerator
             s.Set(s.Wx, s.Sy + dy, s.Wz, s.Material);
         }
 
-        s.Set(s.Wx + 1, s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx, s.Sy + 1, s.Wz + ((s.ShapeHash & 4) == 0 ? 1 : -1), s.Material);
+        s.SetFoot(s.Wx + 1, s.Wz, s.Material);
+        s.SetFoot(s.Wx, s.Wz + ((s.ShapeHash & 4) == 0 ? 1 : -1), s.Material);
     }
 
     /// <summary>A cairn: a 3–4 stone stack with two side stones at the foot.</summary>
@@ -80,17 +80,17 @@ public sealed partial class WorldGenerator
             s.Set(s.Wx, s.Sy + dy, s.Wz, s.Material);
         }
 
-        s.Set(s.Wx - 1, s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx, s.Sy + 1, s.Wz + 1, s.Material);
+        s.SetFoot(s.Wx - 1, s.Wz, s.Material);
+        s.SetFoot(s.Wx, s.Wz + 1, s.Material);
     }
 
     /// <summary>A bone pile: a 2×2 scatter with one two-tall heap.</summary>
     private static void StampBonePile(PropStamp s)
     {
         s.Set(s.Wx, s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx + 1, s.Sy + 1, s.Wz, s.Material);
-        if ((s.ShapeHash & 1) == 0) s.Set(s.Wx, s.Sy + 1, s.Wz + 1, s.Material);
-        if ((s.ShapeHash & 2) == 0) s.Set(s.Wx + 1, s.Sy + 1, s.Wz + 1, s.Material);
+        s.SetFoot(s.Wx + 1, s.Wz, s.Material);
+        if ((s.ShapeHash & 1) == 0) s.SetFoot(s.Wx, s.Wz + 1, s.Material);
+        if ((s.ShapeHash & 2) == 0) s.SetFoot(s.Wx + 1, s.Wz + 1, s.Material);
         s.Set(s.Wx, s.Sy + 2, s.Wz, s.Material);
     }
 
@@ -113,9 +113,10 @@ public sealed partial class WorldGenerator
                 }
             }
 
-            if (height == 3)
+            // #4415: the arch top joins the two ribs only where both reach it — a rib on lower ground ends under it
+            int ribX = alongX ? 0 : 2, ribZ = alongX ? 2 : 0;
+            if (height == 3 && s.Foot(ax - ribX, az - ribZ) && s.Foot(ax + ribX, az + ribZ))
             {
-                // the arch top joins the two ribs
                 for (int t = -1; t <= 1; t++)
                 {
                     s.Set(ax + (alongX ? 0 : t), s.Sy + 4, az + (alongX ? t : 0), s.Material);
@@ -126,7 +127,7 @@ public sealed partial class WorldGenerator
         // the spine
         for (int k = -3; k <= 3; k++)
         {
-            s.Set(s.Wx + (alongX ? k : 0), s.Sy + 1, s.Wz + (alongX ? 0 : k), s.Material);
+            s.SetFoot(s.Wx + (alongX ? k : 0), s.Wz + (alongX ? 0 : k), s.Material);
         }
     }
 
@@ -159,7 +160,7 @@ public sealed partial class WorldGenerator
         s.Set(s.Wx, s.Sy + 1, s.Wz, s.Material);
         if ((s.ShapeHash & 1) == 0)
         {
-            s.Set(s.Wx + ((s.ShapeHash & 2) == 0 ? 1 : -1), s.Sy + 1, s.Wz, s.Material);
+            s.SetFoot(s.Wx + ((s.ShapeHash & 2) == 0 ? 1 : -1), s.Wz, s.Material);
         }
     }
 
@@ -167,7 +168,7 @@ public sealed partial class WorldGenerator
     private static void StampMeteorite(PropStamp s)
     {
         s.Set(s.Wx, s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx + ((s.ShapeHash & 1) == 0 ? 1 : -1), s.Sy + 1, s.Wz, s.Material);
+        s.SetFoot(s.Wx + ((s.ShapeHash & 1) == 0 ? 1 : -1), s.Wz, s.Material);
         if ((s.ShapeHash & 6) == 0)
         {
             s.Set(s.Wx, s.Sy + 2, s.Wz, s.Material);
@@ -220,7 +221,7 @@ public sealed partial class WorldGenerator
 
         if (!s.Cache.IsAir && s.ShapeHash % 10 < 3)
         {
-            s.Set(s.Wx + 1, s.Sy + 1, s.Wz + 1, s.Cache);
+            s.SetFoot(s.Wx + 1, s.Wz + 1, s.Cache);
         }
     }
 
@@ -233,21 +234,21 @@ public sealed partial class WorldGenerator
             s.Set(s.Wx, s.Sy + dy, s.Wz, s.Material);
         }
 
-        s.Set(s.Wx + 1, s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx - 1, s.Sy + 1, s.Wz + 1, s.Material);
+        s.SetFoot(s.Wx + 1, s.Wz, s.Material);
+        s.SetFoot(s.Wx - 1, s.Wz + 1, s.Material);
     }
 
     /// <summary>A crashed probe: a 2×2 hull with a glass eye, debris around it, a cache under the hull half the time.</summary>
     private static void StampCrashedProbe(PropStamp s)
     {
         s.Set(s.Wx, s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx + 1, s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx, s.Sy + 1, s.Wz + 1, s.Material);
-        s.Set(s.Wx + 1, s.Sy + 1, s.Wz + 1, s.Secondary.IsAir ? s.Material : s.Secondary);
+        s.SetFoot(s.Wx + 1, s.Wz, s.Material);
+        s.SetFoot(s.Wx, s.Wz + 1, s.Material);
+        s.SetFoot(s.Wx + 1, s.Wz + 1, s.Secondary.IsAir ? s.Material : s.Secondary);
         s.Set(s.Wx, s.Sy + 2, s.Wz, s.Material);
-        s.Set(s.Wx + ((s.ShapeHash & 1) == 0 ? 3 : -2), s.Sy + 1, s.Wz, s.Material);
-        s.Set(s.Wx, s.Sy + 1, s.Wz + ((s.ShapeHash & 2) == 0 ? 3 : -2), s.Material);
-        if (!s.Cache.IsAir && (s.ShapeHash & 4) == 0)
+        s.SetFoot(s.Wx + ((s.ShapeHash & 1) == 0 ? 3 : -2), s.Wz, s.Material);
+        s.SetFoot(s.Wx, s.Wz + ((s.ShapeHash & 2) == 0 ? 3 : -2), s.Material);
+        if (!s.Cache.IsAir && (s.ShapeHash & 4) == 0 && s.Foot(s.Wx + 1, s.Wz + 1)) // #4415: the cache lies on the hull
         {
             s.Set(s.Wx + 1, s.Sy + 2, s.Wz + 1, s.Cache);
         }
@@ -259,7 +260,7 @@ public sealed partial class WorldGenerator
         for (int dx = 0; dx <= 1; dx++)
             for (int dz = 0; dz <= 1; dz++)
             {
-                s.Set(s.Wx + dx, s.Sy + 1, s.Wz + dz, s.Material);
+                s.SetFoot(s.Wx + dx, s.Wz + dz, s.Material);
             }
 
         var pipe = s.Secondary.IsAir ? s.Material : s.Secondary;
@@ -268,10 +269,14 @@ public sealed partial class WorldGenerator
             s.Set(s.Wx, s.Sy + dy, s.Wz, pipe);
         }
 
-        s.Set(s.Wx + 1, s.Sy + 2, s.Wz + 1, pipe);
+        if (s.Foot(s.Wx + 1, s.Wz + 1))
+        {
+            s.Set(s.Wx + 1, s.Sy + 2, s.Wz + 1, pipe); // #4415: the stub stands on its housing cell
+        }
+
         if (!s.Cache.IsAir && s.ShapeHash % 10 < 4)
         {
-            s.Set(s.Wx + 2, s.Sy + 1, s.Wz, s.Cache);
+            s.SetFoot(s.Wx + 2, s.Wz, s.Cache);
         }
     }
 
@@ -282,7 +287,7 @@ public sealed partial class WorldGenerator
         s.Set(s.Wx, s.Sy + 2, s.Wz, s.Material);
         if (!s.Cache.IsAir && s.ShapeHash % 10 < 4)
         {
-            s.Set(s.Wx + 1, s.Sy + 1, s.Wz, s.Cache);
+            s.SetFoot(s.Wx + 1, s.Wz, s.Cache);
         }
     }
 
@@ -614,9 +619,9 @@ public sealed partial class WorldGenerator
                     if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
                         || SurfaceGen1WaterDepth(planet, wx, wz) > 0
                         || DryBeachAt(planet, calib, seed, RiverFieldFor(planet), waterId, wx, wz, sy) || OilSeepNear(planet, wx, wz)
-                        || RuneShrineClaims(planet, wx, wz, maxR))
+                        || RuneShrineClaims(planet, wx, wz, maxR) || TunnelOpensGround(planet, wx, wz, sy))
                     {
-                        continue; // #3416: and never into a rune shrine
+                        continue; // #3416: and never into a rune shrine; #4402: never over a cave mouth
                     }
 
                     double sizeF = SizeFactor(seed + row.Salt + 1, wx, wz, 0.30);

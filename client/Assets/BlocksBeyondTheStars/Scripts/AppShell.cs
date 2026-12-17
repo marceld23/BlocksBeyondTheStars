@@ -180,7 +180,10 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         private static void PinWorkingDirectory()
         {
-#if !UNITY_WEBGL
+            // The Unity Editor forbids changing the process working directory during Play Mode (fatal error
+            // dialog + forced quit), and the pin is only needed for player builds (#1250) — so skip it in
+            // the Editor; there the cwd is already the project folder and nothing depends on it.
+#if !UNITY_WEBGL && !UNITY_EDITOR
             try
             {
                 string dir = AppPaths.Root;

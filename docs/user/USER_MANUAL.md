@@ -1098,6 +1098,9 @@ round.
   #2993); **Settings → Display & HUD → Show coordinates** (off by default) adds the same line right under your health, oxygen,
   energy and food bars (#3033), and typing
   **`/pos`** in the chat prints it too. Coordinates exist on a surface only — not aboard, in a station or in space.
+- **Messages** — the game tells you what just happened in a small box at the top centre. A long message takes several
+  lines and stays longer, up to 20 seconds, so you can read it to the end. Messages from the server stay in the chat
+  history as well.
 - **HUD** — health/oxygen/food/energy, hotbar, location, compass, scan readout (bottom-left), and the
   wreck panel (right) when near a repairable wreck. With **Settings → Display & HUD → Show coordinates** a line
   **X · Y · Z** sits right under the health/oxygen/energy/food bars and changes with every block you step (#3033).
@@ -1117,9 +1120,11 @@ round.
   chip** directly below it (live progress, e.g. "mine 1/3") during the basic training. Advance lines with **N** or the **Continue** button in
   the panel (clickable whenever the mouse cursor is free, tappable on touch) — a line stays until you do (no
   auto-dismiss), and further lines wait in the queue. **N** also works while the **Tab menu** (the inventory and its
-  other tabs) or the **bio lab** is open: VEGA's line rises above that screen, so you can read on without closing it.
-  The key does nothing while you type into a text field, or while another panel (trade, a dialogue) covers her line —
-  the **Continue** button still takes a click there. Leave a line for about 45 seconds and the panel **folds into a
+  other tabs), the **bio lab**, the **map** (on a planet or in flight), a **crate** or your **bag** is open: VEGA's line
+  rises above that screen, so you can read on without closing it. Beside a **conversation** with a resident or the
+  **taming** panel her line stays where it is, and **N** works there too. Any other window — the pause menu, trading,
+  the Advent calendar, the bug-report form and the like — hides VEGA until you close it: her line waits, nothing is
+  lost. The key does nothing while you type into a text field. Leave a line for about 45 seconds and the panel **folds into a
   small VEGA tab** beside the objective, showing how many messages are waiting; press **N** (pad **View**, touch
   **NEXT ▶**) or click/tap the tab to open it again — nothing is lost. The training's next instruction goes ahead of
   tips that are still waiting. A tip about what you are doing right now (a high wall to climb, a screen you just
@@ -4222,6 +4227,8 @@ bad happens either way, nothing can be lost, and there is never a time limit.
 | On a planet | **Message in a bottle** | Something glints at the water's edge. Walk up to the bottle: inside is a hand-drawn map, and a **treasure chest** appears on your planet map. Loot it as usual |
 | On a planet | **Unknown signal** | VEGA asks whether to tune in. *Tune in* opens the **Signal Tuner** minigame; decoded, the signal is the beacon of a forgotten **cache**, which is marked nearby. After two failed tries VEGA decodes it herself |
 | On a planet | **Lost young animal** | A young animal stands alone and calls. Walk right up to it and it follows you; from then on its herd is marked — out on the surface, up to about 300 blocks away, never in a cave or in a building. Lead it on foot: it does not climb down cliffs or pass closed doors, and it waits if you walk off. Back with the herd it stays there. It cannot be hurt. The event ends after 20 minutes |
+| On a planet | **A hungry visitor** (rare) | VEGA marks a small life sign that seems to wave. There stands **ML11**, a small green visitor in a spacesuit, from Banana Planet. Talk to it (**E**): it is hungry after its long trip and asks for fruit or berries this world grows — bananas where they grow. With all of it in your bag, answer *Here you are!* — it thanks you, gives you banana saplings and a small present, says goodbye and is gone in a sparkle. It does not come to a world whose plants give nothing to eat |
+| On a planet | **Hide-and-seek with Zorby** (rare) | VEGA marks a small life sign that keeps slipping out of her sensors: **Zorby** from Zorbon, tiny and bright green. Talk to it (**E**) and answer *Let's play!* — it hides three times and shows what it can do. First it **dashes** away, then it **flies** off: both times the marker shows where it stopped, and walking up to it finds it. The third time it turns **invisible** near the marker: watch for green sparkles, listen for a giggle and walk right up to them. After the third find it gives a present and flies off into the sky |
 | Near a village | **Kite in a tree** | A child's kite is stuck in a tree top. Get close to the kite (climb, build up or fly) to take it down, then bring it to the child — it cheers and shares its berries, and the village remembers |
 | Near a village | **Night of shooting stars** | At night the villagers gather on the plaza and many more shooting stars cross the sky. Stay with them for half a minute and they give you a little present. There is nothing to do but watch |
 | Anywhere | **VEGA has the hiccups** | VEGA hiccups in the middle of a sentence. Pick one of the two cures — both work |
@@ -4231,6 +4238,10 @@ bad happens either way, nothing can be lost, and there is never a time limit.
 - **The Tumblis** are a friendly travelling people: small, with a big head, big eyes, mint-green skin and patchwork
   clothes. They fly from world to world, collect oddments and stories and mend their ship with whatever a world offers.
   They cannot land — they tumble — and they are cheerful about it. VEGA has no record of them.
+- **ML11 and Zorby** are two visitors a school English class designed for the game. They come **rarely** — on a
+  planet, about one mini event in fifteen is one of them. **Both speak English only, in every language of the game**:
+  what they say stays English, and VEGA adds a note in your language saying what they mean. Your answers, the marker
+  and the objective are in your language as always.
 - **Admins** can try an event on purpose: `/incident` lists the open ones and every key, `/incident start <key>`
   starts one where you stand (the place must fit — a flight, a planet, a village, your base, a station), and
   `/incident stop` ends the one at your place.

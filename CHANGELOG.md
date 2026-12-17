@@ -11,6 +11,167 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.17] — 2026-12-17
+
+**Animals sleep on the ground, and VEGA waits for you.** Three fixes from your reports: sleeping animals no longer sink
+into the ground, VEGA's **N** key works under more windows (and under the others she waits until you close them), and in
+**Sandbox** the game now tells you why a village stays protected.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 28**, the **terrain generation at 55**
+and the **network protocol at version 15**, and the list of blocks is the same, so a game on 2026.12.16 can still join a
+server on 2026.12.17. There is one new text, in all 14 languages. The fixes work in **every world, old and new**.
+
+### 🐾 Sleeping animals lie on the ground (#4419)
+
+- **Lyxette reported animals that sat in the floor.** They were asleep. The server put them right on the ground, but the
+  game drew them lower twice over: the whole animal sank a little, and on top of that its body lay down as far as its
+  legs allowed. So the belly of nearly every sleeping animal that walks or crawls ended up to a third of a block inside
+  the ground, in every world.
+- **Now a sleeping animal stays where the server puts it**, and it lies down only as far as its own body allows: the
+  belly, or the chin of a lowered head, stops just above the ground. Legs, arms, tails, trunks and tentacles fold away.
+- **Animals that lie in wait** for their prey stay above the ground too.
+- **Breathing while asleep** is now a slow rise and fall of the body, instead of the whole animal bobbing up and down.
+
+### 💬 VEGA and the N key under menus (#4420)
+
+- **Ben reported that VEGA's lines could not be skipped with N while a menu was open.** Until now N worked only over the
+  Tab menu and the Bio Lab. Under every other window her line still showed "Continue · [N]", but the key did nothing.
+  Under the Advent calendar, which covers her, N even paged through lines nobody could see.
+- **VEGA rises above more screens:** the Tab menu, the Bio Lab, the **map** (on a planet or in flight), a **crate** and
+  your **bag**. N works there.
+- **Beside a conversation** with a resident and beside the **taming** panel her line stays where it is, and N works there
+  too.
+- **Every other window** (the pause menu, trading, the Advent calendar and the like) **hides VEGA until you close it**.
+  Her line waits, nothing is lost.
+
+### 🏘️ Villages stay protected in Sandbox (#4421)
+
+- **Ben wished to take every block apart in Sandbox.** Villages stay protected in Sandbox too, because people live
+  there. Until now the game only said "This settlement is protected.", and in Sandbox that read like a bug. Now it says
+  *"This settlement is protected — in Sandbox too, because people live here."*, in a Sandbox world and while an admin
+  gave you the Creative mode.
+
+### 🔧 Under the hood
+
+- **New tests** check the lying-down of sleeping animals (with the proportions from the report, giants and animals lying
+  in wait), the N key under several open menus, and the refusal at a village block in Survival and in Sandbox.
+- **The user manual** now says correctly where N works. It used to claim that the Continue button still took a click
+  under a covering window, but the window took the click.
+- **The "What's new?" texts of 2026.12.16** are now in the twelve community languages too (#4418).
+
+Thank you to Lyxette and Ben for the reports, and to everyone who sends us ideas and reports!
+
+## [2026.12.16] — 2026-12-16
+
+**Two visitors from an English class, and plants that stay on the ground.** The children of Ms Krämer's English class
+designed aliens in their lesson, and the two the class picked now come to visit: **ML11** from Banana Planet is hungry
+after its long trip, and **Zorby** from Zorbon wants to play **hide-and-seek**. Both speak **English only**, in every
+language of the game. Plants and small decorations no longer float in the air beside **cave mouths** and on **slopes**,
+in every world.
+
+ℹ️ **Compatibility:** the **save version stays at 28**, the **terrain generation at 55** and the **network protocol at
+version 15**, and the list of blocks is the same, so a game on 2026.12.15 can still join a server on 2026.12.16 (it shows
+the two visitors as small plain figures, without their sparkles). The fixes to plants and decorations work in **every
+world, old and new**, as soon as you are on 2026.12.16. Places you changed yourself stay as they are.
+
+### 👽 Visitors from an English class (#4406–#4412)
+
+- **ML11, the hungry visitor (#4408).** VEGA picks up a small life sign that seems to wave. There stands ML11, a small
+  green visitor in a spacesuit. After its long trip it is hungry and asks for fruit or berries that the plants of this
+  world give — bananas where they grow. Bring all of it and answer *Here you are!*: ML11 thanks you, gives you **Banana
+  Palm Saplings** and a small present plus 3 knowledge, says goodbye and is gone in a sparkle. ML11 never comes to a world whose plants give nothing to eat.
+- **Hide-and-seek with Zorby (#4409).** Zorby is tiny and bright green, and it hides three times. First it **dashes**
+  away, then it **flies** off — both times the marker shows where it stopped. The third time it turns **invisible** near
+  the marker: watch for green sparkles and listen for a giggle. After the third find it gives you a present and 3 knowledge
+  and flies off into the sky.
+- **Together.** Everyone who stands within 24 blocks gets the reward too, with both visitors.
+- **English only (#4410).** Both visitors speak English to every player, in every language of the game — that is what
+  the class wrote. VEGA adds a note in your language that says what they mean, and the answer buttons are in your
+  language too.
+- **Rare.** Both are mini events on planets and come rarely: about one planet event in fifteen is one of them. With
+  **Incidents** set to *Off* in the world options they do not come at all. Admins can call them with
+  `/incident start ml11_visit` and `/incident start zorby_hide`.
+- **Looks and sounds (#4407, #4411).** Both figures were built by hand after the class's description, with painted faces,
+  antennae and, for Zorby, three-toed feet. Eight new sounds: their voices, a sparkle and a whoosh.
+- **Credits (#4412).** "Ms Krämer and her English class" in the Credits screen and in the README.
+
+### 🌿 Nothing floats over a cave mouth (#4402–#4405, #4415)
+
+Lyxette reported plants floating in the air at the mouth of a tunnel. The world generator caused it, and it was older
+than it looked. All of the following counts in every world:
+
+- **Plants and trees stand on the ground (#4402).** Where a tunnel opens a hillside, the ground cell at the surface is
+  gone. Flowers, ferns, trees, giant mushrooms and the other big plants still grew on it, one cell up in the air. Now
+  nothing grows over a cave mouth.
+- **Decorations rest on their ground (#4415).** Boulders, corals, cairns, scrap heaps, ship wreck parts, termite mounds
+  and similar decorations left single blocks hanging in the air: beside a cave mouth, on slopes, and sometimes at the
+  border between two pieces of the world. Now each block rests on the ground, and the keyboards on the computer heaps lie
+  on top of their stacks.
+- **No regrowth in mid-air (#4403).** A plant you harvested where there was no ground under it used to show a little
+  sprout growing back in the air. Now it does not start growing back.
+- **The growing-back sign disappears with its ground (#4404).** When you mine the ground away under a plant that is
+  growing back, its sign disappears reliably now.
+- **Mining a whole area at the world's seam (#4405).** On the line where a planet wraps around, a tool that mines a whole
+  area at once now names each block the same way from both sides, so a growing-back sign there disappears with its
+  ground too.
+
+### 🔧 Under the hood
+
+- **The Unity Editor on a Mac starts the game again (#4390).** It quit at once in Play mode. Report and fix by
+  ChrissiD, who is now in the Credits and in the README (#4391, #4398). The released game was never affected.
+- **The HUD in the Unity Editor (#4393).** In the Editor the boss bar and the HUD movers threw an error on every play.
+  Also fixed by ChrissiD (#4394). The released game was never affected.
+- **A guard test (#4401)** keeps this kind of Editor-only error from coming back, and `DEVELOPER.md` has a new section
+  "works in the build, broken in the Editor".
+- **The Unity PlayMode tests are green again (#4399, #4400).** One test had been failing for three and a half weeks
+  without anyone noticing.
+
+### 📚 Docs
+
+- The user manual describes ML11 and Zorby in *Mini events (incidents)*.
+- For developers: `INCIDENTS.md` § "The alien visitors", `WORLD_GENERATION.md` §71 and §72, and `SOUND_DESIGN.md` §49.
+
+Thank you to Ms Krämer's English class for the two visitors, to Lyxette for the report, to ChrissiD for the first
+contribution, and to everyone who sends us ideas and reports!
+
+## [2026.12.15] — 2026-12-15
+
+**Messages that fit their box.** The game tells you what just happened in a small box at the top centre. Long messages
+used to stick out of it on both sides, and the longest ones lost their beginning and end at the edges of the screen.
+Now a long message takes **several lines**, the **box grows with it**, and it **stays longer** so you can read it to the
+end.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 28**, the **terrain generation at 55**
+and the **network protocol at version 15**, and the list of blocks is the same, so a game on 2026.12.14 can still join a
+server on 2026.12.15. There is no new text, picture or sound in this release. The change is the same on every graphics
+preset, in the browser and on touch devices.
+
+### 💬 Status messages (#4384, #4385, #4386)
+
+- **Long messages wrap (#4384).** The box was only one line high and had a widest size. About 100 of the German messages
+  and more than 120 of the Russian ones were too long for it. They now take several lines of about the same length, and
+  the box grows downwards. A message that fits on one line looks as before. On touch devices long messages wrap too,
+  where they used to shrink to tiny letters.
+- **More time to read (#4386).** A short message still stays for 8 seconds and a warning for 15. A longer one now stays
+  as long as it takes to read, up to 20 seconds. Messages from the server are in the chat history as well.
+- **No longer hidden while you tame an animal (#4385).** The taming card used to cover the messages. Now they move down
+  below it.
+- **Always in the same place (#4385).** The first message after you joined a world stood higher up than all the later
+  ones. Now they all appear at the same height.
+
+### 🛠️ Crafting and the other ship interface tabs (#4388)
+
+- The same messages appear at the bottom of the ship interface, for example while you craft. Long ones ran off the screen
+  there; now they take two lines.
+
+### 🔧 Under the hood
+
+- **Every message is measured (#4387).** A new test measures every status message in all 14 languages against the box, so
+  a text that is too long is noticed before it ships.
+- **Author name (#4382).** The program files now name JuMaVe Games as their author, like the installers already do.
+- **Contributor guide (#4383).** `AGENTS.md` names the right .NET version of the admin API and all projects that target
+  `netstandard2.1`.
+
 ## [2026.12.14] — 2026-12-13
 
 **New faces among the Guardians.** The Guardian robots on foot get variety, after drawings by Justus: some carry a
@@ -13648,7 +13809,10 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.14...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.17...HEAD
+[2026.12.17]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.16...v2026.12.17
+[2026.12.16]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.15...v2026.12.16
+[2026.12.15]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.14...v2026.12.15
 [2026.12.14]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.13...v2026.12.14
 [2026.12.13]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.12...v2026.12.13
 [2026.12.12]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.11...v2026.12.12

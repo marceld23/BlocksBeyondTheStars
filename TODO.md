@@ -27,6 +27,153 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🐾 Player reports 2026-12-16: sleepers in the ground, VEGA's continue key under menus, the Sandbox refusal at a settlement — package `reports 2026-12-16` (#4419–#4421) — ✅ merged 2026-12-16, released in v2026.12.17, PR #4422 (`5b047deb`) (client + Client.Core + server + one text in all 14 languages + tests + USER_MANUAL.md; no protocol, save-version or world-generation change)
+
+- ✅ **Sleepers lie on their ground, not in it (#4419, report by Lyxette).** The server stands a sleeper exactly on its
+  ground; the client drew it sunk in, with two lowerings on top of each other: `CreatureView.UpdateSleep` lowered the
+  whole figure by 12 % of its size (from the time sleepers still stood), and since #1674 the animator also lays the body
+  down by a share of the leg length — which knew neither the first lowering nor the long legs of the random proportions.
+  The belly of nearly every sleeping walker and crawler ended up to a third of a block inside the ground, in every world.
+  Now the figure stays where the server stands it, and the lying-down never goes further than the body's own clearance:
+  the builder measures the lowest part as it lies down (the belly, the chin of a head lowered to its resting pitch; the
+  folding limbs — legs, arms, tail, trunk, tentacles — do not count) and `CreatureRestPose` caps the drop a small margin
+  above it. The same cap holds a lurking ambusher (#2009) above the ground. The breathing moved from a bob of the whole
+  figure to a slow 2 % stretch of the body. Tests: `CreatureRestPoseTests`.
+- ✅ **VEGA's continue key under menus (#4420, report by Ben).** Since #4133 N worked only over the Tab menu and the bio
+  lab; under every other window her line kept showing "Continue · [N]" while the key did nothing, and under the Advent
+  calendar (drawn over her) N paged lines nobody could see. Every open menu is sorted now (`VegaContinueGate`,
+  `VegaPanel.MenuState`): she rises above the surface map, the flight chart, a crate and the bag as well (N works there),
+  stays beside a conversation, the taming prompt and the other HUD-level menus (the F1 screenshot still shows her line,
+  #2622), and is hidden under every other window until it closes — her line waits, nothing is lost. The appearance and
+  texture editors over the Tab menu hide her too. USER_MANUAL.md corrected (it said the Continue button still took a
+  click under a covering panel; the panel's scrim took it). Tests: `VegaContinueGateTests`.
+- ✅ **Sandbox and settlements (#4421, report by Ben).** Settlement protection holds in Sandbox as everywhere (decided
+  2026-12-16: the protection stays). A player in Sandbox — the world's mode or a creative override — is now told so
+  (`srv.protect.settlement_sandbox`: "This settlement is protected — in Sandbox too, because people live here.") instead
+  of the plain refusal that read like a bug. One new text in all 14 languages. Tests: `SandboxSettlementRefusalTests`.
+- Not taken (decided 2026-12-16): the two texture submissions for the broken machine (one frame shows a well-known logo,
+  one a character from another game), and the space-drone idea.
+
+### 🧪 A guard against `??` and `?.` on built-in component lookups — ✅ merged 2026-12-15, released in v2026.12.16, PR #4401 (`c93a573f`) (one test + three client spots + docs; no server, protocol, save, text or world-generation change)
+
+- ✅ **The guard.** `UnityComponentNullOperatorTests` reads the client scripts and fails when the result of a
+  `GetComponent…<T>()` goes straight into `??` or `?.` and `T` is not a class of the client's own. In the Editor such a
+  lookup returns a placeholder for a missing built-in component, so both operators take it for a real one (#4393); a
+  player build returns `null`. A second test runs the scan on a small sample, so it cannot stop finding things unnoticed.
+- ✅ **Two more lookups.** `BeamView` and `StationDecorView` read `GetComponent<Renderer>()?.sharedMaterial`; both
+  compare with `!= null` now. Nothing changes in a player build.
+- ✅ **The comment in `UiKit.AddSubCanvas`** gives the real cause now (the Editor's placeholder, not a destroyed
+  Canvas).
+- ✅ **Docs.** `DEVELOPER.md` has a section "works in the build, broken in the Editor" with the three kinds found so
+  far (the working-directory pin #4390, these operators #4393, the render-graph checks #4395).
+
+### 🌿 Player report 2026-12-15 (Lyxette): plants over a cave mouth, a regrowth without ground, the regrow cue's channel, area mining at the seam — package `reports 2026-12-15` (#4402–#4405, #4415) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4414 (`5e83d20f`) + PR #4416 (`ae7770c5`) (WorldGeneration + server + tests + docs; no protocol, save-version or terrain-generation change — the generator fixes apply to every world)
+
+- ✅ **Nothing roots over a cave mouth (#4402).** A worm tunnel may open a column's surface cell. The surface plants and the
+  root passes (trees, giant mushrooms, the giant flora, giant trees, Fifi plants, props, stone-circle pillars, geyser vents)
+  still stood on the column's surface height, one cell over the mouth in the air — thirteen plants and a giant fern's
+  trunk at the reported site.
+  `TunnelOpensGround` (`WorldGenerator.TunnelMouths.cs`) asks the fill's own tunnel decision (the span test is shared now).
+  Every generation; none of the chunk goldens moved. On an existing world the floating plants are gone once the chunk is
+  generated again. WORLD_GENERATION.md §71.
+- ✅ **No regrowth without ground (#4403).** A harvested plant with no valid ground under it starts no regrowth: no timer,
+  no stored row and no cue — the client used to show it growing back in mid-air for 30 s.
+- ✅ **The regrow cue rides the block channel (#4404).** `FloraRegrowStarted` goes out on the world-stream channel with
+  `BlockChanged`, so a marker whose ground goes in the same burst is removed again (the two channels are ordered
+  separately). Wire format and protocol version unchanged.
+- ✅ **Area mining at the seam (#4405).** Every cell of an area burst is wrapped onto 0 … circumference − 1 before it is
+  handled, so the block changes, the regrow cue and the regrow table name the one cell.
+- Tests: `TunnelMouthFloraTests` (both reported sites regenerated from their seeds; the probe agrees with the fill on
+  generation 0, 3, 24 and current worlds), `WorldGenColumnCacheTests` (a world-mode change drops the probe),
+  `FloraRegrowCueTests` (no ground → no regrowth; the cue's channel; a burst across the seam).
+- ✅ **Props rest on their ground (#4415, PR #4416).** Found while fixing #4402: set-dressing props left cells hanging in
+  the air on 8 of 10 sample worlds. The older shapes placed side cells at the root's height (over a lower neighbour or a
+  cave mouth), the chunk early-out skipped the low cells of props seated on a slope (the cell stacked on them hung), and
+  the PC heap's keyboards lay at fixed heights. Side cells now sit only where their column's ground carries them
+  (`PropStamp.Foot`/`SetFoot`), no prop cell stands over a cave mouth, the early-out reaches `MaxStampRise` under the root,
+  and the keyboards lie on their stacks. Every generation (decided 2026-12-15): 8 chunk goldens and the `edits` of 7
+  structure placement goldens re-pinned. Test: `PropFootingTests`. WORLD_GENERATION.md §72.
+- ✅ The reply to the reporter went out on 2026-12-15.
+
+### 👽 Two alien visitors from an English class: ML11 and Zorby — package `english class aliens 2026-12` (epic #4406, #4407–#4412) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4413 (`c5ecd86b`) (server + Networking + data + client + Client.Core + 48 texts in all 14 languages + 8 new sounds; no block → no save-version bump; no new message → no protocol bump; no world-generation change)
+
+The children of Ms Krämer's English class designed aliens and picked two for the game. Both come as **rare** random
+mini events on planets (weight 1 — about one planet roll in fifteen each). How it works:
+[docs/developer/INCIDENTS.md](docs/developer/INCIDENTS.md) § "The alien visitors"; player-facing: the manual's
+*Mini events (incidents)*.
+
+- ✅ **#4407 The looks.** NPC looks `ml11` and `zorby`: the ordinary avatar with a hand-painted face, body paintings
+  and extra boxes (antennae, head tips, fingers, toes) from plain data in `AlienVisitorLook` (Client.Core). Built by
+  hand from a description — the worksheets are in no file and went to no image generator.
+- ✅ **#4408 `ml11_visit`.** ML11 from Banana Planet is hungry: it asks for fruit or berries this world's plants drop
+  (bananas where they grow; a world without such a plant never hosts it), takes all at once, gives banana saplings
+  and a small present plus 3 knowledge (also to a helper nearby) and leaves in a sparkle.
+- ✅ **#4409 `zorby_hide`.** Zorby from Zorbon plays hide-and-seek in three rounds — a dash, a flight, invisible (green
+  sparkles and a giggle give the place away); the third find pays a present and 3 knowledge once. Three new one-shot
+  world effects (`visitor_pop`, `visitor_dash`, `visitor_fly`; an older client ignores them).
+- ✅ **#4410 English only.** Both speak English to every player in every language: spoken lines are `.say.` keys
+  resolved with the locale `en` and hold the same English text in all 14 locale files (guard test); VEGA adds a note in
+  the player's language; the visitors are left out of the generic greetings and startle lines and of the villagers'
+  babble.
+- ✅ **#4411 Sounds.** Eight ElevenLabs clips (SOUND_DESIGN.md §49); the spoken words were checked by a local speech
+  recogniser.
+- ✅ **#4412 Credits, texts, docs.** "Ms Krämer and her English class" in the Credits screen (all 14 languages) and the
+  README; 26 localized texts in all 14 languages; INCIDENTS.md, LORE_STRUCTURE.md, SOUND_DESIGN.md, the manual.
+- **Open:** the maintainer's look at both figures and their effects and a listen to the eight clips in the running
+  game (try them with `/incident start ml11_visit` and `/incident start zorby_hide`); the class's own look.
+- **Decided alone, to be confirmed:** the first alien's name is shown as "ML11"; one credit line for the whole class
+  (no single child named); answer buttons in the player's language; sizes 0.8 (ML11) and 0.6 (Zorby); ML11 gives banana
+  saplings and leaves without a ship; Zorby's order fast → fly → invisible, three rounds, found within 3.5 blocks.
+
+### 🧩 The HUD canvases in the Unity Editor (#4393) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4394 (`20375179`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+
+- ✅ **`UiKit.AddSubCanvas` compares with `== null` (#4393).** It read `GetComponent<Canvas>() ?? AddComponent<Canvas>()`.
+  In the Editor `GetComponent` returns a placeholder for a missing built-in component, so `??` never added the Canvas and
+  the first property access threw `MissingComponentException` — for the boss bar and the four HUD movers, on every play
+  in the Editor. A player build returns `null`, so the released game was never affected. Unity build checked locally on
+  `main` plus the PR (2026-12-15).
+
+### 🧪 The Unity PlayMode suite is green again (#4399) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4400 (`6e29fa1e`) (one client line + one test line; no server, protocol, save, text or world-generation change)
+
+- ✅ **The cruiser builder without a game object (#4399).** `SpaceEntityAssetsPlayModeTests` builds every entity model
+  on a stand-in flight view that never wakes up. Since the escort cruiser (#3900, PR #3913, 2026-11-21) the builder for
+  the kind `Cruiser` asked the game for the world time and the boss bar and threw there, so the `UnityPlay` suite was red
+  for three and a half weeks without anyone noticing — the Unity suites are opt-in and no CI job runs them. The builder
+  returns the plain cruiser on a view without a game now. Nothing changes in the game, where the view always has one.
+  `EscortCruiserWiringTests` quoted the old line and checks the new one. Run on Unity 6000.7.0f1, 2026-12-15: EditMode
+  1039 passed / 2 skipped, PlayMode 22 of 22 with the fix.
+
+### 🍎 The Unity Editor on a Mac starts the game again (#4390) — ✅ merged 2026-12-15, released in v2026.12.16, PR #4391 (`bcb6af9d`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+
+- ✅ **No working-directory pin in the Editor (#4390).** `AppShell.PinWorkingDirectory()` (#1250) also ran in the Unity
+  Editor. As reported from a Mac (Apple Silicon, Unity 6000.7.0f1), the Editor answers a changed working directory during
+  Play Mode with a fatal dialog and quits, so the game never started there. The pin is compiled for player builds only now
+  (`#if !UNITY_WEBGL && !UNITY_EDITOR`); in the Editor the working directory is the project folder anyway. Player builds
+  and the browser build compile the same code as before. ⚠ Checked on a Mac by the contributor only — there is no Mac here.
+- ✅ **Credit.** ChrissiD is in the README's contributor list and in the game's Credits screen (`ui.credits.body`) in all
+  14 languages.
+
+### 💬 Status messages that fit their box — package `status toast 2026-12` (#4384–#4388) — ✅ released in v2026.12.15, PR #4389 (`5aa8d147`) (client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change) (⚠ open: the look in the game)
+
+- ✅ **Long messages wrap (#4384).** The status toast was one line on a plate capped at 868 units; about 100 German and more
+  than 120 Russian messages stuck out of it, eight German ones past both screen edges. The text wraps into lines of about
+  equal length now and the box grows downwards (`StatusToastLayout`). A message that fits one line looks as before. Touch
+  devices wrap too instead of shrinking to 11 px.
+- ✅ **One place (#4385).** Two parts of the HUD disagreed: the zone plan's y 80 held for the first message of a session, a
+  leftover in the coordinate line moved every later one to y 268. 268 is the place now, with or without the coordinate
+  line, and the toast steps under the taming card, which used to cover it.
+- ✅ **Time to read (#4386).** 8 s (a warning 15 s) for a short message, up to 20 s for a long one. `HudToastPolicy` moved to
+  Client.Core, its tests run headless.
+- ✅ **Guard (#4387).** `StatusToastTextTests` collects every `srv.*` message and every key the client hands to the toast and
+  measures it in all 14 languages: at most four lines.
+- ✅ **Crafting menu footer (#4388).** The same messages take two lines there instead of running off the screen.
+
+### 📄 AGENTS.md tech stack — ✅ 2026-12-14
+
+- ✅ The agent guide still named ASP.NET Core 8 for the admin API; the project has targeted `net10.0` since the .NET 10
+  move (#309). The line says so now, and the `netstandard2.1` sentence names every project it applies to (`Shared`,
+  `WorldGeneration`, `Networking`, `Client.Core`, plus the second flavor of `GameServer` and `Persistence`).
+
 ### 🏷️ Author metadata — ✅ 2026-12-14
 
 - ✅ `Directory.Build.props` names **JuMaVe Games** as the author, like the installers and the Unity project already do; the

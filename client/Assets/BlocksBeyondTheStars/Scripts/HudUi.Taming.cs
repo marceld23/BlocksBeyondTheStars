@@ -28,14 +28,16 @@ namespace BlocksBeyondTheStars.Client
         private readonly string[] _tameCaptionBase = new string[5];
         private static readonly string[] TameResponses = { "feed", "calm", "approach", "space" };
 
+        private const float TameY = 150f, TameH = 206f;
+
         private void BuildTaming(Transform root)
         {
-            // Creature-taming prompt (#3668: in the free centre under the toast lane — clear of the comms zone, so VEGA's
-            // taming hints stay readable, and of the right column): the translator's decoded mood + need,
+            // Creature-taming prompt (#3668: in the free centre — clear of the comms zone, so VEGA's taming hints stay
+            // readable, and of the right column; the status toast steps under it, #4385): the translator's decoded mood + need,
             // a trust bar of correct responses, and the four response actions. Captions are set in RefreshTaming.
             // #2530: taller need box (message + need + the bait line naming the item and how to craft it), a wider Stop
             // for its "[Esc]" key label, and pad navigation over the five buttons (UiNav on the panel's own subtree).
-            _tamePanel = Panel(root, W / 2f - 250f, 150f, 500f, 206f).gameObject;
+            _tamePanel = Panel(root, W / 2f - 250f, TameY, 500f, TameH).gameObject;
             _tameName = UiText.Add(_tamePanel.transform, 14, 8, 360, 22, string.Empty, 18, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             _tameMood = UiText.Add(_tamePanel.transform, 14, 36, 472, 20, string.Empty, 15, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
             _tameNeed = UiText.Add(_tamePanel.transform, 14, 58, 472, 72, string.Empty, 14, UiKit.CyanDim, TextAnchor.UpperLeft);

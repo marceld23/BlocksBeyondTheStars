@@ -51,6 +51,30 @@ public static class IncidentWire
     /// <summary>The client look key of a Tumbli (#4153): a small body with a big head, mint skin and a painted face.</summary>
     public const string TumbliLook = "tumbli";
 
+    /// <summary>The client look key of ML11 (#4407), the visitor from Banana Planet: green, a big head with two striped
+    /// antennae and big slanted eyes, a grey spacesuit with purple bands.</summary>
+    public const string Ml11Look = "ml11";
+
+    /// <summary>The client look key of Zorby (#4407), the visitor from Zorbon: small and bright green all over, a wide head
+    /// with a pointed tip on each side, one short antenna, huge round eyes, three-toed feet.</summary>
+    public const string ZorbyLook = "zorby";
+
+    /// <summary>The <see cref="WorldFx.Kind"/> of an alien visitor appearing or vanishing at X/Y/Z (#4409): a sparkle pop.</summary>
+    public const string VisitorPopFx = "visitor_pop";
+
+    /// <summary>The <see cref="WorldFx.Kind"/> of an alien visitor's dash (#4409): a green streak along the ground from X/Y/Z
+    /// to <see cref="WorldFx.ToX"/>/<see cref="WorldFx.ToY"/>/<see cref="WorldFx.ToZ"/>, <see cref="WorldFx.Strength"/> its seconds.</summary>
+    public const string VisitorDashFx = "visitor_dash";
+
+    /// <summary>The <see cref="WorldFx.Kind"/> of an alien visitor's flight (#4409): a small green figure flies an arc from
+    /// X/Y/Z to <see cref="WorldFx.ToX"/>/<see cref="WorldFx.ToY"/>/<see cref="WorldFx.ToZ"/> in <see cref="WorldFx.Strength"/>
+    /// seconds; a target far above the start is the flight away into the sky.</summary>
+    public const string VisitorFlyFx = "visitor_fly";
+
+    /// <summary>Whether a look is one of the alien visitors an English class designed (#4406). They speak English only
+    /// (#4410) and have voices of their own: no passing greeting, no startled call-out, no villager babble.</summary>
+    public static bool IsAlienVisitorLook(string? look) => look is Ml11Look or ZorbyLook;
+
     /// <summary>Whether a minigame context belongs to an incident.</summary>
     public static bool IsIncidentContext(string? context)
         => context is not null && context.StartsWith(MinigameContextPrefix, System.StringComparison.Ordinal);

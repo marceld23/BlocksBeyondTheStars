@@ -883,7 +883,7 @@ underground mega-caverns (`TryGetCavernSpan`, water/lava lakes, crystal-studded 
 
 **Wave 3 — the tunnel carver (#708/#709).** `TunnelSpans` rebuilds a seeded worm polyline per
 hotspot cell (xorshift, capsule y-spans per column) — noodle tunnels, wider lava tubes on volcano
-worlds, skylight shafts, and real cave MOUTHS (tunnels may break the surface). River waterfall
+worlds, skylight shafts, and real cave MOUTHS (tunnels may break the surface — nothing roots on the carved cell, §71). River waterfall
 columns incise a plunge-pool slot; ≤ −8 °C worlds grow crevasse fields.
 
 ---
@@ -4649,3 +4649,67 @@ pinned rooms. The twins weigh half of the first kits: about every third station 
 
 **Tests.** `TrainingGuardianTests` (the twins carry the gate and the room; the robots themselves), `StationPurposeKitTests`
 (the kits per tier and purpose, the rooms' rules).
+
+## 71. Nothing roots over a cave mouth (#4402, every generation, 2026-12-15)
+
+**What.** A worm tunnel (wave 3, #708) may open a column's surface cell — a cave mouth cut into a hillside. The surface
+flora (`PlantColumnFlora`) and the root passes — ordinary trees, giant mushrooms, the generation-1 giant flora, the giant
+trees, the Fifi plants and the set-dressing props (the wild hive among them, a stone circle's pillars, a geyser vent) —
+placed their plant on the column's surface height, which knows nothing of the carve. So reeds, glowcaps, ferns and a giant fern's trunk stood one cell over the
+mouth, in the air (a player report on a generation-25 world; a fern patch on a generation-55 world).
+
+**How.** `TunnelOpensGround` (`WorldGenerator.TunnelMouths.cs`) answers from the column profile alone whether the tunnel
+carver opens a ground cell — the decision `FillColumnCells` makes: the claims the fill makes ahead of the carver (gas,
+world floor, cavern, sub-surface fluid, geode, oil) keep the cell, `TunnelSpanAt` decides (the span test with the
+generation-24 seal, now shared by the fill and the probe, so the two cannot drift apart), and a span's dripstone keeps the
+cell. The answer does not depend on the chunk, so a tree rooted in the neighbouring chunk is judged the same from either
+side, and the streaming's tall-flora top runs the same giant-tree site test as the stamp. A cheap necessary condition
+comes first (the column's raw worm spans or an underground river's passage must reach the cell), so the stamps' margin
+scans read no extra column profiles away from a mouth. The probe's per-planet constants (sea level, lava table, world
+floor) belong to the world mode: `InvalidateColumnCaches` drops them with the column memos, so a chunk-pool worker that
+switches to another body of the same planet type never judges a mouth with the old body's context.
+
+Only what roots on the carved cell itself asks. A multi-cell prop rooted on solid ground beside the mouth is §72 (#4415);
+a tree's canopy may still reach over a mouth.
+
+**No gate.** Every generation (decided in #4402): a plant over air was never intended, and only the plants and props at a
+cave mouth change — none of the pinned chunk goldens moved. On an existing world the floating plants are gone once the
+chunk is generated again; a stored player edit there stays as it is.
+
+**Tests.** `TunnelMouthFloraTests`: both reported sites regenerated from their seeds — no standing plant and no trunk over
+air, a cave mouth is in the box, and the probe and the fill agree on every dry column's ground cell; on the generator alone,
+the same agreement around the first cave mouths of generation 0, 3, 24 and current worlds. `WorldGenColumnCacheTests`:
+a world-mode change drops the probes.
+
+## 72. Props rest on their ground (#4415, every generation, 2026-12-15)
+
+**What.** Set-dressing props (`StampSetDressing`, #1644) left single cells hanging in the air on uneven ground,
+for four reasons:
+
+- The older shapes placed their side cells at the root column's height: the boulder, the coral outcrop, the meteorite,
+  the cairn, the termite mound, the bone pile, the rib cage's spine, the buried pillar, the crashed probe, the mining rig,
+  the arch rubble, and the data caches of the monolith, the wall fragment, the rune stone and the scrap heap. Over a lower
+  neighbour on a slope, or a neighbour whose ground cell a tunnel carved (§71), the cell hung.
+- The chunk early-out (#1527) skipped a prop in every chunk below its root's ground. A shape that seats a cell on its own
+  column's ground (the wreck hull, the girder, the scrap heap, the PC heap, the fallen log, …) reaches lower on a slope,
+  so the low cell in the chunk under the root was never written, and the cell stacked on it in the chunk above hung. The
+  same prop looked different depending on where a chunk boundary ran.
+- The PC heap's keyboards lay at fixed heights (root + 3 and root + 2), even on a one-tall stack or a lower one.
+- A seated cell over a cave mouth hung over the carve.
+
+**How.** `PropStamp.Foot(x, z)` asks whether a cell at the prop's foot rests on its column's own ground: the ground there
+is not lower than the root's, and no tunnel opened the cell under it. `PropStamp.SetFoot` places a side cell only then (the
+root's own column always); cells stacked on a side cell (the crashed probe's cache, the mining rig's pipe stub, the rib
+cage's arch top over its two ribs) follow it. `PropOverCaveMouth` keeps every prop cell out of a column whose ground cell a
+tunnel opened. The early-out runs a prop in the chunks up to `MaxStampRise` under its root's ground too. The PC heap's
+keyboards lie on top of their own stacks. All of it is chunk-independent, so a prop on a chunk edge is cut the same from
+either side. By design, the rib cage's arch top and the dead tree's stub branch still hold a cell from the side.
+
+**No gate.** Every generation (decided in #4415, like §71): on an existing world the props change once a chunk is generated
+again — the hanging cells are gone, a seated prop's missing low cells at a chunk edge appear, a keyboard moves onto its
+stack. A stored player edit stays as it is. Eight chunk goldens (generations 1–40) and the `edits` of seven structure
+placement goldens were re-pinned for it; the structure records, features, stations and loot did not move.
+
+**Tests.** `PropFootingTests`: the generator reports every cell its props write (`PropCellWrittenForTest`), and on ten
+sample worlds (generations 0, 25 and 55) each one rests on a block — the rib cage's arch top and the dead tree's branch
+excepted. Without the fix it fails on eight of them.

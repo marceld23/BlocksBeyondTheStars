@@ -586,10 +586,11 @@ namespace BlocksBeyondTheStars.Client
         /// steps aside as one: invisible and not clickable. Nothing is lost — the objective, the extra strips and the waiting
         /// lines stay as they are (the tab still flashes and chirps for a new line) and show again the moment the bar closes.
         /// A fade, not SetActive, so the tab and the chip keep measuring their text while hidden.</summary>
-        private void YieldChipRowToMelodyBar()
+        private void YieldChipRowToMelodyBar(VegaMenuState menus)
         {
             // #3671: the console (Tab menu) also takes the objective chip and the folded tab away — they used to show through it.
-            bool yield = (Game.Views.Hud?.MelodyBarShown ?? false) || Game.ConsoleOpen || BioLabOpen; // the lab's right pane too
+            // So does every other window she rises above (the bio lab's right pane, the maps, a crate, the bag — #4420).
+            bool yield = (Game.Views.Hud?.MelodyBarShown ?? false) || menus == VegaMenuState.RisenAbove;
             if (_chipRow == null || yield == _chipRowYielded)
             {
                 return;
@@ -761,7 +762,8 @@ namespace BlocksBeyondTheStars.Client
         /// field (chat, beacon label) currently has keyboard focus (<see cref="VegaContinueGate"/>). #4133: under the
         /// console and the bio lab her panel rises above the screen (<see cref="RiseAboveMenu"/>) and names the key, so
         /// the key works there — it used to be dead under every menu, also in the inventory the tutorial had just told
-        /// the player to open. Only a focused INPUT FIELD counts —
+        /// the player to open. #4420: so it does above the maps, a crate and the bag, and beside a conversation; under any
+        /// other menu her panel is hidden (<see cref="MenuState"/>). Only a focused INPUT FIELD counts —
         /// uGUI also leaves an ordinary Button selected after any click, and with pad focus
         /// (<see cref="UiNavFocus"/>) something is selected most of the time; treating that as "captured"
         /// left the panel stuck after the first HUD click / on a pad (#1041). And only a field that is
@@ -769,10 +771,7 @@ namespace BlocksBeyondTheStars.Client
         /// deactivate), so the chat box closed with Esc or Enter counted as "captured" until the next
         /// world click — N did nothing on a VEGA line that arrived mid-chat (#1634).</summary>
         private bool InputCaptured()
-            => VegaContinueGate.KeyCaptured(
-                menuOpen: Game != null && Game.MenuOpen,
-                vegaAboveMenu: Game != null && (Game.ConsoleOpen || BioLabOpen),
-                textFieldFocused: TextFieldFocused());
+            => VegaContinueGate.KeyCaptured(MenuState(out _), TextFieldFocused());
 
         private static bool TextFieldFocused()
         {
@@ -803,8 +802,9 @@ namespace BlocksBeyondTheStars.Client
             CheckUnknownStoryNotice();
             PlaceObjectives(); // #3668: under the right column's map part, which grows and shrinks
             UpdateExtraRows(); // #2471: "Show all objectives" (cheap unless something changed)
-            YieldChipRowToMelodyBar(); // #3430
-            RiseAboveMenu(); // #3671: above the console — also out of the visor's render texture (VegaPanel.Layout.cs)
+            var menus = MenuState(out bool overWindow); // #4420: rise above, stay beside, or hide under the open menus
+            YieldChipRowToMelodyBar(menus); // #3430
+            RiseAboveMenu(menus, overWindow); // #3671: above the console — also out of the visor's render texture (VegaPanel.Layout.cs)
             PlaceSpeech(); // #3668: a spot clear of the touch controls on a touch device (VegaPanel.Layout.cs)
 
             // #2551: a lesson the client raised for a moment that has passed — it waited unseen behind other lines (or a folded
@@ -823,8 +823,11 @@ namespace BlocksBeyondTheStars.Client
             // too (#2468), so the two never talk at once and the continue key reaches only the card.
             // #2497: under a card (T2, free input) she only falls silent — her speech panel hides, the objective chip stays, as the
             // HUD does under a card; every other scene takes the whole panel away.
+            // #4420: so does a menu that covers her (the pause menu, trade, the calendar …): her line waits unread under it
+            // instead of showing "Continue · [N]" beneath a window that keeps the key.
             var ending = Game.Views.Resolution;
-            bool hideAll = GameBootstrap.Cutscenes.ActiveOtherThan(CutsceneGate.Prologue)
+            bool hideAll = menus == VegaMenuState.Hidden
+                           || GameBootstrap.Cutscenes.ActiveOtherThan(CutsceneGate.Prologue)
                            || (ending != null && ending.Pending && !_prologueStarted)
                            || ((Game.Views.Director?.HoldsScreen ?? false) && !(Game.Views.Director?.ShowsCard ?? false));
             bool yieldToScene = hideAll || (Game.Views.Director?.HoldsScreen ?? false);

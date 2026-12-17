@@ -299,9 +299,9 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   `HudUi`, `UiMainMenu`, `UiSettings`, `UiSaveSelect`, `UiLoading`, the in-game editors,
   `CraftingTechShipUI`, `ChatUi`, `ScreenLabelLayer` (nameplates). The big screens are partial
   classes split by concern: `HudUi.cs` composes the HUD and each widget is a `HudUi.<Widget>.cs`
-  file (hotbar, vitals, compass, toasts, scan panel, …; the toast timing rules are the pure
-  `HudToastPolicy.cs`). The existing widgets stay partials by decision (#2929): when a HUD rule needs a test,
-  extract the *rule* into a pure class (like `HudToastPolicy`, or `DamageFeedback` and `HitDirection`
+  file (hotbar, vitals, compass, toasts, scan panel, …; the toast's timing and box
+  rules are the pure `HudToastPolicy` and `StatusToastLayout` in Client.Core). The existing widgets stay partials by decision (#2929): when a HUD rule needs a test,
+  extract the *rule* into a pure class (like `HudToastPolicy`, `DamageFeedback` or `HitDirection`
   in Client.Core); widget classes are reopened only when a second consumer needs a widget as an
   object. A *new* widget with state of its own no longer joins `HudUi` as one more partial: it starts as a class of
   its own (#4319, the client class-state ratchet). `CraftingTechShipUI.cs` is the screen's shell with one

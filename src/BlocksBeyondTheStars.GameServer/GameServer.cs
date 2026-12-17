@@ -5119,6 +5119,14 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>#4421: the refusal for a block of a protected settlement. A player in Sandbox — the world's mode or a
+    /// per-player creative override — is told the village stays protected there too: Sandbox frees everything else, so the
+    /// plain "This settlement is protected." read like a bug to a player who expected to take everything apart.</summary>
+    private string SettlementProtectRefusal(PlayerSession session)
+        => Rules.ModeFor(session.State.ModeOverride) == GameMode.Creative
+            ? "@srv.protect.settlement_sandbox"
+            : "@srv.protect.settlement";
+
     private void HandleMine(PlayerSession session, MineBlockIntent mine)
     {
         if (session.OtherSide)
@@ -5167,7 +5175,7 @@ public sealed partial class GameServer
         {
             Reject(session, "mine", IsStationBlock(pos) ? "@srv.protect.station"
                 : IsLodgeBlock(pos) ? LodgeProtectRefusal(pos) // #2640: a hut's door (#2681: an outpost's)
-                : "@srv.protect.settlement");
+                : SettlementProtectRefusal(session));
             return;
         }
 
@@ -5233,7 +5241,7 @@ public sealed partial class GameServer
             // #2640: a lodge says whose hut it is (the plants in its plot stay pickable — harvestingPlant above).
             Reject(session, "mine", IsLodgeBlock(pos) && !IsSettlementBoxBlock(pos) && !IsIntercityRailBlock(pos)
                 ? LodgeProtectRefusal(pos) // #2681: a pioneer's outpost says "outpost"
-                : "@srv.protect.settlement");
+                : SettlementProtectRefusal(session));
             return;
         }
 
@@ -5585,12 +5593,15 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>One cell of an area burst: broken when it is mineable by the tool and nobody's protected block.</summary>
-    private void BreakAreaCell(PlayerSession session, Vector3i p, ToolProperties tool, MaterialPool pool)
+    /// <summary>One cell of an area burst: broken when it is mineable by the tool and nobody's protected block. #4405: the
+    /// cell is wrapped onto the world's X range first — a burst at the seam adds its offsets to the canonical aimed cell,
+    /// and every message and table after this point (the block change, the regrow cue and timer) must name the one cell.</summary>
+    private void BreakAreaCell(PlayerSession session, Vector3i cell, ToolProperties tool, MaterialPool pool)
     {
+        var p = WorldConstants.CanonicalBlock(cell, _world.Circumference);
         var b = _world.GetBlock(p);
         if (b.IsAir || IsBreakProtected(p, b, session.State.PlayerId, session.State.IsAdmin)
-            || HiveHitInGrace(WorldConstants.CanonicalBlock(p, _world.Circumference), b)) // #4270: a hive the burst just harvested
+            || HiveHitInGrace(p, b)) // #4270: a hive the burst just harvested
         {
             return;
         }
@@ -7550,6 +7561,9 @@ public sealed partial class GameServer
             case FarTerrainTile:
                 mode = DeliveryMode.ReliableOrderedBulk; // #1821: terrain data rides the world-stream channel
                 break;
+            case FloraRegrowStarted:
+                mode = DeliveryMode.ReliableOrderedBulk; // #4404: in order with the block changes it depends on
+                break;
         }
 
         if (_objectTransport != null)
@@ -7716,6 +7730,13 @@ public sealed partial class GameServer
         if (message is BlockChanged change)
         {
             change.WorldId = ActiveWorldId; // #1534: the recipients are exactly the active world's players
+            mode = DeliveryMode.ReliableOrderedBulk;
+        }
+        else if (message is FloraRegrowStarted)
+        {
+            // #4404: a regrow cue rides the world-stream channel too. A client drops the marker when the ground under it
+            // turns to air, which only works when the cue arrives before that block change — the two channels are
+            // ordered separately, so on different channels nothing kept the order the server sent them in.
             mode = DeliveryMode.ReliableOrderedBulk;
         }
 

@@ -105,12 +105,13 @@ public sealed class TouchHudLayoutTests
 
     [Theory]
     [MemberData(nameof(Everything))]
-    public void ToastLane_ClearsTheTouchRow(float w, float h, float scale, TouchCluster cluster)
+    public void ToastLane_ClearsTheTouchControls(float w, float h, float scale, TouchCluster cluster)
     {
+        // #4385: checked where the toast really stands, and for the tallest box a wrapped message takes.
         var touch = TouchReservation.ForScreen(cluster, w, h, scale);
-        var lane = TouchHudLayout.ToastLane(touch, 768f, 80f, 24f, 840f, 560f);
-        Assert.True(lane.W >= 560f, $"the lane keeps most of its width: {lane}");
-        Assert.True(lane.Y < 130f, $"and stays at the top: {lane}");
+        var lane = TouchHudLayout.ToastLane(touch, 768f, StatusToastLayout.Top, StatusToastLayout.MaxH, StatusToastLayout.LaneW, StatusToastLayout.MinLaneW);
+        Assert.True(lane.W >= StatusToastLayout.MinLaneW, $"the lane keeps most of its width: {lane}");
+        Assert.Equal(StatusToastLayout.Top, lane.Y); // one place: HudUi compares against it every frame
         AssertClear(touch, lane, "toast lane", w, h, scale);
     }
 

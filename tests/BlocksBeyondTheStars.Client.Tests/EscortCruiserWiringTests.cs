@@ -53,7 +53,8 @@ public sealed class EscortCruiserWiringTests
     {
         string view = ClientTestPaths.SpaceViewSources();
         Assert.Contains("\"Cruiser\" => EscortCruisers.BuildCruiserEntityModel(_root.transform, e),", view);
-        Assert.Contains("EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, _view.Game.BossBar.IsSpaceBoss(e.Id, now))", view);
+        // #4399: a view without a game (the PlayMode test's stand-in) builds the plain cruiser instead of throwing.
+        Assert.Contains("if (game == null || !EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, game.BossBar.IsSpaceBoss(e.Id, now)))", view);
         Assert.Contains("return BuildCruiserModel(parent);", view); // every other cruiser is the plain model
         Assert.Contains("internal static GameObject BuildEscortCruiserModel(Transform parent, float scale = 1f)", view);
         Assert.Contains("new Vector3(EscortCruiserLook.MuzzleX, EscortCruiserLook.MuzzleY, EscortCruiserLook.MuzzleZ)", view);

@@ -680,6 +680,26 @@ Velopack's `--veloapp-*` hook arguments excluded), and `ClientUpdater` hands the
 Add a `Debug.Log` before the guard that might fail (e.g. log the layer index or whether
 `Shader.Find` returned null) and rebuild.
 
+## Troubleshooting: works in the build, broken in the Editor
+
+The reverse of the section above. The game is tested as a release build, so a failure that only the Editor or a
+development build shows can go unnoticed for a long time. Three kinds have turned up so far:
+
+1. **A changed working directory.** As reported from macOS (#4390), the Editor answers
+   `Directory.SetCurrentDirectory` during Play Mode with a fatal dialog and quits.
+   `AppShell.PinWorkingDirectory()` therefore runs in player builds only.
+2. **`??` and `?.` on a component lookup.** For a missing *built-in* component (`Canvas`, `Renderer`,
+   `Rigidbody`, …) the Editor's `GetComponent` returns a placeholder object, not `null` — it is what raises
+   `MissingComponentException`. C#'s `??` and `?.` take that placeholder for a real component; Unity's
+   `== null` does not. A player build returns a real `null`, and so does the Editor for a component class of
+   the client's own. Keep the result in a local and compare it with `== null` (#4393).
+   `UnityComponentNullOperatorTests` reads the client scripts and fails on a new case.
+3. **Render-graph validity checks.** They are compiled into the Editor and development builds only
+   (`UNITY_ENABLE_CHECKS`; switched on in the URP global settings). One of them rejects an imported
+   RenderTexture that has both a color and a depth-stencil format. The visor HUD texture is exactly that: the
+   HUD camera renders into it and needs the depth buffer, because for a camera target without one URP logs a
+   warning on every frame, in every build. Open: #4395.
+
 ## Why is a world taking so long to load? (`[boot]` timings)
 
 Starting a world runs a fixed set of passes before the server opens its port — and the player waits for all

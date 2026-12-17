@@ -282,6 +282,15 @@ flowerling, the scrap planet, the gaming planet, Leni the ice creature and the P
 - **Andreas Selders** — teacher and IT officer at KuBa West
 - **Christopher Korb** (K&K Multimedia) — IT support for the club
 
+### Ms Krämer's English class
+
+In their English lesson the children designed aliens and described them in English — and picked the two the class
+liked best for the game. Both now come to visit as rare mini events ([#4406](https://github.com/marceld23/BlocksBeyondTheStars/issues/4406)):
+**ML11**, the hungry visitor from Banana Planet, and **Zorby** from Zorbon, who plays hide-and-seek and can fly, run
+fast and turn invisible. Just as the class wrote them, both speak English only — in every language of the game.
+
+- **Ms Krämer and her English class** — the aliens ML11 and Zorby
+
 ### Contributors
 
 Community contributions we're grateful for:
@@ -295,6 +304,7 @@ Community contributions we're grateful for:
 - **[@Camembert1001](https://github.com/Camembert1001)** — Japanese localization check: ran the Japanese catalog through a browser-based UI preflight and caught raw `{count?100:100}` tokens in two item descriptions — the same bug turned out to hide in the Chinese texts too, and it exposed a blind spot in our own placeholder checks ([#1973](https://github.com/marceld23/BlocksBeyondTheStars/issues/1973))
 - **[@Jay-Hu911](https://github.com/Jay-Hu911)** — game balance review: worked through the refinery and factory recipes against their workshop and refinery chains, found the factory polymer that cost three to four times its chain, and turned the factory cost rule into a test that covers all 18 factory recipes ([#575](https://github.com/marceld23/BlocksBeyondTheStars/issues/575), [#1993](https://github.com/marceld23/BlocksBeyondTheStars/pull/1993))
 - **Mathias** ([@maTzko13](https://github.com/maTzko13)) — found why the Linux AppImage could not start at all (the launcher lost its execute bit in the release pipeline), with cause, fix and a player workaround ([#3451](https://github.com/marceld23/BlocksBeyondTheStars/issues/3451))
+- **[@ChrissiD](https://github.com/ChrissiD)** — macOS development: found why pressing Play in the Unity Editor on a Mac ended in a fatal dialog instead of the game (the working-directory pin that only player builds need), with cause and fix ([#4390](https://github.com/marceld23/BlocksBeyondTheStars/issues/4390), [#4391](https://github.com/marceld23/BlocksBeyondTheStars/pull/4391))
 
 **Playtesters** — hands-on testers whose feedback shaped the game:
 

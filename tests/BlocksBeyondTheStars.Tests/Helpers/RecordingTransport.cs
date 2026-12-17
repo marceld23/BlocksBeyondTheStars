@@ -31,6 +31,9 @@ public sealed class RecordingTransport : IServerTransport
     /// is where a test reads what the server's state is in the middle of one.</summary>
     public Action<int, object>? OnSend { get; set; }
 
+    /// <summary>#4404: called on every send and broadcast with the delivery mode — the channel the message rode.</summary>
+    public Action<int, object, DeliveryMode>? OnSendWithMode { get; set; }
+
     public void Start(int port) { }
 
     public void Send(int connectionId, byte[] payload, DeliveryMode mode)
@@ -38,6 +41,7 @@ public sealed class RecordingTransport : IServerTransport
         if (NetCodec.Decode(payload) is { } m)
         {
             OnSend?.Invoke(connectionId, m);
+            OnSendWithMode?.Invoke(connectionId, m, mode);
             Sent.Add((connectionId, m));
         }
     }
@@ -46,6 +50,7 @@ public sealed class RecordingTransport : IServerTransport
     {
         if (NetCodec.Decode(payload) is { } m)
         {
+            OnSendWithMode?.Invoke(int.MinValue, m, mode);
             Sent.Add((int.MinValue, m));
         }
     }

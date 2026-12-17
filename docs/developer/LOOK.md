@@ -437,7 +437,11 @@ a small version of that very plant stands and grows, instead of two green quads.
 - **The regrow marker** (`Scripts/FloraGrowthFx.cs`): the plant that regrows there, small, growing from about a sixth to
   most of its size, then the real plant takes over. Where plants are bodies it is the species' body
   (`PlantBodies.CreateStandIn`, same mesh, turn and individual as the cell's plant); elsewhere the species' crossed picture
-  on the chunk material, or a slim column with the species' tile for solid forms. Hanging plants grow down.
+  on the chunk material, or a slim column with the species' tile for solid forms. Hanging plants grow down. The marker
+  follows the server's cue `FloraRegrowStarted`, which goes out only for a plant that still has its ground when it is
+  picked (#4403 — one without ground is simply gone), rides the world-stream channel with the block changes (#4404, so
+  the client's rule "a marker whose ground turns to air goes" sees them in the order they happened) and, like every cell
+  of an area burst, names its cell by the wrapped X (#4405).
 
 **Tiers.** Every tier and the browser; body colours and body markers where plant bodies run (§5).
 

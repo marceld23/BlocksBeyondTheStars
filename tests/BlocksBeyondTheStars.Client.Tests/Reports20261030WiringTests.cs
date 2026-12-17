@@ -80,11 +80,11 @@ public sealed class Reports20261030WiringTests
     }
 
     [Fact]
-    public void TheCoordinates_SitUnderTheVitals_AndTheToastMakesRoom()
+    public void TheCoordinates_SitUnderTheVitals_AndLeaveTheToastAlone()
     {
         string coords = Script("HudUi.Coordinates.cs");
         Assert.Contains("float top = VitalsBottomY + CoordsGap;", coords);
-        Assert.Contains("_toastBasePos = new Vector2(", coords);
+        Assert.DoesNotContain("_toastBasePos", coords); // #4385: the toast left this column (#3668), its place is StatusToastLayout.Top
         Assert.DoesNotContain("W - 210f", coords); // no longer under the clock
     }
 

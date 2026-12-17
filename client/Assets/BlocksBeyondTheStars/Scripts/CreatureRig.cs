@@ -180,6 +180,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Body unit (half a block at size 1) — the scale every offset in the rig is expressed in.</summary>
         public float Unit = 0.5f;
 
+        /// <summary>#4419: how far the body may go down (lying, perching, lurking) before its lowest part reaches the ground —
+        /// measured by the builder on the built parts (<see cref="CreatureRestPose.LieDownLimit"/>). Unlimited by default.</summary>
+        public float LieDownLimit = float.MaxValue;
+
         /// <summary>Stable per-species hash, so per-individual variation stays deterministic across clients.</summary>
         public int IdHash;
 

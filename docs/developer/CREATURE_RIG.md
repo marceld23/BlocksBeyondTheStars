@@ -751,6 +751,22 @@ leg backwards from it.
   reads (80 ms) before they drive the cadence, the gait choice and the foot targets (#2667).
 - Near LOD only, and only for grounded walkers and crawlers that are neither airborne nor lying down.
 
+## Lying down (#1674, #4419)
+
+A sleeping walker or crawler lies down: the animator lowers the body by a share of the leg length (`0.6`, a giant
+`0.4`), the legs tuck, the head lowers to a 34° pitch and turns aside, the tail curls. A perched bird settles a little
+and a lurking ambusher (#2009) flattens itself. The root stays where the server stands the creature — the server places
+a sleeper exactly on its ground, so every lowering is the rig's.
+
+The drop is capped by the body's own clearance (`CreatureRestPose`, Client.Core): when the rig is described,
+`CreatureBuilder.LowestRestingPart` measures the lowest corner of every mesh under the body rig in the root's space
+(`y = 0` is where the feet stand) — with the parts on a head turned to the resting pitch, and without the limbs that fold
+or curl as the body comes down (legs, arms, tail, trunk, tentacles; counting a tail that reaches the ground would leave
+the body hovering over its tucked legs). `RigDescription.LieDownLimit` is that height less a margin of `4 %` of the body
+unit (at least 2 cm). Before #4419 the drop was the plain leg share, and `CreatureView.UpdateSleep` lowered the whole
+figure by another 12 % of its size — on long random legs the belly ended up a third of a block inside the ground. A
+sleeper breathes with a slow 2 % stretch of the body; the margin covers its low point.
+
 ## Level of detail
 
 There was none: every creature animated its full rig every frame at any distance, at up to the
