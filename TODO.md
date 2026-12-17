@@ -27,6 +27,33 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🚪 A door of a self-built ship comes out again — and a ship's door answers in the ship's own words — package `reports 2026-12-17` (#4430, #4431) — ✅ 2026-12-17, PR #4432 (server + two texts in all 14 languages + tests + USER_MANUAL.md; no client, protocol, save-version or world-generation change)
+
+- ✅ **A door built into a self-built ship can be taken out (#4430, side finding of #4426).** Once a door stood in a
+  self-built hull it stayed for good — on the construction site, on the commissioned ship and inside it in flight:
+  aiming at it and mining answered "This settlement is protected", its cell answered "Nothing to mine there", nothing
+  could be built over it, and a site that ever held a door could not be cancelled (the door entry counted as hull), so
+  with one site per player no new keel went down anywhere. Why: a door is a *door cell* (the blob holds the door
+  block, the structure holds air plus a server door); the site has refused a door entry since #952 ("the aim ray can't
+  target them anyway"); #1746 made doors aimable as a WORLD mine, which no branch took for a self-built ship; and the
+  commissioned ship's mine was gated on the repair baseline, which lists solid cells only. Now
+  `TryTakeSelfBuiltShipDoor` (in `HandleMine`, before the stamped-door answer) finds the door through the doorway it
+  fills (`ServerDoor.ShipCell`), takes it out of the blob and hands the door block back — refused with a full
+  backpack, like every other door that is picked up; a structure mine on the door cell does the same
+  (`MineConstructionCell`, `HandleLandedShipEdit`). The last block out cancels the build also when it is a door. A
+  commissioned ship without a door is grounded by the launch check that was already there (`srv.ship.need_door`); in
+  flight the helm keeps the pilot aboard (#2233). On a spacewalk the door stays (the hull out there is edited as
+  per-cell deltas, the door is part of the design) and the answer says where it comes out
+  (`srv.structure.door_from_inside`). Found on the way: a mined cell arrives canonical while a ship interior stands
+  left of x = 0 — the doorway test (`DoorwayHolds`) now compares the short way round the seam; without that no door
+  inside a ship in flight was found at all. Tests: `SelfBuiltShipDoorTests`.
+- ✅ **A ship's door that stays names the ship (#4431).** Mining at the hatch an authored ship came with — or at a door
+  of somebody else's ship — answered "This settlement is protected" (Sandbox: "… people live here"): every door no
+  player hung into the world counted as stamped, and the answer was picked from station / hut / settlement only. A
+  parked ship's door now answers `srv.protect.ship_door` ("This door belongs to the ship — it stays where it is."), on
+  foot, inside the ship in flight and on a spacewalk (there it used to be "Nothing to mine there"). Tests:
+  `SelfBuiltShipDoorTests`.
+
 ### 🚪 School playtest reports 2026-12-17: the hatch that took the hull, the free repair by being shot down, the stale repair card — package `reports 2026-12-17` (#4426–#4428) — ✅ 2026-12-17, PR #4429 (server + two texts in all 14 languages + tests + USER_MANUAL.md, SHIP_REPAIR.md, SPACE_COMBAT_CONCEPT.md; no client, protocol, save-version or world-generation change)
 
 - ✅ **A hull block taken out beside the hatch goes back in (#4426, report by Nils).** "The ship's door takes the whole

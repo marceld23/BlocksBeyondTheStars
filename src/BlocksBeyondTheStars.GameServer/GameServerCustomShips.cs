@@ -482,36 +482,7 @@ public sealed partial class GameServer
 
         if (intent.Mine)
         {
-            if (!cells.TryGetValue(pos, out var existing) || existing.IsAir || IsDoorBlockId(existing))
-            {
-                // Door cells are air in the structure; the aim ray can't target them anyway. A hole a removed
-                // block type left behind (#2221) is nothing to mine either.
-                Reject(session, "structure", "@srv.structure.nothing");
-                return;
-            }
-
-            cells.Remove(pos);
-            if (_content.BlockById(existing) is { } def && def.Drops.Count > 0)
-            {
-                var pool = new MaterialPool(_content, p, _ship);
-                BankLoot(session, pool, HullCellDrops(def, CustomCellLook(uc.Ship.BuiltCells, pos))); // #4344: shaped and dyed
-                SendInventory(session);
-            }
-
-            if (HullCellCount(cells) == 0)
-            {
-                // The last block came out (holes of removed block types do not count, #2221): the construction is
-                // dismantled and the fleet entry goes with it
-                // (the persisted ship row is orphaned — RestoreFleet only loads ids in the fleet index).
-                session.Ships.Remove(uc.Id);
-                PersistFleet(session);
-                BroadcastOwnedShips();
-                RemoveConstructionSite(session);
-                Send(session, new ServerMessage { Text = "@srv.ship.core_removed" });
-                return;
-            }
-
-            CommitCustomShipCells(session, uc.Ship, rec, commissioned: false, cells, pos, BlockId.AirValue);
+            MineConstructionCell(session, rec, uc, pos);
             return;
         }
 

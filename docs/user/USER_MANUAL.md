@@ -1720,7 +1720,8 @@ players.
 - **Grow your ship**: on a spacewalk you can build onto its hull (and cut hull cells out of it); from inside you
   can keep building outward — up to **15 × 15 × 15 blocks** in all. A **door** you build into the ship is a real
   door (you see its frame and door while aiming — in the cabin and on a spacewalk alike —, it opens and closes, it
-  shows on the ship in flight, and mining it gives it back; on a spacewalk aim at the door itself). Out in space a
+  shows on the ship in flight, and mining it gives it back; on a spacewalk aim at the door itself). The **hatch your
+  ship came with** stays where it is — mining at it answers "This door belongs to the ship". Out in space a
   closed **energy door** shows its **blue field** (on the ground the field shows only while it is open); sliding,
   hinge and wooden doors show their closed panels. Your ship's **rear hatch** is a **closed door** in the flight view
   and in the lift-off and landing scenes (#3159) — shut, as on the ground, exactly on the hatch whatever leaves or
@@ -2154,8 +2155,10 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   time per player).
 - Build the hull straight onto the keel, block by block, up to **15×15 blocks and 15 high**. Blocks must
   attach to the build; the hull sits on the keel's ground level. Mining a construction block gives it back;
-  taking the last block out cancels the build. The hull can't grow into another player's base zone (your own and
-  your allies' zones are fine), onto a landing pad, a station, a factory or a parked ship, or through solid ground —
+  taking the last block out cancels the build. A **door** comes out the same way: aim at the door and mine, and the
+  door block is back in your pockets (with a full backpack it stays in the hull) — so a door in the wrong spot is
+  moved in two clicks, and the gap it leaves takes a wall block. The hull can't grow into another player's base zone
+  (your own and your allies' zones are fine), onto a landing pad, a station, a factory or a parked ship, or through solid ground —
   clear the yard first. The same holds later for a **parked** ship you keep building on (a self-built one growing
   over its roof, or a ship extended on foot): furnishing inside the ship's own box is always free, but a block that
   makes it bigger can't reach into another player's base zone, a station, a factory, another ship or solid ground,
@@ -2168,10 +2171,13 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   via menu (Tab) → Map → *Launch into space*.
 - **It flies the way you built it:** hull strength grows with the hull size, speed and handling come from
   engines versus weight — more engines fly faster, a heavy brick turns slowly. You can keep editing your
-  ship on foot afterwards; the launch check re-runs every start (no engine → grounded until you add one).
+  ship on foot afterwards — its doors too, they come out and go back in like on the construction site; the launch
+  check re-runs every start (no engine or no door → grounded until you add one).
 - **Changed it while floating in space?** If you step inside your ship in flight and take out the engine, the
   helm or the door, or open a gap in the hull, it can no longer fly: the helm and the hatch then keep you
   **aboard** and say what is missing — put it back (or seal the gap) and the helm takes you out into space again.
+  Out on a **spacewalk** a door you built in at the yard or from inside stays in: take it out from inside, or after
+  landing (the message says so). A door you hung out there on the spacewalk comes off out there too.
 
 ### Repairing your own ship
 - Combat dents your ship's **hull** (it never regenerates on its own), and hull cells lost in a wreck stay missing
