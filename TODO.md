@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🛸 Guardian ships: the drone and the UFO as wrecks you repair, claim and fly (an idea of Justus) — package `guardian ships 2026-12` (#4433–#4438) — ⏳ 2026-12-17, PR #4439 (server + Shared + WorldGeneration + Networking + client + Client.Core + data + 60 texts in all 14 languages + 2 module icons + docs; **no block → no save-version bump (stays 28); no new message → protocol stays 15; no terrain-generation bump (stays 55)**) (⚠ open: the look and the play test — nobody has seen the two hulls, the cards, the markers or the icons in the game yet)
+### 🛸 Guardian ships: the drone and the UFO as wrecks you repair, claim and fly (an idea of Justus) — package `guardian ships 2026-12` (#4433–#4438) — ✅ merged 2026-12-17, released in v2026.12.18, PR #4439 (`ca76d1f7`) (server + Shared + WorldGeneration + Networking + client + Client.Core + data + 60 texts in all 14 languages + 2 module icons + docs; **no block → no save-version bump (stays 28); no new message → protocol stays 15; no terrain-generation bump (stays 55)**) (⚠ open: the look and the play test — nobody has seen the two hulls, the cards, the markers or the icons in the game yet)
 
 - ✅ **The Guardian drone and the Guardian UFO are ship types (#4433, #4434).** Two entries in `data/ships.json`
   with `faction: guardian` and a `wreck` object (`ShipWreckRules`): they exist as wrecks only — no blueprint, no craft
@@ -82,7 +82,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   salvage rows when it is broken down instead of repaired; the wreck's name prefix "Guardian" is English in every
   language, like "Wreck of the" and "Derelict" before it.
 
-### 🚪 A door of a self-built ship comes out again — and a ship's door answers in the ship's own words — package `reports 2026-12-17` (#4430, #4431) — ✅ 2026-12-17, PR #4432 (server + two texts in all 14 languages + tests + USER_MANUAL.md; no client, protocol, save-version or world-generation change)
+### 🚪 A door of a self-built ship comes out again — and a ship's door answers in the ship's own words — package `reports 2026-12-17` (#4430, #4431) — ✅ merged 2026-12-17, released in v2026.12.18, PR #4432 (`6e2eb0da`) (server + two texts in all 14 languages + tests + USER_MANUAL.md; no client, protocol, save-version or world-generation change)
 
 - ✅ **A door built into a self-built ship can be taken out (#4430, side finding of #4426).** Once a door stood in a
   self-built hull it stayed for good — on the construction site, on the commissioned ship and inside it in flight:
@@ -109,7 +109,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   foot, inside the ship in flight and on a spacewalk (there it used to be "Nothing to mine there"). Tests:
   `SelfBuiltShipDoorTests`.
 
-### 🚪 School playtest reports 2026-12-17: the hatch that took the hull, the free repair by being shot down, the stale repair card — package `reports 2026-12-17` (#4426–#4428) — ✅ 2026-12-17, PR #4429 (server + two texts in all 14 languages + tests + USER_MANUAL.md, SHIP_REPAIR.md, SPACE_COMBAT_CONCEPT.md; no client, protocol, save-version or world-generation change)
+### 🚪 School playtest reports 2026-12-17: the hatch that took the hull, the free repair by being shot down, the stale repair card — package `reports 2026-12-17` (#4426–#4428) — ✅ merged 2026-12-17, released in v2026.12.18, PR #4429 (`2e454778`) (server + two texts in all 14 languages + tests + USER_MANUAL.md, SHIP_REPAIR.md, SPACE_COMBAT_CONCEPT.md; no client, protocol, save-version or world-generation change)
 
 - ✅ **A hull block taken out beside the hatch goes back in (#4426, report by Nils).** "The ship's door takes the whole
   free space by itself … and where it takes the space nothing can be placed." A design door measures its opening from
@@ -139,9 +139,9 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - Not taken (decided 2026-12-17): the four school submissions of that day — two glass textures, a HUD frame and an
   avatar skin (too generic, or with too many flaws).
 
-### 🥽 The visor HUD in the Unity Editor (#4395) — ⏳ PR #4396, a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+### 🥽 The visor HUD in the Unity Editor (#4395) — ✅ merged 2026-12-17, released in v2026.12.18, PR #4396 (`6501924a`), a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
 
-- ⏳ **The visor HUD texture has a depth buffer only in player builds (#4395).** With the visor pipeline on (Medium and
+- ✅ **The visor HUD texture has a depth buffer only in player builds (#4395).** With the visor pipeline on (Medium and
   High), the render graph threw "Invalid imported texture. Both a color and a depthStencil format are provided" in the
   Editor and in development builds: `VisorUrpCompositor` imports the HUD texture color-only, and `VisorHud.CreateRt()`
   gave it a 24-bit depth buffer. That check is compiled only with `UNITY_ENABLE_CHECKS`, so released builds never threw.
