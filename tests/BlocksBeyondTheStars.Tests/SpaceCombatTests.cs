@@ -880,7 +880,7 @@ public sealed class SpaceCombatTests : IDisposable
             server.Tick(30.0);
 
             Assert.False(server.InSpace("Pilot"));        // forced out of space
-            Assert.Equal(100f, server.Ship.Hull);          // hull restored (recovered to base)
+            Assert.Equal(50f, server.Ship.Hull);           // rescued with half its hull (#4427), not a free full repair
             Assert.Equal(100f, pilot.State.Health);         // respawned at heal-tank
             Assert.False(server.Ship.Downed);               // KeepShipOnDeath=true → not grounded
         }

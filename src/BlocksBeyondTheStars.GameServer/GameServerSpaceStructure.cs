@@ -1045,10 +1045,16 @@ public sealed partial class GameServer
             return;
         }
 
-        // #2148: a ship's doorways stay open — the owner's own doors (#2119) and the design's openings alike; #2607: a
-        // station's doorways too.
-        if ((s.Kind == "ship" && (PlacedDoorCovering(s, pos) is not null || DoorOpeningCells(s).Contains(pos)))
-            || (s.Kind == "station" && PlacedDoorCovering(s, pos) is not null))
+        // #2148: a ship's doorways stay open — the owner's own doors (#2119) and the design's openings alike (#4426: a
+        // hull cell taken out beside the hatch goes back in); #2607: a station's doorways too.
+        if (s.Kind == "ship"
+            && ShipExtensionGeometry.ShipDoorwayRefusal(s, pos, _ship.IsCustom, DoorBlocks.IsDoorBlock(blockDef.Key)) is { } doorway)
+        {
+            Reject(session, "structure", doorway);
+            return;
+        }
+
+        if (s.Kind == "station" && PlacedDoorCovering(s, pos) is not null)
         {
             Reject(session, "structure", "@srv.place.door_here");
             return;
@@ -1308,10 +1314,11 @@ public sealed partial class GameServer
         }
 
         // Nothing goes into a doorway (#2148): neither where the owner hung a door (#2119) nor into the design's own
-        // openings — the hatch included, which a block used to wall up while its energy door still "opened".
-        if (PlacedDoorCovering(s, pos) is not null || DoorOpeningCells(s).Contains(pos))
+        // openings — the hatch included, which a block used to wall up while its energy door still "opened". #4426: a
+        // hull cell the owner took out beside the hatch is no doorway, it goes back in.
+        if (ShipExtensionGeometry.ShipDoorwayRefusal(s, pos, _ship.IsCustom) is { } doorway)
         {
-            Reject(session, "structure", "@srv.place.door_here");
+            Reject(session, "structure", doorway);
             return;
         }
 
@@ -1338,6 +1345,14 @@ public sealed partial class GameServer
         if (blockDef is null)
         {
             Reject(session, "structure", "@srv.place.unknown_block");
+            return;
+        }
+
+        // #4426: the gap beside a door closes with a block — a second door never goes into the same doorway.
+        if (DoorBlocks.IsDoorBlock(blockDef.Key)
+            && ShipExtensionGeometry.ShipDoorwayRefusal(s, pos, _ship.IsCustom, door: true) is { } secondDoor)
+        {
+            Reject(session, "structure", secondDoor);
             return;
         }
 
@@ -1447,6 +1462,11 @@ public sealed partial class GameServer
     private void SetStructureCell(SpaceStructure s, Vector3i pos, BlockId block, int shape, int tint = 0, int glow = 0)
     {
         s.Set(pos, block, tint, glow, shape);
+        if (!block.IsAir)
+        {
+            s.OwnerRemoved.Remove(pos); // #4426: built again from the cabin — part of the ship again, as on a spacewalk
+        }
+
         _repo.SetStructureBlock(StructureEditStoreId(s), pos, block.Value, shape, tint, glow);
         BroadcastToWorld(new StructureBlockChanged
         {

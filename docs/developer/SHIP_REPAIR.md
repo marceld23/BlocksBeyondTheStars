@@ -39,9 +39,13 @@ Cell fills persist via `SetStructureBlock` (per-cell deltas, survive restart) an
 `StructureBlockChanged` so the landed/interior ship re-meshes. Hull persists in the ship snapshot.
 
 **No passive hull regen** of any kind (not in combat, not docked). Hull rises only by spending materials.
-The shield stays the only thing that recharges out of combat. Ship destruction keeps today's **free full
-restore** (`DisableShip`, §8.5 unchanged) as the soft-lock floor, so a broke player is never hard-locked;
-repair's value is *avoiding* the destruction event (keeping cargo/position/run, skipping recovery downtime).
+The shield stays the only thing that recharges out of combat. Ship destruction under `KeepShipOnDeath` is the
+soft-lock floor, so a broke player is never hard-locked: the ship is rescued, never grounded. Until 2026-12-17 the
+rescue was a **free full restore**, which made being shot down the cheapest repair in the game (a school playtest:
+"I crashed, but on the planet I could fly on at once"). Since #4427 the rescued ship comes home with **half its
+hull** (`GameServer.RescuedHullFraction`, both paths through `SettleLostShip`) and its shield back — still above
+VEGA's low-hull warning, still launchable at once, and the floor a ship can never fall below however often it is
+lost. Repair's value is no longer only *avoiding* the destruction event; the rest of the hull has its price again.
 
 **Surface.** The repair point is the ship's existing **cockpit** `StationCell` (no new station/medbay). At
 the cockpit the server pushes a `ShipRepairStatus`; HudUi shows a "Repair ship" panel (hull bar + material
@@ -68,7 +72,10 @@ hidden on keyboard/gamepad and the panel's first line says how from here: `ui.sh
 elsewhere with the panel up toasts `ui.shiprepair.go_to_console`, and the Actions list offers `RepairWreck`
 (relabelled "Repair (ship / wreck)") at the own terminal, which gives pads and the touch list a way in. The server
 pushes `ShipRepairStatus` on entering the floating interior (`LoadShipInteriorFor`), so a hull dented in flight has a
-current readout at the helm.
+current readout at the helm. It pushes one after every lost ship too (#4428, `DisableShip` and
+`TryDisableOneShipOfSeveral`): the keep-ship rescue used to send none, so the card kept the damage and the price
+from before the loss — "hull 32/100, iron plate ×7" beside a hull bar that read something else — until the next
+landing.
 
 ## Networking & persistence
 
@@ -82,7 +89,8 @@ current readout at the helm.
 1. **Where can you repair?** Both a safe service point **and** field repair via EVA/interior guided per-cell.
 2. **Service point identity?** The ship's `cockpit` station — no medbay, no new Repair-Bay.
 3. **Passive hull regen?** None — hull is material-only.
-4. **Destruction recovery?** Keep today's free full restore; `DisableShip` unchanged.
+4. **Destruction recovery?** A rescue, never a grounding — with half the hull since 2026-12-17 (#4427; it was a free
+   full restore before).
 
 The original wreck-repair concept (design reference + matching item) was deliberately generalized rather than
 re-invented: wreck repair, own-ship voxel repair, and hull repair are three front-ends on one repair idea.

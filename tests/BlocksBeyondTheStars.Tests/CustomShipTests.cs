@@ -422,6 +422,35 @@ public sealed class CustomShipTests : IDisposable
         }
     }
 
+    [Fact]
+    public void AWallBlockTakenOutBesideTheDoor_GoesBackIn()
+    {
+        // #4426: the doorway is measured from the live cells, so the wall block beside the door became part of the
+        // doorway the moment it was mined — and a doorway takes no block.
+        var server = Started(out var repo);
+        using (repo)
+        {
+            var pilot = server.AddLocalPlayer("Pilot");
+            var core = LayKeel(server, pilot);
+            var helm = BuildValidHull(server); // its door stands at (1,1,0), in the z = 0 wall
+            pilot.State.Position = new Vector3f(core.X + helm.X + 0.5f, core.Y + helm.Y, core.Z + helm.Z + 0.5f);
+            server.CommissionShipForTest("Pilot");
+            Assert.True(CustomShipOf(pilot).Commissioned);
+            IEnumerable<string> Cells() => CustomShipOf(pilot).BuiltCells.Split(';').Select(c => c.Substring(0, c.LastIndexOf(':')));
+
+            server.HandleStructureEditForTest("Pilot", new StructureEditIntent { StructureId = "ship:Pilot", X = 2, Y = 1, Z = 0, Mine = true });
+            Assert.DoesNotContain("2:1:0", Cells());
+
+            Edit(server, "ship:Pilot", 2, 1, 0, "iron_wall");
+            Assert.Contains("2:1:0", Cells());
+
+            // The door's own cell stays a doorway: no block replaces the door.
+            string design = CustomShipOf(pilot).BuiltCells;
+            Edit(server, "ship:Pilot", 1, 1, 0, "iron_wall");
+            Assert.Equal(design, CustomShipOf(pilot).BuiltCells);
+        }
+    }
+
     /// <summary>Commissions the hull, flies it into space, steps inside and mines the only engine — the ship can no
     /// longer fly while the pilot is still walking around in it (#2233).</summary>
     private BlocksBeyondTheStars.GameServer.PlayerSession InsideAShipThatLostItsEngine(SvGameServer server)

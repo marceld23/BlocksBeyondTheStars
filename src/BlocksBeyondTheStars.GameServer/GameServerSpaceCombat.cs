@@ -2580,7 +2580,8 @@ public sealed partial class GameServer
     /// The ship was defeated. The outcome depends on the <see cref="GameRules.KeepShipOnDeath"/> world rule:
     /// <list type="bullet">
     /// <item><b>true</b> (default, §8.5 casual safety net): no permanent loss — the ship is recovered to base
-    /// with restored hull/shields and present players respawn at the heal-tank.</item>
+    /// with half its hull (#4427, <see cref="RescuedHullFraction"/>) and its shield restored, and present players
+    /// respawn at the heal-tank.</item>
     /// <item><b>false</b>: the ship is left a WRECK — its hull stays at zero and a chunk of the hull is carved
     /// away (durable edits) — parked on the owner's home landing pad. The owner must repair it through the
     /// normal own-ship repair flow before it can launch again (enforced in <see cref="EnterSpace"/>).</item>
@@ -2604,19 +2605,7 @@ public sealed partial class GameServer
                 : instance.Structures.Values.FirstOrDefault(s => s.Kind == "ship" && s.OwnerId.Length > 0))?.OwnerId
             ?? string.Empty;
 
-        if (keepShip)
-        {
-            _ship.Hull = _shipHullMax;
-            _ship.Shield = _shipShieldMax; // recovered to base with shields restored too (baseline + modules)
-            _ship.Downed = false;
-        }
-        else
-        {
-            _ship.Hull = 0f;
-            _ship.Shield = 0f;
-            _ship.Downed = true; // grounded until repaired (gate in EnterSpace)
-            WreckShipHull(shipOwnerId); // carve a chunk of the hull (durable) so it reads + repairs as a wreck
-        }
+        SettleLostShip(keepShip, shipOwnerId);
 
         foreach (var playerId in instance.Players.ToList())
         {
@@ -2646,10 +2635,11 @@ public sealed partial class GameServer
                 parkShip: !keepShip && playerId == shipOwnerId);
 
             SendShipCombatStatus(session);
-            if (!keepShip && playerId == shipOwnerId)
-            {
-                SendShipRepairStatus(session); // show the repair job immediately
-            }
+
+            // The repair job, at once — the wreck's, and (#4428) the rescued ship's as well: the card the client holds
+            // is from before the loss, and it kept showing that damage and its price beside a hull bar that read
+            // something else, until the next landing.
+            SendShipRepairStatus(session);
         }
 
         instance.Players.Clear();
