@@ -27,6 +27,17 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🥽 The visor HUD in the Unity Editor (#4395) — ⏳ PR #4396, a community fix by @ChrissiD (client only; no server, protocol, save, text or world-generation change)
+
+- ⏳ **The visor HUD texture has a depth buffer only in player builds (#4395).** With the visor pipeline on (Medium and
+  High), the render graph threw "Invalid imported texture. Both a color and a depthStencil format are provided" in the
+  Editor and in development builds: `VisorUrpCompositor` imports the HUD texture color-only, and `VisorHud.CreateRt()`
+  gave it a 24-bit depth buffer. That check is compiled only with `UNITY_ENABLE_CHECKS`, so released builds never threw.
+  The texture now has no depth buffer under `UNITY_EDITOR || DEVELOPMENT_BUILD` and keeps 24 bits in player builds,
+  because URP logs "the output Render Texture must have a depth buffer" every frame for a camera target without one —
+  the Editor and development builds now show that warning instead of the exception. Player builds are unchanged.
+  ⚠ Checked on a Mac by the contributor only (the Editor half); the player half is a local Windows build here.
+
 ### 🐾 Player reports 2026-12-16: sleepers in the ground, VEGA's continue key under menus, the Sandbox refusal at a settlement — package `reports 2026-12-16` (#4419–#4421) — ✅ merged 2026-12-16, released in v2026.12.17, PR #4422 (`5b047deb`) (client + Client.Core + server + one text in all 14 languages + tests + USER_MANUAL.md; no protocol, save-version or world-generation change)
 
 - ✅ **Sleepers lie on their ground, not in it (#4419, report by Lyxette).** The server stands a sleeper exactly on its
