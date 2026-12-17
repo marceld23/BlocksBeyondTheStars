@@ -57,6 +57,25 @@ public sealed class ShipDefinition
     /// set, the server stamps that exact design instead of the parametric box. Null = parametric box.</summary>
     public string? Layout { get; set; }
 
+    /// <summary>#4436: the side the space enemies take this ship for. <see cref="FactionGuardian"/> = the Guardian patrols
+    /// hold their fire on it until its pilot shoots at one of them. Null = nobody's.</summary>
+    public string? Faction { get; set; }
+
+    /// <summary>The <see cref="Faction"/> of a Guardian ship.</summary>
+    public const string FactionGuardian = "guardian";
+
+    /// <summary>#4434: this ship has no boost — the boost key does nothing and the boost bar is not shown.</summary>
+    public bool NoBoost { get; set; }
+
+    /// <summary>#4433: how this ship appears as a wreck. Null = the rules every ship has: it joins every pool that draws
+    /// from the ship list, its wreck is human or alien by the draw, and claiming it costs nothing beyond the repair.</summary>
+    public ShipWreckRules? Wreck { get; set; }
+
+    /// <summary>#4433: this ship exists as a wreck only — it is never crafted, never granted and never flown by a raider or
+    /// a trader (<see cref="ShipWreckRules.Only"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool WreckOnly => Wreck is { Only: true };
+
     /// <summary>#3520: the literal name of a user ship (<see cref="UserShip"/>), which has no locale entry — null for every
     /// shipped ship, whose name is <see cref="NameKey"/>. Never read from <c>data/ships.json</c>.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

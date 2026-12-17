@@ -263,4 +263,8 @@ public sealed class WreckRepairStatus
 
     /// <summary>Comma-separated distinct block keys still needed to repair the wreck (for the HUD hint).</summary>
     public string Needs { get; set; } = string.Empty;
+
+    /// <summary>#4433: what claiming the repaired wreck costs on top of the repair, as comma-separated <c>item:count</c>
+    /// pairs (a Guardian wreck: titanium ore and Guardian plates). Empty = nothing.</summary>
+    public string Price { get; set; } = string.Empty;
 }

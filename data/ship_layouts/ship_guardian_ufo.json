@@ -1,0 +1,1478 @@
+{
+ "width": 7,
+ "height": 4,
+ "length": 7,
+ "cells": [
+  {
+   "x": -1,
+   "y": 2,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": -1,
+   "y": 2,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": -1,
+   "y": 2,
+   "z": 3,
+   "kind": "block",
+   "id": "light_red"
+  },
+  {
+   "x": -1,
+   "y": 2,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": -1,
+   "y": 2,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "z": 1,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "z": 2,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "z": 3,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "z": 4,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "z": 5,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 0,
+   "y": 1,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 1,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 1,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 1,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 1,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 0,
+   "y": 3,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 3,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 3,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 3,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 3,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 4,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 4,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 4,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 4,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 0,
+   "y": 4,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 0,
+   "z": 0,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 1,
+   "y": 0,
+   "z": 1,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 1,
+   "y": 0,
+   "z": 2,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 1,
+   "y": 0,
+   "z": 3,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 1,
+   "y": 0,
+   "z": 4,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 1,
+   "y": 0,
+   "z": 5,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 1,
+   "y": 0,
+   "z": 6,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 1,
+   "y": 1,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 1,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 1,
+   "z": 2,
+   "kind": "station",
+   "id": "quarters"
+  },
+  {
+   "x": 1,
+   "y": 1,
+   "z": 4,
+   "kind": "station",
+   "id": "medbay"
+  },
+  {
+   "x": 1,
+   "y": 1,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 1,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "z": -1,
+   "kind": "block",
+   "id": "engine"
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "z": 7,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 1,
+   "y": 3,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 3,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 3,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 3,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "z": 2,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "z": 3,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "z": 4,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 2,
+   "y": 0,
+   "z": 0,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 2,
+   "y": 0,
+   "z": 1,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 2,
+   "y": 0,
+   "z": 2,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 2,
+   "y": 0,
+   "z": 3,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 2,
+   "y": 0,
+   "z": 4,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 2,
+   "y": 0,
+   "z": 5,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 2,
+   "y": 0,
+   "z": 6,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 2,
+   "y": 1,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 2,
+   "y": 2,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 2,
+   "y": 2,
+   "z": 7,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 2,
+   "y": 3,
+   "z": 6,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "z": 2,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "z": 3,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "z": 4,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 2,
+   "y": 5,
+   "z": 2,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 2,
+   "y": 5,
+   "z": 3,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 2,
+   "y": 5,
+   "z": 4,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "z": 0,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "z": 1,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "z": 2,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "z": 3,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "z": 4,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "z": 5,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "z": 6,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 3,
+   "y": 1,
+   "z": 0,
+   "kind": "element",
+   "id": "door_slide"
+  },
+  {
+   "x": 3,
+   "y": 1,
+   "z": 5,
+   "kind": "station",
+   "id": "cockpit"
+  },
+  {
+   "x": 3,
+   "y": 1,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 3,
+   "y": 2,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 3,
+   "y": 2,
+   "z": 7,
+   "kind": "block",
+   "id": "light_red"
+  },
+  {
+   "x": 3,
+   "y": 3,
+   "z": 6,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "z": 2,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "z": 3,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "z": 4,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 3,
+   "y": 5,
+   "z": 2,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 3,
+   "y": 5,
+   "z": 3,
+   "kind": "block",
+   "id": "light_red"
+  },
+  {
+   "x": 3,
+   "y": 5,
+   "z": 4,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 4,
+   "y": 0,
+   "z": 0,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 4,
+   "y": 0,
+   "z": 1,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 4,
+   "y": 0,
+   "z": 2,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 4,
+   "y": 0,
+   "z": 3,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 4,
+   "y": 0,
+   "z": 4,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 4,
+   "y": 0,
+   "z": 5,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 4,
+   "y": 0,
+   "z": 6,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 4,
+   "y": 1,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 4,
+   "y": 2,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 4,
+   "y": 2,
+   "z": 7,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 4,
+   "y": 3,
+   "z": 6,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "z": 2,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "z": 3,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "z": 4,
+   "kind": "block",
+   "id": "glass_clear"
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 4,
+   "y": 5,
+   "z": 2,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 4,
+   "y": 5,
+   "z": 3,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 4,
+   "y": 5,
+   "z": 4,
+   "kind": "block",
+   "id": "glass"
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "z": 0,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "z": 1,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "z": 2,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "z": 3,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "z": 4,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "z": 5,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "z": 6,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 5,
+   "y": 1,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 1,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 1,
+   "z": 2,
+   "kind": "station",
+   "id": "cargo"
+  },
+  {
+   "x": 5,
+   "y": 1,
+   "z": 4,
+   "kind": "station",
+   "id": "workshop"
+  },
+  {
+   "x": 5,
+   "y": 1,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 1,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "z": -1,
+   "kind": "block",
+   "id": "engine"
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "z": 7,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 5,
+   "y": 3,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 3,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 3,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 3,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 4,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 4,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 4,
+   "z": 2,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 5,
+   "y": 4,
+   "z": 3,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 5,
+   "y": 4,
+   "z": 4,
+   "kind": "block",
+   "id": "cable_tray"
+  },
+  {
+   "x": 5,
+   "y": 4,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 5,
+   "y": 4,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 0,
+   "z": 1,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 6,
+   "y": 0,
+   "z": 2,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 6,
+   "y": 0,
+   "z": 3,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 6,
+   "y": 0,
+   "z": 4,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 6,
+   "y": 0,
+   "z": 5,
+   "kind": "block",
+   "id": "steel_floor",
+   "tint": 3027512
+  },
+  {
+   "x": 6,
+   "y": 1,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 1,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 1,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 1,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 1,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 2,
+   "z": 0,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 6,
+   "y": 2,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 2,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 2,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 2,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 2,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 2,
+   "z": 6,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 6,
+   "y": 3,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 3,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 3,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 3,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 3,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 4,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 4,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 4,
+   "z": 3,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 4,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 6,
+   "y": 4,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 4869976
+  },
+  {
+   "x": 7,
+   "y": 2,
+   "z": 1,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 7,
+   "y": 2,
+   "z": 2,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 7,
+   "y": 2,
+   "z": 3,
+   "kind": "block",
+   "id": "light_red"
+  },
+  {
+   "x": 7,
+   "y": 2,
+   "z": 4,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  },
+  {
+   "x": 7,
+   "y": 2,
+   "z": 5,
+   "kind": "block",
+   "id": "metal_panel",
+   "tint": 13120042
+  }
+ ]
+}

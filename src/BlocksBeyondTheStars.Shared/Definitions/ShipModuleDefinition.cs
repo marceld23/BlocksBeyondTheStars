@@ -26,15 +26,20 @@ public sealed class ShipModuleDefinition
     /// <see cref="TuningGarage.OffersPerConsole"/> of these (<see cref="TuningGarage.Offers"/>). Default false.</summary>
     public bool Tuning { get; set; }
 
+    /// <summary>#4433: a module that only comes with a ship (the <c>"builtIn"</c> flag in <c>data/ship_modules.json</c>):
+    /// it is fitted when the ship is built or claimed, and it can neither be built into another ship nor taken out. The
+    /// Guardian scanner and the small hold of the Guardian drone are built in. Default false.</summary>
+    public bool BuiltIn { get; set; }
+
     /// <summary>Share of a removed module's build cost that comes back as parts (per item, rounded down) —
     /// the same rate as disassembling an item (#1269).</summary>
     public const float SalvageRate = 0.5f;
 
     /// <summary>Modules that never come out again: the hull essentials (<see cref="Mandatory"/>), the walk-up
     /// stations that are part of the parked hull (workshop, medbay, quarters) and the basic hold every ship
-    /// is born with. Everything else — weapons, expansions, generators, arrays, AI cores — is removable
+    /// is born with, and a module that only comes with a ship (<see cref="BuiltIn"/>). Everything else — weapons, expansions, generators, arrays, AI cores — is removable
     /// with salvage (#1269). One rule for server (refuses) and client (hides the button).</summary>
-    public bool Removable => !Mandatory && Key is not ("workshop" or "medbay" or "quarters" or "cargo_hold_basic");
+    public bool Removable => !Mandatory && !BuiltIn && Key is not ("workshop" or "medbay" or "quarters" or "cargo_hold_basic");
 
     /// <summary>Resources consumed to build the module.</summary>
     public List<ItemAmount> BuildCost { get; set; } = new();

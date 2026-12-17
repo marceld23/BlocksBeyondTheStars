@@ -195,5 +195,17 @@
     "mandatory": false, "requiredBlueprint": "decontaminator",
     "buildCost": [ { "item": "iron_plate", "count": 24 }, { "item": "cable", "count": 6 }, { "item": "glass", "count": 4 }, { "item": "polymer", "count": 4 }, { "item": "energy_cell_1", "count": 2 } ],
     "stats": {}
+  },
+  {
+    "key": "guardian_scanner", "nameKey": "module.guardian_scanner.name", "descriptionKey": "module.guardian_scanner.desc",
+    "mandatory": false, "builtIn": true, "buildCost": [],
+    "replaces": [ "planet_scanner", "quantum_scanner" ],
+    "stats": { "scanner_strength": 4, "scanner_range": 600, "scan_time": 0.4 },
+    "fx": {"style":"ship_scan","color":"#ff5040","color2":"#ffd0c8"}
+  },
+  {
+    "key": "cargo_hold_small", "nameKey": "module.cargo_hold_small.name", "descriptionKey": "module.cargo_hold_small.desc",
+    "mandatory": false, "builtIn": true, "buildCost": [],
+    "stats": { "cargo_slots": 12 }
   }
 ]
