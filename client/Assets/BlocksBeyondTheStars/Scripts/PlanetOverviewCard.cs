@@ -157,13 +157,15 @@ namespace BlocksBeyondTheStars.Client
             bool showOres = !r.ResourcesLocked && r.Ores != null;
             int oreLines = showOres ? Mathf.Min(6, Mathf.Max(1, r.Ores.Length)) : 1;
             var settlers = PlanetSettlerText.Lines(r, k => L(game, k, k)); // #2998: who built here
-            float height = 96f + rows * RowHeight + 34f + oreLines * 22f + 12f + (settlers.Count > 0 ? 34f + settlers.Count * 22f : 0f);
+            var sites = PlanetSiteText.Lines(r, k => L(game, k, k)); // #4437: what stands there (Guardian scanner)
+            float height = 96f + rows * RowHeight + 34f + oreLines * 22f + 12f + (settlers.Count > 0 ? 34f + settlers.Count * 22f : 0f)
+                           + (sites.Count > 0 ? 34f + sites.Count * 22f : 0f);
             root.sizeDelta = new Vector2(CardWidth, height);
             UiKit.AddPanel(root, 0f, 0f, CardWidth, height, UiKit.Panel);
 
             string title = string.Format(L(game, "ui.overview.title", "{0} — what awaits you"), r.BodyName);
             UiKit.AddText(root, 16f, 10f, CardWidth - 32f, 30f, title, 21, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
-            string tier = L(game, "ui.overview.tier_" + Mathf.Clamp(r.Tier, 1, 3), "Ship scanner");
+            string tier = L(game, "ui.overview.tier_" + Mathf.Clamp(r.Tier, 1, 4), "Ship scanner"); // #4437: 4 = the Guardian scanner
             string type = L(game, "planet." + r.PlanetType + ".name", r.PlanetType);
             UiKit.AddText(root, 16f, 38f, CardWidth - 32f, 22f, type + " · " + tier, 15, UiKit.CyanDim, TextAnchor.UpperLeft);
 
@@ -221,25 +223,33 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            AddSettlers(root, game, settlers, y + (showOres && r.Ores.Length > 0 ? 6f : 28f)); // past the one-line notice otherwise
+            y = AddSettlers(root, game, settlers, y + (showOres && r.Ores.Length > 0 ? 6f : 28f)); // past the one-line notice otherwise
+            AddBlock(root, game, "ui.overview.sites", "Structures", sites, y + 6f); // #4437
             Reveal();
         }
 
-        /// <summary>#2998: the settler block under the resources — a heading and one line per player.</summary>
-        private static void AddSettlers(RectTransform root, GameBootstrap game, System.Collections.Generic.List<string> lines, float y)
+        /// <summary>#2998: the settler block under the resources — a heading and one line per player. Returns the y below it.</summary>
+        private static float AddSettlers(RectTransform root, GameBootstrap game, System.Collections.Generic.List<string> lines, float y)
+            => AddBlock(root, game, "ui.overview.settlers", "Settlers", lines, y);
+
+        /// <summary>A block of the card: a heading and one line each (nothing at all without lines). Returns the y below it.</summary>
+        private static float AddBlock(RectTransform root, GameBootstrap game, string headingKey, string heading,
+            System.Collections.Generic.List<string> lines, float y)
         {
             if (lines.Count == 0)
             {
-                return;
+                return y;
             }
 
-            UiKit.AddText(root, 16f, y, CardWidth - 32f, 24f, L(game, "ui.overview.settlers", "Settlers"), 16, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.AddText(root, 16f, y, CardWidth - 32f, 24f, L(game, headingKey, heading), 16, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 28f;
             foreach (string line in lines)
             {
                 UiKit.AddText(root, 16f, y, CardWidth - 32f, 22f, line, 14, UiKit.TextCol, TextAnchor.MiddleLeft);
                 y += 22f;
             }
+
+            return y;
         }
 
         /// <summary>#2247: a space object's readout. A refusal (out of range, recharging, nothing to read) carries no

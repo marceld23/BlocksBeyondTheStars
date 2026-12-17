@@ -261,6 +261,8 @@
   { "key": "forge",       "station": "workshop", "inputs": [ { "item": "stone", "count": 6 }, { "item": "iron_plate", "count": 4 } ],  "outputs": [ { "item": "forge", "count": 1 } ] },
   { "key": "steel_floor", "station": "workshop", "inputs": [ { "item": "steel", "count": 1 } ],                                      "outputs": [ { "item": "steel_floor", "count": 4 } ] },
   { "key": "metal_panel", "station": "workshop", "inputs": [ { "item": "iron_plate", "count": 2 } ],                                 "outputs": [ { "item": "metal_panel", "count": 4 } ] },
+  // #4433: two cables in, and a mined tray gives back at most one cable or one wire — no way to breed cables with it.
+  { "key": "cable_tray",  "station": "workshop", "inputs": [ { "item": "cable", "count": 2 }, { "item": "iron_plate", "count": 1 } ], "outputs": [ { "item": "cable_tray", "count": 2 } ] },
   { "key": "concrete",    "station": "hand",     "inputs": [ { "item": "stone", "count": 4 }, { "item": "sand", "count": 1 } ],      "outputs": [ { "item": "concrete", "count": 4 } ] },
 
   { "key": "stairs_granite",     "station": "hand",     "inputs": [ { "item": "granite", "count": 2 } ],                                  "outputs": [ { "item": "stairs", "count": 4 } ] },

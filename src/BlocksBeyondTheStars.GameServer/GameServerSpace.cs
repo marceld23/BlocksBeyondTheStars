@@ -1413,7 +1413,13 @@ public sealed partial class GameServer
         }
 
         SendSystemWeather(session);
-        Send(session, new LandingPadList { BodyId = requestedId, Pads = WithBasePads(pads, body.Id, session), TimeOfDay = BodyArrivalTimeOfDay(body.Id) });
+        Send(session, new LandingPadList
+        {
+            BodyId = requestedId,
+            Pads = WithBasePads(pads, body.Id, session),
+            TimeOfDay = BodyArrivalTimeOfDay(body.Id),
+            Sites = LandingSitesFor(session, body), // #4437: the Guardian scanner marks the settlements (information only)
+        });
     }
 
     /// <summary>The real pad set for a body (the chooser path). Resolves the body's planet type + circumference,

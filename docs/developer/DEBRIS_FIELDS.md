@@ -116,6 +116,44 @@ Before this, the wreck was rebuilt with full salvage on every flight, once per l
 `SpaceWreck_KeepsItsCarvedState_AcrossReentry_AndARestart_AndStaysGoneOnceSalvaged` and
 `DebrisFieldTests.Capsule_PaysOnce_AcrossReentry_AndARestart`.
 
+### 5a. A Guardian wreck is repaired and claimed in space (#4438) — `GameServerSpaceWreckRepair`
+
+A space wreck is **claimable** when the ship it is a wreck of is wreck-only (`ShipDefinition.WreckOnly`: the Guardian
+drone and the Guardian UFO). Every other space wreck is the salvage above, unchanged (it refuses every block with
+`@srv.structure.no_asteroid` and keeps the count ledger).
+
+- **Mask.** `AddSpaceWrecks` hands a claimable wreck's generated `WreckStructure` to its `SpaceStructure` (`WreckMask`,
+  `WreckShip`); structure cell = hull cell − half the hull's size, the centring of `MakeSpaceWreckStructure`.
+  `IntactAt` / `IntactModifierAt` / `IntactShapeAt` say what each cell holds when whole.
+- **Repair.** The spacewalk place path (`HandleStructureEdit`) sends a claimable wreck to `RepairSpaceWreckCell`: only an
+  empty cell of the intact hull, only the block that belongs there (`@srv.wreck.not_mask`, `srv.wreck.need_block` naming
+  the block, `@srv.wreck.cell_done`, `@srv.wreck.no_block`), paid from backpack + hold unless crafting is free; the cell
+  comes back with the intact dye, glow and shape and goes to the whole instance as a `StructureBlockChanged` with them.
+  A burnt or wrong block in a mask cell is drilled out first (the pick, as on any wreck).
+- **Persistence — per cell, not by count.** Every change of a claimable wreck's cell (laser carve in
+  `CarveAsteroidToHull`, the pick, a repair) is written as a structure edit under `spacewreck:<bodyId>`
+  (`PersistSpaceWreckCell`: air, or the block with its look) and re-applied on top of the regenerated hull on every entry
+  (`ArmClaimableSpaceWreck`); the count peel is skipped for it. The count ledger is still noted (harmless) and its 0 —
+  salvaged to nothing — is shared: such a wreck pays its salvage and is gone like any other, and `CompleteWreckSalvage`
+  drops its stored cells. Its `Hull` follows its cells (`SetClaimableWreckHull`), since repaired cells may outnumber the
+  decayed hull it began as.
+- **Card.** `WreckRepairStatus` with `WreckId` = the body id (additive fields `WreckId`, `Closed`, `NeedCounts`): sent when a
+  pilot (ship or suit, `CheckSpaceWreckApproach` → `UpdateSpaceWreckCards`) comes within `SpaceWreckApproachRange`, after
+  every repair and carve to everyone shown that card (`SpaceInstance.WreckCards`), and on a claim attempt; flying a
+  quarter beyond the range sends `Closed`. `Needs` / `NeedCounts` list the blocks still missing per kind, `Price` the
+  claim price (`WreckClaimPrice`). The client's wreck card (`HudUi.WreckRepair.cs`) shows it during the flight; the card
+  closes on `Closed`, on leaving space and on a world reset (`SpaceClientState`). The gaps are found by the card's list
+  and the refusals — no ghost cells in space (the ship repair's `HullBreachView` draws only on a planet).
+- **Claim.** `ClaimWreckIntent` is routed by where the player is (`HandleClaimWreckAnywhere`): in a flight instance it
+  claims the claimable wreck within `SpaceWreckApproachRange` of the pilot (`ClaimSpaceWreck`); the client sends it from
+  the card's button (touch) and from `RepairWreck` (R) on a spacewalk while the card says the wreck is repaired. Refused
+  while a cell differs (`@srv.wreck.incomplete` + the card), while the price is short (`PayWreckClaimPrice`, shared with the
+  planet wreck: `srv.wreck.price_missing` names what is missing), and for a taken wreck (`@srv.wreck.claimed`). Otherwise the
+  price is paid, `AddOwnedShipFromDefinition(def, "wreck")` adds the ship, `WorldMetadata.Claims` gets
+  `spacewreck|<bodyId>`, the ledger reads 0 (`CompleteWreckSalvage`: the chart says salvaged, it is never parked again), and
+  the wreck leaves every flight instance that holds it (a system's wreck floats in each launch body's instance).
+- **Tests:** `SpaceWreckClaimTests`.
+
 ## 6. The shield taps (#2355)
 
 In the per-pilot space tick, next to the asteroid ram: `TickDebrisBump` runs when the pilot's pose is inside a

@@ -298,6 +298,23 @@ The four values travel to the client in `ShipCombatStatus` (an older server send
 (#3925, client only) is `Client.Core/Feel/BoostLook` — the hot orange flame, speed lines and wider view; see
 [VFX.md](VFX.md) → *Engines and boost*.
 
+**A ship without a boost (#4434).** `noBoost: true` in `data/ships.json` (the Guardian UFO) makes
+`ShipManeuverRules.Stats` return `BoostSeconds` 0 and `BoostPower` 1 whatever the modules add
+(`ShipManeuverStats.HasBoost` is false): the meter never switches on (it empties itself), the server ignores the boost
+wish (`ShipManeuver`) and the speed check gives no boosted allowance. `ShipCombatStatus.NoBoost` tells the client — a
+flag of its own, because a 0 alone reads as "an older server" — which then sends no boost, hides the boost bar with its
+key caption (the roll bar moves to the middle) and the touch BOOST button. A module that does nothing but feed the boost
+(`ShipManeuverRules.BoostOnly`: the afterburner) is refused in such a ship with `srv.module.no_boost`, at the workshop
+and at the tuning garage alike; the garage still lists it (its offers are per console, the same for every ship), and the
+module screen shows the reason instead of the Build button.
+
+**Built-in modules (#4433).** A module with `builtIn: true` in `data/ship_modules.json` (the Guardian scanner, the
+drone's small hold) only comes with a ship's `startModules`. `HandleBuildModule` refuses it first of all
+(`srv.module.built_in`), before the tuning garage, creative and instant build get a say; `TuningGarage.TuningModules`
+never offers one, even if the data flags it for tuning; `Removable` is false, and the uninstall refusal says it came with
+the ship (`srv.module.built_in_stays`). The ship screen lists a built-in module only on a ship that carries it, without
+Build or Remove buttons. The admin command `grant_module` still fits one (a debugging cheat).
+
 **Speed check (#3754).** `GameServer.ShipSpeedCheck` (the host sets it; a server embedded in a test leaves it off,
 because tests place ships by hand) makes `ShipMove` pull a pose that lies further from the last accepted one than
 `ShipManeuverRules.AllowedTravel` back onto that distance, toward the reported point. The allowance is the ship's top
@@ -466,6 +483,71 @@ and tested headless (`BossBarStateTests`, `EscortCruiserLookTests`, and `EscortC
   `client/Assets/Resources/audio/`; each call falls back to an existing cue while its clip is missing
   (`heavy_shot_charge` / `heavy_shot_fire` / `raider_warp_in`). `AudioMixRules` gives the two prefixes the widest
   distance profile, because the boss fights from 50–130 units away.
+
+## Guardian ships and the patrols' truce (#4436, 2026-12)
+
+A pilot whose **active** ship has `ShipDefinition.Faction == "guardian"` (the claimed `guardian_drone` and `guardian_ufo`
+wrecks) is taken for one of their own by the Guardian patrols. Server: `GuardianTruceSystem` (ADR 0019 subsystem, runtime
+state only) with the glue in `GameServerGuardianTruce.cs`.
+
+- *Who keeps it*: only a flight's **ambient patrols** — the drones and the UFO an instance rolls when it is built, marked
+  `CombatEntity.GuardianPatrol` at their spawn (`NewGuardianPatrol`). Story fights carry no mark and treat a Guardian
+  ship like any other: the finale's gauntlet (`SpawnGuardianGauntlet`), the escort cruiser and the drones it calls, the
+  hunter shuttle. Raiders are no Guardians and are unchanged.
+- *What it does*: `SpaceQuarry(pilotId, hunter)` — the per-hostile form of the Sandbox gate — is false for a patrol and a
+  pilot under the truce, so the patrol never picks that pilot as its quarry (`PickChaseTarget`), never aims a heavy shot
+  at them, and the incoming-fire sum skips it (`IncomingFireFrom`). The point-defence turret (`FireTurret`) skips a patrol
+  that spares its ship, and its own hits (on a story Guardian that does attack) never end the truce
+  (`HitSpaceTarget(…, auto: true)`) — it never ends without the pilot pulling a trigger. The "spotted" warning follows the
+  hunt, so a spared pilot is not warned.
+- *How it ends*: every hit of a pilot passes `HitSpaceTarget`; a hit the pilot fired on any Guardian kind in space (drone, UFO, cruiser,
+  hunter shuttle — patrol or story) marks the pilot provoked — a laser, a homing missile, every target of a scatter cone.
+  It stays broken until the flight ends: `LeaveSpace` (landing, a jump or wormhole into another instance, a respawn),
+  docking (`EnterBoardedStation`), a lost ship, or leaving the game. Walking into the parked ship is no end of the flight.
+- *Per receiver*: `NetCombatEntity.Hostile` stays one flag on the wire, but `SendSpaceState` writes it per receiver
+  (`WithGuardianTruce`): under the truce the patrols arrive non-hostile, so that client draws them neutral (white
+  brackets, no hostile radar mark, no auto-target, no fire bolts, no combat music) with no client change. Another pilot
+  in an ordinary ship in the same flight still sees and fights them as hostiles. The ship scanner's threat line follows
+  the same rule (`HostileTo`). The server's own `CombatEntity.Hostile` does not change: a patrol can still be shot
+  (that is the hit that ends the truce), and its kill counts for the story and the sector's wave like before. The
+  flight-incident gate still sees a patrol as a hostile.
+- *VEGA*: `vega.sys.guardian_truce` the first time in a flight a patrol in engage range holds its fire,
+  `vega.sys.guardian_truce_broken` when the pilot's own hit ends the truce — each at most once per flight. The client's
+  homing missile still needs a target shown hostile, so under the truce a laser shot is what breaks it.
+
+## The Guardian's drones and UFOs fly block hulls (#4435, 2026-12)
+
+A hostile `Drone` flies the hull of the ship `guardian_drone`, a `Ufo` the hull of `guardian_ufo` — the two ships a
+player can claim from their wrecks. The ship keys live in one place, `Shared/Definitions/GuardianShips` (`ForEnemy`
+maps the enemy keys `space_drone`/`ufo` to them for the client). The look is presentation only: stats, loot, AI and the
+truce are untouched.
+
+- *Server* (`GameServerGuardianHulls.cs`): every drone or UFO enters an instance through `AddGuardianMachine` — the
+  ambient patrols (`CreateSpaceInstance`), the finale's gauntlet (`SpawnGuardianGauntlet`) and the escort cruiser's
+  called drones. It builds the hull like a raider's (#2357): `BuildNpcShipStructure` from the ship's layout, an ownerless
+  `"ship"` structure keyed `ship:bandit:<entity id>`, sent as a `"ship_remote"` design to the pilots in the instance; a
+  late joiner gets it with the join-time cross-send of every `"ship"` structure. **One hull per machine**, not one shared
+  design per kind: the raider path (the combat debris is cut from `ship:bandit:<id>`, the client looks the design up by
+  the entity id, the hull leaves with the entity) carries it with no new keying, and a flight holds at most a dozen
+  (eight drones and three UFOs in the finale, 75 and 187 cells). Content without the ship, its layout or a hull block
+  builds no hull — the ship is checked first, because `BuildNpcShipStructure` would fall back to the starter. The hull
+  goes when the machine is shot down (`DropGuardianHull`, after the debris was cut from it), and with a batch removal
+  (`DropOrphanNpcHulls`: the win calming the sky, the escort cruiser jumping away with its drones).
+- *Client*: `SpaceTargeting.IsVoxelHullShipKind` includes `Drone` and `Ufo`, so the voxel path swaps the hand-built model
+  for the hull once the design is there (`BuildGuardianDroneModel`/`BuildGuardianUfoModel` → `TryBuildVoxelHull`, flight
+  scale 0.5 like every ship). Without a design (older server, content without the layout) the hand-built drone and the
+  spinning saucer stay. `Client.Core/NpcHullLook` holds the rules: a hull faces its course (`FacesCourse` — a drone or UFO
+  only on its hull; the hand-built ones keep their spin, so the hull UFO does not spin), a hull's explosion is a little
+  bigger (`ExplosionScale`: drone 0.9 → 1.0, UFO 1.2 → 1.5), the brackets and scan box follow the hull (`FrameRadius`
+  via `SpaceView.RaiderDesignRadius`), and the boresight pick grows to the hull's radius (`HullRadius`) but never past
+  what the server's `ValidateSpaceAim` takes at its nearest checked distance (`AimPickRadius`: 2.5 + 0.1 × 3). The
+  server needs no change: the UFO hull's farthest corner is 2.6 units from its centre, inside the 2.8 the server allows
+  at 3 units. `SpaceClientState.OnSpaceClosed` drops the cached `bandit:` designs, so the cache does not grow with every
+  drone of a long session. The Codex portraits (`EnemyPortraitRig`) build the same hull from the client's own content
+  (`NpcHullLook.PortraitDesign` → `ShowcaseMotif.DesignFromLayout`), with the same fallback.
+- *Elites*: an elite drone or UFO (the finale's) looks like a normal one — it did before too; the elite UFO's shield
+  bubble follows the hull's bounds. `CombatEntity.Scale` is never set for drones and UFOs, and the hull is not scaled by
+  it (the aim and frame rules still read it).
 
 ## Deferred (explicitly not in M19)
 

@@ -70,9 +70,20 @@ namespace BlocksBeyondTheStars.Client
                 if (t != null) t.text = loc.Get("ui.action.claim");
             }
 
-            // While there are breaches left, tell the player how to repair + which blocks are still needed.
-            _wreckHint.gameObject.SetActive(!claim);
-            if (!claim)
+            // The hint: a Guardian wreck in space says how it is repaired out there (#4438), the planet's wreck how a breach
+            // is repaired (#2502) — and both what the claim costs, where it costs something (#4433).
+            string hint = !string.IsNullOrEmpty(wreck.WreckId) ? SpaceWreckHint(loc, wreck) : PlanetWreckHint(loc, wreck);
+            _wreckHint.gameObject.SetActive(hint.Length > 0);
+            _wreckHint.text = hint;
+        }
+
+        /// <summary>The planet wreck card's hint: while there are breaches left, how to repair one and which blocks are still
+        /// needed ("press {key:RepairWreck}", #2502); and for a wreck that costs something to claim (#4433, a Guardian wreck)
+        /// the price on a line of its own — all that is left above the Claim button once the wreck is repaired. Empty = none.</summary>
+        private string PlanetWreckHint(BlocksBeyondTheStars.Shared.Localization.Localizer loc, WreckRepairStatus wreck)
+        {
+            string text = string.Empty;
+            if (!wreck.Claimable)
             {
                 string needs = string.Empty;
                 if (!string.IsNullOrEmpty(wreck.Needs))
@@ -86,8 +97,52 @@ namespace BlocksBeyondTheStars.Client
                     needs = "  " + string.Join(", ", keys);
                 }
 
-                _wreckHint.text = ExpandKeyTokens(loc, loc.Get("ui.wreck.repair_hint")) + needs; // "press {key:RepairWreck}" (#2502)
+                text = ExpandKeyTokens(loc, loc.Get("ui.wreck.repair_hint")) + needs;
             }
+
+            if (!string.IsNullOrEmpty(wreck.Price))
+            {
+                string price = loc.Get("ui.wreck.price") + "  " + CountedNames(loc, wreck.Price, "item");
+                text = text.Length > 0 ? text + "\n" + price : price;
+            }
+
+            return text;
+        }
+
+        /// <summary>#4438: the wreck card's hint for a wreck in space — the blocks still missing per kind ("Iron Wall ×3"), or
+        /// once repaired the key that claims it — and the claim price on its own line.</summary>
+        private string SpaceWreckHint(BlocksBeyondTheStars.Shared.Localization.Localizer loc, WreckRepairStatus wreck)
+        {
+            string text = wreck.Claimable
+                ? ExpandKeyTokens(loc, loc.Get("ui.wreck.space_claim_hint"))
+                : loc.Get("ui.wreck.space_repair_hint") + "  " + CountedNames(loc, string.IsNullOrEmpty(wreck.NeedCounts) ? wreck.Needs : wreck.NeedCounts, "block");
+            if (!string.IsNullOrEmpty(wreck.Price))
+            {
+                text += "\n" + loc.Get("ui.wreck.price") + "  " + CountedNames(loc, wreck.Price, "item");
+            }
+
+            return text;
+        }
+
+        /// <summary>"key:count" pairs (or bare keys) as localized names with "×count", comma-separated. <paramref name="kind"/>
+        /// is the name table tried first ("block" or "item"); the other one is the fallback.</summary>
+        private static string CountedNames(BlocksBeyondTheStars.Shared.Localization.Localizer loc, string pairs, string kind)
+        {
+            if (string.IsNullOrEmpty(pairs))
+            {
+                return string.Empty;
+            }
+
+            string other = kind == "block" ? "item" : "block";
+            var parts = pairs.Split(',');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var kv = parts[i].Split(':');
+                string name = loc.Has($"{kind}.{kv[0]}.name") ? loc.Get($"{kind}.{kv[0]}.name") : loc.Get($"{other}.{kv[0]}.name");
+                parts[i] = kv.Length > 1 ? $"{name} ×{kv[1]}" : name;
+            }
+
+            return string.Join(", ", parts);
         }
 
         private void RefreshShipRepair(BlocksBeyondTheStars.Shared.Localization.Localizer loc)

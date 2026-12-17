@@ -135,6 +135,10 @@ namespace BlocksBeyondTheStars.Client
             // touchdown. Children of the map (drawn over the texture, under the pad markers added below).
             DrawDayNightOverlay(mapGo.transform, mapW, mapH, Game != null ? Game.LandingPadsTimeOfDay : 0.35f);
 
+            // #4437: the Guardian scanner's settlements and cities — information only, under the pads.
+            LandMapSiteMarkers.Draw(panel.transform, Game != null ? Game.LandingPadBook.SitesFor(_choosePadBody) : null,
+                pad, mapTop, mapW, mapH, circ, latP, Loc);
+
             const float marker = 40f;
             var communal = BasePadView.Communal(pads); // #3070: base pads get one marker per base (DrawBaseMarkers), no number
             foreach (var p in communal)

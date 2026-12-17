@@ -144,13 +144,19 @@ public sealed class WreckLayoutGenerationTests
     public void Markers_ComeFromTheStations_WithAtLeastTwoCachesAndAModule(string ship)
     {
         var (design, layout) = Ship(ship);
-        bool hasCargo = layout.Cells.Any(c => c.Kind == "station" && c.Id == "cargo");
-        bool hasTerminal = layout.Cells.Any(c => c.Kind == "station" && c.Id is "cockpit" or "console");
+
+        // #4433: a station stacked on another one (the Guardian drone's wall of stations) has no floor beside it and leaves
+        // no marker of its own; and a ship's wreck rules may ask for fewer caches than the usual two and one.
+        var stations = layout.Cells.Where(c => c.Kind == "station").Select(c => (c.X, c.Y, c.Z)).ToHashSet();
+        bool OnTheFloor(ShipLayoutCell c) => !stations.Contains((c.X, c.Y - 1, c.Z));
+        bool hasCargo = layout.Cells.Any(c => c.Kind == "station" && c.Id == "cargo" && OnTheFloor(c));
+        bool hasTerminal = layout.Cells.Any(c => c.Kind == "station" && c.Id is "cockpit" or "console" && OnTheFloor(c));
+        int minLoot = design.Wreck?.LootCaches ?? 2, minModules = design.Wreck?.ModuleCaches ?? 1;
         foreach (long seed in Seeds)
         {
             var w = WreckGenerator.GenerateFromLayout(design, layout, seed, Content);
-            Assert.True(w.Markers.Count(m => m.Type == "loot") >= 2, $"{ship}/{seed}: two loot caches");
-            Assert.True(w.Markers.Count(m => m.Type == "module") >= 1, $"{ship}/{seed}: a module");
+            Assert.True(w.Markers.Count(m => m.Type == "loot") >= minLoot, $"{ship}/{seed}: {minLoot} loot caches");
+            Assert.True(w.Markers.Count(m => m.Type == "module") >= minModules, $"{ship}/{seed}: {minModules} module(s)");
             Assert.Equal(hasTerminal, w.Markers.Any(m => m.Type == "data_terminal"));
             foreach (var m in w.Markers)
             {
@@ -164,7 +170,7 @@ public sealed class WreckLayoutGenerationTests
             if (hasCargo)
             {
                 var o = w.LayoutOffset;
-                var cargo = layout.Cells.Where(c => c.Kind == "station" && c.Id == "cargo")
+                var cargo = layout.Cells.Where(c => c.Kind == "station" && c.Id == "cargo" && OnTheFloor(c))
                     .Select(c => new Vector3i(c.X - o.X, c.Y - o.Y, c.Z - o.Z)).ToList();
                 Assert.Contains(w.Markers, m => m.Type == "loot" && cargo.Any(c =>
                     Math.Abs(c.X - m.LocalPos.X) + Math.Abs(c.Z - m.LocalPos.Z) <= 1 && m.LocalPos.Y - c.Y is 0 or 1));
@@ -246,8 +252,9 @@ public sealed class WreckLayoutGenerationTests
     public void LayoutDesigns_AreTheShippedLayouts_InKeyOrder_ThenTheUserShipsThatAllowWrecks()
     {
         var content = TestContent.Fresh();
-        var shipped = content.Ships.Values.Where(s => content.GetShipLayout(s.Layout) is not null).Select(s => s.Key)
-            .OrderBy(k => k, StringComparer.Ordinal).ToList();
+        // #4433: without the ships whose wreck depends on a world rule — a caller that names no rules draws without them.
+        var shipped = content.Ships.Values.Where(s => content.GetShipLayout(s.Layout) is not null && string.IsNullOrEmpty(s.Wreck?.Rule))
+            .Select(s => s.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
         Assert.Equal(shipped, WreckGenerator.LayoutDesigns(content, claimable: true).Select(d => d.Design.Key));
         Assert.DoesNotContain("starter", shipped); // the starter has no layout: it only ever crashes as a box
 

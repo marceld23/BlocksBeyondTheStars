@@ -426,7 +426,7 @@ public sealed partial class GameServer
                 boss.Position.Z + ((float)System.Math.Sin(ang) * 26f));
             var drone = NewEnemy(EnemyCatalog.SpaceDrone, EnemyTiers.Normal, CombatEntityKind.Drone, pos);
             drone.CalledByBoss = true;
-            instance.Entities.Add(drone);
+            AddGuardianMachine(instance, drone); // #4435: with its hull, sent to the pilots fighting here
             BroadcastWarpFx(instance, pos, arriving: true);
         }
 
@@ -485,6 +485,7 @@ public sealed partial class GameServer
             }
         }
 
+        DropOrphanNpcHulls(instance); // #4435: the called drones' hulls went with them
         instance.BossId = string.Empty;
         instance.BossRolled = true;
         SendSpaceBossStatus(instance, boss, active: false, defeated: false);

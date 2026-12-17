@@ -4660,7 +4660,8 @@ public sealed partial class GameServer
             var owned = new HashSet<string>(session.Ships.Values.Select(s => s.ShipType));
             foreach (var def in _content.Ships.Values)
             {
-                if (def.Key != "starter" && owned.Add(def.Key))
+                // #4433: a wreck-only ship (the Guardian drone, the Guardian UFO) is found, repaired and claimed, never granted.
+                if (def.Key != "starter" && !def.WreckOnly && owned.Add(def.Key))
                 {
                     AddOwnedShipFromDefinition(def, "creative");
                 }

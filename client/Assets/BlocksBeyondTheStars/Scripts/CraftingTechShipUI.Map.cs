@@ -146,14 +146,18 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#2998: the settler block of a planet report — a heading and one line per player who built on the body.</summary>
         private float AddSettlerLines(float y, BlocksBeyondTheStars.Networking.Messages.PlanetScanResult scan)
+            => AddScanBlock(y, "ui.overview.settlers", PlanetSettlerText.Lines(scan, L));
+
+        /// <summary>A block of a planet report: a heading and one line each — nothing at all without lines (the settlers,
+        /// #2998; the Guardian scanner's structures, #4437).</summary>
+        private float AddScanBlock(float y, string headingKey, List<string> lines)
         {
-            var lines = PlanetSettlerText.Lines(scan, L);
             if (lines.Count == 0)
             {
                 return y;
             }
 
-            UiKit.AddText(_detail, 8, y, 620, 26, L("ui.overview.settlers"), 19, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
+            UiKit.AddText(_detail, 8, y, 620, 26, L(headingKey), 19, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
             y += 30f;
             foreach (string line in lines)
             {
@@ -196,6 +200,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             y = AddSettlerLines(y, scan); // #2998: who built here, most bases first
+            y = AddScanBlock(y, "ui.overview.sites", PlanetSiteText.Lines(scan, L)); // #4437: what stands there (Guardian scanner)
 
             if (scan.ResourcesLocked)
             {

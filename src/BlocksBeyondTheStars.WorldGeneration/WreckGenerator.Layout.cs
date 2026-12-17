@@ -61,6 +61,14 @@ public static partial class WreckGenerator
     /// generators, so it is known even when the layout is gone.</summary>
     public static string OriginOf(string designKey, long seed) => DrawOrigin(NewRandom(designKey, seed));
 
+    /// <summary>#4433: the origin of a wreck of <paramref name="design"/> — the one its wreck rules fix
+    /// (<see cref="ShipWreckRules.Origin"/>, a Guardian wreck), else the drawn one (<see cref="OriginOf(string, long)"/>).</summary>
+    public static string OriginOf(ShipDefinition design, long seed) => FixedOrigin(design) ?? OriginOf(design.Key, seed);
+
+    /// <summary>The origin a ship's wreck rules fix, or null when it is drawn.</summary>
+    private static string? FixedOrigin(ShipDefinition design)
+        => string.IsNullOrEmpty(design.Wreck?.Origin) ? null : design.Wreck!.Origin;
+
     private static System.Random NewRandom(string designKey, long seed)
         => new(unchecked((int)(seed ^ (seed >> 32)) ^ (int)WorldGenerator.StableHash(designKey)));
 
@@ -79,9 +87,10 @@ public static partial class WreckGenerator
         int groundRow = PlanetGroundRow)
     {
         var rng = NewRandom(design.Key, seed);
-        string origin = DrawOrigin(rng);
+        string drawnOrigin = DrawOrigin(rng); // always drawn: the markers follow it in the stream
+        string origin = FixedOrigin(design) ?? drawnOrigin; // #4433: a Guardian wreck is never an alien hull of crystal
         var hull = WreckLayoutHull.Build(layout, content, origin == "alien");
-        var markers = LayoutMarkers(hull, rng);
+        var markers = LayoutMarkers(hull, rng, design.Wreck?.LootCaches ?? MinLootMarkers, design.Wreck?.ModuleCaches ?? MinModuleMarkers);
 
         var grid = VoxelGrid.CopyOf(hull.W, hull.H, hull.L, hull.Intact, hull.Mods, hull.Shapes);
         TearGash(grid, hull, groundRow);
@@ -93,7 +102,7 @@ public static partial class WreckGenerator
 
         long ruinSeed = unchecked((long)StableHashing.Mixed("ruin:wreck:" + design.Key, seed));
         StructureRuiner.Run(grid, content, ruinSeed, LandmarkRules.ProfileHull, LayoutDecayStrength, 0, markerCells, "stone",
-            LayoutRuinRevision, HullRuinOptions(groundRow));
+            LayoutRuinRevision, HullRuinOptions(groundRow, design.Wreck?.BreachRadius ?? 0));
 
         for (int i = 0; i < markers.Count; i++)
         {
@@ -106,10 +115,12 @@ public static partial class WreckGenerator
     }
 
     /// <summary>The ruin options of a wreck: scorch marks of <see cref="ScorchBlock"/>, most of them around the breaches, and
-    /// the rows in the ground protected.</summary>
-    private static RuinOptions HullRuinOptions(int groundRow) => new()
+    /// the rows in the ground protected. <paramref name="breachRadius"/> above 0 caps the breaches (#4433: a tiny hull,
+    /// <see cref="ShipWreckRules.BreachRadius"/>).</summary>
+    private static RuinOptions HullRuinOptions(int groundRow, int breachRadius = 0) => new()
     {
         Overgrowth = false,
+        MaxSpotRadius = breachRadius,
         ProtectRowsUpTo = groundRow,
         Scorch = new RuinScorch { Block = ScorchBlock, NearBreachChance = 0.3, ElsewhereChance = 0.03 },
     };
@@ -210,15 +221,23 @@ public static partial class WreckGenerator
     /// (<see cref="FitsCrashSite"/>), in key order (weight 1), then every user ship whose uses include <c>wreck</c> and
     /// whose layout fits and whose pack is in <paramref name="enabledPacks"/> (null or empty = every pack), in load order with
     /// its own weight. <paramref name="claimable"/> (the planet wreck, which a repair turns into a ship of the fleet) also asks
-    /// a user ship to fit a landing pad.
+    /// a user ship to fit a landing pad. <paramref name="ruleOn"/> (#4433) says whether a world rule a shipped ship's wreck
+    /// depends on (<see cref="ShipWreckRules.Rule"/>: the Guardian drone needs the space enemies, the Guardian UFO the UFOs)
+    /// is switched on; null = no such ship joins, so a caller that knows no world rules draws as before the Guardian wrecks.
     /// </summary>
-    public static List<WreckDesign> LayoutDesigns(GameContent content, bool claimable, IReadOnlyCollection<string>? enabledPacks = null)
+    public static List<WreckDesign> LayoutDesigns(GameContent content, bool claimable, IReadOnlyCollection<string>? enabledPacks = null,
+        System.Func<string, bool>? ruleOn = null)
     {
         var shipped = new List<ShipDefinition>(content.Ships.Values);
         shipped.Sort((a, b) => string.CompareOrdinal(a.Key, b.Key));
         var pool = new List<WreckDesign>();
         foreach (var ship in shipped)
         {
+            if (!string.IsNullOrEmpty(ship.Wreck?.Rule) && !(ruleOn?.Invoke(ship.Wreck!.Rule!) ?? false))
+            {
+                continue; // its world rule is off: this wreck does not exist in this world
+            }
+
             if (content.GetShipLayout(ship.Layout) is { } layout && FitsCrashSite(layout))
             {
                 pool.Add(new WreckDesign(ship, layout, 1));

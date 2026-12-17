@@ -1,0 +1,135 @@
+# Guardian ships — the drone and the UFO as ships a player can fly
+
+Package `guardian ships 2026-12` (#4433–#4438), an idea of Justus. The Guardian's space drone and the Guardian UFO are
+two real ship types. A player finds one as a wreck — crashed on a planet or drifting in space — repairs it block by
+block, pays a price and flies it. The hostile drones and UFOs in space fly the same two hulls.
+
+This page is the overview. The parts that belong to an existing system are described there:
+
+| Part | Where |
+|---|---|
+| A ship without a boost, built-in modules, the patrols' truce | [SPACE_COMBAT_CONCEPT.md](SPACE_COMBAT_CONCEPT.md) |
+| Stations stacked up a wall (crosshair pick, decor) | [SHIP_TYPE_EDITOR.md](SHIP_TYPE_EDITOR.md) |
+| The Guardian scanner (tier 4) | [SHIP_SCANNER.md](SHIP_SCANNER.md) §5a |
+| Repairing and claiming a wreck in space | [DEBRIS_FIELDS.md](DEBRIS_FIELDS.md) §5a |
+
+## 1. The two ships
+
+Both are entries of `data/ships.json` with `"faction": "guardian"` and a `wreck` object (§3). Neither has a blueprint
+or a craft cost: a Guardian ship is never built at a shipyard.
+
+| | Guardian drone (`guardian_drone`) | Guardian UFO (`guardian_ufo`) |
+|---|---|---|
+| Hull / shield | 60 / 40 | 230 / 80 |
+| Speed / handling | 1.9 / 1.9 | 0.65 / 0.6 |
+| Boost | 2.0 × for 5 s | none (`"noBoost": true`) |
+| Weapon damage | × 1.3 | × 1.2 |
+| Cargo | 12 slots (`cargo_hold_small`) | 72 slots (`cargo_hold_basic` + `cargo_hold_1`) |
+| Weapons from the start | `laser_cannon_2`, `ion_pulse` | `laser_cannon_2`, `scatter_cannon`, `point_defense` |
+| Scanner | `guardian_scanner` (tier 4) | `guardian_scanner` (tier 4) |
+| Claim price | 12 titanium ore + 6 Guardian plates | 20 titanium ore + 10 Guardian plates |
+| World rule | space enemies on | UFOs on |
+
+Two modules exist only in these ships: `guardian_scanner` and `cargo_hold_small`. They carry `"builtIn": true`
+(`ShipModuleDefinition.BuiltIn`): no workshop builds one, no tuning garage fits one, and it cannot be removed. Every
+other module can be built into a Guardian ship as into any ship — a bigger hold too. A ship with `noBoost` refuses a
+module that only changes the boost (the afterburner).
+
+## 2. The hulls
+
+The layouts `data/ship_layouts/ship_guardian_drone.json` and `ship_guardian_ufo.json` are written by a script, not by
+hand:
+
+```
+uv run --no-project python tools/ships/guardian_hulls.py
+```
+
+Change the script and run it again; do not edit the two JSON files. Both hulls use existing blocks only (dyed
+`metal_panel` and `steel_floor`, `cable_tray`, glass, red lights, engine nozzles), so the package adds no block and no
+save version.
+
+- **The drone** is the smallest hull the game can fly: a box 3 wide, 5 long and 5 high with an engine pod on each
+  flank. Inside there are two cells to stand in. The three stations are **stacked up the bow wall**: medbay on the
+  floor, cockpit above it, cargo on top. Three rows are the least a stack of three needs, and the doorway rule (two
+  free cells behind every door, `ShipStructureTests`) needs the two cells.
+- **The UFO** is a rounded cabin 7 by 7 with a rim of 9 by 9 at half height, a glass dome and five stations on the
+  floor (cockpit, medbay, workshop, quarters, cargo). The rim ends before the stern wall: the plane of the rear door is
+  the door frame alone. The client guesses a hull's hatch from its stern wall where the server sends no hatch cells
+  (`ShipHatch`, the landing and launch cinematics), and takes the lowest plane that is a mostly filled face for it —
+  `ShipHatchTests.EveryAuthoredLayout_GuessesItsRearDoor_InsideTheHull` holds every authored layout to that.
+
+Both layouts carry `"roomAccents": false` (`ShipLayout.RoomAccents`): the server does not paint the 3 × 3 accent pad
+under each station, because these hulls author their own deck. The accent pass also skips a station that stands on
+another station, and never repaints a station tile.
+
+The cable trays are part of the hull. A wreck's missing cable tray has to go back in like any block, so the cable
+tray has an item now (`cable_tray`, workshop: 2 cables + 1 iron plate → 2). A mined tray still drops a cable or a
+wire at best, as it always did, so the recipe cannot breed cables.
+
+## 3. The `wreck` object of a ship
+
+`ShipDefinition.Wreck` (`ShipWreckRules`), all fields optional:
+
+| Field | Meaning |
+|---|---|
+| `only` | The ship exists as a wreck only: it is left out of the raider pool, the trader pool, the creative "all ships" grant and the box wrecks of old worlds (planet and space). |
+| `origin` | The origin every wreck of this ship has (`guardian`) instead of the drawn `human` / `alien`. A Guardian wreck is never an alien hull of crystal. |
+| `rule` | The world rule that must be on for the ship to join a wreck pool: `space_enemies` (`GameRules.SpaceNpcEnemies`) or `ufos` (`GameRules.AlienUfos`). |
+| `claimCost` | What claiming the repaired wreck costs on top of the blocks. |
+| `lootCaches`, `moduleCaches` | The least number of caches in the wreck (default two and one). The drone has one free floor cell, so it asks for one cache and no module. |
+| `breachRadius` | The largest radius of a breach the decay tears (default two or three). A ball that size takes everything a five-block hull has above the ground; the drone asks for 1. |
+
+`GameContent.ValidateShipWrecks` rejects an unknown rule or origin, a claim cost without a known item, and a
+wreck-only or rule-bound ship without a hull layout.
+
+### How a Guardian wreck is drawn
+
+- `WreckGenerator.LayoutDesigns(content, claimable, packs, ruleOn)` builds the pool. A ship with a `rule` joins only
+  when `ruleOn(rule)` is true. The server passes `GameServer.WreckRuleOn`; a caller that passes nothing draws without
+  such ships.
+- A planet has one wreck slot, and a Guardian wreck shares it with every other design: it is one more entry in the
+  pool, not a second wreck.
+- The design is pinned when the wreck is first stamped (the placement record) or first parked (`SpaceWreckDesigns`).
+  So the package needs **no new terrain generation**: a planet nobody has visited can already draw a Guardian wreck in
+  an existing world, and a wreck that stands keeps its design, whatever the rule says later.
+- The box wrecks of worlds older than the layout wrecks draw from `content.Ships` without the wreck-only ships, so
+  their draw — and every name and loot roll after it — is what it was.
+
+### Repair and claim
+
+- **Planet:** unchanged (`GameServerWrecks.cs`), plus the price. `ClaimWreck` calls `PayWreckClaimPrice` after the
+  repair check: free where crafting costs nothing (creative, instant build), otherwise taken from backpack and hold;
+  a refusal names the price and what is missing (`srv.wreck.price_missing`). `WreckRepairStatus.Price` carries the
+  price to the repair card.
+- **Space:** a wreck in space is claimable when its ship is wreck-only. It is repaired on a spacewalk, cell by cell,
+  and claimed there — see [DEBRIS_FIELDS.md](DEBRIS_FIELDS.md) §5a. Every other space wreck stays salvage.
+
+## 4. The enemies fly the same hulls
+
+`GuardianShips` maps the space drone to `guardian_drone` and the UFO to `guardian_ufo`. Every spawn of those two
+kinds goes through `GameServer.AddGuardianMachine`, which builds the ship's hull with `BuildNpcShipStructure` and
+sends it like a raider's ship (`ship:bandit:<entity id>`, a `ship_remote` design). A claimed drone and a hostile one
+are the same shape and size. Content without the ship or its layout builds no hull, and the client keeps its
+hand-built model.
+
+## 5. The truce
+
+A pilot in a ship with `faction: guardian` is spared by the ambient patrols (`GuardianTruceSystem`) until that
+pilot's own shot hits a Guardian machine; the next flight starts with the truce back. Story fights (the finale's
+gauntlet, the escort cruiser, the hunter shuttle) are not patrols and attack as always. Details in
+[SPACE_COMBAT_CONCEPT.md](SPACE_COMBAT_CONCEPT.md).
+
+## 6. Tests
+
+| Test class | Covers |
+|---|---|
+| `GuardianShipWreckTests` | values, pools, the world rule, origin, decay of a tiny hull, caches, repair and the claim price |
+| `GuardianShipRulesTests` | no boost, built-in modules |
+| `GuardianHullTests` | the enemies' hulls |
+| `GuardianTruceTests` | the truce |
+| `GuardianScannerTests`, `StructureScanRulesTests` | the scanner |
+| `SpaceWreckClaimTests` | repair and claim in space |
+| `StationPickTests` (client) | picking a station in a stack |
+
+The tests that walk every shipped layout (`WreckLayoutGenerationTests`, `WreckLayoutStampTests`,
+`ShipLayoutEditorRoomTests`, `ShipStructureTests`) cover both hulls too.

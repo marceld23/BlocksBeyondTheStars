@@ -56,6 +56,7 @@ public sealed class ShapeableCubeTests
         ["gt_mural_6"] = "one tile of a 4 x 2 mural picture (#3644)",
         ["gt_mural_7"] = "one tile of a 4 x 2 mural picture (#3644)",
         ["engine_nozzle"] = "a ship engine part",
+        ["cable_tray"] = "a tray of cables with its own picture (#4433: a building block since the Guardian hulls)",
         ["phase_block"] = "switches between solid and open",
     };
 

@@ -17,8 +17,9 @@ the tractor beam); the player points the nose at something and holds fire. What 
 | anomaly | knowledge + a field record (only the scanner reads it — the old "fly close" path is gone) |
 | wormhole | where it leads (the pair becomes known, see WORMHOLES.md) |
 
-The scanner has three **tiers**; the cockpit is tier 1, the `planet_scanner` module ("Deep scanner") tier 2 and
-the new `quantum_scanner` tier 3. Each tier scans faster, reaches further and reads more.
+The scanner has four **tiers**; the cockpit is tier 1, the `planet_scanner` module ("Deep scanner") tier 2,
+the `quantum_scanner` tier 3 and the `guardian_scanner` built into the two Guardian ships tier 4 (§5a). Each tier
+scans faster, reaches further and reads more.
 
 ## 2. Design rules
 
@@ -96,9 +97,45 @@ players see the scan through the existing ship-FX relay (`FxActionKinds.Scan`). 
 | 1 | `cockpit` | 1 / 150 / 1.2 s | every ship | — |
 | 2 | `planet_scanner` (now "Deep scanner") | 2 / 300 / 0.8 s | blueprint `planet_scanner` | `sensor_lens` (workshop) |
 | 3 | `quantum_scanner` | 3 / 500 / 0.5 s | blueprint `quantum_scanner` (needs `planet_scanner` + `radar_array`, 120 knowledge) | `quantum_sensor` (workshop) |
+| 4 | `guardian_scanner` ("Guardian scanner") | 4 / 600 / 0.4 s | built into the Guardian drone and the Guardian UFO only (`builtIn`, replaces tiers 2 and 3) | — |
 
 Ranges are flight-frame units (the same frame as the instance entity positions). Old saves keep a fitted
 `planet_scanner`; it simply became tier 2.
+
+## 5a. The Guardian scanner — structures and settlements (tier 4, #4437)
+
+Tier 4 reads everything tier 3 does and adds **what stands on a body**. It still reaches the bodies of the current star
+system only, and it still never loads a world: it reads what the body's first load pinned in the save.
+
+- **The planet scan** (`GameServerPlanetScanSites.cs`, `AddPlanetSites`). A body somebody has been on has its structures
+  pinned — the placement records (`WorldMetadata.Placements`, one per instance, `Placed` false for "no spot here") and the
+  rolled counts (`WorldMetadata.StructureCounts`). `StructureScanRules.Visited` is "the body has either". The report then
+  carries `SitesKnown = true`, `SitesVisited` and `Sites` — one `NetPlanetSite { Kind, Count }` per shown kind with the
+  number of placed records, in the order of the data file. A body nobody has been on reads `SitesVisited = false` and the
+  card says "Nobody has been here yet" instead of rows. Below tier 4 the three fields stay at their defaults.
+- **Shown and hidden are data** (`data/scan_structures.json`, `Shared/Definitions/StructureScanRules.cs`, on
+  `GameContent.StructureScan`). `shown` lists what stands in the open (settlements, cities, ruins, wilderness huts, pioneer
+  outposts, factories, bandit camps, SPS labs, guide towers, monuments, giant buildings, the sites of a lost civilization,
+  intercity stations and abandoned stations, the ship wreck, giant ship wrecks, fallen Guardian giants); `hidden` lists
+  what the player is meant to find (vaults, chests, data cubes, the Guardian core, buried G.D.S. ruins, text tablets, the
+  one-of-a-kind sites and the Sounder sites) and the rail line's track. An entry ending in `:` is a prefix (`civ:`,
+  `unique:`, `sounder:`) and reads as the word before it. Two kinds come from the settlement record: `city` (its template
+  starts with `city:`) and `ruin` (pinned as ruined). A kind in neither list is hidden.
+  `StructureScanRulesTests` reads every placement-record call of the server's source and fails while a kind is undecided,
+  and while the file names a kind the server never places. Hunter camps write no placement record, so the scan never sees
+  them.
+- **Words.** `ui.overview.sites.<kind>_one` / `_many` (`{n}`), the game's singular/plural pair; `ui.overview.sites`,
+  `ui.overview.sites_unvisited`, `ui.overview.sites_none`, `ui.overview.tier_4`. `PlanetSiteText` (Client.Core) words the
+  block for the overview card and the Map tab report.
+- **The landing chooser.** `LandingPadList.Sites` (`NetLandingSite { Kind, Name, X, Z }`) lists the kinds of the file's
+  `landingMap` (settlements and cities) of a visited body of the pilot's own system — only when the pilot's ship scans with
+  tier 4, only on the chooser's request (`HandleRequestLandingPads`). Name and position come from the record: a city's
+  plaza (a metropolis) or the middle of its grid, else the middle of a recorded footprint, else the record's origin.
+  `LandMapSiteMarkers` draws a small framed settlement icon (lavender, a city gold) with the name under it, before the pads
+  so a pad lies on top; it is a plain panel, never a button — information, not a landing target.
+
+To show a new kind: add it to `shown` (in the place it should be listed), add its two count keys in `en.json` and
+`de.json`; to keep it out, add it to `hidden`.
 
 ## 6. Life pods and anomalies (#2241)
 
@@ -141,11 +178,19 @@ nothing said why. So:
 - `UniqueSiteTests.AnAnomaly_IsNamedByItsKind_NeverQuestionMarks` and `AnomalyHintTests` (Client.Tests) — #2588: no
   "???" name, the radar label by kind, the approach / E line with its range, rearm and cooldown.
 - `NetCodecTests` — the golden message list (285).
+- `GuardianScannerTests` (#4437) — tier 4 counts the shown kinds of a visited body and none of the hidden, the home body
+  matches its pinned records, an unvisited body says so (and stays unloaded), tiers 1–3 get no structure block and the
+  rest of a tier-4 report equals the tier-3 one, the pad list carries the settlements and cities only with tier 4, never
+  for an unvisited body or another star system. `StructureScanRulesTests` — every placeable kind decided, no stale entry,
+  the hiding places hidden, the words in English and German. `PlanetSiteTextTests` (Client.Tests) — the block's lines.
 
 ## 8. Adding things
 
-- **A new tier:** add a module with `scanner_strength` > 3, range, time, an `fx` look and `replaces` the previous
-  tier; a blueprint and an icon. Server and client pick it up from the stats.
+- **A new tier:** add a module with `scanner_strength` above the last tier's, range, time, an `fx` look and
+  `replaces` the previous tier; a blueprint and an icon, and `ui.overview.tier_<n>` (the card clamps the tier word to
+  the highest it knows, `PlanetOverviewCard.BuildPlanet`). Server and client pick the rest up from the stats; what a
+  tier reads beyond the stats is code (`>= 2` resources, `>= 3` secrets, `>= StructureScanRules.Tier` structures).
+- **A new structure kind on a planet:** decide it in `data/scan_structures.json` (§5a) — the test fails until you do.
 - **A new overview topic:** add a row in `BuildBodyOverview`, the locale keys `ui.overview.topic.<t>` /
   `ui.overview.<t>.<value>` and an icon — `PlanetOverviewCard.TopicIcon` maps a few topics to existing HUD icons
   (air, temperature, water, structures, frontier) and the rest to `ov_<t>`; a missing icon leaves the row without one.

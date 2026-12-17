@@ -57,7 +57,9 @@ public sealed partial class GameServer
             // so a planet's stamped crash site is byte-identical to before this feature.
             long seed = _meta.Seed ^ WorldGenerator.StableHash("spacewreck:" + body.Id);
             var rng = new Random(unchecked((int)(seed ^ (seed >> 32))));
-            var designs = _content.Ships.Values.OrderBy(d => d.Key, StringComparer.Ordinal).ToList();
+            // #4433: without the wreck-only ships (they join through the layout pool, by their world rule), so this draw —
+            // and the height and the salvage that follow it in the stream — is what it was.
+            var designs = _content.Ships.Values.Where(d => !d.WreckOnly).OrderBy(d => d.Key, StringComparer.Ordinal).ToList();
             if (designs.Count == 0)
             {
                 return;
@@ -86,7 +88,17 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (ledgered && remaining < original)
+            // #4438: a wreck of a wreck-only ship (a Guardian) is claimable — it keeps its cells one by one (taken out and
+            // repaired, GameServerSpaceWreckRepair.cs) instead of the count, and a claimed one is never parked again.
+            var claimShip = ClaimableWreckShip(hull);
+            if (claimShip is not null)
+            {
+                if (!ArmClaimableSpaceWreck(structure, hull, claimShip))
+                {
+                    continue;
+                }
+            }
+            else if (ledgered && remaining < original)
             {
                 PeelOutermost(structure, original - remaining, onRemoved: null);
             }
@@ -107,6 +119,11 @@ public sealed partial class GameServer
 
             entity.HullMax = Math.Max(8, original); // hull == blocks → carve maps to damage
             entity.Hull = ledgered ? Math.Min(entity.HullMax, Math.Max(1, structure.Cells.Count)) : entity.HullMax;
+            if (claimShip is not null)
+            {
+                SetClaimableWreckHull(entity, structure.Cells.Count); // #4438: the hull follows the cells it has now
+            }
+
             instance.Entities.Add(entity);
             instance.Structures[structure.Id] = structure;
         }
@@ -172,7 +189,8 @@ public sealed partial class GameServer
 
         if (!_meta.SpaceWreckDesigns.TryGetValue(bodyId, out string? key))
         {
-            var pick = WreckGenerator.PickDesign(WreckGenerator.LayoutDesigns(_content, claimable: false, _meta.Description.EnabledStructurePacks),
+            var pick = WreckGenerator.PickDesign(
+                WreckGenerator.LayoutDesigns(_content, claimable: false, _meta.Description.EnabledStructurePacks, WreckRuleOn),
                 StableHashing.Mixed("spacewreck:design:" + bodyId, _meta.Seed));
             if (pick is null)
             {
@@ -290,6 +308,7 @@ public sealed partial class GameServer
     private void CheckSpaceWreckApproach(SpaceInstance instance, string playerId, Vector3f pos)
     {
         const float rangeSq = SpaceWreckApproachRange * SpaceWreckApproachRange;
+        UpdateSpaceWreckCards(instance, playerId, pos); // #4438: the repair card of a claimable wreck nearby
         float fieldRange = _content.SpaceSalvage.Fields.ApproachRange;
         float fieldRangeSq = fieldRange * fieldRange;
         PlayerSession? session = null;

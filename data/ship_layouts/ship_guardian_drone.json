@@ -2,6 +2,7 @@
  "width": 3,
  "height": 4,
  "length": 5,
+ "roomAccents": false,
  "cells": [
   {
    "x": -1,

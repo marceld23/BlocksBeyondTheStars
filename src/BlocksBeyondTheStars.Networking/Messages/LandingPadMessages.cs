@@ -110,6 +110,25 @@ public sealed class LandingPadList
     /// this (local time at a pad = TimeOfDay + padX/circumference), so a pad shown on the dark band means a
     /// night-side touchdown. Matches what the surface actually shows on arrival.</summary>
     public float TimeOfDay { get; set; } = 0.35f;
+
+    /// <summary>#4437: the settlements and cities of a body somebody has visited, for a pilot whose ship carries the Guardian
+    /// scanner (tier 4) — the chooser marks them by name, as information only (never a landing target). Empty below tier 4, for
+    /// a body nobody has been on and for a body outside the pilot's star system. Additive: an older server sends none.</summary>
+    public NetLandingSite[] Sites { get; set; } = System.Array.Empty<NetLandingSite>();
+}
+
+/// <summary>#4437: one settlement or city on the landing chooser.</summary>
+public sealed class NetLandingSite
+{
+    /// <summary>The kind as <c>data/scan_structures.json</c> words it (<c>settlement</c>, <c>city</c>).</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>Its name as the world pinned it (may be empty).</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Its middle (as far as the record tells) in world columns, the projection of the pads.</summary>
+    public int X { get; set; }
+    public int Z { get; set; }
 }
 
 /// <summary>Tells the players already on a body that another player's ship is arriving or departing at a pad, so

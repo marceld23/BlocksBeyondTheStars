@@ -190,7 +190,7 @@ public sealed partial class GameServer
         On<LeaveStationIntent>(map, (gs, s, _) => gs.HandleLeaveStation(s));
         On<SetStationZeroGIntent>(map, (gs, s, m) => gs.HandleSetStationZeroG(s, m)); // #1842: zero-g construction mode
         On<RepairWreckIntent>(map, (gs, s, m) => gs.HandleRepairWreck(s, m));
-        On<ClaimWreckIntent>(map, (gs, s, _) => gs.HandleClaimWreck(s));
+        On<ClaimWreckIntent>(map, (gs, s, _) => gs.HandleClaimWreckAnywhere(s)); // #4438: in flight, the wreck in space
         On<RepairShipIntent>(map, (gs, s, m) => gs.HandleRepairShip(s, m));
         On<TravelIntent>(map, (gs, s, m) => gs.HandleTravelIntent(s, m));
         On<TransitLaunchDoneIntent>(map, (gs, s, m) => gs.HandleTransitLaunchDone(s, m));

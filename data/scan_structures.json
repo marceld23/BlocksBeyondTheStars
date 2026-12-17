@@ -1,0 +1,11 @@
+{
+  "_comment": "What the Guardian scanner (ship scanner tier 4, #4437) counts on a planet somebody has visited: the structure kinds of the placement records (StructurePlacementRecord.Kind). 'shown' are the kinds that stand in the open, in the order the scan lists them; 'hidden' are the ones the player is meant to find (vaults, chests, data cubes, the Guardian core, buried G.D.S. ruins, story and one-of-a-kind sites) or that are no place of their own (the track of a rail line). An entry ending in ':' matches every kind with that prefix (civ:<key>, unique:<site>, sounder:<building>). 'city' is no record kind: it is a settlement record whose template starts with 'city:'; a settlement record pinned as ruined counts as a 'ruin'. A kind named in neither list is hidden — and a test fails until every kind the server can place is decided here. 'landingMap' are the shown kinds the landing chooser marks by name (information only, never a landing target). Every shown kind needs ui.overview.sites.<kind>_one and _many in en.json and de.json (the prefix without its ':').",
+  "shown": [
+    "city", "settlement", "ruin", "lodge", "outpost", "factory", "banditcamp", "spslab", "sps_tower", "monument", "landmark",
+    "civ:", "rail_station", "rail_ruin", "wreck", "giant_wreck", "guardian_giant"
+  ],
+  "hidden": [
+    "vault", "vault_frontier", "chest", "datacube", "guardian_core", "underground", "text_tablet", "unique:", "sounder:", "rail_line"
+  ],
+  "landingMap": [ "city", "settlement" ]
+}

@@ -84,6 +84,14 @@ Grouped, icon-labelled, searchable. Reuses the existing block atlas textures + U
 - **Stations (markers):** cockpit, reactor, life_support, workshop, medbay, quarters, cargo (the
   existing ship station types) + hangar. Each is a single placeable cell that also adds the matching
   logical module to the ship.
+  - **Stacked stations (#4434).** A station need not stand on the cabin floor: stations may sit on top of one another,
+    like the Guardian drone's column of medbay, cockpit and cargo on its front wall (y = 1, 2, 3). The server places
+    each at its layout height; the crosshair picks the station whose block it hits (`Client.Core/StationPick`), so each
+    block of a column answers for itself. A station's free-standing decor (the cockpit console with its hologram, the
+    heal capsule, a terminal, the workshop sparks) stands in the cell **above** its marker block, so a station whose
+    cell above is another station or a solid cell gets **no decor** in game (`StationDecorForms.HasRoomAbove`) — only
+    its block and its function. Leave the cell above free where the decor matters. The editor's own preview silhouettes
+    (`MarkerSilhouettes`) do not apply that rule yet and still draw the decor shape over a stacked station.
 - **New placeable elements (need new block/marker kinds):**
   - **Hatch / airlock** — the exterior entry door (drives the open hatch in the stamped hull).
   - **Ship lights** — emissive light blocks (a new `light` block; ties into the lit-shader/emissive

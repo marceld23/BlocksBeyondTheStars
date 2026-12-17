@@ -251,7 +251,8 @@ public sealed class StationBoarded
     public float Z { get; set; }
 }
 
-/// <summary>Repair progress for the currently stamped wreck.</summary>
+/// <summary>Repair progress for the currently stamped wreck — or, #4438, for the claimable wreck in space the pilot is at
+/// (<see cref="WreckRepairStatus.WreckId"/> set).</summary>
 public sealed class WreckRepairStatus
 {
     public string WreckName { get; set; } = string.Empty;
@@ -267,4 +268,16 @@ public sealed class WreckRepairStatus
     /// <summary>#4433: what claiming the repaired wreck costs on top of the repair, as comma-separated <c>item:count</c>
     /// pairs (a Guardian wreck: titanium ore and Guardian plates). Empty = nothing.</summary>
     public string Price { get; set; } = string.Empty;
+
+    /// <summary>#4438: the star-map body id of a claimable wreck drifting in SPACE (repaired on a spacewalk); empty = the
+    /// planet's wreck. Contractless-additive: an older server never sets it.</summary>
+    public string WreckId { get; set; } = string.Empty;
+
+    /// <summary>#4438: the pilot flew off the space wreck <see cref="WreckId"/> names — its card goes away. Only ever sent
+    /// for a wreck in space. Contractless-additive.</summary>
+    public bool Closed { get; set; }
+
+    /// <summary>#4438: the blocks still missing per kind as comma-separated <c>block:count</c> pairs, in the order of
+    /// <see cref="Needs"/> (sent for a wreck in space; empty = see <see cref="Needs"/>). Contractless-additive.</summary>
+    public string NeedCounts { get; set; } = string.Empty;
 }

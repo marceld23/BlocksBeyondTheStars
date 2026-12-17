@@ -61,6 +61,7 @@ public sealed partial class GameServer
 
             if (instance.Entities.RemoveAll(e => e.Kind is CombatEntityKind.Drone or CombatEntityKind.Ufo) > 0)
             {
+                DropOrphanNpcHulls(instance); // #4435: their hulls go with them
                 BroadcastSpaceState(instance);
             }
         }

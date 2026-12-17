@@ -288,6 +288,8 @@
   { "key": "forge", "craftTab": "machines",       "nameKey": "item.forge.name",       "category": "block", "maxStack": 1024, "placesBlock": "forge",       "descriptionKey": "item.forge.desc" },
   { "key": "steel_floor", "nameKey": "item.steel_floor.name", "category": "block", "maxStack": 1024, "placesBlock": "steel_floor" },
   { "key": "metal_panel", "nameKey": "item.metal_panel.name", "category": "block", "maxStack": 1024, "placesBlock": "metal_panel" },
+  // #4433: the cable tray as a building block — the Guardian hulls are full of them, and a wreck's missing ones have to go back in.
+  { "key": "cable_tray",  "nameKey": "item.cable_tray.name",  "category": "block", "maxStack": 1024, "placesBlock": "cable_tray", "descriptionKey": "item.cable_tray.desc" },
   { "key": "concrete",    "nameKey": "item.concrete.name",    "category": "block", "maxStack": 1024, "placesBlock": "concrete" },
   { "key": "crate",       "nameKey": "item.crate.name",       "category": "block", "maxStack": 1024, "placesBlock": "crate", "descriptionKey": "item.crate.desc" },
   { "key": "door_hinge",  "nameKey": "item.door_hinge.name",  "category": "block", "maxStack": 1024, "placesBlock": "door_hinge", "descriptionKey": "item.door_hinge.desc" },

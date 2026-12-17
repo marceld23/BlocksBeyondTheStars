@@ -129,7 +129,9 @@ public sealed partial class GameServer
             handling = user.Definition.Handling;
         }
 
-        _shipManeuver = ShipManeuverRules.Stats(boostPower, boostBase, design?.RollCooldown ?? 0f, handling, boostSeconds, recharge, rollCut);
+        // #4434: a design without a boost (the Guardian UFO) has none, whatever its modules add.
+        _shipManeuver = ShipManeuverRules.Stats(boostPower, boostBase, design?.RollCooldown ?? 0f, handling, boostSeconds, recharge, rollCut,
+            design?.NoBoost ?? false);
     }
 
     /// <summary>Test/inspection: the cursor ship's manoeuvre values.</summary>
@@ -158,7 +160,7 @@ public sealed partial class GameServer
         ReadPilotShip(pilot, sim);
         if (kind == ShipManeuverKinds.Boost)
         {
-            sim.BoostWanted = on;
+            sim.BoostWanted = on && sim.Stats.HasBoost; // #4434: a ship without a boost ignores the wish
             return false;
         }
 
@@ -438,7 +440,7 @@ public sealed partial class GameServer
     {
         targetId = e.HeavyFireAt > 0 ? e.HeavyTargetId : e.ChaseTargetId;
         if (targetId.Length == 0 || !instance.Players.Contains(targetId)
-            || !instance.PlayerPoses.TryGetValue(targetId, out var pose) || !SpaceQuarry(targetId))
+            || !instance.PlayerPoses.TryGetValue(targetId, out var pose) || !SpaceQuarry(targetId, e))
         {
             return false;
         }

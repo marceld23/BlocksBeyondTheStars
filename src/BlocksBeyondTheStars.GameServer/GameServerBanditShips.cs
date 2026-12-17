@@ -438,11 +438,12 @@ public sealed partial class GameServer
     }
 
     /// <summary>The raider candidates: the shipped designs with a layout but the starter (key order), then the user ships with
-    /// the <c>npc</c> use (#3520) — appended, so a server without user ships draws exactly as before.</summary>
+    /// the <c>npc</c> use (#3520) — appended, so a server without user ships draws exactly as before. A wreck-only ship
+    /// (#4433: the Guardian drone, the Guardian UFO) is never a raider's.</summary>
     private List<ShipDefinition> RaiderDesignPool()
     {
         var pool = _content.Ships.Values
-            .Where(s => s.Key != "starter" && _content.GetShipLayout(s.Layout) is { Cells.Count: > 0 })
+            .Where(s => s.Key != "starter" && !s.WreckOnly && _content.GetShipLayout(s.Layout) is { Cells.Count: > 0 })
             .OrderBy(s => s.Key, System.StringComparer.Ordinal)
             .ToList();
         pool.AddRange(NpcUserShipDesigns(landing: false));

@@ -563,6 +563,7 @@ public sealed partial class GameServer
         Vector3i? throughBreach = null)
     {
         string playerId = session.State.PlayerId;
+        EndGuardianTruceFlight(playerId); // #4436: docking ends the flight — the next one starts with the Guardian truce back
 
         // Boarding is a world transition into the station's own free-floating void world (space all around,
         // life support, no weather) — the same robust WorldReset path planet travel uses, so the player no

@@ -55,7 +55,8 @@ class Hull:
 
     def write(self, name: str) -> None:
         cells = [self.cells[k] for k in sorted(self.cells)]
-        doc = {"width": self.width, "height": self.height, "length": self.length, "cells": cells}
+        # roomAccents off: these hulls author their own deck (ShipLayout.RoomAccents).
+        doc = {"width": self.width, "height": self.height, "length": self.length, "roomAccents": False, "cells": cells}
         path = OUT / f"{name}.json"
         path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(f"{path.name}: {len(cells)} cells")
@@ -118,7 +119,9 @@ def ufo() -> Hull:
     """The Guardian UFO: a rounded cabin 7 x 7 (inside 5 x 5 without its corners), a rim 9 wide at half height, a dome.
 
     The rim is cut away behind the door, so the three rows outside the doorway stay free (#211); an engine sits on each
-    side of that notch.
+    side of that notch. The rim also ends before the stern wall: its plane (z = 0) is the door frame alone, which is what
+    the client's hatch finder takes for the stern (`ShipHatch`, a mostly filled face) - with the rim's two tips in it the
+    plane read as too sparse and the hatch door of the landing cinematic stood one cell inside the hull.
     """
     h = Hull(7, 4, 7)
     centre = 3
@@ -143,7 +146,7 @@ def ufo() -> Hull:
     for x in range(-1, 8):
         for z in range(-1, 8):
             dx, dz = abs(x - centre), abs(z - centre)
-            if dx + dz <= 6 and not in_cabin(x, z):
+            if dx + dz <= 6 and not in_cabin(x, z) and (z != 0 or 0 < x < 6):
                 h.block(x, 2, z, "metal_panel", TRIM)
 
     # The door: three cells wide, three rows high, in the rear wall. The rim is notched behind it.

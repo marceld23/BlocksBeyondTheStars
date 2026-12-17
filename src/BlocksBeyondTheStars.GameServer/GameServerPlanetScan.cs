@@ -13,7 +13,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// weather, water, life, machines, terrain, structures, frontier); the Deep scanner (tier 2, the former planet scanner
 /// module) adds the ore veins (how common, from which depth, which drill), the world's richness and the extras (oil,
 /// data caches, surface outcrops, crater metals); the Quantum scanner (tier 3) adds the rare-tier veins and the
-/// secrets. The resource numbers come from <see cref="WorldGeneration.WorldGenerator.SurveyResources"/>, i.e. from the
+/// secrets; the Guardian scanner (tier 4, #4437) adds the structures that stand on a visited body, read from the pinned
+/// placement records (GameServerPlanetScanSites.cs). The resource numbers come from <see cref="WorldGeneration.WorldGenerator.SurveyResources"/>, i.e. from the
 /// terrain's own rolls; nothing here loads a world.
 /// </summary>
 public sealed partial class GameServer
@@ -121,6 +122,7 @@ public sealed partial class GameServer
             GasWorld = survey.GasWorld,
         };
         AddPlanetSettlers(session, report, scanner.Tier); // #2998: who built here; a Quantum scan pins their bases (#2997)
+        AddPlanetSites(report, scanner.Tier); // #4437: the Guardian scanner counts what stands on a visited body
         return report;
     }
 

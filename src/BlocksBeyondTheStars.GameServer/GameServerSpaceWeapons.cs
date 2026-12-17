@@ -89,12 +89,19 @@ public sealed partial class GameServer
 
     /// <summary>One hit: the stun first (so a hostile that survives the damage is silenced), then the damage. A
     /// hostile that just came out of a stun cannot be stunned again for
-    /// <see cref="ShipWeaponRules.StunImmuneSeconds"/> — it can still be hurt.</summary>
-    private void HitSpaceTarget(SpaceInstance instance, PlayerSession? session, CombatEntity target, float damage, float stun)
+    /// <see cref="ShipWeaponRules.StunImmuneSeconds"/> — it can still be hurt. A hit the pilot fired on a Guardian ends
+    /// their truce with the patrols (#4436, before the state goes out); the turret's <paramref name="auto"/> hit does not.</summary>
+    private void HitSpaceTarget(SpaceInstance instance, PlayerSession? session, CombatEntity target, float damage, float stun,
+        bool auto = false)
     {
         if (target.Hull <= 0f || !instance.Entities.Contains(target))
         {
             return; // an earlier hit of the same shot already destroyed it
+        }
+
+        if (!auto)
+        {
+            NoteGuardianHit(session, target);
         }
 
         if (stun > 0f && target.Hostile && _uptime >= target.StaggerImmuneUntil)
@@ -184,9 +191,9 @@ public sealed partial class GameServer
         float nearestSq = weapon.Range * weapon.Range;
         foreach (var e in instance.Entities)
         {
-            if (!e.Hostile || e.Hull <= 0f)
+            if (!HostileTo(pilot, e) || e.Hull <= 0f)
             {
-                continue;
+                continue; // #4436: never a patrol that spares this ship — the peace holds until the pilot fires
             }
 
             float dsq = e.Position.DistanceSquared(shipPos);
@@ -203,7 +210,7 @@ public sealed partial class GameServer
         }
 
         sim.TurretReadyAt = _uptime + weapon.Cooldown;
-        HitSpaceTarget(instance, pilot, nearest, weapon.Damage, weapon.Stun);
+        HitSpaceTarget(instance, pilot, nearest, weapon.Damage, weapon.Stun, auto: true);
     }
 
     /// <summary>Test seam (#3758): whether an ion pulse holds the space hostile right now.</summary>

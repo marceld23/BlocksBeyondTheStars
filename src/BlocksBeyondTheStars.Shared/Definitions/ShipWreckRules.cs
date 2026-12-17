@@ -44,6 +44,10 @@ public sealed class ShipWreckRules
     /// <summary>The least number of module caches in the wreck; null = the generator's default (one).</summary>
     public int? ModuleCaches { get; set; }
 
+    /// <summary>The largest radius of a breach the decay tears into the hull, 1 or more; null = the generator's own (two or
+    /// three blocks). A breach of that size takes everything above the ground of a hull that is only a few blocks wide.</summary>
+    public int? BreachRadius { get; set; }
+
     /// <summary>Whether <paramref name="rule"/> is a rule this build knows (null or empty counts: no rule).</summary>
     public static bool IsKnownRule(string? rule)
         => string.IsNullOrEmpty(rule) || rule == RuleSpaceEnemies || rule == RuleUfos;

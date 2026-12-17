@@ -157,8 +157,11 @@ public static class SpaceTargeting
         => kind == Drone || kind == Ufo || kind == Cruiser || kind == BanditShip || kind == HunterShuttle;
 
     /// <summary>The ship kinds whose model is a real voxel hull the server sends as a "ship_remote" design keyed
-    /// <c>bandit:&lt;entity id&gt;</c> (#2357 the raider, #3097 the hunter shuttle).</summary>
-    public static bool IsVoxelHullShipKind(string? kind) => kind == BanditShip || kind == HunterShuttle;
+    /// <c>bandit:&lt;entity id&gt;</c> (#2357 the raider, #3097 the hunter shuttle, #4435 the Guardian's drones and UFOs, which
+    /// fly the hulls of the two Guardian ships). Until the design is here — or from a server that sends none — the entity
+    /// keeps its hand-built model (<see cref="NpcHullLook"/>).</summary>
+    public static bool IsVoxelHullShipKind(string? kind)
+        => kind == BanditShip || kind == HunterShuttle || kind == Drone || kind == Ufo;
 
     /// <summary>The fixed navigation points of a system — lockable from anywhere in it, like the radar pins them.</summary>
     public static bool IsNavigationKind(string? kind)

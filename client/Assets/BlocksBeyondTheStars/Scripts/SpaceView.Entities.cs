@@ -386,9 +386,10 @@ namespace BlocksBeyondTheStars.Client
                             go.transform.localPosition = new Vector3(e.X, e.Y, e.Z);
                         }
 
-                        if (BlocksBeyondTheStars.Client.Core.SpaceTargeting.IsVoxelHullShipKind(e.Kind))
+                        if (BlocksBeyondTheStars.Client.Core.NpcHullLook.FacesCourse(e.Kind, _voxelRaiders.Contains(e.Id)))
                         {
                             // #2357: the hull faces its course (the server's heading), eased so the turn reads as flown.
+                            // #4435: a drone or UFO only on its hull — the hand-built ones keep their own spin.
                             go.transform.localRotation = Quaternion.Slerp(go.transform.localRotation, Quaternion.Euler(0f, e.Yaw, 0f), Time.deltaTime * 3f);
                         }
                     }
@@ -463,8 +464,8 @@ namespace BlocksBeyondTheStars.Client
                 go = e.Kind switch
                 {
                     "SpaceStation" => BuildStationModel(_root.transform),
-                    "Drone" => BuildDroneModel(_root.transform),
-                    "Ufo" => BuildUfoModel(_root.transform),
+                    "Drone" => BuildGuardianDroneModel(_root.transform, e), // #4435: the Guardian drone ship's hull once the design is here
+                    "Ufo" => BuildGuardianUfoModel(_root.transform, e),     // #4435: the same, the Guardian UFO's
                     "Cruiser" => EscortCruisers.BuildCruiserEntityModel(_root.transform, e), // #3900: the escort cruiser when it is the boss
                     "BanditShip" => BuildBanditShipModel(_root.transform, e), // #2357: its real voxel hull once the design is here
                     "HunterShuttle" => BuildHunterShuttleModel(_root.transform, e), // #3097: the same, in Guardian steel and red

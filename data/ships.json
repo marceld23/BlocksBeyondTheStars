@@ -84,7 +84,7 @@
     "layout": "ship_guardian_drone",
     "faction": "guardian",
     "wreck": {
-      "only": true, "origin": "guardian", "rule": "space_enemies", "lootCaches": 1, "moduleCaches": 0,
+      "only": true, "origin": "guardian", "rule": "space_enemies", "lootCaches": 1, "moduleCaches": 0, "breachRadius": 1,
       "claimCost": [ { "item": "titanium_ore", "count": 12 }, { "item": "guardian_plate", "count": 6 } ]
     },
     "startModules": [ "cockpit", "reactor", "life_support", "workshop", "medbay", "cargo_hold_small", "laser_cannon_2", "ion_pulse", "guardian_scanner" ]

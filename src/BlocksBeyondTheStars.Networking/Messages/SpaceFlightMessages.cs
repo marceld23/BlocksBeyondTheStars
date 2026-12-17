@@ -95,6 +95,11 @@ public sealed class ShipCombatStatus
     /// <summary>#3753: seconds between two barrel rolls.</summary>
     public float RollCooldown { get; set; }
 
+    /// <summary>#4434: the flown ship has no boost (<c>ShipDefinition.NoBoost</c>): <see cref="BoostSeconds"/> is 0 and
+    /// <see cref="BoostPower"/> 1, and the client shows neither the boost bar nor its key. A flag of its own because a 0
+    /// above alone reads as "an older server, fly by the defaults". Additive like the values above.</summary>
+    public bool NoBoost { get; set; }
+
     /// <summary>#3758: the world lets this ship's combat weapons fire on hostiles (space combat on, ship weapons
     /// allowed) — the flight view draws the point-defence turret's shots only then. Additive like the values above.</summary>
     public bool CombatWeaponsOn { get; set; }

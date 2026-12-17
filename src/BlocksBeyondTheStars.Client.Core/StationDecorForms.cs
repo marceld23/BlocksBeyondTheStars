@@ -3,7 +3,9 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
+using BlocksBeyondTheStars.Networking.Messages;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -174,6 +176,32 @@ namespace BlocksBeyondTheStars.Client
             Kind.Terminal => TerminalBoxes,
             _ => MedbayBoxes,
         };
+
+        /// <summary>
+        /// #4434: whether <paramref name="station"/> gets its free-standing decor (the console with its hologram, the heal
+        /// capsule, a terminal, the workshop's sparks). The decor stands in the cell ABOVE the marker block, so it needs that
+        /// cell free: not the cell of another station of <paramref name="stations"/> — stations may be stacked, like the
+        /// Guardian drone's column of medbay, cockpit and cargo — and not a cell <paramref name="solid"/> calls solid (null:
+        /// nothing is known about the cells around, only the stations count). A station without room keeps its marker
+        /// block and its function; only the decor is left out. Ships whose stations stand on the cabin floor always have
+        /// the room. <paramref name="circumference"/> wraps the seams (0 or less: no wrapping).
+        /// </summary>
+        public static bool HasRoomAbove(IReadOnlyList<NetShipStation>? stations, NetShipStation station, Func<int, int, int, bool>? solid,
+            int circumference)
+        {
+            if (station == null)
+            {
+                return false;
+            }
+
+            var (x, y, z) = StationPick.CellOf(station);
+            if (StationPick.At(stations, x, y + 1, z, circumference) != null)
+            {
+                return false;
+            }
+
+            return solid == null || !solid(x, y + 1, z);
+        }
 
         /// <summary>Turns <paramref name="v"/> about X by <paramref name="degrees"/> (Unity's <c>Quaternion.Euler(d, 0, 0)</c>).</summary>
         public static Vector3 Tilt(Vector3 v, float degrees)

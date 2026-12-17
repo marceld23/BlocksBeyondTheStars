@@ -442,6 +442,8 @@ namespace BlocksBeyondTheStars.Client
                 case "SalvageCapsule": return 2f;
                 case "BanditShip": return _view.RaiderDesignRadius(e); // #2357: the real hull's extent, else the wedge's
                 case "HunterShuttle": return _view.RaiderDesignRadius(e); // #3097: the same, for its voxel hull
+                case "Drone": return _view.RaiderDesignRadius(e); // #4435: the Guardian drone ship's hull, else 2.5
+                case "Ufo": return _view.RaiderDesignRadius(e);   // #4435: the Guardian UFO ship's hull, else 2.5
                 default: return 2.5f * s;
             }
         }

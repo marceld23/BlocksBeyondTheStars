@@ -69,8 +69,7 @@ namespace BlocksBeyondTheStars.Client
                 "Cruiser" => EscortCruisers.CruiserExplosionScale(m.Id), // 2.2; #3900: the escort cruiser by its model's scale
                 "BanditShip" => 1.5f,
                 "HunterShuttle" => 1.3f, // #3097: shot down before it could land
-                "Ufo" => 1.2f,
-                "Drone" => 0.9f,
+                "Ufo" or "Drone" => BlocksBeyondTheStars.Client.Core.NpcHullLook.ExplosionScale(kind, _voxelRaiders.Contains(m.Id)), // #4435: 1.2 / 0.9, a hull's a bit more
                 _ => 0f,
             };
             if (scale <= 0f)
@@ -415,7 +414,7 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                     float missSq = dist * dist - along * along;
-                    float radius = 2.5f * Mathf.Max(1f, e.Scale);
+                    float radius = BlocksBeyondTheStars.Client.Core.NpcHullLook.AimPickRadius(e.Scale, ShownHullRadius(e)); // #4435: a guardian hull is a little wider than its body
                     if (missSq <= radius * radius)
                     {
                         bestDist = along;

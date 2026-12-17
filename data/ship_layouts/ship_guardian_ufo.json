@@ -2,6 +2,7 @@
  "width": 7,
  "height": 4,
  "length": 7,
+ "roomAccents": false,
  "cells": [
   {
    "x": -1,
@@ -121,14 +122,6 @@
    "kind": "block",
    "id": "metal_panel",
    "tint": 4869976
-  },
-  {
-   "x": 0,
-   "y": 2,
-   "z": 0,
-   "kind": "block",
-   "id": "metal_panel",
-   "tint": 13120042
   },
   {
    "x": 0,
@@ -1298,14 +1291,6 @@
    "kind": "block",
    "id": "metal_panel",
    "tint": 4869976
-  },
-  {
-   "x": 6,
-   "y": 2,
-   "z": 0,
-   "kind": "block",
-   "id": "metal_panel",
-   "tint": 13120042
   },
   {
    "x": 6,

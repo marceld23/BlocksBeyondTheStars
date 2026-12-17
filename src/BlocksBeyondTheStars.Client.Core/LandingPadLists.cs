@@ -43,6 +43,11 @@ namespace BlocksBeyondTheStars.Client
         public NetLandingPad[]? PadsFor(string? bodyId)
             => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.Pads ?? Array.Empty<NetLandingPad>() : null;
 
+        /// <summary>#4437: the settlements and cities the Guardian scanner marks on <paramref name="bodyId"/>, from its last list;
+        /// empty when none (no list yet, no Guardian scanner, nobody has been there, or an older server).</summary>
+        public NetLandingSite[] SitesFor(string? bodyId)
+            => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.Sites ?? Array.Empty<NetLandingSite>() : Array.Empty<NetLandingSite>();
+
         /// <summary>The day fraction a landing on <paramref name="bodyId"/> arrives at, from its last list; null when unknown.</summary>
         public float? TimeOfDayFor(string? bodyId)
             => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.TimeOfDay : (float?)null;

@@ -285,7 +285,7 @@ public sealed partial class GameServer
                 }
 
             StampQuartersBeds(s);
-            FinishShipStructure(s, persistEdits);
+            FinishShipStructure(s, persistEdits, layout.RoomAccents);
             return s;
         }
 
@@ -510,10 +510,15 @@ public sealed partial class GameServer
     /// lamps, snapshots the protected design baseline (hull + modules — never minable on foot), then (for a
     /// player's own ship) applies the player's persisted edits on top (added blocks; in-space EVA hull
     /// repairs/removals). NPC trader ships pass <paramref name="persistEdits"/> = false: they have no owner
-    /// and no per-cell deltas to load.</summary>
-    private void FinishShipStructure(SpaceStructure s, bool persistEdits = true)
+    /// and no per-cell deltas to load. <paramref name="roomAccents"/> = false (#4433: a layout that authors its own deck,
+    /// <see cref="ShipLayout.RoomAccents"/>) leaves the floor as the layout has it.</summary>
+    private void FinishShipStructure(SpaceStructure s, bool persistEdits = true, bool roomAccents = true)
     {
-        PaintStructureAccents(s);
+        if (roomAccents)
+        {
+            PaintStructureAccents(s);
+        }
+
         PlaceInteriorLights(s);
         s.Baseline.Clear();
         s.Baseline.UnionWith(s.Cells.Keys);
@@ -525,11 +530,18 @@ public sealed partial class GameServer
 
     /// <summary>Room-identity pass (ship-as-object port of the stamped PaintStationAccents): a 3×3 accent
     /// pad in the floor layer under each station marker so the rooms read at a glance. Only recolours
-    /// existing solid floor cells, never air.</summary>
+    /// existing solid floor cells, never air — and never a station tile (#4433: a station stacked on another one has
+    /// that station, not a floor, under it; it gets no pad).</summary>
     private void PaintStructureAccents(SpaceStructure s)
     {
+        var stationCells = s.StationCells.Select(c => c.Cell).ToHashSet();
         foreach (var (type, cell) in s.StationCells)
         {
+            if (stationCells.Contains(new Vector3i(cell.X, cell.Y - 1, cell.Z)))
+            {
+                continue; // stacked on another station
+            }
+
             string? accentKey = type switch
             {
                 "medbay" => "medbay_panel",
@@ -549,7 +561,7 @@ public sealed partial class GameServer
                 for (int z = cell.Z - 1; z <= cell.Z + 1; z++)
                 {
                     var p = new Vector3i(x, cell.Y - 1, z);
-                    if (!s.Get(p).IsAir)
+                    if (!s.Get(p).IsAir && !stationCells.Contains(p))
                     {
                         s.Set(p, accent.NumericId);
                     }
@@ -963,6 +975,8 @@ public sealed partial class GameServer
                 PublishDerelictHullToOtherOrbits(instance, s, pos, BlockId.AirValue);
             }
 
+            PersistSpaceWreckCell(s, pos); // #4438: a claimable wreck keeps the cell out (no-op for every other structure)
+
             // Bank the mined block's drops (ore from asteroids; rebuild materials from a ship hull) — the
             // capacity was checked above, so nothing is lost here.
             if (def is { Drops.Count: > 0 } && yield is not null)
@@ -1013,9 +1027,19 @@ public sealed partial class GameServer
                 if (ent.Kind == CombatEntityKind.Wreck)
                 {
                     NoteWreckHull(instance, ent); // #2354
+                    if (s.WreckMask is not null)
+                    {
+                        RefreshSpaceWreckCards(instance, s, session); // #4438: one more cell to put back
+                    }
                 }
             }
 
+            return;
+        }
+
+        if (s.WreckMask is not null)
+        {
+            RepairSpaceWreckCell(session, instance, s, pos, intent.ItemKey); // #4438: a claimable wreck takes back its own blocks
             return;
         }
 
@@ -1826,14 +1850,23 @@ public sealed partial class GameServer
             return;
         }
 
-        PeelOutermost(s, s.Cells.Count - target, c => BroadcastToInstance(instance, new StructureBlockChanged
+        PeelOutermost(s, s.Cells.Count - target, c =>
         {
-            StructureId = s.Id,
-            X = c.X,
-            Y = c.Y,
-            Z = c.Z,
-            Block = BlockId.AirValue,
-        }));
+            BroadcastToInstance(instance, new StructureBlockChanged
+            {
+                StructureId = s.Id,
+                X = c.X,
+                Y = c.Y,
+                Z = c.Z,
+                Block = BlockId.AirValue,
+            });
+            PersistSpaceWreckCell(s, c); // #4438: a claimable wreck keeps what the laser took, cell by cell
+        });
+
+        if (s.WreckMask is not null && s.Cells.Count > 0)
+        {
+            RefreshSpaceWreckCards(instance, s, null); // #4438: the pilots at the wreck see what is missing now
+        }
     }
 
     /// <summary>Removes <paramref name="remove"/> cells, outermost first (largest distance from the centre), for a clean

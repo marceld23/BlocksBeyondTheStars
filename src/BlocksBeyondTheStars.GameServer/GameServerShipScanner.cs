@@ -126,10 +126,11 @@ public sealed partial class GameServer
                     Kind = "machine",
                     SubjectKey = machine,
                     Display = string.Empty,
-                    ThreatKey = target.Hostile ? "ui.scan.threat.hostile" : string.Empty,
+                    // #4436: a patrol under the truce is no threat to this pilot
+                    ThreatKey = HostileTo(session, target) ? "ui.scan.threat.hostile" : string.Empty,
                     InfoKey = "ui.scan.machine." + machine,
                     LegacyInfo = "A Guardian machine.",
-                    LegacyThreat = target.Hostile ? "Hostile" : "—",
+                    LegacyThreat = HostileTo(session, target) ? "Hostile" : "—",
                 };
                 ledger = "space:machine:" + machine;
                 break;
