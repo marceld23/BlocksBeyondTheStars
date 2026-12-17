@@ -11,6 +11,82 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.18] — 2026-12-18
+
+**Guardian ships you can fly, and three fixes from school.** An idea of Justus: the Guardians' drone and their UFO now
+crash on planets and drift in space as wrecks. Repair one, pay its price, and it is your ship. Three reports from a
+school class fix the ship's hatch, the free repair after being shot down, and doors in self-built ships.
+
+ℹ️ **Compatibility:** nothing changes for your worlds. The **save version stays at 28**, the **terrain generation at 55**
+and the **network protocol at version 15**, and the list of blocks is the same, so a game on 2026.12.17 can still join a
+server on 2026.12.18. To find and fly the Guardian ships, update the game. Guardian wrecks also show up in **existing
+worlds**, on planets nobody has visited yet. There are 63 new texts and one changed one, all in 14 languages.
+
+### 🛸 Guardian ships: the drone and the UFO (#4433–#4438)
+
+- **Two new ships, found only as wrecks.** A planet still has one wreck at most. In a world with **space enemies** on,
+  that wreck can be a crashed **Guardian Drone**; with **UFOs** on, a **Guardian UFO**. Their names start with
+  *Guardian*, the hull is dark with red stripes, and it is full of **cable trays**.
+- **Repair it like any wreck**, block by block. Then claiming it costs a **price** on top: **12 titanium ore and 6
+  Guardian Plates** for the drone, **20 titanium ore and 10 Guardian Plates** for the UFO. The wreck card shows the
+  price and what is still missing.
+- **The Guardian Drone** is the smallest and fastest ship in the game: 3 × 5 × 5 blocks, room for one pilot, the medbay,
+  cockpit and cargo box **stacked up the front wall** (aim at the one you mean and press **E**). Boost **2 ×** for 5 s,
+  weapons **+30 %**, hull 60 / shield 40, 12 cargo slots.
+- **The Guardian UFO** is roomy and heavy: one round cabin under a glass dome, hull 230 / shield 80, three weapons
+  (**+20 %**), 72 cargo slots. It is slow and has **no boost at all**, so the Afterburner is refused there.
+- **The Guardian scanner** comes built into both ships (scanner tier 4). For a planet somebody has visited, the planet
+  overview counts the **structures** that stand in the open, per kind: cities, settlements, ruins, train stations,
+  wrecks and more. The landing map marks **settlements and cities** with their names. Hiding places (vaults, chests,
+  data cubes, the Guardian core, story places) are never listed. For a planet nobody has visited it says *Nobody has
+  been here yet — there is nothing to count.*
+- **A truce.** Guardian drones and UFOs on patrol **do not shoot at a Guardian ship** until you shoot one of them. Then
+  they hunt you for the rest of that flight. After landing, docking or a jump they hold their fire again. VEGA tells
+  you both. Story fights (the finale, the escort cruiser, the hunter shuttle) and bandits attack as always.
+- **Hostile drones and UFOs are now built from blocks.** They fly the very same hulls you can repair, and their debris
+  is cut from that hull.
+- **Guardian wrecks drift in space too.** There you repair them on a **spacewalk**: drill out the burnt blocks, put the
+  missing block into each gap, then press **R** at the wreck to claim it for the same price. Two players can repair one
+  wreck together.
+- **The cable tray** can now be built at the workshop (2 cables + 1 iron plate give 2).
+
+### 🚪 The ship's hatch, a rescue and doors in self-built ships (#4426–#4428, #4430, #4431)
+
+- **Nils reported a hatch that took the hull.** A hull block cut out beside the rear hatch on a spacewalk became part
+  of the doorway, and nothing could be put back there. **Now a hull block you cut out always goes back in**, on a
+  spacewalk and from the cabin, and the hatch has its own width again. While the block is out, a spot the hatch reaches
+  into says what to do: *"The door reaches this far because the wall next to it is open. Put the block right beside
+  the door back first."*
+- **Milan reported that being shot down was a free repair.** With "Keep ship when destroyed" on (the default), the
+  rescue restored the whole hull. **Now the rescued ship comes home with half its hull** and its shield back. Nothing
+  is lost and you can launch again at once; repair the rest at the cockpit.
+- **The repair card after a rescue** showed the damage from before the loss beside a full hull bar. Now it is right
+  at once.
+- **A door in a self-built ship comes out again.** Once a door stood in a ship you built yourself, it could never be
+  taken out, nothing could be built over it, and a construction site that ever held a door could not be cancelled.
+  Now you mine a door like every other block, on the construction site, on the parked ship and inside it in flight,
+  and the door goes back into your backpack. On a spacewalk it stays: *"Take this door out from inside the ship — or
+  after landing."*
+- **A ship's own hatch names the ship.** The hatch a ship came with, and a door of somebody else's ship, used to answer
+  "This settlement is protected". Now it says *"This door belongs to the ship — it stays where it is."*
+
+### 🥽 The visor HUD in the Unity Editor (#4395)
+
+- **A community fix by ChrissiD:** with the visor on (Medium and High graphics), the Unity Editor and development
+  builds threw an error every time the visor HUD was drawn. The HUD texture now has no depth buffer there. Released
+  builds were never affected and stay as they are.
+
+### 🔧 Under the hood
+
+- **New tests** for the Guardian ships (content, wrecks, price, truce, scanner, hulls), for the hatch, the rescue and
+  the repair card, and eleven for the doors of self-built ships.
+- **New developer doc** `docs/developer/GUARDIAN_SHIPS.md`; the user manual covers the Guardian ships, the hatch, the
+  rescue and the doors.
+- **The "What's new?" texts of 2026.12.17** are now in the twelve community languages too (#4424).
+
+Thank you to Justus for the idea, to Nils and Milan and their class for the reports, to ChrissiD for the fix, and to
+everyone who sends us ideas and reports!
+
 ## [2026.12.17] — 2026-12-17
 
 **Animals sleep on the ground, and VEGA waits for you.** Three fixes from your reports: sleeping animals no longer sink
@@ -13809,7 +13885,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.17...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.18...HEAD
+[2026.12.18]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.17...v2026.12.18
 [2026.12.17]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.16...v2026.12.17
 [2026.12.16]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.15...v2026.12.16
 [2026.12.15]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.14...v2026.12.15
