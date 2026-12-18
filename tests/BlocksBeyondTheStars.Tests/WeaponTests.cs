@@ -294,11 +294,13 @@ public sealed class WeaponTests : IDisposable
     [InlineData("gauss_pistol", true)]
     [InlineData("laser_pistol", true)]
     [InlineData("plasma_blaster", true)]
+    [InlineData("atom_blaster", true)] // #4446
     [InlineData("plasma_sword", false)]
     [InlineData("vibro_knife", false)]
     [InlineData("machete", false)]
     [InlineData("wood_club", false)]
     [InlineData("wood_spear", false)]
+    [InlineData("guardian_spear", false)] // #4449: a long reach, still a melee weapon
     [InlineData("titanium_drill", false)]
     [InlineData("hand_scanner", false)]
     public void IsRanged_GoesByTheWeaponsRange(string item, bool ranged)

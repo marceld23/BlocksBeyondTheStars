@@ -869,7 +869,7 @@ public sealed partial class GameServer
             return; // #2636: fell out, not undocked — the caller says VEGA's line
         }
 
-        Send(session, new ServerMessage { Text = fromEva ? "@srv.station.back_outside" : "@srv.station.undocked" });
+        Send(session, new ServerMessage { Text = fromEva ? "@srv.station.back_outside" : UndockedText(session, returnLoc) });
         RaiseGameEvent(session, GameEventKeys.StationLeft, leftStationId); // #2479: the stations course's undock lesson
     }
 

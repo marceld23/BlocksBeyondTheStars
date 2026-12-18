@@ -79,9 +79,12 @@ public static partial class GiantShipGenerator
     /// says whether the body has air — plants grow through only then, and without it water freezes. <paramref name="abandonBeds"/>
     /// (a world of terrain generation 45, <see cref="AbandonedBeds.Applies"/>): the wreck's beds are the abandoned twin, a lone
     /// one given its foot on a free floor cell beside it away from every marker (<see cref="AbandonedBeds"/>).
+    /// <paramref name="wreckSigns"/> (a world of terrain generation 56, <see cref="WreckSigns.Applies"/>): about every sixth
+    /// lamp fails instead of dying, and the wreck may carry alien slime (<see cref="WreckSigns"/>). False builds exactly the
+    /// wreck this method always built.
     /// </summary>
     public static LandmarkLayout BuildPlanet(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
-        bool atmosphere, bool abandonBeds = false)
+        bool atmosphere, bool abandonBeds = false, bool wreckSigns = false)
     {
         turns = ((turns % 4) + 4) % 4;
         var grid = Fill(t, turns, content, surfaceBlock, out var markers);
@@ -93,11 +96,18 @@ public static partial class GiantShipGenerator
             RubblePalette = alien ? AlienRubble : HumanRubble,
             Scorch = ScorchFor(alien),
             FreezeWater = !atmosphere,
+            FailingLampShare = WreckSigns.FailingShareFor(wreckSigns),
         };
         Ruin(t, grid, markers, RuinSeed("planet", t, seed), LandmarkRules.ProfileCrash, groundRow, surfaceBlock, options, content,
             ZonesFor(t, turns, space: false));
         AbandonBeds(grid, markers, groundRow, content, abandonBeds);
+        var authored = wreckSigns ? MarkerCells(markers) : null; // every marker as the author placed it, the doorways included
         SettleMarkers(grid, markers, groundRow, PlanetMarkers, content);
+        if (authored is not null)
+        {
+            authored.AddRange(MarkerCells(markers));
+            WreckSigns.LaySlime(grid, content, SlimeSeed("planet", t, seed), alien, groundRow, authored);
+        }
 
         int cavities = 0;
         foreach (bool c in grid.Cavity)
@@ -118,9 +128,10 @@ public static partial class GiantShipGenerator
     /// beds are the abandoned twin, as on a planet (<see cref="BuildPlanet"/>). <paramref name="fresh"/> (#3902, the escort
     /// cruiser's wreck): the ship was shot a moment ago, not left to the centuries — the same holes and broken glass, but no
     /// scorch marks at all (no soot tint, no crystal). False (every giant wreck) builds exactly what it always built.
+    /// <paramref name="wreckSigns"/>: the failing lamps and the alien slime of generation 56, as on a planet (<see cref="BuildPlanet"/>).
     /// </summary>
     public static GiantSpaceLayout BuildSpace(StructureTemplate t, long seed, GameContent content, bool abandonBeds = false,
-        bool fresh = false)
+        bool fresh = false, bool wreckSigns = false)
     {
         var grid = Fill(t, 0, content, "stone", out var markers);
         int intact = 0;
@@ -129,12 +140,42 @@ public static partial class GiantShipGenerator
             intact += b != 0 ? 1 : 0;
         }
 
-        var options = new RuinOptions { Overgrowth = false, Scorch = fresh ? null : ScorchFor(IsAlien(t)), FreezeWater = true };
+        var options = new RuinOptions
+        {
+            Overgrowth = false,
+            Scorch = fresh ? null : ScorchFor(IsAlien(t)),
+            FreezeWater = true,
+            FailingLampShare = WreckSigns.FailingShareFor(wreckSigns),
+        };
         Ruin(t, grid, markers, RuinSeed("space", t, seed), LandmarkRules.ProfileHull, groundRow: 0, "stone", options, content,
             ZonesFor(t, 0, space: true));
         AbandonBeds(grid, markers, groundRow: 0, content, abandonBeds);
         var footing = SettleMarkers(grid, markers, groundRow: 0, SpaceMarkers, content, space: true);
-        return new GiantSpaceLayout(t.Key, grid, markers, EntranceOf(markers, footing), intact);
+        var entrance = EntranceOf(markers, footing);
+        if (wreckSigns)
+        {
+            var avoid = MarkerCells(markers);
+            avoid.Add(entrance);
+            WreckSigns.LaySlime(grid, content, SlimeSeed("space", t, seed), IsAlien(t), groundRow: 0, avoid);
+        }
+
+        return new GiantSpaceLayout(t.Key, grid, markers, entrance, intact);
+    }
+
+    /// <summary>#4445: the slime's seed for a setting — its own mix, so it never shares a pattern with the ruin.</summary>
+    private static long SlimeSeed(string setting, StructureTemplate t, long seed)
+        => unchecked((long)StableHashing.Mixed("slime:giant:" + setting + ":" + t.Key, seed));
+
+    /// <summary>The cells of the markers.</summary>
+    private static List<Vector3i> MarkerCells(List<SettlementMarker> markers)
+    {
+        var cells = new List<Vector3i>(markers.Count);
+        foreach (var m in markers)
+        {
+            cells.Add(m.LocalPos);
+        }
+
+        return cells;
     }
 
     /// <summary>The soot a human hull's scorch patches are tinted with: the plating stays (its texture and shape), darkened.</summary>

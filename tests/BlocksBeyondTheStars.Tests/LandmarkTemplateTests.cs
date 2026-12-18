@@ -193,6 +193,7 @@ public sealed class LandmarkTemplateTests
 
         var warnings = new List<string>();
         content.GetPlanet("sounder_world")!.FixedLandmarks.Clear(); // the shipped Soaniri names its fixed landmarks; this pool has none
+        content.GetPlanet("toxica_maxima")!.FixedLandmarks.Clear(); // so does Toxica-Maxima (#4446: the DISTRU plants)
         content.SetLandmarks(new[] { everywhere, soaniri, burger, pinned }, warnings.Add);
         Assert.Empty(warnings);
         Assert.Contains("extras", content.StructurePacks);
@@ -238,6 +239,7 @@ public sealed class LandmarkTemplateTests
 
         var warnings = new List<string>();
         content.GetPlanet("sounder_world")!.FixedLandmarks.Clear(); // the shipped Soaniri names its fixed landmarks; this pool has none
+        content.GetPlanet("toxica_maxima")!.FixedLandmarks.Clear(); // so does Toxica-Maxima (#4446: the DISTRU plants)
         content.SetLandmarks(new[] { good, unknownBlock, badWords, badRow, tooBig, module, twin, new StructureTemplate() }, warnings.Add);
         Assert.Equal(new[] { "good" }, content.Landmarks.Select(t => t.Key));
         Assert.Equal(7, warnings.Count);

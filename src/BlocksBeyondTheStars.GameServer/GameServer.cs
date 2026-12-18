@@ -2222,7 +2222,8 @@ public sealed partial class GameServer
             bool lifeSupport = (!p.InEva && (p.AboardShip || insideShip || atBase || stationAir || factoryAir || cityAir))
                 || !Rules.OxygenEnabledFor(p.ModeOverride);
             // Which source keeps this player breathing — sent to the client so the HUD can name it
-            // (0 none, 1 ship cabin/aboard, 2 station, 3 base zone or sealed room, 4 factory hall, 5 sky city). Base ranks
+            // (0 none, 1 ship cabin/aboard, 2 station, 3 base zone or sealed room, 4 factory hall, 5 sky city; 6, the DISTRU
+            // suit's filter, is set below — GameServerDistruSuit.cs). Base ranks
             // after the ship and the station so the label only claims the base when nothing closer already covers you.
             // A spacewalk names none: the suit keeps the bond to the ship (AboardShip), not its cabin air.
             p.LifeSupportSource = (byte)(!lifeSupport || p.InEva ? 0
@@ -2251,6 +2252,7 @@ public sealed partial class GameServer
             // #2120: the ship interior's void world "breathes" only so the cabin needs no special case — out in space
             // there is no air: an extension that is not sealed is outside the ship's air, helmet on.
             bool worldAir = AtmosphereBreathable && !InShipInterior(p.PlayerId);
+            bool suitAir = !lifeSupport && DistruSuitFilters(p, submerged); // #4446: the full DISTRU suit filters toxic air
 
             // #2432: Creative/Sandbox — the suit battery is bottomless, like oxygen and hunger are off. Topping it up
             // every tick, wherever the player is (instead of guarding each of the seven drains), keeps the bar full,
@@ -2280,6 +2282,10 @@ public sealed partial class GameServer
                 {
                     p.SuitEnergy = System.Math.Min(MaxSuitEnergy(p), p.SuitEnergy + (float)(dt * 20)); // #2297: up to the worn battery
                 }
+            }
+            else if (suitAir)
+            {
+                BreatheThroughDistruFilter(session, maxOxygen, dt); // #4446: the tank refills as under breathable air
             }
             else if (!(submerged && BreathesInRessaw(p))) // #3337: in Ressaw the full diving suit holds the tank
             {
@@ -2324,7 +2330,7 @@ public sealed partial class GameServer
 
             // Corrosive air (#2026, the toxic worlds that rolled it): outdoors the air itself slowly burns. Before the
             // water, so a player in toxic water on such a world dies of the water (the faster of the two).
-            TickCorrosiveAir(session, dt, sheltered: lifeSupport || submerged);
+            TickCorrosiveAir(session, dt, sheltered: lifeSupport || submerged || suitAir); // #4446: the full DISTRU suit too
 
             // Toxic water (2026-09, Titas): after a short grace the water itself burns — standing on its ice is safe.
             TickToxicWater(session, dt);
@@ -4658,10 +4664,12 @@ public sealed partial class GameServer
         if (_meta.CreativeStartAllShips)
         {
             var owned = new HashSet<string>(session.Ships.Values.Select(s => s.ShipType));
+            bool sandbox = Rules.GameMode == GameMode.Creative;
             foreach (var def in _content.Ships.Values)
             {
-                // #4433: a wreck-only ship (the Guardian drone, the Guardian UFO) is found, repaired and claimed, never granted.
-                if (def.Key != "starter" && !def.WreckOnly && owned.Add(def.Key))
+                // A type the fleet already holds is skipped, so a ship that joins the grant later (a new ship, or the
+                // Guardian ships of a Sandbox world made before #4443) arrives at the next join.
+                if (GrantedInCreative(def, sandbox) && owned.Add(def.Key))
                 {
                     AddOwnedShipFromDefinition(def, "creative");
                 }
@@ -4708,6 +4716,13 @@ public sealed partial class GameServer
             SendInventory(session);
         }
     }
+
+    /// <summary>Whether the "all ships" grant hands out a ship type: every ship but the starter (the fleet has it already).
+    /// A wreck-only ship (#4433: the Guardian drone, the Guardian UFO) is found, repaired and claimed in every other world,
+    /// the Creative head start included; a Sandbox world (<paramref name="sandbox"/>: the world plays in Creative mode) hands
+    /// it out like the rest, whatever its space-enemy and UFO rules say (#4443).</summary>
+    private static bool GrantedInCreative(ShipDefinition def, bool sandbox)
+        => def.Key != "starter" && (!def.WreckOnly || sandbox);
 
     /// <summary>
     /// Adds a fully-joined player session without a network handshake, using a synthetic
@@ -5450,8 +5465,10 @@ public sealed partial class GameServer
         foreach (var drop in dyedFlower ?? (bredSeed != 0 ? BredYield(bredSeed) : def.Drops))
         {
             string item = toxicFloraDrop && dyedFlower is null ? ToxicCounterpart(drop.Item) : drop.Item;
-            // #4339: a switched-off lamp ("_off" twin) drops its lit item with the dye it wears, like the lamp itself.
-            if ((dropTint != 0 || dropGlow != 0 || dropShape != 0 || dropDesign != 0) && _content.GetItem(item)?.PlacesBlock == CrystalNetRules.LightOnKey(def.Key))
+            // #4339: a switched-off lamp ("_off" twin) drops its lit item with the dye it wears, like the lamp itself — and so
+            // does a failing one (#4444).
+            if ((dropTint != 0 || dropGlow != 0 || dropShape != 0 || dropDesign != 0)
+                && _content.GetItem(item)?.PlacesBlock == CrystalNetRules.LightOnKey(FailingLamps.LitKeyOf(def.Key)))
             {
                 item = ItemKey.Compose(item, dropTint, dropGlow, dropShape, dropDesign);
             }

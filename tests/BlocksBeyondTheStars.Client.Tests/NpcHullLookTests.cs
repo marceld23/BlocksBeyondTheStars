@@ -72,6 +72,26 @@ public sealed class NpcHullLookTests
     }
 
     [Fact]
+    public void TheCommandersPortrait_IsItsOwnHull_ALayoutThatIsNoShip()
+    {
+        // #4449: the commander space drone's hull is bigger than the drone's, and no ship carries it.
+        var content = TestContent.Shared;
+        var commander = NpcHullLook.PortraitDesign(content, EnemyCatalog.SpaceDroneCommander);
+        var drone = NpcHullLook.PortraitDesign(content, EnemyCatalog.SpaceDrone)!;
+        Assert.NotNull(commander);
+        Assert.Null(content.GetShip(GuardianShips.DroneCommanderHull));
+        int cells = content.GetShipLayout(GuardianShips.DroneCommanderHull)!.Cells.Count;
+        Assert.True(commander!.X.Length >= cells * 9 / 10, $"commander: {commander.X.Length} of {cells} layout cells");
+        Assert.True(commander.X.Length > drone.X.Length);
+
+        float commanderR = NpcHullLook.HullRadius(commander, FlightScale);
+        Assert.True(commanderR > NpcHullLook.HullRadius(drone, FlightScale), "the commander is the bigger hull");
+        float ceiling = NpcHullLook.AimBodyRadius + (NpcHullLook.AimCorridorPerDistance * NpcHullLook.AimPointBlank);
+        Assert.InRange(NpcHullLook.AimPickRadius(1f, commanderR), 2.5f, ceiling);
+        Assert.True(NpcHullLook.FrameRadius(commander, FlightScale) >= NpcHullLook.FrameRadius(drone, FlightScale));
+    }
+
+    [Fact]
     public void ThePortraitDesign_FallsBack_WhenTheContentLacksTheShipsLayout()
     {
         var content = TestContent.Fresh();

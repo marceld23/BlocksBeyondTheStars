@@ -109,10 +109,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // each: 1164 caps in the deep chunk, 849 in the surface chunk (19330 / 15423 verts, 8744 + 306 / 6997 + 140 tris).
         // With the caps switched off the mesher reproduces the pins of 2026-12-11 bit for bit; the collider triangles
         // (3316 / 2886) and the sky chunk are unchanged.
+        // Re-pinned 2026-12-18 (the wreck signs, #4444 and #4445): six more blocks (the five failing lamps and the alien
+        // slime) shifted the block ids and atlas slots. Geometry did not change (19330 / 15423 verts, 8744 + 306 /
+        // 6997 + 140 tris, 3316 / 2886 collider tris); sky unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x3efa04f55d269b41UL,
-            ["surface (5,2,7)"] = 0x74f07801bcb6a4ceUL,
+            ["deep (5,1,7)"] = 0xd925ebf2b828ad25UL,
+            ["surface (5,2,7)"] = 0x303d9f8af5cb938eUL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 

@@ -92,9 +92,15 @@ public sealed class AvatarArmourFitTests
         Assert.Contains("AddCube(\"ObsChest\", transform, AvatarArmourFit.ChestPlate, _obsidian)", obsidian);
         Assert.Contains("AddCube(\"ObsLegL\", _legL, AvatarArmourFit.LegPlate, _obsidian)", obsidian);
         Assert.Contains("AddCube(\"ObsLegR\", _legR, AvatarArmourFit.LegPlate, _obsidian)", obsidian);
+        string distru = Script("PlayerAvatar.Distru.cs"); // #4446
+        Assert.Contains("DistruPart(\"Chest\", transform, At(AvatarArmourFit.ChestPlate), Size(AvatarArmourFit.ChestPlate), yellow)", distru);
+        Assert.Contains("DistruPart(\"LegL\", _legL, At(AvatarArmourFit.LegPlate), Size(AvatarArmourFit.LegPlate), yellow)", distru);
+        Assert.Contains("DistruPart(\"LegR\", _legR, At(AvatarArmourFit.LegPlate), Size(AvatarArmourFit.LegPlate), yellow)", distru);
+        Assert.Contains("AddArmourArms(yellow, fold);", distru);
+        Assert.Contains("AddArmourShins(yellow);", distru);
 
         // No builder keeps a plate box of its own.
-        foreach (string source in new[] { avatar, sets, obsidian })
+        foreach (string source in new[] { avatar, sets, obsidian, distru })
         {
             Assert.DoesNotContain("new Vector3(0.62f, 0.42f, 0.38f)", source);
             Assert.DoesNotContain("new Vector3(0.28f, 0.46f, 0.28f)", source);
@@ -105,6 +111,20 @@ public sealed class AvatarArmourFitTests
         Assert.Contains("AddCube(\"Chest\", transform, AvatarArmourFit.Chest, _torso)", avatar);
         Assert.Contains("AddCube(name + \"Upper\", hip, AvatarArmourFit.UpperLeg, _legs)", avatar);
         Assert.Contains("new Vector3(x, AvatarArmourFit.HipY, 0f)", avatar);
+    }
+
+    [Fact]
+    public void TheDistruSuit_DrawsInAllFourSlots_AndTheHudNamesItsFilter()
+    {
+        // #4446: style 7 in each slot routes to the DISTRU builders; any other unknown value still falls back to the plain piece.
+        string sets = Script("PlayerAvatar.GearSets.cs");
+        foreach (string build in new[] { "BuildDistruHood();", "BuildDistruSuit();", "BuildDistruLegs();", "BuildDistruBoots();" })
+        {
+            Assert.Contains(build, sets);
+        }
+
+        Assert.Equal(4, sets.Split("GearLook.StyleDistru", System.StringSplitOptions.None).Length - 1);
+        Assert.Contains("Game.LifeSupportSource == 6 ? \"  (\" + loc.Get(\"ui.hud.distru_air\")", Script("HudUi.Vitals.cs"));
     }
 
     [Fact]

@@ -139,7 +139,9 @@ moth-eaten, not as a wreck. Revision 3 (`StructureRuiner.Giant.cs`, `StructureRu
   through a slice that holds a kept cell (so the kept shafts decide where a hull can break) and at least a fifth of the
   length apart.
 - **Glass** is smashed in noise patches — a third to a half of the panes, more next to a breach — never at or below the
-  ground row; **every light** becomes its switched-off twin.
+  ground row; **every light** becomes its switched-off twin. In a world of terrain generation 56 (#4444,
+  `RuinOptions.FailingLampShare`) about every sixth of them becomes its **failing** twin instead (`<lamp>_flicker`: a dim
+  steady light, a face that blinks now and then) — see the wreck signs below.
 - **Scorch in patches** round the breaches and break faces (within three cells, thinning out) plus a few large burn zones.
   A human hull keeps its plating and gets a **soot tint** (`GiantShipGenerator.SootTint` = `0x3A3734`), so the stampers
   copy every cell's tint; an alien hull gets crystal in the same pattern. Water and plants are never scorched.
@@ -164,13 +166,20 @@ moth-eaten, not as a wreck. Revision 3 (`StructureRuiner.Giant.cs`, `StructureRu
   never a kept cell, never within one column of a marker, below the ground row only into a cavity) or stays a head alone.
   The markers come out exactly as without it, and an older world's wrecks keep their beds — so no pin or base hash moves.
   Write `bed` in a ship script as before. See [WORLD_GENERATION.md](WORLD_GENERATION.md) §59.
+- **The wreck signs** (a world of terrain generation 56 — the `wreckSigns` flag of both builds, set by the server from the
+  save's generation, the space build cache keys it with `|signs`; #4444, #4445): the failing lamps above, and after the
+  markers settled **alien slime** (`WreckSigns.LaySlime`) — patches of `alien_slime` as a flat walk-over sheet on plain
+  floors beside a wall, on every alien ship and about every second human one (a few dozen cells; clearly more on the alien),
+  never on a door, hatch, ladder, stair, bed, container, console or lamp and never within a cell of a marker or the arrival.
+  The markers and the arrival come out exactly as without it, and an older world's wrecks stay bit-identical — so no pin
+  or base hash moves. See [WORLD_GENERATION.md](WORLD_GENERATION.md) §73.1.
 
 Calibration at the default strength: about 20–30 % of a hull's cells go (the shipped ships lose 15–21 %), lone one-cell
 holes are a fraction of a percent of the outer hull, about a tenth of it is sooted; a 256 × 80 × 100 hull builds in a few
 hundred milliseconds.
 
-`BuildPlanet(t, seed, turns, content, surfaceBlock, atmosphere, abandonBeds)` returns the `LandmarkLayout` the landmark stamp
-writes (turned by quarter turns, tier `giant_wreck`); `BuildSpace(t, seed, content, abandonBeds)` returns a `GiantSpaceLayout` — never turned,
+`BuildPlanet(t, seed, turns, content, surfaceBlock, atmosphere, abandonBeds, wreckSigns)` returns the `LandmarkLayout` the landmark stamp
+writes (turned by quarter turns, tier `giant_wreck`); `BuildSpace(t, seed, content, abandonBeds, fresh, wreckSigns)` returns a `GiantSpaceLayout` — never turned,
 in template coordinates, with blocks, modifiers, shapes, the surviving markers, the arrival and the intact block count.
 `Fingerprint(t)` is a 16-hex-digit hash of everything that shapes the wreck (size, ground row, strength, style, zones, the
 body, every listed cell) — not the name, weight, pack or planet types — so a record can pin it and notice a changed design.
@@ -274,7 +283,10 @@ wreck by block keys, dyes, shapes, doors, arrival and guardian bay), and marks t
 checked at registration — or the base hash, checked at the build) and the save holds something of the wreck (its delta, its
 interior overlay, door records): it **stays away** for that run, off the star map, with a warning — nothing stored is
 touched, and it comes back once the base comes out as stored again. Anything differs and nothing is stored (it was only
-seen): it is built anew (the ship's new version, else a fresh pick) and pinned and placed again.
+seen): it is built anew (the ship's new version, else a fresh pick) and pinned and placed again. The world-generation
+options of the build (the abandoned beds of generation 45, the wreck signs of generation 56) are no part of the pin and
+raise no revision: a world's generation never changes, so every run rebuilds a pinned wreck with the same options, and its
+base hash comes out as stored.
 
 **The build** (`BuildGiantDerelict`, from `EnsureDerelict` on first need — the flight contacts, a menu travel and a rejoin
 all build it on the way): `GiantShipGenerator.BuildSpace` (revision 3, `hull`) with the seed `GiantWreckPlacer.BuildSeed`
@@ -301,7 +313,7 @@ fields are dead; the **rooms** are the inside air the outside cannot reach, spli
 room but the arrival's is **torn open** with 50 % (at least one of two or more), never through a wall a closed room, a
 doorway, a chest, a sound or the arrival relies on; a doorway that still parts two places with a closed room on a side gets
 an intact **sliding door**; a dead light beside a closed room burns again as an **emergency light** (`light_red`,
-`strip_light_warm`); soot round the new holes and a little scrap on the decks (a human hull only); the arrival standable;
+`strip_light_warm` — a failing lamp too, fully lit, never failing, #4444); soot round the new holes and a little scrap on the decks (a human hull only); the arrival standable;
 **one guardian bay** in the largest closed walkable room but the arrival's, facing the way in. No beta-station damage, no
 trading posts, no old supply crates or logs — the template's chests are the chests. Layout `Source` = `giant:<key>`, tier
 `colossal`.
@@ -362,7 +374,7 @@ boarding (anyone's) every surviving `chest` marker becomes a one-time salvage co
 `crate`; `hidden=1` puts a `scrap_pile` on top) is set in the interior AND written into the build like a player edit, so
 the hull from space and the delta keep it. The `sound` markers play aboard (the station marker life). The guardian bay
 follows the derelict machinery (survival only, [DERELICT_STATIONS.md](DERELICT_STATIONS.md) § Guardians); aboard a giant
-wreck, and beside one on a planet, a rare release is the jetpack Guardian (#4374, [GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §3).
+wreck, and beside one on a planet, a rare release is the Boarding Guardian, the robot with the jetpack (#4374, #4447, [GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §3).
 
 **VEGA and the scanner.** `vega.giantwreck.approach` once per player and wreck within 150 of the **hull box** (milestone
 `giantwreck:seen:<id>`); `vega.giantwreck.boarded` at the first boarding of each giant wreck (the very first derelict

@@ -471,7 +471,7 @@ internal sealed partial class StructureRuiner
                     }
                     else if (kind == 2 && U(LaneLight, x, y, z) < 0.5 + (0.4 * S(x, z)))
                     {
-                        ushort off = _lightOff[b];
+                        ushort off = DeadLight(x, y, z, b); // #4444: the off twin, or now and then a failing lamp
                         _g.Set(x, y, z, off, shape: off != 0 ? _g.ShapeAt(x, y, z) : 0);
                     }
                 }

@@ -22,6 +22,8 @@ namespace BlocksBeyondTheStars.Client
     /// <item><b>Ressaw diving suit</b> (#3337): milky white plates with the purple and red trim of the G.D.S. — a
     /// round dome helmet with a big porthole that keeps the face in view, a chest plate with a glowing air gauge, leg plates
     /// and the only set boots so far (their style has the mask's fourth slot).</item>
+    /// <item><b>DISTRU protective suit</b> (#4446): the closed yellow suit with hood, breathing mask, backpack and hose, and
+    /// black boots — <c>PlayerAvatar.Distru.cs</c>.</item>
     /// </list>
     /// Head-LOCAL units for the head pieces (the head is a 0.46-scaled unit cube, its front at z = 0.5 — see Build). The
     /// materials are this figure's own (<see cref="OwnLit"/>), made once on first use and destroyed with it.
@@ -52,6 +54,9 @@ namespace BlocksBeyondTheStars.Client
                 case GearLook.StyleObsidian: // #3354 (PlayerAvatar.Obsidian.cs)
                     BuildObsidianHelmet();
                     return true;
+                case GearLook.StyleDistru: // #4446 (PlayerAvatar.Distru.cs)
+                    BuildDistruHood();
+                    return true;
                 default:
                     return false;
             }
@@ -78,6 +83,9 @@ namespace BlocksBeyondTheStars.Client
                 case GearLook.StyleObsidianGlow: // #3354: the light disc glows in the socket
                     BuildObsidianChest(style == GearLook.StyleObsidianGlow);
                     return true;
+                case GearLook.StyleDistru: // #4446
+                    BuildDistruSuit();
+                    return true;
                 default:
                     return false;
             }
@@ -100,6 +108,12 @@ namespace BlocksBeyondTheStars.Client
             if (style == GearLook.StyleObsidian)
             {
                 BuildObsidianLegs(); // #3354
+                return true;
+            }
+
+            if (style == GearLook.StyleDistru)
+            {
+                BuildDistruLegs(); // #4446
                 return true;
             }
 
@@ -132,6 +146,12 @@ namespace BlocksBeyondTheStars.Client
             if (BuildArmourBoots(style))
             {
                 return true; // #3862: the guardian and the obsidian boots (PlayerAvatar.ArmourCover.cs)
+            }
+
+            if (style == GearLook.StyleDistru && _kneeL != null && _kneeR != null)
+            {
+                BuildDistruBoots(); // #4446
+                return true;
             }
 
             if (style != GearLook.StyleRessaw || _kneeL == null || _kneeR == null)

@@ -18,12 +18,22 @@ public static class GuardianShips
     /// <summary>The Guardian UFO (layout <c>ship_guardian_ufo</c>).</summary>
     public const string Ufo = "guardian_ufo";
 
+    /// <summary>#4449: the hull of the commander space drone — darker, with long wings and one huge red eye. It is a layout of
+    /// <c>data/ship_layouts</c> and deliberately NO ship: no entry of <c>data/ships.json</c> names it, so no wreck pool,
+    /// shipyard, ship list, trader, raider or Creative/Sandbox grant — all of which walk the ship definitions — can ever hand
+    /// it to a player.</summary>
+    public const string DroneCommanderHull = "ship_guardian_drone_commander";
+
     /// <summary>The ship whose hull a space enemy of this <c>data/enemies.json</c> key flies, or null for every enemy that
-    /// keeps its own model.</summary>
+    /// keeps its own model or flies a hull that is no ship (<see cref="EnemyOnlyHull"/>).</summary>
     public static string? ForEnemy(string? enemyKey) => enemyKey switch
     {
         EnemyCatalog.SpaceDrone => Drone,
         EnemyCatalog.Ufo => Ufo,
         _ => null,
     };
+
+    /// <summary>#4449: the layout of the hull an enemy flies that is no ship a player could own (the commander space drone),
+    /// or null for every other enemy.</summary>
+    public static string? EnemyOnlyHull(string? enemyKey) => enemyKey == EnemyCatalog.SpaceDroneCommander ? DroneCommanderHull : null;
 }

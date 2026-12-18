@@ -674,6 +674,8 @@ TEXTURES = [
     ("server_rack_lit", "the front of one unit of a huge ancient computer server rack filling the whole tile edge to edge, a dark blue-grey gunmetal metal cabinet face, three horizontal rows of slim drive bays with tiny vent slits, a short column of small round indicator lights of which three still glow bright green and one glows amber while the others are dark, dusty and old, flat front view, evenly lit, seamless from top to bottom and from left to right"),
     ("cable_tray", "an old metal cable tray seen straight from above filling the whole image edge to edge, a perforated grey steel tray with low side rails along the left and right edges, many thick black, dark red and dark blue cables lying bundled side by side in it running straight from the top edge to the bottom edge, a little dust, seamless from top to bottom"),
     ("core_pillar", "a segment of a dead ancient computer core pillar filling the whole image edge to edge, a smooth dark glossy blue-black machine casing, thin engraved circuit lines running vertically and branching, all of them dark and unlit except one very faint cold pale blue line, a few hairline cracks, mysterious but calm, not scary, seamless from top to bottom"),
+    # #4445: the alien slime on the floors of old giant wrecks — a flat patch of goo, no motif (the 8 px rule of form tiles).
+    ("alien_slime", "a thin layer of glossy alien slime filling the whole image edge to edge, a smooth wet teal-green and lime-green goo surface with a soft inner glow, a few small darker green bubbles and glossy highlights scattered evenly, no objects, no border, no frame, top-down, seamless"),
 ]
 
 if TYPE_CHECKING:

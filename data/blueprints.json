@@ -356,6 +356,11 @@
     "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "cable", "count": 4 } ]
   },
   {
+    "key": "guardian_spear", "nameKey": "blueprint.guardian_spear.name", "descriptionKey": "blueprint.guardian_spear.desc",
+    "category": "Weapon", "prerequisites": [ "guardian_sword" ], "knowledgeCost": 80,
+    "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "titanium_plate", "count": 2 } ]
+  },
+  {
     "key": "guardian_drill", "nameKey": "blueprint.guardian_drill.name", "descriptionKey": "blueprint.guardian_drill.desc",
     "category": "Tools", "prerequisites": [ "mining_beam" ], "knowledgeCost": 100,
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "guardian_plate", "count": 6 }, { "item": "circuit_board", "count": 2 } ]
@@ -409,6 +414,11 @@
     "key": "suit_liner_3", "nameKey": "blueprint.suit_liner_3.name", "descriptionKey": "blueprint.suit_liner_3.desc",
     "category": "Suit", "prerequisites": [ "suit_liner_2" ], "knowledgeCost": 65,
     "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "titanium_plate", "count": 2 } ]
+  },
+  {
+    "key": "distru_suit", "nameKey": "blueprint.distru_suit.name", "descriptionKey": "blueprint.distru_suit.desc",
+    "category": "Suit", "prerequisites": [ "suit_liner_1" ], "knowledgeCost": 60,
+    "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "polymer", "count": 6 }, { "item": "glass", "count": 3 } ]
   },
   {
     "key": "glass_clear", "nameKey": "blueprint.glass_clear.name", "descriptionKey": "blueprint.glass_clear.desc",
@@ -484,6 +494,11 @@
     "key": "energy_bow", "nameKey": "blueprint.energy_bow.name", "descriptionKey": "blueprint.energy_bow.desc",
     "category": "Weapon", "prerequisites": [ "laser_pistol" ], "knowledgeCost": 110,
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "titanium_plate", "count": 8 }, { "item": "cable", "count": 6 } ]
+  },
+  {
+    "key": "atom_blaster", "nameKey": "blueprint.atom_blaster.name", "descriptionKey": "blueprint.atom_blaster.desc",
+    "category": "Weapon", "prerequisites": [ "laser_pistol" ], "knowledgeCost": 100,
+    "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "titanium_plate", "count": 6 }, { "item": "cable", "count": 6 } ]
   },
   {
     "key": "shock_gloves", "nameKey": "blueprint.shock_gloves.name", "descriptionKey": "blueprint.shock_gloves.desc",

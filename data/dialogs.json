@@ -50,6 +50,31 @@
     ]
   },
   {
+    "key": "distru_worker",
+    "job": "distru_worker",
+    "minStage": "",
+    "oncePerPlayer": false,
+    "nodes": [
+      {
+        "promptKey": "dlg.distru_worker.prompt",
+        "choices": [
+          { "textKey": "dlg.distru_worker.c_what", "responseKey": "dlg.distru_worker.r_what", "consequence": "standing:1", "next": 1 },
+          { "textKey": "dlg.distru_worker.c_suit", "responseKey": "dlg.distru_worker.r_suit", "next": 1 },
+          { "textKey": "dlg.distru_worker.c_storm", "responseKey": "dlg.distru_worker.r_storm", "next": 1 },
+          { "textKey": "dlg.distru_worker.c_bye", "responseKey": "dlg.distru_worker.r_bye" }
+        ]
+      },
+      {
+        "promptKey": "dlg.distru_worker.prompt_more",
+        "choices": [
+          { "textKey": "dlg.distru_worker.c_counter", "responseKey": "dlg.distru_worker.r_counter" },
+          { "textKey": "dlg.distru_worker.c_boots", "responseKey": "dlg.distru_worker.r_boots", "consequence": "standing:1" },
+          { "textKey": "dlg.distru_worker.c_bye", "responseKey": "dlg.distru_worker.r_bye" }
+        ]
+      }
+    ]
+  },
+  {
     "key": "settler_crystal_gift",
     "role": "settler",
     "minStage": "known",

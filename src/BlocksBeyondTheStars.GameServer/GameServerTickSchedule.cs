@@ -110,6 +110,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickEnemies", TickEnemies),
             TickStep.Dt("TickHunterSites", TickHunterSites), // #3097: a landed hunter shuttle's camp — stamp, guard, robot docks (1 Hz)
             TickStep.Dt("TickCoreGuard", TickCoreGuard), // #4375: the golden guard of the Guardian core (the core world only, 1 Hz)
+            TickStep.Dt("TickArchiveGuard", TickArchiveGuard), // #4448: the sentries of the SPS places (1 Hz)
             TickStep.Dt("TickGuardianGiants", TickGuardianGiants), // #3676: found, stir, wake (1–4 Hz); an awake giant's fight at full rate
             TickStep.Dt("TickBandits", TickBandits),
             TickStep.Plain("TickEnemyEncounters", TickEnemyEncounters), // #2971: the Codex's enemies met on the ground (1 Hz)

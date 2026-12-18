@@ -44,7 +44,7 @@ hand:
 uv run --no-project python tools/ships/guardian_hulls.py
 ```
 
-Change the script and run it again; do not edit the two JSON files. Both hulls use existing blocks only (dyed
+Change the script and run it again; do not edit the JSON files it writes. Both hulls use existing blocks only (dyed
 `metal_panel` and `steel_floor`, `cable_tray`, glass, red lights, engine nozzles), so the package adds no block and no
 save version.
 
@@ -57,6 +57,11 @@ save version.
   the door frame alone. The client guesses a hull's hatch from its stern wall where the server sends no hatch cells
   (`ShipHatch`, the landing and launch cinematics), and takes the lowest plane that is a mostly filled face for it —
   `ShipHatchTests.EveryAuthoredLayout_GuessesItsRearDoor_InsideTheHull` holds every authored layout to that.
+
+- **The commander's hull** (#4449, `ship_guardian_drone_commander.json`, from the same script) is **no ship**: a closed
+  shell 5 wide, 4 high and 6 long in dark grey with a big red eye on the bow (rim and pupil red lights, the iris dyed
+  panel), two wings that span 17 cells with red tips, a dorsal fin and four engines. It has no stations, no door and no
+  `ShipDefinition` — see §4.
 
 Both layouts carry `"roomAccents": false` (`ShipLayout.RoomAccents`): the server does not paint the 3 × 3 accent pad
 under each station, because these hulls author their own deck. The accent pass also skips a station that stands on
@@ -72,7 +77,7 @@ wire at best, as it always did, so the recipe cannot breed cables.
 
 | Field | Meaning |
 |---|---|
-| `only` | The ship exists as a wreck only: it is left out of the raider pool, the trader pool, the creative "all ships" grant and the box wrecks of old worlds (planet and space). |
+| `only` | The ship exists as a wreck only: it is left out of the raider pool, the trader pool and the box wrecks of old worlds (planet and space). The creative "all ships" grant (`GameServer.GrantedInCreative`) leaves it out of the Creative head start but hands it out, whole, in a Sandbox world (`GameMode.Creative`), whatever its `rule` says (#4443); the grant runs at every join, so an older Sandbox world gets it at the next one. |
 | `origin` | The origin every wreck of this ship has (`guardian`) instead of the drawn `human` / `alien`. A Guardian wreck is never an alien hull of crystal. |
 | `rule` | The world rule that must be on for the ship to join a wreck pool: `space_enemies` (`GameRules.SpaceNpcEnemies`) or `ufos` (`GameRules.AlienUfos`). |
 | `claimCost` | What claiming the repaired wreck costs on top of the blocks. |
@@ -112,6 +117,14 @@ sends it like a raider's ship (`ship:bandit:<entity id>`, a `ship_remote` design
 are the same shape and size. Content without the ship or its layout builds no hull, and the client keeps its
 hand-built model.
 
+**The commander space drone** (#4449) flies a hull of its own: `GuardianShips.EnemyOnlyHull` names the layout
+`ship_guardian_drone_commander`, and `BuildGuardianHull` builds it from the layout alone (a throw-away `ShipDefinition`
+that is never added to the content). The client draws whatever cells it is sent, so the wire did not change. Because
+there is **no ship** of that key, nothing a player can get ever reaches it: every ship list, the Creative and Sandbox
+grants, the wreck pools, the raider and trader pools, the shops and the ship tests walk `content.Ships`, and a layout
+file without a ship is in none of them (`GuardianCommanderTests.TheCommandersHull_IsNoShip_…`). Content without the
+layout gives the commander the drone's hull. Keep it so: a commander hull must never become a `ships.json` entry.
+
 ## 5. The truce
 
 A pilot in a ship with `faction: guardian` is spared by the ambient patrols (`GuardianTruceSystem`) until that
@@ -126,6 +139,7 @@ gauntlet, the escort cruiser, the hunter shuttle) are not patrols and attack as 
 | `GuardianShipWreckTests` | values, pools, the world rule, origin, decay of a tiny hull, caches, repair and the claim price |
 | `GuardianShipRulesTests` | no boost, built-in modules |
 | `GuardianHullTests` | the enemies' hulls |
+| `GuardianCommanderTests` | the commander's own hull, and that it is no ship (#4449) |
 | `GuardianTruceTests` | the truce |
 | `GuardianScannerTests`, `StructureScanRulesTests` | the scanner |
 | `SpaceWreckClaimTests` | repair and claim in space |

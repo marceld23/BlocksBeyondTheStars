@@ -187,10 +187,13 @@ public sealed partial class GameServer
     }
 
     /// <summary>The wreck of the plan's ship lying on the active body: ruin revision 3, profile <c>crash</c>; plants only with
-    /// air, water frozen without it; from terrain generation 45 its beds are the abandoned twin (no home, no rest, no settler).</summary>
+    /// air, water frozen without it; from terrain generation 45 its beds are the abandoned twin (no home, no rest, no settler);
+    /// from generation 56 some of its lamps fail and it may carry alien slime (#4444, #4445). The world's generation never
+    /// changes, so a record replays the wreck it stamped.</summary>
     private LandmarkLayout BuildGiantWreckLayout(LandmarkPlan plan, bool atmosphere)
         => GiantShipGenerator.BuildPlanet(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), atmosphere,
-            abandonBeds: AbandonedBeds.Applies(_generator.TerrainGeneration));
+            abandonBeds: AbandonedBeds.Applies(_generator.TerrainGeneration),
+            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration));
 
     /// <summary>Seats the planned wreck with the guaranteed search (#586) and the footprint registry: dry ground of any
     /// relief the site grade can level, or partly in shallow water; never lava.</summary>

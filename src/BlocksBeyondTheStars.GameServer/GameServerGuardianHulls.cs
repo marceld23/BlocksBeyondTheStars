@@ -11,7 +11,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// (<see cref="BuildNpcShipStructure"/>). The raider's path (#2357) carries them: an ownerless "ship" structure keyed
 /// <c>ship:bandit:&lt;entity id&gt;</c>, sent as a "ship_remote" design to the pilots already in the instance and handed to
 /// late joiners by the join-time cross-send, the combat debris cut from it when the machine is shot down. Content without
-/// the ship or its layout builds no hull, and the client keeps its hand-built model. Every hull is its own structure (one
+/// the ship or its layout builds no hull, and the client keeps its hand-built model. #4449: the commander space drone flies a
+/// hull of its own (<see cref="GuardianShips.EnemyOnlyHull"/>), built from a layout that is no ship, so no player can ever
+/// own, find or be granted it; without that layout it flies the drone's. Every hull is its own structure (one
 /// per machine): the debris is cut from it, a late joiner gets it like any other ship out there, and a flight holds at
 /// most a dozen of them (the finale's eight drones and three UFOs).
 /// </summary>
@@ -48,6 +50,13 @@ public sealed partial class GameServer
     /// to <see cref="BuildNpcShipStructure"/>, which would fall back to the starter.</summary>
     private SpaceStructure? BuildGuardianHull(CombatEntity machine)
     {
+        // #4449: the commander flies a hull that is no ship (a layout alone); without that layout it flies its kind's hull.
+        if (GuardianShips.EnemyOnlyHull(machine.EnemyKey) is { } own && _content.GetShipLayout(own) is { Cells.Count: > 0 })
+        {
+            var commander = BuildShipStructureFrom(RaiderStructureId(machine.Id), string.Empty, new ShipDefinition { Key = own, Layout = own }, persistEdits: false);
+            return commander.Cells.Count > 0 ? commander : null;
+        }
+
         string? key = GuardianHullShipKey(machine.Kind);
         if (key is null || _content.GetShip(key) is not { } ship || _content.GetShipLayout(ship.Layout) is not { Cells.Count: > 0 })
         {

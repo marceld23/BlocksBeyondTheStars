@@ -17,6 +17,7 @@ public sealed partial class GameServer : IServerHost
     // One field per extracted subsystem (alphabetical slots; a package replaces its own slot line only). Not readonly:
     // they are assigned in ConstructSystems, not in the constructor body.
     private AiLinesSystem _aiLinesSystem = null!;
+    private ArchiveGuardSystem _archiveGuardSystem = null!;
     private BioLabSystem _bioLabSystem = null!;
     private CarriedContentsSystem _carriedContentsSystem = null!;
     private ContainerSystem _containerSystem = null!;
@@ -45,6 +46,7 @@ public sealed partial class GameServer : IServerHost
     private void ConstructSystems()
     {
         _aiLinesSystem = new AiLinesSystem(this, _config);
+        _archiveGuardSystem = new ArchiveGuardSystem(this, _log);
         _bioLabSystem = new BioLabSystem(this, _content);
         _carriedContentsSystem = new CarriedContentsSystem(this, _content, _repo);
         _containerSystem = new ContainerSystem(this, _content, _repo);

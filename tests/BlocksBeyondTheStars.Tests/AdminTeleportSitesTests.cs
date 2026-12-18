@@ -185,6 +185,14 @@ public sealed class AdminTeleportSitesTests : IDisposable
         return (server, transport, Admin(server), GiantWreckPlacer.BodyId(system, 0));
     }
 
+    /// <summary>The body a giant wreck in space undocks to — the first landable body of its system (a giant wreck has no
+    /// host body of its own): the planet the player flies at once they leave it (#4442).</summary>
+    private static CelestialBody UndockBodyOf(SvGameServer server, string wreckId)
+    {
+        string system = server.Galaxy.FindBody(wreckId)!.SystemId;
+        return server.Galaxy.Systems.First(s => s.Id == system).Bodies.First(b => !string.IsNullOrEmpty(b.PlanetType));
+    }
+
     [Fact]
     public void TpGiantWreck_OffersTheSystemsWreckInSpace_AndBoardsItFromThePlanet()
     {
@@ -193,15 +201,42 @@ public sealed class AdminTeleportSitesTests : IDisposable
         Assert.Equal(id, target.StationId);
         Assert.Contains(server.Galaxy.FindBody(id)!.Name, target.Label, StringComparison.Ordinal);
         Assert.Contains("Sample Hulk", target.Label, StringComparison.Ordinal); // the ship it is
+        var at = UndockBodyOf(server, id);
+        string startBody = server.Galaxy.FindBody(server.Metadata.ActiveLocationId)!.Name;
 
+        // #4442: the list says whose targets it holds, and the wreck in space names the planet it drifts at.
         var list = Tp(server, transport, admin, "list").OfType<ServerMessage>().Select(m => m.Text).ToList();
-        Assert.Contains(list, t => t == "/tp giantwreck1 · " + target.Label + " · in space");
+        Assert.Contains(list, t => t.StartsWith("Teleport targets on " + startBody + " (", StringComparison.Ordinal));
+        Assert.Contains(list, t => t == "/tp giantwreck1 · " + target.Label + " · in space at " + at.Name);
 
         var sent = Tp(server, transport, admin, "riesenwrack");
         Assert.Empty(sent.OfType<ActionRejected>());
         Assert.True(server.InStation(admin.State.PlayerId), "the teleport boards the wreck in space");
         Assert.EndsWith(id, admin.CurrentLocationId, StringComparison.Ordinal);
-        Assert.Contains(sent.OfType<ServerMessage>(), m => m.Text == "@srv.tp.to:" + target.Label);
+        string arrived = $"Teleported aboard {target.Label}, in space at {at.Name}.";
+        string leaveNote = at.Id == server.Metadata.ActiveLocationId ? string.Empty : $" When you leave the wreck, you fly on at {at.Name}.";
+        Assert.Contains(sent.OfType<ServerMessage>(), m => m.Text == arrived + leaveNote);
+
+        // #4442: leaving the wreck names the planet the player now flies at.
+        int mark = transport.Sent.Count;
+        server.LeaveStation(admin.State.PlayerId);
+        Assert.False(server.InStation(admin.State.PlayerId));
+        Assert.Contains(transport.Sent.Skip(mark).Select(s => s.Msg).OfType<ServerMessage>(), m => m.Text == "@srv.station.undocked_at:" + at.Name);
+    }
+
+    [Fact]
+    public void TpGiantWreck_AtAnotherPlanet_SaysThatLeavingItFliesOnThere()
+    {
+        // #4442: the jump confirmation adds its second sentence only when the wreck drifts at another body than the one the
+        // player came from — the case a seed decides, so both branches are pinned here on the text itself.
+        var (server, _, admin, id) = SpaceWreckWorld("tp_gw_text");
+        var at = UndockBodyOf(server, id);
+        string label = "giantwreck1 'Wreck · Sample Hulk'";
+
+        Assert.Equal($"Teleported aboard {label}, in space at {at.Name}.",
+            server.SpaceWreckArrivalTextForTest(admin.State.PlayerId, label, at.Id, at.Name, cameFrom: at.Id));
+        Assert.Equal($"Teleported aboard {label}, in space at {at.Name}. When you leave the wreck, you fly on at {at.Name}.",
+            server.SpaceWreckArrivalTextForTest(admin.State.PlayerId, label, at.Id, at.Name, cameFrom: "some-other-body"));
     }
 
     [Fact]
@@ -217,7 +252,8 @@ public sealed class AdminTeleportSitesTests : IDisposable
         Assert.True(server.InSpace(pid), "a surface target is refused in flight");
 
         var list = Tp(server, transport, admin, string.Empty).OfType<ServerMessage>().Select(m => m.Text).ToList();
-        Assert.Contains(list, t => t.StartsWith("/tp giantwreck1 · ", StringComparison.Ordinal) && t.EndsWith(" · in space", StringComparison.Ordinal));
+        Assert.Contains(list, t => t.StartsWith("/tp giantwreck1 · ", StringComparison.Ordinal)
+            && t.EndsWith(" · in space at " + UndockBodyOf(server, id).Name, StringComparison.Ordinal));
         Assert.DoesNotContain(list, t => t.StartsWith("/tp pad", StringComparison.Ordinal));
 
         Assert.Empty(Tp(server, transport, admin, "giantwreck1").OfType<ActionRejected>());
@@ -239,6 +275,7 @@ public sealed class AdminTeleportSitesTests : IDisposable
         Assert.True(server.InSpace(admin.State.PlayerId));
 
         Assert.Contains(Tp(server, transport, admin, string.Empty).OfType<ActionRejected>(), r => r.Reason == "@srv.tp.no_surface_targets");
-        Assert.Contains(Tp(server, transport, admin, "giantwreck").OfType<ActionRejected>(), r => r.Reason == "@srv.tp.none_of_kind:giantwreck");
+        // #4442: with nothing at all to list, the refusal says just that — the same line as the empty list in flight.
+        Assert.Contains(Tp(server, transport, admin, "giantwreck").OfType<ActionRejected>(), r => r.Reason == "@srv.tp.no_surface_targets");
     }
 }

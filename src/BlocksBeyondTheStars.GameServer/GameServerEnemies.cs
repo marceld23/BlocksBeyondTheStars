@@ -177,8 +177,14 @@ public sealed partial class GameServer
             // #2554: a walking robot never appears with water on its feet — when every spot tried is wet (a player on
             // an island), this spawn is skipped and the next interval tries again.
             var prey = targets[_planetEnemies.Count % targets.Count].State;
+            bool asCommander = asDrone && ScanCommanderTurn(prey.Position); // #4449: now and then a commander and its group
             if (SpawnPlanetEnemyNear(prey, asDrone, asTankSpider, asJetpack: !asDrone && !asTankSpider && JetpackTurnAtGiantWreck(prey.Position))) // #4374
             {
+                if (asCommander)
+                {
+                    LeadScanDroneGroup();
+                }
+
                 BroadcastPlanetEnemies();
 
                 // #2517: the quick start is the first `cap` SPAWNS after a world load, not "until the live count reaches
@@ -1207,7 +1213,7 @@ public sealed partial class GameServer
         var spawnAt = new Vector3f(ex, ey, ez);
         _planetEnemies.Add(asTankSpider && !asDrone ? NewTankSpider(spawnAt) // #3096: its burst is the same at a wreck
             : asJetpack && !asDrone ? NewJetpackGuardian(spawnAt) // #4374
-            : NewPlanetMachine(spawnAt, asDrone, tougher, atWreck ? 1.5f : 1f)); // wreck machines are angrier
+            : NewSurfaceMachine(spawnAt, asDrone, tougher, atWreck ? 1.5f : 1f)); // wreck machines are angrier; #4449: some hunters are legionaries
         return true;
     }
 

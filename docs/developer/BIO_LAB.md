@@ -213,7 +213,7 @@ In a creative world everything is unlocked and free.
 **Mixing** (`Synthesis.Compute`): active sample + carrier + stabiliser + modifier.
 
 - The **carrier** item decides the **form** (`labCarrier` in `data/items.json`): water → injector (full strength,
-  half as long), plant fibre / polymer → gel (a third of the strength, four times as long), berries / grain / fruit
+  half as long), plant fibre / polymer / alien slime (#4445) → gel (a third of the strength, four times as long), berries / grain / fruit
   → bar (half, twice as long, also feeds), salt → capsule (two thirds), oil / lubricant → **coating** (not taken —
   it goes onto a tool or gear). No carrier = a plain extract in injector form.
 - The **modifier** is a second sample; the two substance groups react by the fixed 8×8 table

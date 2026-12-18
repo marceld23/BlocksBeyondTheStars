@@ -27,7 +27,7 @@ public sealed class GearSetsTests
 
     private static readonly string[] NewItems =
     {
-        "guardian_plate", "guardian_helmet", "guardian_chest", "guardian_legs", "guardian_sword", "guardian_drill",
+        "guardian_plate", "guardian_helmet", "guardian_chest", "guardian_legs", "guardian_sword", "guardian_spear", "guardian_drill",
         "robber_cloth", "robber_mask", "robber_jacket", "blue_blossom", "flower_wreath", "flower_bracelets",
     };
 
@@ -60,6 +60,10 @@ public sealed class GearSetsTests
     [InlineData("robber_jacket", GearLook.Chest, GearLook.ChestStyleShift, GearLook.StyleRobber)]
     [InlineData("flower_bracelets", GearLook.Chest, GearLook.ChestStyleShift, GearLook.StyleFlower)]
     [InlineData("guardian_legs", GearLook.Legs, GearLook.LegsStyleShift, GearLook.StyleGuardian)]
+    [InlineData("distru_helmet", GearLook.Helmet, GearLook.HeadStyleShift, GearLook.StyleDistru)] // #4446, style 7
+    [InlineData("distru_suit", GearLook.Chest, GearLook.ChestStyleShift, GearLook.StyleDistru)]
+    [InlineData("distru_leggings", GearLook.Legs, GearLook.LegsStyleShift, GearLook.StyleDistru)]
+    [InlineData("distru_boots", GearLook.Boots, GearLook.BootsStyleShift, GearLook.StyleDistru)]
     public void EachSetPiece_SetsItsSlotBit_AndItsStyle(string item, int slotBit, int shift, int style)
     {
         int mask = GearLook.Mask(Wearing(item));
@@ -255,7 +259,7 @@ public sealed class GearSetsTests
     {
         var texts = LocaleFile(code);
         var keys = NewItems.SelectMany(k => new[] { Content.GetItem(k)!.NameKey, Content.GetItem(k)!.DescriptionKey })
-            .Concat(new[] { "guardian_gear", "guardian_sword", "guardian_drill" }.SelectMany(b => new[]
+            .Concat(new[] { "guardian_gear", "guardian_sword", "guardian_spear", "guardian_drill" }.SelectMany(b => new[]
             {
                 Content.GetBlueprint(b)!.NameKey, Content.GetBlueprint(b)!.DescriptionKey,
             }))

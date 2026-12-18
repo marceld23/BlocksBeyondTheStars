@@ -44,7 +44,8 @@ public sealed partial class GameServer
         if (pinned is not { Placed: true } && _generator.TerrainGeneration >= WorldDescription.StructurePipelineGeneration
             && LayoutWreckPick() is { } pick)
         {
-            var built = WreckGenerator.GenerateFromLayout(pick.Design, pick.Layout, seed, _content);
+            var built = WreckGenerator.GenerateFromLayout(pick.Design, pick.Layout, seed, _content,
+                wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration)); // #4444: failing lamps from generation 56
             return new WreckPlan(pick.Design, built, built.Origin, pick.Design.Key, WreckLayoutPin(pick.Layout));
         }
 
@@ -106,7 +107,8 @@ public sealed partial class GameServer
             return new WreckPlan(design, null, origin, rec.Template, rec.KitLayout);
         }
 
-        var built = WreckGenerator.GenerateFromLayout(design!, layout!, seed, _content);
+        var built = WreckGenerator.GenerateFromLayout(design!, layout!, seed, _content,
+            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration)); // the generation never changes: the stamped wreck again
         return new WreckPlan(design, built, built.Origin, rec.Template, rec.KitLayout);
     }
 

@@ -1,9 +1,13 @@
-"""Writes the two Guardian ship layouts (#4433, #4434).
+"""Writes the two Guardian ship layouts (#4433, #4434) and the commander drone's hull (#4449).
 
     uv run --no-project python tools/ships/guardian_hulls.py
 
-    data/ship_layouts/ship_guardian_drone.json   3 x 5 x 5 blocks, a pod on each flank
-    data/ship_layouts/ship_guardian_ufo.json     a rounded 7 x 7 cabin, a rim 9 wide, a dome
+    data/ship_layouts/ship_guardian_drone.json             3 x 5 x 5 blocks, a pod on each flank
+    data/ship_layouts/ship_guardian_ufo.json               a rounded 7 x 7 cabin, a rim 9 wide, a dome
+    data/ship_layouts/ship_guardian_drone_commander.json   a closed 5 x 5 x 6 body, wings 17 wide, one huge eye
+
+The commander's hull is an enemy's hull only: no ship in data/ships.json names it (GuardianShips.DroneCommanderHull), so
+no player can find, buy, claim or be granted it. It needs no door, no stations and no room to stand in.
 
 Both hulls are made of existing blocks only (dyed metal panels and steel floor, glass, red lamps, cable trays, engine
 nozzles), so no block is added and the save version stays. The hulls are written by this script instead of the ship
@@ -27,6 +31,9 @@ from pathlib import Path
 HULL = 0x4A4F58  # dark Guardian steel
 TRIM = 0xC8322A  # the Guardian machines' red (the hunter shuttle's band)
 FLOOR = 0x2E3238  # the deck, darker still
+COMMANDER = 0x2A2D33  # the commander's plating: clearly darker than the drone's steel
+COMMANDER_DARK = 0x1C1E22  # its belly and wing roots
+IRIS = 0x6A1612  # the dark red ring between the commander's glowing eye rim and its pupil
 
 OUT = Path(__file__).resolve().parents[2] / "data" / "ship_layouts"
 
@@ -186,9 +193,69 @@ def ufo() -> Hull:
     return h
 
 
+def drone_commander() -> Hull:
+    """The commander space drone (#4449, after Justus' idea): darker than the drone, long wings, one huge round red eye.
+
+    An enemy's hull only - a closed body (nobody boards it), no door, no stations. The wings span 17 blocks against the
+    drone's 5; the eye fills the whole bow: a glowing rim, a dark red iris, a glowing pupil.
+
+        front (z = 6)          top (y = 2)
+        y4  . L L L .          x  -6 .......... 0 .. 4 .......... 10
+        y3  L i i i L          z4       W W [ body ] W W
+        y2  L i P i L          z3   W W W W [ body ] W W W W
+        y1  L i i i L          z2 L W W W W [ body ] W W W W L
+        y0  . L L L .          z1   W W W W [ body ] W W W W
+                               z0       W W [ body ] W W
+        L lamp  i iris  P pupil  W wing (its front edge red)
+    """
+    h = Hull(5, 4, 6)
+    for x in range(5):
+        for y in range(5):
+            for z in range(6):
+                if x in (0, 4) or y in (0, 4) or z in (0, 5):
+                    h.block(x, y, z, "metal_panel", COMMANDER_DARK if y == 0 else COMMANDER)
+
+    # The eye: a disc as wide and high as the bow, standing in front of it.
+    for x in range(5):
+        for y in range(5):
+            ring = max(abs(x - 2), abs(y - 2))
+            if ring == 2 and abs(x - 2) == 2 and abs(y - 2) == 2:
+                continue  # the corners stay off - a round eye, not a square one
+            if ring == 1:
+                h.block(x, y, 6, "metal_panel", IRIS)
+            else:
+                h.block(x, y, 6, "light_red")
+
+    # The wings at mid height, narrowing toward the tips; the front edge of each column is red, a red lamp on each tip.
+    spans = ((1, 0, 4), (2, 0, 4), (3, 1, 3), (4, 1, 3), (5, 1, 2), (6, 1, 2))
+    for out, z0, z1 in spans:
+        for x in (-out, 4 + out):
+            for z in range(z0, z1 + 1):
+                if out == 6 and z == z1:
+                    h.block(x, 2, z, "light_red")
+                elif z == z1:
+                    h.block(x, 2, z, "metal_panel", TRIM)
+                else:
+                    h.block(x, 2, z, "metal_panel", COMMANDER_DARK if out <= 2 else COMMANDER)
+
+    # A dorsal fin over the rear half.
+    for z in (1, 2, 3):
+        h.block(2, 5, z, "metal_panel", COMMANDER)
+    for z in (1, 2):
+        h.block(2, 6, z, "metal_panel", COMMANDER)
+
+    # Four engines: two under the tail, one behind each wing root.
+    for x in (1, 3):
+        h.block(x, 1, -1, "engine")
+    for x in (-1, 5):
+        h.block(x, 2, -1, "engine")
+    return h
+
+
 def main() -> None:
     drone().write("ship_guardian_drone")
     ufo().write("ship_guardian_ufo")
+    drone_commander().write("ship_guardian_drone_commander")
 
 
 if __name__ == "__main__":

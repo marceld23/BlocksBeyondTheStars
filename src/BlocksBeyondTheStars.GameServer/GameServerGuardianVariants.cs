@@ -148,9 +148,9 @@ public sealed partial class GameServer
     private bool TryShooterGoal(CombatEntity enemy, Vector3f player, out Vector3f? goal)
     {
         goal = player;
-        if (enemy.AttackRange <= EnemyProximityRange)
+        if (enemy.AttackRange <= MeleeRules.MeleeReach)
         {
-            return true; // the sword: robots stalk straight in — eased + heavy via the controller
+            return true; // the sword (and, #4449, the legionary's spear): robots stalk straight in — eased + heavy via the controller
         }
 
         float dx = enemy.Position.X - player.X, dz = enemy.Position.Z - player.Z;
@@ -218,6 +218,9 @@ public sealed partial class GameServer
     private static string GuardianVariantOf(CombatEntity e) => e.EnemyKey switch
     {
         EnemyCatalog.GuardianLaser or EnemyCatalog.GuardianJetpack or EnemyCatalog.CoreGuard or EnemyCatalog.TrainingGuardian => e.EnemyKey,
+        EnemyCatalog.ArchiveGuard => e.EnemyKey, // #4448: the hunter's kind on the wire, so the key tells the client
+        // #4449: a commander has its drone's kind, the legionary the hunter's — the key tells the client the look and the name
+        EnemyCatalog.SpaceDroneCommander or EnemyCatalog.ScanDroneCommander or EnemyCatalog.Legionary => e.EnemyKey,
         _ => string.Empty,
     };
 

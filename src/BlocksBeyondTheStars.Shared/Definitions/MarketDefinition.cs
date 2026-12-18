@@ -73,6 +73,11 @@ public sealed class MarketCounter
 
     /// <summary>Whether a counter of this trade may have a blueprint on offer now and then.</summary>
     public bool Blueprints { get; set; }
+
+    /// <summary>#4446: the blueprints this counter sells as its own (the DISTRU counter: its protective suit and its atom
+    /// blaster), by key. A counter that names some has one of them on offer EVERY day, in turn — instead of the random
+    /// pick of <see cref="Blueprints"/> every few days. Empty = the classic rule.</summary>
+    public List<string> BlueprintKeys { get; set; } = new();
 }
 
 /// <summary>One lot a counter sells.</summary>

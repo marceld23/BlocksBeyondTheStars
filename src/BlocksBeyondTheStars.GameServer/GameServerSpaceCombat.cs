@@ -1071,24 +1071,7 @@ public sealed partial class GameServer
                 // 4th flight runs quieter, and hostiles destroyed here stay dead until the sector re-arms.
                 var wave = AmbientWaveFor(instanceId);
                 int flight = wave.FlightOrdinal++;
-                if (flight % 4 == 3 && drones > 1)
-                {
-                    drones--;
-                }
-
-                drones = System.Math.Max(0, drones - wave.DronesKilled);
-
-                for (int i = 0; i < drones; i++)
-                {
-                    // Bearings fan out golden-angle-rotated per flight; the radius stays far outside the
-                    // drone's (reduced) aggro range so its patrol drift can never reach the launch point.
-                    float ang = -0.71f + flight * 2.39996f + i * 0.35f;
-                    float rad = 205f + (i % 3) * 18f;
-                    AddGuardianMachine(instance, NewGuardianPatrol(EnemyCatalog.SpaceDrone, CombatEntityKind.Drone, // #2971; #4436: a patrol; #4435: its hull
-                        new Vector3f(rad * (float)System.Math.Cos(ang),
-                            10f + ((i + flight) % 3 - 1) * 8f,
-                            rad * (float)System.Math.Sin(ang))));
-                }
+                SpawnAmbientDrones(instance, wave, flight, drones); // #4449: about every fourth flight its commander leads it
 
                 if (Rules.AlienUfos != AlienActivity.Off && archetype != SystemArchetype.Desolate
                     && remnantSpace && wave.UfosKilled == 0)
@@ -2471,7 +2454,9 @@ public sealed partial class GameServer
     /// <summary>The movement profile of one hostile: its kind's (<see cref="HostileProfile"/>), or a space boss's own
     /// (#3900 — the escort cruiser notices further and flies faster once enraged).</summary>
     private static (float Aggro, float MinDist, float Speed) HostileProfileOf(CombatEntity e)
-        => e.Boss is { } boss ? (EscortCruiserRules.NoticeRange, EscortCruiserRules.StandOff, boss.Speed) : HostileProfile(e.Kind);
+        => e.Boss is { } boss ? (EscortCruiserRules.NoticeRange, EscortCruiserRules.StandOff, boss.Speed)
+            : e.EnemyKey == EnemyCatalog.SpaceDroneCommander ? CommanderProfile // #4449: the big hull is a little slower
+            : HostileProfile(e.Kind);
 
     /// <summary>Moves the instance's hostile NPCs: a slow patrol orbit around their post when the ship is
     /// far, a closing chase (with a sideways weave so they read as flown, not railed) once it enters their

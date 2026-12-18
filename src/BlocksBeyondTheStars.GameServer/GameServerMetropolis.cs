@@ -451,7 +451,15 @@ public sealed partial class GameServer
     internal (int Cells, int Bytes)? StructureOverlaySizeForTest(string key)
         => _world.StructureOverlayFor(key) is { } overlay ? (overlay.CellCount, overlay.Encode().Length) : null;
 
-    /// <summary>A settlement's name in a player's language: its name key's text (a metropolis), else its name.</summary>
+    /// <summary>The words a ruin's coined name starts with (GameServerSettlementNames.cs, GameServerSettlements.cs) — the
+    /// stored name stays English; <see cref="SettlementNameFor"/> translates them.</summary>
+    private const string RuinsOfPrefix = "Ruins of ";
+
+    /// <summary>A settlement's name in a player's language: its name key's text (a metropolis), else its name — a ruin's
+    /// coined "Ruins of …" with those words translated (#4442: they reached a German game in English).</summary>
     private string SettlementNameFor(SettlementInstance s, string locale)
-        => s.NameKey.Length > 0 ? Localize(locale, s.NameKey) : s.Name;
+        => s.NameKey.Length > 0 ? Localize(locale, s.NameKey)
+            : s.Ruined && s.Name.StartsWith(RuinsOfPrefix, System.StringComparison.Ordinal)
+                ? Localize(locale, "srv.settlement.ruins_of").Replace("{name}", s.Name.Substring(RuinsOfPrefix.Length))
+                : s.Name;
 }

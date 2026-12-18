@@ -316,6 +316,14 @@ components, a category sidebar and blueprint state.
   (bit 28, above the boots' style bits; only with the obsidian chest), draws a round disc on the chest; with the light disc it shines and a small
   violet-white point light (mirrored into the FX lights like a glowing creature) makes the wearer glow softly — other
   players see it too. The presence gains no field (#3234).
+  #4446, the DISTRU protective suit: style 7 (`GearLook.StyleDistru`) in all four slots — **the last value three style
+  bits hold**; a further set needs more bits, not a value of its own. A closed yellow hood (#F2C81E, folds #C79C12) with
+  a black mask (#1C1C1F), a grey filter and cheek tubes (#3A3A40) and a glass eye strip (#9FE8FF); the chest plate, arm
+  and waist cover in yellow, a black backpack that encloses the suit's own pack (left out under a jetpack or the glider)
+  and a hose over the left shoulder; yellow leg and shin plates; black boots with a yellow rim
+  (`PlayerAvatar.Distru.cs`). `PlayerAvatar` may not gain state (#4319), so its five materials are found again by name
+  in the figure's own material list (`DistruMaterial`) instead of five new fields. An older client meets style 7 in the
+  `default:` branch of each `Build…Set` and draws the plain piece of the slot (the generic bit stays set).
   **Clearance (#3752):** no face of a plate may lie in the plane of a face of the body box it covers — two such faces
   flicker against each other and the skin's colour flashes through the plate. The body boxes under the plates (pelvis,
   abdomen, chest, shoulders, upper leg) and the two plate boxes every set draws (`ChestPlate`: back 2 cm behind the body's

@@ -294,8 +294,9 @@ internal sealed partial class StructureRuiner
     // ---------------------------------------------------------------- glass in patches, dead lights
 
     /// <summary>Revision 3's openings: glass is smashed in coherent patches (never at or below the ground row — it lies in
-    /// the rock), more of it next to a breach; every light becomes its switched-off twin (or the options' one, or air). Never
-    /// in a kept cell or a protected row.</summary>
+    /// the rock), more of it next to a breach; every light becomes its switched-off twin (or the options' one, or air) — or,
+    /// with the options' <see cref="RuinOptions.FailingLampShare"/>, its failing twin (#4444). Never in a kept cell or a
+    /// protected row.</summary>
     private void GiantOpenings()
     {
         for (int x = 0; x < _g.W; x++)
@@ -323,7 +324,7 @@ internal sealed partial class StructureRuiner
                     }
                     else if (kind == 2)
                     {
-                        ushort off = _lightOff[b];
+                        ushort off = DeadLight(x, y, z, b); // #4444: the off twin, or now and then a failing lamp
                         _g.Set(x, y, z, off, shape: off != 0 ? _g.ShapeAt(x, y, z) : 0);
                     }
                 }

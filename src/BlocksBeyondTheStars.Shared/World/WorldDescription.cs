@@ -274,8 +274,17 @@ public sealed class WorldDescription
     /// among the landmarks, #4267 the hives and gems: wild hives where flowers and trees grow, veins of quartz and lapis
     /// lazuli, hives and a beekeeper beside a village's fields, and the Dignarkdinner, #4341 the cosy rooms: carpets,
     /// cushioned armchairs and sofas, lamps, bookcases and shelves in the rooms of villages, cities and space stations, #4376 the
-    /// training room: about every third space station from medium size up has one).</summary>
-    public const int CurrentTerrainGeneration = TrainingRoomGeneration;
+    /// training room: about every third space station from medium size up has one, #4444/#4445/#4446 the wreck signs: failing
+    /// lamps and alien slime in the ship wrecks, and the DISTRU power plants on Toxica-Maxima).</summary>
+    public const int CurrentTerrainGeneration = WreckSignsGeneration;
+
+    /// <summary>The generation of the wreck signs (#4444, #4445, #4446, docs/developer/WORLD_GENERATION.md "Generation 56"):
+    /// a ship wreck ruined in a world of this generation or later leaves some of its dead lamps failing
+    /// (<c>&lt;lamp&gt;_flicker</c>) and a giant wreck may hold alien slime; a Toxica-Maxima of such a world carries the two
+    /// DISTRU power plants as its fixed landmark. Every wreck and every Toxica-Maxima of an older generation stays
+    /// bit-identical — a giant wreck's pinned design (<c>WorldMetadata.GiantWreckDesigns</c>) would not survive a changed
+    /// ruin.</summary>
+    public const int WreckSignsGeneration = 56;
 
     /// <summary>The generation of the training room (#4376, docs/developer/LIVELY_PLACES.md §8): a kit station of medium size or
     /// bigger that is composed for the first time in a world of this generation or later may draw a kit with a training room

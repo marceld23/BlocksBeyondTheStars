@@ -86,6 +86,8 @@ namespace BlocksBeyondTheStars.Client
             "items.json",
             "landmarks/blocks_king.json", // the school club's landmarks (terrain generation 39)
             "landmarks/blocks_restaurant.json", // #4216: the bag of fries (terrain generation 52)
+            "landmarks/distru_filter_plant.json", // #4446: the DISTRU plants on Toxica-Maxima (terrain generation 56)
+            "landmarks/distru_reactor_plant.json",
             "landmarks/earth_berlin_tv_tower.json", // #3982: Earth's place-only landmarks
             "landmarks/earth_brandenburg_gate.json",
             "landmarks/earth_eiffel_tower.json",
@@ -148,6 +150,7 @@ namespace BlocksBeyondTheStars.Client
             "ship_layouts/ship_courier.json",
             "ship_layouts/ship_deathblock.json",
             "ship_layouts/ship_guardian_drone.json",
+            "ship_layouts/ship_guardian_drone_commander.json", // #4449: an enemy's hull, no ship
             "ship_layouts/ship_guardian_ufo.json",
             "ship_layouts/ship_hammerhead.json",
             "ship_layouts/ship_hauler.json",

@@ -66,6 +66,8 @@ public sealed class ContentCategoriesTests
     [InlineData("daylight_sensor", "crystal")]
     [InlineData("comm_radio", "explore", "suit")]
     [InlineData("laser_pistol", "combat")]
+    [InlineData("atom_blaster", "combat")] // #4446
+    [InlineData("distru_suit", "suit")]
     [InlineData("medpack", "food")]
     [InlineData("hearty_stew", "food")]
     [InlineData("sapling", "garden")]

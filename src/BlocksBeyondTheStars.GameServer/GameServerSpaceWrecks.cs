@@ -218,7 +218,8 @@ public sealed partial class GameServer
                 return WreckGenerator.Generate(design, seed, _content);
             }
 
-            return WreckGenerator.GenerateFromLayout(design, layout, seed, _content, groundRow: -1);
+            return WreckGenerator.GenerateFromLayout(design, layout, seed, _content, groundRow: -1,
+                wreckSigns: WreckSigns.Applies(_meta.Description.TerrainGeneration)); // #4444: failing lamps from generation 56
         }
 
         WarnSpaceWreckOnce(bodyId, $"The space wreck '{bodyId}' was a '{key}', whose ship or layout is gone — it drifts as the box of a '{drawn.Key}'.");

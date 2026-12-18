@@ -814,6 +814,10 @@ namespace BlocksBeyondTheStars.Client
             {
                 DarkenTile(ox, oy, 0.42f);
             }
+            else if (FailingLamps.IsFailingKey(key) && TryPaintFailingLamp(key, ox, oy))
+            {
+                // #4444: a failing lamp wears its lit lamp's tile, a little darkened (BlockTextureAtlas.CodeTiles.cs)
+            }
             else if (key == "gas_dense" && !TryPaintFromAsset(key, ox, oy) && TryPaintFromAsset("gas", ox, oy))
             {
                 DarkenTile(ox, oy, 0.34f); // #2134: the dense gas wears the gas tile, darkened (a pack may still ship its own)

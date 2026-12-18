@@ -124,7 +124,7 @@ public sealed partial class GameServer
             return def.Drops;
         }
 
-        string placed = CrystalNetRules.LightOnKey(def.Key);
+        string placed = CrystalNetRules.LightOnKey(FailingLamps.LitKeyOf(def.Key)); // #4444: a failing lamp gives the lamp too
         return def.Drops.Select(d => _content.GetItem(d.Item)?.PlacesBlock == placed
             ? new ItemAmount(ItemKey.Compose(d.Item, look.Tint, look.Glow, form), d.Count)
             : d).ToList();

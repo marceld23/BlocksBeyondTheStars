@@ -48,6 +48,7 @@ public sealed partial class GameContent
             var counter = m.Counters[key] ??= new MarketCounter();
             counter.Sells ??= new List<MarketOffer>();
             counter.Buys ??= new List<string>();
+            counter.BlueprintKeys ??= new List<string>();
             counter.Sells.RemoveAll(o => o is null);
             foreach (var offer in counter.Sells)
             {
@@ -104,6 +105,19 @@ public sealed partial class GameContent
         foreach (string problem in MarketCounters.Problems(_market, MarketValues, key => _items.ContainsKey(key), SuitEquipment.MaxTraderDiscount))
         {
             problems.Add("Market: " + problem + ".");
+        }
+
+        // #4446: a counter's own blueprints are real ones it can price (an unlock cost with a value) and nobody hides.
+        foreach (var kv in _market.Counters)
+        {
+            foreach (string key in kv.Value.BlueprintKeys)
+            {
+                if (!_blueprints.TryGetValue(key, out var bp) || bp.UnlockCost.Count == 0 || MarketValues.Of(bp.UnlockCost) <= 0
+                    || !string.IsNullOrWhiteSpace(bp.HiddenUntil))
+                {
+                    problems.Add($"Market: counter '{kv.Key}' sells the blueprint '{key}', which is unknown, hidden or has no priced unlock cost.");
+                }
+            }
         }
     }
 }

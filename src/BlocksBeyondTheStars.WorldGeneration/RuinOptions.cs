@@ -49,6 +49,12 @@ public sealed class RuinOptions
     /// content has one, else air.</summary>
     public string? LightOffBlock { get; set; }
 
+    /// <summary>#4444: the share of the dying lights that become a FAILING lamp (<c>&lt;key&gt;_flicker</c>,
+    /// <see cref="Shared.Definitions.FailingLamps"/>) instead of their dead twin — a roll per cell on a lane of its own, so no
+    /// other choice moves; a light without a failing twin dies as before. 0 (default) = none, and nothing is drawn. The ship
+    /// wrecks ask for about a sixth from terrain generation 56 on.</summary>
+    public double FailingLampShare { get; set; }
+
     /// <summary>Weathering, a step of its own right after the openings: a block becomes another with a chance (stone →
     /// moss stone, a panel → a rusted panel, a machine → scrap). The first rule of a block that hits wins. Null or empty
     /// (default) = none.</summary>

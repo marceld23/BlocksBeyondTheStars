@@ -80,6 +80,7 @@ A marker cell's `config` is its settings line, `key=value;key=value` (`MarkerSet
 |---|---|
 | `chest` | `items=iron_plate:2-4,gold_ingot:1` (fixed; a range draws), `table=<key>` (a roll of `data/loot_tables.json`), both, or neither (the table `ruin_common`); `chance` (the chest exists at all); `block` (`wood_crate` / `crate`); `hidden=1` (a stone on top) |
 | `vendor` | `theme` (its counter in `data/market.json`, see [ECONOMY.md](ECONOMY.md)), `inside=1` (sells only to a customer in its own closed room), `name` (a locale key for the nameplate) |
+| `npc`, `vendor` | #4446: `look` (the resident's client look, `NetNpc.Look` — `distru_worker` = the DISTRU crews' closed yellow suit), `job` (the job its talk in `data/dialogs.json` is matched by), `name` (the nameplate's locale key; on an `npc` marker too). A marker without them leaves the resident as before; the settings never touch the resident's random stream |
 | `sound` | `sound` (a bundled loop), `radius` (blocks), `volume` (0..1) |
 | `den` | `species` (an authored creature key, or `native` = the planet's first peaceful species), `count`, `radius` |
 | `guardian_giant` | `facing` (0–3, the lying body's facing in template coordinates: 0 = head toward −z, 1 −x, 2 +z, 3 +x), `wake` (1 = it can still wake; default 0 = never). #3986: a fallen guardian giant lying on the floor the marker stands on (like a chest) — see below |
@@ -237,7 +238,9 @@ generation 38+ the footprint registry, #3514, which also replaces the landmark's
     long axis the other way); the record pins the turn that stood. Seat `span` in the record. The writer carries no plinth
     into the gap (only where a foot rests on a bank) and carries every pier that reaches the template's bottom row down to
     the bed or the valley floor (at most 48). No spot → no seat, and the body takes another candidate.
-  - *Fixed landmarks* (`fixedLandmarks` of a planet type: template keys; Soaniri: the castle and the singer statue).
+  - *Fixed landmarks* (`fixedLandmarks` of a planet type: template keys; Soaniri: the castle and the singer statue;
+    Toxica-Maxima: the two DISTRU plants, #4446 — a fixed template whose `minTerrainGeneration` is above the world's is
+    left out, `FixedLandmarksHere`).
     Every body of the type carries each of them, always, instead of a rolled one (the roll is off for that type; packs,
     planet types, conditions and `pinOnly` are not asked) — each its own record (index = its position in the list), seed
     and turn (hashes of its key and the body) and seat; the footprint registry keeps the second clear of the first and of
@@ -427,6 +430,20 @@ with the far view off it is drawn up to 512 blocks and only as far as the camera
   `minTerrainGeneration` is 52, and the generation gate (`GameServer.RemoveYoungerLandmarks`) runs before the weighted
   pick, so an older world picks among exactly the candidates it always had. The keepers of the two restaurants tease
   each other's food. Details in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §6.
+- **The DISTRU plants** (terrain generation 56, #4446; `DistruPlantsTests`): `distru_reactor_plant` (132 × 112 × 130:
+  a fenced yard, the reactor hall with the DISTRU counter beside its sliding gate, the reactor vessel, a stair to the
+  balcony and the glazed control room, the pipe bridge from its back door to a platform between two walk-in cooling
+  towers, a ladder shaft down, four tanks and a striped chimney) and `distru_filter_plant` (124 × 80 × 90: a sign
+  gantry, the control building with a ladder shaft to its fenced roof, three settling basins from dark green to clear,
+  five scrubber towers with intake funnels and pipes bending into the ground). Both are the **fixed** landmarks of
+  `toxica_maxima` (reactor record 0, filter record 1), name only that type in `planetTypes`, and carry
+  `minTerrainGeneration` 56: `GameServer.FixedLandmarksHere` drops a fixed template younger than the world's pipeline
+  generation, so a Toxica-Maxima of generation 55 or older has no fixed list and rolls its one landmark exactly as
+  before (the two templates are removed from its pool by the same gate). Intact, protected, lit; existing blocks only,
+  DISTRU yellow `#f2c81e` as trim. Residents: five and four `npc` markers with `look=distru_worker;job=distru_worker`
+  and one `vendor theme=distru` in the reactor hall (the counter's assortment and its own blueprint list — `distru_suit`
+  and `atom_blaster`, one a day in turn — in [ECONOMY.md](ECONOMY.md)). The crews' talk is the `distru_worker` dialog.
+  Scripts `tools/landmarks/distru_*.py`, shared pieces in `_distru.py`.
 - **Earth's twelve** (#3982, the Sol package): `data/landmarks/earth_*.json` — in the top folder with an `earth_` prefix,
   because the content loader reads `data/landmarks/*.json` only (no subfolders). Every one is `pinOnly` (no world rolls
   it; Earth's location list places them), needs an atmosphere and has `landmark.<key>.name` / `.desc`. Earth's cities

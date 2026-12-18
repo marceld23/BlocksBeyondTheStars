@@ -96,46 +96,41 @@ public sealed partial class GameServer
                 SurfaceSpot(WorldConstants.WrapX(cx, _world.Circumference), _giantWrecks[i].Origin.Z - 3)));
         }
 
-        foreach (var (id, label) in SpaceGiantWrecksOfSystem(session))
-        {
-            n++;
-            list.Add(new TeleportTarget("giantwreck", n, Named("giantwreck", n, label), default, id));
-        }
+        AppendSpaceGiantWreckTargets(list, session, n);
     }
 
-    /// <summary>The giant wrecks in space of the player's current system: (station id, "name · ship"). One that had to stay away
-    /// is left out; listing builds none (that happens on the way aboard, where <see cref="TravelToStation"/> checks it).</summary>
-    private List<(string Id, string Label)> SpaceGiantWrecksOfSystem(PlayerSession session)
+    /// <summary>The giant wrecks in space of the player's current system, numbered on after <paramref name="n"/>: labelled
+    /// "wreck name · ship" (the wreck's own name, not a planet's), each with the body leaving it puts the player into flight at
+    /// (#4442). One that had to stay away is left out; listing builds none (that happens on the way aboard, where
+    /// <see cref="TravelToStation"/> checks it).</summary>
+    private void AppendSpaceGiantWreckTargets(List<TeleportTarget> list, PlayerSession session, int n)
     {
-        var result = new List<(string, string)>();
         string? system = SystemOf(session)?.Id;
         if (system is null)
         {
-            return result;
+            return;
         }
 
         foreach (var site in _giantDerelicts.Values.Where(s => s.SystemId == system).OrderBy(s => s.Index))
         {
-            if (!site.Retired)
+            if (site.Retired)
             {
-                result.Add((site.Id, site.Body.Name + " · " + TemplateDisplayName(site.Template, session.Locale)));
+                continue;
             }
-        }
 
-        return result;
+            n++;
+            string label = site.Body.Name + " · " + TemplateDisplayName(site.Template, session.Locale);
+            string bodyId = StationReturnLocation(site.Id, site.Body).Loc; // where LeaveStation sets the player down
+            string bodyName = _galaxy?.FindBody(bodyId) is { } body ? StarMapBodyName(session, body) : LocationNamesFor(bodyId).Planet;
+            list.Add(new TeleportTarget("giantwreck", n, Named("giantwreck", n, label), default, site.Id, bodyId, bodyName));
+        }
     }
 
     /// <summary>The targets <c>/tp</c> offers while the player is flying: only the giant wrecks in space of the system.</summary>
     private List<TeleportTarget> SpaceTeleportTargets(PlayerSession session)
     {
         var list = new List<TeleportTarget>();
-        int n = 0;
-        foreach (var (id, label) in SpaceGiantWrecksOfSystem(session))
-        {
-            n++;
-            list.Add(new TeleportTarget("giantwreck", n, Named("giantwreck", n, label), default, id));
-        }
-
+        AppendSpaceGiantWreckTargets(list, session, 0);
         return list;
     }
 

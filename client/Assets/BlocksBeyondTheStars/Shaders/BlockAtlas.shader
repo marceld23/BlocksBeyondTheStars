@@ -56,6 +56,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             #include "AtmosphereCommon.hlsl" // atmosphere package (#2408): haze + height fog, cloud shadows, torch flicker
             #include "FloraAccent.hlsl" // #2834: the flora re-tint with the accent colours of blossoms and berries
             #include "Headlamp.hlsl"    // #3229: the suit headlamps (own + other players'), with the High occupancy shadows
+            #include "FailingLamp.hlsl" // #4444: the stutter of a wreck's failing lamp (tint mode 8)
 
             TEXTURE2D(_MainTex);   SAMPLER(sampler_MainTex);
             #include "PlantFar.hlsl" // The plants' far pictures baked from their bodies
@@ -696,7 +697,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // slabs drift over bright cracks (viscous, ~1/3 water speed; average brightness ≈ unchanged so
                 // bloom stays balanced). Procedural on world XZ + time because atlas UVs can't scroll.
                 float lavaGlow = 1.0;
-                if (i.skyl.y > 6.5)
+                if (i.skyl.y > 7.5)
+                {
+                    // #4444 FAILING LAMP (mode 8): a wreck's dying lamp glows dimly and now and then blinks bright —
+                    // at most three brightness changes a second, steady under "Reduce flashes" (FailingLamp.hlsl).
+                    // The cell (a hair inside the face) gives every face of one lamp the same clock.
+                    lavaGlow = BbtsFailingLampGlow(floor(i.wp - gN * 0.01), _Time.y, _Sc_FlickerScale);
+                }
+                else if (i.skyl.y > 6.5)
                 {
                     // TORCH FLAME (mode 7): an open flame never burns steady. Two detuned sine bands plus a
                     // sharper occasional gust give an irregular flicker, and the phase is offset by the torch's
@@ -1215,6 +1223,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             #include "UnityCG.cginc"
             #include "FloraAccent.hlsl" // #2834: the flora re-tint with the accent colours of blossoms and berries
             #include "Headlamp.hlsl"    // #3229: the suit headlamps (unshadowed here — no SRP texture macros)
+            #include "FailingLamp.hlsl" // #4444: the stutter of a wreck's failing lamp (tint mode 8)
 
             sampler2D _MainTex;
             sampler2D _NormalTex; // tangent-space normal map (Sobel-derived from the atlas)
@@ -1226,6 +1235,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             float _Sc_DarkFloor;  // #3265: the flat dark floor (0 = unset → 0.045), see AtmosphereCommon's BbtsDarkFloor
             fixed4 _Sc_FloraTint; // planet flora base hue (rgb); flora faces are desaturated + re-tinted to it
             float _LeafCutoff;    // alpha-test threshold for cutout foliage (leaf tiles carry a baked alpha mask)
+            float _Sc_FlickerScale; // #4444: 0 = steady lights (Reduce flashes) … 1 = full; AtmosphereCommon's in the URP pass
 
             struct appdata
             {
@@ -1421,7 +1431,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // slabs drift over bright cracks (viscous, ~1/3 water speed; average brightness ≈ unchanged so
                 // bloom stays balanced). Procedural on world XZ + time because atlas UVs can't scroll.
                 float lavaGlow = 1.0;
-                if (i.skyl.y > 6.5)
+                if (i.skyl.y > 7.5)
+                {
+                    // #4444 FAILING LAMP (mode 8): a wreck's dying lamp glows dimly and now and then blinks bright —
+                    // at most three brightness changes a second, steady under "Reduce flashes" (FailingLamp.hlsl).
+                    // The cell (a hair inside the face) gives every face of one lamp the same clock.
+                    lavaGlow = BbtsFailingLampGlow(floor(i.wp - gN * 0.01), _Time.y, _Sc_FlickerScale);
+                }
+                else if (i.skyl.y > 6.5)
                 {
                     // TORCH FLAME (mode 7): an open flame never burns steady. Two detuned sine bands plus a
                     // sharper occasional gust give an irregular flicker, and the phase is offset by the torch's

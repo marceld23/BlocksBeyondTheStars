@@ -142,6 +142,7 @@ namespace BlocksBeyondTheStars.Client
                 : baseAir ? "  (" + loc.Get("ui.hud.base_air") + ")"
                 : Game.LifeSupportSource == 4 ? "  (" + loc.Get("ui.hud.factory_air") + ")" // #2070: a factory hall breathes
                 : Game.LifeSupportSource == 5 ? "  (" + loc.Get("ui.hud.city_air") + ")" // #2112: a sky city's air pocket
+                : Game.LifeSupportSource == 6 ? "  (" + loc.Get("ui.hud.distru_air") + ")" // #4446: the DISTRU suit's filter
                 : string.Empty;
             string oxy = loc.Get("ui.hud.oxygen") + oxySuffix;
             SetVital(1, oxy, Game.Oxygen, Game.Oxygen / Mathf.Max(1f, Game.SuitOxygenMax), Oxygen, true);

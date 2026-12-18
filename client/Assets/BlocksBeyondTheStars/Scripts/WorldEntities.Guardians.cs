@@ -13,9 +13,10 @@ namespace BlocksBeyondTheStars.Client
     /// <see cref="Build"/>; this file gives each its plates, its extras and the weapon that belongs to its look:
     /// <list type="bullet">
     /// <item>the plain robot — grey — with the Guardian sword <b>or</b> the Guardian laser, the very models the player holds;</item>
-    /// <item>the jetpack robot — dark turquoise with red stripes, two red visor slits, an antenna, a jetpack with a flame while it
-    /// flies and a turquoise rifle;</item>
+    /// <item>the jetpack robot (the Boarding Guardian, #4447) — light turquoise with red stripes, two red visor slits, an antenna,
+    /// a jetpack with a flame while it flies and a turquoise rifle;</item>
     /// <item>the core's guard — near-black with golden trim and a golden crown of three prongs, its rifle trimmed in gold;</item>
+    /// <item>the Archive Guardian (#4448) — the core's guard with the crown's band and jewel but no prongs;</item>
     /// <item>the training robot — white with red stripes, a target on its antenna and on its back, and a white rifle.</item>
     /// </list>
     /// What a robot does comes from the server (<see cref="NetCombatEntity.Pose"/>, <see cref="NetCombatEntity.Hostile"/>);
@@ -82,9 +83,10 @@ namespace BlocksBeyondTheStars.Client
             var red = new Color(0.80f, 0.10f, 0.08f);
             skin = key switch
             {
-                EnemyCatalog.GuardianJetpack => NewSkin(new Color(0.06f, 0.40f, 0.42f), new Color(0.04f, 0.20f, 0.22f), new Color(0.40f, 0.52f, 0.54f), red),
-                EnemyCatalog.CoreGuard => NewSkin(new Color(0.22f, 0.22f, 0.26f), new Color(0.12f, 0.12f, 0.15f), new Color(0.95f, 0.72f, 0.20f), red),
+                EnemyCatalog.GuardianJetpack => NewSkin(new Color(0.14f, 0.62f, 0.62f), new Color(0.05f, 0.28f, 0.30f), new Color(0.56f, 0.90f, 0.86f), red), // #4447: a lighter turquoise
+                EnemyCatalog.CoreGuard or EnemyCatalog.ArchiveGuard => NewSkin(new Color(0.22f, 0.22f, 0.26f), new Color(0.12f, 0.12f, 0.15f), new Color(0.95f, 0.72f, 0.20f), red),
                 EnemyCatalog.TrainingGuardian => NewSkin(new Color(1f, 1f, 1f), new Color(0.62f, 0.64f, 0.68f), new Color(0.80f, 0.82f, 0.86f), red),
+                EnemyCatalog.ScanDroneCommander => NewSkin(new Color(0.30f, 0.31f, 0.34f), new Color(0.15f, 0.15f, 0.17f), new Color(0.40f, 0.41f, 0.45f), red), // #4449: darker than a scan drone
                 _ => new GuardianSkin { Plates = _hideMat, Joints = _hideDarkMat, Trim = _clawMat },
             };
             _guardianSkins[key] = skin;
@@ -136,6 +138,12 @@ namespace BlocksBeyondTheStars.Client
         /// The hunter keeps its own armour and its blades.</summary>
         private static void DressGuardian(Entry en, string key, GuardianSkin skin, Transform eyes)
         {
+            if (key == EnemyCatalog.Legionary)
+            {
+                DressLegionary(en, eyes); // #4449: the hunter with golden horns and the Guardian spear (WorldEntities.Commanders.cs)
+                return;
+            }
+
             if (key == EnemyCatalog.Hunter)
             {
                 AddHunterArmour(en);
@@ -151,10 +159,11 @@ namespace BlocksBeyondTheStars.Client
                     AddAntenna(en.Head, skin, 0.34f);
                     Cube(en.Head, "AntennaTip", new Vector3(0f, 0.64f, -0.06f), new Vector3(0.07f, 0.07f, 0.07f), _eyeMat);
                     AddJetpack(en, rig, skin);
-                    GiveRifle(en, rig, "#0f5f63", "#93b4b6", "#ff3322");
+                    GiveRifle(en, rig, "#1f9c9c", "#8fe6dc", "#ff3322"); // #4447: follows the lighter plates
                     break;
                 case EnemyCatalog.CoreGuard:
-                    AddCrown(en.Head, skin);
+                case EnemyCatalog.ArchiveGuard: // #4448: the core's guard without the crown's three prongs
+                    AddCrown(en.Head, skin, prongs: key == EnemyCatalog.CoreGuard);
                     AddGoldTrim(en, skin);
                     GiveRifle(en, rig, "#26262c", "#f2b833", "#ff3322");
                     break;
@@ -230,14 +239,20 @@ namespace BlocksBeyondTheStars.Client
             Cube(rig.Pack, "NozzleR", new Vector3(0.15f, -0.31f, -0.04f), new Vector3(0.12f, 0.12f, 0.12f), skin.Trim);
         }
 
-        /// <summary>The golden crown: a band round the skull and three prongs over the eyes, the middle one the tallest.</summary>
-        private static void AddCrown(Transform head, GuardianSkin skin)
+        /// <summary>The golden crown: a band round the skull with a red jewel in front and — with <paramref name="prongs"/>, the
+        /// core's guard — three prongs over the eyes, the middle one the tallest. The Archive Guardian (#4448) wears the band alone.</summary>
+        private static void AddCrown(Transform head, GuardianSkin skin, bool prongs)
         {
             Cube(head, "CrownBand", new Vector3(0f, 0.29f, 0f), new Vector3(0.44f, 0.08f, 0.44f), skin.Trim);
+            Cube(head, "CrownJewel", new Vector3(0f, 0.3f, 0.225f), new Vector3(0.07f, 0.05f, 0.02f), _eyeMat);
+            if (!prongs)
+            {
+                return;
+            }
+
             Cube(head, "ProngL", new Vector3(-0.16f, 0.41f, 0.16f), new Vector3(0.09f, 0.2f, 0.07f), skin.Trim);
             Cube(head, "ProngC", new Vector3(0f, 0.46f, 0.16f), new Vector3(0.1f, 0.3f, 0.07f), skin.Trim);
             Cube(head, "ProngR", new Vector3(0.16f, 0.41f, 0.16f), new Vector3(0.09f, 0.2f, 0.07f), skin.Trim);
-            Cube(head, "CrownJewel", new Vector3(0f, 0.3f, 0.225f), new Vector3(0.07f, 0.05f, 0.02f), _eyeMat);
         }
 
         /// <summary>The guard's golden edges: shoulder plates, belt, wrists and knees.</summary>

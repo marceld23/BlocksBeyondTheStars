@@ -261,6 +261,7 @@ ITEMS = [
     ("lapis_lazuli", "a rough deep ultramarine-blue lapis lazuli gemstone with small golden pyrite specks"),  # #4274
     ("diamond_drill", "a heavy-duty sci-fi mining drill tipped with a glittering blue industrial diamond bit"),
     ("polymer", "a coil of glossy dark synthetic polymer sheet, like industrial plastic"),
+    ("alien_slime", "a small glossy blob of bright green alien slime with a soft glow and a few tiny bubbles"),  # #4445
     ("biofuel", "a small glass flask of glowing green-amber biofuel liquid with a cork stopper"),
     # #2106/#2107 oil (2026-09-27): the fluid pump gadget and the refinery lubricant.
     ("fluid_pump", "a handheld sci-fi fluid pump tool, a dark metal body with a wide suction nozzle, a small glass tank showing black oil and a cyan status light"),
@@ -323,6 +324,7 @@ ITEMS = [
     ("guardian_legs", "a pair of sci-fi armoured leg plates of dark gunmetal-grey robot metal with knee guards, each knee with one small glowing red dot"),
     ("guardian_boots", "a pair of sci-fi armoured boots of dark gunmetal-grey robot plates with heavy toe caps, each toe cap with one small glowing red dot, side view"),
     ("guardian_sword", "a sci-fi energy sword seen diagonally, a chunky dark gunmetal hilt and crossguard and a wide solid brightly glowing red hologram blade with a white-hot core and a strong red glow"),
+    ("guardian_spear", "a long sci-fi spear seen diagonally, a straight dark gunmetal shaft with a gold collar below a broad brightly glowing red hologram spear blade with a white-hot core and a strong red glow"),
     ("guardian_drill", "a handheld sci-fi laser drill, dark gunmetal body with a short emitter nozzle shooting a thin straight bright red laser beam, a small red light strip on top and a dark grip"),
     ("robber_cloth", "a neatly folded stack of dark charcoal-black sturdy cloth fabric with visible stitching"),
     ("robber_mask", "a black cloth face mask on its own (no face, no person) that covers nose and mouth, two round grey breathing-filter canisters on its sides and a small dark grille in the middle, kid-friendly, not scary"),
@@ -346,6 +348,11 @@ ITEMS = [
     ("ressaw_suit", "a sci-fi diving suit chest piece on its own, a milky white armoured torso with deep purple shoulder plates, thin dark red trim lines and a small round glowing white crystal light in the centre, front view, no person"),
     ("ressaw_leggings", "a pair of sci-fi diving suit leg pieces on their own, milky white armoured legs with deep purple knee guards and thin dark red trim lines, no person"),
     ("ressaw_boots", "a pair of sturdy sci-fi diving boots, milky white with deep purple soles and toe caps, thin dark red trim and small glowing white ankle lights"),
+    # #4446 the DISTRU protective suit (Justus): a closed yellow hazmat work suit with black mask, backpack and boots.
+    ("distru_helmet", "a closed bright yellow hazmat protective hood on its own, a black rubber breathing mask over the mouth with two short black tubes at the cheeks and a small rectangular glass eye strip above the mask, front view, no person, kid-friendly"),
+    ("distru_suit", "a bright yellow closed hazmat protective suit torso on its own with darker yellow folds, a black backpack on the back and a grey hose running from the backpack over the shoulder, front three-quarter view, no person, kid-friendly"),
+    ("distru_leggings", "a pair of bright yellow hazmat protective suit trousers on their own with darker yellow folds at the knees, front view, no person, kid-friendly"),
+    ("distru_boots", "a pair of sturdy black rubber work boots with a bright yellow rim at the top, side view, no person, kid-friendly"),
     ("ressaw_drill", "a heavy-duty sci-fi mining drill with a deep purple metal body, dark red side rails and a glowing milky white crystal drill bit at its tip"),
     ("ressaw_lamp", "a helmet-mounted sci-fi headlamp module, a small deep purple metal housing with a round lens of glowing milky white crystal casting soft white light, thin dark red trim"),
     ("ressaw_conduit", "a sci-fi crystal conduit segment, a solid opaque milky white crystal rod glowing bright white from inside, held in a dark metal frame with silver clamps and thin deep purple trim"),
@@ -368,6 +375,8 @@ ITEMS = [
     ("hacking_chip", "a small chunky sci-fi data stick hacking chip seen at a slight angle, a brushed blue-grey metal body with fine engraved circuit lines and one tiny glowing blue status light, a short plug at its end with a row of bright glowing blue contact pins, kid-friendly"),
     ("guardian_plasma_rusted", "an old broken chunky sci-fi blaster sidearm with a long straight barrel and a rounded body in side view, toy-like stylised shape, rusted through, dull orange-brown corroded metal with flaking rust and a ragged hole eaten through the casing, a cracked dark dead emitter lens at the muzzle, no glow and no light anywhere, clearly broken and unusable, the whole object small and fully inside the image with a wide empty margin on every side, kid-friendly"),
     ("guardian_laser", "a chunky sci-fi laser blaster sidearm with a long straight slender barrel and a rounded body in side view, toy-like stylised shape, dark gunmetal-grey robot armour plates with bevelled edges and rivets, thin brightly glowing pure red light lines running along the barrel and the body and a small glowing red emitter lens at the muzzle, a dark grip, kid-friendly"),
+    # #4446: the DISTRU-Corporation's atom blaster — yellow, with a green laser.
+    ("atom_blaster", "a chunky sci-fi blaster pistol in side view, toy-like stylised shape, a bright yellow body with a black grip and a black rail on top, a short dark barrel ending in a brightly glowing green emitter tip, a soft green glow, kid-friendly"),
     ("echo_memory_core", "a heavy fist-sized sci-fi machine memory core, a chunky hexagonal housing of clean grey riveted metal panels, one round glass lens glowing soft calm blue on its front, thin faint blue circuit lines on its sides and two short cut cable stubs at the back, kid-friendly"),
 ]
 

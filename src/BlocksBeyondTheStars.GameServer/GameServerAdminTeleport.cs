@@ -33,8 +33,11 @@ public sealed partial class GameServer
 
     /// <summary>One resolvable destination on the current body. <paramref name="Number"/> is 1-based within
     /// its kind, so the wire form is <c>{Kind}{Number}</c>. A target with a <paramref name="StationId"/> is a giant wreck in
-    /// space (#3655): the teleport boards it instead of moving the player to <paramref name="Position"/>.</summary>
-    internal readonly record struct TeleportTarget(string Kind, int Number, string Label, Vector3f Position, string? StationId = null);
+    /// space (#3655): the teleport boards it instead of moving the player to <paramref name="Position"/>. Such a wreck names
+    /// the body leaving it puts the player into flight at (<paramref name="SpaceBodyId"/>, shown as
+    /// <paramref name="SpaceBodyName"/>, #4442) — often not the body the list was asked on.</summary>
+    internal readonly record struct TeleportTarget(string Kind, int Number, string Label, Vector3f Position, string? StationId = null,
+        string? SpaceBodyId = null, string? SpaceBodyName = null);
 
     /// <summary>Target words in the order they are offered to the admin, worldgen first, player-built last.</summary>
     private static readonly string[] TeleportKinds =
@@ -119,7 +122,8 @@ public sealed partial class GameServer
                 "city" => ++cities,
                 _ => ++villages,
             };
-            list.Add(new TeleportTarget(kind, number, Named(kind, number, s.Name),
+            // #4442: the name the map shows in the player's language (a metropolis's name key, "Ruins of …" translated).
+            list.Add(new TeleportTarget(kind, number, Named(kind, number, SettlementNameFor(s, session.Locale)),
                 InteriorSpot(s.Markers, s.Min, s.Max)));
         }
 
@@ -306,8 +310,7 @@ public sealed partial class GameServer
         int available = targets.Count(t => t.Kind == kind);
         if (available == 0)
         {
-            // A body without a city says where the settlements are instead (#1923); #3676: no guardian giant has its own line.
-            Reject(session, "admin", kind == "city" ? "@srv.tp.no_city" : kind == "giant" ? "@srv.tp.no_giant" : "@srv.tp.none_of_kind:" + kind);
+            Reject(session, "admin", TeleportKindMissing(session, kind, targets, inSpace));
             return;
         }
 
@@ -329,10 +332,11 @@ public sealed partial class GameServer
         var p = session.State;
         if (hit.StationId is { } stationId)
         {
+            string? cameFrom = TeleportBodyIdOf(session);
             TravelToStation(session, stationId, quickTravel: false);
             if (_boardedStation.TryGetValue(p.PlayerId, out var aboard) && aboard == stationId)
             {
-                Send(session, new ServerMessage { Text = "@srv.tp.to:" + hit.Label });
+                Send(session, new ServerMessage { Text = SpaceWreckArrivalText(session, hit, cameFrom) });
                 CheatLog(p, $"teleported aboard {hit.Label}");
             }
 
@@ -384,12 +388,17 @@ public sealed partial class GameServer
             return;
         }
 
+        // #4442: the list is the targets of ONE body, so its header names that body — an earlier list of another planet may
+        // still stand in the chat.
         Send(session, new ServerMessage
         {
-            Text = Localize(session.Locale, "srv.tp.list_header").Replace("{count}", targets.Count.ToString()),
+            Text = Localize(session.Locale, "srv.tp.list_header")
+                .Replace("{body}", TeleportPlaceName(session))
+                .Replace("{count}", targets.Count.ToString(CultureInfo.InvariantCulture)),
         });
 
-        foreach (string line in TeleportListLines(targets, session.State.Position, Localize(session.Locale, "srv.tp.in_space")))
+        string inSpace = Localize(session.Locale, "srv.tp.in_space"), inSpaceAt = Localize(session.Locale, "srv.tp.in_space_at");
+        foreach (string line in TeleportListLines(targets, session.State.Position, inSpace, inSpaceAt))
         {
             Send(session, new ServerMessage { Text = line });
         }
@@ -397,17 +406,77 @@ public sealed partial class GameServer
 
     /// <summary>One chat line per target, in the given order, each with the word to type and its distance from
     /// <paramref name="here"/>; a giant wreck in space (#3655) has no distance on this body and says
-    /// <paramref name="inSpace"/> instead.</summary>
-    internal static IEnumerable<string> TeleportListLines(IReadOnlyList<TeleportTarget> targets, Vector3f here, string inSpace)
+    /// <paramref name="inSpaceAt"/> with the body leaving it puts the player at (#4442: <c>{body}</c>), or
+    /// <paramref name="inSpace"/> when that body is unknown.</summary>
+    internal static IEnumerable<string> TeleportListLines(IReadOnlyList<TeleportTarget> targets, Vector3f here, string inSpace,
+        string? inSpaceAt = null)
     {
         foreach (var t in targets)
         {
             float dx = t.Position.X - here.X, dz = t.Position.Z - here.Z;
             string where = t.StationId is null
                 ? FormattableString.Invariant($"{MathF.Sqrt((dx * dx) + (dz * dz)):0} m")
-                : inSpace;
+                : t.SpaceBodyName is { } body && inSpaceAt is not null ? inSpaceAt.Replace("{body}", body) : inSpace;
             yield return $"/tp {t.Kind}{t.Number} · {t.Label} · {where}";
         }
+    }
+
+    /// <summary>#4442: the name of the place <c>/tp</c> lists the targets of — the body the player stands on (a fixed body in
+    /// their language), aboard a station or wreck that place's own name.</summary>
+    private string TeleportPlaceName(PlayerSession session)
+        => ResolveLocationBody(session.CurrentLocationId) is { } body
+            ? StarMapBodyName(session, body)
+            : LocationNamesFor(session.CurrentLocationId).Planet;
+
+    /// <summary>#4442: the line of <see cref="LeaveStation"/> — "Undocked into space at {body}." with the body the player now
+    /// flies at (a wreck in space often drifts at another planet than the one a <c>/tp</c> boarded it from); the plain line
+    /// where the galaxy does not know that body.</summary>
+    private string UndockedText(PlayerSession session, string bodyId)
+        => _galaxy?.FindBody(bodyId) is { } body
+            ? "@srv.station.undocked_at:" + StarMapBodyName(session, body)
+            : "@srv.station.undocked";
+
+    /// <summary>#4442: the body the player is at for "did this jump change the planet": aboard a station the body leaving it
+    /// returns them to, else the body of their location (a player station's host).</summary>
+    private string? TeleportBodyIdOf(PlayerSession session)
+    {
+        string playerId = session.State.PlayerId;
+        return _boardedStation.ContainsKey(playerId) && _boardedReturn.TryGetValue(playerId, out var back)
+            ? back.Loc
+            : ResolveLocationHostBody(session.CurrentLocationId)?.Id;
+    }
+
+    /// <summary>#4442: the refusal when this place has no target of <paramref name="kind"/>. It names the place and the kinds
+    /// it does have, with their counts and the words to type ("ruin (1), vault (2)"), and points to the whole list — so it
+    /// never recommends a kind that is not there. With nothing at all to list it says just that.</summary>
+    private string TeleportKindMissing(PlayerSession session, string kind, List<TeleportTarget> targets, bool inSpace)
+    {
+        if (targets.Count == 0)
+        {
+            return inSpace ? "@srv.tp.no_surface_targets" : "@srv.tp.no_targets";
+        }
+
+        string kinds = string.Join(", ", targets.GroupBy(t => t.Kind)
+            .Select(g => FormattableString.Invariant($"{g.Key} ({g.Count()})")));
+        return Localize(session.Locale, "srv.tp.none_here")
+            .Replace("{kind}", kind)
+            .Replace("{body}", TeleportPlaceName(session))
+            .Replace("{kinds}", kinds);
+    }
+
+    /// <summary>#4442: the confirmation of a jump aboard a giant wreck in space — it names the body the wreck drifts at and,
+    /// when that is not the body the player came from, says that leaving the wreck puts them into flight there.</summary>
+    private string SpaceWreckArrivalText(PlayerSession session, TeleportTarget hit, string? cameFrom)
+    {
+        if (hit.SpaceBodyName is not { } body)
+        {
+            return "@srv.tp.to:" + hit.Label;
+        }
+
+        string text = Localize(session.Locale, "srv.tp.to_space").Replace("{name}", hit.Label).Replace("{body}", body);
+        return string.Equals(cameFrom, hit.SpaceBodyId, StringComparison.Ordinal)
+            ? text
+            : text + " " + Localize(session.Locale, "srv.tp.leave_wreck_at").Replace("{body}", body);
     }
 
     /// <summary>Moves the served player to a position on the body they are already on. Every server-side
@@ -465,6 +534,13 @@ public sealed partial class GameServer
 
     /// <summary>Test seam for <see cref="LandingSpotNear"/>.</summary>
     public Vector3f LandingSpotNearForTest(Vector3f target, float targetYaw = 0f) => LandingSpotNear(target, targetYaw);
+
+    /// <summary>Test seam (#4442): the confirmation of a jump aboard a wreck in space with this label, drifting at this body,
+    /// for a player who came from <paramref name="cameFrom"/>.</summary>
+    internal string SpaceWreckArrivalTextForTest(string playerId, string label, string bodyId, string bodyName, string? cameFrom)
+        => FindSessionByPlayerId(playerId) is { } s
+            ? SpaceWreckArrivalText(s, new TeleportTarget("giantwreck", 1, label, default, "wreck", bodyId, bodyName), cameFrom)
+            : string.Empty;
 
     /// <summary>Test seam: the kind and number <c>/tp</c> reads from a typed target word.</summary>
     public static (string Kind, int Number) ParseTeleportTargetForTest(string argument) => ParseTeleportTarget(argument);

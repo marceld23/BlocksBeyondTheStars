@@ -396,6 +396,10 @@ public sealed class PlanetType
     /// <summary>True for atmosphere "breathable" (#3976: where the Earth animals people keep may live).</summary>
     public bool IsBreathable => string.Equals(Atmosphere, "breathable", System.StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True for atmosphere "toxic": air that is there but not fit to breathe (#4446: where the full DISTRU
+    /// protective suit filters it).</summary>
+    public bool IsToxicAir => string.Equals(Atmosphere, CivilizationRules.AtmosphereToxic, System.StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A world where plants AND animals live (#2106, Marcel's rule for "a living world"): air of any kind, a
     /// flora density above zero and a creature abundance that is not "none". Derived from the fields, never from a
     /// planet key, so a new type joins by its data. Oil pockets (generation 18) form only on such worlds — oil is

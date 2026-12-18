@@ -25,15 +25,16 @@ public sealed class HeldLumpTests
     public void TheOres_SilicateAndCarbon_AreHeldAsALumpOfTheirBlock()
     {
         var lumps = LumpItems();
-        Assert.Equal(24, lumps.Count);
+        Assert.Equal(25, lumps.Count); // #4445: + the alien slime, scraped off the floor of a giant wreck
         Assert.Contains(lumps, i => i.Key == "iron_ore");
         Assert.Contains(lumps, i => i.Key == "silicate");
         Assert.Contains(lumps, i => i.Key == "carbon");
         Assert.Contains(lumps, i => i.Key == "tainted_diamond_ore");
+        Assert.Contains(lumps, i => i.Key == "alien_slime");
         foreach (var item in lumps)
         {
             var block = Content.GetBlock(item.Key)!;
-            Assert.Equal("ore", block.Category);
+            Assert.Equal(item.Key == "alien_slime" ? "terrain" : "ore", block.Category); // the slime is the one lump that is no ore
             Assert.Contains(block.Drops, d => d.Item == item.Key); // mined from the block whose tile it wears
         }
     }
