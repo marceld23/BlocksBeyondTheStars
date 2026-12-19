@@ -91,7 +91,7 @@ public sealed class NetCombatEntity
     public byte Pose { get; set; }
 }
 
-/// <summary>The values of <see cref="NetCombatEntity.Pose"/>.</summary>
+/// <summary>The values of <see cref="NetCombatEntity.Pose"/> (the poses of the Guardian variants and, since #4481, of a robber).</summary>
 public static class GuardianPose
 {
     /// <summary>It stands or walks — a hostile one shoots at whoever is in its reach.</summary>
@@ -105,6 +105,11 @@ public static class GuardianPose
 
     /// <summary>#4376: a beaten training guardian — it hangs its head until it starts up again.</summary>
     public const byte PoweredDown = 3;
+
+    /// <summary>#4481: a robber on foot (<c>Bandit</c>, <c>BanditGunner</c>) knocked down by the shock cuffs — he lies on the
+    /// ground until he gets up again (<c>ArrestRules.KnockDownSeconds</c>); a second cuffs hit now arrests him. An older client
+    /// ignores the value and draws him standing (dazed — <see cref="NetCombatEntity.Staggered"/> is set too).</summary>
+    public const byte KnockedDown = 4;
 }
 
 /// <summary>Snapshot of hostile entities near the player on the planet surface.</summary>

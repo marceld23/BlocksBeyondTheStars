@@ -16,7 +16,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>
 /// The city buildings (terrain generation 52, #4223 — tools/gen_city_buildings_modules.py), the plan side: the fourth city
 /// kits, the shares of the four buildings, at most one of each, never a garage without a spaceport — and the proof that a
-/// world of generation 51 plans every settlement exactly as before.
+/// world of generation 51 plans every settlement exactly as before. #4480: the fifth city kits (generation 57) are the fourth
+/// ones plus the police station (PoliceStationTests); the share and bake rules here run over both.
 /// </summary>
 public sealed class CityBuildingsPlanTests
 {
@@ -83,6 +84,21 @@ public sealed class CityBuildingsPlanTests
         yield return new object[] { "city_grid_4" };
     }
 
+    /// <summary>The fourth and the fifth city kits (#4480: the fifth ones add the police station).</summary>
+    public static IEnumerable<object[]> CityBuildingKits()
+    {
+        yield return new object[] { "city_grown_4" };
+        yield return new object[] { "city_grid_4" };
+        yield return new object[] { "city_grown_5" };
+        yield return new object[] { "city_grid_5" };
+    }
+
+    /// <summary>The city buildings of the fourth kits: all but the police station (generation 57, the fifth kits).</summary>
+    private static readonly string[] FourthKitBuildings = StructureRoles.CityBuildings.Where(f => f != StructureRoles.Police).ToArray();
+
+    /// <summary>The city buildings a kit may draw.</summary>
+    private static string[] BuildingsOf(string kit) => kit.EndsWith("_5", StringComparison.Ordinal) ? StructureRoles.CityBuildings : FourthKitBuildings;
+
     [Fact]
     public void TheFourthCityKits_AreDrawnFromGeneration52_AndOnlyACityGetsThem()
     {
@@ -110,11 +126,12 @@ public sealed class CityBuildingsPlanTests
         {
             var third = Content.KitByKey(key.Replace("_4", "_3", StringComparison.Ordinal))!;
             Assert.Equal(now, data.MinTerrainGeneration);
-            Assert.Equal(0, data.MaxTerrainGeneration);
+            Assert.Equal(WorldDescription.PoliceStationGeneration - 1, data.MaxTerrainGeneration); // #4480: the fifth kits follow
             Assert.Equal(now - 1, third.MaxTerrainGeneration);
             Assert.DoesNotContain(data.Entries, e => e.Module == "lively_town_landmark_clock"); // the new tower replaces it
             Assert.Equal(third.Entries.Count - 1 + 8, data.Entries.Count);
-            foreach (string function in StructureRoles.CityBuildings)
+            Assert.DoesNotContain(data.Entries, e => SettlementPlanner.ModuleByKey(Pool, e.Module)?.FunctionOrRole == StructureRoles.Police);
+            foreach (string function in FourthKitBuildings)
             {
                 var named = data.Entries.Where(e => SettlementPlanner.ModuleByKey(Pool, e.Module)?.FunctionOrRole == function).ToList();
                 Assert.Equal(2, named.Count); // human and alien
@@ -130,18 +147,19 @@ public sealed class CityBuildingsPlanTests
     /// spaceport.
     /// </summary>
     [Theory]
-    [MemberData(nameof(FourthKits))]
+    [MemberData(nameof(CityBuildingKits))]
     public void EachBuilding_StandsInAboutHalfToTwoThirdsOfTheCities_AtMostOnce(string kit)
     {
         const int Seeds = 160;
-        var stands = StructureRoles.CityBuildings.ToDictionary(f => f, _ => 0, StringComparer.Ordinal);
+        var buildings = BuildingsOf(kit);
+        var stands = buildings.ToDictionary(f => f, _ => 0, StringComparer.Ordinal);
         int ported = 0;
         for (long seed = 1; seed <= Seeds; seed++)
         {
             var plan = CityPlan(kit, seed);
             bool port = plan.Lots.Any(l => l.Function == StructureRoles.Spaceport);
             ported += port ? 1 : 0;
-            foreach (string function in StructureRoles.CityBuildings)
+            foreach (string function in buildings)
             {
                 int n = plan.Lots.Count(l => l.Function == function);
                 Assert.True(n <= 1, $"{kit} seed {seed}: {n} × {function}");
@@ -151,7 +169,7 @@ public sealed class CityBuildingsPlanTests
             Assert.True(port || !plan.Lots.Any(l => l.Function == StructureRoles.Garage), $"{kit} seed {seed}: a garage without a spaceport");
         }
 
-        var shares = StructureRoles.CityBuildings.ToDictionary(f => f, f => stands[f] / (double)(f == StructureRoles.Garage ? ported : Seeds), StringComparer.Ordinal);
+        var shares = buildings.ToDictionary(f => f, f => stands[f] / (double)(f == StructureRoles.Garage ? ported : Seeds), StringComparer.Ordinal);
         foreach (var (function, share) in shares)
         {
             _out.WriteLine($"{kit} {function}: {share:P1} ({ported} of {Seeds} cities with a spaceport)");
@@ -180,7 +198,7 @@ public sealed class CityBuildingsPlanTests
     }
 
     [Theory]
-    [MemberData(nameof(FourthKits))]
+    [MemberData(nameof(CityBuildingKits))]
     public void ABakedCity_SignsItsBuildings_SeatsTheirKeepers_AndKeepsEveryDialFree(string kit)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -207,7 +225,13 @@ public sealed class CityBuildingsPlanTests
                 {
                     var sign = Assert.Single(signs);
                     Assert.Equal(lot.Function, MarkerSettings.Parse(sign.Data).Get("fn"));
-                    string keeper = lot.Function switch { StructureRoles.TownHall => "mayor", StructureRoles.Pharmacy => "pharmacist", _ => "mechanic" };
+                    string keeper = lot.Function switch
+                    {
+                        StructureRoles.TownHall => "mayor",
+                        StructureRoles.Pharmacy => "pharmacist",
+                        StructureRoles.Police => CityPosts.PoliceOfficer,
+                        _ => "mechanic",
+                    };
                     Assert.Single(s.Markers, m => m.Type == keeper && Inside(m));
                 }
 
@@ -219,13 +243,13 @@ public sealed class CityBuildingsPlanTests
             Assert.True(blocked.Count == 0, $"{kit} seed {seed}: door lanes blocked at {string.Join(" ", blocked.Take(4))}");
         }
 
-        Assert.Equal(StructureRoles.CityBuildings.OrderBy(f => f, StringComparer.Ordinal), seen.OrderBy(f => f, StringComparer.Ordinal));
+        Assert.Equal(BuildingsOf(kit).OrderBy(f => f, StringComparer.Ordinal), seen.OrderBy(f => f, StringComparer.Ordinal));
     }
 
     [Fact]
     public void ACityPlanOfGeneration52_IsDeterministic_AndPinsLosslessly()
     {
-        foreach (string kit in new[] { "city_grown_4", "city_grid_4" })
+        foreach (string kit in new[] { "city_grown_4", "city_grid_4", "city_grown_5", "city_grid_5" })
         {
             for (long seed = 1; seed <= 3; seed++)
             {

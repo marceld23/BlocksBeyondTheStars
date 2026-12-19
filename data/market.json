@@ -42,7 +42,7 @@
     "quartz": 14, "lapis_lazuli": 40,
     "obsidian": 8, "oil": 12, "ressaw": 20, "salt": 2,
     "ressaw_crystal": 160, "rune_stone": 80, "data_fragment": 170, "ai_memory_fragment": 700,
-    "access_code": 1500, "guardian_plate": 150, "parcel_station": 250,
+    "access_code": 1500, "guardian_plate": 150, "parcel_station": 250, "shock_cuffs": 60,
     "creature_meat": 5, "berries": 3, "plant_fiber": 4, "wood_log": 2.5, "wood_log_b": 2.5, "giant_log": 2.5, "grain": 6, "egg": 6, "milk": 10,
     "wool": 7, "bone": 3, "mushroom_cap": 4, "mushroom_stem": 3, "fruit_round": 4, "fruit_long": 4,
     "fruit_grape": 4, "fruit_banana": 4, "pumpkin": 8, "blue_blossom": 6, "leaf_tea": 4, "honey": 12,
@@ -136,6 +136,17 @@
         { "item": "stretcher", "rotation": 2, "stock": 2 }
       ],
       "buys": ["@medical"]
+    },
+    "police": {
+      "sells": [
+        { "item": "binoculars", "stock": 2 },
+        { "item": "thermal_binoculars", "rotation": 2, "stock": 1 },
+        { "item": "shock_gloves", "stock": 2 },
+        { "item": "shock_cuffs", "stock": 3, "exclusive": true },
+        { "item": "gauss_pistol", "stock": 2 },
+        { "item": "laser_pistol", "rotation": 2, "stock": 1 }
+      ],
+      "buys": ["@weapons", "@armour"]
     },
     "blocks": {
       "sells": [

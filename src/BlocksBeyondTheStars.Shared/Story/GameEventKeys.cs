@@ -131,6 +131,14 @@ public static class GameEventKeys
     /// (planet) or <c>space_machine</c>, <c>raider</c> (space).</summary>
     public const string DefeatAny = "defeat:any";
 
+    /// <summary>#4481: a robber on foot was arrested with the shock cuffs (he lay knocked down and was cuffed) — raised for
+    /// the player who cuffed him, after the <see cref="DefeatAny"/> it also counts as. Arg: <see cref="ArrestWanted"/> for the
+    /// wanted robber of a police mission (#4482), else <see cref="DefeatBandit"/>.</summary>
+    public const string ArrestAny = "arrest:any";
+
+    /// <summary><see cref="ArrestAny"/> arg: the wanted robber of a police mission.</summary>
+    public const string ArrestWanted = "wanted";
+
     /// <summary>#3676: a guardian giant fell — raised once for every player who fought it (hit it or was hit by it within its
     /// fight range). Arg: the giant's site id (<c>&lt;body&gt;#&lt;index&gt;</c>).</summary>
     public const string GuardianGiantDefeated = "guardian_giant:defeated";
@@ -702,7 +710,7 @@ public static class GameEventKeys
             ShipRolled, ShipBoosted, ShipEvaded, CarryLifted, ThrowAny, ThrowHit, EmotePlayed, PlayerFallen, PlayerRevived,
             RunePlayed, MelodySolved, DiscDecoded, DiscInserted, ChamberOpened, EchoQuestioned, DialogDone,
             SpsTowerFound, SpsTowerLit, CapsuleOpened, CruiserDefeated, CruiserBoarded, EchoFreed,
-            OtherSideCrossed, OtherSideReturned, SoundShaped, CrackMended, IncidentDone,
+            OtherSideCrossed, OtherSideReturned, SoundShaped, CrackMended, IncidentDone, ArrestAny,
         };
         foreach (string circuitEvent in new[]
                  {

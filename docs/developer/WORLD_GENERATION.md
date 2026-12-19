@@ -4822,3 +4822,29 @@ Toxica-Maxima against a world booted from content without the plants (the same r
 no crew), and a generation-56 Toxica-Maxima per seed (both plants under records 0 and 1 on different seats, no footprint
 collision with the factories or each other, the residents' look, job and nameplate, the counter's theme, the blueprints in
 turn). `DistruWorkerLookTests` (client): the look id, colours and boxes and the Unity wiring.
+
+## 74. Generation 57 — the police station (#4480, 2026-12-19)
+
+**Why.** Marcel's decision: settlers who still believe in the SPS and want to found it again keep a police station in
+some cities. They wear the old Guardian armour with blue lights and carry one Guardian weapon. A police station stands
+in about half of the cities, never in a village; new worlds only.
+
+**The gate.** `WorldDescription.PoliceStationGeneration` = 57 = `CurrentTerrainGeneration`. Server-side stamps only: no
+chunk of any generation changes, and a settlement that already stands replays its pinned plan. No new block, so the
+save version stays where it was.
+
+**What is drawn.** The fifth city kits `city_grown_5` / `city_grid_5` (`minTerrainGeneration` 57; the fourth city kits:
+`maxTerrainGeneration` 56): the fourth kits with two more entries — `city_police_1` and `city_police_1_alien`, function
+`police`, each `min` 0, `max` 1, weight 2. The planner keeps at most one (`police` is a city building, so
+`OneOfEachCityBuilding` covers it). Hamlets, villages and towns draw their third kits as before; the rare draw of an
+outgrown kit now also reaches the fourth city kits.
+
+**Earth's metropolises.** A metropolis of a generation-57 world composes from the kit `city_earth_3` — `city_earth_2`
+plus the police district `earth_police_1` as a random draw; generation 52..56 keeps `city_earth_2`, older worlds
+`city_earth_1` (`GameServer.EarthCityKitFor`). The district draws read a lane keyed by the kit, so a generation-57
+Earth draws its districts afresh — the cities of older worlds are untouched.
+
+The module, the officer and the counter are in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §10.
+
+**Tests.** `PoliceStationTests`, `CityBuildingsPlanTests` (the fifth kits beside the fourth), `EarthCityBuildingsTests`
+(the kit by generation, a generation-57 Earth), `CityPostsTests`, `CosyRoomsGenerationTests` (the generation pin).

@@ -339,7 +339,8 @@ public static class StructureRoles
     public static bool IsCityService(string? function) => function is Spaceport or Supermarket;
 
     // --- the city buildings (terrain generation 52, #4223): functions only — never a plot role of the classic grid. Each is a
-    // random draw of the fourth city kits; a plan holds at most ONE building of each (the planner's rule). ---
+    // random draw of the fourth city kits (the police station, generation 57: of the fifth ones); a plan holds at most ONE
+    // building of each (the planner's rule). ---
 
     /// <summary>A city's town hall (#4207, the "Bürgerhaus"): the mayor's desk in the hall, the mayor's flat upstairs.</summary>
     public const string TownHall = "town_hall";
@@ -355,11 +356,15 @@ public static class StructureRoles
     /// seated — the planner drops it otherwise.</summary>
     public const string Garage = "garage";
 
+    /// <summary>A city's police station (#4480, terrain generation 57 — a draw of the fifth city kits, never a village's):
+    /// the counter of the police officer — a settler in the old SPS armour — a holding cell and the officer's back room.</summary>
+    public const string Police = "police";
+
     /// <summary>The city building functions.</summary>
-    public static readonly string[] CityBuildings = { TownHall, ClockTower, Pharmacy, Garage };
+    public static readonly string[] CityBuildings = { TownHall, ClockTower, Pharmacy, Garage, Police };
 
     /// <summary>Whether a function names a city building (<see cref="CityBuildings"/>).</summary>
-    public static bool IsCityBuilding(string? function) => function is TownHall or ClockTower or Pharmacy or Garage;
+    public static bool IsCityBuilding(string? function) => function is TownHall or ClockTower or Pharmacy or Garage or Police;
 
     public static readonly string[] PlotRoles = { House, Market, Board, Greenhouse, Tavern, Workshop, Clinic, Shop, Armory, Library, Stable, Quarry, Studio, Newsroom, Depot, Field, Garden, Pen };
     public static readonly string[] CityRoles = { CityHousing, CityMarket, CityHall, CityGarden, CityTower, CityPlaza, CityQuay };
@@ -376,7 +381,7 @@ public static class StructureRoles
     /// the edge (the farm functions, the greenhouse, the stable and the quarry), 1 in between (houses, workshops, the other
     /// professions and any free name). The city buildings (generation 52): the town hall and the clock tower at the plaza;
     /// the pharmacy and the tuning garage in between (a workshop's ring — at the edge the garage would grow last, after
-    /// every house, and a full grown city drops about every third one).</summary>
+    /// every house, and a full grown city drops about every third one); the police station (generation 57) in between too.</summary>
     public static int Ring(string? function) => function switch
     {
         Market or Board or Tavern or TownHall or ClockTower => 0,

@@ -102,10 +102,11 @@ public sealed class CityPostsTests : IDisposable
     // ---- the table -----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void TheTable_NamesThreePosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
+    public void TheTable_NamesFourPosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
     {
-        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic }, CityPosts.All.Select(p => p.Marker));
-        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey }, CityPosts.All.Select(p => p.NameKey));
+        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer }, CityPosts.All.Select(p => p.Marker));
+        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey, CityPosts.PoliceOfficerNameKey },
+            CityPosts.All.Select(p => p.NameKey));
         Assert.Equal("npc.role.mayor", CityPosts.MayorNameKey); // the client's contract
         Assert.Equal("clock", CityPosts.Clock);
         Assert.False(CityPosts.IsPost(CityPosts.Clock));
@@ -238,6 +239,41 @@ public sealed class CityPostsTests : IDisposable
             // The same three again from another world generator (a restart re-derives them): their own lanes.
             server.RespawnSettlementNpcsForTest(991);
             Assert.Equal(people.Select(p => (p.Job, p.Name, p.Bed, p.PersonKey)), server.CityPostResidentsForTest.Select(p => (p.Job, p.Name, p.Bed, p.PersonKey)));
+        }
+        finally
+        {
+            server.Stop();
+            repo.Dispose();
+        }
+    }
+
+    /// <summary>#4480: a <c>police_officer</c> marker is one resident more — a vendor of the police goods in the old SPS
+    /// armour (look <c>sps_police</c>, never the sleeper's), with one of the Guardian weapons, a bed set aside — and the same
+    /// officer with the same weapon after a restart.</summary>
+    [Fact]
+    public void ASettlementWithAPoliceMarker_GetsItsOfficer_InTheOldArmour_WithAGuardianWeapon()
+    {
+        var server = Start("police", "meadowlands", 12, WorldDescription.CityServicesGeneration, out var repo);
+        try
+        {
+            string target = RoomySettlement(server);
+            var spot = PostSpots(server, target)[0];
+            server.AddSettlementMarkerForTest(target, CityPosts.PoliceOfficer, spot);
+            server.RespawnSettlementNpcsForTest(7);
+
+            var officer = Assert.Single(server.CityPostResidentsForTest);
+            Assert.Equal((CityPosts.PoliceOfficer, "vendor", CityPosts.PoliceTheme, CityPosts.PoliceOfficerNameKey, target),
+                (officer.Job, officer.Role, officer.Theme, officer.NameKey, officer.Settlement));
+            Assert.Contains(officer.Held, CityPosts.PoliceWeapons);
+            Assert.NotNull(officer.Bed);
+            Assert.Equal((spot.X, spot.Z), (officer.Work.X, officer.Work.Z));
+            string line = Assert.Single(server.NpcFingerprintForTest(), l => l.StartsWith(officer.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|", StringComparison.Ordinal));
+            Assert.Equal(CityPosts.PoliceOfficerLook, line.Split('|')[12]);
+            Assert.Empty(server.SleeperNpcIdsForTest()); // nothing that finds the sleeper by his look finds the officer
+
+            server.RespawnSettlementNpcsForTest(991);
+            var again = Assert.Single(server.CityPostResidentsForTest);
+            Assert.Equal((officer.Name, officer.Held, officer.Bed, officer.PersonKey), (again.Name, again.Held, again.Bed, again.PersonKey));
         }
         finally
         {

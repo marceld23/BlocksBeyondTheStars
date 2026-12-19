@@ -13,6 +13,10 @@ namespace BlocksBeyondTheStars.Client
     /// forges from guardian plates IS the wing's old field armour, canon C20), but with its lights BLUE, as they were
     /// before the night the Guardian core took the network. The Guardian sword hangs in his hand at his side while he
     /// stands. Nothing of this rides on the wire beyond the look id: no gear mask, no presence field.
+    /// #4480: the police officer of a city's police station (<see cref="PoliceLookKey"/>) — a settler who wears the same old
+    /// armour — is drawn the same way (<see cref="Wears"/>) and carries the Guardian weapon the server names for him, its
+    /// lights turned blue too (<see cref="WeaponItemFor"/>). The two look keys stay apart, so whatever finds the sleeper by
+    /// his look never finds an officer.
     /// </summary>
     public static class EscortGuardLook
     {
@@ -29,8 +33,40 @@ namespace BlocksBeyondTheStars.Client
         /// the wire).</summary>
         public const string SwordHeldId = "escort_sword";
 
+        /// <summary>The police officer's look (#4480, <c>CityPosts.PoliceOfficerLook</c>).</summary>
+        public const string PoliceLookKey = CityPosts.PoliceOfficerLook;
+
         /// <summary>True for the sleeper's look.</summary>
         public static bool Is(string? look) => look == LookKey;
+
+        /// <summary>True for every figure in the escort wing's armour with blue lights: the sleeper and the police officer.</summary>
+        public static bool Wears(string? look) => look == LookKey || look == PoliceLookKey;
+
+        /// <summary>The item whose held model a figure of <paramref name="look"/> holding <paramref name="held"/> carries with
+        /// its lights turned blue: the sword for the sleeper's <see cref="SwordHeldId"/>, the named Guardian weapon
+        /// (<c>CityPosts.PoliceWeapons</c>) for a figure in the armour; null for everything else (drawn as it is).</summary>
+        public static string? WeaponItemFor(string? look, string? held)
+        {
+            if (held == SwordHeldId)
+            {
+                return SwordItemKey;
+            }
+
+            if (held == null || !Wears(look))
+            {
+                return null;
+            }
+
+            foreach (string weapon in CityPosts.PoliceWeapons)
+            {
+                if (weapon == held)
+                {
+                    return weapon;
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>What the figure of <paramref name="look"/> holds: the server's <paramref name="held"/> for everybody,
         /// and for the guard standing (<paramref name="pose"/> 0) with nothing named, his sword
@@ -41,18 +77,21 @@ namespace BlocksBeyondTheStars.Client
             return Is(look) && pose == 0 && h.Length == 0 ? SwordHeldId : h;
         }
 
-        /// <summary>The Guardian sword's own held model with its lights turned blue: every glowing (<c>energy</c>) part's
-        /// red and blue change places (#ff2a2a → #2a2aff, #ffe0e0 → #e0e0ff); the dark metal stays. Empty when the item
-        /// has no model (the caller then draws the item as it is).</summary>
-        public static List<HeldModelPart> SwordParts(ItemDefinition? sword)
+        /// <summary>The Guardian sword's own held model with its lights turned blue (<see cref="BlueParts"/>).</summary>
+        public static List<HeldModelPart> SwordParts(ItemDefinition? sword) => BlueParts(sword);
+
+        /// <summary>A Guardian weapon's own held model with its lights turned blue: every glowing (<c>energy</c>) part's
+        /// red and blue change places (#ff2a2a → #2a2aff, #ffe0e0 → #e0e0ff); the dark metal (and the spear's gold) stays.
+        /// Empty when the item has no model (the caller then draws the item as it is).</summary>
+        public static List<HeldModelPart> BlueParts(ItemDefinition? weapon)
         {
             var parts = new List<HeldModelPart>();
-            if (sword?.HeldModel == null)
+            if (weapon?.HeldModel == null)
             {
                 return parts;
             }
 
-            foreach (var part in sword.HeldModel)
+            foreach (var part in weapon.HeldModel)
             {
                 parts.Add(new HeldModelPart { P = part.P, S = part.S, G = part.G, M = part.M, F = part.F, C = part.M == "energy" ? SwapRedBlue(part.C) : part.C });
             }

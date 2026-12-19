@@ -2728,7 +2728,7 @@ public sealed partial class GameServer
         Inflating = e.BurstAt > 0, // #3096: a tank spider's tank is swelling
         Shield = ShieldFraction(e), // #3758: a space hostile's shield bubble
         Variant = GuardianVariantOf(e), // #4373: which Guardian robot, so the client builds its body and its weapon
-        Pose = GuardianPoseOf(e),
+        Pose = PoseOnWire(e), // #4374/#4376 a Guardian variant's pose, #4481 a robber knocked down by the shock cuffs
     };
 
     /// <summary>#2440: how far to the side the n-th ship launches into an orbit that already holds <paramref name="shipsAhead"/>

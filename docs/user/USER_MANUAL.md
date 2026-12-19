@@ -2635,6 +2635,16 @@ gloves' blueprint first, but crafting them does **not** use up your shock gloves
   them like any weapon — more power also pushes farther.
 - Wearing **climbing gloves** too? Their pads hide under the fight gloves while you hold them.
 
+### Shock cuffs (arresting robbers)
+The **shock cuffs** are sold at a city's **police station** — the officers there are settlers in armour who still
+believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per use, range 3 blocks):
+- **First hit:** a robber (a lone robber or a gunner) is **knocked down** for **2 seconds** — he lies on the ground,
+  little stars over his head, and can do nothing. Then he gets up again.
+- **Hit him while he is lying:** he is **arrested** — a blue flash and sparks, and he is gone. An arrested robber
+  drops nothing (not even goods he took from you before), a hold-up he was making is over, and he counts as beaten
+  for camp and homestead bounties. A message says *"Robber arrested!"*.
+- The cuffs do no damage. Animals and robots only get **dizzy for a moment**; they are never knocked down or arrested.
+
 ### Asteroid belts
 - In worlds created with belts (the default for new worlds), a system's landable asteroids orbit
   together in **1–2 shared belts** — the flight chart (M) draws them as one translucent band with an
@@ -2965,6 +2975,20 @@ pharmacy between town houses, the garage with a parts yard — park at the city'
   - **Each garage offers its own four** out of nine modules (afterburner, manoeuvring thrusters, hull plating,
     shield generator, radar array, point defence, scatter cannon, ion pulse, tractor beam) — if yours is not on the
     list, try the garage of another city. A module your ship already has is marked **Fitted**.
+
+### Cities: the police station (worlds created since generation 57)
+About **every second city** of a new world has a **police station** — never a village, town or hamlet, and cities in
+worlds that already exist stay as they are. **Earth's big cities** can have one too: the station at the street with
+two town houses behind it.
+- **What it looks like** — a flat-roofed station with **two blue lights over the door**, a blue-and-white light bar
+  on its raised front and a **police sign** beside the door. Inside are a counter, gear shelves, a **holding cell
+  behind iron bars** (with a plank bench, no bed) and the officer's back room.
+- **The officer** — a settler who still **believes in the SPS** and wants to found it again one day. The officers
+  wear the old **SPS Guardian armour with blue lights** and carry one Guardian weapon (sword, spear or laser) — they
+  are not real SPS members. Talk to the officer (**E**) and you hear a line about the SPS, a new one each time.
+- **The counter** — the officer sells **police gear** for credits: binoculars, now and then thermal binoculars, shock
+  gloves, **shock cuffs** (only here) and light weapons (a gauss pistol, now and then a laser pistol). The officer
+  buys weapons and armour.
 
 ### Bases (Grundstein): your own home on a world
 - Craft a **Base Core** at a workshop (`stone` ×6 + `iron_plate` ×2 — available from the start) and **place**
@@ -4224,6 +4248,13 @@ worlds created with a game version that has generation 43 have them; an older wo
 - **Raider bounty:** station mission boards in **pirate systems** put a price on the raider ship prowling
   the sector. While you hold the bounty, the raider *will* show up on your next flight — destroy it and
   report back. Bounties follow the world's **Bandits** option: no bandits, no bounty missions.
+- **Police jobs ("Wanted: …"):** a settlement with a **police station** puts one wanted robber on its mission
+  board — *Sneaky Sid*, *Sock Snatcher Sam* and their friends. Take the job and the robber shows up in a hideout
+  **near the settlement**, marked on your planet map (key **M**). Only an **arrest with the shock cuffs** counts:
+  knock him down, then cuff him while he lies there. Beat him in a normal fight and he just runs off — about a minute
+  later he is back in his hideout. Report back at the board for **credits** and a small reward. You can hold **one
+  police job at a time**; the robber belongs to you (another player may arrest him for you — you still get the
+  reward). The job survives a restart; police jobs follow the **Bandits** option like all bounties.
 - **Build jobs:** settlement boards also offer one **building assignment** — raise a shelter, light the
   camp, raise a beacon, or extend your own base. Progress counts as you **place** blocks (mining them back
   out never loses credit) and the job turns in at the board like any other.
@@ -6373,8 +6404,10 @@ look up: what a mix does follows from what goes in, and the same things always g
   When you join a world, the others see your whole look straight away — colours, face and every painted part.
 - **Skin templates** — ready-made looks under the outfits (**SKIN TEMPLATES**), for everybody who would rather start
   from something finished: **Layex** (a green suit with a dark visor face, painted by the player Layex and sent
-  in with *Submit*; it used to be called "Green spacesuit"), the **SPS Astronaut** (a near-black suit with neon-blue
-  light stripes, a tall helmet with a blue visor and a black face with one green dot — also by Layex, #4282) and the
+  in with *Submit*; it used to be called "Green spacesuit"), **Screelit** (a near-black suit with neon-blue
+  light stripes, a tall helmet with a blue visor and a black face with one green dot — also by Layex, #4282; it used
+  to be called "SPS Astronaut"), **Drayeck** ("the team mate of Screelit": the same suit with a new chest plate with
+  three light tubes and shoulder pads, by the same painter, #4483) and the
   **Blue spacesuit** (a blue suit with grey trousers, a painted blue face with big dark eyes and
   a wide smile, and a drawing on the helmet — painted by a school club member, #4032) are always there, in the main
   menu's designer too; the **Christmas outfit** (green, white and gold

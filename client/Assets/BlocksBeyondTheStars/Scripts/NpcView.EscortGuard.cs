@@ -12,28 +12,40 @@ namespace BlocksBeyondTheStars.Client
     /// <c>NetNpc.Look</c>) is built in the suit and dressed in the Guardian armour with blue lights
     /// (<see cref="PlayerAvatar.SetEscortGuardLook"/>), and carries the Guardian sword — its own held model with the
     /// lights turned blue — in his hand at his side while he stands and the server names no tool for him.
+    /// #4480: a police officer (<see cref="EscortGuardLook.PoliceLookKey"/>) is dressed the same way and carries the
+    /// Guardian weapon the server names (sword, spear or laser), its lights turned blue as well.
     /// </summary>
     public sealed partial class NpcView
     {
-        private List<HeldModelPart> _escortSword;
+        /// <summary>The blue-lit held models, by item key (built once per item).</summary>
+        private readonly Dictionary<string, List<HeldModelPart>> _escortWeapons = new Dictionary<string, List<HeldModelPart>>();
 
-        /// <summary>Puts the guard's sword into the hand when <paramref name="held"/> is his sword's id
-        /// (<see cref="EscortGuardLook.HeldFor"/>); false for every other held id (the caller draws that one).</summary>
-        private bool HoldEscortSword(Npc n, string held)
+        /// <summary>Puts a Guardian weapon with blue lights into the hand when the figure of <paramref name="look"/> holds
+        /// one (<see cref="EscortGuardLook.WeaponItemFor"/>: the sleeper's sword, an officer's weapon); false for every other
+        /// held id (the caller draws that one).</summary>
+        private bool HoldEscortWeapon(Npc n, string look, string held)
         {
-            if (held != EscortGuardLook.SwordHeldId || n.Avatar == null)
+            string item = EscortGuardLook.WeaponItemFor(look, held);
+            if (item == null || n.Avatar == null)
             {
                 return false;
             }
 
-            if (_escortSword == null)
+            if (!_escortWeapons.TryGetValue(item, out var parts))
             {
-                _escortSword = EscortGuardLook.SwordParts(Game?.Content?.GetItem(EscortGuardLook.SwordItemKey));
+                parts = EscortGuardLook.BlueParts(Game?.Content?.GetItem(item));
+                _escortWeapons[item] = parts;
             }
 
-            // Without the item's model the sword is drawn as the item itself (or the plain blade): never nothing.
-            n.Avatar.SetHeldItem(HeldItem.Kind.Blade, Color.white, null, EscortGuardLook.SwordItemKey,
-                _escortSword.Count > 0 ? _escortSword : null);
+            // Held the way a player holds the item (a blade, a spear, a gun); without the item's model it is drawn as the
+            // item itself (or the plain blade): never nothing.
+            var kind = item == EscortGuardLook.SwordItemKey ? HeldItem.Kind.Blade : HeldItem.For(Game?.Content, item).kind;
+            if (kind == HeldItem.Kind.None)
+            {
+                kind = HeldItem.Kind.Blade;
+            }
+
+            n.Avatar.SetHeldItem(kind, Color.white, null, item, parts.Count > 0 ? parts : null);
             return true;
         }
     }

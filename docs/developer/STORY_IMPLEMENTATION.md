@@ -669,6 +669,7 @@ drifts from the code), and the authors' path is [STORY_PACK_AUTHORING.md](STORY_
 | `tame:any` | species id (`au_sreekmakra`) | a creature tamed; the shapeshifter following a tame raises its own | `GameServerTaming.cs`, `GameServerSreekmakra.cs` (`BondSreekmakra`) |
 | `loot:any` | container kind | a world container looted empty (never a player crate) | `ContainerSystem.cs` (`LootContainer`) |
 | `defeat:any` | `creature` \| `giant` \| `machine` \| `bandit` (planet), `space_machine` \| `raider` (space) | a hostile defeated by the player | `GameServerEnemies.cs`, `GameServerSpaceCombat.cs` |
+| `arrest:any` | `bandit` \| `wanted` (a police mission's wanted robber) | #4481: a robber arrested with the shock cuffs, raised after the `defeat:any` `bandit` it also counts as | `GameServerShockCuffs.cs` (`ArrestRobber`) |
 | `guardian_giant:found` | the giant's site id (`<body>#<index>`) | #3685: the player came within the found range (48) of a guardian giant on their body — once per approach, measured at 1 Hz only while a step listens | `GameServerGuardianGiantStory.cs` (`TickGuardianGiantFound`) |
 | `wormhole:any` | destination system id | a flight through a wormhole | `GameServerWormholes.cs` |
 | `relay:commissioned` | station id | an SPS relay completed by the player's delivery | `GameServerRelays.cs` |

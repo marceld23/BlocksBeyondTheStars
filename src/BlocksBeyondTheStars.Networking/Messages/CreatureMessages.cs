@@ -293,7 +293,8 @@ public sealed class WorldFx
     /// | "tank_burst" (#3096: a tank spider bursts — a blast inside <see cref="Radius"/>, played by the client's WorldEntities)
     /// | "blast_cube_arm" / "blast_cube_blast" (#4100: a Blast Cube's countdown — <see cref="Strength"/> its seconds — and its
     /// blast — <see cref="Strength"/> the crater radius, <see cref="Item"/> the block most of the crater was made of, never a
-    /// push).</summary>
+    /// push) | "arrest" (#4481: a robber was cuffed at the spot — blue sparks and a flash; the <c>PlanetEnemyDefeated</c> that
+    /// follows leads him away).</summary>
     public string Kind { get; set; } = string.Empty;
     public float X { get; set; }
     public float Y { get; set; }

@@ -288,6 +288,12 @@ namespace BlocksBeyondTheStars.Client
 
                     return target.StartsWith("creature:", System.StringComparison.Ordinal) ? target.Substring("creature:".Length) : target;
                 }
+                case "defeat":
+                {
+                    // #4482: a police mission's "the wanted robber — with shock cuffs"; the other targets keep their key.
+                    string key = "ui.missions.defeattarget." + target;
+                    return Game?.Localizer?.Has(key) == true ? L(key) : target;
+                }
                 case "circuit":
                 {
                     // #2462 (B25): what the Crystal Net circuit must do ("a switch lights a lamp"), not "lamp_by_switch".

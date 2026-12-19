@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.State;
 using Xunit;
 
@@ -10,7 +11,8 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>
 /// #3897 — the sleeper's look on the client (<see cref="EscortGuardLook"/>): the look id, the full Guardian set by the
 /// players' own mask rule, the Guardian sword with its lights turned blue, when he holds it — and the Unity wiring as
-/// source text (the Unity scripts cannot load headless).
+/// source text (the Unity scripts cannot load headless). #4480: the police officer wears the same armour under a look key of
+/// its own and carries one of the Guardian weapons, blue-lit as well.
 /// </summary>
 [Trait("Suite", "ClientCore")]
 public sealed class EscortGuardLookTests
@@ -27,6 +29,44 @@ public sealed class EscortGuardLookTests
         Assert.False(EscortGuardLook.Is("gds_guard")); // the G.D.S. machines keep their own look
         Assert.False(EscortGuardLook.Is(string.Empty));
         Assert.False(EscortGuardLook.Is(null));
+        Assert.False(EscortGuardLook.Is(EscortGuardLook.PoliceLookKey)); // #4480: an officer is never the sleeper
+    }
+
+    [Fact]
+    public void ThePoliceOfficer_WearsTheSameArmour_UnderALookOfItsOwn()
+    {
+        Assert.Equal("sps_police", EscortGuardLook.PoliceLookKey);
+        Assert.Equal(CityPosts.PoliceOfficerLook, EscortGuardLook.PoliceLookKey);
+        Assert.NotEqual(EscortGuardLook.LookKey, EscortGuardLook.PoliceLookKey);
+        Assert.True(EscortGuardLook.Wears(EscortGuardLook.LookKey));
+        Assert.True(EscortGuardLook.Wears(EscortGuardLook.PoliceLookKey));
+        Assert.False(EscortGuardLook.Wears("gds_guard"));
+        Assert.False(EscortGuardLook.Wears(null));
+
+        // He holds what the server names (never the sleeper's default sword) and puts it away to sit or sleep.
+        Assert.Equal("guardian_spear", EscortGuardLook.HeldFor(EscortGuardLook.PoliceLookKey, 0, "guardian_spear"));
+        Assert.Equal(string.Empty, EscortGuardLook.HeldFor(EscortGuardLook.PoliceLookKey, 0, string.Empty));
+    }
+
+    [Fact]
+    public void EveryOfficersWeapon_IsAGuardianWeapon_DrawnWithBlueLights()
+    {
+        Assert.Equal(new[] { "guardian_sword", "guardian_spear", "guardian_laser" }, CityPosts.PoliceWeapons);
+        foreach (string weapon in CityPosts.PoliceWeapons)
+        {
+            Assert.Equal(weapon, EscortGuardLook.WeaponItemFor(EscortGuardLook.PoliceLookKey, weapon));
+            Assert.Null(EscortGuardLook.WeaponItemFor("settler", weapon)); // a player-like figure draws it as it is
+            var item = Content.Value.GetItem(weapon);
+            Assert.NotNull(item);
+            var parts = EscortGuardLook.BlueParts(item);
+            Assert.Equal(item!.HeldModel!.Count, parts.Count);
+            Assert.Contains(parts, p => p.M == "energy");
+            Assert.All(parts.Where(p => p.M == "energy"), p => Assert.DoesNotContain("ff2a2a", p.C, StringComparison.OrdinalIgnoreCase));
+        }
+
+        Assert.Equal(EscortGuardLook.SwordItemKey, EscortGuardLook.WeaponItemFor(EscortGuardLook.LookKey, EscortGuardLook.SwordHeldId));
+        Assert.Null(EscortGuardLook.WeaponItemFor(EscortGuardLook.PoliceLookKey, "npc_hoe"));
+        Assert.Null(EscortGuardLook.WeaponItemFor(EscortGuardLook.PoliceLookKey, null));
     }
 
     [Fact]
@@ -100,18 +140,19 @@ public sealed class EscortGuardLookTests
     public void TheUnitySide_DressesHim_InTheSuit_WithBlueLights_AndNeverTouchesTheGearMaskOnTheWire()
     {
         string view = Script("NpcView.cs");
-        Assert.Contains("bool escort = EscortGuardLook.Is(nd.Look);", view);
+        Assert.Contains("bool escort = EscortGuardLook.Wears(nd.Look);", view);
         Assert.Contains("spacesuit: escort", view);
         Assert.Contains("avatar.SetEscortGuardLook();", view);
         Assert.Contains("held = EscortGuardLook.HeldFor(nd.Look, nd.Pose, held);", view);
-        Assert.Contains("if (!HoldEscortSword(n, held))", view);
+        Assert.Contains("if (!HoldEscortWeapon(n, nd.Look, held))", view);
 
         string avatar = Script("PlayerAvatar.EscortGuard.cs");
         Assert.Contains("EscortGuardLook.LightRgb", avatar);
         Assert.Contains("SetGear(EscortGuardLook.GearMask);", avatar);
 
         string sword = Script("NpcView.EscortGuard.cs");
-        Assert.Contains("EscortGuardLook.SwordParts(", sword);
+        Assert.Contains("EscortGuardLook.BlueParts(", sword);
+        Assert.Contains("EscortGuardLook.WeaponItemFor(look, held)", sword);
         Assert.DoesNotContain("PlayerPresence", avatar + sword);
     }
 }

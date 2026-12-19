@@ -31,7 +31,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// world exactly as before (pinned); and on a real generation-52 Earth the mayor, the pharmacist and the mechanic stand at
 /// their posts with a bed each, the clock and the door signs reach the client, the pharmacist sells, the garage's console
 /// stands within the ship range of the landing field, and all of it comes back after a restart. The G.D.S. city composes as
-/// before (pinned).
+/// before (pinned). #4480: a world of generation 57 composes from <c>city_earth_3</c>, which adds the police district
+/// (tools/gen_city_police_modules.py) — the police officer in the old SPS armour behind its counter.
 /// </summary>
 public sealed class EarthCityBuildingsTests : IDisposable
 {
@@ -40,6 +41,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
     private const string Pharmacy = "earth_pharmacy_1";
     private const string Garage = "earth_garage_1";
     private static readonly string[] BuildingDistricts = { CivicSquare, Pharmacy, Garage };
+    private const string Police = "earth_police_1"; // #4480: only in city_earth_3
     private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>Blocks that work for whoever stands beside them (StationPurposeKitTests' list, + the restaurant's kiosk).</summary>
@@ -80,6 +82,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
     [InlineData(CivicSquare, StructureRoles.CityGarden, CityPosts.Mayor, CityPosts.TownHallFunction)]
     [InlineData(Pharmacy, StructureRoles.CityHousing, CityPosts.Pharmacist, CityPosts.PharmacyFunction)]
     [InlineData(Garage, StructureRoles.CityTower, CityPosts.Mechanic, CityPosts.GarageFunction)]
+    [InlineData(Police, StructureRoles.CityHousing, CityPosts.PoliceOfficer, CityPosts.PoliceFunction)]
     public void EachDistrict_IsAnEarthDistrict_WithItsKeeper_ItsBed_AndADoorSign(string key, string function, string keeper, string signFn)
     {
         var t = District(key);
@@ -92,7 +95,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal(new[] { "sol_earth" }, t.PlanetTypes);
         Assert.Empty(t.Rows); // expanded at load
 
-        foreach (string post in new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic })
+        foreach (string post in new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer })
         {
             Assert.Equal(post == keeper ? 1 : 0, MarkersOf(t, post).Count);
         }
@@ -102,7 +105,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
 
         // The building furnishes itself (no room marker of its own) and brings the keeper's bed as blocks: one bed head per
         // building — the pharmacy district's town houses are furnished by the composer (their rooms lie behind z 21).
-        Assert.All(MarkersOf(t, "room"), r => Assert.True(key == Pharmacy && r.Z >= 22, $"{key}: a room marker at ({r.X},{r.Y},{r.Z})"));
+        Assert.All(MarkersOf(t, "room"), r => Assert.True(key is Pharmacy or Police && r.Z >= 22, $"{key}: a room marker at ({r.X},{r.Y},{r.Z})"));
         int beds = BlocksOf(t, FurnitureShapes.BedKey).Count(c => ShapeCode.ShapeOf(c.Shape) == (int)BlockShape.BedHead);
         Assert.Equal(1, beds); // the keeper's (the clock tower has none)
 
@@ -116,7 +119,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
     [Fact]
     public void NoDistrict_UsesABlockThatWorks_ButTheGaragesOneConsole()
     {
-        foreach (string key in BuildingDistricts)
+        foreach (string key in BuildingDistricts.Append(Police))
         {
             var t = District(key);
             Assert.True(t.Cells.Count(c => c.Kind == "block") > 500, $"{key}: expanded cells");
@@ -245,7 +248,25 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal("city_earth_1", SvGameServer.EarthCityKitFor(0));
         Assert.Equal("city_earth_1", SvGameServer.EarthCityKitFor(WorldDescription.CityServicesGeneration));
         Assert.Equal("city_earth_2", SvGameServer.EarthCityKitFor(WorldDescription.CityBuildingsGeneration));
-        Assert.Equal("city_earth_2", SvGameServer.EarthCityKitFor(WorldDescription.CurrentTerrainGeneration));
+        Assert.Equal("city_earth_2", SvGameServer.EarthCityKitFor(WorldDescription.PoliceStationGeneration - 1));
+        Assert.Equal("city_earth_3", SvGameServer.EarthCityKitFor(WorldDescription.PoliceStationGeneration)); // #4480
+        Assert.Equal("city_earth_3", SvGameServer.EarthCityKitFor(WorldDescription.CurrentTerrainGeneration));
+    }
+
+    [Fact]
+    public void ThePoliceKit_IsTheBuildingsKit_PlusThePoliceDistrict_AsARandomDrawOfAtMostOne()
+    {
+        var buildings = Content.KitByKey(SvGameServer.EarthCityBuildingsKit)!;
+        var kit = Content.KitByKey(SvGameServer.EarthCityPoliceKit)!;
+        Assert.True(kit.PinOnly);
+        Assert.Equal(new[] { "sol_earth" }, kit.PlanetTypes);
+        Assert.Equal(WorldDescription.PoliceStationGeneration, kit.MinTerrainGeneration);
+        Assert.Equal((buildings.Kind, buildings.Tier, buildings.Grid, buildings.DistrictSize, buildings.Street), (kit.Kind, kit.Tier, kit.Grid, kit.DistrictSize, kit.Street));
+        string Entry(KitEntry e) => $"{e.Module}|{e.Min}|{e.Max}|{e.Required}|{e.Weight}";
+        Assert.Equal(buildings.Entries.Select(Entry), kit.Entries.Take(buildings.Entries.Count).Select(Entry));
+        var added = Assert.Single(kit.Entries.Skip(buildings.Entries.Count));
+        Assert.Equal((Police, 0, 1, false), (added.Module, added.Min, added.Max, added.Required));
+        Assert.DoesNotContain(buildings.Entries, e => e.Module == Police); // the buildings kit is as it was
     }
 
     // ---- real worlds ---------------------------------------------------------------------------------------------------
@@ -414,6 +435,47 @@ public sealed class EarthCityBuildingsTests : IDisposable
         AssertBuildingsWork(again);
     }
 
+    /// <summary>#4480: a world of generation 57 composes its metropolises from <c>city_earth_3</c>; the police district stands
+    /// in about half of the nine cities over 200 world seeds; and on this seed's Earth every officer stands at the counter in
+    /// the old SPS armour (look <c>sps_police</c>, never the sleeper's), holds one of the Guardian weapons, sells the police
+    /// goods and sleeps in the station's back room.</summary>
+    [Fact]
+    public void AGeneration57Earth_DrawsThePoliceDistrict_AndStaffsItWithAnOfficerInTheOldArmour()
+    {
+        var server = BootOnEarth("earth_57", WorldDescription.PoliceStationGeneration);
+        Assert.Equal(9, MetroRecords(server).Count);
+        Assert.All(MetroRecords(server), r => Assert.Equal(SvGameServer.EarthCityPoliceKit, r.Kit));
+
+        const int Seeds = 200;
+        var kit = Content.KitByKey(SvGameServer.EarthCityPoliceKit)!;
+        var pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
+        int cities = Content.PlacesFor("sol_earth")!.OfKind(PlaceListKinds.City).Count();
+        int hits = 0;
+        for (long seed = 1; seed <= Seeds; seed++)
+        {
+            for (int city = 0; city < cities; city++)
+            {
+                var (layout, placeSeed, _) = server.MetroLayoutForTest(city, seed);
+                hits += CityGenerator.AssignKitDistricts(layout, kit, pool, placeSeed).Contains(Police) ? 1 : 0;
+            }
+        }
+
+        double share = hits / (double)(cities * Seeds);
+        _output.WriteLine($"{Police}: {share * 100:F1} % of the cities");
+        Assert.InRange(share, 0.35, 0.78);
+
+        AssertBuildingsWork(server); // every post person at its post with a bed of its own building — the officers too
+        var officers = server.CityPostResidentsForTest.Where(p => p.Job == CityPosts.PoliceOfficer).ToList();
+        Assert.NotEmpty(officers); // this seed's nine cities hold the police district
+        var looks = server.NpcFingerprintForTest().Select(l => l.Split('|')).ToDictionary(f => f[0], f => f[12]);
+        foreach (var officer in officers)
+        {
+            Assert.Equal(CityPosts.PoliceOfficerLook, looks[officer.Id.ToString(CultureInfo.InvariantCulture)]);
+            Assert.Contains(officer.Held, CityPosts.PoliceWeapons);
+            Assert.Equal(CityPosts.PoliceTheme, officer.Theme);
+        }
+    }
+
     /// <summary>The tuning console's cell in the garage district (district-local).</summary>
     private static (int X, int Z) ConsoleInGarage()
     {
@@ -533,7 +595,8 @@ public sealed class EarthCityBuildingsTests : IDisposable
         foreach (var person in people)
         {
             var post = CityPosts.ByJob(person.Job)!;
-            Assert.Equal((post.NameKey, post.Held, post.Role), (person.NameKey, person.Held, person.Role));
+            Assert.Equal((post.NameKey, post.Role), (person.NameKey, person.Role));
+            Assert.True(post.HeldChoices.Count > 0 ? post.HeldChoices.Contains(person.Held) : post.Held == person.Held, $"{person.Job} holds '{person.Held}'");
             Assert.True(person.Bed != null, $"{metro.Name}: the {person.Job} has no bed");
             var bed = person.Bed!.Value;
             Assert.Contains((bed.X, bed.Y, bed.Z), beds); // a bed of this city …
@@ -542,14 +605,14 @@ public sealed class EarthCityBuildingsTests : IDisposable
             Assert.Contains(posts, p => p.Type == person.Job && p.Pos.X == person.Work.X && p.Pos.Z == person.Work.Z);
             if (post.Trades)
             {
-                Assert.Equal(CityPosts.PharmacyTheme, person.Theme);
-                // A customer at the counter is served the doctor's goods (the visitor stands on Earth for the look).
+                Assert.Equal(post.Theme, person.Theme);
+                // A customer at the counter is served the post's goods (the visitor stands on Earth for the look).
                 string home = visitor.CurrentLocationId;
                 visitor.CurrentLocationId = EarthBody;
                 visitor.Position = new Vector3f(person.Work.X + 1f, person.Work.Y, person.Work.Z);
                 var place = server.MarketPlaceForTest(visitor.PlayerId, person.Id);
                 visitor.CurrentLocationId = home;
-                Assert.Equal((string.Empty, CityPosts.PharmacyTheme), (place.Refusal, place.Theme));
+                Assert.Equal((string.Empty, post.Theme), (place.Refusal, place.Theme));
             }
         }
     }

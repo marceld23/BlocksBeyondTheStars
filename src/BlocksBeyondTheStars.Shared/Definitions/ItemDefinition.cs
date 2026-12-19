@@ -48,6 +48,11 @@ public sealed class ToolProperties
     /// down for good. 0 = no daze.</summary>
     public float StaggerSeconds { get; set; }
 
+    /// <summary>#4481: the shock cuffs — a hit on a robber on foot does no damage: the first one knocks him down for
+    /// <see cref="ArrestRules.KnockDownSeconds"/>, one while he lies arrests him (<see cref="ArrestRules"/>). Animals and
+    /// machines take the ordinary hit (its <see cref="StaggerSeconds"/> daze included).</summary>
+    public bool Arrest { get; set; }
+
     /// <summary>The held beam (#3898, <see cref="BeamWeaponRules"/>): damage per second while the fire control is HELD.
     /// 0 = this weapon has no beam (it only fires per press). The four <c>beam*</c> values belong together.</summary>
     public float BeamDamagePerSecond { get; set; }

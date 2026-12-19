@@ -42,6 +42,7 @@ namespace BlocksBeyondTheStars.Client
             public bool IsBandit;         // humanoid robber (upright gait, talks before it fights)
             public bool IsGunner;         // ranged bandit variant (tracer shots instead of claw swipes)
             public bool PrevStaggered;    // #2278: to detect the daze starting (one dizzy cue per push)
+            public bool Down;             // #4481: a robber knocked down by the shock cuffs lies on the ground
             public float NextDazeSpark;   // #2278: paces a dazed robot's sparks
             public float NextBlink;       // #2564: Time.time from which the attacker's red blink may play again
             public TankSpiderParts Spider; // #3096: the tank spider's legs and tank (null for every other machine)
@@ -82,6 +83,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network.WorldFxReceived += OnGiantWorldFx;   // #3676: a guardian giant's shock wave pushes the player
                 Game.Network.WorldFxReceived += OnThrownBlockFx;  // #3766: a thrown block flies
                 Game.Network.WorldFxReceived += OnBlastCubeFx;    // #4100: a Blast Cube beeps and goes off
+                Game.Network.WorldFxReceived += OnArrestFx;       // #4481: a robber is cuffed
                 _subscribed = true;
             }
 
@@ -154,6 +156,7 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
                 TickGuardian(en, e, scenePos, toPlayer); // #4373: whom a robot with a gun aims at, its shots and its flame
+                en.Down = en.IsBandit && e.Pose == BlocksBeyondTheStars.Networking.Messages.GuardianPose.KnockedDown; // #4481: AnimateBandit lays him down
                 // A bandit faces you even while peaceful — it's walking up to TALK (the hold-up), not to graze.
                 bool facesPlayer = en.Guardian is { Aims: true } || ((e.Hostile || en.IsBandit) && nearPlayer && !playerAboard);
                 Vector3 face = facesPlayer ? toPlayer : vel;
@@ -248,7 +251,7 @@ namespace BlocksBeyondTheStars.Client
                 if (e.Staggered)
                 {
                     // #2278: stars circle a dazed bandit's head; a dazed machine fizzes with sparks instead.
-                    FxShots.Daze(en.Root.transform.position + (Vector3.up * (en.IsDrone ? 0.8f : en.IsBandit ? BanditHeadTop : 2.15f)), 0.32f,
+                    FxShots.Daze(en.Root.transform.position + (Vector3.up * (en.IsDrone ? 0.8f : en.IsBandit ? BanditDazeHeight(en) : 2.15f)), 0.32f,
                         robot: !en.IsBandit, ref en.NextDazeSpark);
                 }
 
@@ -819,6 +822,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.Network.WorldFxReceived -= OnGiantWorldFx;
                 Game.Network.WorldFxReceived -= OnThrownBlockFx;
                 Game.Network.WorldFxReceived -= OnBlastCubeFx;
+                Game.Network.WorldFxReceived -= OnArrestFx;
             }
 
             DisposeGuardianGiants();

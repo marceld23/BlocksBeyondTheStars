@@ -136,8 +136,8 @@ public sealed class HeldPartFormsTests
             .SelectMany(i => i.HeldModel!.Where(p => p.F != null).Select(p => (i.Key, p.F))).ToList();
         Assert.Equal(3, named.Count); // shape_stencil's sheet and mark, rail_cab's window — "f" binds to HeldModelPart.F
         Assert.All(named, n => Assert.Contains(n.F, new[] { HeldModelPart.FormBox, HeldModelPart.FormChamfer, HeldModelPart.FormCone }));
-        // #4104: + the Signal Pistol; #4184: + the energy bow; #4446: + the atom blaster; #4449: + the Guardian spear
-        Assert.Equal(49, Content.Items.Values.Count(i => i.HeldModel is { Count: > 0 }));
+        // #4104: + the Signal Pistol; #4184: + the energy bow; #4446: + the atom blaster; #4449: + the Guardian spear; #4481: + the shock cuffs
+        Assert.Equal(50, Content.Items.Values.Count(i => i.HeldModel is { Count: > 0 }));
     }
 
     [Fact]

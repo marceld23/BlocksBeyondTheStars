@@ -165,7 +165,7 @@ public sealed class FestivalCalendarContentTests
     }
 
     [Fact]
-    public void LayexsSpsAstronaut_IsAFreeTemplate_WithItsFaceAndAllFourPaintings()
+    public void LayexsScreelitSuit_IsAFreeTemplate_WithItsFaceAndAllFourPaintings()
     {
         // #4282: Layex's second submitted skin taken over 1:1 — the dark suit with the neon-blue stripes, the tall helmet
         // with the blue visor and the black face with one green dot; the skin colour stays the wearer's own.
@@ -177,8 +177,31 @@ public sealed class FestivalCalendarContentTests
         Assert.Equal(BodyPaint.PartCount, suit.Paint.Length);
         Assert.All(suit.Paint, p => Assert.False(string.IsNullOrEmpty(p)));
         Assert.Equal(new[] { string.Empty, "#8c4cb2", "#404052", "#404052" }, suit.Colors);
-        Assert.Equal("SPS Astronaut", content.CreateLocalizer(GameLocale.English).Get(suit.NameKey));
-        Assert.Equal("SPS Astronaut", content.CreateLocalizer(GameLocale.German).Get(suit.NameKey));
+        Assert.Equal("Screelit", content.CreateLocalizer(GameLocale.English).Get(suit.NameKey)); // #4484, key unchanged
+        Assert.Equal("Screelit", content.CreateLocalizer(GameLocale.German).Get(suit.NameKey));
+    }
+
+    [Fact]
+    public void Drayeck_IsAFreeTemplate_TheScreelitSuitWithANewTorso()
+    {
+        // #4483: Justus' submission "Drayeck" — the Screelit suit (sps_astronaut) with a new torso: a chest plate with three
+        // light tubes and shoulder pads. Arms, legs and helmet are the same paintings; the name is a proper name in every
+        // language.
+        var content = TestContent.Fresh();
+        var suit = Assert.Single(content.Skins, s => s.Key == "drayeck");
+        var screelit = Assert.Single(content.Skins, s => s.Key == "sps_astronaut");
+        Assert.Equal(string.Empty, suit.Unlock);
+        Assert.True(suit.HasFace);
+        Assert.Equal(BodyPaint.PartCount, suit.Paint.Length);
+        Assert.Equal(screelit.Colors, suit.Colors);
+        Assert.NotEqual(screelit.Paint[BodyPaint.Torso], suit.Paint[BodyPaint.Torso]);
+        Assert.Equal(screelit.Paint[BodyPaint.Arms], suit.Paint[BodyPaint.Arms]);
+        Assert.Equal(screelit.Paint[BodyPaint.Legs], suit.Paint[BodyPaint.Legs]);
+        Assert.Equal(screelit.Paint[BodyPaint.Helmet], suit.Paint[BodyPaint.Helmet]);
+        foreach (var locale in new[] { GameLocale.English, GameLocale.German })
+        {
+            Assert.Equal("Drayeck", content.CreateLocalizer(locale).Get(suit.NameKey));
+        }
     }
 
     [Fact]

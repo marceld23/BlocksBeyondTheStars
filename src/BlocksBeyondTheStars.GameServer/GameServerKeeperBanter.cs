@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -50,6 +51,15 @@ internal static class KeeperBanter
         int line = (((turn % LineCount) + LineCount) % LineCount) + 1;
         return "npc.banter." + side + "." + line.ToString(CultureInfo.InvariantCulture);
     }
+
+    /// <summary>The locale key of the line the police officer (#4480) says on its <paramref name="turn"/>-th talk — five
+    /// lines about who they are (a settler in the old SPS armour who wants to found the SPS again and watches over the city),
+    /// <c>npc.police_officer.line.1</c> … <c>.5</c>, coming round again after <see cref="LineCount"/>.</summary>
+    public static string OfficerKeyFor(int turn)
+    {
+        int line = (((turn % LineCount) + LineCount) % LineCount) + 1;
+        return "npc.police_officer.line." + line.ToString(CultureInfo.InvariantCulture);
+    }
 }
 
 /// <summary>
@@ -60,15 +70,20 @@ internal static class KeeperBanter
 /// vendor's own talk — its dialogues and the favour chain — stays; at a Talk that opens a dialogue the line is the bubble
 /// beside the panel. The turn is kept per keeper, so every player hears the lines go round; it is not saved (a reload starts
 /// at the first line again). The trade itself is untouched. A Blocks King keeper of an existing world banters too — on purpose.
+/// The police officer (#4480) takes the same path with lines of its own: who they are, said with a nod.
 /// </summary>
 public sealed partial class GameServer
 {
     /// <summary>The next turn of each bantering keeper (keyed by its person key).</summary>
     private readonly Dictionary<string, int> _keeperBanterTurns = new(StringComparer.Ordinal);
 
-    /// <summary>Whether the NPC is a landmark keeper whose theme banters (the Blocks Restaurant's or Blocks King's).</summary>
+    /// <summary>Whether the NPC is a landmark keeper whose theme banters (the Blocks Restaurant's or Blocks King's) — or the
+    /// police officer (#4480), whose lines say who they are.</summary>
     private static bool IsBanterKeeper(ServerNpc npc)
-        => npc.LandmarkKey.Length > 0 && npc.Role == "vendor" && KeeperBanter.SideOf(npc.Theme) is not null;
+        => (npc.LandmarkKey.Length > 0 && npc.Role == "vendor" && KeeperBanter.SideOf(npc.Theme) is not null) || IsPoliceOfficer(npc);
+
+    /// <summary>Whether the NPC is the police officer of a police station (#4480).</summary>
+    private static bool IsPoliceOfficer(ServerNpc npc) => npc.Job == CityPosts.PoliceOfficer;
 
     /// <summary>A bantering keeper says its next line (true); nothing for everybody else (false) — the caller then says the
     /// ordinary plain greeting.</summary>
@@ -94,14 +109,15 @@ public sealed partial class GameServer
         string keeper = BanterKeeperKey(npc);
         _keeperBanterTurns.TryGetValue(keeper, out int turn);
         _keeperBanterTurns[keeper] = turn == int.MaxValue ? 0 : turn + 1;
+        bool officer = IsPoliceOfficer(npc);
         Send(session, new NpcGreeting
         {
             NpcId = npc.Id,
             Name = npc.Name,
             Role = npc.Role,
-            Text = Localize(session.Locale, KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn)),
+            Text = Localize(session.Locale, officer ? KeeperBanter.OfficerKeyFor(turn) : KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn)),
             GreetingId = NextGreetingId(),
-            Gesture = NpcGestures.HeadShake, // about the rival's food
+            Gesture = officer ? NpcGestures.Nod : NpcGestures.HeadShake, // the officer greets; a keeper shakes its head at the rival's food
         });
         npc.AttendUntil = _uptime + PassingAttendSeconds;
         npc.AttendPos = session.State.Position;

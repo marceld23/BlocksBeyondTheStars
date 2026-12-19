@@ -12,8 +12,9 @@ namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
 /// The people of the city buildings (#4208, #4212, #4213; docs/developer/CITY_BUILDINGS.md): the mayor in the Bürgerhaus,
-/// the pharmacist behind the pharmacy's counter and the mechanic in the tuning garage (<see cref="CityPosts"/>). One
-/// resident per <c>mayor</c> / <c>pharmacist</c> / <c>mechanic</c> marker of an intact settlement, in marker order, after
+/// the pharmacist behind the pharmacy's counter, the mechanic in the tuning garage and — terrain generation 57, #4480 — the
+/// police officer behind the police station's counter (<see cref="CityPosts"/>). One resident per <c>mayor</c> /
+/// <c>pharmacist</c> / <c>mechanic</c> / <c>police_officer</c> marker of an intact settlement, in marker order, after
 /// the profession residents and before the children — each from a generator of its own, so a settlement without these
 /// markers (every settlement of a world before generation 52) spawns exactly the people it always did, and a settlement
 /// with them keeps every other resident's name and look. Like the professions they come on top of the tier's resident
@@ -85,7 +86,7 @@ public sealed partial class GameServer
             var standing = new Vector3f(pos.X, (float)System.Math.Floor(System.Math.Max(settlement.Min.Y + 1f, pos.Y)), pos.Z);
             var npc = MakeNpc(post.Role, post.Trades ? post.Theme : SettlementTrade(settlement), robotic: false, standing, rng);
             npc.Settlement = settlement.Name;
-            ApplyCityPost(npc, post);
+            ApplyCityPost(npc, post, post.HeldChoices.Count > 0 ? rng.Next() : 0); // #4480: the officer's one Guardian weapon
             npc.Work = standing; // at the post by day, like a profession: the pharmacist behind the counter
             npc.HasWork = true;
             SetNpcBed(npc, (index < postBeds.Count ? postBeds[index] : null) ?? TakeNearestBed(freeBeds, standing));
@@ -98,14 +99,20 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Dresses a resident for its city post: role, job (the marker), nameplate key, what it carries and — at the
-    /// pharmacy — the market theme it sells.</summary>
-    private static void ApplyCityPost(ServerNpc npc, CityPost post)
+    /// <summary>Dresses a resident for its city post: role, job (the marker), nameplate key, look, what it carries (for the
+    /// police officer one of the Guardian weapons, by <paramref name="heldPick"/>) and — at the pharmacy and the police
+    /// station — the market theme it sells.</summary>
+    private static void ApplyCityPost(ServerNpc npc, CityPost post, int heldPick)
     {
         npc.Role = post.Role;
         npc.Job = post.Job;
         npc.NameKey = post.NameKey;
-        npc.Held = post.Held;
+        npc.Held = post.HeldFor(heldPick);
+        if (post.Look.Length > 0)
+        {
+            npc.Look = post.Look; // #4480: the officer in the old SPS armour (never the sleeper's look)
+        }
+
         if (post.Trades)
         {
             npc.Theme = post.Theme;
@@ -117,6 +124,20 @@ public sealed partial class GameServer
     internal IReadOnlyList<(int Id, string Settlement, string Job, string Role, string Theme, string NameKey, string Name, string Held, Vector3i? Bed, Vector3f Work, string PersonKey)> CityPostResidentsForTest
         => _npcs.Where(n => CityPosts.IsPost(n.Job))
             .Select(n => (n.Id, n.Settlement, n.Job, n.Role, n.Theme, n.NameKey, n.Name, n.Held, n.Bed, n.Work, n.PersonKey)).ToList();
+
+    /// <summary>Test seam (#4480): adds the person of city post <paramref name="marker"/> at <paramref name="pos"/>, dressed as
+    /// a settlement would dress it (its held pick <paramref name="heldPick"/>), with no settlement and no leash. Returns its
+    /// id.</summary>
+    internal int AddCityPostResidentForTest(Vector3f pos, string marker, int heldPick = 0)
+    {
+        var post = CityPosts.ByMarker(marker)!;
+        var npc = MakeNpc(post.Role, post.Theme, robotic: false, pos, new System.Random(_nextNpcId));
+        ApplyCityPost(npc, post, heldPick);
+        npc.PersonKey = "citypost:test:" + marker + "#" + npc.Id.ToString(CultureInfo.InvariantCulture);
+        npc.Leash = 0f;
+        _npcs.Add(npc);
+        return npc.Id;
+    }
 
     /// <summary>Test seam: every NPC of the active world as one line — id, place, role, job, theme, nameplate, name, what it
     /// holds, its look, its spots, its bed and seat, its keys — in spawn order. Two runs that spawn the same people give the

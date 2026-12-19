@@ -35,4 +35,8 @@ public sealed class PlayerSessionBandit
     /// <summary>Worlds VEGA already flagged as bandit country to this player this session (the pre-briefing
     /// fires once per world, BEFORE any bandit walks up).</summary>
     public HashSet<string> BanditBriefedWorlds { get; } = new();
+
+    /// <summary>#4482: uptime before which the wanted robber of this player's police mission is not (re)placed at his
+    /// hideout — he ran off after a fight, or the last try found no free spot. 0 = place him as soon as he is missing.</summary>
+    public double WantedReturnAt { get; set; }
 }
