@@ -60,7 +60,7 @@ namespace BlocksBeyondTheStars.Client
     /// line under its title: the key that sends feedback while playing. The in-world form does not — there the player
     /// has just pressed it.
     /// </summary>
-    public sealed class FeedbackUi : MonoBehaviour
+    public sealed partial class FeedbackUi : MonoBehaviour
     {
         public GameBootstrap Game;
         public ClientSettings Settings;
@@ -200,6 +200,7 @@ namespace BlocksBeyondTheStars.Client
             _replies = new FeedbackReplyClient(FeedbackReplyClient.EndpointFor(FeedbackUploader.DefaultEndpoint), BugReportBuildSecrets.ApiKey);
             _sentLog = new SentReportsLog(SentLogPath);
             _replyKey = ComputeReplyKey();
+            CreatePostbox(); // #4471: "My reports" — and the count behind the main menu's Feedback button (FeedbackUi.Postbox.cs)
             if (ShellMode)
             {
                 _shellInstance = this;
@@ -300,7 +301,7 @@ namespace BlocksBeyondTheStars.Client
             if (_open && !_sending && Input.GetKeyDown(KeyCode.Escape))
             {
                 Game.MarkMenuInputHandled(); // this Esc is consumed — don't also pop the quit prompt (#413 N1)
-                Close();
+                CloseOrBack(); // #4471: from a report in My reports back to the list first
             }
 
             // The keep-alive that tells the server we are still here while the dialog holds the world runs in the
@@ -352,7 +353,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (_open && !_sending && CancelPressed())
             {
-                Close(); // stamps the cancel frame, so AppShell does not also leave the screen underneath on this press
+                CloseOrBack(); // Close stamps the cancel frame, so AppShell does not also leave the screen underneath on this press
             }
 
             PumpUploadResult();
@@ -496,6 +497,8 @@ namespace BlocksBeyondTheStars.Client
 
             EnsureDialog();
             ResetFields();
+            SelectTab(_openOnPostbox ? 1 : 0); // #4471: the menu's button opens My reports while something waits there
+            _openOnPostbox = false;
             ShowMayorIntro(); // #4209: opened by the mayor — the mayor's line in the status row
             _dialog.SetActive(true);
             UiKit.OpenModal(_dialog); // #2302: the scrim fades in place, the form (the scrim's first child) rises
@@ -521,6 +524,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            menu._openOnPostbox = PostboxAttention > 0;
             menu.Open();
         }
 
@@ -532,6 +536,7 @@ namespace BlocksBeyondTheStars.Client
             _viaMayor = false; // #4209: the next form is the hotkey's again
             _shotJpg = null;
             ReleaseInputFocus(_titleInput, _descInput, _emailInput);
+            _postbox?.Hide();
             if (_dialog != null) _dialog.SetActive(false);
 
             ReleaseWorld(WorldHoldArbiter.Feedback); // every close path ends here (Esc, Cancel, the auto-close after a send)
@@ -656,7 +661,7 @@ namespace BlocksBeyondTheStars.Client
             // The menu's form is taller by one block under the title: the tip about the in-game key (#3715).
             float tip = ShellMode ? MenuTipH + 8f : 0f;
             const float pw = 760f;
-            float ph = 648f + tip;
+            float ph = 648f + tip + TabsH;
             var panel = UiKit.AddDialogPanel(_dialog.transform, (W - pw) / 2f, (H - ph) / 2f, pw, ph);
             const float m = 36f, innerW = pw - 2f * m;
 
@@ -666,28 +671,31 @@ namespace BlocksBeyondTheStars.Client
                 AddMenuTip(panel, m, 62f, innerW);
             }
 
-            UiKit.AddText(panel, m, 74 + tip, innerW, 20, L("ui.feedback.title_label"), 15, UiKit.TextCol, TextAnchor.MiddleLeft);
-            _titleInput = UiKit.AddInput(panel, m, 96 + tip, innerW, 40, string.Empty, null, L("ui.feedback.title_placeholder"), 80);
+            var form = BuildTabs(panel, m, 70f + tip, innerW, pw, ph); // #4471: [New report | My reports], the form on its own layer
+            float top = tip + TabsH;
+            UiKit.AddText(form, m, 74 + top, innerW, 20, L("ui.feedback.title_label"), 15, UiKit.TextCol, TextAnchor.MiddleLeft);
+            _titleInput = UiKit.AddInput(form, m, 96 + top, innerW, 40, string.Empty, null, L("ui.feedback.title_placeholder"), 80);
 
-            UiKit.AddText(panel, m, 146 + tip, innerW, 20, L("ui.feedback.desc_label"), 15, UiKit.TextCol, TextAnchor.MiddleLeft);
-            _descCounter = UiKit.AddText(panel, m, 146 + tip, innerW, 20, string.Empty, 14, UiKit.CyanDim, TextAnchor.MiddleRight);
-            _descInput = UiKit.AddInput(panel, m, 168 + tip, innerW, 150, string.Empty, UpdateDescCounter, L("ui.feedback.desc_placeholder"), DescLimit);
+            UiKit.AddText(form, m, 146 + top, innerW, 20, L("ui.feedback.desc_label"), 15, UiKit.TextCol, TextAnchor.MiddleLeft);
+            _descCounter = UiKit.AddText(form, m, 146 + top, innerW, 20, string.Empty, 14, UiKit.CyanDim, TextAnchor.MiddleRight);
+            _descInput = UiKit.AddInput(form, m, 168 + top, innerW, 150, string.Empty, UpdateDescCounter, L("ui.feedback.desc_placeholder"), DescLimit);
             UpdateDescCounter(string.Empty);
             _descInput.lineType = InputField.LineType.MultiLineNewline;
             if (_descInput.textComponent != null) _descInput.textComponent.alignment = TextAnchor.UpperLeft;
 
-            UiKit.AddText(panel, m, 330 + tip, innerW, 20, L("ui.feedback.email_label"), 15, UiKit.TextCol, TextAnchor.MiddleLeft);
-            _emailInput = UiKit.AddInput(panel, m, 352 + tip, innerW, 40, string.Empty, null, L("ui.feedback.email_placeholder"), 120);
+            UiKit.AddText(form, m, 330 + top, innerW, 20, L("ui.feedback.email_label"), 15, UiKit.TextCol, TextAnchor.MiddleLeft);
+            _emailInput = UiKit.AddInput(form, m, 352 + top, innerW, 40, string.Empty, null, L("ui.feedback.email_placeholder"), 120);
 
             // The menu form sends no game data — its note says what it does send (#2523).
-            var hint = UiKit.AddText(panel, m, 404 + tip, innerW, 116, L(ShellMode ? "ui.feedback.hint_menu" : "ui.feedback.hint"), 14, UiKit.CyanDim, TextAnchor.UpperLeft);
+            var hint = UiKit.AddText(form, m, 404 + top, innerW, 116, L(ShellMode ? "ui.feedback.hint_menu" : "ui.feedback.hint"), 14, UiKit.CyanDim, TextAnchor.UpperLeft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             hint.verticalOverflow = VerticalWrapMode.Truncate;
 
-            _status = UiKit.AddText(panel, m, 524 + tip, innerW, 24, string.Empty, 15, UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _status = UiKit.AddText(form, m, 524 + top, innerW, 24, string.Empty, 15, UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
 
-            _sendBtn = UiKit.AddButton(panel, m, 560 + tip, 330, 56, L("ui.feedback.send"), OnSendClicked, "btn_feedback");
-            _cancelBtn = UiKit.AddButton(panel, m + 358, 560 + tip, 330, 56, L("ui.menu.back"), Close, "btn_back");
+            _sendBtn = UiKit.AddButton(form, m, 560 + top, 330, 56, L("ui.feedback.send"), OnSendClicked, "btn_feedback");
+            _cancelBtn = UiKit.AddButton(form, m + 358, 560 + top, 330, 56, L("ui.menu.back"), Close, "btn_back");
+            _postbox?.Build(panel, pw, ph, 74f + top, 560f + top, Close);
 
             _dialog.SetActive(false);
         }
@@ -1007,6 +1015,7 @@ namespace BlocksBeyondTheStars.Client
         private void TickReplyInbox(bool canLaunch)
         {
             // Marshal background results onto the main thread.
+            _postbox?.Tick(); // #4471: My reports' list and answer requests
             if (_pollTask != null && _pollTask.IsCompleted)
             {
                 var task = _pollTask;
@@ -1111,6 +1120,14 @@ namespace BlocksBeyondTheStars.Client
                 log?.Forget(goneId);
             }
 
+            // #4472: a thread that now asks the player something is marked open until answered — it counts on the menu's button.
+            if (FeedbackPostbox.SyncOpenQuestions(SentLog, result.Threads))
+            {
+                WebGlStorage.Sync();
+            }
+
+            _postbox?.Invalidate();
+
             FeedbackReplyThread first = null;
             foreach (var thread in result.Threads)
             {
@@ -1162,6 +1179,13 @@ namespace BlocksBeyondTheStars.Client
             _answerInput.text = string.Empty;
 
             bool canAnswer = thread.AwaitsAnswer;
+            SetReplyOkLabel(canAnswer); // #4472: "Answer later" — closing keeps the question in My reports
+            if (canAnswer)
+            {
+                MarkOpenQuestion(thread, true);
+                _replyStatus.text = L("ui.postbox.later_hint");
+            }
+
             _answerLabel.gameObject.SetActive(canAnswer);
             _answerInput.gameObject.SetActive(canAnswer);
             _replyAnswerBtn.gameObject.SetActive(canAnswer);
@@ -1318,6 +1342,7 @@ namespace BlocksBeyondTheStars.Client
             if (_replyOverlay != null) _replyOverlay.SetActive(false);
             ReleaseWorld(WorldHoldArbiter.FeedbackReply);
             Game?.SetMenuOwner(_replyOwner, false);
+            _postbox?.Invalidate();
             if (ShellMode)
             {
                 _shellCancelFrame = Time.frameCount;
@@ -1369,6 +1394,7 @@ namespace BlocksBeyondTheStars.Client
                 _replyStatus.text = L("ui.feedback.reply.answer_sent");
                 _replyStatus.color = UiKit.Ok;
                 Game?.ShowMessage(L("ui.feedback.reply.answer_sent"));
+                MarkOpenQuestion(_shown, false); // #4472: answered — no longer waiting in My reports
                 AckShown();
                 Invoke(nameof(CloseReply), 1.2f);
             }

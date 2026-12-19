@@ -27,6 +27,27 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📬 My reports — an in-game postbox for the player's own reports, "Answer later" for developer questions, and a screen frame for the admin mode — package `report postbox 2026-12` (#4470–#4473) — 🚧 in progress (2026-12-19, branch `feat/report-postbox`; report inbox route + Client.Core + client + 30 new texts in all 14 languages + 2 icons + docs; no protocol, save or world-generation change — the reports image needs a deploy for the server list)
+
+- **#4470 — the inbox's list route:** `GET /api/replies/mine?key=` returns every report of the reply key, newest first,
+  at most 50 — title, category, status, version and the thread only (never description, e-mail, screenshot or player id);
+  without the `/bump` twins and crash rows. Same write key, limiter and CORS as the other reply routes.
+- **#4471 — My reports:** the feedback form has two tabs, **New report** and **My reports** (`FeedbackPostboxPane`, rules
+  in `Client.Core/FeedbackPostbox`): F1 reports, submissions and Test Pilot reports with kind, age and a status chip
+  (waiting to send · sent · read · question for you · answered · done), the conversation behind each row, an answer box
+  for a pending question; opening a row acknowledges its new developer lines. Offline, the reports this device remembers
+  stand alone. The main menu's Feedback button shows the number of reports that wait for the player (`UiPostboxMark`)
+  and then opens on My reports.
+- **#4472 — Answer later:** the reply window's left button reads **Answer later** while a question waits; the question is
+  marked in `sent.json` (`SentReport.OpenQuestion`) and stays in My reports until it is answered (it used to be gone for
+  good after OK / Esc). Polls and list fetches re-sync the marks.
+- **#4473 — the admin cue:** `AdminModeCue` replaces the HUD's text badge: an amber frame round the screen and a pill with
+  a crossed-out eye (**ADMIN — INVISIBLE**, the counts line under it), cyan for the visible admin view; the frame stays
+  thinner under F10 and menus, hides only for cutscenes; enters with a short settle (instant under Reduced effects). The
+  chat field says that only `/say` lines reach others while observing.
+- ⚠ open: the look in the game (tabs, rows, chips, frame, pill, icons) and a reports-image deploy so the list comes from the
+  inbox — until then every install shows its local list.
+
 ### 📈 Start statistics over time: play time per day or week by length band and by platform, platform shares, a weekly time axis (#4467) — ✅ merged 2026-12-19, PR #4469 (`9fad9371`), reports image `sha-9fad937` deployed 2026-12-19 and accepted by the maintainer (report inbox page + tests + REPORT_HOST.md; no schema, client, protocol, save, text or world-generation change)
 
 - **Why:** `/admin/starts` summed the session lengths over the whole range, so the maintainer could not see how play

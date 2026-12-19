@@ -149,7 +149,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 const float y = 1000f, h = 50f;
                 UiKit.AddKicker(_root, ColX, y - 32f, ColW, _shell.L("ui.menu.community"));
-                UiKit.AddTierButton(_root, ColX, y, SideW, h, _shell.L("ui.menu.feedback"), FeedbackUi.OpenFromMenu, ButtonTier.Quiet, "btn_feedback");
+                var feedback = UiKit.AddTierButton(_root, ColX, y, SideW, h, _shell.L("ui.menu.feedback"), FeedbackUi.OpenFromMenu, ButtonTier.Quiet, "btn_feedback");
+                UiPostboxMark.Attach(feedback, SideW); // #4471: how many own reports wait for an answer or hold new lines
                 var contribute = UiKit.AddTierButton(_root, ColX + SideW + SideGap, y, SideW, h, _shell.L("ui.menu.contribute"),
                     () => { if (_participate != null) _participate.SetActive(true); }, ButtonTier.Quiet, "btn_multiplayer");
                 // Playtest tasks wait behind "Join in": an amber frame while some are under way; the running light and

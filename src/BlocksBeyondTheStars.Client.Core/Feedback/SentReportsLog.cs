@@ -15,6 +15,12 @@ namespace BlocksBeyondTheStars.Client.Feedback
         public string Id { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
         public long SentUnix { get; set; }
+
+        /// <summary>The developers asked a question on this report that the player has not answered yet (#4472). Set when
+        /// the reply window closes over an open question (OK, Esc, "Answer later") and cleared once the answer is sent or
+        /// the postbox list shows the question answered — it keeps the postbox's number on the Feedback button without
+        /// asking the inbox again.</summary>
+        public bool OpenQuestion { get; set; }
     }
 
     /// <summary>
@@ -85,6 +91,44 @@ namespace BlocksBeyondTheStars.Client.Feedback
                 Prune(nowUnix);
                 return Save();
             }
+        }
+
+        /// <summary>Marks (or clears) an unanswered developer question on a remembered report (#4472). Returns true when the
+        /// file changed; an unknown id changes nothing (the report is older than the memory, or was never sent here).</summary>
+        public bool SetOpenQuestion(string reportId, bool open)
+        {
+            if (string.IsNullOrEmpty(_path) || string.IsNullOrEmpty(reportId))
+            {
+                return false;
+            }
+
+            lock (_gate)
+            {
+                EnsureLoaded();
+                var entry = _entries!.Find(e => e.Id == reportId);
+                if (entry == null || entry.OpenQuestion == open)
+                {
+                    return false;
+                }
+
+                entry.OpenQuestion = open;
+                return Save();
+            }
+        }
+
+        /// <summary>How many remembered reports wait for the player's answer to a developer question (#4472).</summary>
+        public int OpenQuestionCount(long nowUnix)
+        {
+            int n = 0;
+            foreach (var e in List(nowUnix))
+            {
+                if (e.OpenQuestion)
+                {
+                    n++;
+                }
+            }
+
+            return n;
         }
 
         /// <summary>Forgets one report (e.g. after the inbox answered 404 for it).</summary>

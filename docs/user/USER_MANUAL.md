@@ -6894,7 +6894,19 @@ with none at all that you need one.
   The window also opens in the main menu (there without the HUD line), or else in your next world.
 - When the developers **ask you a question**, the same window has an answer box: type your answer and
   press **Send answer** — it is stored with your report (up to three answers per report). Never put
-  personal data in there.
+  personal data in there. Not now? **Answer later** (or Esc) closes the window, and the question waits for
+  you under **My reports** until you answer it.
+- **My reports — your postbox.** The feedback form has two tabs at the top: **New report** (the form) and
+  **My reports**. My reports lists what you sent — F1 reports and the mayor's form, but also the ships, stations,
+  skins, textures and HUD frames you submitted and your Test Pilot reports — newest first, each with its kind, how
+  long ago, and a status: **Waiting to send** (no connection yet; it goes out by itself), **Sent**, **Read** (the
+  developers have seen it), **Question for you**, **Answered** (your answer arrived), **Done**. Pick one to see the
+  conversation; a question can be answered right there. For a fixed report it says "Fixed in version …", for an
+  adopted submission "In the game from version …". It shows only the title, the status and the conversation —
+  never your description, e-mail or screenshot, so it is fine on a shared computer. A dot marks reports with
+  something new; opening one counts as read. Without a connection you see the reports this device remembers.
+- **The main menu's Feedback button shows a number** when reports wait for you — a question you left for later,
+  or a new answer you have not read yet. Clicking it then opens the form straight on **My reports**.
 - Answers are only fetched while the game remembers a report you sent in the last 90 days; a game that
   never sent feedback contacts nothing. In the browser (play.bbts.de or the glitch.fun arcade) this
   works the same way; the arcade ties answers to your Glitch install, so they follow you across releases.
@@ -7022,6 +7034,14 @@ in the chat (`/tp`, `/landmark` …) are not affected. A world you host for frie
 F8 or Esc closes the panel but keeps you invisible, so you can look around; F8 opens it again, **Leave admin mode** ends
 it. Mining still works while invisible (to remove an offensive build), but it gives you nothing. With the panel closed,
 a new report shows a short notice.
+
+**You can always tell that you are invisible:** an **amber frame** runs round the whole screen and a pill with a
+crossed-out eye — **ADMIN — INVISIBLE** — sits at the top centre, with the open reports, unread chats and the player
+you follow underneath. The frame stays (thinner) when you switch the HUD off with **F10** or open a menu; only a
+cutscene hides it. On entering, the frame comes in wide and settles (with **Reduced effects** it is simply there). The
+chat box says it too: while you are invisible, other players only read lines that start with `/say`. The visible
+admin view of an official hosted world shows a calmer **cyan** frame with **ADMIN VIEW**, and the operator's
+`/spectate` the amber frame with **OBSERVER — INVISIBLE**.
 
 - Admin mode starts on foot, and it waits while something else holds you: a duel, an open trade, a seat, a moving
   lift, a visit to a friend's ship or a guest aboard your own.

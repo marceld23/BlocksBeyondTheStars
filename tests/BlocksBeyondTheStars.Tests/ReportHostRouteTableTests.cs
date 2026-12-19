@@ -42,6 +42,7 @@ public sealed class ReportHostRouteTableTests
         "GET /api/playtests/export",
         "GET /api/playtests/mine",
         "GET /api/replies",
+        "GET /api/replies/mine",
         "GET /api/reports",
         "GET /api/reports/{id}",
         "GET /api/reports/{id}/attachment/{index:int}",
@@ -87,7 +88,7 @@ public sealed class ReportHostRouteTableTests
                 .OrderBy(x => x, StringComparer.Ordinal)
                 .ToArray();
 
-            Assert.Equal(43, Expected.Length);
+            Assert.Equal(44, Expected.Length);
             Assert.Equal(Expected.OrderBy(x => x, StringComparer.Ordinal), routes);
         }
         finally

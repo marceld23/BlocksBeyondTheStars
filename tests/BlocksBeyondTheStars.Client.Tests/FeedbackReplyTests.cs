@@ -212,6 +212,31 @@ public sealed class FeedbackReplyTests : IDisposable
     }
 
     [Fact]
+    public void FetchMine_AsksTheMineRoute_AndReadsTheCategory()
+    {
+        string key = FeedbackReplyKey.Derive("token-mine");
+        _responseJson = """
+            {"items":[{"reportId":"s1","category":"ship","title":"Ship Blitz","status":"done","fixedInVersion":"2026.12.20","createdUnix":300,
+              "replies":[],"unseenIds":[]}]}
+            """;
+        var client = new FeedbackReplyClient(Endpoint, "test-key");
+
+        var result = client.FetchMine(key);
+
+        Assert.True(result.Ok);
+        Assert.Equal("GET", _lastMethod);
+        Assert.Contains("/api/replies/mine?key=" + key, _lastPathAndQuery);
+        var thread = Assert.Single(result.Threads);
+        Assert.Equal("ship", thread.Category);
+        Assert.Equal("2026.12.20", thread.FixedInVersion);
+
+        _status = 404; // an inbox without the route: a result, never an exception
+        var old = client.FetchMine(key);
+        Assert.False(old.Ok);
+        Assert.Equal(404, old.StatusCode);
+    }
+
+    [Fact]
     public void Ack_AndAnswer_PostTheExpectedBodies()
     {
         string key = FeedbackReplyKey.Derive("token-abc");

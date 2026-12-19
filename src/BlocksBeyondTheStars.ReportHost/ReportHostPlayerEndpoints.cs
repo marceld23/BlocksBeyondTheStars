@@ -95,6 +95,26 @@ public static class ReportHostPlayerEndpoints
             return Results.Json(new { items = threads.Select(t => ReportApiJson.Thread(t)).ToArray(), gone });
         });
 
+        // The in-game postbox (#4470): every report this key sent, newest first, with status and whole thread — read
+        // and unread, answered or not. Only ever opened by the player (the client never polls it), so it shares the
+        // reply key's budget with the poll. Title, status and conversation only: no description, e-mail or screenshot.
+        app.MapGet("/api/replies/mine", (HttpContext ctx) =>
+        {
+            if (runtime.GuardPlayerRoute(ctx) is { } denied)
+            {
+                return denied;
+            }
+
+            string key = ctx.Request.Query["key"].ToString();
+            if (runtime.GuardReplyKey(key) is { } keyDenied)
+            {
+                return keyDenied;
+            }
+
+            var items = runtime.Store.OwnReports(key).Select(t => ReportApiJson.OwnReport(t)).ToArray();
+            return Results.Json(new { items });
+        });
+
         // Marks developer entries as read once the client showed them. Scoped to the key inside the store.
         app.MapPost("/api/replies/ack", async (HttpContext ctx) =>
         {

@@ -151,8 +151,11 @@ Pillow, not AI-generated) — too; and the eighteen pictures of the lively place
 `tools/ai-assets/gen_image.py`, 2026-11-20, scaled to 128 px and reduced to 96 colours with Pillow) — and a sixteenth
 door sign, the supermarket's `place_sign_supermarket` (#4199, 2026-12-03, the same way with
 `gpt-image-2.6-sunburst`) — and the three door signs of the city buildings, `place_sign_pharmacy`,
-`place_sign_town_hall` and `place_sign_garage` (#4221, 2026-12-04, the same way, one take each); they are
-AI-synthesised images, use governed by the OpenAI usage terms for the generating account.
+`place_sign_town_hall` and `place_sign_garage` (#4221, 2026-12-04, the same way, one take each) — and the postbox
+tab's envelope `btn_postbox` and the admin cue's crossed-out eye `hud_invisible` (#4471/#4473, `gen_icons.py --only …`
+with `gpt-image-2.6-sunburst`, the model it uses since `gpt-image-1-mini` was retired, 2026-12-19, one take each;
+`btn_postbox` recoloured to the set's cyan, `hud_invisible` to white ink for runtime tinting like the other `hud_*`
+icons); they are AI-synthesised images, use governed by the OpenAI usage terms for the generating account.
 
 **Item / module icons:** `client/Assets/Resources/icons/item_*.png` (content-styled inventory icons for
 non-block items, ship modules — among them the space-combat package's six, `item_missile_launcher`,

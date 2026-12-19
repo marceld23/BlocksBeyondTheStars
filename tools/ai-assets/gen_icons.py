@@ -23,6 +23,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 OUT = Path("out/icons")
+
+# The image model. gpt-image-1-mini (every icon of this set up to 2026-11) is retired; gen_item_icons.py moved to
+# gpt-image-2.6-sunburst on 2026-12-01 and this set follows (#4471). Override with --model.
+MODEL = "gpt-image-2.6-sunburst"
 STYLE = ("thin clean glowing cyan lines on a fully transparent background, centered, simple, "
          "flat, sci-fi HUD style, no text, no words, no letters")
 
@@ -97,6 +101,9 @@ ICONS = [
     ("btn_load", "an open folder"),
     ("btn_undo", "a curved arrow that turns back to the left, the undo symbol"),
     ("btn_submit", "a paper plane flying"),
+    # In-game postbox (#4471): the feedback dialog's "My reports" tab. Admin mode cue (#4473): the HUD pill.
+    ("btn_postbox", "a closed envelope letter"),
+    ("hud_invisible", "an eye crossed out by one diagonal slash line"),
 ]
 
 
@@ -104,6 +111,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Generate the M27 UI icon set (approved batch).")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--only", default="", help="comma-separated icon ids to generate (default: all)")
+    ap.add_argument("--model", default=MODEL, help=f"image model (default {MODEL})")
     args = ap.parse_args()
     if args.only:
         wanted = {x.strip() for x in args.only.split(",") if x.strip()}
@@ -142,7 +150,7 @@ def main() -> None:
         for attempt in (1, 2):
             try:
                 resp = client.images.generate(
-                    model="gpt-image-1-mini", prompt=prompt, size="1024x1024",
+                    model=args.model, prompt=prompt, size="1024x1024",
                     quality="low", n=1, background="transparent")
                 raw = base64.b64decode(resp.data[0].b64_json)
                 img = Image.open(BytesIO(raw)).convert("RGBA").resize((128, 128), Image.LANCZOS)

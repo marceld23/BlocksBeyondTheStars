@@ -95,7 +95,9 @@ namespace BlocksBeyondTheStars.Client
             _bigTitle.text = L("ui.chat.window_title");
             _bigHint.text = L("ui.chat.window_hint");
             _bigNewLabel.text = L("ui.chat.new_messages");
-            _inputPlaceholder.text = L("ui.chat.send_hint");
+            // #4473: an observer (invisible admin mode, the fleet's /spectate) is muted by the server unless the line starts
+            // with /say — the field says so before the first line vanishes, not after.
+            _inputPlaceholder.text = L(Game != null && Game.Spectating && !Game.WatchingFallen ? "ui.chat.send_hint_invisible" : "ui.chat.send_hint");
             ApplyBigLayout(ResolveBigRect());
             RefreshBig();
             if (reveal)
