@@ -192,9 +192,7 @@ namespace BlocksBeyondTheStars.Client
         private float _climbPhase;
 
         private float _phase;     // per-instance offset so avatars don't move in lockstep
-        private Vector3 _lastPos;
-        private float _prevY;
-        private bool _hasPrev;
+        private readonly AvatarMotionProbe _motion = new(); // #4466: the last position, measured in the frame the figure rides in
         private float _walkPhase;
         private float _speedSmooth; // #2667: the measured speed through a short low-pass — raw frame deltas pulse
         private float _vySmooth;    // #2667: the same for the vertical speed the jump pose keys off
@@ -581,20 +579,16 @@ namespace BlocksBeyondTheStars.Client
 
             // Self-drive from world movement so it works for the local player, remotes and NPCs alike (#3860: without the
             // shift the swim tilt places the root by).
+            // #4466: measured relative to the train wagon the figure rides in, so a standing rider does not run on the spot.
             var pos = MotionPosition();
             float speed = 0f, vy = 0f;
-            var step = Vector3.zero; // #3924: this frame's level motion — the swim tilt reads its part along the facing
-            if (_hasPrev)
+            // #3924: this frame's level motion — the swim tilt reads its part along the facing
+            if (_motion.TryStep(pos, out var step))
             {
-                step = pos - _lastPos;
-                vy = (pos.y - _prevY) / dt;
+                vy = step.y / dt;
                 step.y = 0f;
                 speed = step.magnitude / dt;
             }
-
-            _lastPos = pos;
-            _prevY = pos.y;
-            _hasPrev = true;
 
             // #2667: low-pass the measured motion. A teleport or a floating-origin shift reads as one absurd frame, so the
             // raw value is capped before it goes in.
@@ -913,6 +907,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How far a seated figure's root drops so the pelvis rests on the seat (#806) — the same for the own avatar
         /// (#3475), a seated remote player and a seated NPC.</summary>
         public const float SeatDrop = NpcTrainRide.SeatDrop;
+
+        /// <summary>#4466: the moving frame this figure rides in — a train wagon, or null on foot. The walk is measured
+        /// relative to it (<see cref="AvatarMotionProbe"/>): the wagon's own speed is not the figure's.</summary>
+        public void RideIn(Transform frame) => _motion.SetFrame(frame);
 
         /// <summary>#3412 test seam: one animation step outside play mode (EditMode tests pose the figure and measure it).</summary>
         public void AnimateForTest(float dt) => Animate(dt);

@@ -42,9 +42,11 @@ namespace BlocksBeyondTheStars.Client
         {
             if (!NpcTrainRide.Aboard(n.Frame) || Trains == null || !Trains.TryGetWagon(n.Frame, out var wagon))
             {
+                n.Avatar?.RideIn(null); // #4466: on foot — the walk is measured in the world
                 return false;
             }
 
+            n.Avatar?.RideIn(wagon); // #4466: a standing passenger must not run on the spot with the wagon's speed
             var at = wagon.TransformPoint(n.RideLocal);
             n.Yaw = NpcTrainRide.DrawnYawDegrees(wagon.rotation.eulerAngles.y, n.RideYaw);
             if (n.Pose == 2)

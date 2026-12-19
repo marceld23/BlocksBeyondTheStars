@@ -485,17 +485,20 @@ public sealed partial class GameServer
     /// <see cref="DialogDefinition.AiPrompt"/> with AI personalisation on, a re-wording in the NPC's voice when one is
     /// ALREADY cached (purpose <c>dialog_open</c>, warmed while the player walked past — <see cref="WarmDialogOpening"/>).
     /// A miss starts the request for next time; the panel is never swapped after it opened, and the choices,
-    /// responses and branches always stay authored.
+    /// responses and branches always stay authored. #4464: the authored line is the one <see cref="DialogOpeningKey"/>
+    /// picks (a variant, or an again-line for a player met before) — also the AI's <c>Authored</c> input.
     /// </summary>
     private string DialogOpeningText(PlayerSession session, ServerNpc npc, string npcKey, DialogDefinition dialog, DialogNode node)
     {
-        string authored = Localize(session.Locale, node.PromptKey);
+        string promptKey = DialogOpeningKey(session, npcKey, node, out bool named);
+        string raw = Localize(session.Locale, promptKey);
+        string authored = FillOpeningPlayer(raw, session, named);
         if (!dialog.AiPrompt || !AiLinesEnabled)
         {
             return authored;
         }
 
-        var ai = DialogOpeningAiLines(session, npc, npcKey, dialog, authored);
+        var ai = DialogOpeningAiLines(session, npc, npcKey, dialog, named ? raw : authored, promptKey);
         return ai is { Length: > 0 } && FillAiLine(ai[0], session) is { Length: > 0 } text ? text : authored;
     }
 
@@ -508,18 +511,22 @@ public sealed partial class GameServer
             return;
         }
 
-        DialogOpeningAiLines(session, npc, npcKey, dialog, Localize(session.Locale, dialog.Nodes[0].PromptKey));
+        string promptKey = DialogOpeningKey(session, npcKey, dialog.Nodes[0], out bool named);
+        string raw = Localize(session.Locale, promptKey);
+        DialogOpeningAiLines(session, npc, npcKey, dialog, named ? raw : FillOpeningPlayer(raw, session, named), promptKey);
     }
 
     /// <summary>The cached <c>dialog_open</c> variant for this NPC's voice (null on a miss, which starts a request).
     /// Keyed by dialogue, persona, language and stage — never by player. A guest at the base (#2602) asks for its offer
-    /// (<c>guest_offer</c>: a present, goods or the way) on the same path — warmed when it spawns.</summary>
-    private string[]? DialogOpeningAiLines(PlayerSession session, ServerNpc npc, string npcKey, DialogDefinition dialog, string authored)
+    /// (<c>guest_offer</c>: a present, goods or the way) on the same path — warmed when it spawns. #4464: a node with more
+    /// than one opening keys each line apart (<paramref name="promptKey"/>).</summary>
+    private string[]? DialogOpeningAiLines(PlayerSession session, ServerNpc npc, string npcKey, DialogDefinition dialog, string authored,
+        string promptKey)
     {
         string stage = RelationshipTier(RelationshipValue(session.State, npcKey));
         bool guest = IsGuestJob(npc.Job);
         string purpose = guest ? NpcLinePurposes.GuestOffer : NpcLinePurposes.DialogOpen;
-        string cacheKey = AiLineCacheKey(purpose, dialog.Key,
+        string cacheKey = AiLineCacheKey(purpose, DialogOpeningAiSubject(dialog, promptKey),
             PersonaIndexFor(npcKey, npc.IsRobot, npc.Role), session.Locale, stage);
         return AiLinesFor(cacheKey, AiLinePriority.Personal, () => new NpcLinesRequest
         {

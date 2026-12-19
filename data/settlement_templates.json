@@ -566607,7 +566607,8 @@
         "shape": 252
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@wall"
@@ -566807,7 +566808,8 @@
         "shape": 252
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@wall"
@@ -567011,7 +567013,8 @@
         "shape": 252
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@wall"
@@ -567366,7 +567369,8 @@
         "shape": 252
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@accent"
@@ -567570,7 +567574,8 @@
         "shape": 252
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@accent"
@@ -567778,7 +567783,8 @@
         "shape": 252
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@accent"
@@ -567989,7 +567995,8 @@
         "id": "@wall"
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "wood_planks",
@@ -568367,7 +568374,8 @@
         "id": "@floor"
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@wall"
@@ -568561,7 +568569,8 @@
         "shape": 1280
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "crate"
@@ -568723,7 +568732,8 @@
         "id": "@wall"
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "wood_planks",
@@ -569103,7 +569113,8 @@
         "id": "@floor"
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@accent"
@@ -569304,7 +569315,8 @@
         "shape": 1280
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "crate"
@@ -569491,7 +569503,8 @@
         "shape": 253
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "wood_planks",
@@ -569891,7 +569904,8 @@
         "id": "steel_wall"
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@wall"
@@ -570369,7 +570383,8 @@
         "shape": 1280
       },
       {
-        "id": "flower_pot"
+        "id": "flower_pot",
+        "shape": 72
       },
       {
         "id": "@wall",

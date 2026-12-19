@@ -395,6 +395,12 @@ public sealed class NpcDialogTests : IDisposable
             foreach (var node in d.Nodes)
             {
                 Assert.True(en.Has(node.PromptKey) && de.Has(node.PromptKey), $"missing '{node.PromptKey}'");
+                foreach (string opening in node.PromptVariants.Concat(node.AgainPromptKeys)) // #4464
+                {
+                    Assert.True(en.Has(opening) && de.Has(opening), $"missing '{opening}'");
+                }
+
+                Assert.Empty(d.OpeningProblems());
                 foreach (var c in node.Choices)
                 {
                     Assert.True(en.Has(c.TextKey) && de.Has(c.TextKey), $"missing '{c.TextKey}'");

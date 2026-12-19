@@ -253,6 +253,7 @@ namespace BlocksBeyondTheStars.Client
                 if (!HeldWhereItFell(r) && r.Frame.Length > 0 && Trains != null && Trains.TryGetWagon(r.Frame, out var wagon))
                 {
                     var aboard = wagon.TransformPoint(r.Local);
+                    r.Avatar.RideIn(wagon); // #4466: a standing rider must not run on the spot with the wagon's speed
                     if (r.Seated)
                     {
                         aboard.y -= PlayerAvatar.SeatDrop;
@@ -271,6 +272,7 @@ namespace BlocksBeyondTheStars.Client
                 else if (!HeldWhereItFell(r) && r.Interp.Sample(now, circ, out var pos, out var yaw)) // a defeated figure stays where it fell for a moment
                 {
                     var scene = Game != null ? Game.ScenePos(pos.X, pos.Y, pos.Z) : new Vector3(pos.X, pos.Y, pos.Z);
+                    r.Avatar.RideIn(null); // #4466: on foot — the walk is measured in the world
                     if (r.Seated)
                     {
                         scene.y -= PlayerAvatar.SeatDrop; // drop the pelvis onto the chair seat (#806) — the pose bends the legs

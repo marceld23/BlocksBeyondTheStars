@@ -55,7 +55,7 @@ the rule switches off mid-fight, the giant walks home and lies down.
 ## Stir, wake, rise
 
 - **Stir** — a player on foot within `StirRange` (40, flat distance to the lying body's centre) of a `dormant` giant that
-  can wake: one visor light (picked by the seed) flickers — real block swaps `light_red_off` ↔ `light_red`, broadcast as
+  can wake: one eye light (picked by the seed) flickers — real block swaps `light_red_off` ↔ `light_red`, broadcast as
   `BlockChanged`, lit in about a third of the quarter-second slots, so a few swaps a second at most; it goes dark again
   when nobody is near. VEGA warns once per approach (the approach ends 8 blocks past the stir range).
 - **Wake** — a player on foot within `WakeRange` (20), or a player breaking one of its body blocks (`BreakBlockCore` →
@@ -206,7 +206,12 @@ this client.
 
 **The model.** One mesh per `GuardianGiantPart` from `GuardianGiantBody.Standing(seed, lit)`, meshed with the block atlas
 and `ChunkMesher` in one 16³ chunk (body cell + (8, 1, 8)), its light blocks flooding their colour onto their neighbours —
-six draw calls plus four small light overlays. Each limb hangs from a bone at `GuardianGiantBody.Joint` (head and arms on
+six draw calls plus four small light overlays. The head looks out of **three single eyes** (#4465, Justus): a small one
+at each side and a wide one in the middle (standing x −3, −1…0 and 2 in the head's upper front row, plate between them;
+the head is six wide); the laser and the search light start at the middle eye's front (`GuardianGiantBody.Visor`, the
+name kept from the wide visor it replaced). Standing and lying come from the same cells, so every giant has them. A giant
+laid in an older world keeps its old wide visor until it rises; the rise removes a light block in any of the body's cells,
+so none of the old visor stays behind. Each limb hangs from a bone at `GuardianGiantBody.Joint` (head and arms on
 the torso; torso and legs on the root). It is re-meshed only when the status's seed or the lit state changes (lit from the
 rise until the collapse lands).
 

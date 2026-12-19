@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// each player finds.</item>
 /// <item><b>Stir and wake</b> — only where planet machines are active (<see cref="PlanetEnemiesActive"/>: Survival, the
 /// machines rule not Off; the Remnant era does NOT stop them — the giants are cut off from the Guardian core). A player on foot
-/// within the stir range of a dormant giant that can wake makes one visor light flicker (real block swaps) and VEGA warns once
+/// within the stir range of a dormant giant that can wake makes one eye light flicker (real block swaps) and VEGA warns once
 /// per approach; within the wake range — or breaking one of its blocks — every light switches on and it rises a second later.
 /// A lit giant (it lay down earlier) rises at once.</item>
 /// <item><b>The fight</b> (GameServerGuardianGiantsFight.cs, …Attacks.cs), <b>the end</b> (…Defeat.cs: the corpse, a loot crate
@@ -311,7 +311,7 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>The stirring eye: one visor light of the dormant body, lit in about a third of the quarter-second slots
+    /// <summary>The stirring eye: one eye light of the dormant body, lit in about a third of the quarter-second slots
     /// (stable per site and slot), swapped only when its state changes — a few block changes a second at most.</summary>
     private void FlickerGuardianGiant(GuardianGiantWorld gw, GuardianGiantRecord rec)
     {

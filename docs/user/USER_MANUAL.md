@@ -1730,7 +1730,8 @@ players.
   break there and the block stays where it is.
 - Ship hull, station, settlement and other players' protected landing zones cannot be mined — **except
   plants**: you may always pick flora, wherever it grows (that is what makes a settlement greenhouse worth
-  visiting), you just cannot take the building apart. In a **grown village** only its houses, roads, yards and farms
+  visiting), you just cannot take the building apart. The same goes for **snow a snowfall left** and a festival's
+  gifts: they come and go by themselves, so you may shovel a drift off a village path. In a **grown village** only its houses, roads, yards and farms
   are protected — the open corners between them are ordinary ground you may dig and build on. **What you build in a village stays yours:** a floor you lay
   in a lane or a wall you put up in front of a hut can be mined again like any block of yours. The village's own
   houses, fences and the ground it stands on stay protected — you may paint them, but painting never makes them yours
@@ -3893,8 +3894,8 @@ worlds created with a game version that has generation 43 have them; an older wo
   be there.
 
 ### Guardian giants (the boss)
-- Out in the wild lie **fallen giant machines**, fourteen blocks tall when they stood: plated legs, broad shoulders, a wide
-  visor. Long ago giants like these built and shaped whole worlds. Most of them are **dead for good** — but about **one in
+- Out in the wild lie **fallen giant machines**, fourteen blocks tall when they stood: plated legs, broad shoulders and
+  three glowing eyes. Long ago giants like these built and shaped whole worlds. Most of them are **dead for good** — but about **one in
   four** still holds a little power.
 - **Finding one:** come within about 48 blocks and it goes on your **planet map** (*Guardian giant*: lying, awake or
   defeated); VEGA tells you about the first one you find. Its blocks are ordinary blocks — you may mine a dead giant.
@@ -3906,7 +3907,7 @@ worlds created with a game version that has generation 43 have them; an older wo
   - **It lifts a foot** → a **stomp**: a shock wave around its feet — step back.
   - **It crouches and a red shadow lies on the ground** → it **leaps** and lands there with a shock wave — run out of the
     shadow.
-  - **Its visor glows** → a **laser** along its gaze — get behind a wall or a block; cover stops it.
+  - **Its eyes glow** → a **laser** along its gaze — get behind a wall or a block; cover stops it.
   - **It tears a rock out of the ground** → it **throws** it at where you stood — keep moving.
   - At **half its armour** it gets angry: it is faster, attacks more often and calls **two Guardian robots** (twice at most).
   - If you hide, it stands still and **searches** with its eye. It never breaks a block, and it never walks into deep
@@ -3993,8 +3994,10 @@ worlds created with a game version that has generation 43 have them; an older wo
   wild, and villagers keep them as pets.
 - Somewhere deep in the **Amazon rain forest** lie the ruins of the **SPS headquarters**: the main building, a hangar
   with old ships, three levels of huge broken servers underground with the chamber where the first CORE lived, and the
-  great hall with a fallen guardian giant and a broken glass sphere. The nearest landing pad is a long walk away; the
-  map shows the place once you have found it.
+  great hall: its gate is broken and the gate wings lie on the floor, a fallen three-eyed guardian giant lies in the
+  middle, a broken glass sphere rests on a big round pedestal at the far end, and a stair behind it leads down to four
+  wrecked server rooms (worlds that visit Earth for the first time since this version; an Earth already visited keeps its
+  old hall). The nearest landing pad is a long walk away; the map shows the place once you have found it.
 - **Admins**: `/sol` makes Sol appear at once (for testing); `/system <key>` does the same for any hand-made star
   system.
 
@@ -5425,7 +5428,7 @@ controls line at the bottom leaves out the quick-bar keys.
   grit and charged air; animals hunker down in violent weather; snow settles on the ground as snow blocks and melts
   again when it warms up (in a place nobody is near, as soon as somebody comes back). No snow block settles **on
   anything a player built**, inside your parked ship or within two blocks of a player, and a parked ship never
-  rests on one. Rain also wets the open ground (darker, glossy, drying over minutes) and snowfall caps the
+  rests on one. Snow does settle in villages, and you may shovel it away there. Rain also wets the open ground (darker, glossy, drying over minutes) and snowfall caps the
   upward faces — see *Atmosphere effects* under §4.
 - **…and opportunities** — an **ion storm charges an exposed suit**, a **spore bloom** fattens what you
   harvest. Sometimes the right move is to walk into the bad weather. Craft the **weather scanner** to

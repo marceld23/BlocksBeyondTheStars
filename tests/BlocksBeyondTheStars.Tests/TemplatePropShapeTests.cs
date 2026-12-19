@@ -17,6 +17,9 @@ namespace BlocksBeyondTheStars.Tests;
 /// never applies <see cref="PropShapes.DefaultPlaceShape"/>, which a player's placement does). This test reads the shipped
 /// giant ships and landmarks: a prop with a placement form of its own (rug → sheet, flower pot → pot, stretcher → table, …)
 /// never sits in a template as a plain cube, except for the few cells listed in <see cref="Exceptions"/>.
+/// #4462: the settlement templates too — the city services' and city buildings' flower pots (supermarket, town hall,
+/// pharmacy, garage and the Earth districts that paste them) stood as dirt-filled cubes: the settlement stamp writes a
+/// cell's shape exactly as the template gives it, like the landmark stamp.
 /// </summary>
 public sealed class TemplatePropShapeTests
 {
@@ -38,10 +41,10 @@ public sealed class TemplatePropShapeTests
     private static readonly HashSet<string> AnyTemplate = new(StringComparer.Ordinal) { "bed", "ladder" };
 
     private static IEnumerable<StructureTemplate> Templates()
-        => Shipped.Value.GiantShips.Concat(Shipped.Value.Landmarks);
+        => Shipped.Value.GiantShips.Concat(Shipped.Value.Landmarks).Concat(Shipped.Value.SettlementTemplates);
 
     [Fact]
-    public void NoShippedGiantShipOrLandmark_PlacesAPropWithAFormOfItsOwn_AsAPlainCube()
+    public void NoShippedGiantShipLandmarkOrSettlement_PlacesAPropWithAFormOfItsOwn_AsAPlainCube()
     {
         var offenders = new SortedDictionary<string, int>(StringComparer.Ordinal);
         int props = 0;
@@ -90,6 +93,30 @@ public sealed class TemplatePropShapeTests
 
         var pots = new List<int>();
         TemplateBody.ForEachPlain(Shipped.Value.GetGiantShip("ark")!, p =>
+        {
+            if (p.Id == "flower_pot")
+            {
+                pots.Add(ShapeCode.ShapeOf(p.Shape));
+            }
+        });
+        Assert.NotEmpty(pots);
+        Assert.All(pots, s => Assert.Equal((int)BlockShape.Pot, s));
+    }
+
+    [Theory]
+    [InlineData("city_supermarket_1")]
+    [InlineData("city_town_hall_1")]
+    [InlineData("city_pharmacy_1")]
+    [InlineData("city_garage_1")]
+    [InlineData("earth_civic_square_1")]
+    [InlineData("earth_pharmacy_1")]
+    [InlineData("earth_garage_1")]
+    public void TheCityBuildingsFlowerPots_ArePots(string key)
+    {
+        var template = Shipped.Value.SettlementTemplates.FirstOrDefault(t => t.Key == key);
+        Assert.NotNull(template);
+        var pots = new List<int>();
+        TemplateBody.ForEachPlain(template!, p =>
         {
             if (p.Id == "flower_pot")
             {

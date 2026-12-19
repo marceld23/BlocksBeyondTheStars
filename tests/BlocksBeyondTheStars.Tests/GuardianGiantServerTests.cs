@@ -198,6 +198,14 @@ public sealed class GuardianGiantServerTests : IDisposable
         var cells = BodyCells(rec).ToList();
         var foreign = cells.First(c => KeyAt(server, c) == GuardianGiantBody.Dark);
         server.World.SetBlock(foreign, _content.GetBlock("stone")!.NumericId, 0, 0, 0, "Justus"); // a player's block in the body
+        // #4465: a giant laid before the three eyes still wears its wide visor — a dark light where the head now has plate
+        // between two eyes. The rise takes that light block too.
+        var (lx, ly, lz) = GuardianGiantBody.ToLying(-2, 12, 1);
+        var (fx, fz) = GuardianGiantBody.Face(lx, lz, rec.Facing);
+        var oldVisor = new Vector3i(rec.X + fx, rec.Y + ly, rec.Z + fz);
+        Assert.Contains(oldVisor, cells);
+        Assert.DoesNotContain(oldVisor, LightCells(rec));
+        server.World.SetBlock(oldVisor, _content.GetBlock(GuardianGiantBody.LightOff)!.NumericId);
 
         StandBeside(server, p, rec, 15f);
         server.TickGuardianGiantsForTest(0.5);
@@ -217,6 +225,7 @@ public sealed class GuardianGiantServerTests : IDisposable
         Assert.Equal(rec.Facing * 90f, giant.Yaw);
         Assert.Contains(server.PlanetEnemies, e => e.Id == giant.Id);
         Assert.Equal("stone", KeyAt(server, foreign)); // the player's block stays
+        Assert.Equal("air", KeyAt(server, oldVisor));
         Assert.All(cells.Where(c => c != foreign), c => Assert.Equal("air", KeyAt(server, c)));
     }
 

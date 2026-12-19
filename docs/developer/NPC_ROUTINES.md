@@ -468,6 +468,17 @@ the furnished room (`RoomFurnisher.RoomRole` name).
   5 berries), `resident_gardener`, `resident_craftsman`, `resident_guard` (by job) and `resident_home` are `own_base`.
   `DialogDefinition.AiPrompt`: the node-0 prompt may be re-worded (`dialog_open`) when already cached — choices, responses
   and consequences stay authored, the panel is never swapped. `GameContent.Validate` rejects an unknown `home`.
+- **Opening variants and "you again" (#4464, `GameServerDialogOpenings.cs`).** Node 0 of a dialogue may list
+  `promptVariants` (more first-meeting openers besides `promptKey`) and `againPromptKeys` (openers for a player this very
+  NPC remembers: an own memory entry with a logged talk, trade or mission — `HasMetNpc`, read before the talk records
+  anything; the legacy shared floor and an entry a hello or the festival created do not count). `DialogOpeningKey` picks
+  deterministically from `StableHashing.Index("dialog_open:" + npcKey, MarketDay, n)`: neighbours open differently, the
+  same NPC keeps its line for the in-game day and may say another the next. `{player}` in a line becomes the player's
+  name from the "known" stage on; a stranger is offered only lines without it (checked in the player's language; a last
+  resort strips the token). With `aiPrompt` the chosen line is the AI's `Authored` input and part of the `dialog_open`
+  cache subject (`<dialog>/<promptKey>`), so each line gets its own re-wordings. Every opener must fit node 0's replies.
+  `settler_neighbours` has 8 openers and 6 again-lines (3 without the name). `DialogDefinition.OpeningProblems` (in
+  `GameContent.Validate` and the story-pack validators) rejects the lists on a later node, empty entries and doubles.
 - **Welcome back** (NPC): `NpcWelcomeBackDue` (known/trusted on the NPC's own entry, or an own resident; ≥ 18 h since
   `NpcRelationship.LastSeenUtc`; an empty stamp only stamps) is read BEFORE `StampNpcSeen` — in passing (kind `Welcome`,
   `npc.welcome.known|trusted|resident.1-2`) and on E (the welcome bubble alongside the dialogue, or instead of the

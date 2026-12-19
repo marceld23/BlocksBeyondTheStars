@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BlocksBeyondTheStars.Shared.Definitions;
 
@@ -79,12 +80,56 @@ public sealed class DialogDefinition
 
     /// <summary>The nodes, entered at index 0. 2–3 nodes cover every authored dialogue.</summary>
     public List<DialogNode> Nodes { get; set; } = new();
+
+    /// <summary>#4464: what is wrong with the dialogue's opening lines (<see cref="DialogNode.PromptVariants"/>,
+    /// <see cref="DialogNode.AgainPromptKeys"/>) — set on a later node (only node 0 opens a talk), an empty entry, or a key
+    /// named twice among node 0's openings. Empty = fine. Whether the keys resolve is the locale checks' job.</summary>
+    public IEnumerable<string> OpeningProblems()
+    {
+        for (int i = 1; i < Nodes.Count; i++)
+        {
+            if (Nodes[i].PromptVariants.Count > 0 || Nodes[i].AgainPromptKeys.Count > 0)
+            {
+                yield return $"Dialogue '{Key}' node {i} has promptVariants/againPromptKeys — only node 0 opens a talk.";
+            }
+        }
+
+        if (Nodes.Count == 0)
+        {
+            yield break;
+        }
+
+        var seen = new HashSet<string>(System.StringComparer.Ordinal) { Nodes[0].PromptKey };
+        foreach (string key in Nodes[0].PromptVariants.Concat(Nodes[0].AgainPromptKeys))
+        {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                yield return $"Dialogue '{Key}' has an empty entry in promptVariants/againPromptKeys.";
+            }
+            else if (!seen.Add(key))
+            {
+                yield return $"Dialogue '{Key}' names the opening '{key}' twice.";
+            }
+        }
+    }
 }
 
 /// <summary>One prompt the NPC speaks, with the player's possible replies.</summary>
 public sealed class DialogNode
 {
     public string PromptKey { get; set; } = string.Empty;
+
+    /// <summary>#4464, node 0 only: more opening lines besides <see cref="PromptKey"/>. The opening is picked from
+    /// <see cref="PromptKey"/> plus these, deterministically per NPC memory key and in-game day — neighbours say different
+    /// things, the same NPC keeps its line for the day and may say another the next. Every variant must fit the node's
+    /// replies. Empty = <see cref="PromptKey"/> alone (every dialogue before #4464).</summary>
+    public List<string> PromptVariants { get; set; } = new();
+
+    /// <summary>#4464, node 0 only: opening lines used INSTEAD of <see cref="PromptKey"/>/<see cref="PromptVariants"/> once
+    /// the talking player has an interaction on record with this very NPC ("Oh, you again!"); picked the same way. A
+    /// <c>{player}</c> in a line becomes the player's name — such a line is offered only from the "known" stage on.
+    /// Empty = no again-lines.</summary>
+    public List<string> AgainPromptKeys { get; set; } = new();
 
     public List<DialogChoice> Choices { get; set; } = new();
 }

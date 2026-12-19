@@ -44,7 +44,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from merge_structure import _load  # noqa: E402
-from gen_lively_settlement_modules import BED_FOOT, BED_HEAD, BENCH, CYLINDER, FENCE, KITS, POOL, POST, SLAB, compact_body, \
+from gen_lively_settlement_modules import BED_FOOT, BED_HEAD, BENCH, CYLINDER, FENCE, KITS, POOL, POST, POT, SLAB, compact_body, \
     dump_lf, entry, upsert  # noqa: E402
 from settlement_module_shapes import STAIRS, TABLE, Module  # noqa: E402
 
@@ -116,7 +116,7 @@ def doorway(m, x, z, width=2, high=3, along_x=True):
 def shelf(m, x, z, top="flower_pot"):
     """A shelf: a cabinet of light planks with something on it."""
     m.block(x, 1, z, "wood_planks_light")
-    m.block(x, 2, z, top)
+    m.block(x, 2, z, top, shape=POT if top == "flower_pot" else 0)
 
 
 def bed(m, head, foot):
@@ -200,14 +200,14 @@ def town_hall(alien):
     for x in (8, 9):
         m.block(x, 1, z0 + 3, "wood_planks", shape=BENCH | 2)
     for x, z in ((3, z1 - 1), (8, z1 - 1), (w - 2, z0 + 1)):
-        m.block(x, 1, z, "flower_pot")
+        m.block(x, 1, z, "flower_pot", shape=POT)
     for x, z in ((4, 4), (8, 4), (4, 8), (8, 8)):
         m.block(x, 4, z, "strip_light_warm")
 
     # Upstairs, the mayor's flat: a bed along the back wall, a table, a crate, a plant, lights in the ceiling.
     bed(m, (w - 2, 5, z1 - 1), (w - 3, 5, z1 - 1))
     m.block(w - 2, 5, z0 + 2, "wood_planks", shape=TABLE)
-    m.block(w - 2, 5, z0 + 1, "flower_pot")
+    m.block(w - 2, 5, z0 + 1, "flower_pot", shape=POT)
     m.block(4, 5, z1 - 1, "wood_crate")
     for x, z in ((5, 4), (8, 7)):
         m.block(x, 8, z, "strip_light_warm")
@@ -306,7 +306,7 @@ def pharmacy(alien):
     for x in range(w):
         m.block(x, top - 1, 0, "@roof", shape=SLAB)
     for x in (1, w - 2):
-        m.block(x, 1, 0, "flower_pot")
+        m.block(x, 1, 0, "flower_pot", shape=POT)
 
     # The partition with its doorway (x 5..6) in line with the front door.
     for x in range(1, w - 1):
@@ -329,7 +329,7 @@ def pharmacy(alien):
     # The back room: the pharmacist's bed, a table, a plant.
     bed(m, (w - 2, 1, z1 - 1), (w - 3, 1, z1 - 1))
     m.block(1, 1, z1 - 1, "wood_planks", shape=TABLE)
-    m.block(2, 1, z1 - 1, "flower_pot")
+    m.block(2, 1, z1 - 1, "flower_pot", shape=POT)
 
     m.marker(5, 1, z0, "door_slide")
     m.marker(5, 1, 0, "entrance")
@@ -383,7 +383,7 @@ def garage(alien):
     # The side room: the mechanic's bed, a crate, a plant.
     bed(m, (13, 1, z0 + 1), (13, 1, z0 + 2))
     m.block(11, 1, z0 + 1, "wood_crate")
-    m.block(13, 1, z1 - 1, "flower_pot")
+    m.block(13, 1, z1 - 1, "flower_pot", shape=POT)
 
     # On the roof: the coloured lights along the front edge, a corner post at each end.
     for i, x in enumerate(range(1, w - 1)):

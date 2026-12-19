@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// The guardian giant's block body (#3676) — <see cref="GuardianGiantBody.Lying"/> about a record's anchor. Every change is a
 /// server write (no owner) with a <c>BlockChanged</c> for the clients, so the body stays ordinary, mineable blocks:
 /// <list type="bullet">
-/// <item><b>The stir</b> swaps one visor light between <see cref="GuardianGiantBody.LightOff"/> and
+/// <item><b>The stir</b> swaps one eye light between <see cref="GuardianGiantBody.LightOff"/> and
 /// <see cref="GuardianGiantBody.LightOn"/>; <b>the wake</b> switches every light that still holds a light block.</item>
 /// <item><b>The rise</b> removes only the cells that still hold the body's own block (a light either way) — a block a player
 /// put there stays.</item>
@@ -90,7 +90,7 @@ public sealed partial class GameServer
         });
     }
 
-    /// <summary>The stirring eye on or off — one of the visor's lights, picked by the seed; left alone when it was mined.</summary>
+    /// <summary>The stirring eye on or off — one of the eye lights, picked by the seed; left alone when it was mined.</summary>
     private void SetGuardianGiantStirLight(GuardianGiantRecord rec, bool on)
     {
         var cell = GuardianGiantStirCell(rec);
@@ -102,7 +102,7 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>The world cell of the stirring eye: one of the head's lights (the visor), by the seed.</summary>
+    /// <summary>The world cell of the stirring eye: one of the head's lights (its three eyes), by the seed.</summary>
     private static Vector3i GuardianGiantStirCell(GuardianGiantRecord rec)
     {
         var visor = new List<GuardianGiantCell>();
@@ -120,8 +120,8 @@ public sealed partial class GameServer
         return new Vector3i(rec.X + fx, rec.Y + ly, rec.Z + fz);
     }
 
-    /// <summary>The rise: every cell of the lying body that still holds the body's own block (a light either way) turns to
-    /// air; anything else — terrain, a block a player put there, a mined hole — stays as it is.</summary>
+    /// <summary>The rise: every cell of the lying body that still holds the body's own block (a light either way, in any of its
+    /// cells) turns to air; anything else — terrain, a block a player put there, a mined hole — stays as it is.</summary>
     private void RemoveGuardianGiantBody(GuardianGiantRecord rec)
     {
         _repo.RunInTransaction(() =>
@@ -130,7 +130,9 @@ public sealed partial class GameServer
             {
                 var cell = new Vector3i(rec.X + dx, rec.Y + dy, rec.Z + dz);
                 var now = _world.GetBlock(cell);
-                bool own = isLight ? IsGuardianGiantLight(now) : !now.IsAir && now == GuardianGiantBlock(key);
+                // A light block counts as the body's own in every cell, not only in a light cell: a giant laid before #4465
+                // still carries its old wide visor where the three-eyed body has plate between the eyes.
+                bool own = IsGuardianGiantLight(now) || (!isLight && !now.IsAir && now == GuardianGiantBlock(key));
                 if (own)
                 {
                     SetGuardianGiantCell(cell, BlockId.Air);

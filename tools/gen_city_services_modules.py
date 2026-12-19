@@ -33,7 +33,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from merge_structure import _load  # noqa: E402
 import gen_lively_settlement_modules as lively  # noqa: E402
-from gen_lively_settlement_modules import BENCH, KITS, POOL, POST, SLAB, compact_body, dump_lf, entry, upsert  # noqa: E402
+from gen_lively_settlement_modules import BENCH, KITS, POOL, POST, POT, SLAB, compact_body, dump_lf, entry, upsert  # noqa: E402
 from settlement_module_shapes import Module  # noqa: E402
 
 GENERATION = 51
@@ -110,7 +110,7 @@ def supermarket(variant, alien):
             m.block(x, y, 0, "@accent", shape=POST)
     m.block(2, 1, 1, "wood_planks", shape=BENCH | 0)
     m.block(3, 1, 1, "wood_planks", shape=BENCH | 0)
-    m.block(12, 1, 1, "flower_pot")
+    m.block(12, 1, 1, "flower_pot", shape=POT)
 
     # Lights set into the ceiling.
     for x, z in ((4, z0 + 3), (11, z0 + 3), (7, z0 + 6), (4, z0 + 8), (11, z0 + 8)):
@@ -127,7 +127,7 @@ def supermarket(variant, alien):
     for xs, z in (((2, 3, 4, 5), z0 + 4), ((2, 3, 4, 5), z0 + 7), ((10, 11, 12, 13), z0 + 7)):
         for x in xs:
             m.block(x, 1, z, "wood_planks_light")
-            m.block(x, 2, z, "flower_pot" if x in (xs[0], xs[-1]) else "wood_planks", shape=0 if x in (xs[0], xs[-1]) else SLAB)
+            m.block(x, 2, z, "flower_pot" if x in (xs[0], xs[-1]) else "wood_planks", shape=POT if x in (xs[0], xs[-1]) else SLAB)
 
     # The machines along the back wall, their fronts to the door.
     machines = MACHINES[variant]

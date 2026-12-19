@@ -12,11 +12,16 @@ list places them, with the same ground row and no turn.
   ruin zone decays hard, jungle grows in the sunlit half), three small SPS ships parked inside (built with the ship toolkit,
   their hulls holed and overgrown), gantries along both long walls with kept ladders, crane beams, fuel tanks and a great
   open hangar door in the east wall with its two door panels pushed aside. The great hall's door is in the north wall.
-- `earth_sps_hq_hall` (96 x 48 x 40, ground row 1): the great hall — intact and protected, only a whisper of moss at the
-  gate. At its west end the huge metal gate (24 wide, 30 high) stands open, both wings swung in; in the middle lies a
-  fallen guardian giant (the `guardian_giant` marker: the server lays the 14-block body, lights out, and it never wakes),
-  its feet toward the gate; at the far end a pedestal (9 x 9 x 3) carries a broken glass sphere as big as the giant's head —
-  its lower half-shell still standing, the shards on the pedestal and the floor.
+- `earth_sps_hq_hall` (96 x 58 x 40, ground row 11): the great hall as Justus described it (#4465) — intact and protected,
+  only a whisper of moss at the gate. At its west end the huge metal gate (24 wide, 30 high) is destroyed: a ragged breach
+  through its lintel, the broken ends bent down, the posts torn, both wings fallen flat on the floor (one slewed across the
+  other) amid rubble; in the middle lies a fallen three-eyed guardian giant (the `guardian_giant` marker: the server lays
+  the 14-block body, lights out, and it never wakes), its feet toward the gate; at the far end a big round pedestal (16
+  across, three rows, a blue band on its rim, steps toward the gate) carries a broken glass sphere as big as the giant's
+  head — its lower half-shell still standing, the shards on the pedestal and the floor. Behind the pedestal a kept stair
+  leads down into the cellar: a corridor and four destroyed server rooms (racks toppled and torn open, a few green status
+  lights left, torn cable trays, rubble, a few blue lamps, one loot chest). The hall is drawn with its floor on row 1 and
+  lifted by `HALL_LIFT` at the end, so the cellar fits under it.
 - `earth_sps_hq_servers`, `earth_sps_hq_core`: see `_sps_hq_below.py`.
 
     uv run --no-project python tools/gen_landmarks.py earth_sps_hq
@@ -46,10 +51,13 @@ from _sps_hq import (
     PALE,
     PAVING,
     PLACES,
+    RACK,
+    RACK_LIT,
     SCREEN,
     SLAB,
     STAIR,
     STEEL,
+    TRAY,
     WALL,
     WALL_DARK,
     WALL_MOSSY,
@@ -59,7 +67,9 @@ from _sps_hq import (
     leaf_patch,
     local,
     put_free,
+    rack,
     scatter_rubble,
+    tray,
     tree,
 )
 from _sps_hq_below import core, servers
@@ -453,12 +463,24 @@ def hangar() -> Design:
 
 
 # ========================================================================================================= the great hall
+# #4465 (Justus): the hall is drawn with its floor on row 1 and its cellar on the rows BELOW row 0 (negative rows), then lifted
+# by HALL_LIFT rows at the end so the cellar's floor slab lands on row 0. Its ground row in PLACES is 1 + HALL_LIFT, so the
+# floor stays on the complex frame's shared ground row Y = 0 and the hangar joint (`local`) still meets the doorway.
+HALL_LIFT = PLACES[HALL][4] - 1     # 10
 HW, HL, HTOP = 95, 39, 40           # the hall's far x and z, its walls' top row
 GATE = (8, 31, 31)                  # the gate opening in the west wall: z0, z1, top row
 GIANT = (40, 2, 20)                 # the fallen giant's marker: it stands on the floor, the body lies toward +x
-PEDESTAL = (80, 16)                 # the pedestal's low corner (9 x 9, rows 2..4)
-SPHERE = (84, 7, 20)                # the sphere's centre (radius 2.5: as big as the giant's head)
+GIANT_BOX = (38, 12, 55, 27)        # its lying body (x 40..53, z 14..25 at facing 3) with a margin: no wing, no rubble here
+DRUM = (82.5, 19.5, 7.6)            # the round pedestal: centre x, z and radius (16 x 16 cells, rows 2..4)
+SPHERE = (82.5, 7, 19.5)            # the sphere's centre (radius 2.5: as big as the giant's head)
 SHARD = Mat("glass", tint=0xA8DCEA, keep=True)
+WING = Mat("iron_block", tint=0x4A525C)
+CELLAR_WALK = -9                    # the cellar's walk row: its floor slab one below, the rooms 6 high under a slab at -3
+DOWN = (80, 32, 11)                 # the stair down: its lowest step's x, its low z (3 wide), its steps (rows -9 .. 1)
+CORRIDOR = (14, 79, 32, 34)         # x0, x1, z0, z1 of the cellar corridor (4 high)
+ROOMS_X = (64, 48, 32, 16)          # the four server rooms' low x: each 14 x 16 (z 14..29), doors in the corridor's south wall
+ROOM_Z = (14, 29)
+CHEST_ROOM = 3                      # the loot chest stands in the last (westmost) room
 
 
 def _hall_shell(d: Design) -> None:
@@ -489,41 +511,91 @@ def _hall_shell(d: Design) -> None:
     _box(d, 0, 2, z1 + 1, 2, top + 3, z1 + 2, FRAME)
     _box(d, 0, top + 1, z0 - 2, 2, top + 3, z1 + 2, BAND)
     hx0, y, _ = local(HALL, JOINT_HANGAR_HALL["x"][0], JOINT_HANGAR_HALL["y"], 0)
+    y -= HALL_LIFT                                                       # drawn before the lift
     hx1 = hx0 + JOINT_HANGAR_HALL["x"][1] - JOINT_HANGAR_HALL["x"][0]
     _box(d, hx0, y, 0, hx1, y + JOINT_HANGAR_HALL["h"] - 1, 1, CLEAR)
 
 
-def _gate_wings(d: Design) -> None:
-    """The two metal wings, each 12 wide and 30 high, swung in from their hinges at the frame (75 degrees open)."""
+def _broken_gate(d: Design) -> None:
+    """#4465: the great gate is destroyed — a ragged breach torn through its lintel and the wall above, the lintel's broken
+    ends bent down into the hall, the south post's top torn and bent in, a long piece of the north post lying on the floor,
+    and rubble round the gate (thinning out toward the giant, never in its way). The opening's walk rows stay clear."""
     z0, z1, top = GATE
-    wing = Mat("iron_block", tint=0x4A525C)
-    for hz, sign in ((z0, 1), (z1 + 1, -1)):
-        a = math.radians(75)
-        ex, ez = 2 + 12 * math.sin(a), hz + sign * 12 * math.cos(a)
-        cells = d.wall_line(2.5, hz + 0.5 * sign, ex, ez, 2, top, 1.2, wing)
-        d.restyle([p for p in cells if p[1] % 8 == 5], tint=0x3E6A8E)
+    mid = (z0 + z1 + 1) / 2
+    for x in range(3):
+        for y in range(top + 1, HTOP):
+            for z in range(z0 + 4, z1 - 3):
+                if abs(z + 0.5 - mid) < 5.5 - (y - top - 1) * 0.6 + h01(x, y, z, 41) * 1.5:
+                    d.put(x, y, z, CLEAR)
+    d.line((2, top + 1, z0 + 5), (6, top - 5, z0 + 7), BAND)            # the lintel's torn ends, bent down
+    d.line((2, top + 2, z1 - 5), (5, top - 4, z1 - 6), BAND)
+    for y in range(top - 7, top + 4):                                    # the south post's top torn ragged …
+        for z in (z0 - 2, z0 - 1):
+            if h01(2, y, z, 45) < 0.7:
+                d.put(2, y, z, CLEAR)
+            if y <= top and h01(0, y, z, 46) < 0.35:
+                d.put(0, y, z, CLEAR)
+                d.put(1, y, z, CLEAR)
+    d.line((3, top - 8, z0 - 1), (6, top - 12, z0 + 1), FRAME)          # … and its stub bent into the hall
+    _box(d, 2, 6, z1 + 1, 2, 20, z1 + 2, CLEAR)                          # the north post's front torn off …
+    _box(d, 4, 2, z1 + 3, 17, 2, z1 + 4, FRAME)                          # … lying on the floor along the north wall
+    floor = [(x, 2, z) for x in range(2, 31) for z in range(2, HL - 1)]
+    scatter_rubble(d, [c for c in floor if h01(*c, 42) < 0.5 - c[0] / 70], seed=43, density=0.3)
+    for x, y, z in floor:
+        v = h01(x, y, z, 44)
+        if v < 0.05 - x / 800:                                           # torn metal from the gate
+            put_free(d, [(x, y, z)], FRAME if v < 0.02 else BAND, shape=sc.pack(sc.SLAB if v < 0.03 else sc.QUARTER_CUBE))
+
+
+def _lying_wing(d: Design, hinge: tuple[float, float], angle: float, under: set | None = None) -> set:
+    """One gate wing (12 wide, 30 long) fallen flat on the floor: the middle of its hinge edge at `hinge` (x, z), its length
+    along `angle` (degrees from +x). A slab plate (walkable), but full blocks where it lies across the wing `under`; blue
+    stripes every 8 cells as on the standing wings, its far end torn ragged, a few holes. Returns its (x, z) cells."""
+    a = math.radians(angle)
+    ux, uz = math.cos(a), math.sin(a)
+    out: set = set()
+    for x in range(3, GIANT_BOX[0] - 4):                                 # never in the gate's opening, never near the giant
+        for z in range(2, HL - 1):
+            dx, dz = x + 0.5 - hinge[0], z + 0.5 - hinge[1]
+            u, v = dx * ux + dz * uz, dz * ux - dx * uz
+            if not (0 <= u < 30 and -6 <= v < 6) or h01(x, 2, z, 47) < 0.05 or (u > 26 and h01(x, 3, z, 48) < 0.45):
+                continue
+            m = WING.tinted(0x3E6A8E) if int(u) % 8 == 5 else WING
+            d.put(x, 2, z, m, shape=0 if under and (x, z) in under else sc.pack(sc.SLAB))
+            out.add((x, z))
+    return out
+
+
+def _gate_wings(d: Design) -> None:
+    """The two metal wings, torn from their hinges, lie on the hall floor inside the gate: the south one flat, straight in;
+    the north one slewed across it (the hall has no ground of its own west of the wall)."""
+    z0, z1, _ = GATE
+    south = _lying_wing(d, (3, z0 + 6), 0)
+    _lying_wing(d, (3, z1 - 5), -20, under=south)
 
 
 def _pedestal_and_sphere(d: Design) -> None:
-    """The pedestal (9 x 9 x 3) with steps on the gate side, the broken glass sphere on it (its lower half-shell, a jagged
-    rim) and its shards on the pedestal and the floor — all kept."""
-    px, pz = PEDESTAL
-    d.fill(solids.box(px, 2, pz, px + 8, 4, pz + 8), lambda x, y, z: BAND if y == 4 and (x in (px, px + 8) or z in (pz, pz + 8))
-           else FRAME)
-    d.stairs(px - 3, 2, pz + 2, 1, 0, 3, STAIR, width=5)
+    """#4465: the round pedestal (16 across, rows 2..4, the Service's blue band on its rim) with steps on the gate side, the
+    broken glass sphere at its centre (its lower half-shell, a jagged rim) and its shards on the pedestal and the floor —
+    all kept."""
+    dx, dz, r = DRUM
+    drum = solids.disc(dx, dz, r)
+    rim = solids.ring2d(dx, dz, r, 1)
+    d.fill(solids.extrude(drum, 2, 4), lambda x, y, z: BAND if y == 4 and (x, z) in rim else FRAME)
+    steps = (round(dx - r) - 2, 18)                                      # four wide, on the runner, onto the drum's flat edge
+    d.stairs(steps[0], 2, steps[1], 1, 0, 3, STAIR, width=4, fill_below=True)
     cx, cy, cz = SPHERE
     for x, y, z in solids.sphere(cx, cy, cz, 2.5, wall=1):
         if y < cy or (y == cy and h01(x, y, z, 3) < 0.55):
             d.put(x, y, z, SHARD)
     shapes = (sc.pack(sc.SLAB), sc.pack(sc.QUARTER_CUBE), sc.pack(sc.SHEET), sc.pack(sc.PANEL), sc.pack(sc.PYRAMID))
-    for k in range(34):
-        a, r = h01(k, 0, 0, 11) * 2 * math.pi, 3 + h01(k, 1, 0, 12) * 7
-        x, z = round(cx + r * math.cos(a)), round(cz + r * math.sin(a))
-        on_pedestal = px <= x <= px + 8 and pz <= z <= pz + 8
-        y = 5 if on_pedestal else 2
-        if x >= HW - 1 or not 2 <= z <= HL - 2 or (px - 3 <= x < px and pz + 2 <= z <= pz + 6):
+    for k in range(40):
+        a, rr = h01(k, 0, 0, 11) * 2 * math.pi, 3 + h01(k, 1, 0, 12) * 8
+        x, z = math.floor(cx + rr * math.cos(a)), math.floor(cz + rr * math.sin(a))
+        on_drum = (x, z) in drum
+        if x >= HW - 1 or not 2 <= z <= HL - 2 or (steps[0] <= x < steps[0] + 3 and steps[1] <= z < steps[1] + 4):
             continue
-        put_free(d, [(x, y, z)], SHARD, shape=shapes[k % len(shapes)])
+        put_free(d, [(x, 5 if on_drum else 2, z)], SHARD, shape=shapes[k % len(shapes)])
 
 
 def _hall_whisper(d: Design) -> None:
@@ -538,14 +610,110 @@ def _hall_whisper(d: Design) -> None:
             put_free(d, [(3, y, 5)], LEAVES)
 
 
+# ---------------------------------------------------------------------------------------------- the cellar under the hall
+def _cellar_shell(d: Design) -> None:
+    """#4465: the cellar's concrete block under the hall, its corridor, four server rooms with their doorways, and the
+    stair well from the hall floor behind the pedestal (a rail round its hole)."""
+    w = CELLAR_WALK
+    x0, x1, z0, z1 = CORRIDOR
+    sx, sz, n = DOWN
+    rz0, rz1 = ROOM_Z
+    d.fill(solids.box(x0 - 2, w - 1, rz0 - 2, sx + n + 1, w + 6, z1 + 2), lambda x, y, z: SLAB if y == w - 1 else WALL_DARK)
+    _box(d, sx - 1, w + 7, sz - 1, sx + n, -1, sz + 3, WALL_DARK)       # the well's walls up to the hall's base slab
+    _box(d, x0, w, z0, x1, w + 3, z1, CAVITY)
+    for rx in ROOMS_X:
+        _box(d, rx, w - 1, rz0, rx + 13, w - 1, rz1, FLOOR)
+        _box(d, rx, w, rz0, rx + 13, w + 5, rz1, CAVITY)
+        _box(d, rx + 6, w, rz1 + 1, rx + 8, w + 3, z0 - 1, CAVITY)      # the doorway
+        d.put(rx + 7, w + 3, rz0 - 1, LAMP_BLUE)                         # one lamp on the back wall
+        d.put(rx + 7, w + 2, z1 + 1, LAMP_BLUE)                          # and one in the corridor opposite the door
+    for x in range(sx, sx + n - 1):                                      # the well: open above every step below the floor
+        carve_or_clear(d, solids.box(x, w + x - sx + 1, sz, x, 1, sz + 2), 1)
+    d.stairs(sx, w, sz, 1, 0, n, STAIR, width=3)                        # its top step is the hall floor's row
+    d.put(sx + 5, w + 8, sz + 3, LAMP_BLUE)                              # a lamp in the well
+    rail = [(x, 2, z) for x in range(sx - 1, sx + n) for z in (sz - 1, sz + 3)] + [(sx - 1, 2, sz + k) for k in range(3)]
+    fence_rail(d, rail, Mat("iron_block", tint=PALE, keep=True))
+    # the wall between rooms 2 and 3 broke through: a ragged hole and its rubble on both sides
+    gx = ROOMS_X[1] - 2
+    for y in range(w, w + 3):
+        for z in range(19, 25):
+            if h01(gx, y, z, 61) < 0.9 - (y - w) * 0.25:
+                d.put(gx, y, z, CAVITY)
+                d.put(gx + 1, y, z, CAVITY)
+
+
+def _server_room(d: Design, i: int) -> None:
+    """One destroyed server room: two rows of three racks (3 x 5 x 3) — some toppled into the aisle, some torn open, the
+    rest dead with a few green status lights still on — torn cable trays under the ceiling, consoles at the west wall,
+    fallen ceiling panels and rubble."""
+    w = CELLAR_WALK
+    rx = ROOMS_X[i]
+    rz0, rz1 = ROOM_Z
+    standing = []
+    for k, (cx, cz) in enumerate((cx, cz) for cz in (rz0 + 2, rz0 + 8) for cx in (rx + 2, rx + 6, rx + 10)):
+        v = h01(cx, i, cz, 501)
+        if k == (2 * i + 1) % 6 or (v < 0.3 and k != (2 * i + 4) % 6):
+            # toppled forward into the aisle, crushed to two rows
+            put_free(d, solids.box(cx, w, cz + 3, cx + 2, w + 1, cz + 5),
+                     lambda x, y, z: RACK_LIT if h01(x, y, z, 502 + i) < 0.04 else RACK)
+        elif k == (2 * i + 4) % 6 or v < 0.62:
+            rack(d, cx, w, cz, w=3, h=5, ln=3, seed=600 + 31 * i + k, hollow=CAVITY, lit=0.02, broken=0.5)
+        else:
+            rack(d, cx, w, cz, w=3, h=5, ln=3, seed=600 + 31 * i + k, hollow=RACK, lit=0.08)
+            standing.append((cx, cz))
+    if standing:
+        sx, sz = standing[0]
+        d.put(sx + 1, w + 3, sz, Mat("light_green_flicker"))             # one last status lamp on its face, flickering
+    top = w + 5
+    if i % 2 == 0:                                                       # the middle aisle's tray: torn, sagging to the floor
+        tray(d, (rx, top, rz0 + 6), (rx + 6, top, rz0 + 6))
+        d.fill(solids.line((rx + 7, top, rz0 + 6), (rx + 12, w, rz0 + 7)), TRAY)
+    else:                                                                # … or broken in the middle, both ends hanging
+        tray(d, (rx, top, rz0 + 6), (rx + 4, top, rz0 + 6))
+        tray(d, (rx + 9, top, rz0 + 6), (rx + 13, top, rz0 + 6))
+        d.fill(solids.line((rx + 5, top, rz0 + 6), (rx + 6, w + 2, rz0 + 6)), TRAY)
+        d.fill(solids.line((rx + 8, top, rz0 + 6), (rx + 8, w + 1, rz0 + 5)), TRAY)
+    tray(d, (rx, top, rz1 - 3), (rx + 13, top, rz1 - 3))
+    console(d, rx + 1, w, rz1 - 3, "+x", lamp=(i == 0))
+    console(d, rx + 1, w, rz1 - 2, "+x")
+    cells = [(x, w, z) for x in range(rx, rx + 14) for z in range(rz0, rz1 + 1)]
+    for x, y, z in cells:
+        if h01(x, i, z, 503) < 0.015:
+            put_free(d, [(x, y, z)], FRAME, shape=sc.pack(sc.SLAB))     # a fallen ceiling panel
+    scatter_rubble(d, cells, seed=510 + i, density=0.08)
+
+
+def _cellar(d: Design) -> None:
+    """The ruined server rooms under the great hall (#4465): dark but for a few blue lamps and the racks' last green lights;
+    one loot chest in the last room."""
+    _cellar_shell(d)
+    for i in range(len(ROOMS_X)):
+        _server_room(d, i)
+    gx = ROOMS_X[1] - 2
+    scatter_rubble(d, [(x, CELLAR_WALK, z) for x in range(gx - 3, gx + 5) for z in range(18, 26)], seed=62, density=0.35)
+    w = CELLAR_WALK
+    x0, x1, z0, z1 = CORRIDOR
+    tray(d, (x0, w + 3, z1), (x0 + 20, w + 3, z1))
+    tray(d, (x0 + 24, w + 3, z1), (x1 - 4, w + 3, z1))
+    d.fill(solids.line((x0 + 21, w + 3, z1), (x0 + 23, w, z1 - 1)), TRAY)
+    scatter_rubble(d, [(x, w, z) for x in range(x0, x1 - 2) for z in (z0, z1)], seed=63, density=0.06)
+    d.sound((x0 + x1) // 2, w + 2, z0 + 1, "amb_station_lab", radius=45, volume=0.25)
+    rx = ROOMS_X[CHEST_ROOM]
+    d.chest(rx + 12, w, ROOM_Z[1] - 1, table="ruin_rich", items="data_fragment:1")
+
+
 def hall() -> Design:
     d = earth_design(HALL, "The Great Hall", groundRow=1)
     _hall_shell(d)
+    _broken_gate(d)
     _gate_wings(d)
     _pedestal_and_sphere(d)
     _hall_whisper(d)
+    _cellar(d)
     d.guardian_giant(*GIANT, facing=3)                                    # its feet toward the gate, never waking
     d.sound(60, 3, 20, "amb_giant_hull", radius=70, volume=0.3)
+    d.translate(0, HALL_LIFT, 0)                                          # the cellar's floor onto row 0 (groundRow follows)
+    assert d.header["groundRow"] == PLACES[HALL][4], d.header["groundRow"]
     _expect_size(d)
     return d
 
