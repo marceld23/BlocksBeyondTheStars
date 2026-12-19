@@ -71,7 +71,9 @@ namespace BlocksBeyondTheStars.Client
                     _name = candidate;
                     if (_nameInput != null)
                     {
-                        _nameInput.text = candidate;
+                        // Without notify: the box's onChange is the player TYPING — it would clear _nameUntouched, and a
+                        // suggestion is not typing.
+                        _nameInput.SetTextWithoutNotify(candidate);
                     }
                 }
             }
