@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### ⏱️ Browser play time that arrives: reports when the tab is hidden and while playing, corrections without an identifier, a 30-minute background end, a limit for school networks — package `browser playtime 2026-12` (#4474–#4477) — 🚧 in progress (2026-12-19, branch `fix/browser-playtime-reports`; report inbox + client (jslib) + Client.Core + portal privacy text in all 14 languages + docs; no protocol, save, game-text or world-generation change)
+### ⏱️ Browser play time that arrives: reports when the tab is hidden and while playing, corrections without an identifier, a 30-minute background end, a limit for school networks — package `browser playtime 2026-12` (#4474–#4477) — ✅ merged 2026-12-19, PR #4485 (report inbox + client (jslib) + Client.Core + portal privacy text in all 14 languages + docs; no protocol, save, game-text or world-generation change)
 
 - **Why:** only about 54 % of browser starts got a length (38 % direct, 16 % late; Windows 87 %), and on a school day
   not one lesson-long session arrived. The page reported only on `pagehide`, which phones, discarded background tabs,
