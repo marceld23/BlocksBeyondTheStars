@@ -22,7 +22,12 @@ Last updated: 2026-11-22.
   or `BlocksBeyondTheStars.exe` directly. **Linux:** `./BlocksBeyondTheStars.Launcher.Console` (shows a loading splash
   window — on a desktop without X it prints "Loading..." to the terminal — then starts the game) or `./BlocksBeyondTheStars.x86_64` directly.
   **The main menu** (#3663): your **player name** sits in the box at the top right — every way into the game uses it,
-  so type it once. While the name is still empty (after a new install) a running light circles that box, like the one
+  so type it once. **Your name is your character in each world:** a world remembers your progress (gear, ship, where
+  you are) under the name you played it with. Open a saved world under another name and you start over there as a new
+  player, while your old character waits under the old name. So when you open a saved world (**Continue** or **Play**)
+  under a name it has no player for, the game asks first (#4495): **Continue as …** plays as one of the world's players
+  from this computer (your name box switches to that name), **Start over as …** really starts a new player, and
+  **Back** changes nothing. Names a friend's computer claimed in a world you hosted are not offered. While the name is still empty (after a new install) a running light circles that box, like the one
   on **Join in**; it goes with your first letter. On the left, the big **Continue** button starts the world you played
   last (it names the world, its mode and when you played it, with a small picture of where you left off); under it **Singleplayer**, **Multiplayer** and **Editors**, and a small row with
   **Settings**, **Credits** and **Quit**. On the right, **What's new?** shows the newest update (*Read more* opens the

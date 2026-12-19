@@ -135,9 +135,19 @@ public sealed partial class GameServer
     /// seed still yields the same base count (determinism preserved) — only the multiplier scales it.
     /// This is the single source of truth for the pad count: BOTH BuildLandingPads (the in-world placement)
     /// and HandleRequestLandingPads (the approach landing map / pad chooser) derive their count from here,
-    /// so the map always shows exactly the spots that exist in the world.</summary>
+    /// so the map always shows exactly the spots that exist in the world.
+    /// <para>#4494: a body whose pads are already known — this server's memo or the save's pin (#1989) — has exactly
+    /// that many. The roll below (with its per-player floor) only decides a body's count the first time its pads are
+    /// searched; afterwards the pin holds the ground, and the count the claims, the star map and the traders use must
+    /// not follow a player cap that changed since (a world hosted for friends with 12 and continued alone with 1 said 8
+    /// pads over its 12 pinned ones, the reverse advertised pads that do not exist).</para></summary>
     private int PadCountFor(string locationId, string planetKey, CelestialKind kind)
     {
+        if (KnownPadCount(locationId) is int known)
+        {
+            return known;
+        }
+
         // #3981: a type whose place list names pads has exactly those (GameServerPlaceLists.cs).
         int listed = ListedPadCount(planetKey);
         if (listed > 0)
@@ -169,6 +179,25 @@ public sealed partial class GameServer
             count = System.Math.Max(count, _config.MaxPlayers);
         }
         return count;
+    }
+
+    /// <summary>How many pads a body has when its pad set is already known (#4494): this server's memo, else the save's
+    /// pin (read once into the memo, as <see cref="ComputeLandingPads"/> does). Null for a body whose pads were never
+    /// searched — then <see cref="PadCountFor"/> rolls the count the search will produce.</summary>
+    private int? KnownPadCount(string locationId)
+    {
+        if (_padCache.TryGetValue(locationId, out var cached))
+        {
+            return cached.Count > 0 ? cached.Count : null;
+        }
+
+        if (TryReadPinnedPads(locationId) is { } pinned)
+        {
+            _padCache[locationId] = pinned;
+            return pinned.Count;
+        }
+
+        return null;
     }
 
     /// <summary>(Re)builds the active world's deterministic pad set and hands it to worldgen for terrain
@@ -1458,6 +1487,13 @@ public sealed partial class GameServer
 
     /// <summary>Test hook: the number of pads the approach landing map advertises for the active body.</summary>
     public int ApproachMapPadCountForTest() => ApproachMapPadsForTest().Count;
+
+    /// <summary>Test hook (#4494): the pad count the claims, the star map and the traders use for a body.</summary>
+    public int PadCountForTest(string bodyId)
+    {
+        var body = _galaxy?.FindBody(bodyId);
+        return body is null ? 0 : PadCountFor(bodyId, body.PlanetType ?? _meta.DefaultPlanetType, body.Kind);
+    }
 
     /// <summary>Pad centres (index, x, z) on the active world, for tests/inspection.</summary>
     public IReadOnlyList<(int Index, int X, int Z)> LandingPadCenters

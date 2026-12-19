@@ -273,7 +273,7 @@ namespace BlocksBeyondTheStars.Client
                 _detailName = UiKit.AddText(d, ShotX, NameY, PaneW - 64f, 50f, "", 36, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
                 _detailMeta = UiKit.AddText(d, ShotX + 2f, NameY + 52f, PaneW - 64f, 28f, "", 18, UiKit.CyanDim, TextAnchor.MiddleLeft);
                 _play = UiKit.AddTierButton(d, ShotX, PlayY, 460f, 76f, _shell.L("ui.save.play"),
-                    () => { if (_selected != null) { Launch(_selected); } }, ButtonTier.Primary, "btn_continue");
+                    () => { if (_selected != null) { PlayExisting(_selected); } }, ButtonTier.Primary, "btn_continue");
                 _play.GetComponentInChildren<Text>().fontSize = 28;
 
                 _deleteButton = UiKit.AddTierButton(pane, PaneW - 32f - 240f, FooterY, 240f, 50f, _shell.L("ui.save.delete_yes"),
@@ -355,6 +355,9 @@ namespace BlocksBeyondTheStars.Client
 
                 _preview.Show(world.Name); // the "last played" picture of this world only — never one per list row
             }
+
+            // #4495: a saved world asks first when it would start under a name it has no player for (WorldNamePrompt).
+            private void PlayExisting(string world) => WorldNamePrompt.StartOrAsk(_shell, _root, world, () => Launch(world));
 
             // seed 0 = no --seed: an existing world loads its own from the save; a new world always passes one (#4078).
             private void Launch(string world, bool unlockAll = false, bool allShips = false, bool kit = false, bool sandbox = false,

@@ -40,6 +40,7 @@ public abstract partial class SqlWorldRepository
             cmd.AddParameter("@id", player.PlayerId);
             cmd.AddParameter("@json", json);
             cmd.ExecuteNonQuery();
+            NoteRosterPlayer(player); // #4495: the sidecar lists the world's players
         }
     }
 

@@ -608,7 +608,7 @@ namespace BlocksBeyondTheStars.Client
                     // Continue (#3663): the most common way into the game in one click — the world, its mode, how long ago, and
                     // the picture of where the player left it when the world has one (WorldPreviewCapture).
                     AddEntry(ColX, y, ColW, ContinueH, _shell.L("ui.menu.continue"), last.Line(_shell.L), "btn_continue",
-                        ButtonTier.Primary, () => { if (CommitName()) { _shell.StartSingleplayerWorld(last.Name); } }, last.PicturePath);
+                        ButtonTier.Primary, () => { if (CommitName()) { ContinueLast(last.Name); } }, last.PicturePath);
                     y += ContinueH + 14f;
                 }
 
@@ -655,6 +655,9 @@ namespace BlocksBeyondTheStars.Client
                     tier == ButtonTier.Primary ? new Color(0.05f, 0.22f, 0.33f) : UiKit.CyanDim, TextAnchor.MiddleLeft);
                 UiKit.FitLabelSingleLine(line, w - textX - 16f, 11, line.fontSize);
             }
+
+            // #4495: Continue asks first when the last world would start under a name it has no player for (WorldNamePrompt).
+            private void ContinueLast(string world) => WorldNamePrompt.StartOrAsk(_shell, _root, world, () => _shell.StartSingleplayerWorld(world));
 
             // True when a name is present (warns + blocks otherwise); commits it to the shell + settings.
             private bool CommitName()

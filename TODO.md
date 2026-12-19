@@ -27,6 +27,26 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🪪 A LAN world continued alone: ask before a saved world starts under a new player name, and a body's pad count follows its pinned pads — package `lan to singleplayer 2026-12` (#4494, #4495) — 🚧 in progress (2026-12-19, branch `fix/lan-to-singleplayer-2026-12`; server + Persistence + Shared + Client.Core + client + 4 texts in all 14 languages + tests + docs; no protocol, save-version or world-generation change)
+
+- **Why:** a player hosted a world for a friend, then continued it in singleplayer and found the gear gone and himself on
+  the home planet. The code analysis found no save loss; the one path that explains both is a join under another name —
+  the server knows a player only by name and silently makes a fresh character. The analysis also found a real
+  hosting-versus-singleplayer difference in the landing pads.
+- **Ask before a new name (#4495):** the server lists each world's players (name + the hash of the install token that
+  claimed it, at most 32) in the `world.meta.json` sidecar (`WorldSaveSummary.Players`; `SqlWorldRepository.Roster.cs`
+  reads the table once and keeps it current from `SavePlayer`). The picker's **Play** and the menu's **Continue** ask
+  through `WorldNamePrompt` when the world has players this install may continue and none with the current name:
+  **Continue as …** (switches the profile name), **Start over as …**, **Back**. The rule is Unity-free
+  (`Client.Core/WorldPlayerNames`); the token hash moved to `Shared/Security/NameTokens` so server and client share it.
+- **Pad count follows the pin (#4494):** `PadCountFor` returns the size of a body's known pad set (memo, else the save's
+  pin, #1989) and only rolls for a body never searched — the claim, the star map and the traders no longer follow a
+  player cap that changed since the pads were pinned (pads 9–12 refused after hosting, phantom pads after a cap raise).
+- Tests: `MaxPlayersTests.APinnedBody_KeepsItsPadCount_WhenThePlayerCapChanges` (red without the fix: 12 pinned, 16
+  counted), `WorldPlayerNamesTests` (sidecar, rule, a real join under a token), `WorldNamePromptWiringTests`.
+  Docs: USER_MANUAL.md (the name is your character in each world), WORLD_GENERATION.md (the count follows the pin).
+- ⚠ open: the look of the dialog — nobody has seen it in the game yet.
+
 ### 👮 Justus' police idea (Layex, 2026-12-19 evening): police stations in some cities, settlers in the old SPS armour, shock cuffs that arrest robbers, "Wanted:" jobs — and his skin "Drayeck", "SPS Astronaut" renamed "Screelit" — package `sps police 2026-12-19` (#4480–#4484) — 🚧 in progress (2026-12-19, branch `feat/sps-police-2026-12-19`; server + Shared + client + data + 31 new texts and 2 skin names in all 14 languages + docs; **no new block → save version stays 29; terrain generation 56 → 57 (new worlds only); no new message or field → protocol stays 15**)
 
 - ✅ **The police station (#4480).** Marcel's decision: the police are **settlers who still believe in the SPS** and want
