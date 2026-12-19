@@ -150,7 +150,6 @@ LANES: dict[str, Lane] = {
         known_helpers={
             "TestPaths.cs": "defines the members the marker looks for; every caller carries the marker itself",
             "CodeHealthScanner.cs": "walks client/ and src/ sources for CodeHealthRatchetTests (hand-listed)",
-            "AdminTestWorld.cs": "RepoRoot() only for the git-ignored bugreports/server folder",
             "StoryPackFixtures.cs": "RepoRoot() only for the server suite's own Fixtures/story_packs",
         },
         runs_client_tests=True,
