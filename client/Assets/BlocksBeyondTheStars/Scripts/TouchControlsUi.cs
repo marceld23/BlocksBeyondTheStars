@@ -25,8 +25,9 @@ namespace BlocksBeyondTheStars.Client
     /// The long tail of verbs (trade / dock / loot / lamp / …) lives behind ACT — see
     /// <see cref="ContextActionsUi"/>.
     ///
-    /// Built on uGUI pointer handlers (not raw <c>Input.touches</c>) so the canvas scaler and multitouch
-    /// routing are handled by the EventSystem. It is **inert on desktop**: the UI is only built when the
+    /// Built on uGUI pointer handlers so the canvas scaler and multitouch routing of the PRESSES are handled by the
+    /// EventSystem; the MOVEMENT of a pressed finger is read from <c>Input.touches</c> (<see cref="TouchFingers"/>, #4490),
+    /// because uGUI drops every drag while the cursor is locked — and play locks it. It is **inert on desktop**: the UI is only built when the
     /// device actually has touch (<see cref="ShouldShow"/>), and while hidden the source reads zero — so the
     /// shipped keyboard/mouse + pad experience cannot regress. The whole layer hides while a menu is open
     /// (menus are tap-navigable via the EventSystem directly). Geometry + feel need an on-device pass
@@ -625,8 +626,59 @@ namespace BlocksBeyondTheStars.Client
             UiKit.FitLabel(text, 10, Mathf.RoundToInt(size * 0.26f));
 
             var button = go.GetComponent<TouchButton>();
+            button.LookPad = _lookPad; // #4491: a drag that starts on the button turns the view too
             _all.Add(button); // every button feeds HadActivityThisFrame
             return button;
+        }
+    }
+
+    /// <summary>
+    /// #4490: the fingers of the touch controls, read from the legacy touch list. A control takes its PRESS from uGUI
+    /// (pointer-down / pointer-up arrive with the cursor locked) but follows the finger's MOVEMENT here: uGUI drops every
+    /// drag while the cursor is locked (<c>PointerInputModule.ProcessDrag</c>), and play locks it every frame — so the look
+    /// area turned nothing and the stick kept the point the thumb first landed on. A uGUI touch pointer's id is the
+    /// finger id, which is how a control finds its finger again.
+    /// </summary>
+    internal static class TouchFingers
+    {
+        /// <summary>The tap-versus-drag distance in pixels — the EventSystem's, DPI-scaled on touch devices
+        /// (<see cref="UiKit.ApplyTouchDragThreshold"/>).</summary>
+        public static float Threshold => EventSystem.current != null ? EventSystem.current.pixelDragThreshold : 10f;
+
+        /// <summary>The screen position of finger <paramref name="fingerId"/> this frame; false once it has left the screen.</summary>
+        public static bool TryFind(int fingerId, out Vector2 position)
+        {
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var touch = Input.GetTouch(i);
+                if (touch.fingerId == fingerId)
+                {
+                    position = touch.position;
+                    return true;
+                }
+            }
+
+            position = Vector2.zero;
+            return false;
+        }
+
+        /// <summary>One frame of a followed finger: its movement once it is farther than <paramref name="threshold"/> pixels
+        /// from its press point, else nothing. A finger that has left the screen ends the track.</summary>
+        public static Vector2 Step(TouchFingerTrack track, float threshold)
+        {
+            if (!track.Active)
+            {
+                return Vector2.zero;
+            }
+
+            if (!TryFind(track.FingerId, out var position))
+            {
+                track.End();
+                return Vector2.zero;
+            }
+
+            var (x, y) = track.Step(position.x, position.y, threshold);
+            return new Vector2(x, y);
         }
     }
 
@@ -636,22 +688,46 @@ namespace BlocksBeyondTheStars.Client
     /// because a single action (e.g. Interact) is polled at more than one call site per frame; a consume-on-read
     /// latch would let the first site eat the edge. The edge is computed in an early Update (execution order
     /// −100) from the pointer state the EventSystem set, so gameplay (default order) reads a stable value.
-    /// All state clears on disable, so a button can't stay "held" across a cluster/context switch.</summary>
+    /// All state clears on disable, so a button can't stay "held" across a cluster/context switch.
+    /// #4491: the finger that pressed the button also turns the view once it moves past the tap threshold — JUMP, MINE,
+    /// PLACE and USE sit where the right thumb rests while it steers, and a look drag that started on one of them used to
+    /// press it and stop the view. The button stays pressed meanwhile (MINE digs along what the crosshair sweeps).</summary>
     [DefaultExecutionOrder(-100)]
     public sealed class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
+        /// <summary>#4491: where this button's drag goes — the look area.</summary>
+        public TouchLookPad LookPad;
+
         public bool Pressed { get; private set; }
         public bool DownThisFrame { get; private set; }
         private bool _pressedLast;
+        private readonly TouchFingerTrack _finger = new TouchFingerTrack();
 
-        public void OnPointerDown(PointerEventData e) => Pressed = true;
+        public void OnPointerDown(PointerEventData e)
+        {
+            Pressed = true;
+            _finger.Begin(e.pointerId, e.position.x, e.position.y);
+        }
 
-        public void OnPointerUp(PointerEventData e) => Pressed = false;
+        public void OnPointerUp(PointerEventData e)
+        {
+            Pressed = false;
+            if (e.pointerId == _finger.FingerId)
+            {
+                _finger.End();
+            }
+        }
 
         private void Update()
         {
             DownThisFrame = Pressed && !_pressedLast;
             _pressedLast = Pressed;
+
+            var look = TouchFingers.Step(_finger, TouchFingers.Threshold * TouchFingerTrack.ButtonLookThresholdScale);
+            if (look != Vector2.zero && LookPad != null)
+            {
+                LookPad.AddDelta(look);
+            }
         }
 
         private void OnDisable()
@@ -660,16 +736,22 @@ namespace BlocksBeyondTheStars.Client
             Pressed = false;
             DownThisFrame = false;
             _pressedLast = false;
+            _finger.End();
         }
     }
 
     /// <summary>Left virtual joystick: outputs a −1..1 vector from the drag offset, clamped to the base radius,
-    /// and drives the thumb visual. Snaps back to centre on release (and on disable).</summary>
+    /// and drives the thumb visual. Snaps back to centre on release (and on disable). #4490: it follows the finger that
+    /// pressed it every frame (<see cref="TouchFingers"/>) — uGUI's drag events, which it used to take the offset from,
+    /// never arrive while the cursor is locked. A mouse (the Editor) still drives it through the drag events.</summary>
+    [DefaultExecutionOrder(-100)]
     public sealed class TouchStick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         public Vector2 Value { get; private set; }
         private RectTransform _baseRect;
         private RectTransform _thumb;
+        private Camera _pressCamera;
+        private readonly TouchFingerTrack _finger = new TouchFingerTrack();
 
         public void Init(RectTransform baseRect, RectTransform thumb)
         {
@@ -677,13 +759,48 @@ namespace BlocksBeyondTheStars.Client
             _thumb = thumb;
         }
 
-        public void OnPointerDown(PointerEventData e) => UpdateFrom(e);
+        public void OnPointerDown(PointerEventData e)
+        {
+            _pressCamera = e.pressEventCamera;
+            _finger.Begin(e.pointerId, e.position.x, e.position.y);
+            UpdateFrom(e.position);
+        }
 
-        public void OnDrag(PointerEventData e) => UpdateFrom(e);
+        public void OnDrag(PointerEventData e) => UpdateFrom(e.position);
 
-        public void OnPointerUp(PointerEventData e) => Release();
+        public void OnPointerUp(PointerEventData e)
+        {
+            // A second finger that pressed the stick took it over; the first one's release leaves it alone.
+            if (!_finger.Active || e.pointerId == _finger.FingerId)
+            {
+                _finger.End();
+                Release();
+            }
+        }
 
-        private void OnDisable() => Release();
+        private void Update()
+        {
+            if (!_finger.Active)
+            {
+                return;
+            }
+
+            if (TouchFingers.TryFind(_finger.FingerId, out var position))
+            {
+                UpdateFrom(position);
+            }
+            else
+            {
+                _finger.End();
+                Release();
+            }
+        }
+
+        private void OnDisable()
+        {
+            _finger.End();
+            Release();
+        }
 
         private void Release()
         {
@@ -694,14 +811,14 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private void UpdateFrom(PointerEventData e)
+        private void UpdateFrom(Vector2 screenPosition)
         {
             if (_baseRect == null)
             {
                 return;
             }
 
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_baseRect, e.position, e.pressEventCamera, out var local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_baseRect, screenPosition, _pressCamera, out var local);
             float radius = _baseRect.rect.width * 0.5f;
             Vector2 clamped = Vector2.ClampMagnitude(local, radius);
             Value = radius > 0.01f ? clamped / radius : Vector2.zero;
@@ -713,22 +830,65 @@ namespace BlocksBeyondTheStars.Client
     }
 
     /// <summary>Full-screen look area: accumulates drag delta (pixels) for the current frame. Owner clears it in
-    /// LateUpdate after gameplay has read it, so each frame reports only that frame's movement.</summary>
-    public sealed class TouchLookPad : MonoBehaviour, IDragHandler, IPointerClickHandler
+    /// LateUpdate after gameplay has read it, so each frame reports only that frame's movement. #4490: a finger is followed
+    /// every frame (<see cref="TouchFingers"/>) — uGUI's drag events never arrive while the cursor is locked; a mouse (the
+    /// Editor) still adds its drag events. The buttons hand their own drags on through <see cref="AddDelta"/> (#4491).</summary>
+    [DefaultExecutionOrder(-100)]
+    public sealed class TouchLookPad : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IPointerClickHandler
     {
         public GameBootstrap Game;
 
         public Vector2 Delta { get; private set; }
 
-        public void OnDrag(PointerEventData e) => Delta += e.delta;
+        private readonly TouchFingerTrack _finger = new TouchFingerTrack();
+        private bool _upEndedDrag; // the release that comes before the click was the end of a look drag
+
+        /// <summary>One finger looks at a time: a second one that lands on the pad meanwhile only taps.</summary>
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (!_finger.Active)
+            {
+                _finger.Begin(e.pointerId, e.position.x, e.position.y);
+            }
+        }
+
+        public void OnPointerUp(PointerEventData e)
+        {
+            _upEndedDrag = false;
+            if (_finger.Active && e.pointerId == _finger.FingerId)
+            {
+                _upEndedDrag = _finger.Dragging;
+                _finger.End();
+            }
+        }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (e.pointerId < 0)
+            {
+                Delta += e.delta; // a mouse; fingers are followed in Update
+            }
+        }
+
+        /// <summary>#4491: a drag a button hands on — the finger that pressed JUMP or MINE steering the view.</summary>
+        public void AddDelta(Vector2 delta) => Delta += delta;
+
+        private void Update() => Delta += TouchFingers.Step(_finger, TouchFingers.Threshold);
 
         /// <summary>A tap that never became a look drag (#2126). The pad lies over the whole HUD, so a tap meant for
         /// VEGA's continue pill or her folded tab lands here first — hand it on (a drag is never a click). #2471: a playing
         /// story card (the touch controls stay up under it) gets it first — its skip button, continue button and speaker box.
         /// The HUD's context cards next: the wreck card's Claim and the ship-repair card's Repair button sit under this pad
-        /// too, and were out of a finger's reach.</summary>
+        /// too, and were out of a finger's reach. #4490: with the cursor locked uGUI never marks a swipe as a drag, so the
+        /// pad tells a tap itself — the followed finger never left the tap threshold, and the release is near the press.</summary>
         public void OnPointerClick(PointerEventData e)
         {
+            float threshold = TouchFingers.Threshold;
+            if (_upEndedDrag || (e.position - e.pressPosition).sqrMagnitude > threshold * threshold)
+            {
+                return;
+            }
+
             if (Game?.Views.Director != null && Game.Views.Director.TapAt(e.position))
             {
                 return;
@@ -744,6 +904,10 @@ namespace BlocksBeyondTheStars.Client
 
         public void ResetDelta() => Delta = Vector2.zero;
 
-        private void OnDisable() => Delta = Vector2.zero;
+        private void OnDisable()
+        {
+            Delta = Vector2.zero;
+            _finger.End();
+        }
     }
 }

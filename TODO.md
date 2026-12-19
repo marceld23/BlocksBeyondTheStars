@@ -27,6 +27,23 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 👆 Touch controls that do what you touch: a finger is no mouse click any more, the stick and the look area follow their finger under the locked cursor, a drag from a button turns the view — package `touch controls 2026-12` (#4489–#4491) — 🚧 in progress (2026-12-19, branch `fix/touch-input-2026-12-19`; client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change)
+
+- **Why:** a tablet report: steering the figure also mined. Unity's legacy input turns fingers into mouse-button state
+  (`Input.simulateMouseWithTouches`, on by default: one finger = left, a second = right), and the keyboard/mouse source
+  read those as real clicks.
+- **A finger is no mouse (#4489):** `DesktopInputSource` reads buttons, look axes, wheel and mouse-bound actions only
+  through `DesktopInputSource.MouseCounts` (`TouchMouseGuard`: no mouse while a finger is down, nor 0.5 s after). Before,
+  the thumb on the stick mined, the second finger placed or ate the food in hand, the helm's laser fired and the second
+  finger cleared the target lock, a spacewalk mined asteroids. The simulation stays on for the editors and map clicks.
+- **Fingers followed (#4490):** uGUI drops drag events under the locked cursor, and play locks it every frame — the
+  stick, the look area and the buttons now follow their pressing finger in `Input.touches` (`TouchFingerTrack`); a look
+  swipe is no tap on VEGA's pill any more.
+- **Drag from a button (#4491):** JUMP / MINE / PLACE / USE sit in the right thumb's rest; a drag that starts on one
+  turns the view while the button stays pressed — after about 4 mm, so a thumb that drifts while holding does not steer.
+- Tests: `TouchInputTests` (guard, finger track, wiring). Docs: USER_MANUAL.md (touch table), INPUT_AND_CONTROLLER.md.
+- ⚠ open: the play test on a real tablet and in a touch browser (#202) — CI cannot touch.
+
 ### ⏱️ Browser play time that arrives: reports when the tab is hidden and while playing, corrections without an identifier, a 30-minute background end, a limit for school networks — package `browser playtime 2026-12` (#4474–#4477) — ✅ merged 2026-12-19, PR #4485 (report inbox + client (jslib) + Client.Core + portal privacy text in all 14 languages + docs; no protocol, save, game-text or world-generation change)
 
 - **Why:** only about 54 % of browser starts got a length (38 % direct, 16 % late; Windows 87 %), and on a school day

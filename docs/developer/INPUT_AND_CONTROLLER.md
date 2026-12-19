@@ -416,6 +416,30 @@ layer, added to `InputMap`'s combine exactly like the pad — no gameplay change
   **ACT** for a verb that only lives in the action list (#2502, see "`{key:Action}` tokens" above).
 - **Tap-vs-drag:** the shared EventSystem scales its `pixelDragThreshold` to ≈1 mm from `Screen.dpi` on
   touch devices (the 10 px mouse default misreads finger taps as drags in menus).
+- **A finger is no mouse (#4489).** The client runs the legacy Input Manager, where `Input.simulateMouseWithTouches`
+  is on by default: up to three fingers become mouse-button state (one finger = left, a second = right, a third =
+  middle), and a browser adds its own emulated click after a tap. `DesktopInputSource` therefore reads every mouse
+  input — buttons, look axes, wheel, and actions bound to a mouse button (`InputMap.IsMouseKey`) — through
+  `DesktopInputSource.MouseCounts`, a frame-stable sample of `TouchMouseGuard` (`Client.Core/Input`): no mouse while a
+  finger is on the screen, nor for 0.5 s after the last one left; the shell samples it every frame. Before, the thumb on
+  the stick mined, the second finger placed (or ate the food in hand), and at the helm the laser fired and the second
+  finger cleared the target lock. The simulation itself stays ON on purpose: the editors (face, texture, material,
+  layer canvas, ship, structure), the map clicks, the minigames and slot dragging read `Input.GetMouseButton` directly
+  and need the finger as a pointer. New gameplay code reads the mouse through `InputMap`, never directly.
+- **Fingers are followed, not dragged (#4490).** uGUI drops every drag event while the cursor is locked
+  (`PointerInputModule.ProcessDrag` returns on `CursorLockMode.Locked`, for touches too), and play locks the cursor
+  every frame (`GameBootstrap.LateUpdate`). So the widgets take only their PRESS from uGUI (pointer-down/up still
+  arrive) and follow the pressing finger's movement themselves: `TouchFingers` finds the finger in `Input.touches` by
+  the pointer id (a uGUI touch pointer's id is the finger id), `TouchFingerTrack` (`Client.Core/Input`) keeps the
+  press point, the tap threshold (the EventSystem's) and the per-frame delta. The stick follows its finger every frame;
+  the look pad adds its finger's delta (a mouse in the Editor still uses `OnDrag`) and hands a tap on to VEGA / the HUD
+  cards only when the finger never left the threshold. Widgets with a per-frame finger run at execution order −100,
+  before gameplay reads them.
+- **Drag from a button (#4491).** A `TouchButton` follows its finger too: once it is farther from its press point than
+  `TouchFingerTrack.ButtonLookThresholdScale` (4) tap thresholds — about 4 mm, so a thumb that merely drifts while it
+  holds MINE or JUMP does not steer — its movement goes to the look pad (`TouchLookPad.AddDelta`) while the button stays
+  pressed. JUMP / MINE / PLACE / USE sit where the right thumb rests while it steers, and a drag that started on one
+  used to press it and stop the view.
 
 ## Text entry on a gamepad (#1211)
 
