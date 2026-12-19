@@ -43,7 +43,9 @@ for entry in "${PROJECTS[@]}"; do
     echo "==> Publishing $p ${fwargs[*]:-} ..."
     name="$(basename "$p")"
     out="$TEMP/$name"
-    dotnet publish "$REPO/$p" -c Release "${fwargs[@]}" -o "$out" >/dev/null
+    # ${arr[@]+"${arr[@]}"} — expand to nothing when the array is empty; plain "${fwargs[@]}" aborts
+    # on bash < 4.4 under set -u (macOS ships bash 3.2), which killed the first single-target project (#4457).
+    dotnet publish "$REPO/$p" -c Release ${fwargs[@]+"${fwargs[@]}"} -o "$out" >/dev/null
     find "$out" -name '*.dll' -exec cp -f {} "$PLUGINS/" \;
 done
 
