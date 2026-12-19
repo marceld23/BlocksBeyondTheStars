@@ -11,7 +11,7 @@ row; a template's local y is Y + its `groundRow`) their low corners are:
     earth_sps_hq_hangar     (160, 0)            200 * 120    1            main (west wall), hall (north wall)
     earth_sps_hq_servers    (0, 120)            150 * 150    59 (top)     main (level 1, south), core (level 3, east)
     earth_sps_hq_core       (150, 175)          41 * 37      59 (top)     servers (west)
-    earth_sps_hq_hall       (200, 120)          96 * 40      1            hangar (south wall); its great gate opens west
+    earth_sps_hq_hall       (200, 120)          96 * 40      11           hangar (south wall); its great gate opens west
 
 A given seat names the footprint's centre: the low corner + (width // 2, length // 2) (`GivenSeat.OriginFor`).
 
@@ -31,7 +31,7 @@ PLACES: dict[str, tuple[int, int, int, int, int]] = {
     "earth_sps_hq_hangar": (160, 0, 200, 120, 1),
     "earth_sps_hq_servers": (0, 120, 150, 150, 59),
     "earth_sps_hq_core": (150, 175, 41, 37, 59),
-    "earth_sps_hq_hall": (200, 120, 96, 40, 1),
+    "earth_sps_hq_hall": (200, 120, 96, 40, 11),
 }
 
 

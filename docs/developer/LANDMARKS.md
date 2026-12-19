@@ -486,16 +486,23 @@ with the far view off it is drawn up to 512 blocks and only as far as the camera
   | `earth_sps_hq_hangar` | (160, 0) | 200 × 59 × 120 | 1 | ruin (masonry 0.3; the fallen east half of the roof 0.85, the three ships 0.12) | main (west wall), hall (north wall) |
   | `earth_sps_hq_servers` | (0, 120) | 150 × 63 × 150 | 59 (the top) | ruin (underground: cave-ins, never on the stairs or the joints) | main (level 1, south), core (level 3, east) |
   | `earth_sps_hq_core` | (150, 175) | 41 × 63 × 37 | 59 (the top) | intact, protected | servers (west) |
-  | `earth_sps_hq_hall` | (200, 120) | 96 × 48 × 40 | 1 | intact, protected | hangar (south wall); the great gate opens west |
+  | `earth_sps_hq_hall` | (200, 120) | 96 × 58 × 40 | 11 (the cellar under it) | intact, protected | hangar (south wall); the great gate opens west |
 
   Inside: the main building's two-storey lobby (a tree grown through it, the reception under big blue SPS letters),
   offices on every floor, a kept spiral stair to the roof, the map room with a wall map of the Earth (one glowing dot
   where the headquarters stand) and a kept stair down to the basement tunnel; the hangar's three small SPS ships (the ship
   toolkit, holed and overgrown), gantries, cranes, fuel tanks and the open hangar door; three levels of huge ancient
   server racks (6 × 16 × 6, in groups of three) with cable trays, consoles and kept stairs, a sinkhole from the jungle
-  floor; the round chamber of the first CORE (its dead core pillar, dark screens, one faint blue lamp); the great hall with
-  its open metal gate (24 × 30), a fallen guardian giant (`guardian_giant`, never wakes) and the broken glass sphere on its
-  pedestal. The CORE chamber is a template of its own so that it can be protected while the server halls stay an open
+  floor; the round chamber of the first CORE (its dead core pillar, dark screens, one faint blue lamp); the great hall as
+  Justus described it (#4465): its great metal gate (24 × 30) destroyed — a ragged breach through the lintel, the posts torn
+  and bent, both wings fallen flat on the floor (slab plates, one slewed across the other) amid rubble — a fallen
+  three-eyed guardian giant (`guardian_giant`, never wakes; wings and rubble keep clear of its body), the broken glass
+  sphere on a round pedestal (16 across, three rows, the blue band on its rim, steps toward the gate), and behind it a kept
+  stair down into a cellar: a corridor and four destroyed server rooms (racks toppled and torn open, a few green status
+  lights, torn cable trays, rubble, a few blue lamps, one `ruin_rich` chest). The script draws the hall with its floor on
+  row 1 and lifts it by `HALL_LIFT` rows so the cellar fits under it (its ground row in `PLACES` is 11); like every
+  landmark the new hall reaches only worlds that stamp the headquarters for the first time — an Earth already stamped
+  keeps its stored hall. The CORE chamber is a template of its own so that it can be protected while the server halls stay an open
   ruin. New blocks (save version 19): `server_rack`, `server_rack_lit`, `cable_tray`, `core_pillar`.
 
 ## 8. Key files

@@ -51,6 +51,31 @@ public sealed partial class StructureSourceTests
     }
 
     [Fact]
+    public void GuardianGiant_LooksOutOfThreeSingleEyes_PlateBetweenThem_TheLaserFromTheMiddleOne()
+    {
+        // #4465 (Justus): three separate eyes in the head's upper front row instead of one wide visor — every giant, standing
+        // and lying alike (both come from Standing).
+        var head = GuardianGiantBody.Standing(7, lit: true).Where(c => c.Part == GuardianGiantPart.Head).ToList();
+        var eyes = head.Where(c => c.IsLight).ToList();
+        Assert.All(eyes, e => Assert.Equal((12, 1, GuardianGiantBody.LightOn), (e.Y, e.Z, e.Block)));
+        var xs = eyes.Select(e => e.X).OrderBy(x => x).ToList();
+        Assert.Equal(3, 1 + xs.Zip(xs.Skip(1), (a, b) => b - a > 1 ? 1 : 0).Sum()); // three runs of light cells …
+        for (int x = xs[0]; x <= xs[^1]; x++)
+        {
+            if (!xs.Contains(x))
+            {
+                Assert.Contains(head, c => (c.X, c.Y, c.Z) == (x, 12, 1) && !c.IsLight); // … with plate between them
+            }
+        }
+
+        Assert.All(xs, x => Assert.Contains(-x - 1, xs)); // symmetric about the body's middle
+        Assert.Contains(0, xs);
+        Assert.Contains(-1, xs);
+        Assert.Equal((0f, 2f), (GuardianGiantBody.Visor.X, GuardianGiantBody.Visor.Z)); // the middle eye's front face
+        Assert.Equal(head.Count, head.Select(c => (c.X, c.Y, c.Z)).Distinct().Count());
+    }
+
+    [Fact]
     public void GuardianGiant_FillsADipUnderItsBody_AndClearsAPlantOnTop()
     {
         var world = new FlatWorld(Stone);

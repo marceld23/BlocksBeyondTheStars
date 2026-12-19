@@ -139,6 +139,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 // URP: composite via a render-graph blit pass after post (OnRenderImage never runs under URP).
                 _urp = new VisorUrpCompositor(MainCamera, _shader);
+                ForgetUrpConstants(); // #4461: a fresh compositor has a fresh material with none of them set
                 _urp.SetHud(_rtHandle);
                 CreateOrientationMarker();
             }
@@ -382,6 +383,20 @@ namespace BlocksBeyondTheStars.Client
         private float _urpLastAspect = -1f;
         private int _urpLastH = -1;
         private int _urpLastFx = -1;
+
+        /// <summary>#4461: clears the write-once caches of the URP material's constants. Every
+        /// <see cref="EngagePipeline"/> builds a new <see cref="VisorUrpCompositor"/> with a NEW material, so the
+        /// caches must start over, or LateUpdate skips writing them. <c>_HudOpacity</c> is not a declared shader
+        /// property, so on a new material it is 0, and the visor composite then blends the HUD with weight 0:
+        /// every HUD element was gone after the preset went to Potato/Low and back, or the visor effect was
+        /// switched off and on again.</summary>
+        private void ForgetUrpConstants()
+        {
+            _urpLastRt = null;
+            _urpLastAspect = -1f;
+            _urpLastH = -1;
+            _urpLastFx = -1;
+        }
 
         private void OnDestroy()
         {

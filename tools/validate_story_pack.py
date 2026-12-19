@@ -865,6 +865,11 @@ class Validator:
                 condition(f"dialogs[{i}].visibleIf[{vi}]", text)
             for j, node in enumerate(dialog.get("nodes") or []):
                 key(f"dialogs[{i}].nodes[{j}].promptKey", node.get("promptKey"))
+                for field in ("promptVariants", "againPromptKeys"):  # #4464: more opening lines (node 0 only)
+                    if j > 0 and node.get(field):
+                        r.error(pid, f"dialogs[{i}].nodes[{j}].{field}", "only node 0 opens a talk")
+                    for k, extra in enumerate(node.get(field) or []):
+                        key(f"dialogs[{i}].nodes[{j}].{field}[{k}]", extra)
                 for k, choice in enumerate(node.get("choices") or []):
                     key(f"dialogs[{i}].nodes[{j}].choices[{k}].textKey", choice.get("textKey"))
                     key(f"dialogs[{i}].nodes[{j}].choices[{k}].responseKey", choice.get("responseKey"))

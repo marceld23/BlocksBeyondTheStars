@@ -266,6 +266,15 @@
     "nodes": [
       {
         "promptKey": "dlg.settler_neighbours.prompt",
+        "promptVariants": [
+          "dlg.settler_neighbours.prompt_2", "dlg.settler_neighbours.prompt_3", "dlg.settler_neighbours.prompt_4",
+          "dlg.settler_neighbours.prompt_5", "dlg.settler_neighbours.prompt_6", "dlg.settler_neighbours.prompt_7",
+          "dlg.settler_neighbours.prompt_8"
+        ],
+        "againPromptKeys": [
+          "dlg.settler_neighbours.again_1", "dlg.settler_neighbours.again_2", "dlg.settler_neighbours.again_3",
+          "dlg.settler_neighbours.again_4", "dlg.settler_neighbours.again_5", "dlg.settler_neighbours.again_6"
+        ],
         "choices": [
           { "textKey": "dlg.settler_neighbours.c_ask", "responseKey": "dlg.settler_neighbours.r_ask", "consequence": "standing:1" },
           { "textKey": "dlg.settler_neighbours.c_bye", "responseKey": "dlg.settler_neighbours.r_bye" }

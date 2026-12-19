@@ -91,11 +91,43 @@ public static partial class StoryPackValidator
             run.Key($"npcThreads[{i}].textKey", t.TextKey);
         }
 
+        RegisterDialogTexts(run);
+
+        foreach (var (insight, i) in run.Def.Insights.Select((x, i) => (x, i)))
+        {
+            if (string.IsNullOrEmpty(insight.Event))
+            {
+                run.Error($"insights[{i}]", "an insight needs an event");
+            }
+
+            run.Key($"insights[{i}].textKey", insight.TextKey);
+        }
+    }
+
+    /// <summary>The pack dialogues' texts: every node's prompt (#4464: and node 0's opening variants and again-lines), every
+    /// reply and response.</summary>
+    private static void RegisterDialogTexts(Run run)
+    {
         foreach (var (d, i) in run.Def.Dialogs.Select((d, i) => (d, i)))
         {
+            foreach (string problem in d.OpeningProblems())
+            {
+                run.Error($"dialogs[{i}]", problem); // #4464: variants on node 0 only, no empty or doubled opening
+            }
+
             foreach (var (n, j) in d.Nodes.Select((n, j) => (n, j)))
             {
                 run.Key($"dialogs[{i}].nodes[{j}].promptKey", n.PromptKey);
+                foreach (var (v, k) in n.PromptVariants.Select((v, k) => (v, k)))
+                {
+                    run.Key($"dialogs[{i}].nodes[{j}].promptVariants[{k}]", v); // #4464
+                }
+
+                foreach (var (a, k) in n.AgainPromptKeys.Select((a, k) => (a, k)))
+                {
+                    run.Key($"dialogs[{i}].nodes[{j}].againPromptKeys[{k}]", a); // #4464
+                }
+
                 foreach (var (c, k) in n.Choices.Select((c, k) => (c, k)))
                 {
                     run.Key($"dialogs[{i}].nodes[{j}].choices[{k}].textKey", c.TextKey);
@@ -106,16 +138,6 @@ public static partial class StoryPackValidator
                     }
                 }
             }
-        }
-
-        foreach (var (insight, i) in run.Def.Insights.Select((x, i) => (x, i)))
-        {
-            if (string.IsNullOrEmpty(insight.Event))
-            {
-                run.Error($"insights[{i}]", "an insight needs an event");
-            }
-
-            run.Key($"insights[{i}].textKey", insight.TextKey);
         }
     }
 

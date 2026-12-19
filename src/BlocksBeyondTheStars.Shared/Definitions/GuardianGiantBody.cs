@@ -42,14 +42,14 @@ public readonly struct GuardianGiantCell
     /// <summary>The limb the cell moves with.</summary>
     public GuardianGiantPart Part { get; }
 
-    /// <summary>One of the giant's lights (the visor, the chest core, the reactor, the shoulder lamps): <see
+    /// <summary>One of the giant's lights (the three eyes, the chest core, the reactor, the shoulder lamps): <see
     /// cref="GuardianGiantBody.LightOn"/> while lit, <see cref="GuardianGiantBody.LightOff"/> otherwise.</summary>
     public bool IsLight { get; }
 }
 
 /// <summary>
 /// The guardian giant's body (#3676): the Guardian's hunter robot — plated legs and torso, broad shoulder plates, forearm
-/// blades, one wide visor under a crest, a reactor on the back — 14 blocks tall and built only from existing blocks. One
+/// blades, three single eyes under a crest (#4465), a reactor on the back — 14 blocks tall and built only from existing blocks. One
 /// definition for both sides: the server stamps it as the lying block body (<see cref="Lying"/>), the client meshes each
 /// <see cref="GuardianGiantPart"/> as a rigid limb and animates it (<see cref="Standing"/>, <see cref="Joint"/>), so the
 /// giant that stands up is cell for cell the one that lay there.
@@ -69,7 +69,7 @@ public static class GuardianGiantBody
     /// rows above the row the back rests in.</summary>
     public const int LyingBottom = -2;
 
-    /// <summary>The highest lying row relative to the anchor (the visor, the toes, the blades).</summary>
+    /// <summary>The highest lying row relative to the anchor (the eyes, the toes, the blades).</summary>
     public const int LyingTop = 1;
 
     /// <summary>The plated cells.</summary>
@@ -123,7 +123,8 @@ public static class GuardianGiantBody
         _ => (0f, 0f, 0f),
     };
 
-    /// <summary>The visor's centre (standing body-local): where the laser starts and the search light shines from.</summary>
+    /// <summary>The "visor" point (standing body-local): the middle eye's front, where the laser starts and the search light
+    /// shines from.</summary>
     public static (float X, float Y, float Z) Visor => (0f, 12.5f, 2f);
 
     /// <summary>The body in the standing pose: every cell, its block and its limb. <paramref name="seed"/> picks the rusted
@@ -295,24 +296,25 @@ public static class GuardianGiantBody
         b.Add(Mx(-5), 4, 1, Dark, part);
     }
 
-    /// <summary>The head: a plated box with the wide visor in its upper front row, a dark jaw below it, the crest and two short
-    /// horns on top (cells y 11–13).</summary>
+    /// <summary>The head: a plated box six wide with three single eyes in its upper front row — a small eye at each side and
+    /// a wide one in the middle, plate between them (#4465: Justus' three-eyed giants; until then one wide visor) — a dark jaw
+    /// below them, the crest and two short horns on top (cells y 11–13).</summary>
     private static void BuildHead(Builder b)
     {
         const GuardianGiantPart part = GuardianGiantPart.Head;
-        for (int x = -2; x <= 1; x++)
+        for (int x = -3; x <= 2; x++)
         {
             for (int y = 11; y <= 12; y++)
             {
                 for (int z = -1; z <= 1; z++)
                 {
-                    if (z == 1 && y == 12)
+                    if (z == 1 && y == 12 && IsEye(x))
                     {
-                        b.Light(x, y, z, part); // the visor
+                        b.Light(x, y, z, part); // an eye
                     }
                     else
                     {
-                        b.Add(x, y, z, z == 1 ? Dark : Plate, part);
+                        b.Add(x, y, z, z == 1 && y == 11 ? Dark : Plate, part); // the jaw; plate round and between the eyes
                     }
                 }
             }
@@ -329,6 +331,10 @@ public static class GuardianGiantBody
         b.Add(-2, 13, -1, Dark, part); // the horns
         b.Add(1, 13, -1, Dark, part);
     }
+
+    /// <summary>Whether a column of the head's front row is an eye: the two side eyes (x −3, 2) and the wide middle eye
+    /// (x −1, 0); the plate between them is x −2 and 1.</summary>
+    private static bool IsEye(int x) => x is -3 or -1 or 0 or 2;
 
     /// <summary>Collects the cells; plates rust by a hash of the seed and the cell, lights take the lit or dark block.</summary>
     private sealed class Builder

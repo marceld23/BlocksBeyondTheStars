@@ -84,6 +84,7 @@ namespace BlocksBeyondTheStars.Client
                 _trainFrameId = frame;
                 Player.ForgetSeat();
                 transform.SetParent(wagon, true);
+                Player.Avatar?.RideIn(wagon); // #4466: the walk is measured in the wagon — its speed is not ours
                 var local = wagon.InverseTransformPoint(transform.position);
                 var clamped = RailRules.ClampLocal(new Vector3f(local.x, local.y, local.z));
                 bool wasEnabled = Player.Body.enabled;
@@ -291,6 +292,7 @@ namespace BlocksBeyondTheStars.Client
         private void LeaveTrainFrame()
         {
             transform.SetParent(null, true);
+            Player.Avatar?.RideIn(null); // #4466: on foot again — the walk is measured in the world
             _trainFrame = null;
             _trainFrameId = string.Empty;
             ForgetHeldSeat();

@@ -5241,7 +5241,10 @@ public sealed partial class GameServer
         // that the player walks in and harvests. Flora is never structural, and a harvested plant regrows on
         // its bed, so this takes nothing permanent from the settlement. Everything else the greenhouse is made
         // of — glass, beds, frame — stays protected.
-        bool harvestingPlant = IsFlora(current.Value);
+        // #4463: the same goes for a layer that comes and goes by itself — weather snow (#4352 lets it settle in a
+        // village on purpose) and a festival deposit. It is nobody's build, and the settlement's protection made a drift
+        // on a village path impossible to shovel away until it melted.
+        bool harvestingPlant = IsFlora(current.Value) || IsTransientDeposit(pos);
 
         // #2125: the intercity line's stations and pylons are the towns' — protected like them, with a line of their own.
         if (!harvestingPlant && IsIntercityRailBlock(pos) && !IsSettlementBoxBlock(pos))

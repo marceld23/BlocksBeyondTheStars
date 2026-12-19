@@ -797,6 +797,8 @@ public sealed partial class GameContent
                 problems.Add($"Dialogue '{dialog.Key}' has an unknown home '{dialog.Home}' (own_base|away|lodge|\"\").");
             }
 
+            problems.AddRange(dialog.OpeningProblems()); // #4464: the opening variants and again-lines
+
             foreach (var node in dialog.Nodes)
             {
                 foreach (var choice in node.Choices)

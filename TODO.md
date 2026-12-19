@@ -27,7 +27,43 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧪 Test runs keep their crash and `/bump` files in their own temp world — no more provoked test faults in the report inbox (#4459) — package `reports 2026-12-19` — 🚧 in progress (2026-12-19, branch `fix/test-reports-stay-in-temp`; Persistence + tests + PLAYER_FEEDBACK.md; no client, protocol, save or world-generation change)
+### 👾 Justus' reports of 2026-12-19 (Layex + Screelit): the HUD that vanished, city flower pots as cubes, snow nobody could shovel in a village, settlers who all say the same, the Great Hall as Justus drew it, and riders who ran on the spot in a train — package `justus reports 2026-12-19` (#4461–#4466) — 🚧 in progress (2026-12-19, branch `fix/justus-reports-2026-12-19`; client + server + Shared + data + 13 new and 3 changed texts in all 14 languages + docs; **no new block → save version stays 29; no terrain-generation step (56); no new message → protocol stays 15**)
+
+- ✅ **The HUD stays after a graphics change (#4461, a bug).** Lowering the preset to Potato/Low (or switching the visor
+  effect off) and raising it again left every HUD element invisible. `VisorHud.EngagePipeline` builds a new
+  `VisorUrpCompositor` with a NEW material, but the write-once caches of its constants (#1516) still held the old values,
+  so `_HudOpacity` — not a declared shader property, 0 on a new material — was never written. `ForgetUrpConstants` clears
+  the caches on every engage (`VisorHudReengageTests`).
+- ✅ **City flower pots are pots (#4462, a bug).** The city services and city buildings scripts (supermarket, town hall,
+  pharmacy, garage and the Earth districts that paste them) wrote `flower_pot` without its shape, so the settlement stamp
+  built dirt-filled cubes. Both scripts give it `POT` (15 palette entries regenerated, nothing else changed);
+  `TemplatePropShapeTests` now reads the settlement templates too. Only settlements stamped from now on get the pots
+  (decided: no fix-up of stamped cities).
+- ✅ **Snow in a village can be shovelled (#4463, a bug).** Weather snow settles in villages on purpose (#4352), but the
+  settlement protection refused to let anybody mine it. `HandleMine` treats a tracked weather or festival deposit like a
+  plant: free to take wherever the settlement, lodge, rail, station or structure protection would refuse. The village's own
+  blocks stay protected (`SettlementSnowShovelTests`).
+- ✅ **Settlers vary their first sentence and remember you (#4464).** Every stranger settler opened with the same line and
+  nothing showed that they knew you. A dialogue's node 0 may now carry `promptVariants` (more first-meeting lines) and
+  `againPromptKeys` (lines for a player this settler has really talked or traded with before — an own memory entry with a
+  log). The pick is stable per settler and in-game day; `{player}` shows the name from the "known" stage on and never
+  reaches a stranger raw. `settler_neighbours` has 8 openers and 6 again-lines (`GameServerDialogOpenings.cs`,
+  `SettlerOpeningVariantTests`; story packs validate the lists too).
+- ✅ **The Great Hall as Justus described it, and three-eyed giants (#4465).** The SPS headquarters' hall gets a destroyed
+  gate (a V-shaped breach, torn posts, both wings lying on the floor among rubble), a round pedestal 16 across under the
+  broken glass sphere, and a stair behind it down to a cellar with four wrecked server rooms (toppled racks, torn cable
+  trays, a few last green lights, one chest). The template grows to 58 rows (ground row 1 → 11); only worlds that stamp Earth
+  for the first time get it (decided). Every guardian giant now has three single eyes instead of the wide visor (the head
+  grows from 4 to 6 wide; the laser starts at the middle eye); a giant laid in an older world drops its old visor lights
+  when it rises. Hall description, giant tip and scan text rewritten in all 14 languages.
+- ✅ **Riders in a moving train stand still (#4466, a bug).** A standing rider ran on the spot: `PlayerAvatar` drove its
+  walk cycle from its motion in the world, and every rider travels with its wagon (the own body parented to it, remote
+  players and NPC passengers placed through `wagon.TransformPoint`). `AvatarMotionProbe` measures the motion in the frame
+  the figure rides in (replacing three fields of `PlayerAvatar`); the own rider, remote riders and NPC passengers tell the
+  avatar their wagon (`PlayerAvatar.RideIn`; `TrainRiderWalkTests`).
+- ⚠ Open: the look in the game — nobody has seen the hall, the eyes, the pots, the HUD fix or the standing riders yet.
+
+### 🧪 Test runs keep their crash and `/bump` files in their own temp world — no more provoked test faults in the report inbox (#4459) — package `reports 2026-12-19` — ✅ merged 2026-12-19, PR #4460 (`519d00ca`) (Persistence + tests + PLAYER_FEEDBACK.md; no client, protocol, save or world-generation change)
 
 - **Why:** the inbox received 12 `disconnect-fault player save` crashes on 2026-12-19 — the NaN-position fault injection
   of `DisconnectGhostSessionTests` (#3197) from a contributor's `dotnet test` runs. From `tests/…/bin` the server found the
@@ -38,7 +74,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - The same batch also held 10 Unity-Editor client crashes from 2026-12-14 (BossBar canvas, visor depth texture), already
   fixed by #4394 (v2026.12.16) and #4396 (v2026.12.18); all 22 rows are `done`.
 
-### 🌍 The new-world form suggests a free world name — no more "name already taken" on the second world (#4455) — 🚧 in progress (2026-12-19, branch `fix/unique-world-name`; client only; no server, protocol, save, text or world-generation change)
+### 🌍 The new-world form suggests a free world name — no more "name already taken" on the second world (#4455) — ✅ merged 2026-12-19, PR #4456 (`7d20659e`) (client only; no server, protocol, save, text or world-generation change)
 
 ### 🔧 `sync-client-libs.sh` runs on macOS bash 3.2 again — the empty-array expansion no longer aborts the first project (#4457) — ✅ merged 2026-12-19, PR #4458 (`d12c7097`) (one line in the script, no code, no client change)
 
