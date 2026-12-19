@@ -1969,6 +1969,13 @@ holding them in place"*, so any later change to the pad rules could have moved t
 parked ship or a base built beside the pad. A save written before this pins on its next load; a malformed
 entry is ignored and re-searched.
 
+**The count follows the pin (#4494).** `PadCountFor` — the count the landing claim, the star map's "pads free"
+figure and the NPC traders validate against — returns the size of the body's known pad set (`_padCache`, else
+the pin) and only rolls (size class × 2, floored at `MaxPlayers` on a full-size planet) for a body whose pads
+were never searched. Before, it rolled on every call with the *current* cap, so a world whose pads were pinned
+while hosting (cap 12) and continued alone (cap 1) said 8 pads over its 12 — pads 9–12 refused in the chooser,
+the automatic claim without its dry-ground and lava checks — and the reverse advertised pads that do not exist.
+
 Note when reading boot timings on a **city** world: the pad search also warms the generator's column caches,
 so removing it moves some cost into the `structures` pass that stamps the city. The gain is real but smaller
 there than on an ordinary world (`PadTest` meadowlands: ready 12.7 s → 6.7 s).

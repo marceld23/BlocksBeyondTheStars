@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.State;
 
@@ -29,6 +30,9 @@ public sealed class WorldSaveSummary
     /// <see cref="DeathPenalty.Revive"/>.</summary>
     public const string ModeHard = "hard";
 
+    /// <summary>The most players <see cref="Players"/> lists (#4495).</summary>
+    public const int MaxPlayers = 32;
+
     public string WorldName { get; set; } = string.Empty;
     public long PlaytimeSeconds { get; set; }
 
@@ -43,6 +47,13 @@ public sealed class WorldSaveSummary
     /// <see cref="WorldMetadata.Seed"/> the world was generated from. Absent (0) from sidecars written before #4079; the
     /// next save of the world writes it.</summary>
     public long Seed { get; set; }
+
+    /// <summary>The world's players (#4495), sorted by name: the player name a client joins under (the record's id) and
+    /// the hash of the install token that claimed it (empty while unclaimed). The picker asks before a world starts under a
+    /// name it has no player for — the server would silently make a fresh character — and offers the names this install
+    /// may continue. Null when the save holds more than <see cref="MaxPlayers"/> players (a server's save, not a world
+    /// played on this computer) and in sidecars written before #4495.</summary>
+    public List<WorldSaveSummaryPlayer>? Players { get; set; }
 
     /// <summary>The <see cref="Mode"/> of a world (#3664) — the one rule both repositories write: <see cref="ModeSandbox"/>
     /// when the world's rules run in <see cref="GameMode.Creative"/>; else <see cref="ModeCreative"/> when a Creative world
@@ -64,4 +75,14 @@ public sealed class WorldSaveSummary
             ? ModeCreative
             : ModeExplorer;
     }
+}
+
+/// <summary>One player of a saved world in its sidecar (#4495, <see cref="WorldSaveSummary.Players"/>).</summary>
+public sealed class WorldSaveSummaryPlayer
+{
+    /// <summary>The player name a client joins under — the player record's id.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The hash of the install token that claimed the name (<c>NameTokens.Hash</c>), empty while unclaimed.</summary>
+    public string NameTokenHash { get; set; } = string.Empty;
 }

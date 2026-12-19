@@ -34,13 +34,13 @@ public sealed class MaxPlayersTests : IDisposable
         _content = TestContent.Shared;
     }
 
-    private SvGameServer NewServer(string tag, LoopbackLink link, int maxPlayers = 12)
+    private SvGameServer NewServer(string tag, LoopbackLink link, int maxPlayers = 12, long seed = 1)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, tag));
         var config = new ServerConfig
         {
             WorldName = tag,
-            Seed = 1,
+            Seed = seed,
             StartPlanet = "rocky",       // a full-size planet: pad supply is floored to MaxPlayers
             AutoSaveIntervalMinutes = 9999,
             MaxPlayers = maxPlayers,
@@ -88,6 +88,48 @@ public sealed class MaxPlayersTests : IDisposable
         }
 
         Assert.Equal(12, claimed.Distinct().Count()); // every player got their OWN pad — no clustering on pad 0
+    }
+
+    /// <summary>#4494: a body's pad count follows the pads the save pinned (#1989), not the player cap of the current start.
+    /// A world hosted for friends (cap 16) and continued alone (cap 1) keeps every pinned pad claimable, and a world started
+    /// alone and hosted later advertises no pad that does not exist.</summary>
+    [Fact]
+    public void APinnedBody_KeepsItsPadCount_WhenThePlayerCapChanges()
+    {
+        int alone = RestartWithAnotherCap("pads_alone_then_hosted", firstCap: 1, laterCap: 16);
+        Assert.True(alone < 16, $"the start planet must roll fewer than 16 pads, or this test proves nothing (rolled {alone}).");
+
+        int hosted = RestartWithAnotherCap("pads_hosted_then_alone", firstCap: 16, laterCap: 1);
+        Assert.Equal(16, hosted); // the floor of the first start, pinned with the ground
+    }
+
+    /// <summary>A seed whose start planet rolls fewer than 16 pads (seed 1 rolls exactly 16).</summary>
+    private const long PadSeed = 4494;
+
+    /// <summary>Starts a fresh save under <paramref name="firstCap"/>, restarts it under <paramref name="laterCap"/> and checks
+    /// that both starts count exactly the pinned pads. Returns that count.</summary>
+    private int RestartWithAnotherCap(string tag, int firstCap, int laterCap)
+    {
+        var first = NewServer(tag, new LoopbackLink(), firstCap, PadSeed);
+        string body = first.ActiveLocationId;
+        int pinned = first.LandingPadCount;
+        Assert.Equal(pinned, first.PadCountForTest(body));
+        first.Stop();
+        _repos[^1].Dispose();
+
+        var later = NewServer(tag, new LoopbackLink(), laterCap, PadSeed);
+        try
+        {
+            Assert.Equal(body, later.ActiveLocationId);
+            Assert.Equal(pinned, later.LandingPadCount);       // the pin holds the ground (#1989)
+            Assert.Equal(pinned, later.PadCountForTest(body)); // and the count the claims and the star map use follows it
+            Assert.Equal(pinned, later.FreePadsForTest(body));
+            return pinned;
+        }
+        finally
+        {
+            later.Stop();
+        }
     }
 
     [Fact]

@@ -4487,26 +4487,9 @@ public sealed partial class GameServer
         AdminEventJoin(session); // #3506: the admin view's log
     }
 
-    /// <summary>SHA-256 hex of a join token; empty/missing token → empty hash (name stays unclaimed).
-    /// Instance-based SHA256 + manual hex: works on net10 AND the netstandard2.1 (Unity/WebGL) flavor,
-    /// where the static HashData/Convert.ToHexString helpers don't exist.</summary>
-    private static string HashNameToken(string? token)
-    {
-        if (string.IsNullOrEmpty(token))
-        {
-            return string.Empty;
-        }
-
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        byte[] hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(token));
-        var sb = new System.Text.StringBuilder(hash.Length * 2);
-        foreach (byte b in hash)
-        {
-            sb.Append(b.ToString("X2"));
-        }
-
-        return sb.ToString();
-    }
+    /// <summary>SHA-256 hex of a join token; empty/missing token → empty hash (name stays unclaimed). The one function
+    /// the world picker shares (#4495: it tells which of a saved world's players this install may continue).</summary>
+    private static string HashNameToken(string? token) => BlocksBeyondTheStars.Shared.Security.NameTokens.Hash(token);
 
     /// <summary>Whether a brand-new player record gets WorldAdmin as the world's first-ever joiner (#2486). Only on
     /// a world without a control-plane owner (singleplayer, LAN, self-hosting — whoever creates such a world owns
