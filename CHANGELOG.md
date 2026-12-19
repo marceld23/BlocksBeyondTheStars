@@ -11,6 +11,97 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.19] — 2026-12-19
+
+**A company on the poisoned planet, four new Guardians, and wrecks that feel old.** Eight reports from Justus in one
+release. The **DISTRU-Corporation** has arrived on Toxica-Maxima with two giant plants, a yellow protective suit and the
+atom blaster — an idea of Ben from our school club. The Guardians get **commander drones**, the **Legionary Guardian**
+with its spear and the **Archive Guardian**. Old wrecks now have **failing lamps** and **alien slime**, **Sandbox**
+hands out the Guardian ships, and **`/tp`** says which planet its list belongs to.
+
+ℹ️ **Compatibility:** six new blocks shift the block list — the **save version rises from 28 to 29**: a world is
+converted the first time you open it (the game makes a backup first), and the previous version of the game can no longer
+open it afterwards. The **terrain generation rises from 55 to 56**: **failing lamps, alien slime and the two DISTRU
+plants** are in **worlds you create from now on**, while a world you already have keeps its wrecks and its Toxica-Maxima
+exactly as they are. **The new Guardians, the Guardian spear, the DISTRU suit, the atom blaster and the `/tp` texts come
+to every world, old and new.** The **network protocol stays at version 15**, but because the list of blocks changed,
+game and server must both be on 2026.12.19: an older game is asked to update when it joins. There are 67 new texts and
+six changed ones, all in 14 languages.
+
+### ☢️ The DISTRU-Corporation on Toxica-Maxima (#4446)
+
+- **Two giant plants** stand on Toxica-Maxima in new worlds. The **DISTRU Reactor Plant** has a reactor hall, two
+  cooling towers, a chimney and a pipe bridge high above the yard. The **DISTRU Filter Plant** has a row of scrubber
+  towers and settling basins where the sludge turns from dark green to clear. Both are far bigger than anything else on
+  the planet.
+- **Workers in closed yellow suits** walk the plants, with a black mask and a backpack. Talk to them: they tell you what
+  DISTRU is doing here and why the storm never ends.
+- **The DISTRU counter** in the reactor hall sells supplies for the planet (carbon, polymer, medpacks, an oxygen tank
+  and more) and **one blueprint a day, in turn**: the DISTRU Protective Suit or the Atom Blaster.
+- **The DISTRU Protective Suit** has four pieces: hood, suit, trousers and boots. Wear **all four** outdoors on a world
+  with toxic air and **your oxygen no longer runs down**, and the corrosive air cannot hurt you. Toxic water still
+  burns, and under water, in space or where there is no air at all the tank counts down as usual. Fewer than four pieces
+  only keep out a little of the corrosive air. The HUD shows *DISTRU suit filter* while it works, and VEGA explains it
+  the first time.
+- **The Atom Blaster** is rebuilt from your Laser Pistol at the workshop (plus titanium plates, energy cells and
+  uranium). It is yellow, shoots a **green laser** and hits harder than the Laser Pistol.
+- **Both blueprints are ordinary research too** (the suit after the Thermo Liner, the blaster after the Laser Pistol),
+  so a world without the plants can still make them.
+
+### 🤖 Four Guardians and the Guardian spear (#4447, #4448, #4449)
+
+- **The commander space drone** leads about one drone flight in five. It is darker, has long wings and one huge red eye,
+  flies its own hull built from blocks and takes three times the hits of a drone. It brings **four drones** on Normal
+  and up to **six** on Extreme. The first flight you meet at a place is always an ordinary patrol.
+- **The commander scan drone** comes now and then on planets, with **three scan drones** around it. Only one such group
+  is near you at a time, and while it is there no other machine arrives.
+- **The Legionary Guardian** is a hunter with **two golden horns** and the Guardian spear. Where the planet machines
+  come as hunters, about every fourth one is a legionary. It reaches a little further than a hunter's blades, and now
+  and then it drops its spear.
+- **When a commander falls, the others fight on.**
+- **The Guardian spear** is a new weapon you can build (blueprint after the Guardian Sword): a long spear with a red
+  hologram blade. It hits as hard as the Guardian Sword and reaches further, but swings a little slower.
+- **The Archive Guardian** looks like the core guard without the three golden points on its crown. One stands guard at
+  each **SPS lab**, at each **guide-tower ruin** and in the **server halls of the SPS headquarters on Earth**. It holds
+  its post and does not follow you far. Once you beat it, it stays gone. It never stands on the places the story needs.
+  It works in worlds you already have; it does not appear on peaceful worlds or in Sandbox.
+- **The Jetpack Guardian is now the Boarding Guardian**, because it boards ships. It is a lighter turquoise now instead
+  of grey; its red eyes and stripes stay.
+
+### 💡 Wrecks that feel old: failing lamps and alien slime (#4444, #4445)
+
+- **Failing lamps.** In a new world about every sixth dead lamp in a giant wreck or a small ship wreck still glows dimly
+  and **stutters now and then**. Only the lamp itself blinks — the light in the room stays steady. With **Reduce
+  flashes** on, the lamps glow without blinking. Mine one and you get the ordinary lamp.
+- **Alien slime.** In a new world there are patches of faintly glowing green slime on the floors of giant wrecks: in
+  every alien wreck and in about every second human one. Scrape it off by hand. **Three slime make two polymer** at the
+  workshop, and the bio lab takes slime as a gel carrier.
+
+### 🧭 `/tp` and Sandbox (#4442, #4443)
+
+- **Justus found a `/tp` bug.** `/tp` listed four cities, `/tp giantwreck` then jumped onto a wreck in space, and after
+  leaving the wreck `/tp city` answered "no city on this planet" — with the list of cities still in the chat. The wreck
+  orbits another planet, and leaving it sets you down there, but nothing said so. **Now the list says which planet it
+  belongs to** (*Teleport targets on …*), a wreck in space is listed as *in space at …*, the jump and every undocking
+  name the planet, and a refusal tells you what you **do** find here: *There is no 'city' on …. Here you find: … — /tp
+  shows the whole list.*
+- **Settlement names in `/tp`, on the map and from VEGA follow your language**, "Ruins of …" included.
+- **Sandbox hands out the Guardian ships.** A Sandbox world now gives you the Guardian Drone and the Guardian UFO like
+  every other ship. In Survival with the Creative head start you still find the wreck and repair it; the option there
+  now reads *All ships except the Guardian ships*.
+
+### 🔧 Under the hood
+
+- **New tests** for every part: the `/tp` texts, the Sandbox grant, the wreck signs (and that worlds of generation 55
+  generate exactly as before), the plants, the suit, the Archive Guardian, the commanders, the legionary and the spear.
+- **An independent read of the whole change** found two mistakes before the release, both fixed: an Archive Guardian
+  counts as beaten only when it was really shot down, and the DISTRU suit gives no air inside an SPS lab module.
+- **Seven new item icons and one block picture** were made with the project's own asset scripts (`NOTICES.md`).
+- **The "What's new?" texts of 2026.12.18** are now in the twelve community languages too (#4441).
+
+Thank you to Justus for eight reports in one evening, to Ben for the idea of the company on the poisoned planet, and to
+everyone who sends us ideas and reports!
+
 ## [2026.12.18] — 2026-12-18
 
 **Guardian ships you can fly, and three fixes from school.** An idea of Justus: the Guardians' drone and their UFO now
@@ -13885,7 +13976,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.18...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.19...HEAD
+[2026.12.19]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.18...v2026.12.19
 [2026.12.18]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.17...v2026.12.18
 [2026.12.17]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.16...v2026.12.17
 [2026.12.16]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.15...v2026.12.16
