@@ -570987,6 +570987,7 @@
     "function": "city_housing",
     "pack": "default",
     "weight": 1,
+    "minTerrainGeneration": 57,
     "pinOnly": true,
     "planetTypes": [
       "sol_earth"

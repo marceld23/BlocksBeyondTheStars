@@ -381,12 +381,15 @@ public static partial class CityGenerator
                     string moduleRole = CityRoleName(role);
                     int district = gx * grid + gz;
                     bool StyleOk(StructureTemplate m) => m.Tier == StructureRoles.MetropolisTier;
+                    // #4480: a free draw never takes a district of a later terrain generation (Earth's police district,
+                    // generation 57) — an older world's procedural city draws exactly what it always drew.
+                    bool DrawOk(StructureTemplate m) => StyleOk(m) && m.MinTerrainGeneration <= terrainGeneration;
                     var pool = kitModules ?? modules;
                     authored = replay
                         ? SettlementGenerator.ModuleByKey(pool, district < composition!.Count ? composition[district] : string.Empty, moduleRole, StyleOk, size, h - 1, size, warn)
                         : assigned != null
                             ? SettlementGenerator.ModuleByKey(pool, assigned[district], moduleRole, StyleOk, size, h - 1, size, warn)
-                            : SettlementGenerator.PickModule(modules, moduleChance, $"citymodule:{seed}:{gx}:{gz}", moduleRole, StyleOk, size, h - 1, size, legacyModuleRoll);
+                            : SettlementGenerator.PickModule(modules, moduleChance, $"citymodule:{seed}:{gx}:{gz}", moduleRole, DrawOk, size, h - 1, size, legacyModuleRoll);
                 }
 
                 if (record)

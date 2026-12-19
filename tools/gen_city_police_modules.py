@@ -213,6 +213,9 @@ def main():
         upsert(pool, m)
         print(f"{m['key']}: {m['width']}x{m['height']}x{m['length']}, {len(m['rows'])} rows, {len(m['cells'])} markers")
     d = earth.module_entry("earth_police_1", "Earth Police Station 1", "city_housing", police_district())
+    # A free district draw of an older world's procedural city never takes it (CityGenerator: a module's
+    # minTerrainGeneration gates the free draw); the kit city_earth_3 places it by key from generation 57.
+    d = {k2: v for k, v in d.items() for k2, v in ([(k, v), ("minTerrainGeneration", GENERATION)] if k == "weight" else [(k, v)])}
     upsert(pool, d)
     print(f"{d['key']}: {d['width']}x{d['height']}x{d['length']}, {len(d['rows'])} rows, {len(d['cells'])} markers")
     dump_lf(POOL, pool)

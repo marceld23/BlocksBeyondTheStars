@@ -452,6 +452,10 @@ and picks the weapon from one more draw of the post's own generator (taken only 
 `earth_police_1` (role `city_housing`, `min` 0, `max` 1, weight 2): the station at the street with its sign, two town
 houses behind it, benches, a planter, lamps and trees. The district draws read a lane keyed by the kit, so a
 generation-57 Earth draws all its districts afresh. Measured over 200 world seeds × nine cities: **59 %** of the cities.
+The district carries `minTerrainGeneration` 57, and `CityGenerator`'s free district draw (`PickModule` of a procedural
+city without a kit) skips a module of a later generation — so an older world's procedural city, whose unfiltered
+module pool would otherwise hold the new metropolis district, draws exactly what it drew before
+(`RoomFurnisherGoldenTests.Generation53PlannedSettlementsAndCities_StandAsBefore`).
 
 | District | Role | What stands there | Keeper marker |
 |---|---|---|---|

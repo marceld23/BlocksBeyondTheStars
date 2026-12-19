@@ -95,7 +95,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 ## Game events (`objective.event`)
 
-138 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
+139 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
 names a key (or a `prefix*` pattern) and, optionally, the arguments it accepts (`"arg": "a|b"`); the amount
 adds up towards `required`. Nothing is raised for an observer, before the join is complete, or for a non-positive
 amount.
@@ -103,6 +103,7 @@ amount.
 | Event | Raised when (argument, amount) |
 |---|---|
 | `ally:joined` | The player and another became allies or crewmates (raised for both who are online). Arg: `alliance` or `crew`. |
+| `arrest:any` | A robber on foot was arrested with the shock cuffs (he lay knocked down and was cuffed) — raised for the player who cuffed him, after the `defeat:any` it also counts as. Arg: `wanted` for the wanted robber of a police mission (#4482), else `bandit`. |
 | `asteroid:destroyed` | The player's ship weapon broke an asteroid (a big one splits into smaller ones — that counts too). |
 | `base:built` | A block was placed inside a base zone the player owns or shares with an ally (the core itself not). Arg: the block key. |
 | `base:founded` | A base core founded a base. Arg: the body id. |
