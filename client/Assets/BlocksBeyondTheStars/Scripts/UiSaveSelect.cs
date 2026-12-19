@@ -221,6 +221,12 @@ namespace BlocksBeyondTheStars.Client
                     Select(world);
                     UiNav.Prefer(_canvas.gameObject, world != null ? _play : _emptyNew, takeOver: true);
                 }
+                else
+                {
+                    // The New-world form was open while the list arrived (#4455): its suggested name can now dodge a
+                    // taken one — the collision check needs the list, which is exactly what just arrived.
+                    SuggestUniqueName();
+                }
             }
 
             /// <summary>True while the screen's canvas is up.</summary>
