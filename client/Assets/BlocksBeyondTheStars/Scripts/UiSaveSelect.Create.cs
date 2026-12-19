@@ -15,6 +15,7 @@ namespace BlocksBeyondTheStars.Client
             private const string DefaultWorldName = "new_world";
 
             private string _name = DefaultWorldName;
+            private bool _nameUntouched = true; // the player has not typed into the box yet (#4455)
             private Text _nameLabel;
             private InputField _nameInput;
 
@@ -41,6 +42,38 @@ namespace BlocksBeyondTheStars.Client
                 _create.SetActive(true);
                 _list.MarkSelected(null);
                 _nameInput.ActivateInputField();
+                SuggestUniqueName();
+            }
+
+            /// <summary>The suggestion must not collide with an existing world (#4455): "new_world" is taken as soon as
+            /// the first world kept the default name, so the box starts at the first FREE name instead — "new_world 2",
+            /// "new_world 3", … — and only while the player has not typed anything yet (then their text wins).</summary>
+            private void SuggestUniqueName()
+            {
+                if (!_nameUntouched || !_list.Loaded)
+                {
+                    return;
+                }
+
+                string candidate = DefaultWorldName;
+                for (int n = 2; _list.Has(candidate); n++)
+                {
+                    if (n > 99)
+                    {
+                        return; // a hundred same-named worlds is a different problem
+                    }
+
+                    candidate = DefaultWorldName + " " + n;
+                }
+
+                if (candidate != _name)
+                {
+                    _name = candidate;
+                    if (_nameInput != null)
+                    {
+                        _nameInput.text = candidate;
+                    }
+                }
             }
 
             /// <summary>Leaves the New-world form for the world that was selected before (its row marked again) — the form's
@@ -99,6 +132,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 _nameInput = UiKit.AddInput(c, 32f, 84f, PaneW - 64f, 46f, _name, v =>
                 {
+                    _nameUntouched = false; // the player typed — the suggestion must not overwrite their text (#4455)
                     string clean = SanitizeWorldName(v, trimEnd: false); // still typing — keep a trailing space
                     _name = clean;
                     if (clean != v && _nameInput != null)
