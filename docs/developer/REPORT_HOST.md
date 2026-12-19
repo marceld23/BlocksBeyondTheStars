@@ -31,6 +31,7 @@ game server (crash flush) ──┘    (x-bugreport-key)    + files    └──
 | `GET /api/replies?key=&since=&ids=` | header `x-bugreport-key` | **Client poll**: threads of this reply key with unread developer entries, plus `gone` for the remembered `ids` the key can no longer read (CORS on) |
 | `POST /api/replies/ack` `{"key","replyIds":[]}` | header `x-bugreport-key` | Client marks shown developer entries read |
 | `POST /api/replies` `{"key","reportId","text"}` | header `x-bugreport-key` | The player's in-game answer to a question (max 3 per report) |
+| `GET /api/replies/mine?key=` | header `x-bugreport-key` | **In-game postbox** (#4470): every report of this reply key, newest first, at most 50 — title, category, status, version and the thread only; without the `/bump` twins and crash reports (CORS on) |
 | `GET /admin`, `/admin/report/{id}` | admin Basic Auth | Server-rendered admin UI: list, filters, detail, screenshot, status buttons, reply thread + form, delete |
 | `POST /admin/report/{id}/reply`, `/status`, `/delete` | admin Basic Auth + `csrf` form field | The detail page's forms (see *Admin CSRF guard* below) |
 | `GET /admin/report/{id}/attachment/{index}`, `…/{index}/view` | admin Basic Auth | The same file for the operator (PNG, raw tile, JSON or gzip); `/view` serves a PNG inline for the detail page's preview |
@@ -304,6 +305,14 @@ appends the player's answer: requires the key to own the report, at least one de
 (no unsolicited threads), and at most **3** player answers per report (`409 reply_limit`); it flips the status
 to `player_replied` and pings `BBS_REPORTS_NOTIFY_URL` like a new report. Text is capped like a description
 and HTML-encoded on render — it is hostile input like everything else a player types.
+
+`GET /api/replies/mine?key=…` (#4470) is the in-game postbox's list ("My reports"): **every** row of the key, newest
+first, capped at 50 (`ReportStore.MaxOwnReports`), in the poll's item shape plus `category` — `{ items: [ { reportId,
+category, title, status, fixedInVersion, createdUnix, replies, unseenIds } ] }`. It leaves out the server forwards
+(`source == "server"` — the `/bump` twin of a client report carries the same key since #1359 and would show it twice) and
+`crash` rows (an automatic crash report is no report the player wrote). Description, e-mail, screenshot and player id
+are never in it: on a shared school PC the next child must not read the last one's text. Same write key, same
+per-reply-key limiter and CORS as the other `/api/replies*` routes; a malformed key is a `400`.
 
 **Read API.** `GET /api/reports/{id}` now includes `fixedInVersion` and `replies` (the key itself is never
 exposed). Delete and retention pruning remove threads with their report.

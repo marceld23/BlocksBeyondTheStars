@@ -153,4 +153,18 @@ public static class ReportApiJson
         replies = thread.Replies.Select(x => Reply(x)).ToArray(),
         unseenIds = thread.Replies.Where(x => x.Author == ReplyRecord.AuthorDev && x.SeenUnix == 0).Select(x => x.Id).ToArray(),
     };
+
+    // One row of the in-game postbox (#4470): the poll's thread shape plus the report's category, so the game can tell
+    // an F1 report from a submission or a playtest report. Never the description, e-mail, screenshot or reply key.
+    public static object OwnReport(ReportThread thread) => new
+    {
+        reportId = thread.Report.Id,
+        category = thread.Report.Category,
+        title = thread.Report.Title,
+        status = thread.Report.Status,
+        fixedInVersion = thread.Report.FixedInVersion,
+        createdUnix = thread.Report.CreatedUnix,
+        replies = thread.Replies.Select(x => Reply(x)).ToArray(),
+        unseenIds = thread.Replies.Where(x => x.Author == ReplyRecord.AuthorDev && x.SeenUnix == 0).Select(x => x.Id).ToArray(),
+    };
 }

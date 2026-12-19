@@ -234,6 +234,9 @@ namespace BlocksBeyondTheStars.Client
             hudFrame.Game = boot;
             hudFrame.Settings = shell.Settings;
 
+            // #4473: the admin-mode frame and pill (replaces the HUD's text badge), on its own canvas just below the HUD.
+            AdminModeCue.Attach(root, boot);
+
             // Toggleable full-screen planet map (key M), distinct from the star map.
             var worldMap = root.AddComponent<WorldMap>();
             worldMap.Game = boot;

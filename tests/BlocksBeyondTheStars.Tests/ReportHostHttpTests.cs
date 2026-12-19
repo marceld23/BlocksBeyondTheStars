@@ -363,6 +363,39 @@ public sealed class ReportHostHttpTests : IClassFixture<ReportHostHttpFixture>
     }
 
     [Fact]
+    public async Task PostboxRoute_ListsOwnReports_WithReadThreads_OverHttpAsync()
+    {
+        var (status, posted) = await PostReportAsync("token-postbox");
+        Assert.Equal(HttpStatusCode.OK, status);
+        string reportId = posted!.RootElement.GetProperty("bugReportId").GetString()!;
+        string key = KeyFor("token-postbox");
+        long replyId = Store.AddDevReply(reportId, "Fixed, thank you!", isQuestion: false, nowUnix: DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        Store.AckReplies(key, new[] { replyId }, DateTimeOffset.UtcNow.ToUnixTimeSeconds()); // read — gone from the poll, kept here
+
+        using (var mine = await TimedSendAsync(Request(HttpMethod.Get, "/api/replies/mine?key=" + key)))
+        {
+            Assert.Equal(HttpStatusCode.OK, mine.StatusCode);
+            Assert.Equal("*", mine.Headers.GetValues("Access-Control-Allow-Origin").Single()); // WebGL client
+            using var doc = JsonDocument.Parse(await mine.Content.ReadAsStringAsync());
+            var item = doc.RootElement.GetProperty("items").EnumerateArray().Single();
+            Assert.Equal(reportId, item.GetProperty("reportId").GetString());
+            Assert.Equal("feedback", item.GetProperty("category").GetString());
+            Assert.Equal("Fixed, thank you!", item.GetProperty("replies").EnumerateArray().Single().GetProperty("text").GetString());
+        }
+
+        using (var foreign = await TimedSendAsync(Request(HttpMethod.Get, "/api/replies/mine?key=" + KeyFor("postbox-stranger"))))
+        {
+            using var doc = JsonDocument.Parse(await foreign.Content.ReadAsStringAsync());
+            Assert.Equal(0, doc.RootElement.GetProperty("items").GetArrayLength());
+        }
+
+        using var wrongKey = await TimedSendAsync(Request(HttpMethod.Get, "/api/replies/mine?key=" + key, writeKey: "nope"));
+        Assert.Equal(HttpStatusCode.Forbidden, wrongKey.StatusCode);
+        using var badKey = await TimedSendAsync(Request(HttpMethod.Get, "/api/replies/mine?key=not-a-key"));
+        Assert.Equal(HttpStatusCode.BadRequest, badKey.StatusCode);
+    }
+
+    [Fact]
     public async Task ReplyRoutes_StillRequireTheWriteKeyAsync()
     {
         string key = KeyFor("token-abc");

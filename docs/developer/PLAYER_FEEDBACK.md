@@ -94,6 +94,41 @@ world loads ──► FeedbackUi.Start: replyKey = SHA256("bbs-reply:" + secret)
   budget: the reply routes do not touch the per-IP ingest limiter, so a class of 30 behind one NAT can all
   poll and still file a report (#1352).
 
+### My reports — the postbox (#4471) and "Answer later" (#4472)
+
+The form has two tabs (`UiKit.AddSegmented`): **New report** — the form, now on its own layer so the tab can hide
+it — and **My reports**, `FeedbackPostboxPane` (its own class; `FeedbackUi.Postbox.cs` wires it, so the form keeps
+its state count under the client-state ratchet).
+
+```
+tab opens ──► rows from sent.json + the offline spool at once ("queued" for spooled bodies)
+          ──► GET reports.../api/replies/mine?key=<replyKey>   (only now — no background traffic)
+                └─► every row of the key: { reportId, category, title, status, fixedInVersion, createdUnix,
+                                             replies, unseenIds }        — never description / e-mail / screenshot
+          ──► FeedbackPostbox.Build(server, local, queued): merged by id, newest first
+row ──► detail: the conversation + version line; unread dev lines are acked on open (and dropped from the
+        reply pop-up queue); a pending question gets an answer box (POST /api/replies, then a re-fetch)
+```
+
+- **What a row shows** is deliberate: title, kind (report, texture, ship, station or town, skin, HUD frame, Test Pilot
+  report — from the row's `category`), how long ago, and a status chip. Never the description, the e-mail or the
+  screenshot — school PCs are shared, and the route does not even send those fields.
+- **States** (`FeedbackPostbox.StateOf`, Client.Core): `Queued` (still in the spool) · `Sent` (no developer line yet) ·
+  `Read` (`triaged`/`waiting_for_player`, or any developer line) · `Question` (the thread's newest entry is a developer
+  question — the same `AwaitsAnswer` rule as the reply window, so a hand-flipped status hides nothing) · `Answered`
+  (`player_replied` and the player wrote last) · `Done`. A done submission's version reads "In the game from version
+  …", a report's "Fixed in version …".
+- **Offline / older inbox / no key**: the rows this device remembers stand alone (sent, or question when marked), with
+  a hint. The route is new in #4470 — until the inbox runs it, every install sees its local list.
+- **"Answer later" (#4472).** The reply window's left button reads **Answer later** while a question waits. Showing a
+  question marks it in `sent.json` (`SentReport.OpenQuestion`, `SetOpenQuestion`); closing the window acks the lines
+  as before, but the mark stays until an answer is sent (from the window or from My reports). A question on a report
+  this device did not send (a submission, another device) is recorded first so it is counted and keeps the poll alive.
+  Each poll and each list fetch re-syncs the marks with the threads (`FeedbackPostbox.SyncOpenQuestions`).
+- **The menu's number** — `UiPostboxMark` on the main menu's Feedback button reads `FeedbackUi.PostboxAttention`: the
+  reports with an open question, a reply still queued to pop up, or unread lines in the last list, each once (cached
+  for 5 s — the mark asks twice a second, the marks live in a file). With a number, the button opens My reports.
+
 ### Why client-direct for the web upload
 
 The web POST is sent **from the client**, not relayed through the game server, so feedback reaches the
@@ -309,6 +344,8 @@ opens. The inbox side is in [REPORT_HOST.md](REPORT_HOST.md) (category `hud`; de
 | Tests (local `HttpListener` endpoint) | `tests/BlocksBeyondTheStars.Client.Tests/FeedbackUploaderTests.cs` |
 | Tests (spool life cycle) | `tests/BlocksBeyondTheStars.Client.Tests/FeedbackSpoolTests.cs` |
 | UI + capture + dual send | `client/Assets/BlocksBeyondTheStars/Scripts/FeedbackUi.cs` |
+| My reports: rules (merge, states, keys) / pane / tabs + "Answer later" / menu number | `src/BlocksBeyondTheStars.Client.Core/Feedback/FeedbackPostbox.cs` / `client/Assets/BlocksBeyondTheStars/Scripts/FeedbackPostboxPane.cs` / `FeedbackUi.Postbox.cs` / `UiPostboxMark.cs` |
+| Tests (postbox states, merge, open-question marks, the mine route) | `tests/BlocksBeyondTheStars.Client.Tests/FeedbackPostboxTests.cs` · `FeedbackReplyTests.cs` |
 | Texture submission: body / dialog | `src/BlocksBeyondTheStars.Client.Core/Feedback/TextureSubmission.cs` / `client/Assets/BlocksBeyondTheStars/Scripts/CreationSubmitDialog.cs` (+ `.Send.cs`) |
 | Ship / structure / avatar submission: body / preview / editors | `src/BlocksBeyondTheStars.Client.Core/Feedback/CreationSubmission.cs` / `client/Assets/BlocksBeyondTheStars/Scripts/EditorPreviewCapture.cs` / `ShipEditor.Submit.cs`, `StructureEditor.Submit.cs`, `AvatarEditor.Submit.cs` |
 | Texture-pack note in reports | `src/BlocksBeyondTheStars.Client.Core/Feedback/TexturePackReportInfo.cs` (snapshot kept by `GameTextures.ReportInfo`) |
@@ -317,8 +354,8 @@ opens. The inbox side is in [REPORT_HOST.md](REPORT_HOST.md) (category `hud`; de
 | Wired into the world | `client/Assets/BlocksBeyondTheStars/Scripts/WorldRig.cs` |
 | Wired into the menu (shell mode, #2523) | `client/Assets/BlocksBeyondTheStars/Scripts/AppShell.cs` |
 | API key (build secret) | `client/Assets/BlocksBeyondTheStars/Scripts/BugReportBuildSecrets.cs` |
-| Icon | `client/Assets/Resources/icons/btn_feedback.png` |
-| Strings | `data/locales/{de,en}.json` — `ui.feedback.*`, `ui.contribute.feedback` |
+| Icons | `client/Assets/Resources/icons/btn_feedback.png`, `btn_postbox.png` (the My reports tab) |
+| Strings | `data/locales/{de,en}.json` — `ui.feedback.*`, `ui.postbox.*`, `ui.contribute.feedback` |
 
 The uploader lives in the Unity-free `Client.Core` assembly and uses `System.Net.Http.HttpClient` (not
 `UnityWebRequest`) so the **exact same code** runs in the Unity player and in the headless test suite, which

@@ -24,10 +24,15 @@ namespace BlocksBeyondTheStars.Client.Feedback
         public bool IsDev => Author == "dev";
     }
 
-    /// <summary>A report of this install that has unread developer replies, with its whole thread.</summary>
+    /// <summary>A report of this install with its whole thread — from the poll (only threads with unread developer
+    /// replies) or from the postbox list (every own report, #4471).</summary>
     public sealed class FeedbackReplyThread
     {
         public string ReportId { get; set; } = string.Empty;
+
+        /// <summary>The inbox's bucket (<c>feedback</c>, <c>texture</c>, <c>ship</c>, <c>structure</c>, <c>avatar</c>,
+        /// <c>hud</c>, <c>playtest</c>) — only the postbox list sends it; empty from the poll.</summary>
+        public string Category { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public string FixedInVersion { get; set; } = string.Empty;
@@ -153,6 +158,9 @@ namespace BlocksBeyondTheStars.Client.Feedback
 
         public string AckUrl => _endpoint + "/ack";
 
+        /// <summary>The postbox list (#4471): <c>{endpoint}/mine?key=…</c> — every report of this key, read or not.</summary>
+        public string MineUrl(string replyKey) => _endpoint + "/mine?key=" + Uri.EscapeDataString(replyKey ?? string.Empty);
+
         public string AnswerUrl => _endpoint;
 
         public static string AckBody(string replyKey, IEnumerable<long> replyIds)
@@ -198,6 +206,7 @@ namespace BlocksBeyondTheStars.Client.Feedback
                     var thread = new FeedbackReplyThread
                     {
                         ReportId = Str(item, "reportId"),
+                        Category = Str(item, "category"),
                         Title = Str(item, "title"),
                         Status = Str(item, "status"),
                         FixedInVersion = Str(item, "fixedInVersion"),
@@ -305,6 +314,21 @@ namespace BlocksBeyondTheStars.Client.Feedback
                 result.Threads.AddRange(ParseThreads(body));
                 result.Gone.AddRange(ParseGone(body));
             });
+            return result;
+        }
+
+        /// <summary>The postbox list (#4471): every report this key sent, newest first, with status and whole thread. An
+        /// inbox without the route answers 404 (<see cref="FeedbackReplyResult.StatusCode"/>), which the caller treats as
+        /// "only the local list". Blocking; never throws.</summary>
+        public FeedbackReplyResult FetchMine(string replyKey)
+        {
+            var result = new FeedbackReplyResult();
+            if (!Preflight(result, replyKey))
+            {
+                return result;
+            }
+
+            Send(result, HttpMethod.Get, MineUrl(replyKey), null, body => result.Threads.AddRange(ParseThreads(body)));
             return result;
         }
 

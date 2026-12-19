@@ -54,8 +54,16 @@ The client learns its role from `PlayerStateUpdate` (self only): `Role`, `AdminM
 - **Animals** react to players only (`_creatureReactors`): an observer wakes no sleeper, scares no skittish animal, draws
   no Soundrak scream or VEGA announcement and is nobody's prey; the population and the pruning still count them.
 - Closing the panel (F8 / Esc) keeps the mode: the admin flies and watches; F8 opens it again. *Leave admin mode* ends
-  it. The HUD badge reads **ADMIN** (or **ADMIN VIEW** for the visible variant; the fleet `/spectate` keeps
-  **SPECTATOR**), with a line for open reports, unread direct lines and the followed player.
+  it. **The cue (#4473, `AdminModeCue` on its own flat canvas just below the HUD):** an amber frame round the whole
+  screen and a pill at the top centre — dark plate, amber rim, a crossed-out eye, **ADMIN — INVISIBLE** — with a line
+  for open reports, unread direct lines and the followed player under it. The visible variant gets a calmer cyan frame
+  and **ADMIN VIEW** without the eye; the fleet `/spectate` the amber frame with **OBSERVER — INVISIBLE**. The frame
+  stays, thinner, while the player's own HUD-off key (F10) hides the HUD or a menu covers the screen — that is exactly
+  when an admin forgets being invisible — and steps aside only for a cutscene, the cinematic camera or VEGA's
+  prologue. Entering lets it come in wide and settle (instant under Reduced effects); the server's own
+  `srv.admin.mode_on` toast says what happened. The chat field's placeholder says that only `/say` lines reach others
+  while observing (the server mutes the rest, `srv.obs.muted`). Rules: `Client.Core/AdminModeCueRules.cs`, tests
+  `AdminModeCueRulesTests`.
 - **Mining** while observing stays allowed — removing an offensive build is the in-world moderation lever — but the
   block goes into a pool nobody holds (no items, no samples, no mission hooks), a crate that still holds items is
   refused, and every removal is logged. This applies to the fleet `/spectate` too.
@@ -175,7 +183,7 @@ Additive — an older peer drops them, no protocol bump. Additive fields on exis
 | Wire | `Networking/Messages/AdminMessages.cs`, `PlayerMessages.cs` (`PlayerStateUpdate`) |
 | Persistence | `IWorldRepository` + the three repositories (`player_report`) |
 | Client.Core | `NetworkClientAdmin.cs`, `Admin/*` |
-| Client | `AdminPanelUi*.cs`, `AppShell.Admin.cs`, `HudUi.Admin.cs`, `ChatUi.Direct.cs`, `PlayerController.AdminFollow.cs`, `InputMap.cs` |
+| Client | `AdminPanelUi*.cs`, `AppShell.Admin.cs`, `AdminModeCue.cs` (+ `Client.Core/AdminModeCueRules.cs`), `ChatUi.Direct.cs`, `PlayerController.AdminFollow.cs`, `InputMap.cs` |
 | Tests | `AdminModeTests`, `AdminModeFixTests`, `ObserverLeakTests`, `AdminRosterTests`, `AdminEventLogTests`, `DirectChatTests`, `WorldReportTests`, `AdminReportFixTests`, `PlayerReportPersistenceTests`; Client: `AdminModelsTests`, `AdminViewClientTests`, `AdminPanelTextTests`, `EditorTextFitTests.Admin` |
 
 ## 10. Known limits

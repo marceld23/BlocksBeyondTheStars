@@ -39,7 +39,7 @@ MainMenuUI active=True comps=RectTransform,Canvas,CanvasScaler,GraphicRaycaster,
       Text active=True comps=RectTransform,CanvasRenderer,Text pos=(0.00, 0.00) size=(300.00, 44.00) color=73DBFFFF font=18 text="ui.menu.whatsnew_more"
       Image active=True comps=RectTransform,CanvasRenderer,Image pos=(0.00, -31.90) size=(179.00, 1.50) color=73DBFFBF
   Text active=True comps=RectTransform,CanvasRenderer,Text pos=(90.00, -968.00) size=(560.00, 24.00) color=66D1FFFF font=16 text="UI.MENU.COMMUNITY"
-  Button active=True comps=RectTransform,CanvasRenderer,Image,Button,UiHover,UiPressFx pos=(90.00, -1000.00) size=(178.67, 50.00) color=FFFFFFFF
+  Button active=True comps=RectTransform,CanvasRenderer,Image,Button,UiHover,UiPressFx,UiPostboxMark pos=(90.00, -1000.00) size=(178.67, 50.00) color=FFFFFFFF
     Image active=True comps=RectTransform,CanvasRenderer,Image pos=(14.00, -10.00) size=(30.00, 30.00) color=FFFFFFFF
     Text active=True comps=RectTransform,CanvasRenderer,Text pos=(56.00, 0.00) size=(112.67, 50.00) color=CCE0F5FF font=22 text="ui.menu.feedback"
   Button active=True comps=RectTransform,CanvasRenderer,Image,Button,UiHover,UiPressFx,UiJoinInMark pos=(280.67, -1000.00) size=(178.67, 50.00) color=FFFFFFFF
