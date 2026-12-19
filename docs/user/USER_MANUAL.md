@@ -151,7 +151,9 @@ Last updated: 2026-11-22.
   has been translated; until then — and while you are offline — they are in English (in German when the
   game is set to German).
 - **Send play time anonymously** (Settings → Game → Play time, on by default, also in the browser): when the game closes
-  it reports only how long it was open — no name, no id. Switched off, nothing is kept or sent.
+  it reports only how long it was open — no name, no id. In the browser it also reports while you play and when you
+  leave the tab (a later report replaces the earlier one), and a break of more than 30 minutes in the background ends
+  the session. Switched off, nothing is kept or sent.
 - On the **very first start** a short (~28 s) **intro cinematic** plays between the title splash and the
   menu — any key, pad button or tap skips it, and the Credits screen's **"Watch intro"** button replays it any time.
 - On a **new world**, the ship AI **VEGA** boots up and walks you through the **basic training** (six short parts,

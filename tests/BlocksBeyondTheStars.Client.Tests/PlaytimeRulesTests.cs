@@ -150,6 +150,34 @@ public sealed class PlaytimeRulesTests
     public void SaveInterval_Is15sForFiveMinutes_Then60s(double elapsed, double interval)
         => Assert.Equal(interval, PlaytimeRules.SaveInterval(elapsed));
 
+    [Theory]
+    [InlineData(0, 15)]
+    [InlineData(14, 15)]
+    [InlineData(15, 60)]
+    [InlineData(59, 60)]
+    [InlineData(60, 120)]
+    [InlineData(240, 300)]
+    [InlineData(299, 300)]
+    [InlineData(300, 600)]
+    [InlineData(601, 900)]
+    [InlineData(3600, 3900)]
+    public void NextLiveReport_At15s_ThenEveryMinuteForFiveMinutes_ThenEveryFive(int seconds, int next)
+        => Assert.Equal(next, PlaytimeRules.NextLiveReport(seconds));
+
+    [Fact]
+    public void NextLiveReport_ReachesEveryBucketEdge_OfTheInbox()
+    {
+        // The inbox's buckets start at 60, 120, 300, 600, 900, 1800, 3600, 7200 and 14400 s: an interim report lands on each.
+        var reports = new HashSet<int>();
+        for (int s = 0; s < 14_400;)
+        {
+            s = PlaytimeRules.NextLiveReport(s);
+            reports.Add(s);
+        }
+
+        Assert.All(new[] { 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400 }, edge => Assert.Contains(edge, reports));
+    }
+
     // ------------------------------------------------------------------ report address and answers
 
     [Fact]

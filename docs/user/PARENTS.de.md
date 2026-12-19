@@ -90,8 +90,10 @@ einen Systemdialog zu klicken.
   gestartet wurde – ohne IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ein Neustart direkt nach
   einem Update im Spiel zählt gesondert, nicht als neuer Start. Ist unser Server nicht erreichbar, kommen die
   Neuigkeiten von GitHub. Einzelheiten stehen in der Datenschutzerklärung des Portals.
-- **Spielzeit ohne Kennung, abschaltbar.** Beim Beenden (im Browser beim Schließen des Tabs) meldet das Spiel, wie
-  lange es lief, mit Spielversion und Plattform; kommt die Meldung nicht an, geht die Dauer beim nächsten Start mit.
+- **Spielzeit ohne Kennung, abschaltbar.** Beim Beenden meldet das Spiel, wie lange es lief, mit Spielversion und
+  Plattform; im Browser meldet es das auch während des Spielens und beim Verlassen des Tabs, jeweils mit der bisherigen
+  Dauer (eine spätere Meldung ersetzt die frühere), und eine Pause von mehr als 30 Minuten im Hintergrund beendet die
+  Sitzung. Kommt eine Meldung nicht an, geht die Dauer beim nächsten Start mit.
   Gespeichert werden nur Zählungen pro Tag, Version, Plattform und Dauerbereich – ohne IP-Adresse, ohne Kennung.
   Abschalten: Einstellungen → „Spielzeit anonym übermitteln“.
 - **Texturen einreichen.** Kinder können im Spiel selbst gemalte 64×64-Texturen an die Entwickler schicken.

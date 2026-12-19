@@ -127,6 +127,64 @@ public sealed class StartCountPlaytimeTests : IDisposable
     }
 
     [Fact]
+    public void Correction_MovesTheSameSession_AcrossFlushes_AndKeepsTheCount()
+    {
+        using var store = Open(); // now: 2026-11-29 00:10 UTC
+        store.CorrectPlaytime("2026.12.19", "web", 0, 15); // the first report: a new session
+        store.Flush();
+        _now = _now.AddSeconds(45);
+        store.CorrectPlaytime("2026.12.19", "web", 15, 60); // bucket 0 → bucket 1
+        store.Flush();
+        _now = _now.AddSeconds(30);
+        store.CorrectPlaytime("2026.12.19", "web", 60, 90); // inside bucket 1: only the seconds grow
+
+        var rows = store.PlaytimeRows(null, "2026-12-31");
+        Assert.Equal(new[] { new PlaytimeRow("2026-11-29", "2026.12.19", "web", 1, false, 1, 90) }, rows.ToArray());
+    }
+
+    [Fact]
+    public void Correction_InsideOneFlush_NetsOut()
+    {
+        using var store = Open();
+        store.RecordPlaytime("2026.12.19", "web", 20, late: false); // another session that stays
+        store.CorrectPlaytime("2026.12.19", "web", 0, 15);
+        store.CorrectPlaytime("2026.12.19", "web", 15, 400);
+
+        var rows = store.PlaytimeRows(null, "2026-12-31");
+        Assert.Contains(new PlaytimeRow("2026-11-29", "2026.12.19", "web", 0, false, 1, 20), rows);
+        Assert.Contains(new PlaytimeRow("2026-11-29", "2026.12.19", "web", 3, false, 1, 400), rows);
+        Assert.Equal(2, rows.Count);
+    }
+
+    [Fact]
+    public void Correction_WithoutItsFirstReport_NeverGoesBelowZero_AndLeavesNoEmptyRow()
+    {
+        using var store = Open();
+        store.CorrectPlaytime("2026.12.19", "web", 30, 200); // bucket 0 never held it
+        store.Flush();
+        store.CorrectPlaytime("2026.12.19", "web", 200, 250); // inside bucket 2
+        store.CorrectPlaytime("2026.12.19", "web", 70, 100); // inside bucket 1, which has no row: nothing is created
+
+        var rows = store.PlaytimeRows(null, "2026-12-31");
+        Assert.Equal(new[] { new PlaytimeRow("2026-11-29", "2026.12.19", "web", 2, false, 1, 250) }, rows.ToArray());
+    }
+
+    [Fact]
+    public void Correction_ThatIsNotLonger_BooksNothing_AndItsDayIsTheStartDay()
+    {
+        using var store = Open(); // now: 2026-11-29 00:10 UTC
+        store.CorrectPlaytime("2026.12.19", "web", 120, 120);
+        store.CorrectPlaytime("2026.12.19", "web", 300, 200);
+        Assert.Empty(store.PlaytimeRows(null, "2026-12-31"));
+
+        store.CorrectPlaytime("2026.12.19", "web", 0, 700); // started 23:58:20 the day before
+        store.CorrectPlaytime("2026.12.19", "web", 700, 100_000); // clamped to a day: now − 86400 is 11-28 as well
+        var rows = store.PlaytimeRows(null, "2026-12-31");
+        Assert.Contains(new PlaytimeRow("2026-11-28", "2026.12.19", "web", 9, false, 1, StartCountStore.MaxSessionSeconds), rows);
+        Assert.DoesNotContain(rows, r => r.Bucket == 4);
+    }
+
+    [Fact]
     public void Lengths_AreClamped_Summed_AndNothingBelowOneSecondIsBooked()
     {
         using (var store = Open())

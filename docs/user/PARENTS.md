@@ -94,9 +94,10 @@ and says so in plain words, so a child is told to fetch a grown-up instead of cl
   version and platform — no IP address, no identifier, not linked to any other data. A restart right after an
   in-game update is counted separately, not as a new start. If our server cannot be reached, the release notes come
   from GitHub. The portal's privacy policy has the details.
-- **Play time without an identifier, can be switched off.** When it quits (in the browser: when the tab is closed),
-  the game reports how long it was open, with the game version and platform; if that report does not arrive, the
-  duration goes along with the next start. We store only counts per day, version, platform and length range — no
+- **Play time without an identifier, can be switched off.** When it quits, the game reports how long it was open,
+  with the game version and platform; in the browser it also reports while it is played and when the tab is left,
+  each time with the length so far (a later report replaces the earlier one), and a break of more than 30 minutes in
+  the background ends the session. If a report does not arrive, the duration goes along with the next start. We store only counts per day, version, platform and length range — no
   IP address, no identifier. To switch it off: Settings → "Send play time anonymously".
 - **Sending in a texture.** Children can send 64×64-pixel textures they painted in the game to the
   developers. No real name, no e-mail and no location is asked for — the dialog asks for a *nickname* and says

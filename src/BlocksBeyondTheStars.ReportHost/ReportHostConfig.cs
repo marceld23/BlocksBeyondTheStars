@@ -121,9 +121,11 @@ public sealed class ReportHostConfig
     public bool PlaytimeEnabled { get; set; } = true;
 
     /// <summary>How many direct session-length reports (<c>POST /api/playtime</c>) one client IP may send per minute
-    /// (fixed window; <c>0</c> = no limit); above it the answer is <c>429</c> and nothing is counted. One report per
-    /// quit, so twenty covers a school class behind one NAT closing the game together.</summary>
-    public int PlaytimePerMinute { get; set; } = 20;
+    /// (fixed window; <c>0</c> = no limit); above it the answer is <c>429</c> and nothing is counted. The browser reports
+    /// when its page is hidden and while it is played (once a minute during the first five minutes, #4474), so a school
+    /// class behind one NAT sends about one report per player and minute: 120 covers a full class (#4477) and still caps
+    /// a script.</summary>
+    public int PlaytimePerMinute { get; set; } = 120;
 
     /// <summary>The value of an on/off switch that is on by default: <c>off</c>, <c>0</c> and <c>false</c> (any case,
     /// surrounding spaces ignored) are off, everything else is on.</summary>

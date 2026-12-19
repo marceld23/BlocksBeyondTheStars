@@ -19,8 +19,9 @@ namespace BlocksBeyondTheStars.Client
     /// <item>desktop quit: <see cref="PlaytimeTracker"/> holds the quit for at most 1.5 s while it sends
     /// <c>POST /api/playtime</c>; the menu's Quit starts that report early (<see cref="BeginQuitReport"/>), the update
     /// restart sends nothing (<see cref="MarkUpdateQuit"/>);</item>
-    /// <item>browser: the page itself reports with <c>navigator.sendBeacon</c> when it goes away
-    /// (Playtime.Browser.cs, <c>Plugins/BbsPlaytime.jslib</c>).</item>
+    /// <item>browser: the page itself reports with <c>navigator.sendBeacon</c> when it is hidden, frozen or goes away,
+    /// and on an interim cadence while it is visible; later reports correct the same session (<c>r=</c>), and more than
+    /// 30 minutes hidden ends it (Playtime.Browser.cs, <c>Plugins/BbsPlaytime.jslib</c>; #4474–#4476).</item>
     /// </list>
     /// Only for a counted player start (<see cref="WhatsNewSource.SendsCountingParameters"/>: never in the Editor, a dev
     /// build or an unattended run) — otherwise nothing here writes a file or hooks anything. The player's switch
@@ -126,7 +127,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Called by <see cref="PlaytimeTracker"/> every frame: the browser's segment check, then the due save
-        /// (and the browser's armed seconds with it).</summary>
+        /// (and the browser's armed seconds with it), then the browser's due interim report.</summary>
         internal static void Tick()
         {
             if (_session == null || !_session.Enabled || _session.Ended)
@@ -139,6 +140,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 ArmBrowser();
             }
+
+            ReportBrowserLive();
         }
     }
 }

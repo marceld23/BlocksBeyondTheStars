@@ -85,6 +85,20 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The desktop quit waits at most this long for the report's answer.</summary>
         public const double QuitBudgetSeconds = 1.5;
 
+        /// <summary>The browser's first interim report, after this many seconds of the session (#4474).</summary>
+        public const int FirstLiveReportSeconds = 15;
+
+        /// <summary>The browser's interim reports come every this many seconds while the session is younger than
+        /// <see cref="FastPhaseSeconds"/> ...</summary>
+        public const int FastLiveReportSeconds = 60;
+
+        /// <summary>... and every this many seconds after that.</summary>
+        public const int SlowLiveReportSeconds = 300;
+
+        /// <summary>A browser page hidden for longer than this ends its session at the moment it was hidden; shown again,
+        /// it starts a new one (#4476). The page script (<c>BbsPlaytime.jslib</c>) holds the same value.</summary>
+        public const int BrowserLongHideSeconds = 1800;
+
         /// <summary>The browser's <c>localStorage</c> key of the running session.</summary>
         public const string BrowserSessionKey = "bbs.playtime.session";
 
@@ -195,6 +209,25 @@ namespace BlocksBeyondTheStars.Client
         /// then <see cref="SlowSaveSeconds"/>.</summary>
         public static double SaveInterval(double elapsedSeconds)
             => elapsedSeconds < FastPhaseSeconds ? FastSaveSeconds : SlowSaveSeconds;
+
+        /// <summary>
+        /// When the browser sends its next interim report while the page is visible, after one at (or a session of)
+        /// <paramref name="seconds"/>: at <see cref="FirstLiveReportSeconds"/>, then on every full
+        /// <see cref="FastLiveReportSeconds"/> up to <see cref="FastPhaseSeconds"/>, then on every full
+        /// <see cref="SlowLiveReportSeconds"/> — so a crashed, hung or shut-down page loses at most one interval, and the
+        /// short sessions the statistics filter on are reported often (#4474). Each report after the first corrects the
+        /// same session in the inbox (<c>r=</c>), so the count of sessions does not grow with it.
+        /// </summary>
+        public static int NextLiveReport(int seconds)
+        {
+            if (seconds < FirstLiveReportSeconds)
+            {
+                return FirstLiveReportSeconds;
+            }
+
+            int step = seconds < FastPhaseSeconds ? FastLiveReportSeconds : SlowLiveReportSeconds;
+            return (seconds / step + 1) * step;
+        }
 
         /// <summary>The report address <c>{inbox}/api/playtime?v=&lt;version&gt;&amp;p=&lt;platform&gt;</c> without the
         /// seconds — the browser appends <c>&amp;s=&lt;seconds&gt;</c> itself when the page goes away. Empty without a
