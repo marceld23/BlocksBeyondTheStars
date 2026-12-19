@@ -135,8 +135,9 @@ namespace BlocksBeyondTheStars.Client
             _nextSaveAt = realtime + PlaytimeRules.SaveInterval(realtime);
         }
 
-        /// <summary>A new segment from 0 (the browser page came back from the back/forward cache: its earlier part was
-        /// already reported when it went away).</summary>
+        /// <summary>A new segment from 0: the browser page came back from the back/forward cache, or showed again after
+        /// more than <see cref="PlaytimeRules.BrowserLongHideSeconds"/> hidden (#4476). Its earlier part was reported when
+        /// the page went away or was hidden, or waits as the pending record.</summary>
         public void RestartSegment(double realtime)
         {
             _carried = 0;

@@ -150,6 +150,67 @@ public sealed class PlaytimeRulesTests
     public void SaveInterval_Is15sForFiveMinutes_Then60s(double elapsed, double interval)
         => Assert.Equal(interval, PlaytimeRules.SaveInterval(elapsed));
 
+    [Theory]
+    [InlineData(0, 15)]
+    [InlineData(14, 15)]
+    [InlineData(15, 60)]
+    [InlineData(59, 60)]
+    [InlineData(60, 120)]
+    [InlineData(240, 300)]
+    [InlineData(299, 300)]
+    [InlineData(300, 600)]
+    [InlineData(601, 900)]
+    [InlineData(3600, 3900)]
+    public void NextLiveReport_At15s_ThenEveryMinuteForFiveMinutes_ThenEveryFive(int seconds, int next)
+        => Assert.Equal(next, PlaytimeRules.NextLiveReport(seconds));
+
+    [Fact]
+    public void NextLiveReport_ReachesEveryBucketEdge_OfTheInbox()
+    {
+        // The inbox's buckets start at 60, 120, 300, 600, 900, 1800, 3600, 7200 and 14400 s: an interim report lands on each.
+        var reports = new HashSet<int>();
+        for (int s = 0; s < 14_400;)
+        {
+            s = PlaytimeRules.NextLiveReport(s);
+            reports.Add(s);
+        }
+
+        Assert.All(new[] { 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400 }, edge => Assert.Contains(edge, reports));
+    }
+
+    [Theory]
+    [InlineData(15, 15, false)]
+    [InlineData(16, 15, true)]
+    [InlineData(60, 60, false)]
+    [InlineData(61, 60, true)]
+    [InlineData(400, 300, true)]
+    public void LiveReportDue_OneSecondAfterTheStep(int seconds, int next, bool due)
+        => Assert.Equal(due, PlaytimeRules.LiveReportDue(seconds, next));
+
+    [Fact]
+    public void LiveReport_FromAPageClockUpToASecondBehind_StillLandsOnEveryBucketEdge()
+    {
+        // Unity's tick sees whole session seconds; the page, armed a moment later with whole seconds, is up to a
+        // second behind and floors — at worst it says one less than Unity. A WebGL build sent 14, 59, 119 when Unity
+        // asked on the step itself.
+        var sent = new HashSet<int>();
+        int next = PlaytimeRules.FirstLiveReportSeconds;
+        for (int unity = 0; unity <= 14_401; unity++)
+        {
+            if (!PlaytimeRules.LiveReportDue(unity, next))
+            {
+                continue;
+            }
+
+            int page = unity - 1;
+            Assert.True(page >= next, $"asked at {unity}, the page would send {page}, short of {next}");
+            sent.Add(page);
+            next = PlaytimeRules.NextLiveReport(unity);
+        }
+
+        Assert.All(new[] { 15, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400 }, edge => Assert.Contains(edge, sent));
+    }
+
     // ------------------------------------------------------------------ report address and answers
 
     [Fact]

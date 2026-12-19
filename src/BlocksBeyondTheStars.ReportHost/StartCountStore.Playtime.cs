@@ -99,9 +99,55 @@ public sealed partial class StartCountStore
         var key = (day, NormalizeVersion(version), NormalizePlatform(platform), BucketOf(clamped), late);
         lock (_gate)
         {
-            var (count, sum) = _playtimeBuffer.GetValueOrDefault(key);
-            _playtimeBuffer[key] = (count + 1, sum + clamped);
+            AddToPlaytimeBuffer(key, 1, clamped);
         }
+    }
+
+    /// <summary>
+    /// A later direct report of a session the inbox already holds with <paramref name="previous"/> seconds (the browser
+    /// reports when its page is hidden and while it is played, #4475): the same session moves to the bucket of
+    /// <paramref name="seconds"/> — one session and <paramref name="previous"/> seconds off its old bucket, one session
+    /// and <paramref name="seconds"/> onto the new one; inside one bucket only the seconds grow. The count of sessions
+    /// stays, and still nothing per session is kept. Booked on the session's start day (now − seconds, UTC), the day its
+    /// first report met too. A <paramref name="previous"/> below one second is a new session
+    /// (<see cref="RecordPlaytime"/>); one that is not below <paramref name="seconds"/> books nothing. The stored counts
+    /// and seconds never drop below zero (a correction whose first report never arrived).
+    /// </summary>
+    public void CorrectPlaytime(string? version, string? platform, long previous, long seconds)
+    {
+        if (previous < 1)
+        {
+            RecordPlaytime(version, platform, seconds, late: false);
+            return;
+        }
+
+        long clamped = Math.Min(seconds, MaxSessionSeconds);
+        if (previous >= clamped)
+        {
+            return;
+        }
+
+        string day = DayOf(_clock().AddSeconds(-clamped));
+        string v = NormalizeVersion(version), p = NormalizePlatform(platform);
+        int from = BucketOf(previous), to = BucketOf(clamped);
+        lock (_gate)
+        {
+            if (from == to)
+            {
+                AddToPlaytimeBuffer((day, v, p, to, false), 0, clamped - previous);
+                return;
+            }
+
+            AddToPlaytimeBuffer((day, v, p, from, false), -1, -previous);
+            AddToPlaytimeBuffer((day, v, p, to, false), 1, clamped);
+        }
+    }
+
+    // Callers hold _gate. A buffered delta may be negative (a correction); the flush floors the stored row at zero.
+    private void AddToPlaytimeBuffer((string Day, string Version, string Platform, int Bucket, bool Late) key, long count, long seconds)
+    {
+        var (c, s) = _playtimeBuffer.GetValueOrDefault(key);
+        _playtimeBuffer[key] = (c + count, s + seconds);
     }
 
     /// <summary>Every stored update-restart row in the range (both inclusive; null = from the first day), ordered by day,
@@ -155,7 +201,9 @@ public sealed partial class StartCountStore
             """);
     }
 
-    // Adds the session-length buffer to the playtime table inside the flush's transaction.
+    // Adds the session-length buffer to the playtime table inside the flush's transaction. A delta that adds sessions is
+    // an upsert; one that only moves seconds or takes a session away (a correction, #4475) updates an existing row and
+    // never creates one. No row drops below zero, and a row left without a session is removed.
     private int WritePlaytime(SqliteTransaction tx)
     {
         if (_playtimeBuffer.Count == 0)
@@ -163,31 +211,53 @@ public sealed partial class StartCountStore
             return 0;
         }
 
-        using var cmd = _db.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText = """
-            INSERT INTO playtime(day, version, platform, bucket, late, count, seconds) VALUES($d, $v, $p, $b, $l, $c, $s)
-            ON CONFLICT(day, version, platform, bucket, late) DO UPDATE SET count = count + $c, seconds = seconds + $s;
-            """;
-        var d = cmd.Parameters.Add("$d", SqliteType.Text);
-        var v = cmd.Parameters.Add("$v", SqliteType.Text);
-        var p = cmd.Parameters.Add("$p", SqliteType.Text);
-        var b = cmd.Parameters.Add("$b", SqliteType.Integer);
-        var l = cmd.Parameters.Add("$l", SqliteType.Integer);
-        var c = cmd.Parameters.Add("$c", SqliteType.Integer);
-        var s = cmd.Parameters.Add("$s", SqliteType.Integer);
+        using var add = PlaytimeCommand(tx, """
+            INSERT INTO playtime(day, version, platform, bucket, late, count, seconds) VALUES($d, $v, $p, $b, $l, $c, MAX($s, 0))
+            ON CONFLICT(day, version, platform, bucket, late) DO UPDATE SET
+                count = count + $c, seconds = MAX(seconds + $s, 0);
+            """);
+        using var adjust = PlaytimeCommand(tx, """
+            UPDATE playtime SET count = MAX(count + $c, 0), seconds = MAX(seconds + $s, 0)
+            WHERE day = $d AND version = $v AND platform = $p AND bucket = $b AND late = $l;
+            """);
+        bool taken = false;
         foreach (var (key, (count, seconds)) in _playtimeBuffer)
         {
-            d.Value = key.Day;
-            v.Value = key.Version;
-            p.Value = key.Platform;
-            b.Value = key.Bucket;
-            l.Value = key.Late ? 1 : 0;
-            c.Value = count;
-            s.Value = seconds;
+            var cmd = count > 0 ? add : adjust;
+            taken |= count < 0;
+            cmd.Parameters["$d"].Value = key.Day;
+            cmd.Parameters["$v"].Value = key.Version;
+            cmd.Parameters["$p"].Value = key.Platform;
+            cmd.Parameters["$b"].Value = key.Bucket;
+            cmd.Parameters["$l"].Value = key.Late ? 1 : 0;
+            cmd.Parameters["$c"].Value = count;
+            cmd.Parameters["$s"].Value = seconds;
             cmd.ExecuteNonQuery();
         }
 
+        if (taken)
+        {
+            using var drop = _db.CreateCommand();
+            drop.Transaction = tx;
+            drop.CommandText = "DELETE FROM playtime WHERE count <= 0;";
+            drop.ExecuteNonQuery();
+        }
+
         return _playtimeBuffer.Count;
+    }
+
+    private SqliteCommand PlaytimeCommand(SqliteTransaction tx, string sql)
+    {
+        var cmd = _db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        cmd.Parameters.Add("$d", SqliteType.Text);
+        cmd.Parameters.Add("$v", SqliteType.Text);
+        cmd.Parameters.Add("$p", SqliteType.Text);
+        cmd.Parameters.Add("$b", SqliteType.Integer);
+        cmd.Parameters.Add("$l", SqliteType.Integer);
+        cmd.Parameters.Add("$c", SqliteType.Integer);
+        cmd.Parameters.Add("$s", SqliteType.Integer);
+        return cmd;
     }
 }

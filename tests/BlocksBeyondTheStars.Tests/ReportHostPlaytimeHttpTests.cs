@@ -172,6 +172,36 @@ public sealed class ReportHostPlaytimeHttpTests
     }
 
     [Fact]
+    public async Task Post_WithR_CorrectsTheSameSession_InsteadOfCountingANewOneAsync()
+    {
+        await using var host = await WhatsNewTestHost.StartAsync();
+
+        Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=15"));
+        Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=60&r=15"));
+        Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=330&r=60"));
+        Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=330&r=330")); // nothing new
+        Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=45&r=0")); // r=0: new
+
+        var lengths = Lengths(host);
+        Assert.Equal(2, lengths.Sum(r => r.Count));
+        Assert.Contains(lengths, r => r.Bucket == 3 && r.Count == 1 && r.Seconds == 330);
+        Assert.Contains(lengths, r => r.Bucket == 0 && r.Count == 1 && r.Seconds == 45);
+        Assert.All(lengths, r => Assert.False(r.Late));
+    }
+
+    [Fact]
+    public async Task Post_WithABadR_Is400_AndCountsNothingAsync()
+    {
+        await using var host = await WhatsNewTestHost.StartAsync();
+        foreach (string r in new[] { "abc", "-5", "1.5", "61", "+3" })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=60&r=" + r));
+        }
+
+        Assert.Empty(Lengths(host));
+    }
+
+    [Fact]
     public async Task Post_WithThePlaytimeSwitchOff_Is204_AndCountsNothingAsync()
     {
         await using var host = await WhatsNewTestHost.StartAsync(playtime: false);

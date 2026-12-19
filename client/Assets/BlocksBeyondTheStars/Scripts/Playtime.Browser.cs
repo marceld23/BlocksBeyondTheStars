@@ -13,9 +13,12 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// Where <see cref="Playtime"/> keeps its records, per platform. Desktop: the files of <see cref="PlaytimeFileStore"/>
     /// under <c>AppPaths.Root/playtime</c>. Browser: <c>localStorage</c> through <c>Plugins/BbsPlaytime.jslib</c> (the IDBFS
-    /// files are only durable after a sync), and the page-hide beacon that reports the session when the tab goes away —
-    /// armed with the report address and the seconds on every save. Nothing desktop-only is referenced in the browser
-    /// branch and no jslib function outside it.
+    /// files are only durable after a sync), and the page's beacons — armed with the report address and the seconds on
+    /// every save — that report the session when the page is hidden, frozen or goes away, and on the interim cadence this
+    /// class drives while it is visible (#4474). The page holds what the inbox already has and sends later reports as
+    /// corrections (<c>r=</c>, #4475); it ends a session hidden for longer than
+    /// <see cref="PlaytimeRules.BrowserLongHideSeconds"/> and starts a new one when it shows again (#4476). Nothing
+    /// desktop-only is referenced in the browser branch and no jslib function outside it.
     /// </summary>
     public static partial class Playtime
     {
@@ -38,7 +41,11 @@ namespace BlocksBeyondTheStars.Client
         [DllImport("__Internal")]
         private static extern int BbsPlaytimeTakeSegmentReset();
 
+        [DllImport("__Internal")]
+        private static extern int BbsPlaytimeReport();
+
         private static float _nextSegmentPollAt;
+        private static int _nextLiveReport = PlaytimeRules.FirstLiveReportSeconds;
 
         /// <summary>The browser's records in <c>localStorage</c>; the jslib swallows a blocked storage (third-party iframe).</summary>
         private sealed class BrowserStore : IPlaytimeStore
@@ -116,8 +123,9 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>Once a second: the page came back from the back/forward cache — its earlier part was reported when it
-        /// went away, so the count starts from 0 again.</summary>
+        /// <summary>Once a second: the page started a new session — it came back from the back/forward cache (its earlier
+        /// part was reported when it went away) or showed again after more than
+        /// <see cref="PlaytimeRules.BrowserLongHideSeconds"/> hidden — so the count starts from 0 again.</summary>
         private static void PollBrowserSegment()
         {
             if (Now < _nextSegmentPollAt)
@@ -131,12 +139,41 @@ namespace BlocksBeyondTheStars.Client
                 if (BbsPlaytimeTakeSegmentReset() == 1)
                 {
                     _session.RestartSegment(Now);
+                    _nextLiveReport = PlaytimeRules.FirstLiveReportSeconds;
                     ArmBrowser();
                 }
             }
             catch (System.Exception)
             {
                 // no page bridge: the count simply runs on
+            }
+        }
+
+        /// <summary>The interim report while the page is visible, on the cadence of <see cref="PlaytimeRules.NextLiveReport"/>
+        /// (#4474): the page sends it (with <c>r=</c> after the first) and keeps what the inbox holds; a hidden page or
+        /// nothing new sends nothing, and the next one is tried at the next step. Unity asks a second after the step
+        /// (<see cref="PlaytimeRules.LiveReportDue"/>), so the page's own clock, up to a second behind, has reached it.</summary>
+        private static void ReportBrowserLive()
+        {
+            if (_reportBase.Length == 0)
+            {
+                return;
+            }
+
+            int seconds = _session.Seconds(Now);
+            if (!PlaytimeRules.LiveReportDue(seconds, _nextLiveReport))
+            {
+                return;
+            }
+
+            _nextLiveReport = PlaytimeRules.NextLiveReport(seconds);
+            try
+            {
+                BbsPlaytimeReport();
+            }
+            catch (System.Exception)
+            {
+                // no page bridge: the page still reports when it is hidden or goes away
             }
         }
 #else
@@ -151,6 +188,10 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private static void PollBrowserSegment()
+        {
+        }
+
+        private static void ReportBrowserLive()
         {
         }
 #endif

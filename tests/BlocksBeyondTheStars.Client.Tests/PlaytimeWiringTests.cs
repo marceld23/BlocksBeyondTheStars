@@ -119,11 +119,38 @@ public sealed class PlaytimeWiringTests
         var imports = Regex.Matches(bridge, @"static extern \w+ (?<name>Bbs\w+)\(", RegexOptions.ExplicitCapture, RegexTimeout)
             .Select(m => m.Groups["name"].Value)
             .ToList();
-        Assert.Equal(6, imports.Count);
+        Assert.Equal(7, imports.Count);
         Assert.All(imports, name => Assert.Contains("  " + name + ": function", jslib));
-        Assert.Contains("navigator.sendBeacon(st.url + \"&s=\" + s)", jslib);
+        Assert.Contains("var url = st.url + \"&s=\" + s;", jslib);
+        Assert.Contains("navigator.sendBeacon(url)", jslib);
         Assert.Contains("\"bbs.playtime.session\"", jslib);
         Assert.True(File.Exists(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Plugins", "BbsPlaytime.jslib.meta")));
+    }
+
+    [Fact]
+    public void ThePage_ReportsWhenHiddenFrozenOrGone_AndCorrectsTheSameSession()
+    {
+        string jslib = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Plugins", "BbsPlaytime.jslib"));
+        Assert.Contains("window.addEventListener(\"pagehide\"", jslib);
+        Assert.Contains("document.addEventListener(\"visibilitychange\"", jslib);
+        Assert.Contains("document.addEventListener(\"freeze\"", jslib);
+        Assert.Contains("url += \"&r=\" + st.reported;", jslib); // later reports correct the session (#4475)
+        // The long-hide rule (#4476) holds the same value as the documented constant.
+        Assert.Contains("var longHideMs = " + PlaytimeRules.BrowserLongHideSeconds + " * 1000;", jslib);
+    }
+
+    [Fact]
+    public void TheInterimReport_FollowsTheCadence_AndRestartsWithANewSession()
+    {
+        string bridge = Script("Playtime.Browser.cs");
+        string live = Body(bridge, "private static void ReportBrowserLive()");
+        Assert.Contains("_nextLiveReport = PlaytimeRules.NextLiveReport(seconds);", live);
+        Assert.Contains("if (!PlaytimeRules.LiveReportDue(seconds, _nextLiveReport))", live);
+        Assert.Contains("BbsPlaytimeReport();", live);
+        Assert.Contains("_nextLiveReport = PlaytimeRules.FirstLiveReportSeconds;", Body(bridge, "private static void PollBrowserSegment()"));
+
+        string tick = Body(Script("Playtime.cs"), "internal static void Tick()");
+        Assert.True(tick.IndexOf("SaveIfDue", StringComparison.Ordinal) < tick.IndexOf("ReportBrowserLive();", StringComparison.Ordinal));
     }
 
     [Theory]

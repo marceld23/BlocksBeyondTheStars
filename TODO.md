@@ -27,6 +27,28 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### ⏱️ Browser play time that arrives: reports when the tab is hidden and while playing, corrections without an identifier, a 30-minute background end, a limit for school networks — package `browser playtime 2026-12` (#4474–#4477) — ✅ merged 2026-12-19, PR #4485 (report inbox + client (jslib) + Client.Core + portal privacy text in all 14 languages + docs; no protocol, save, game-text or world-generation change)
+
+- **Why:** only about 54 % of browser starts got a length (38 % direct, 16 % late; Windows 87 %), and on a school day
+  not one lesson-long session arrived. The page reported only on `pagehide`, which phones, discarded background tabs,
+  crashed or hung tabs and a shutdown never reach; the late path needs the same browser to start the game again.
+- **Browser (#4474):** `BbsPlaytime.jslib` also reports on `visibilitychange → hidden` and `freeze`, and Unity asks for an
+  interim report while the page is visible (`PlaytimeRules.NextLiveReport`: 15 s, then every minute up to 5 minutes, then
+  every 5 minutes — every bucket edge; Unity asks one second after each step, `PlaytimeRules.LiveReportDue`, because the
+  WebGL network check showed the page's own clock a fraction behind: 14, 59, 119 instead of 15, 60, 120). Reports after the first carry `r=<seconds already reported>`; the session record
+  lives only while nothing is reported, so `ls=` never counts a session twice. The event logic stays in the page (it must
+  act while the page goes away); its 12 scenarios were run against the real jslib in Node with a fake page.
+- **Inbox (#4475):** `POST /api/playtime` takes `r`: the same session moves from bucket(r) to bucket(s)
+  (`StartCountStore.CorrectPlaytime`), no row below zero, empty rows deleted; `r` missing/0 = a new session, `r = s` =
+  nothing, `r > s` = 400. Still nothing per session, no id.
+- **30 minutes (#4476):** hidden for longer, the session ends at the hide; shown again, a new one starts from 0. The
+  desktop game is unchanged (open time, one report at quit).
+- **Limit (#4477):** `BBS_REPORTS_PLAYTIME_PER_MINUTE` default 20 → 120 (a class behind one NAT).
+- Texts: portal `privacy.summary.playtime` in all 14 languages + the German long text, PARENTS.md/.de.md,
+  USER_MANUAL.md, REPORT_HOST.md.
+- ⚠ **Deploy order:** the report inbox (reports image) must be deployed **before** the next game release — an older
+  inbox counts every correction as a new session.
+
 ### 📬 My reports — an in-game postbox for the player's own reports, "Answer later" for developer questions, and a screen frame for the admin mode — package `report postbox 2026-12` (#4470–#4473) — 🚧 in progress (2026-12-19, branch `feat/report-postbox`; report inbox route + Client.Core + client + 30 new texts in all 14 languages + 2 icons + docs; no protocol, save or world-generation change — the reports image needs a deploy for the server list)
 
 - **#4470 — the inbox's list route:** `GET /api/replies/mine?key=` returns every report of the reply key, newest first,

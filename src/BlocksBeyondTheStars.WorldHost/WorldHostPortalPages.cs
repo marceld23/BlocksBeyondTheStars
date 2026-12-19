@@ -880,9 +880,11 @@ loadNotices();
    IP-Adresse, ohne Kennung, ohne Verknüpfung mit anderen Daten. Ein Neustart direkt nach einem Update im Spiel wird
    gesondert gezählt, nicht als neuer Start. Ist das Postfach nicht erreichbar, lädt das Spiel die Neuigkeiten von
    GitHub (siehe Abschnitt 4).</li>
-  <li><b>Spielzeit (alle Spielversionen, abschaltbar):</b> Beim Beenden — im Browser beim Schließen des Tabs — meldet
-   das Spiel diesem Meldungs-Postfach, wie lange es lief (vom Start bis zum Beenden), zusammen mit Spielversion und
-   Plattform. Kommt die Meldung nicht an (Absturz, keine Verbindung), schickt das Spiel die Dauer beim nächsten Start
+  <li><b>Spielzeit (alle Spielversionen, abschaltbar):</b> Beim Beenden meldet das Spiel diesem Meldungs-Postfach, wie
+   lange es lief (vom Start bis zum Beenden), zusammen mit Spielversion und Plattform. Im Browser meldet es das
+   zusätzlich während des Spielens und beim Wechsel in einen anderen Tab, jeweils mit der bisherigen Dauer — eine
+   spätere Meldung ersetzt die frühere, die Sitzung zählt also nur einmal —, und eine Pause von mehr als 30 Minuten im
+   Hintergrund beendet die Sitzung. Kommt die Meldung nicht an (Absturz, keine Verbindung), schickt das Spiel die Dauer beim nächsten Start
    beim Laden der Neuigkeiten mit; bis dahin liegt sie nur auf deinem Gerät. Gespeichert werden nur Zählungen pro Tag,
    Version, Plattform und Dauerbereich (z.&nbsp;B. „15–30 Minuten“) und die gesamte Spielzeit — ohne IP-Adresse, ohne
    Kennung, ohne Verknüpfung mit anderen Daten. Abschalten lässt sich das in den Spiel-Einstellungen („Spielzeit anonym

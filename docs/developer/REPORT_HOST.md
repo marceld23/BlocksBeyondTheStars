@@ -80,7 +80,7 @@ $page.items | ForEach-Object { "{0}  {1}  {2}" -f $_.createdAt, $_.category, $_.
 | `BBS_REPORTS_WHATSNEW_KEY` | *(empty = upload off)* | The `x-whatsnew-key` the release-notes upload `PUT /api/whatsnew/files/{name}` must present |
 | `BBS_REPORTS_START_COUNT_PER_MINUTE` | `20` | Per-IP fixed-window cap on how many feed fetches are counted as game starts (`0` = no cap); a fetch above it is still answered, only not counted |
 | `BBS_REPORTS_PLAYTIME` | *(empty = on)* | `off`, `0` or `false` (any case) switch the session-length intake off: `ls` on the feed fetch is ignored and `POST /api/playtime` answers `204` without counting. Starts and update restarts are counted either way |
-| `BBS_REPORTS_PLAYTIME_PER_MINUTE` | `20` | Per-IP fixed-window cap on direct session-length reports `POST /api/playtime` (`0` = no cap); above it the answer is `429` and nothing is counted. Its own budget, apart from the start count |
+| `BBS_REPORTS_PLAYTIME_PER_MINUTE` | `120` | Per-IP fixed-window cap on direct session-length reports `POST /api/playtime` (`0` = no cap); above it the answer is `429` and nothing is counted. Its own budget, apart from the start count. 120 because a school class shares one IP and the browser reports about once a minute per player in the first five minutes (#4477) |
 
 Everything fails closed: with no keys configured the service stores nothing, serves nothing and admin
 is off. Ingest guards: description required (max 5000 chars), oversized/broken screenshots are dropped
@@ -133,7 +133,7 @@ figures by default and shows them as a figure of their own. Code: `StartCountSto
 
 | How | Request | Booked |
 |---|---|---|
-| Direct, when the game quits (the browser build via `navigator.sendBeacon` when its page is hidden for good) | `POST /api/playtime?v=<version>&p=<platform>&s=<seconds>`, body empty and never read | `late=0`, on the day the session **started** (UTC day of now − `s`) |
+| Direct, when the game quits (the browser build via `navigator.sendBeacon` when its page is hidden, frozen or goes away, and on an interim cadence while it is visible — see below) | `POST /api/playtime?v=<version>&p=<platform>&s=<seconds>[&r=<seconds already reported>]`, body empty and never read | `late=0`, on the day the session **started** (UTC day of now − `s`) |
 | Late, with the next start, when the direct report never arrived (crash, kill, no network, browser closed) | `ls=<seconds>` on the feed fetch, next to `v` and `p` | `late=1`, on the day it **arrives**, under that fetch's `v` and `p` |
 
 `s` and `ls` are whole seconds — ASCII digits only, no sign, no fraction. `POST /api/playtime` answers `204` when the
@@ -149,6 +149,27 @@ ways count nothing (`POST` still answers `204`). Stored is a table
 bounds 0, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400 seconds), direct or late, the count and the sum of the
 seconds — **nothing per session, no IP address, no id and no time of day**. Lengths share the starts' buffer and
 once-a-minute write. Code: `StartCountStore.Playtime.cs`, `ReportHostPlaytimeEndpoints.cs`.
+
+**Corrections (`r`, #4475).** The browser reports one session several times, so the inbox must not count every report
+as a new session — and must still keep no identifier. A report with `r` (the seconds this session already reported,
+ASCII digits like `s`) of at least 1 moves that session from the bucket of `r` to the bucket of `s`: the old bucket
+loses one session and `r` seconds, the new one gains one session and `s` seconds; inside one bucket only the seconds
+grow by `s − r`. The number of sessions stays the same, so the coverage on the statistics page stays right. `r`
+missing or `0` is a new session (every older game version), `r` equal to `s` books nothing (`204`), an `r` above `s` or
+not an integer is `400`. A correction is booked on the start day like its first report (the browser's count runs
+without gaps inside a session, so now − `s` meets the same day). Stored rows never drop below zero; a correction whose
+first report never arrived only updates rows that exist, and a row left with no session is deleted. **Deploy order:**
+the inbox must run this code before a game release that sends `r` — an older inbox counts each correction as a new
+session.
+
+**The browser's reports (#4474, #4476).** `client/Assets/Plugins/BbsPlaytime.jslib` sends a beacon when the page is
+hidden (`visibilitychange`), frozen (`freeze`) or goes away (`pagehide`), and an interim one while it is visible on the
+cadence of `PlaytimeRules.NextLiveReport` (15 s, then every minute up to 5 minutes, then every 5 minutes — every bucket
+edge is reached; Unity asks one second after each step, because the page's own clock runs up to a second behind the session's — `PlaytimeRules.LiveReportDue`). A queued beacon counts as delivered; the page's local session record exists only while nothing of the
+session is reported, so the late path (`ls`) never counts a reported session twice. A page hidden for more than
+30 minutes ends its session at the moment it was hidden (the time after does not count); shown again, it starts a new
+session without `r`. The desktop game still reports once, when it quits, and its length stays the time the program was
+open.
 
 **Statistics page.** `/admin/starts` (Basic Auth, linked from the report list as *Starts*) shows, for the range picked
 with `?days=7|30|90|all` (default 30): the starts of today, yesterday, the last 7 and the last 30 days, each against the
