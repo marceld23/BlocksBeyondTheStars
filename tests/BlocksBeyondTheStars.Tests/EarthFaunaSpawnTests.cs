@@ -16,6 +16,7 @@ using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.Tests.Helpers;
+using BlocksBeyondTheStars.WorldGeneration;
 using Xunit;
 using Xunit.Abstractions;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
@@ -224,8 +225,17 @@ public sealed class EarthFaunaSpawnTests : IDisposable
     private static int Top(SvGameServer server, int x, int z)
         => server.World.Generator.TryGetWaterSurface(server.World.Planet, x, z, out int top, out _) ? top : int.MinValue;
 
+    /// <summary>How far a person's pet may be from its keeper once it roams: the leash of <c>GameServer.CompanionLeashRange</c>
+    /// (24 blocks — beyond it the animal is put back beside its person) and one step.</summary>
+    private const float PetLeash = 24f + 2f;
+
     /// <summary>Every metropolis keeps <see cref="SvGameServer.MetropolisPetsPerPlace"/> pets; standing by London's keepers
-    /// brings their dogs and cats out, each beside its person and inside the city on a claimed column.</summary>
+    /// brings their dogs and cats out, each beside its person and inside the city on a claimed column.
+    /// <para>#4452: "beside its person" is measured where the animal COMES OUT — three blocks from its keeper, a spot picked
+    /// from the keeper's key. Afterwards it roams: a keeper indoors is one its pet skirts the walls to reach, a dozen blocks
+    /// out at times, on a way that follows from the pet's entity id. That id moves with everything that spawned before it, so
+    /// a look at one fixed moment (two seconds in, as this check did) went red when the commander groups of #4449 arrived,
+    /// with not one line of the pets' code changed. A roaming pet is held to its leash instead.</para></summary>
     private void AssertTheCitiesKeepPets(SvGameServer server, PlayerSession admin)
     {
         var keepers = server.PetKeepersForTest.ToHashSet();
@@ -242,6 +252,7 @@ public sealed class EarthFaunaSpawnTests : IDisposable
         var london = metros.Single(m => m.Name == "London");
         var londoners = Enumerable.Range(0, snaps.Count).Where(i => posts[i].Settlement == london.Name && keepers.Contains(snaps[i].Id))
             .Select(i => snaps[i]).ToList();
+        var cameOut = new HashSet<string>(); // the pets already seen (a pet whose keeper was left far behind comes out anew)
         int met = 0;
         foreach (var keeper in londoners)
         {
@@ -251,6 +262,10 @@ public sealed class EarthFaunaSpawnTests : IDisposable
                 admin.State.Position = new Vector3f(at.X, at.Y + 0.1f, at.Z);
                 admin.State.AboardShip = false;
                 server.TickForTest(0.25);
+                foreach (var other in londoners)
+                {
+                    AssertAFreshPetStandsBesideItsKeeper(server, other.Id, london.Min, london.Layout, cameOut);
+                }
             }
 
             var pos = server.NpcSnapshots.Single(n => n.Id == keeper.Id).Pos;
@@ -258,20 +273,39 @@ public sealed class EarthFaunaSpawnTests : IDisposable
             {
                 met++;
                 Assert.Contains(pet.SpeciesId, new[] { "au_dog", "au_cat" });
-                Assert.InRange(WorldConstants.WrapDeltaX((double)pet.Position.X - pos.X, Circumference), -6.0, 6.0);
-                Assert.InRange(pet.Position.Z - pos.Z, -6f, 6f);
-                // Beside its person — never up on a roof. A keeper who lives upstairs may find its animal on the ground one
-                // storey down (Earth's storeys are 4 high: the spot three blocks out lies outside the wall) — which six
-                // people keep a pet follows from the cast, and with the districts of generation 52 one of London's does.
-                Assert.InRange(pet.Position.Y - pos.Y, -4.25f, 3f);
-                int lx = WorldConstants.WrapDeltaX((int)Math.Floor(pet.Position.X) - london.Min.X, Circumference);
-                int lz = (int)Math.Floor(pet.Position.Z) - london.Min.Z;
-                Assert.True(london.Layout.InBounds(lx, 0, lz) && london.Layout.FloorAt(lx, lz) >= 0, $"London's pet at {lx},{lz} off the city's ground");
+                double dx = WorldConstants.WrapDeltaX((double)pet.Position.X - pos.X, Circumference), dz = pet.Position.Z - pos.Z;
+                Assert.True(Math.Sqrt((dx * dx) + (dz * dz)) <= PetLeash, $"keeper {keeper.Id}'s {pet.SpeciesId} roamed {dx:F1},{dz:F1} from its person");
             }
         }
 
-        _output.WriteLine($"London: met {met} pets beside {londoners.Count} keepers");
+        _output.WriteLine($"London: met {met} pets beside {londoners.Count} keepers, {cameOut.Count} came out");
         Assert.True(met >= londoners.Count / 2, $"only {met} of London's {londoners.Count} pets came out");
+        Assert.True(cameOut.Count >= met, $"{met} pets met, but only {cameOut.Count} were seen coming out");
+    }
+
+    /// <summary>The pet of keeper <paramref name="keeperId"/>, the first time it is seen: beside its person, not on a roof, and
+    /// on the city's ground. A pet in <paramref name="seen"/> was checked when it came out.</summary>
+    private void AssertAFreshPetStandsBesideItsKeeper(SvGameServer server, int keeperId, Vector3i cityMin, SettlementStructure city, HashSet<string> seen)
+    {
+        foreach (var pet in server.Creatures.Where(c => c.OwnerId == "npc:" + keeperId))
+        {
+            if (!seen.Add(pet.Id))
+            {
+                continue;
+            }
+
+            var pos = server.NpcSnapshots.Single(n => n.Id == keeperId).Pos;
+            _output.WriteLine($"keeper {keeperId}: {pet.SpeciesId} {pet.Id} came out at {pet.Position.X - pos.X:F1},{pet.Position.Y - pos.Y:F1},{pet.Position.Z - pos.Z:F1}");
+            Assert.InRange(WorldConstants.WrapDeltaX((double)pet.Position.X - pos.X, Circumference), -6.0, 6.0);
+            Assert.InRange(pet.Position.Z - pos.Z, -6f, 6f);
+            // Beside its person — never up on a roof. A keeper who lives upstairs may find its animal on the ground one
+            // storey down (Earth's storeys are 4 high: the spot three blocks out lies outside the wall) — which six
+            // people keep a pet follows from the cast, and with the districts of generation 52 one of London's does.
+            Assert.InRange(pet.Position.Y - pos.Y, -4.25f, 3f);
+            int lx = WorldConstants.WrapDeltaX((int)Math.Floor(pet.Position.X) - cityMin.X, Circumference);
+            int lz = (int)Math.Floor(pet.Position.Z) - cityMin.Z;
+            Assert.True(city.InBounds(lx, 0, lz) && city.FloorAt(lx, lz) >= 0, $"London's pet at {lx},{lz} off the city's ground");
+        }
     }
 
     private (SvGameServer Server, PlayerSession Admin) BootOnEarth()
