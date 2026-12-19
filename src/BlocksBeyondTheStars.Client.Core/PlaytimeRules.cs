@@ -95,6 +95,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>... and every this many seconds after that.</summary>
         public const int SlowLiveReportSeconds = 300;
 
+        /// <summary>Unity asks for an interim report this many seconds after its step (<see cref="LiveReportDue"/>).</summary>
+        public const int LiveReportSlackSeconds = 1;
+
         /// <summary>A browser page hidden for longer than this ends its session at the moment it was hidden; shown again,
         /// it starts a new one (#4476). The page script (<c>BbsPlaytime.jslib</c>) holds the same value.</summary>
         public const int BrowserLongHideSeconds = 1800;
@@ -228,6 +231,15 @@ namespace BlocksBeyondTheStars.Client
             int step = seconds < FastPhaseSeconds ? FastLiveReportSeconds : SlowLiveReportSeconds;
             return (seconds / step + 1) * step;
         }
+
+        /// <summary>
+        /// Whether Unity asks the page for the interim report <paramref name="next"/> (from <see cref="NextLiveReport"/>)
+        /// at a session of <paramref name="seconds"/>: <see cref="LiveReportSlackSeconds"/> after the step. The page counts
+        /// on its own clock, armed with the session's whole seconds, so it runs up to a second behind; asked on the step
+        /// itself it sent one second short of the inbox's bucket edge (a WebGL build sent 14, 59, 119 instead of
+        /// 15, 60, 120), and a session that ended there was booked one bucket too short.
+        /// </summary>
+        public static bool LiveReportDue(int seconds, int next) => seconds >= next + LiveReportSlackSeconds;
 
         /// <summary>The report address <c>{inbox}/api/playtime?v=&lt;version&gt;&amp;p=&lt;platform&gt;</c> without the
         /// seconds — the browser appends <c>&amp;s=&lt;seconds&gt;</c> itself when the page goes away. Empty without a

@@ -145,6 +145,7 @@ public sealed class PlaytimeWiringTests
         string bridge = Script("Playtime.Browser.cs");
         string live = Body(bridge, "private static void ReportBrowserLive()");
         Assert.Contains("_nextLiveReport = PlaytimeRules.NextLiveReport(seconds);", live);
+        Assert.Contains("if (!PlaytimeRules.LiveReportDue(seconds, _nextLiveReport))", live);
         Assert.Contains("BbsPlaytimeReport();", live);
         Assert.Contains("_nextLiveReport = PlaytimeRules.FirstLiveReportSeconds;", Body(bridge, "private static void PollBrowserSegment()"));
 

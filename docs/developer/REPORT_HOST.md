@@ -165,7 +165,7 @@ session.
 **The browser's reports (#4474, #4476).** `client/Assets/Plugins/BbsPlaytime.jslib` sends a beacon when the page is
 hidden (`visibilitychange`), frozen (`freeze`) or goes away (`pagehide`), and an interim one while it is visible on the
 cadence of `PlaytimeRules.NextLiveReport` (15 s, then every minute up to 5 minutes, then every 5 minutes — every bucket
-edge is reached). A queued beacon counts as delivered; the page's local session record exists only while nothing of the
+edge is reached; Unity asks one second after each step, because the page's own clock runs up to a second behind the session's — `PlaytimeRules.LiveReportDue`). A queued beacon counts as delivered; the page's local session record exists only while nothing of the
 session is reported, so the late path (`ls`) never counts a reported session twice. A page hidden for more than
 30 minutes ends its session at the moment it was hidden (the time after does not count); shown again, it starts a new
 session without `r`. The desktop game still reports once, when it quits, and its length stays the time the program was

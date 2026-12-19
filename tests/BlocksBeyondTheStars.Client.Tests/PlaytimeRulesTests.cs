@@ -178,6 +178,39 @@ public sealed class PlaytimeRulesTests
         Assert.All(new[] { 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400 }, edge => Assert.Contains(edge, reports));
     }
 
+    [Theory]
+    [InlineData(15, 15, false)]
+    [InlineData(16, 15, true)]
+    [InlineData(60, 60, false)]
+    [InlineData(61, 60, true)]
+    [InlineData(400, 300, true)]
+    public void LiveReportDue_OneSecondAfterTheStep(int seconds, int next, bool due)
+        => Assert.Equal(due, PlaytimeRules.LiveReportDue(seconds, next));
+
+    [Fact]
+    public void LiveReport_FromAPageClockUpToASecondBehind_StillLandsOnEveryBucketEdge()
+    {
+        // Unity's tick sees whole session seconds; the page, armed a moment later with whole seconds, is up to a
+        // second behind and floors — at worst it says one less than Unity. A WebGL build sent 14, 59, 119 when Unity
+        // asked on the step itself.
+        var sent = new HashSet<int>();
+        int next = PlaytimeRules.FirstLiveReportSeconds;
+        for (int unity = 0; unity <= 14_401; unity++)
+        {
+            if (!PlaytimeRules.LiveReportDue(unity, next))
+            {
+                continue;
+            }
+
+            int page = unity - 1;
+            Assert.True(page >= next, $"asked at {unity}, the page would send {page}, short of {next}");
+            sent.Add(page);
+            next = PlaytimeRules.NextLiveReport(unity);
+        }
+
+        Assert.All(new[] { 15, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400 }, edge => Assert.Contains(edge, sent));
+    }
+
     // ------------------------------------------------------------------ report address and answers
 
     [Fact]

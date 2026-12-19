@@ -151,7 +151,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The interim report while the page is visible, on the cadence of <see cref="PlaytimeRules.NextLiveReport"/>
         /// (#4474): the page sends it (with <c>r=</c> after the first) and keeps what the inbox holds; a hidden page or
-        /// nothing new sends nothing, and the next one is tried at the next step.</summary>
+        /// nothing new sends nothing, and the next one is tried at the next step. Unity asks a second after the step
+        /// (<see cref="PlaytimeRules.LiveReportDue"/>), so the page's own clock, up to a second behind, has reached it.</summary>
         private static void ReportBrowserLive()
         {
             if (_reportBase.Length == 0)
@@ -160,7 +161,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int seconds = _session.Seconds(Now);
-            if (seconds < _nextLiveReport)
+            if (!PlaytimeRules.LiveReportDue(seconds, _nextLiveReport))
             {
                 return;
             }

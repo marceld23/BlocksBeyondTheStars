@@ -34,7 +34,8 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   crashed or hung tabs and a shutdown never reach; the late path needs the same browser to start the game again.
 - **Browser (#4474):** `BbsPlaytime.jslib` also reports on `visibilitychange → hidden` and `freeze`, and Unity asks for an
   interim report while the page is visible (`PlaytimeRules.NextLiveReport`: 15 s, then every minute up to 5 minutes, then
-  every 5 minutes — every bucket edge). Reports after the first carry `r=<seconds already reported>`; the session record
+  every 5 minutes — every bucket edge; Unity asks one second after each step, `PlaytimeRules.LiveReportDue`, because the
+  WebGL network check showed the page's own clock a fraction behind: 14, 59, 119 instead of 15, 60, 120). Reports after the first carry `r=<seconds already reported>`; the session record
   lives only while nothing is reported, so `ls=` never counts a session twice. The event logic stays in the page (it must
   act while the page goes away); its 12 scenarios were run against the real jslib in Node with a fake page.
 - **Inbox (#4475):** `POST /api/playtime` takes `r`: the same session moves from bucket(r) to bucket(s)
