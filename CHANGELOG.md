@@ -11,6 +11,112 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.20] — 2026-12-20
+
+**Police in the cities, your own postbox for reports, and a hall as Justus drew it.** Justus had another idea: settlers
+who still believe in the SPS open **police stations** in some cities, catch robbers with **shock cuffs** and hand out
+**"Wanted:" jobs**. In the feedback form, **My reports** now shows every report you sent and every answer from us.
+Six more of Justus' reports are fixed, among them the **HUD that vanished** after a graphics change and the **Great
+Hall** of the SPS headquarters. Touch controls no longer mine when you only want to walk, and a saved world now asks
+before you start it under a **new player name**.
+
+ℹ️ **Compatibility:** the **save version stays at 29** and the **network protocol at version 15**, and the list of
+blocks is the same, so a game on 2026.12.19 can still join a server on 2026.12.20. To see the police and use My
+reports, update the game. The **terrain generation rises from 56 to 57**: **police stations** stand in cities of
+**worlds you create from now on**, so the police officers, the shock cuffs they sell and the "Wanted:" jobs are there
+too. A world you already have keeps its cities as they are. **Flower pots** appear in settlements built from now on,
+and the new **Great Hall** in worlds that build Earth for the first time. **The three-eyed giants, My reports, the HUD
+fix, the snow and the settlers' new first lines come to every world, old and new.** There are 79 new texts and
+four changed ones, all in 14 languages.
+
+### 👮 Police in the cities: stations, shock cuffs and "Wanted:" jobs (#4480–#4482)
+
+- **The police station.** The police are **settlers who still believe in the SPS** and want to found it again. About
+  half of the cities in new worlds get a **police station**: a counter, shelves with gear, a holding cell behind
+  iron posts, a back room with the officer's bed, and blue lamps and a blue and white light bar over the door. On Earth,
+  more than half of the metropolises get a police district. Towns, villages and hamlets have no police.
+- **The police officer** stands behind the counter in the Guardian armour with **blue** lights and carries a Guardian
+  sword, spear or laser. The officer sells binoculars, thermal binoculars, shock gloves, **shock cuffs**, the gauss
+  pistol and the laser pistol, buys weapons and armour, and tells you about the SPS.
+- **Shock cuffs.** The first touch knocks a robber down for two seconds: no damage, but he cannot move, shoot or go on
+  with a hold-up. Touch him again while he lies there and he is **arrested**, with a blue flash, and led away. An arrest
+  counts like a win: it clears a bandit camp and counts for bounties and achievements. Animals and machines are only
+  dazed for a moment.
+- **"Wanted:" jobs.** In a settlement with a police officer, the mission board offers **"Wanted: …"** with one of twelve
+  robber nicknames, while the world's Bandits option is on. The robber waits at a marked hideout outside the
+  settlement. Only an **arrest** with the shock cuffs completes the job: beaten in a fight, he runs off and comes back a
+  minute later. Turning in the job pays credits and titanium plates, and it survives a restart.
+
+### 🎨 Skins (#4483, #4484)
+
+- **New skin template "Drayeck"**, Justus' own design: the Screelit suit with a new breast plate, three tubes and
+  shoulder pads.
+- **"SPS Astronaut" is now called "Screelit"**, as its painter asked. The look stays the same.
+
+### 📬 My reports — your postbox in the game (#4470–#4473)
+
+- **The feedback form has two tabs: New report and My reports.** My reports lists your F1 reports, your submissions and
+  your Test Pilot reports with their kind, their age and a status: *waiting to send*, *sent*, *read*, *question for you*,
+  *answered* or *done*. Open a report to read the whole conversation, and answer a question right there.
+- **The Feedback button in the main menu shows a number** when reports wait for you, and then opens on My reports.
+  Offline, you still see the reports this device remembers.
+- **Answer later.** When we ask you something, the answer window's left button now says **Answer later**. The question
+  stays in My reports until you answer it. Before, it was gone after OK or Esc.
+- **Admin mode is easy to see.** Instead of a small text, the screen gets an **amber frame** and a pill with a
+  crossed-out eye (**ADMIN — INVISIBLE**) while you watch invisibly, and a cyan frame for the visible admin view. In
+  that mode the chat field says that only `/say` lines reach the others.
+
+### 👾 Justus' reports of 19 December (#4461–#4466)
+
+- **The HUD stays after a graphics change.** Lowering the graphics to Potato or Low (or switching the visor effect off)
+  and raising it again left the whole HUD invisible. Fixed.
+- **City flower pots are pots again.** Supermarkets, town halls, pharmacies, garages and the Earth districts built
+  dirt-filled cubes where a flower pot belonged. Settlements built from now on get real pots.
+- **You can shovel the snow in a village.** Snow from the weather settles in villages, but the settlement protection
+  did not let anybody take it away. Snow from the weather and from festivals can now be shovelled anywhere; the
+  village's own blocks stay protected.
+- **Settlers no longer all say the same first sentence.** A settler you meet for the first time now starts with one of
+  eight different lines, and a settler you have really talked or traded with greets you as someone they know, by your name.
+- **The Great Hall as Justus drew it.** The hall of the SPS headquarters on Earth gets a destroyed gate with both
+  wings lying in the rubble, a round pedestal under the broken glass sphere, and a stair down to a cellar with four
+  wrecked server rooms, a few last green lights and one chest. Worlds that build Earth for the first time get the new
+  hall.
+- **Guardian giants have three eyes.** Every giant now looks at you with three single eyes instead of a wide visor;
+  its laser starts at the middle eye. A giant in an older world loses its old visor lights when it rises.
+- **Riders in a moving train stand still.** A rider standing in a wagon used to run on the spot. Now riders, other
+  players and passengers only walk when they really walk.
+
+### 🪪 Your name is your character in each world (#4494, #4495)
+
+- **A saved world asks before it starts under a new name.** A world remembers your progress (gear, ship, where you
+  are) under the name you played it with. Open it under another name and you start over there as a new player, which
+  looked like lost progress. Now **Continue** and **Play** ask first: **Continue as …** plays as one of the world's
+  players from this computer (your name box switches to that name), **Start over as …** really starts a new player,
+  and **Back** changes nothing. Names a friend's computer claimed in a world you hosted are not offered.
+- **Landing pads count the same when hosting and alone.** A world hosted for friends and then played alone, or the
+  other way round, could refuse some landing pads or show pads that do not exist. The count now always follows the
+  pads the world has.
+
+### 👆 Touch controls that do what you touch (#4489–#4491)
+
+- **A finger is no mouse click any more.** On a tablet, the thumb on the stick used to mine and a second finger placed
+  a block or ate the food in your hand. That is over; the editors and map clicks still work with your finger.
+- **The stick, the look area and the buttons follow their finger**, also while the game holds the cursor.
+- **A drag from a button turns the view.** JUMP, MINE, PLACE and USE sit where your right thumb rests; slide from one of
+  them and the view turns while the button stays pressed.
+
+### 🧰 Smaller fixes and improvements
+
+- **The new-world form suggests a free world name**, so the second world no longer starts with "name already taken"
+  (#4455).
+- **Browser play time arrives.** The browser version now also reports its play time when the tab is hidden and while
+  you play, so lessons at school and sessions on phones count too. A tab hidden for more than 30 minutes starts a new
+  session (#4474–#4477).
+- **Hosted worlds warn before a host reboot.** When the server machine is about to restart for updates, players see a
+  five-minute countdown in the game (#4478).
+- For developers: `sync-client-libs.sh` runs on macOS again (#4457), test runs no longer send provoked crashes to the
+  report inbox (#4459), and the start statistics show play time over time by length and platform (#4467).
+
 ## [2026.12.19] — 2026-12-19
 
 **A company on the poisoned planet, four new Guardians, and wrecks that feel old.** Eight reports from Justus in one
@@ -13976,7 +14082,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.19...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.20...HEAD
+[2026.12.20]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.19...v2026.12.20
 [2026.12.19]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.18...v2026.12.19
 [2026.12.18]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.17...v2026.12.18
 [2026.12.17]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.16...v2026.12.17
