@@ -1738,6 +1738,8 @@ namespace BlocksBeyondTheStars.Client
                 TouchControlsUi.NoteTouch();
             }
 
+            _ = DesktopInputSource.MouseCounts; // #4489: the touch guard sees every frame's fingers, even one nobody reads the mouse in
+
             bool contentError = !ContentReady && !string.IsNullOrEmpty(ContentLoadError);
             if (contentError && _uiContentError == null)
             {

@@ -426,7 +426,7 @@ cutscene they step aside — tap its **Skip** button to leave it, or the **Conti
 | On-screen control | Action |
 |---|---|
 | **Left stick** (bottom-left) | Move / thrust / steer |
-| **Drag** anywhere on the right | Look / steer the ship |
+| **Drag** anywhere on the right | Look / steer the ship — a clear swipe that starts on a button (JUMP, MINE, FIRE, …) turns the view too while the button stays pressed, so you can hold MINE and sweep along a wall. Only the buttons act: touching the stick or the free screen never mines, places or fires |
 | **◄ ►** | Cycle hotbar slot (ship-systems bar — laser ↔ tractor beam — at the helm) |
 | **…** (beside ►) | **Hotbar slot actions** on the selected slot (see §5); shown only when the menu can open |
 | **ACT** (beside ◄) | **Actions** — a list of everything you can do right now: rotate the held block, trade / dock with the player beside you, undock, back to my ship from a friend's ship, dock / undock / go over to the docked ship at the helm and on a spacewalk, loot / stash, repair a wreck, lamp, thermal vision, deploy a station in EVA, leave / refuel the speeder, … Tap an entry to do it. Shown only when something applies. A hint on screen that reads "ACT: undock" or "Store all materials (ACT)" means: find it in this list |

@@ -732,6 +732,10 @@ namespace BlocksBeyondTheStars.Client
             _ => null,
         };
 
+        /// <summary>True for a mouse button (<see cref="KeyCode.Mouse0"/>…<see cref="KeyCode.Mouse6"/>) — the keys a touch
+        /// screen fakes, which the keyboard/mouse source reads only while the mouse counts (#4489).</summary>
+        public static bool IsMouseKey(KeyCode key) => key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6;
+
         /// <summary>Human label for a pad button, or null for <see cref="KeyCode.None"/> / non-pad codes.
         /// The wording follows the layout the player picked in the controller settings (#1219): the BUTTON
         /// NUMBER never changes — a pad reports the same code whatever is printed on it — only the name
