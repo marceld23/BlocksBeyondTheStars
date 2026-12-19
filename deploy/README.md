@@ -122,6 +122,61 @@ logger -t bbs-docker-prune "weekly prune done: $(df -h / | awk 'NR==2{print $3" 
 It never touches containers, so sleeping `bbs-world-*` objects keep their logs. Check it ran with
 `journalctl -t bbs-docker-prune`; the quick health check is `docker system df` (RECLAIMABLE should be ≈ 0).
 
+## Host reboots with an in-game warning (#4478)
+
+The host installs Debian's security updates by itself (unattended-upgrades) and, since 2026-12-19, also
+reboots by itself at a quiet night-time hour when an installed update needs it (kernel, libc, dbus …):
+`Unattended-Upgrade::Automatic-Reboot "true"` plus an `Automatic-Reboot-Time` in
+`/etc/apt/apt.conf.d/52unattended-upgrades-local` (hand-installed; Debian's own `50unattended-upgrades`
+stays untouched). unattended-upgrades runs in the morning, so the reboot lands in the following night.
+The Docker packages come from Docker's own apt repository, which unattended-upgrades deliberately does not
+cover: updating them restarts the daemon and with it every container, so that stays a manual step.
+
+Before such a reboot every hosted world shows its players the restart countdown of #249 — the localized
+"Server restart in 4:59" banner that cannot be dismissed and turns red in the last minute. At zero each
+world saves and stops itself; the host goes down ten seconds later. The pieces are in `deploy/host/`:
+
+- `bbs-reboot-warning.timer` starts the service on every full minute (to the second).
+- `bbs-reboot-warning.sh` reads the shutdown logind has scheduled (`/run/systemd/shutdown/scheduled`,
+  `USEC=` + `MODE=`). Once a reboot or power-off is five minutes away it sends ONE countdown to
+  `POST /api/admin/announce` for the whole fleet, ending ten seconds before the shutdown. A countdown whose
+  shutdown was cancelled or moved out of the window is cancelled in game. It reaches WorldHost through the
+  container's address on the `bbs-hosted` network and reads `BBS_WH_ADMIN_TOKEN` from
+  `/opt/bbs/worldhost/.env` at run time, handing it to curl on stdin — the token is never on a command line.
+- It **never reboots anything itself**. If it fails, the reboot still happens as scheduled, only without the
+  warning — and the SIGTERM path still saves every world.
+
+Logs: `journalctl -u bbs-reboot-warning` shows only real announcements and cancels; the routine minute runs
+are kept out by `LogLevelMax=notice`.
+
+**Install** (as root, once — `deploy.yml` does not sync `deploy/host/`; needs curl and Docker):
+
+```sh
+install -m 0755 deploy/host/bbs-reboot-warning.sh /usr/local/sbin/
+install -m 0644 deploy/host/bbs-reboot-warning.service deploy/host/bbs-reboot-warning.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now bbs-reboot-warning.timer
+```
+
+**Maintenance by hand:** reboot with `shutdown -r +5`, not `systemctl reboot` (which gives nobody a
+warning). `shutdown -c` calls it off, and the banner is cancelled within a minute. A shutdown scheduled
+with less than five minutes to go is announced at the next full minute with the time that is left.
+
+**Testing without a reboot** — a hand-written schedule file, a separate state file and one world:
+
+```sh
+W=<id of one running world>
+export BBS_SHUTDOWN_FILE=/run/bbs-rw.fake BBS_REBOOT_WARN_STATE=/run/bbs-rw.state BBS_REBOOT_WARN_WORLD=$W
+printf 'USEC=%s000000\nMODE=reboot\n' "$(( $(date +%s) + 300 ))" > "$BBS_SHUTDOWN_FILE"
+/usr/local/sbin/bbs-reboot-warning.sh      # announce kind=1 seconds=290 … {"reached":1,"targets":1} HTTP 200
+docker logs --since 1m "bbs-world-$W" | grep -i maintenance   # Maintenance restart scheduled in 290 s.
+sleep 3; rm "$BBS_SHUTDOWN_FILE"
+/usr/local/sbin/bbs-reboot-warning.sh      # announce kind=2 … HTTP 200 → "Maintenance restart cancelled."
+```
+
+Leave a few seconds between the countdown and the cancel: an instance applies only the newest notice that
+arrived within one tick, so a cancel right behind the countdown swallows it silently. Do **not** test with
+`shutdown -k`: on systemd 257 it schedules the shutdown as `MODE=poweroff`, exactly like a real one.
+
 ## One-time host prerequisites (already done on bbs-host-1, 2026-07-04)
 
 Deploy user `bbs` (docker group), ufw (22, 80, 443/tcp+udp, 32000-32999/udp), Docker Engine +

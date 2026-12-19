@@ -1,0 +1,15 @@
+# In-game countdown before a scheduled host reboot (#4478) — see deploy/README.md.
+# Started once a minute by bbs-reboot-warning.timer.
+[Unit]
+Description=Blocks Beyond the Stars: in-game countdown before a scheduled reboot
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bbs-reboot-warning.sh
+# Runs every minute: keep the routine start/finish lines out of the journal. The script logs what it
+# actually does at notice level, which still passes.
+LogLevelMax=notice
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full

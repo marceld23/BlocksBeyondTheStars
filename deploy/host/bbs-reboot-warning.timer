@@ -1,0 +1,11 @@
+# In-game countdown before a scheduled host reboot (#4478) — see deploy/README.md.
+[Unit]
+Description=Check every minute for a scheduled reboot to announce in game
+
+[Timer]
+# On the full minute, to the second: a reboot set for hh:mm is then announced exactly WARN_SECONDS ahead.
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
