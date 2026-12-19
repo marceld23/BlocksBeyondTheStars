@@ -76,6 +76,12 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ⚠ **Compatibility:** block ids shift (six new blocks) — a save opened by this build is remapped and must not be opened
   by an older build afterwards. Worlds of generation 55 and older keep their wrecks and their Toxica-Maxima bit-identical
   (the old pins did not move); failing lamps, slime and the plants exist in new worlds only.
+- ✅ **The main CI after the merge: the pets-beside-their-keepers check no longer depends on entity ids (#4452, a test fix,
+  2026-12-19).** The Slow-tier `EarthFaunaSpawnTests` looked at London's household pets two seconds after they came out and
+  wanted each within six blocks of its keeper. A pet roams — up to a dozen blocks while it skirts the walls of a house its
+  keeper stands in — on a way that follows from its entity id, and the commander groups shifted those ids by eleven: red
+  on `main`, where alone the Slow tier runs. The check now measures the pet where it comes out (three blocks from its
+  person, a spot picked from the keeper's key) and holds a roaming pet to its leash. No game code changed.
 - 🔭 **Possible follow-ups, not built:** failing lamps as something a player can place; a landmark-air rule so the plant
   halls can be breathable; a counter that buys contaminated ore; the commander's own explosion size.
 
