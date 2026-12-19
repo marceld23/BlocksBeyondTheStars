@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>BugReportPaths sends /bump and crash reports to the repo when the server runs inside the game's own source
 /// checkout (marked by <c>BlocksBeyondTheStars.sln</c>), and to the per-world fallback otherwise — also below somebody
-/// else's git working tree (#3223).</summary>
+/// else's git working tree (#3223) and in the checkout's own test projects (#4459).</summary>
 public sealed class BugReportPathsTests : IDisposable
 {
     private readonly string _root;
@@ -89,6 +89,50 @@ public sealed class BugReportPathsTests : IDisposable
 
         Assert.Equal(Path.Combine(repo, "bugreports", "server"), BugReportPaths.Resolve(fallback, start));
         Assert.Equal(Path.Combine(repo, "bugreports", "crashes"), BugReportPaths.ResolveCrashes(fallback, start));
+    }
+
+    /// <summary>#4459: a test project's output keeps its reports in the test's own world — a crash a test provokes on purpose
+    /// must not wait in <c>bugreports/crashes/</c> for the next local server with the feedback key to upload it.</summary>
+    [Theory]
+    [InlineData("tests/BlocksBeyondTheStars.Tests/bin/Debug/net10.0")]
+    [InlineData("tests/BlocksBeyondTheStars.Client.Tests/bin/Release/net10.0")]
+    public void ATestHostInTheCheckout_KeepsReportsWithTheWorld(string below)
+    {
+        string repo = Repo();
+        string start = Path.Combine(repo, below.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(start);
+        string bumps = Path.Combine(_root, "world", "bumps");
+        string crashes = Path.Combine(_root, "world", "crashes");
+
+        Assert.Equal(bumps, BugReportPaths.Resolve(bumps, start));
+        Assert.Equal(crashes, BugReportPaths.ResolveCrashes(crashes, start));
+    }
+
+    /// <summary>Only the top-level <c>tests/</c> folder is a test host: the game, a local client build and a folder
+    /// that merely starts with or contains "tests" still divert to the repository.</summary>
+    [Theory]
+    [InlineData("src/BlocksBeyondTheStars.GameServer/bin/Debug/net10.0")]
+    [InlineData("client/Build/Windows/tests/server")]
+    [InlineData("testsuite/bin")]
+    public void OutsideTheTopLevelTestsFolder_ReportsStillGoToTheRepository(string below)
+    {
+        string repo = Repo();
+        string start = Path.Combine(repo, below.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(start);
+        string fallback = Path.Combine(_root, "world", "crashes");
+
+        Assert.Equal(Path.Combine(repo, "bugreports", "crashes"), BugReportPaths.ResolveCrashes(fallback, start));
+    }
+
+    /// <summary>The run these tests are part of is such a test host — the default start directory included.</summary>
+    [Fact]
+    public void TheseTests_KeepTheirReportsOutOfTheCheckout()
+    {
+        string fallback = Path.Combine(_root, "world", "crashes");
+
+        Assert.True(BugReportPaths.IsInTestsFolder(TestPaths.RepoRoot(), AppContext.BaseDirectory));
+        Assert.Equal(fallback, BugReportPaths.ResolveCrashes(fallback));
+        Assert.Equal(fallback, BugReportPaths.Resolve(fallback));
     }
 
     [Fact]

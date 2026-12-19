@@ -134,7 +134,11 @@ background attempt; the on-disk `bumps/` file remains the source of truth.
 
 Who has a sink: **singleplayer** — `LocalServerLauncher` hands the client's baked-in feedback key to the
 bundled server as `BBS_CRASH_REPORT_KEY` (release builds only; dev builds have an empty key and stay
-local-only). This also means SP server **crash reports** now upload automatically. **Hosted fleet** —
+local-only). This also means SP server **crash reports** now upload automatically. A dev checkout that has
+the key anyway (a local `BugReportBuildSecrets.Generated.cs`) uploads as well, and its server sends every queued
+file in `<repo>/bugreports/crashes/` — the folder a server running inside the checkout writes to. That is why the
+test projects never divert there (#4459, `BugReportPaths.IsInTestsFolder`): a test server keeps its crash and
+`/bump` files in its temp world, so the faults tests provoke on purpose never reach the inbox. **Hosted fleet** —
 world instances get the key from the WorldHost (`BBS_WH_CRASH_REPORT_KEY`, #363). **Self-hosted
 dedicated servers** — off by default (no phone-home), opt-in via the config/env above.
 

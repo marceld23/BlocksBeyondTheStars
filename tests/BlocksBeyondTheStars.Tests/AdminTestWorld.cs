@@ -107,23 +107,8 @@ internal sealed class AdminTestWorld : IDisposable
             repo.Dispose();
         }
 
-        // A feedback bump writes its snapshot to <repo>/bugreports/server inside a checkout — only this world's files go.
-        string bumps = Path.Combine(TestPaths.RepoRoot(), "bugreports", "server");
-        if (Directory.Exists(bumps))
-        {
-            foreach (string file in Directory.GetFiles(bumps, "bump_" + WorldName + "_*"))
-            {
-                try
-                {
-                    File.Delete(file);
-                }
-                catch (IOException)
-                {
-                    // best-effort cleanup
-                }
-            }
-        }
-
+        // A feedback bump's snapshot lands in this world's bumps/ below _root: a test host never diverts to the
+        // checkout's bugreports/ (#4459), so deleting _root takes it along.
         try
         {
             if (Directory.Exists(_root))

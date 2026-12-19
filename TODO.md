@@ -27,6 +27,17 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧪 Test runs keep their crash and `/bump` files in their own temp world — no more provoked test faults in the report inbox (#4459) — package `reports 2026-12-19` — 🚧 in progress (2026-12-19, branch `fix/test-reports-stay-in-temp`; Persistence + tests + PLAYER_FEEDBACK.md; no client, protocol, save or world-generation change)
+
+- **Why:** the inbox received 12 `disconnect-fault player save` crashes on 2026-12-19 — the NaN-position fault injection
+  of `DisconnectGhostSessionTests` (#3197) from a contributor's `dotnet test` runs. From `tests/…/bin` the server found the
+  solution and wrote into `<repo>/bugreports/crashes/`; a local server with the feedback key later uploaded the queue.
+- **Fix:** `BugReportPaths.Resolve`/`ResolveCrashes` keep the per-world fallback when the start directory lies in the
+  repository's top-level `tests/` folder (`IsInTestsFolder`). The game, the Editor, `dotnet run` and local client builds
+  still divert to `bugreports/`. `AdminTestWorld` drops its now-dead cleanup of the repository's bump folder.
+- The same batch also held 10 Unity-Editor client crashes from 2026-12-14 (BossBar canvas, visor depth texture), already
+  fixed by #4394 (v2026.12.16) and #4396 (v2026.12.18); all 22 rows are `done`.
+
 ### 🌍 The new-world form suggests a free world name — no more "name already taken" on the second world (#4455) — 🚧 in progress (2026-12-19, branch `fix/unique-world-name`; client only; no server, protocol, save, text or world-generation change)
 
 ### 🔧 `sync-client-libs.sh` runs on macOS bash 3.2 again — the empty-array expansion no longer aborts the first project (#4457) — ✅ merged 2026-12-19, PR #4458 (`d12c7097`) (one line in the script, no code, no client change)
