@@ -151,24 +151,33 @@ once-a-minute write. Code: `StartCountStore.Playtime.cs`, `ReportHostPlaytimeEnd
 
 **Statistics page.** `/admin/starts` (Basic Auth, linked from the report list as *Starts*) shows, for the range picked
 with `?days=7|30|90|all` (default 30): the starts of today, yesterday, the last 7 and the last 30 days, each against the
-period before, and the update restarts of the range; the starts per day stacked by platform; the starts and share per
-platform; version × platform, newest version first; a line of the share of each day's starts on the newest release
-counted up to that day (how fast an update reaches the players); the raw day × platform table; the session lengths; and
-the time of the last file upload with the newest version the feed announces. Two switches, plain links that keep the
-range: `updates=1` adds the update restarts to the starts (default: hidden); `short=1|2|5|10` (default `0`, no filter)
-shows **starts adjusted** — the starts less the sessions shorter than that many minutes (direct and late, each on the
-day it is booked, per day × platform, never below zero), which takes screenshot runs and similar short starts out of
-the key figures, the daily chart and the platform and per-day tables (the version table and the newest-version line
-follow only `updates`). The **Session length** section shows the sessions of the range (direct and late), the total
-time the game was open, the average, the approximate median (the bucket that holds it), the ten buckets with direct
-and late apart, and per platform the coverage: the share of the platform's starts (without update restarts — an update
-restart continues its session) with a direct length, a late length or none. Coverage is approximate, because a late
-length is booked on the day it arrives. The charts are inline SVG drawn on the server (no script, no external files).
-`/admin/starts.csv` exports the raw rows of the range, whatever the switches say, as
+period before, and the update restarts of the range; the starts per period stacked by platform; the starts and share
+per platform; version × platform, newest version first; a line of the share of each day's starts on the newest release
+counted up to that day (how fast an update reaches the players); the raw period × platform table; the session lengths;
+and the time of the last file upload with the newest version the feed announces. Four switches, plain links that keep
+the range and each other: `updates=1` adds the update restarts to the starts (default: hidden); `short=1|2|5|10`
+(default `0`, no filter) shows **starts adjusted** — the starts less the sessions shorter than that many minutes (direct
+and late, each on the day it is booked, per day × platform, never below zero), which takes screenshot runs and similar
+short starts out of the key figures, the platform chart and the platform and per-period tables (the version table and
+the newest-version line follow only `updates`); `by=week` (#4467) runs the time axis of the platform chart, the two
+session charts and the two per-period tables in Monday-to-Sunday weeks (UTC; the first and the last week are cut to the
+range) instead of days — the newest-version line stays per day; `view=share` draws the platform chart as each period's
+platform shares (100 % stacked) instead of its starts. The **Session length** section shows the sessions of the range
+(direct and late), the total time the game was open, the average, the approximate median (the bucket that holds it);
+over time (#4467) the sessions per period stacked in four length bands folded from the ten buckets (`>1 h`,
+`10–60 min`, `1–10 min`, `<1 min`, longest at the bottom, one blue ramp) and the play time per period in hours stacked by
+platform, with a per-period table of every value (sessions per band, average, play time, play time per platform); the
+ten buckets with direct and late apart; and per platform the coverage: the share of the platform's starts (without
+update restarts — an update restart continues its session) with a direct length, a late length or none. Coverage is
+approximate, because a late length is booked on the day it arrives; for the same reason a late length sits in the
+period it arrived in. The browser's coverage is lower than the desktop game's (a closed tab reports late or never), so
+its play time is under-counted, and one session left open counts up to 24 h — the page says both under the play-time
+chart. The charts are inline SVG drawn on the server (no script, no external files), every column chart through
+`StartsCharts.StackedColumns`. `/admin/starts.csv` exports the raw rows of the range, whatever the switches say, as
 `kind,day,version,platform,bucket,late,count,seconds`: `start` and `update_restart` rows (bucket, late and seconds
-empty) and `playtime` rows. Code: `StartsReport.cs` and `SessionLengthStats.cs` (the numbers),
-`ReportHostStartsPages.cs`, `ReportHostStartsPages.Sessions.cs` and `StartsCharts.cs` (the page),
-`ReportHostStartsEndpoints.cs` (the routes).
+empty) and `playtime` rows. Code: `StartsReport.cs` (+ `.Periods.cs`: the switches and the time axis),
+`SessionLengthStats.cs` and `SessionTimeline.cs` (the numbers), `ReportHostStartsPages.cs` (+ `.Sessions.cs`,
+`.Timeline.cs`) and `StartsCharts.cs` (+ `.Sessions.cs`) (the page), `ReportHostStartsEndpoints.cs` (the routes).
 
 ## Texture submissions (#1966)
 
@@ -429,7 +438,7 @@ names.
 | Admin pages (server-rendered) | `src/BlocksBeyondTheStars.ReportHost/ReportHostPages.cs` |
 | Rate limiter / Basic Auth / admin CSRF token | `IngestRateLimiter.cs` / `src/BlocksBeyondTheStars.Shared/Security/BasicAuth.cs` (one implementation shared with the WorldHost admin UI) / `AdminCsrf.cs` |
 | Submissions: pull + adopt | `tools/pull_submissions.py --kind texture\|ship\|structure\|avatar` → `tools/merge_texture.py` / `merge_ship.py` / `merge_structure.py` / `gen_pioneer_skins.py --from-skin` |
-| Release notes + game starts (files, counting, update restarts, session lengths, statistics page) | `WhatsNewStore.cs`, `StartCountStore.cs` (+ `.Playtime.cs`), `ReportHostWhatsNewEndpoints.cs`, `ReportHostPlaytimeEndpoints.cs`, `ReportHostStartsEndpoints.cs`, `StartsReport.cs`, `SessionLengthStats.cs`, `ReportHostStartsPages.cs` (+ `.Sessions.cs`), `StartsCharts.cs` — tests `StartCountStoreTests.cs`, `StartCountPlaytimeTests.cs`, `ReportHostWhatsNewHttpTests.cs`, `ReportHostPlaytimeHttpTests.cs` |
+| Release notes + game starts (files, counting, update restarts, session lengths, statistics page) | `WhatsNewStore.cs`, `StartCountStore.cs` (+ `.Playtime.cs`), `ReportHostWhatsNewEndpoints.cs`, `ReportHostPlaytimeEndpoints.cs`, `ReportHostStartsEndpoints.cs`, `StartsReport.cs` (+ `.Periods.cs`), `SessionLengthStats.cs`, `SessionTimeline.cs`, `ReportHostStartsPages.cs` (+ `.Sessions.cs`, `.Timeline.cs`), `StartsCharts.cs` (+ `.Sessions.cs`) — tests `StartCountStoreTests.cs`, `StartCountPlaytimeTests.cs`, `StartsTimelineTests.cs`, `ReportHostWhatsNewHttpTests.cs`, `ReportHostPlaytimeHttpTests.cs` |
 | Submission review card (free text, fingerprint) | `src/BlocksBeyondTheStars.ReportHost/ReportHostSubmissionCard.cs` (+ `.FreeText.cs`) |
 | Tests | `tests/BlocksBeyondTheStars.Tests/ReportHostTests.cs` (store, parsing, pages) · `ReportHostTextureSubmissionTests.cs` (category, attachments, retention, download routes) · `ReportHostCreationSubmissionTests.cs` (ship/structure/avatar categories, caps, gzip, retention, review card, fingerprint) · `ReportHostHttpTests.cs` (the real app over HTTP on a loopback port: reply routes, limiter split) · `ReportHostReplyLifecycleTests.cs` (`gone` marker; admin CSRF + JSON gate on a second host with the admin UI on) · `ReportHostRouteTableTests.cs` (the complete route table, pinned) · `ReportHostReadApiHttpTests.cs` (read API, `/healthz`, `/`, admin list, export, screenshots, operator reply and DELETE over HTTP: status codes, headers and JSON shapes) |
 | Image / compose | `Dockerfile.reports` / `docker-compose.reports.yml` |

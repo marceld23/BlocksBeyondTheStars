@@ -258,13 +258,16 @@ public sealed class ReportHostPlaytimeHttpTests
         Assert.Equal(HttpStatusCode.OK, await GetStatusAsync(host, "/api/whatsnew?v=2026.11.36&p=win&k=update"));
         Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.11.36&p=win&s=20"));
 
-        using var page = await host.GetAsync("/admin/starts?days=7&updates=1&short=1", admin: true);
+        using var page = await host.GetAsync("/admin/starts?days=7&updates=1&short=1&by=week&view=share", admin: true);
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         string html = await page.Content.ReadAsStringAsync();
         Assert.Contains("Session length", html);
         Assert.Contains("✓ added to the starts", html);
         Assert.Contains("✓ remove under 1 min", html);
         Assert.Contains("starts adjusted", html);
+        Assert.Contains("✓ per week", html); // the two view switches reach the page too
+        Assert.Contains("✓ share", html);
+        Assert.Contains("Weekly sessions by length", html);
 
         using var csv = await host.GetAsync("/admin/starts.csv?days=7&updates=1&short=1", admin: true);
         string text = await csv.Content.ReadAsStringAsync();

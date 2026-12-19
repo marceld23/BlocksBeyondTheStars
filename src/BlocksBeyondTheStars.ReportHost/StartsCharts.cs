@@ -6,16 +6,35 @@ using System.Text;
 
 namespace BlocksBeyondTheStars.ReportHost;
 
+/// <summary>One stacked series of a column chart: what the legend calls it and its fixed colour.</summary>
+public sealed record ChartSeries(string Name, string Colour);
+
+/// <summary>What <see cref="StartsCharts.StackedColumns"/> draws: one column per period (<paramref name="PeriodStarts"/>
+/// holds each period's first day, <c>yyyy-MM-dd</c>, for the date labels), the <paramref name="Series"/> stacked bottom-up
+/// in list order, each segment <paramref name="Value"/>(period index, series index). <paramref name="AxisLabel"/> prints
+/// a value on the axis and on the busiest column; <paramref name="Tooltip"/> is the plain text of a period's tooltip.
+/// With <paramref name="Shares"/> every column is scaled to its own total (0–100 %).</summary>
+public sealed record StackedChart(
+    string AriaLabel,
+    IReadOnlyList<string> PeriodStarts,
+    IReadOnlyList<ChartSeries> Series,
+    Func<int, int, double> Value,
+    Func<double, string> AxisLabel,
+    Func<int, string> Tooltip,
+    bool Shares = false);
+
 /// <summary>
-/// The two charts of the start statistics, drawn on the server as inline SVG — no script, no font, no external file:
-/// the daily starts as columns stacked by platform, and the share of each day's starts on the newest release as a line.
-/// The admin pages are dark only, so the colours are the dark steps of a validated categorical palette (checked against
-/// the card surface <c>#141b33</c> for lightness band, chroma, colour-vision separation and 3:1 contrast). Text always
-/// wears the page's text colours; identity comes from the legend swatches beside it. Every column and every day of the
-/// line carries a native tooltip (<c>&lt;title&gt;</c>) over a hit area the full width of its day, and the tables below
-/// the charts hold every value, so nothing is reachable by hover alone.
+/// The charts of the start statistics, drawn on the server as inline SVG — no script, no font, no external file: the
+/// starts per period as columns stacked by platform (or each period's platform shares), the share of each day's starts
+/// on the newest release as a line, and the session charts of <c>StartsCharts.Sessions.cs</c>. Every column chart goes
+/// through <see cref="StackedColumns"/>. The admin pages are dark only, so the platform colours are the dark steps of a
+/// validated categorical palette (checked against the card surface <c>#141b33</c> for lightness band, chroma,
+/// colour-vision separation and 3:1 contrast). Text always wears the page's text colours; identity comes from the legend
+/// swatches beside it. Every column and every day of the line carries a native tooltip (<c>&lt;title&gt;</c>) over a hit
+/// area the full width of its period, and the tables below the charts hold every value, so nothing is reachable by hover
+/// alone.
 /// </summary>
-public static class StartsCharts
+public static partial class StartsCharts
 {
     /// <summary>One fixed colour per platform, in <see cref="StartCountStore.Platforms"/> order (never cycled).</summary>
     public static readonly IReadOnlyDictionary<string, string> PlatformColours = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -39,6 +58,11 @@ public static class StartsCharts
         ["other"] = "Other",
     };
 
+    /// <summary>The platforms as chart series, in <see cref="StartCountStore.Platforms"/> order (declared after the two
+    /// tables it reads, so it is initialised after them).</summary>
+    public static readonly IReadOnlyList<ChartSeries> PlatformSeries =
+        StartCountStore.Platforms.Select(p => new ChartSeries(PlatformNames[p], PlatformColours[p])).ToList();
+
     private const string LineColour = "#338ced";
     private const string Surface = "#141b33";
     private const string Grid = "#26314f";
@@ -51,44 +75,76 @@ public static class StartsCharts
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    /// <summary>The legend of the stacked columns: a swatch and the name of every platform, in stack order.</summary>
-    public static string Legend()
+    /// <summary>The legend of the platform columns: a swatch and the name of every platform, in stack order.</summary>
+    public static string Legend() => Legend(PlatformSeries, "platforms");
+
+    /// <summary>The legend of a stacked column chart: a swatch and the name of every series, in stack order.</summary>
+    public static string Legend(IReadOnlyList<ChartSeries> series, string label)
     {
-        var sb = new StringBuilder("<ul class='legend' aria-label='platforms'>");
-        foreach (string p in StartCountStore.Platforms)
+        var sb = new StringBuilder($"<ul class='legend' aria-label='{ReportHostPages.E(label)}'>");
+        foreach (var s in series)
         {
-            sb.Append($"<li><span class='swatch' style='background:{PlatformColours[p]}'></span>{PlatformNames[p]}</li>");
+            sb.Append($"<li><span class='swatch' style='background:{s.Colour}'></span>{ReportHostPages.E(s.Name)}</li>");
         }
 
         return sb.Append("</ul>").ToString();
     }
 
-    /// <summary>The daily starts of <paramref name="report"/>'s range as columns stacked by platform (bottom = first).</summary>
-    public static string DailyColumns(StartsReport report)
+    /// <summary>The starts of <paramref name="report"/>'s periods as columns stacked by platform (bottom = first) — or,
+    /// with <see cref="StartsReport.Shares"/>, each period's platform shares.</summary>
+    public static string StartColumns(StartsReport report)
     {
-        var days = report.DayList;
-        long max = days.Count == 0 ? 0 : days.Max(report.OnDay);
-        var (top, step) = NiceScale(max);
-        double band = PlotW / Math.Max(1, days.Count);
+        var periods = report.Periods;
+        long max = periods.Count == 0 ? 0 : periods.Max(p => report.OnPeriod(p));
+        string when = report.Weekly ? "weekly" : "daily";
+        string aria = report.Shares
+            ? $"Share of the {when} game starts by platform, {periods.Count} {report.PeriodWord}s"
+            : $"{(report.Weekly ? "Weekly" : "Daily")} game starts by platform, {periods.Count} {report.PeriodWord}s, highest {max.ToString("N0", Inv)}";
+        return StackedColumns(new StackedChart(aria, FirstDays(periods), PlatformSeries,
+            (i, s) => report.OnPeriod(periods[i], StartCountStore.Platforms[s]), v => v.ToString("N0", Inv),
+            i => StartTooltip(report, periods[i]), report.Shares));
+    }
+
+    /// <summary>A stacked column chart: the grid, one column per period with a 2px surface gap between its segments and a
+    /// rounded top, the date labels, the busiest column's total (not in the share view) and a hit area with the tooltip
+    /// over every period.</summary>
+    public static string StackedColumns(StackedChart chart)
+    {
+        int n = chart.PeriodStarts.Count;
+        var totals = Enumerable.Range(0, n).Select(i => Enumerable.Range(0, chart.Series.Count).Sum(s => chart.Value(i, s))).ToList();
+        int peak = 0;
+        for (int i = 1; i < n; i++)
+        {
+            peak = totals[i] > totals[peak] ? i : peak;
+        }
+
+        double max = n == 0 ? 0 : totals[peak];
+        var (top, step) = chart.Shares ? (1.0, 0.25) : NiceScale((long)Math.Ceiling(max));
+        double band = PlotW / Math.Max(1, n);
         double barW = Math.Max(1, Math.Min(24, band * 0.7));
         double Y(double value) => Top + PlotH - (value / top * PlotH);
 
-        var sb = new StringBuilder();
-        sb.Append(SvgOpen($"Daily game starts by platform, {days.Count} days, highest {max.ToString("N0", Inv)}"));
-        AppendYGrid(sb, top, step, v => v.ToString("N0", Inv), Y);
-        for (int i = 0; i < days.Count; i++)
+        var sb = new StringBuilder(SvgOpen(chart.AriaLabel));
+        AppendYGrid(sb, top, step, chart.Shares ? Percent : chart.AxisLabel, Y);
+        for (int i = 0; i < n; i++)
         {
-            double x = Left + (i * band) + ((band - barW) / 2);
-            AppendStack(sb, report, days[i], x, barW, Y);
+            int period = i;
+            double scale = !chart.Shares ? 1 : totals[i] > 0 ? 1 / totals[i] : 0;
+            AppendStack(sb, chart.Series, s => chart.Value(period, s) * scale,
+                Left + (i * band) + ((band - barW) / 2), barW, Y);
         }
 
         AppendBaseline(sb);
-        AppendXLabels(sb, days, band);
-        AppendPeakLabel(sb, report, days, band, max, Y);
-        for (int i = 0; i < days.Count; i++)
+        AppendXLabels(sb, chart.PeriodStarts, band);
+        if (!chart.Shares && max > 0)
+        {
+            AppendPeakLabel(sb, Left + (peak * band) + (band / 2), Y(max), chart.AxisLabel(max));
+        }
+
+        for (int i = 0; i < n; i++)
         {
             sb.Append($"<rect class='hit' x='{F(Left + (i * band))}' y='{F(Top)}' width='{F(band)}' height='{F(PlotH)}' fill='transparent'>" +
-                      $"<title>{ColumnTooltip(report, days[i])}</title></rect>");
+                      $"<title>{ReportHostPages.E(chart.Tooltip(i))}</title></rect>");
         }
 
         return sb.Append("</svg>").ToString();
@@ -156,16 +212,17 @@ public static class StartsCharts
         => $"<svg class='chart' viewBox='0 0 {F(Width)} {F(Height)}' role='img' aria-label='{ReportHostPages.E(label)}' " +
            $"font-family='system-ui, sans-serif' preserveAspectRatio='xMidYMid meet'>";
 
-    // One day's column: platforms bottom-up, a 2px surface gap between segments, the top end rounded (4px), the
+    // One period's column: the series bottom-up, a 2px surface gap between segments, the top end rounded (4px), the
     // baseline end square.
-    private static void AppendStack(StringBuilder sb, StartsReport report, string day, double x, double w, Func<double, double> y)
+    private static void AppendStack(StringBuilder sb, IReadOnlyList<ChartSeries> series, Func<int, double> value,
+        double x, double w, Func<double, double> y)
     {
         double baseValue = 0;
-        string? lastPlatform = StartCountStore.Platforms.LastOrDefault(p => report.On(day, p) > 0);
-        foreach (string p in StartCountStore.Platforms)
+        int last = Enumerable.Range(0, series.Count).LastOrDefault(s => value(s) > 0, -1);
+        for (int s = 0; s < series.Count; s++)
         {
-            long n = report.On(day, p);
-            if (n == 0)
+            double n = value(s);
+            if (n <= 0)
             {
                 continue;
             }
@@ -173,8 +230,8 @@ public static class StartsCharts
             double bottom = y(baseValue), top = y(baseValue + n);
             double gap = baseValue > 0 && bottom - top > 3 ? 2 : 0;
             double h = Math.Max(0.5, bottom - top - gap);
-            string fill = PlatformColours[p];
-            sb.Append(p == lastPlatform
+            string fill = series[s].Colour;
+            sb.Append(s == last
                 ? $"<path d='{TopRounded(x, top, w, h)}' fill='{fill}'/>"
                 : $"<rect x='{F(x)}' y='{F(top)}' width='{F(w)}' height='{F(h)}' fill='{fill}'/>");
             baseValue += n;
@@ -233,31 +290,31 @@ public static class StartsCharts
         }
     }
 
-    // The one direct label of the columns: the busiest day's total on its cap.
-    private static void AppendPeakLabel(StringBuilder sb, StartsReport report, IReadOnlyList<string> days, double band, long max,
-        Func<double, double> y)
+    // The one direct label of the columns: the busiest period's total on its cap (x = the column's centre, yTop = its cap).
+    private static void AppendPeakLabel(StringBuilder sb, double x, double yTop, string label)
     {
-        if (max <= 0)
-        {
-            return;
-        }
-
-        int peak = days.ToList().FindIndex(d => report.OnDay(d) == max);
-        double x = Left + (peak * band) + (band / 2);
         string anchor = x < Left + 40 ? "start" : x > Width - Right - 40 ? "end" : "middle";
-        sb.Append($"<text x='{F(x)}' y='{F(Math.Max(Top - 4, y(max) - 6))}' text-anchor='{anchor}' fill='{TextPrimary}' font-size='12' class='num'>" +
-                  $"{max.ToString("N0", Inv)}</text>");
+        sb.Append($"<text x='{F(x)}' y='{F(Math.Max(Top - 4, yTop - 6))}' text-anchor='{anchor}' fill='{TextPrimary}' font-size='12' class='num'>" +
+                  $"{ReportHostPages.E(label)}</text>");
     }
 
-    private static string ColumnTooltip(StartsReport report, string day)
+    // The first day of every period, for the date labels.
+    private static List<string> FirstDays(IReadOnlyList<StartsPeriod> periods) => periods.Select(p => p.First).ToList();
+
+    private static string StartTooltip(StartsReport report, StartsPeriod period)
     {
-        var sb = new StringBuilder($"{day}: {report.OnDay(day).ToString("N0", Inv)} {(report.IsAdjusted ? "starts adjusted" : "starts")}");
+        long total = report.OnPeriod(period);
+        var sb = new StringBuilder($"{period.Label}: {total.ToString("N0", Inv)} {(report.IsAdjusted ? "starts adjusted" : "starts")}");
         foreach (string p in StartCountStore.Platforms)
         {
-            long n = report.On(day, p);
+            long n = report.OnPeriod(period, p);
             if (n > 0)
             {
                 sb.Append($"\n{n.ToString("N0", Inv)}  {PlatformNames[p]}");
+                if (report.Shares)
+                {
+                    sb.Append($" ({Percent((double)n / total)})");
+                }
             }
         }
 

@@ -27,6 +27,22 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📈 Start statistics over time: play time per day or week by length band and by platform, platform shares, a weekly time axis (#4467) — 🚧 in progress (2026-12-19, branch `feat/starts-stats-over-time`; report inbox page + tests + REPORT_HOST.md; no schema, client, protocol, save, text or world-generation change — only the reports image needs a deploy)
+
+- **Why:** `/admin/starts` summed the session lengths over the whole range, so the maintainer could not see how play
+  time develops, and the platforms appeared over time only as absolute starts. Everything needed was already stored
+  per day × version × platform × bucket (#4116), so this is page work only.
+- **Session section:** two new charts per period — the sessions stacked in four length bands folded from the ten
+  buckets (`>1 h`, `10–60 min`, `1–10 min`, `<1 min`; an ordinal blue ramp checked against the card surface) and the
+  play time in hours stacked by platform — and a per-period table with every value. A hint under the play-time chart
+  says that the browser's play time is under-counted (its coverage is ~54 % against ~87 % on Windows in the live data
+  of 2026-12-19) and that one session left open counts up to 24 h.
+- **Switches:** `by=week` runs every time chart and per-period table in Monday-to-Sunday weeks (UTC, cut to the
+  range; the newest-version line stays per day); `view=share` draws the platform chart as 100 % stacked shares. Both
+  are plain links that keep the range and the other switches (`StartsView`).
+- **Code:** one generic `StartsCharts.StackedColumns` now draws every column chart (the old daily chart included);
+  `SessionTimeline` holds the numbers per period. Tests: `StartsTimelineTests` (new) + the page/HTTP tests.
+
 ### 👾 Justus' reports of 2026-12-19 (Layex + Screelit): the HUD that vanished, city flower pots as cubes, snow nobody could shovel in a village, settlers who all say the same, the Great Hall as Justus drew it, and riders who ran on the spot in a train — package `justus reports 2026-12-19` (#4461–#4466) — 🚧 in progress (2026-12-19, branch `fix/justus-reports-2026-12-19`; client + server + Shared + data + 13 new and 3 changed texts in all 14 languages + docs; **no new block → save version stays 29; no terrain-generation step (56); no new message → protocol stays 15**)
 
 - ✅ **The HUD stays after a graphics change (#4461, a bug).** Lowering the preset to Potato/Low (or switching the visor
