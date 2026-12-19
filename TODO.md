@@ -76,7 +76,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ### 🌍 The new-world form suggests a free world name — no more "name already taken" on the second world (#4455) — ✅ merged 2026-12-19, PR #4456 (`7d20659e`) (client only; no server, protocol, save, text or world-generation change)
 
-### 🔔 Hosted worlds warn their players before a host reboot — a 5-minute in-game countdown started by a host watchdog (#4478) — ✅ 2026-12-19, installed and tested on the VPS (`deploy/host/`: a POSIX shell script + systemd timer that reads logind's scheduled shutdown and drives the existing #249 restart countdown through `POST /api/admin/announce`; documented in `deploy/README.md`; no game code, no server, protocol, save, text or world-generation change)
+### 🔔 Hosted worlds warn their players before a host reboot — a 5-minute in-game countdown started by a host watchdog (#4478) — ✅ 2026-12-19, PR #4479, installed and tested on the VPS (`deploy/host/`: a POSIX shell script + systemd timer that reads logind's scheduled shutdown and drives the existing #249 restart countdown through `POST /api/admin/announce`; documented in `deploy/README.md`; no game code, no server, protocol, save, text or world-generation change)
 
 ### 🔧 `sync-client-libs.sh` runs on macOS bash 3.2 again — the empty-array expansion no longer aborts the first project (#4457) — ✅ merged 2026-12-19, PR #4458 (`d12c7097`) (one line in the script, no code, no client change)
 
