@@ -275,8 +275,19 @@ public sealed class WorldDescription
     /// lazuli, hives and a beekeeper beside a village's fields, and the Dignarkdinner, #4341 the cosy rooms: carpets,
     /// cushioned armchairs and sofas, lamps, bookcases and shelves in the rooms of villages, cities and space stations, #4376 the
     /// training room: about every third space station from medium size up has one, #4444/#4445/#4446 the wreck signs: failing
-    /// lamps and alien slime in the ship wrecks, and the DISTRU power plants on Toxica-Maxima).</summary>
-    public const int CurrentTerrainGeneration = WreckSignsGeneration;
+    /// lamps and alien slime in the ship wrecks, and the DISTRU power plants on Toxica-Maxima, #4480 the police station: about
+    /// every second city — never a village — has one, staffed by a settler in the old SPS armour, and so may Earth's
+    /// metropolises).</summary>
+    public const int CurrentTerrainGeneration = PoliceStationGeneration;
+
+    /// <summary>The generation of the police station (#4480, docs/developer/CITY_BUILDINGS.md §10, docs/developer/WORLD_GENERATION.md
+    /// "Generation 57"): a city stamped for the first time in a world of this generation or later draws the fifth city kits
+    /// (<c>city_grown_5</c> / <c>city_grid_5</c>, <c>StructureKit.MinTerrainGeneration</c>; the fourth ones end at 56), which
+    /// may hold a police station with its police officer — a settler who still believes in the SPS and wears its old armour —
+    /// and Earth's metropolises take the kit that holds a police district (<c>city_earth_3</c>). Towns, villages and hamlets
+    /// keep their kits. Server-side stamps only: every chunk of every older generation stays bit-identical, and every
+    /// settlement that already stands replays exactly as before (its plan is pinned).</summary>
+    public const int PoliceStationGeneration = 57;
 
     /// <summary>The generation of the wreck signs (#4444, #4445, #4446, docs/developer/WORLD_GENERATION.md "Generation 56"):
     /// a ship wreck ruined in a world of this generation or later leaves some of its dead lamps failing

@@ -282,6 +282,7 @@ ITEMS = [
     ("suit_battery", "a compact sci-fi suit battery pack, a rounded dark metal cell with a glowing bright cyan energy window and a small clip, three green charge bars on its side"),
     # #2278 shock + energy gloves (2026-10-04): the two glove weapons, held in both hands.
     ("shock_gloves", "a pair of chunky sci-fi space-suit gauntlet gloves seen palm-forward, dark gunmetal plating with round glowing cyan shock emitter discs in the palms and a faint ring of cyan air ripple around them, small bright blue static sparks between the fingers"),
+    ("shock_cuffs", "a pair of sci-fi police handcuffs, two rounded brushed-steel cuff rings joined by a short dark metal chain, a small glowing cyan-blue shock unit on each ring with a tiny crackle of blue static, friendly and clean, not menacing"),  # #4481
     ("energy_gloves", "a pair of armoured sci-fi power gloves clenched into fists, light grey and warm gold plating with glowing amber energy coils across the knuckles and small crackling golden electric arcs around the fists"),
     # #2237/#2240 the ship scanner (2026-10-04): the built-in scanner's hotbar icon, tier 3 and the two workbench parts.
     ("ship_scanner", "a sleek sci-fi spaceship sensor module: a slim white and gunmetal nose array with one glowing cyan lens, four small glowing cyan holographic corner brackets floating in front of it as if locking onto a target"),

@@ -185,6 +185,7 @@ public static class ToolMods
             Ignites = tool.Ignites,
             Fx = tool.Fx,
             StaggerSeconds = tool.StaggerSeconds,
+            Arrest = tool.Arrest, // #4481: the shock cuffs stay cuffs
             MiningPower = tool.MiningPower * power,
             Damage = tool.Damage * power,
             Knockback = tool.Knockback * power,

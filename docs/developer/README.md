@@ -174,7 +174,11 @@ refreshed 2026-10-23.
   whose mayor opens the feedback form, the clock tower with four running dials (a place point of kind `Clock`), the
   pharmacy, and the tuning garage beside a spaceport where a ship module is fitted without its blueprint (shared rules,
   the server's checks, the screen) — the city posts that keep them, the fourth city kits, and the landmark Blocks
-  Restaurant with fries, order kiosks and the keepers' banter with Blocks King.
+  Restaurant with fries, order kiosks and the keepers' banter with Blocks King; since generation 57 (#4480) the police
+  station in about half of the cities, kept by a settler in the old SPS armour.
+- [POLICE.md](POLICE.md) — the shock cuffs that knock a robber down and arrest him (#4481) and the "Wanted:" police jobs
+  on the board of a settlement with a police officer (#4482): the arrest rule, the wanted robber's hideout and return,
+  what counts, the saved job.
 - [ECONOMY.md](ECONOMY.md) — credits, vendors and moving rates (epic #4243): the wallet, what goods are worth (hand-set
   values and the tech tiers of crafted goods), counters (who sells and buys what), the price rules (day rate, stock,
   bulk), stock and purse per place with their recovery, why no loop prints money, blueprints for sale, credits between

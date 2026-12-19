@@ -1371,6 +1371,11 @@ public sealed partial class GameServer
             return;
         }
 
+        if (isWeapon && !isCreature && TryCuffsHit(session, target, tool))
+        {
+            return; // #4481: the shock cuffs knock a robber down, or arrest one who lies — no damage
+        }
+
         LandHit(session, target, list, isCreature, SwingDamage(p, tool, isWeapon), isWeapon ? tool : null, aimDir);
     }
 

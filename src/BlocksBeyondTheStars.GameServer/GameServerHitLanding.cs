@@ -102,6 +102,11 @@ public sealed partial class GameServer
         list.Remove(target);
         _enemyWander.Remove(target.Id); // drop the dead enemy's wander state
         ForgetWadePlan(target.Id);
+        if (WantedRobberRanOff(session, target))
+        {
+            return; // #4482: no win to farm — only the cuffs catch him
+        }
+
         var pool = new MaterialPool(_content, session.State, _ship);
         // The kill already happened, so the loot cannot be refused — a full inventory drops it at the fallen
         // enemy's feet instead of losing it (#853).

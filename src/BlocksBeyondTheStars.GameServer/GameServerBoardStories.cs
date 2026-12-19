@@ -71,6 +71,11 @@ public sealed partial class GameServer
     /// board job without a story — its locale keys are sent then.</summary>
     private MissionTextResult? BoardPostingText(MissionDefinition def, string locale)
     {
+        if (PoliceMissionText(def, locale) is { } police)
+        {
+            return police; // #4482: "Wanted: Sneaky Sid" — the robber's nickname in the player's language
+        }
+
         if (!IsBoardMissionId(def.Id))
         {
             return null;

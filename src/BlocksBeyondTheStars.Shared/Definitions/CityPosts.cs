@@ -14,7 +14,8 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 /// </summary>
 public sealed class CityPost
 {
-    public CityPost(string marker, string role, string theme, string function, string held, string activity)
+    public CityPost(string marker, string role, string theme, string function, string held, string activity,
+        string look = "", IReadOnlyList<string>? heldChoices = null)
     {
         Marker = marker;
         Role = role;
@@ -22,6 +23,8 @@ public sealed class CityPost
         Function = function;
         Held = held;
         ActivityKey = "npc.activity." + activity;
+        Look = look;
+        HeldChoices = heldChoices ?? Array.Empty<string>();
     }
 
     /// <summary>The post marker in the building's module — also the resident's job key (<c>ServerNpc.Job</c>).</summary>
@@ -45,6 +48,17 @@ public sealed class CityPost
     /// <summary>The nameplate activity while at work.</summary>
     public string ActivityKey { get; }
 
+    /// <summary>The client look key of the person (<c>NetNpc.Look</c>), "" = the plain avatar.</summary>
+    public string Look { get; }
+
+    /// <summary>What a person of this post may carry instead of <see cref="Held"/> — one of these, picked once per person
+    /// (<see cref="HeldFor"/>). Empty for a post whose people all carry <see cref="Held"/>.</summary>
+    public IReadOnlyList<string> HeldChoices { get; }
+
+    /// <summary>What the person of pick <paramref name="pick"/> (any non-negative number, e.g. a draw of the person's own
+    /// generator) carries: one of <see cref="HeldChoices"/>, else <see cref="Held"/>.</summary>
+    public string HeldFor(int pick) => HeldChoices.Count == 0 ? Held : HeldChoices[(int)((uint)pick % (uint)HeldChoices.Count)];
+
     /// <summary>The nameplate key (<c>npc.role.&lt;marker&gt;</c>), sent as <c>NetNpc.NameKey</c>.</summary>
     public string NameKey => "npc.role." + Marker;
 
@@ -54,7 +68,7 @@ public sealed class CityPost
 
 /// <summary>
 /// The posts and the clock of the city buildings (docs/developer/CITY_BUILDINGS.md): the marker names the settlement
-/// modules carry, the nameplate keys the client reads, and the small table of the three people. The server turns each post
+/// modules carry, the nameplate keys the client reads, and the small table of the people. The server turns each post
 /// marker of an intact settlement into one resident (<c>GameServerCityPosts.cs</c>) and each <see cref="Clock"/> marker
 /// into a place point of kind <c>PlacePointKinds.Clock</c>. A settlement without these markers — every settlement of an
 /// older world — is not touched.
@@ -70,6 +84,10 @@ public static class CityPosts
     /// <summary>The mechanic's post in the tuning garage.</summary>
     public const string Mechanic = "mechanic";
 
+    /// <summary>The police officer's post behind the police station's counter (#4480): a settler in the old SPS armour who
+    /// wants to found the SPS again.</summary>
+    public const string PoliceOfficer = "police_officer";
+
     /// <summary>The middle of a clock tower's head: the client draws a dial on the four faces around it.</summary>
     public const string Clock = "clock";
 
@@ -83,15 +101,31 @@ public static class CityPosts
     /// <summary>The mechanic's nameplate key.</summary>
     public const string MechanicNameKey = "npc.role.mechanic";
 
-    /// <summary>The building functions of the three posts (the city helper's <c>StructureRoles</c> names).</summary>
+    /// <summary>The police officer's nameplate key.</summary>
+    public const string PoliceOfficerNameKey = "npc.role.police_officer";
+
+    /// <summary>The building functions of the posts (the city helper's <c>StructureRoles</c> names).</summary>
     public const string TownHallFunction = "town_hall";
     public const string PharmacyFunction = "pharmacy";
     public const string GarageFunction = "garage";
+    public const string PoliceFunction = "police";
 
     /// <summary>The market theme the pharmacist sells: the doctor's goods (no trade of its own).</summary>
     public const string PharmacyTheme = "medics";
 
-    /// <summary>The three posts (append only). The people are spawned in the order of the settlement's markers, not of
+    /// <summary>The market theme the police officer sells (#4480): binoculars, shock gloves, light weapons, shock cuffs.</summary>
+    public const string PoliceTheme = "police";
+
+    /// <summary>The police officer's look (#4480): the escort wing's Guardian armour with blue lights, drawn by the client
+    /// exactly like the story's sleeper (<c>EscortGuardLook</c>) — but a look key of its own, so nothing that finds the
+    /// sleeper by his look (<c>sps_guard</c>) ever takes an officer for him.</summary>
+    public const string PoliceOfficerLook = "sps_police";
+
+    /// <summary>The Guardian weapons an officer may carry (#4480): one of them per officer, picked once (a held item key the
+    /// client draws with its lights turned blue).</summary>
+    public static readonly IReadOnlyList<string> PoliceWeapons = new[] { "guardian_sword", "guardian_spear", "guardian_laser" };
+
+    /// <summary>The posts (append only). The people are spawned in the order of the settlement's markers, not of
     /// this table.</summary>
     public static readonly IReadOnlyList<CityPost> All = new[]
     {
@@ -101,6 +135,9 @@ public static class CityPosts
         new CityPost(Pharmacist, "vendor", PharmacyTheme, PharmacyFunction, "npc_medkit", "trading"),
         // The mechanic: an ordinary resident beside the tuning console, hammer in hand.
         new CityPost(Mechanic, "settler", string.Empty, GarageFunction, "npc_hammer", "working"),
+        // The police officer (#4480): a vendor of a little police gear behind the station's counter, in the old SPS armour,
+        // with one Guardian weapon.
+        new CityPost(PoliceOfficer, "vendor", PoliceTheme, PoliceFunction, string.Empty, "trading", PoliceOfficerLook, PoliceWeapons),
     };
 
     private static readonly Dictionary<string, CityPost> ByMarkerMap = Build();
@@ -129,6 +166,6 @@ public static class CityPosts
     /// <summary>The post of a resident's job key, or null — the job key is the marker.</summary>
     public static CityPost? ByJob(string? job) => ByMarker(job);
 
-    /// <summary>Whether a marker is one of the three posts (not the clock).</summary>
+    /// <summary>Whether a marker is one of the posts (not the clock).</summary>
     public static bool IsPost(string? marker) => marker != null && ByMarkerMap.ContainsKey(marker);
 }

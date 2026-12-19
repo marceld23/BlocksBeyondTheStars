@@ -47,6 +47,9 @@ namespace BlocksBeyondTheStars.Client
 
             /// <summary>The attack window last played (a new <c>AttackUntil</c> = a new blow or shot).</summary>
             public float AttackSeen { get; set; } = -1f;
+
+            /// <summary>#4481: 0 standing … 1 lying on his back (knocked down by the shock cuffs), eased both ways.</summary>
+            public float Fall { get; set; }
         }
 
         // The gunner's snub blaster and the blade robber's energy blade, as held models (#3094: held in the rig's hand like any
@@ -133,7 +136,11 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool fighting = hostile && !Game.Aboard; // a player safe in the ship is not stalked (see Update)
+            // #4481: knocked down by the shock cuffs he falls on his back (a quick fall, a slower getting up), eyes shut,
+            // weapon lowered — no stance, no blow while he lies.
+            rig.Fall = Mathf.MoveTowards(rig.Fall, en.Down ? 1f : 0f, Game.WorldDeltaTime * (en.Down ? 5f : 2.5f));
+            avatar.SetLying(en.Down);
+            bool fighting = hostile && !Game.Aboard && !en.Down; // a player safe in the ship is not stalked (see Update)
             avatar.SetStance(!fighting ? PlayerAvatar.Stance.None
                 : en.IsGunner ? PlayerAvatar.Stance.Aim : PlayerAvatar.Stance.Brandish);
             avatar.SetLookYaw(fighting ? 0f : float.NaN);
@@ -163,8 +170,17 @@ namespace BlocksBeyondTheStars.Client
                 lean -= 14f; // recoil back when hit
             }
 
-            rig.Lean.localRotation = Quaternion.Euler(lean, 0f, 0f);
+            rig.Lean.localRotation = Quaternion.Euler(lean - (BanditFallPitch * rig.Fall), 0f, 0f);
+            rig.Lean.localPosition = Vector3.up * (BanditFallLift * rig.Fall); // the back rests on the ground, not in it
         }
+
+        /// <summary>#4481: how far back a knocked-down robber tips (degrees) and how high his pivot rises as he lies.</summary>
+        private const float BanditFallPitch = 86f;
+
+        private const float BanditFallLift = 0.14f;
+
+        /// <summary>Where the daze stars circle over a robber: above his head, or (#4481) over the head of one who lies.</summary>
+        private static float BanditDazeHeight(Entry en) => en.Down ? 0.5f : BanditHeadTop;
 
         /// <summary>Where a robber gunner's tracer starts: the muzzle of the blaster in its hand.</summary>
         private static Vector3 BanditMuzzle(Entry en)

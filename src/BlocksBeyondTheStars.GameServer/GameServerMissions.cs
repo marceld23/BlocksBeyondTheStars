@@ -242,6 +242,12 @@ public sealed partial class GameServer
             return;
         }
 
+        if (PoliceMissionRefusal(session.State, missionId) is { } policeWhy)
+        {
+            MissionFail(session, missionId, policeWhy); // #4482: one wanted robber at a time
+            return;
+        }
+
         // #1212: a chain step is accepted only when the chain rule offers it (prerequisites turned in, the
         // chain's own place, the giver's stage, board surface) — the same rule that hid it from the list.
         // #3090: a board step or a stand-alone board job taken at a base or ship board is bound to that board.
@@ -969,6 +975,7 @@ public sealed partial class GameServer
             EnsureBoardWindow(player, prefix + "s", key, s.MissionIds, giver, currentBoardIds, BoardSlotKind.Scan, window: 1);  // #1205: one survey job
             EnsureBigOrders(player, prefix, key, s.MissionIds, giver, currentBoardIds, station: false); // #1212: every 3 turn-ins a 2-step big order
             EnsureCampBounties(player, prefix, key, s, currentBoardIds); // #730: an uncleared camp puts a bounty on the board
+            EnsurePoliceMission(player, key, s, currentBoardIds); // #4482: a police station puts a wanted robber on it
         }
     }
 

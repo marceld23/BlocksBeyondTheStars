@@ -67,7 +67,7 @@ public sealed partial class GameServer
     /// is cached or in flight yet. The player keeps the static text until the refresh lands.</summary>
     private void RequestBoardMissionText(PlayerSession session, MissionDefinition def)
     {
-        if (_config.AiLevel == AiLevel.Off)
+        if (_config.AiLevel == AiLevel.Off || PoliceMissionIds.IsPoliceMission(def.Id)) // #4482: a wanted poster keeps its own words
         {
             return;
         }

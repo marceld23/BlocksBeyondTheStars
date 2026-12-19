@@ -124,6 +124,7 @@ public sealed partial class GameServer
         }
 
         TrySpawnBaseScouts(targets); // #1224: opt-in visits at founded bases (own gates inside)
+        TickWantedRobbers(targets); // #4482: the wanted robbers of the police missions held here
 
         bool moved = false;
         bool changed = false;
@@ -346,9 +347,10 @@ public sealed partial class GameServer
         MoveMode intent = MoveMode.Roam;
         Vector3f? target = null;
 
-        if (bandit.CampKey.Length > 0)
+        if (bandit.CampKey.Length > 0 || bandit.WantedMissionId.Length > 0)
         {
-            // Camp guard: chase a visible player near the camp, otherwise fall back toward the camp.
+            // Camp guard: chase a visible player near the camp, otherwise fall back toward the camp. #4482: a wanted robber
+            // keeps to his hideout the same way (his PatrolCenter).
             (intent, target) = CampGuardIntent(bandit, targets);
         }
         else
@@ -937,6 +939,8 @@ public sealed partial class GameServer
             SendBanditResult(mark, "fled");
             ClearBanditDemand(mark);
         }
+
+        OnWantedRobberGone(bandit); // #4482: a wanted robber beaten in a fight runs off — only the cuffs catch him
 
         if (bandit.CampKey.Length == 0)
         {

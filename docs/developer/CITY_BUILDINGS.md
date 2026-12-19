@@ -9,7 +9,9 @@ the school club, and Jafar's restaurant in the shape of a bag of fries.
 - a **pharmacy** with a pharmacist who sells the doctor's goods;
 - a **tuning garage** — only beside a spaceport — whose mechanic fits a ship module without its blueprint;
 - the landmark **Blocks Restaurant** with fries, order kiosks, and keepers who tease Blocks King's food (and are
-  teased back).
+  teased back);
+- since generation 57 a **police station** whose officer — a settler who still believes in the SPS — sells police
+  gear (§10, #4480).
 
 The world-generation side is **terrain generation 52** (`WorldDescription.CityBuildingsGeneration`; see
 [WORLD_GENERATION.md](WORLD_GENERATION.md) §67): only a body stamped for the first time in a world of that generation
@@ -108,13 +110,15 @@ exactly as before — pinned by plan fingerprints of generation-51 cities and to
 
 ## 2. The people: city posts
 
-`CityPosts` (`src/BlocksBeyondTheStars.Shared/Definitions/CityPosts.cs`) is the table of the three keepers:
+`CityPosts` (`src/BlocksBeyondTheStars.Shared/Definitions/CityPosts.cs`) is the table of the keepers (the police
+officer joined in generation 57, §10):
 
 | Marker (= job) | Role | Market theme | Building function | Held | Nameplate |
 |---|---|---|---|---|---|
 | `mayor` | settler | — | `town_hall` | `npc_book` | `npc.role.mayor` |
 | `pharmacist` | vendor | `medics` (the doctor's goods) | `pharmacy` | `npc_medkit` | `npc.role.pharmacist` |
 | `mechanic` | settler | — | `garage` | `npc_hammer` | `npc.role.mechanic` |
+| `police_officer` | vendor | `police` (police gear) | `police` | one of `guardian_sword`/`_spear`/`_laser` | `npc.role.police_officer` |
 
 plus `CityPosts.Clock` = `"clock"` and `CityPosts.MayorNameKey` = `"npc.role.mayor"`.
 
@@ -358,6 +362,7 @@ four buildings. An older world's metropolises compose exactly as before, and the
 | the order kiosk's front | `client/Assets/Resources/textures/order_kiosk.bytes` | `tools/ai-assets/gen_textures.py` |
 | the fries' icon | `client/Assets/Resources/icons/item_fries.png` | `tools/ai-assets/gen_item_icons.py` |
 | three door signs | `client/Assets/Resources/icons/place_sign_{town_hall,pharmacy,garage}.png` | see [NOTICES.md](../../NOTICES.md) |
+| the police station's door sign (§10) | `client/Assets/Resources/icons/place_sign_police.png` | see [NOTICES.md](../../NOTICES.md) |
 
 The buildings themselves are plain blocks, and the dials are drawn by the client — no texture. No new sound.
 
@@ -378,3 +383,88 @@ ten banter lines (`npc.banter.*`).
 | `TuningGarageRulesTests`, `TuningGarageServerTests` | the offers, the price, the ranges; every refusal and the fit through the real dispatch |
 | `BlocksRestaurantLandmarkTests`, `FriesMenuTests`, `KeeperBanterTests` | the template, the generation gate over 2000 bodies, both menus, kiosk = keeper list, the banter's order and cooldown |
 | `MayorTalkTests`, `CityClockTests`, `TuningGarageClientTests`, `InteractResolverTests` (client) | the mayor rule, the hands on all four faces, the aim rule and the screen rules |
+
+## 10. The police station (generation 57, #4480)
+
+A fifth city building, keeper included. Marcel's decisions: the officers are **settlers who still believe in the SPS**
+and want to found it again — not SPS members — so they wear the old Guardian armour with **blue** lights and carry one
+Guardian weapon; the station stands in some of the cities, never in a village; new worlds only.
+
+- **The gate.** Terrain generation **57** (`WorldDescription.PoliceStationGeneration`, see
+  [WORLD_GENERATION.md](WORLD_GENERATION.md) §74). No new block (the bars are `iron_block` posts), so the **save
+  version is unchanged**; no new message or field, so the **protocol is unchanged**.
+- **The fifth city kits** `city_grown_5` / `city_grid_5` (`minTerrainGeneration` 57) are the fourth kits as
+  `tools/gen_city_buildings_modules.py` writes them plus `city_police_1` and `city_police_1_alien` (`min` 0, `max` 1,
+  weight **2**); the fourth kits carry `maxTerrainGeneration` 56 (the older script keeps that cap when it is rerun).
+  Weight 2 puts the station into about half of the cities (§1: weight 1 gave about 44 %, 3 gave six in ten among the
+  other buildings) — measured over 160 seeds per kit: **48 % (`city_grown_5`), 51 % (`city_grid_5`)**. Towns,
+  villages and hamlets never draw it.
+- **The function** `StructureRoles.Police` = `"police"` is a city building (`StructureRoles.CityBuildings`): at most one
+  per city, ring 1 like the pharmacy, a door sign `fn=police` (icon `place_sign_police`, banner text
+  `ui.role_short.police`), and no extra resident marker — the officer is the building's one resident.
+
+| Function | Module | Size W × H × L | Ring | Keeper marker | Weight |
+|---|---|---|---|---|---|
+| `police` | `city_police_1[_alien]` | 13 × 9 × 11 | 1 | `police_officer` | 2 |
+
+### The module
+
+Family `settlement_city_police`, tier `city`. `tools/gen_city_police_modules.py` writes the two modules, the fifth
+kits, the Earth district and the kit `city_earth_3` (upsert by key, idempotent) and caps the fourth city kits; run it
+with `uv run --no-project python tools/gen_city_police_modules.py` **after** the two city-building scripts. Never edit
+its output by hand.
+
+A flat-roofed station behind a paved front strip: a two-wide front door at x 5..6 with **two `light_blue` lamps right
+above it**, display windows to both sides, and a raised front (rows 6..8) with a light bar of blue and white lamps in
+turn across row 7; a toothed parapet runs round the rest of the roof. Inside, the front office: a two-plank counter (x 7..8, a table of
+`wood_planks_light`) with the **`police_officer` marker behind it at (8, 1, 5)**, gear shelves along the left wall
+(metal cabinets with crates and plates). A partition at z 6 closes the back: on the left the **holding cell behind
+`iron_block` posts** (x 1..3, a plank-slab bench along its back wall, no bed, no seat) with its own door at x 4, on the
+right the officer's back room through a door at x 9 — the bed, a table, a crate and a plant; a wall at x 6 parts the
+two. The counter stops short of the back-room door so both door lanes stay free (`RoomFurnisher.BlockedDoorLanes`).
+Only plain blocks, lamps and the bed; the alien variant has the same shape with the city's crystal at the corners and
+in the parapet.
+
+### The officer
+
+`CityPosts` gains a fourth post: marker (= job) `police_officer`, role `vendor`, market theme `police`, building
+function `police`, nameplate `npc.role.police_officer`, look `sps_police` (`CityPosts.PoliceOfficerLook`) and a held
+choice `CityPosts.PoliceWeapons` = `guardian_sword`, `guardian_spear`, `guardian_laser`. `ApplyCityPost` takes the look
+and picks the weapon from one more draw of the post's own generator (taken only for a post with choices, after
+`MakeNpc`, so the mayor, the pharmacist and the mechanic — and every other resident — are exactly who they were).
+
+- **The look.** The client (`EscortGuardLook`, `Client.Core`) dresses the `sps_police` look like the sleeper's escort
+  guards: the Guardian armour with **blue** lights; the held Guardian weapon is drawn with its glow turned blue
+  (`EscortGuardLook.WeaponItemFor` / `BlueParts`). The look key differs from the sleeper's on purpose — the sleeper
+  cleanup removes every NPC of the sleeper look.
+- **The talk.** A talk answers with one of five lines about the SPS (`npc.police_officer.line.1..5`), in turn, with a
+  nod — the keeper-banter path (`GameServerKeeperBanter.cs`). Like the pharmacist the officer trades but never takes
+  the vendors' favour dialogues.
+- **The counter** `police` (`data/market.json`): binoculars (stock 2), thermal binoculars (every second day, stock 1),
+  shock gloves (stock 2), **shock cuffs** (stock 3, `exclusive`; a hand-set value of 60 Cr, the item has no recipe),
+  a gauss pistol (stock 2) and a laser pistol (every second day, stock 1). It buys `@weapons` and `@armour`.
+- **What the police do.** The shock cuffs that arrest a robber (#4481) and the "Wanted:" jobs on the board of a
+  settlement with an officer (#4482) are mapped in [POLICE.md](POLICE.md).
+
+### Earth's metropolises
+
+`city_earth_3` (from generation 57; `city_earth_2` stays for 52..56) is `city_earth_2` plus the district
+`earth_police_1` (role `city_housing`, `min` 0, `max` 1, weight 2): the station at the street with its sign, two town
+houses behind it, benches, a planter, lamps and trees. The district draws read a lane keyed by the kit, so a
+generation-57 Earth draws all its districts afresh. Measured over 200 world seeds × nine cities: **59 %** of the cities.
+
+| District | Role | What stands there | Keeper marker |
+|---|---|---|---|
+| `earth_police_1` | `city_housing` | the police station at the street, two town houses behind it | `police_officer` |
+
+### Assets, texts, tests
+
+- **Door sign** `client/Assets/Resources/icons/place_sign_police.png` (a blue shield with a golden star and a blue
+  beacon on a wooden board; see [NOTICES.md](../../NOTICES.md)). No new texture, no new sound.
+- **Texts** (English and German): `npc.role.police_officer`, `ui.role_short.police`, `ui.vendor.theme.police`,
+  `npc.police_officer.line.1..5`; the activity reuses `npc.activity.trading`.
+- **Tests:** `PoliceStationTests` (the modules by numbers, door lanes, the blue lights and the bars, the officer and the
+  bed reachable on foot, the fifth kits and the share, no village, the post and the counter, the texts, the officer in
+  the world — talk, trade, never a sleeper), `CityBuildingsPlanTests` (the fifth kits beside the fourth),
+  `EarthCityBuildingsTests` (the kit by generation, a generation-57 Earth with its officers), `CityPostsTests` (the
+  officer in a marked settlement; the older casts unchanged), `EscortGuardLookTests` (client).

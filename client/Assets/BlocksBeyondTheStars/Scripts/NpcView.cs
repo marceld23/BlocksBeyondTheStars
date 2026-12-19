@@ -983,7 +983,8 @@ namespace BlocksBeyondTheStars.Client
                     else
                     {
                         // #3897: the sleeper alone wears the suit (under the escort wing's armour, as a player does) — and no hair in the helmet.
-                        bool escort = EscortGuardLook.Is(nd.Look);
+                        // #4480: so does a police officer in the same old armour.
+                        bool escort = EscortGuardLook.Wears(nd.Look);
                         avatar.Build(skin, outfit, outfit * 0.9f, legs, spacesuit: escort, variantSeed: nd.IsRobot ? 0 : seed,
                             hair: escort ? null : hair, lowerFace: lowerFace);
                     }
@@ -992,9 +993,9 @@ namespace BlocksBeyondTheStars.Client
                     {
                         avatar.SetGuardianLook(); // #1793: the G.D.S. machines — red stripe band, glowing eyes
                     }
-                    else if (EscortGuardLook.Is(nd.Look))
+                    else if (EscortGuardLook.Wears(nd.Look))
                     {
-                        avatar.SetEscortGuardLook(); // #3897: the Guardian armour with blue lights (PlayerAvatar.EscortGuard.cs)
+                        avatar.SetEscortGuardLook(); // #3897, #4480: the Guardian armour with blue lights (PlayerAvatar.EscortGuard.cs)
                     }
                     else if (child || tumbli)
                     {
@@ -1068,7 +1069,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     n.Held = held;
                     var (kind, tint) = HeldItem.ForNpc(held);
-                    if (!HoldEscortSword(n, held))
+                    if (!HoldEscortWeapon(n, nd.Look, held)) // #3897, #4480: a Guardian weapon with blue lights
                     {
                         n.Avatar.SetHeldItem(kind, tint);
                     }

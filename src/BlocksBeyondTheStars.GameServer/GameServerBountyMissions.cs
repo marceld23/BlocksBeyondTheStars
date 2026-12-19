@@ -55,8 +55,10 @@ public sealed partial class GameServer
         => missionId.StartsWith("station_", System.StringComparison.Ordinal)
            && missionId.EndsWith(ShipBountySuffix, System.StringComparison.Ordinal);
 
+    /// <summary>A bounty: a camp or raider bounty, and since #4482 a police mission (a wanted robber) — the def is stored on
+    /// accept and the credits come from the item reward.</summary>
     private static bool IsBountyMissionId(string missionId)
-        => IsShipBountyMissionId(missionId) || TryCampBountyKey(missionId, out _);
+        => IsShipBountyMissionId(missionId) || TryCampBountyKey(missionId, out _) || PoliceMissionIds.IsPoliceMission(missionId);
 
     /// <summary>Coins the camp bounty a settlement board offers for one uncleared camp. Deterministic per
     /// (board, camp) like every board mission; rewards clearly beat the gather jobs — camps bite back. Rolled per world
@@ -186,6 +188,8 @@ public sealed partial class GameServer
             // Already cleared by someone else between stocking and accepting? Complete on the spot.
             SyncCampBountyProgress(session);
         }
+
+        OnPoliceMissionAccepted(session, def); // #4482: the wanted robber goes on the map and is placed at his hideout
     }
 
     /// <summary>A Guardian machine was destroyed by <paramref name="session"/> — a planet drone or a

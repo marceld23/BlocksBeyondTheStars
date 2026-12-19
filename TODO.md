@@ -27,6 +27,35 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 👮 Justus' police idea (Layex, 2026-12-19 evening): police stations in some cities, settlers in the old SPS armour, shock cuffs that arrest robbers, "Wanted:" jobs — and his skin "Drayeck", "SPS Astronaut" renamed "Screelit" — package `sps police 2026-12-19` (#4480–#4484) — 🚧 in progress (2026-12-19, branch `feat/sps-police-2026-12-19`; server + Shared + client + data + 31 new texts and 2 skin names in all 14 languages + docs; **no new block → save version stays 29; terrain generation 56 → 57 (new worlds only); no new message or field → protocol stays 15**)
+
+- ✅ **The police station (#4480).** Marcel's decision: the police are **settlers who still believe in the SPS** and want
+  to found it again — not SPS members. A fifth city building `city_police_1[_alien]` (13 × 9 × 11, ring 1): a counter,
+  gear shelves, a holding cell behind `iron_block` posts, a back room with the officer's bed, two blue lamps over the door
+  and a blue/white light bar. The fifth city kits `city_grown_5` / `city_grid_5` (generation 57, weight 2) put it into
+  about half of the modular cities (measured 48 % / 51 %), never into towns, villages or hamlets; Earth gets the district
+  `earth_police_1` in `city_earth_3` (59 % of the metropolises). Its keeper is the city post `police_officer`: a vendor
+  of the counter `police` (binoculars, thermal binoculars, shock gloves, shock cuffs, gauss and laser pistol; buys
+  weapons and armour) in the Guardian armour with **blue** lights (look `sps_police`, never the sleeper's `sps_guard`),
+  with one Guardian weapon — sword, spear or laser — drawn blue, and five lines about the SPS. Older worlds and every
+  other resident are unchanged (`PoliceStationTests`, `CityPostsTests`, `EarthCityBuildingsTests`; door sign
+  `place_sign_police`; docs/developer/CITY_BUILDINGS.md §10, WORLD_GENERATION.md §74).
+- ✅ **Shock cuffs (#4481).** A tool flag `"arrest": true` (`ToolProperties.Arrest`, `ArrestRules`). The first touch knocks
+  a robber down for 2 s (no damage; he cannot move, shoot or go on with a hold-up); a touch while he lies arrests him —
+  a blue flash, led away, no drop. The arrest counts as a defeat (camp clear, bounties, achievements, `defeat:any`) and
+  raises the new game event `arrest:any`. Animals and machines only get the small 1 s daze. The knock-down travels in the
+  existing pose byte (`GuardianPose.KnockedDown`), the flash in the existing `WorldFx` (`ShockCuffsTests`; icon
+  `item_shock_cuffs`; docs/developer/POLICE.md).
+- ✅ **"Wanted:" police jobs (#4482).** The mission board of a settlement with a police officer offers "Wanted:
+  <nickname>" (12 kid-friendly robber nicknames) while the world's Bandits option is on, one per player at a time. The
+  robber waits at a marked hideout 22 blocks outside; only an arrest with the cuffs completes the job — beaten in a fight
+  he runs off and is back after 60 s, and that win counts for nothing (no achievement, bounty step or loot). Turning it in
+  pays credits and titanium plates; the job survives a restart (`PoliceMissionTests`).
+- ✅ **Skin template "Drayeck" (#4483)** — Justus' new torso on the Screelit suit (`gen_festive_skins.py --from-skin`;
+  arms, legs and helmet pixel-identical, the torso a new breast plate with three tubes and shoulder pads).
+- ✅ **"SPS Astronaut" is now called "Screelit" (#4484)** — at its painter's request; key and look unchanged.
+- ⚠ Open: the look in the game — nobody has seen the station, the officers, the lying robber or the two icons yet.
+
 ### 👆 Touch controls that do what you touch: a finger is no mouse click any more, the stick and the look area follow their finger under the locked cursor, a drag from a button turns the view — package `touch controls 2026-12` (#4489–#4491) — 🚧 in progress (2026-12-19, branch `fix/touch-input-2026-12-19`; client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change)
 
 - **Why:** a tablet report: steering the figure also mined. Unity's legacy input turns fingers into mouse-button state
