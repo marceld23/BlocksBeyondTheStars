@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🪪 A LAN world continued alone: ask before a saved world starts under a new player name, and a body's pad count follows its pinned pads — package `lan to singleplayer 2026-12` (#4494, #4495) — 🚧 in progress (2026-12-19, branch `fix/lan-to-singleplayer-2026-12`; server + Persistence + Shared + Client.Core + client + 4 texts in all 14 languages + tests + docs; no protocol, save-version or world-generation change)
+### 🪪 A LAN world continued alone: ask before a saved world starts under a new player name, and a body's pad count follows its pinned pads — package `lan to singleplayer 2026-12` (#4494, #4495) — ✅ merged 2026-12-20, released in v2026.12.20, PR #4496 (`ca3ab185`) (server + Persistence + Shared + Client.Core + client + 4 texts in all 14 languages + tests + docs; no protocol, save-version or world-generation change)
 
 - **Why:** a player hosted a world for a friend, then continued it in singleplayer and found the gear gone and himself on
   the home planet. The code analysis found no save loss; the one path that explains both is a join under another name —
@@ -47,7 +47,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   Docs: USER_MANUAL.md (the name is your character in each world), WORLD_GENERATION.md (the count follows the pin).
 - ⚠ open: the look of the dialog — nobody has seen it in the game yet.
 
-### 👮 Justus' police idea (Layex, 2026-12-19 evening): police stations in some cities, settlers in the old SPS armour, shock cuffs that arrest robbers, "Wanted:" jobs — and his skin "Drayeck", "SPS Astronaut" renamed "Screelit" — package `sps police 2026-12-19` (#4480–#4484) — 🚧 in progress (2026-12-19, branch `feat/sps-police-2026-12-19`; server + Shared + client + data + 31 new texts and 2 skin names in all 14 languages + docs; **no new block → save version stays 29; terrain generation 56 → 57 (new worlds only); no new message or field → protocol stays 15**)
+### 👮 Justus' police idea (Layex, 2026-12-19 evening): police stations in some cities, settlers in the old SPS armour, shock cuffs that arrest robbers, "Wanted:" jobs — and his skin "Drayeck", "SPS Astronaut" renamed "Screelit" — package `sps police 2026-12-19` (#4480–#4484) — ✅ merged 2026-12-19, released in v2026.12.20, PR #4493 (`5d14de46`) (server + Shared + client + data + 31 new texts and 2 skin names in all 14 languages + docs; **no new block → save version stays 29; terrain generation 56 → 57 (new worlds only); no new message or field → protocol stays 15**)
 
 - ✅ **The police station (#4480).** Marcel's decision: the police are **settlers who still believe in the SPS** and want
   to found it again — not SPS members. A fifth city building `city_police_1[_alien]` (13 × 9 × 11, ring 1): a counter,
@@ -76,7 +76,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ **"SPS Astronaut" is now called "Screelit" (#4484)** — at its painter's request; key and look unchanged.
 - ⚠ Open: the look in the game — nobody has seen the station, the officers, the lying robber or the two icons yet.
 
-### 👆 Touch controls that do what you touch: a finger is no mouse click any more, the stick and the look area follow their finger under the locked cursor, a drag from a button turns the view — package `touch controls 2026-12` (#4489–#4491) — 🚧 in progress (2026-12-19, branch `fix/touch-input-2026-12-19`; client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change)
+### 👆 Touch controls that do what you touch: a finger is no mouse click any more, the stick and the look area follow their finger under the locked cursor, a drag from a button turns the view — package `touch controls 2026-12` (#4489–#4491) — ✅ merged 2026-12-19, released in v2026.12.20, PR #4492 (`5836a1b8`) (client + two Client.Core classes + tests + docs; no server, protocol, save, text or world-generation change)
 
 - **Why:** a tablet report: steering the figure also mined. Unity's legacy input turns fingers into mouse-button state
   (`Input.simulateMouseWithTouches`, on by default: one finger = left, a second = right), and the keyboard/mouse source
@@ -93,7 +93,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - Tests: `TouchInputTests` (guard, finger track, wiring). Docs: USER_MANUAL.md (touch table), INPUT_AND_CONTROLLER.md.
 - ⚠ open: the play test on a real tablet and in a touch browser (#202) — CI cannot touch.
 
-### ⏱️ Browser play time that arrives: reports when the tab is hidden and while playing, corrections without an identifier, a 30-minute background end, a limit for school networks — package `browser playtime 2026-12` (#4474–#4477) — ✅ merged 2026-12-19, PR #4485 (report inbox + client (jslib) + Client.Core + portal privacy text in all 14 languages + docs; no protocol, save, game-text or world-generation change)
+### ⏱️ Browser play time that arrives: reports when the tab is hidden and while playing, corrections without an identifier, a 30-minute background end, a limit for school networks — package `browser playtime 2026-12` (#4474–#4477) — ✅ merged 2026-12-19, released in v2026.12.20, PR #4485 (`ccaab0ca`), report inbox deployed 2026-12-19 (`sha-ccaab0c`) (report inbox + client (jslib) + Client.Core + portal privacy text in all 14 languages + docs; no protocol, save, game-text or world-generation change)
 
 - **Why:** only about 54 % of browser starts got a length (38 % direct, 16 % late; Windows 87 %), and on a school day
   not one lesson-long session arrived. The page reported only on `pagehide`, which phones, discarded background tabs,
@@ -112,10 +112,8 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **Limit (#4477):** `BBS_REPORTS_PLAYTIME_PER_MINUTE` default 20 → 120 (a class behind one NAT).
 - Texts: portal `privacy.summary.playtime` in all 14 languages + the German long text, PARENTS.md/.de.md,
   USER_MANUAL.md, REPORT_HOST.md.
-- ⚠ **Deploy order:** the report inbox (reports image) must be deployed **before** the next game release — an older
-  inbox counts every correction as a new session.
 
-### 📬 My reports — an in-game postbox for the player's own reports, "Answer later" for developer questions, and a screen frame for the admin mode — package `report postbox 2026-12` (#4470–#4473) — 🚧 in progress (2026-12-19, branch `feat/report-postbox`; report inbox route + Client.Core + client + 30 new texts in all 14 languages + 2 icons + docs; no protocol, save or world-generation change — the reports image needs a deploy for the server list)
+### 📬 My reports — an in-game postbox for the player's own reports, "Answer later" for developer questions, and a screen frame for the admin mode — package `report postbox 2026-12` (#4470–#4473) — ✅ merged 2026-12-19, released in v2026.12.20, PR #4488 (`37672db4`), reports image deployed with the release (report inbox route + Client.Core + client + 30 new texts in all 14 languages + 2 icons + docs; no protocol, save or world-generation change — the reports image needs a deploy for the server list)
 
 - **#4470 — the inbox's list route:** `GET /api/replies/mine?key=` returns every report of the reply key, newest first,
   at most 50 — title, category, status, version and the thread only (never description, e-mail, screenshot or player id);
@@ -152,7 +150,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **Code:** one generic `StartsCharts.StackedColumns` now draws every column chart (the old daily chart included);
   `SessionTimeline` holds the numbers per period. Tests: `StartsTimelineTests` (new) + the page/HTTP tests.
 
-### 👾 Justus' reports of 2026-12-19 (Layex + Screelit): the HUD that vanished, city flower pots as cubes, snow nobody could shovel in a village, settlers who all say the same, the Great Hall as Justus drew it, and riders who ran on the spot in a train — package `justus reports 2026-12-19` (#4461–#4466) — ✅ merged 2026-12-19, PR #4468 (`5b97587f`) (client + server + Shared + data + 13 new and 3 changed texts in all 14 languages + docs; **no new block → save version stays 29; no terrain-generation step (56); no new message → protocol stays 15**)
+### 👾 Justus' reports of 2026-12-19 (Layex + Screelit): the HUD that vanished, city flower pots as cubes, snow nobody could shovel in a village, settlers who all say the same, the Great Hall as Justus drew it, and riders who ran on the spot in a train — package `justus reports 2026-12-19` (#4461–#4466) — ✅ merged 2026-12-19, released in v2026.12.20, PR #4468 (`5b97587f`) (client + server + Shared + data + 13 new and 3 changed texts in all 14 languages + docs; **no new block → save version stays 29; no terrain-generation step (56); no new message → protocol stays 15**)
 
 - ✅ **The HUD stays after a graphics change (#4461, a bug).** Lowering the preset to Potato/Low (or switching the visor
   effect off) and raising it again left every HUD element invisible. `VisorHud.EngagePipeline` builds a new
@@ -192,7 +190,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   Linux agree).
 - ⚠ Open: the look in the game — nobody has seen the hall, the eyes, the pots, the HUD fix or the standing riders yet.
 
-### 🧪 Test runs keep their crash and `/bump` files in their own temp world — no more provoked test faults in the report inbox (#4459) — package `reports 2026-12-19` — ✅ merged 2026-12-19, PR #4460 (`519d00ca`) (Persistence + tests + PLAYER_FEEDBACK.md; no client, protocol, save or world-generation change)
+### 🧪 Test runs keep their crash and `/bump` files in their own temp world — no more provoked test faults in the report inbox (#4459) — package `reports 2026-12-19` — ✅ merged 2026-12-19, released in v2026.12.20, PR #4460 (`519d00ca`) (Persistence + tests + PLAYER_FEEDBACK.md; no client, protocol, save or world-generation change)
 
 - **Why:** the inbox received 12 `disconnect-fault player save` crashes on 2026-12-19 — the NaN-position fault injection
   of `DisconnectGhostSessionTests` (#3197) from a contributor's `dotnet test` runs. From `tests/…/bin` the server found the
@@ -203,7 +201,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - The same batch also held 10 Unity-Editor client crashes from 2026-12-14 (BossBar canvas, visor depth texture), already
   fixed by #4394 (v2026.12.16) and #4396 (v2026.12.18); all 22 rows are `done`.
 
-### 🌍 The new-world form suggests a free world name — no more "name already taken" on the second world (#4455) — ✅ merged 2026-12-19, PR #4456 (`7d20659e`) (client only; no server, protocol, save, text or world-generation change)
+### 🌍 The new-world form suggests a free world name — no more "name already taken" on the second world (#4455) — ✅ merged 2026-12-19, released in v2026.12.20, PR #4456 (`7d20659e`) (client only; no server, protocol, save, text or world-generation change)
 
 ### 🔔 Hosted worlds warn their players before a host reboot — a 5-minute in-game countdown started by a host watchdog (#4478) — ✅ merged 2026-12-19, PR #4479 (`01234a1f`), installed and tested on the VPS (`deploy/host/`: a POSIX shell script + systemd timer that reads logind's scheduled shutdown and drives the existing #249 restart countdown through `POST /api/admin/announce`; documented in `deploy/README.md`; no game code, no server, protocol, save, text or world-generation change)
 
