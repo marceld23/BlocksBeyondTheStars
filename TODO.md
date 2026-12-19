@@ -43,7 +43,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **Code:** one generic `StartsCharts.StackedColumns` now draws every column chart (the old daily chart included);
   `SessionTimeline` holds the numbers per period. Tests: `StartsTimelineTests` (new) + the page/HTTP tests.
 
-### 👾 Justus' reports of 2026-12-19 (Layex + Screelit): the HUD that vanished, city flower pots as cubes, snow nobody could shovel in a village, settlers who all say the same, the Great Hall as Justus drew it, and riders who ran on the spot in a train — package `justus reports 2026-12-19` (#4461–#4466) — 🚧 in progress (2026-12-19, branch `fix/justus-reports-2026-12-19`; client + server + Shared + data + 13 new and 3 changed texts in all 14 languages + docs; **no new block → save version stays 29; no terrain-generation step (56); no new message → protocol stays 15**)
+### 👾 Justus' reports of 2026-12-19 (Layex + Screelit): the HUD that vanished, city flower pots as cubes, snow nobody could shovel in a village, settlers who all say the same, the Great Hall as Justus drew it, and riders who ran on the spot in a train — package `justus reports 2026-12-19` (#4461–#4466) — ✅ merged 2026-12-19, PR #4468 (`5b97587f`) (client + server + Shared + data + 13 new and 3 changed texts in all 14 languages + docs; **no new block → save version stays 29; no terrain-generation step (56); no new message → protocol stays 15**)
 
 - ✅ **The HUD stays after a graphics change (#4461, a bug).** Lowering the preset to Potato/Low (or switching the visor
   effect off) and raising it again left every HUD element invisible. `VisorHud.EngagePipeline` builds a new
@@ -77,6 +77,10 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   players and NPC passengers placed through `wagon.TransformPoint`). `AvatarMotionProbe` measures the motion in the frame
   the figure rides in (replacing three fields of `PlayerAvatar`); the own rider, remote riders and NPC passengers tell the
   avatar their wagon (`PlayerAvatar.RideIn`; `TrainRiderWalkTests`).
+- ✅ **Follow-up: the main-only placement goldens re-pinned.** `CurrentGenerationPlacementGoldenTests` (Slow, so only
+  on `main`) pins the block edits of fresh generation-53 worlds; the city flower pots and the three-eyed giants change
+  them, so `jungle_1`, `varied_1` and `varied_4242` `edits` moved (records, features, loot and pads unchanged; Windows and
+  Linux agree).
 - ⚠ Open: the look in the game — nobody has seen the hall, the eyes, the pots, the HUD fix or the standing riders yet.
 
 ### 🧪 Test runs keep their crash and `/bump` files in their own temp world — no more provoked test faults in the report inbox (#4459) — package `reports 2026-12-19` — ✅ merged 2026-12-19, PR #4460 (`519d00ca`) (Persistence + tests + PLAYER_FEEDBACK.md; no client, protocol, save or world-generation change)
@@ -92,7 +96,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ### 🌍 The new-world form suggests a free world name — no more "name already taken" on the second world (#4455) — ✅ merged 2026-12-19, PR #4456 (`7d20659e`) (client only; no server, protocol, save, text or world-generation change)
 
-### 🔔 Hosted worlds warn their players before a host reboot — a 5-minute in-game countdown started by a host watchdog (#4478) — ✅ 2026-12-19, PR #4479, installed and tested on the VPS (`deploy/host/`: a POSIX shell script + systemd timer that reads logind's scheduled shutdown and drives the existing #249 restart countdown through `POST /api/admin/announce`; documented in `deploy/README.md`; no game code, no server, protocol, save, text or world-generation change)
+### 🔔 Hosted worlds warn their players before a host reboot — a 5-minute in-game countdown started by a host watchdog (#4478) — ✅ merged 2026-12-19, PR #4479 (`01234a1f`), installed and tested on the VPS (`deploy/host/`: a POSIX shell script + systemd timer that reads logind's scheduled shutdown and drives the existing #249 restart countdown through `POST /api/admin/announce`; documented in `deploy/README.md`; no game code, no server, protocol, save, text or world-generation change)
 
 ### 🔧 `sync-client-libs.sh` runs on macOS bash 3.2 again — the empty-array expansion no longer aborts the first project (#4457) — ✅ merged 2026-12-19, PR #4458 (`d12c7097`) (one line in the script, no code, no client change)
 
