@@ -75,6 +75,11 @@ public sealed class DisconnectGhostSessionTests : IDisposable
         Assert.Contains(log.Errors, e => e.Contains("step 'player save' threw", StringComparison.Ordinal));
         // The cleanup behind the failed save still ran: the watcher is told the avatar is gone.
         Assert.Contains(transport.To<PlayerLeft>(watcher), left => left.PlayerId == "Pilot");
+        // #4459: the crash report of this provoked fault stays in the test's own world, which Dispose deletes — in the
+        // checkout's bugreports/crashes/ a local server with the feedback key uploaded it to the report inbox.
+        string crashes = Path.GetFullPath(server.CrashWriter.DirectoryPath);
+        Assert.StartsWith(Path.GetFullPath(_root), crashes, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(Directory.GetFiles(crashes, "crash_ghost_plain_*"));
     }
 
     [Fact]

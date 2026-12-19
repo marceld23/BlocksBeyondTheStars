@@ -23,8 +23,8 @@ public sealed class BumpTests : IDisposable
     private readonly string _root;
     private readonly GameContent _content;
 
-    // The server may route bumps to a shared <repo>/bugreports/server folder (when tests run inside the
-    // working tree), so each test uses a unique world name and only ever touches its own files.
+    // A test host keeps bumps in its own world (#4459: no divert to <repo>/bugreports/server from tests/); the unique
+    // world name still keeps each test to its own files, should a run ever start outside tests/.
     private readonly string _world = "bumpworld_" + Guid.NewGuid().ToString("N");
     private string _bumpDir = null!;
     private SqliteWorldRepository _repo = null!;
@@ -485,8 +485,8 @@ public sealed class BumpTests : IDisposable
         _client.Send(NetCodec.Encode(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Tester" }), DeliveryMode.ReliableOrdered);
         server.Tick(0.1);
 
-        // Resolve the directory exactly as the server does, so the test works whether it lands in the repo's
-        // bugreports folder or the per-world fallback.
+        // Resolve the directory exactly as the server does (the per-world folder for a test host, #4459), so the test
+        // follows the server wherever the rule sends it.
         _bumpDir = BugReportPaths.Resolve(Path.Combine(paths.WorldDirectory, "bumps"));
         return (server, _client, paths);
     }
@@ -505,7 +505,7 @@ public sealed class BumpTests : IDisposable
             _repo?.Dispose();
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
-            // Remove only this test's own bump files (the dir may be the shared repo bugreports folder).
+            // Remove only this test's own bump files (the per-world folder goes with _root below anyway).
             if (_bumpDir != null && Directory.Exists(_bumpDir))
             {
                 foreach (var f in Directory.GetFiles(_bumpDir, $"bump_{_world}_*"))

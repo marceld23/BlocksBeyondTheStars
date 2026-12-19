@@ -9,31 +9,49 @@ namespace BlocksBeyondTheStars.Persistence;
 /// reports go to <c>&lt;repoRoot&gt;/bugreports/server/</c> so a developer finds them next to the source.
 /// Otherwise (an installed build under %LocalAppData%) they stay in the per-world fallback directory,
 /// exactly where they used to live.
+/// <para>#4459: the test projects' own output (below <c>&lt;repoRoot&gt;/tests/</c>) is the exception. A test server
+/// keeps its reports in its temp world, which the test deletes again — otherwise the crash reports a test provokes on
+/// purpose stayed in <c>bugreports/crashes/</c>, and the next local server with the feedback key uploaded them to the
+/// report inbox as real crashes.</para>
 /// </summary>
 public static class BugReportPaths
 {
+    /// <summary>The repository's top-level folder of the test projects, whose processes never divert (#4459).</summary>
+    public const string TestsFolder = "tests";
+
     /// <summary>Resolves the directory bug reports should be written to.</summary>
     /// <param name="perWorldFallback">The directory to use when no repository is detected
     /// (historically <c>&lt;world&gt;/bumps</c>).</param>
     /// <param name="startDirectory">Where to begin the upward search; defaults to the running
     /// executable's base directory.</param>
     public static string Resolve(string perWorldFallback, string? startDirectory = null)
-    {
-        var repoRoot = FindRepositoryRoot(startDirectory ?? System.AppContext.BaseDirectory);
-        return repoRoot != null
-            ? Path.Combine(repoRoot, "bugreports", "server")
-            : perWorldFallback;
-    }
+        => ResolveIn("server", perWorldFallback, startDirectory);
 
     /// <summary>Resolves the directory crash reports should be written to. Mirrors <see cref="Resolve"/> but
     /// targets <c>&lt;repoRoot&gt;/bugreports/crashes/</c> in a dev checkout (so contained tick faults and
     /// process crashes land next to the source), falling back to the per-world directory in an installed build.</summary>
     public static string ResolveCrashes(string perWorldFallback, string? startDirectory = null)
+        => ResolveIn("crashes", perWorldFallback, startDirectory);
+
+    /// <summary><c>&lt;repoRoot&gt;/bugreports/&lt;folder&gt;</c> inside the checkout, outside its <c>tests/</c> folder;
+    /// the per-world fallback everywhere else.</summary>
+    private static string ResolveIn(string folder, string perWorldFallback, string? startDirectory)
     {
-        var repoRoot = FindRepositoryRoot(startDirectory ?? System.AppContext.BaseDirectory);
-        return repoRoot != null
-            ? Path.Combine(repoRoot, "bugreports", "crashes")
+        string start = startDirectory ?? System.AppContext.BaseDirectory;
+        var repoRoot = FindRepositoryRoot(start);
+        return repoRoot != null && !IsInTestsFolder(repoRoot, start)
+            ? Path.Combine(repoRoot, "bugreports", folder)
             : perWorldFallback;
+    }
+
+    /// <summary>True when <paramref name="startDirectory"/> lies in <paramref name="repoRoot"/>'s top-level
+    /// <see cref="TestsFolder"/> — where the test projects build and run. Only the top level counts: a folder called
+    /// <c>tests</c> deeper down (or <c>testsuite</c> beside it) is no test host.</summary>
+    public static bool IsInTestsFolder(string repoRoot, string startDirectory)
+    {
+        string relative = Path.GetRelativePath(repoRoot, startDirectory);
+        string first = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
+        return string.Equals(first, TestsFolder, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The marker of this game's own source checkout: the solution at the repository root, which a clone and
