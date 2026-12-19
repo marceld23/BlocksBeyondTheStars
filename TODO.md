@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 📈 Start statistics over time: play time per day or week by length band and by platform, platform shares, a weekly time axis (#4467) — 🚧 in progress (2026-12-19, branch `feat/starts-stats-over-time`; report inbox page + tests + REPORT_HOST.md; no schema, client, protocol, save, text or world-generation change — only the reports image needs a deploy)
+### 📈 Start statistics over time: play time per day or week by length band and by platform, platform shares, a weekly time axis (#4467) — ✅ merged 2026-12-19, PR #4469 (`9fad9371`), reports image `sha-9fad937` deployed 2026-12-19 and accepted by the maintainer (report inbox page + tests + REPORT_HOST.md; no schema, client, protocol, save, text or world-generation change)
 
 - **Why:** `/admin/starts` summed the session lengths over the whole range, so the maintainer could not see how play
   time develops, and the platforms appeared over time only as absolute starts. Everything needed was already stored
