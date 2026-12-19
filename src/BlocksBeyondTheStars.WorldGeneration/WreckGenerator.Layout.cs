@@ -81,10 +81,12 @@ public static partial class WreckGenerator
     /// doorway and runs the ruin pass (profile <c>hull</c>: breaches, scorch, smashed glass, dead lights); rows up to
     /// <paramref name="groundRow"/> are never touched (-1 = none: a wreck in space). Markers come from the station tiles —
     /// cargo a loot cache, reactor and workshop a module, cockpit and console a data terminal — topped up on free floor
-    /// cells to at least two caches and one module.
+    /// cells to at least two caches and one module. <paramref name="wreckSigns"/> (a world of terrain generation 56,
+    /// <see cref="WreckSigns.Applies"/>, #4444): about every sixth light the decay kills fails instead; false builds exactly
+    /// the wreck this method always built.
     /// </summary>
     public static WreckStructure GenerateFromLayout(ShipDefinition design, ShipLayout layout, long seed, GameContent content,
-        int groundRow = PlanetGroundRow)
+        int groundRow = PlanetGroundRow, bool wreckSigns = false)
     {
         var rng = NewRandom(design.Key, seed);
         string drawnOrigin = DrawOrigin(rng); // always drawn: the markers follow it in the stream
@@ -102,7 +104,7 @@ public static partial class WreckGenerator
 
         long ruinSeed = unchecked((long)StableHashing.Mixed("ruin:wreck:" + design.Key, seed));
         StructureRuiner.Run(grid, content, ruinSeed, LandmarkRules.ProfileHull, LayoutDecayStrength, 0, markerCells, "stone",
-            LayoutRuinRevision, HullRuinOptions(groundRow, design.Wreck?.BreachRadius ?? 0));
+            LayoutRuinRevision, HullRuinOptions(groundRow, design.Wreck?.BreachRadius ?? 0, WreckSigns.FailingShareFor(wreckSigns)));
 
         for (int i = 0; i < markers.Count; i++)
         {
@@ -116,12 +118,13 @@ public static partial class WreckGenerator
 
     /// <summary>The ruin options of a wreck: scorch marks of <see cref="ScorchBlock"/>, most of them around the breaches, and
     /// the rows in the ground protected. <paramref name="breachRadius"/> above 0 caps the breaches (#4433: a tiny hull,
-    /// <see cref="ShipWreckRules.BreachRadius"/>).</summary>
-    private static RuinOptions HullRuinOptions(int groundRow, int breachRadius = 0) => new()
+    /// <see cref="ShipWreckRules.BreachRadius"/>). <paramref name="failingShare"/>: the share of dying lights that fail (#4444).</summary>
+    private static RuinOptions HullRuinOptions(int groundRow, int breachRadius = 0, double failingShare = 0.0) => new()
     {
         Overgrowth = false,
         MaxSpotRadius = breachRadius,
         ProtectRowsUpTo = groundRow,
+        FailingLampShare = failingShare,
         Scorch = new RuinScorch { Block = ScorchBlock, NearBreachChance = 0.3, ElsewhereChance = 0.03 },
     };
 

@@ -99,6 +99,7 @@ namespace BlocksBeyondTheStars.Client
         {
             // #4435: the Guardian drone / UFO ship's block hull, as in flight; the hand-built model without the ship
             EnemyCatalog.SpaceDrone => GuardianHullOr(key, parent, SpaceView.BuildDroneModel),
+            EnemyCatalog.SpaceDroneCommander => GuardianHullOr(key, parent, SpaceView.BuildDroneModel), // #4449: its own hull, a layout that is no ship
             EnemyCatalog.Ufo => GuardianHullOr(key, parent, SpaceView.BuildUfoModel),
             EnemyCatalog.Cruiser => SpaceView.BuildCruiserModel(parent),
             EnemyCatalog.EscortCruiser => SpaceEscortCruisers.BuildEscortCruiserModel(parent), // #3900: the boss — the windows, the long barrel

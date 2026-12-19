@@ -158,7 +158,7 @@ AI-synthesised images, use governed by the OpenAI usage terms for the generating
 non-block items, ship modules — among them the space-combat package's six, `item_missile_launcher`,
 `item_scatter_cannon`, `item_ion_pulse`, `item_point_defense`, `item_afterburner` and `item_maneuvering_thrusters`
 (#3758/#3759, `gen_item_icons.py`, 2026-11-17) — and the Signal Pistol's `item_flare_gun` (#4104, `gen_item_icons.py`,
-2026-11-29) and the blank poster's `item_poster` (#4145, `gen_item_icons.py --only poster`, 2026-12-02) and the energy bow's `item_energy_bow` (#4185, `gen_item_icons.py --only energy_bow`, model `gpt-image-2.6-sunburst`, the second roll, 2026-12-03) and the hives and gems' six, `item_honey`, `item_toxic_honey` (the honey jar without its colour: the client tints a poisonous twin green), `item_honey_bread`, `item_honey_milk`, `item_quartz` and `item_lapis_lazuli` (#4270/#4274, `gen_item_icons.py --only <key>`, model `gpt-image-2.6-sunburst`, 2026-12-05) and the Guardian ships' two module icons, `item_guardian_scanner` and `item_cargo_hold_small` (#4433, `gen_item_icons.py --only <key>`, model `gpt-image-2.6-sunburst`, 2026-12-17) —, space tools, the Task-5 metal ingots + alloy/electronic components, the
+2026-11-29) and the blank poster's `item_poster` (#4145, `gen_item_icons.py --only poster`, 2026-12-02) and the energy bow's `item_energy_bow` (#4185, `gen_item_icons.py --only energy_bow`, model `gpt-image-2.6-sunburst`, the second roll, 2026-12-03) and the hives and gems' six, `item_honey`, `item_toxic_honey` (the honey jar without its colour: the client tints a poisonous twin green), `item_honey_bread`, `item_honey_milk`, `item_quartz` and `item_lapis_lazuli` (#4270/#4274, `gen_item_icons.py --only <key>`, model `gpt-image-2.6-sunburst`, 2026-12-05) and the Guardian ships' two module icons, `item_guardian_scanner` and `item_cargo_hold_small` (#4433, `gen_item_icons.py --only <key>`, model `gpt-image-2.6-sunburst`, 2026-12-17) and the seven icons of Justus' reports of 2026-12-18, the alien slime's `item_alien_slime` (#4445), the Guardian spear's `item_guardian_spear` (#4449) and the DISTRU set `item_distru_helmet`, `item_distru_suit`, `item_distru_leggings`, `item_distru_boots` and `item_atom_blaster` (#4446) (`gen_item_icons.py --only <key>`, model `gpt-image-2.6-sunburst`, one take each, 2026-12-18) —, space tools, the Task-5 metal ingots + alloy/electronic components, the
 VEGA ship-AI set `item_ai_memory_fragment`/`item_ai_core_mk2`/`item_ai_core_mk3`, the creature-taming
 set `item_creature_translator`/`item_forage_bait`/`item_meat_bait`/`item_nectar_lure`, and the
 material-variety tier `item_diamond`/`item_diamond_drill`/`item_polymer`/`item_biofuel`/`item_bronze_gear`/`item_brass_fitting`,
@@ -281,7 +281,9 @@ and the dead `core_pillar`), and the fronts of the city services' five machines 
 `tuning_console`), and the pictures of the four furniture lamps (#4339, 2026-12-11, the same model, one take each:
 `table_lamp`, `floor_lamp`, `ceiling_lamp`, `wall_lamp` — their unlit `*_off` twins have none, the atlas darkens the lit
 tile), and the pictures of the kitchen, bath and wardrobe blocks (#4340, 2026-12-11, the same model, one take each:
-`stove`, `fridge`, `wardrobe`, `toilet`, `sink`, `bathtub`)) are
+`stove`, `fridge`, `wardrobe`, `toilet`, `sink`, `bathtub`), and the alien slime of the giant wrecks (#4445, 2026-12-18, the
+same model, one take: `alien_slime` — the five failing wreck lamps `*_flicker` of #4444 have no picture, the atlas darkens
+the lit tile)) are
 **AI-generated** with the same **OpenAI** image API (`gpt-image-1-mini`, 64px pixel-art tiles — see
 `tools/ai-assets/gen_textures.py`, bundled as raw bytes by `bundle_textures.py`), loaded into the
 block atlas at runtime via `Texture2D.LoadRawTextureData`; same OpenAI usage terms.

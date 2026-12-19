@@ -12,6 +12,11 @@
       "normal": { "hull": 40, "damagePerSecond": 5, "loot": [ { "item": "data_fragment", "count": 1 } ] },
       "elite":  { "hull": 70, "damagePerSecond": 7, "loot": [ { "item": "data_fragment", "count": 2 } ] }
     } },
+  // #4449: leads about every fourth ambient drone flight; flies its own block hull (data/ship_layouts, no ship).
+  { "key": "space_drone_commander", "nameKey": "enemy.space_drone_commander.name", "descriptionKey": "enemy.space_drone_commander.desc", "tipKey": "enemy.space_drone_commander.tip", "where": "space",
+    "tiers": {
+      "normal": { "hull": 120, "damagePerSecond": 7.5, "loot": [ { "item": "data_fragment", "count": 3 } ] }
+    } },
   { "key": "ufo", "nameKey": "enemy.ufo.name", "descriptionKey": "enemy.ufo.desc", "tipKey": "enemy.ufo.tip", "where": "space",
     "tiers": {
       "normal": { "hull": 40, "damagePerSecond": 4, "loot": [ { "item": "data_fragment", "count": 3 } ] },
@@ -46,6 +51,11 @@
     "tiers": {
       "normal": { "hull": 25, "damagePerSecond": 2, "attackRange": 16, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 1 } ] }
     } },
+  // #4449: now and then a scan drone comes as this commander with three scan drones around it.
+  { "key": "scan_drone_commander", "nameKey": "enemy.scan_drone_commander.name", "descriptionKey": "enemy.scan_drone_commander.desc", "tipKey": "enemy.scan_drone_commander.tip", "where": "planet",
+    "tiers": {
+      "normal": { "hull": 75, "damagePerSecond": 3, "attackRange": 16, "loot": [ { "item": "carbon", "count": 6 }, { "item": "guardian_plate", "count": 3 } ] }
+    } },
   { "key": "guardian_robot", "nameKey": "enemy.guardian_robot.name", "descriptionKey": "enemy.guardian_robot.desc", "tipKey": "enemy.guardian_robot.tip", "where": "planet",
     "tiers": {
       "normal": { "hull": 30, "damagePerSecond": 4, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
@@ -65,6 +75,13 @@
       "normal": { "hull": 60, "damagePerSecond": 6, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ],
         "rareLoot": [ { "item": "hacking_chip", "count": 1, "chance": 0.08 } ] }
     } },
+  // #4449: about every fourth hunter comes as a legionary with the Guardian spear. attackRange 5 is the spear's reach — still
+  // a melee blow, it walks in to strike.
+  { "key": "legionary", "nameKey": "enemy.legionary.name", "descriptionKey": "enemy.legionary.desc", "tipKey": "enemy.legionary.tip", "where": "planet",
+    "tiers": {
+      "normal": { "hull": 75, "damagePerSecond": 7.5, "attackRange": 5, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ],
+        "rareLoot": [ { "item": "hacking_chip", "count": 1, "chance": 0.08 }, { "item": "guardian_spear", "count": 1, "chance": 0.08 } ] }
+    } },
   { "key": "tank_spider", "nameKey": "enemy.tank_spider.name", "descriptionKey": "enemy.tank_spider.desc", "tipKey": "enemy.tank_spider.tip", "where": "planet",
     "tiers": {
       "normal": { "hull": 20, "damagePerSecond": 0, "burstDamage": 30, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 1 } ] }
@@ -79,6 +96,13 @@
   { "key": "core_guard", "nameKey": "enemy.core_guard.name", "descriptionKey": "enemy.core_guard.desc", "tipKey": "enemy.core_guard.tip", "where": "planet",
     "tiers": {
       "normal": { "hull": 100, "damagePerSecond": 3, "attackRange": 10, "loot": [ { "item": "carbon", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "data_fragment", "count": 2 } ] }
+    } },
+  // #4448: the sentry at the old places of the Scout and Pioneer Service (labs, guide-tower ruins, Earth's server halls). It
+  // holds its post and never follows far. The elite tier stands where the planet machines come as hunters.
+  { "key": "archive_guard", "nameKey": "enemy.archive_guard.name", "descriptionKey": "enemy.archive_guard.desc", "tipKey": "enemy.archive_guard.tip", "where": "planet",
+    "tiers": {
+      "normal": { "hull": 80, "damagePerSecond": 3, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] },
+      "elite":  { "hull": 100, "damagePerSecond": 4, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
     } },
   // #4376: no enemy at all — a station's training robot. It shoots back without doing damage and drops nothing.
   { "key": "training_guardian", "nameKey": "enemy.training_guardian.name", "descriptionKey": "enemy.training_guardian.desc", "tipKey": "enemy.training_guardian.tip", "where": "station",

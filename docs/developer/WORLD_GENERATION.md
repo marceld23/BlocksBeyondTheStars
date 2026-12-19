@@ -1887,7 +1887,8 @@ machines. The type (`titas`, `minTerrainGeneration` 8, exotic, spawn weight 1) i
   `data_terminal` marker → the lore site `sps_lab`, 3 texts), a store room, sometimes a generator shed; rusted walls with
   holes, a concrete ship pad with red corner lamps and a helicopter pad with its "H". `sps_cache` loot: circuit boards,
   energy cells, cables, rusted panels, data fragments, rarely an access code. Inside a roofed module (`InSpsLab`): no air
-  and −90 °C. A machine spawning for a player within 96 blocks of a lab appears 20–32 blocks around it.
+  and −90 °C. A machine spawning for a player within 96 blocks of a lab appears 20–32 blocks around it. An Archive
+  Guardian (#4448) keeps a post near the compound's middle — runtime state, not generation ([GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md) §4a).
   **Dry land under the open sky (#2696).** The frozen sea's ice sheet (≥ 3 thick) reads as land to the classic wet gate
   (`IsSurfaceWater` — a ship may land on it), so the search used to seat many labs on the seabed under the ice: the pad
   lay under ice and water, `RoofedAt` saw a roof (no air, −90 °C on the open pad) and the compound was hard to reach.
@@ -2203,7 +2204,12 @@ test that flips a chance must use a fresh body id.
 Corrosive air takes `AirDamagePerSecond × HazardSeverityFactor × (1 − CorrosionResistance)` outdoors; the shelter is the
 vitals tick's `lifeSupport` (ship, station, base zone, sealed room) or being under water; off in EVA, above the
 atmosphere, in Creative mode and at hazard tier Off. `CorrosionResistance` is a new item stat (best carried piece, cap
-0.8): the suit liners carry 0.25 / 0.45 / 0.65. The toxic-water tick now reads the trait and — the #2028 fix — respects
+0.8): the suit liners carry 0.25 / 0.45 / 0.65. **The DISTRU protective suit (#4446,
+`GameServerDistruSuit.cs`):** all four pieces worn (`SuitEquipment.DistruSuitComplete`) on a world whose atmosphere is
+`toxic` (`PlanetType.IsToxicAir`, not a void world, not under a space sky), outdoors, out of the water, not in EVA and below
+the atmosphere line, the suit's filter makes the air breathable: oxygen refills at the breathable-world rate, corrosive air
+stops (it counts as sheltered), the HUD names the source (`LifeSupportSource` 6, `ui.hud.distru_air`) and VEGA explains it
+once (`vega.hint.distru_suit`). Natural healing stays the breathable-air privilege; toxic water still burns. The toxic-water tick now reads the trait and — the #2028 fix — respects
 Creative mode and hazard tier Off and scales with the tier, like every other environmental hazard. On landing VEGA reports
 the world's rolled hazards once **per world** (`vega.hint.toxic_scan_{both,air,water,calm}`, once-flag
 `toxic:<location>:<scan>`), and the music maps `toxic_world` to the `planet_toxic` tracks.
@@ -2318,6 +2324,9 @@ Tests: `ToxicaMaximaWorldTests` (data, once per galaxy, tainted columns and shal
 contaminated roster, eye colours per generation), `ToxicaMaximaServerTests` (storm floor + acid, sky colour, factory
 count + air, decontaminator station + recipes, scan, VEGA, `/setweather`), golden `toxica_maxima-gen15`,
 `MaterialEconomyTests` reference chains for the factory washes.
+
+**Later:** from terrain generation 56 a Toxica-Maxima also carries the DISTRU-Corporation's two plants as its fixed
+landmarks, staffed by crews in yellow suits (§73.2, #4446).
 
 ## 30. Generation 16 — the bipeds, favourite foods and Mini-Michi-Paul (#2080–#2084, 2026-09-27, Paul and Ben's idea)
 
@@ -4713,3 +4722,103 @@ placement goldens were re-pinned for it; the structure records, features, statio
 **Tests.** `PropFootingTests`: the generator reports every cell its props write (`PropCellWrittenForTest`), and on ten
 sample worlds (generations 0, 25 and 55) each one rests on a block — the rib cage's arch top and the dead tree's branch
 excepted. Without the fix it fails on eight of them.
+
+## 73. Generation 56 — the wreck signs and the DISTRU power plants (#4444–#4446, 2026-12-18)
+
+**The gate.** `WorldDescription.WreckSignsGeneration` = 56 = `CurrentTerrainGeneration`. Three things hang on it, and
+none of them touches terrain: a generation-56 world's ground, settlements and stations are those of generation 55.
+
+### 73.1 Failing lamps and alien slime in the ship wrecks (#4444, #4445)
+
+A wreck of a generation-56 world shows that it has lain there a long time (`WreckSigns`, WorldGeneration):
+
+- **Failing lamps (#4444).** About every sixth lamp the ruin kills (`WreckSigns.FailingLampShare` = 1/6) becomes its
+  failing twin instead of its `_off` twin: `light_white_flicker`, `light_red_flicker`, `light_green_flicker`,
+  `strip_light_warm_flicker`, `strip_light_cyan_flicker` (`Shared/Definitions/FailingLamps.cs`). A failing lamp is a dead
+  lamp in every respect (category `building`, the `_off` twin's hardness and tool, the lit lamp's item as its drop, no
+  Crystal Net device) but for a constant dim block light — `lightColor` a third of the lit lamp's, the fixtures' full
+  reach so the natural-emitter switch leaves it on — and a glow of its own (`emission` 0.35 / 0.3). The stutter is the
+  client's alone: the mesher marks the lamp's faces with tint mode 8 and `FailingLamp.hlsl` blinks the glow now and then
+  (at most three brightness changes a second, steady with "Reduce flashes" or the flicker switch off). The light field
+  itself never flickers. The ruin draws it as a ruin option (`RuinOptions.FailingLampShare`) on its own noise lane (0x40),
+  read only when the share is above 0, so every other draw of the pass is unchanged. It applies to the giant wrecks on a
+  planet (`GiantShipGenerator.BuildPlanet`, the giant openings) and in space (`BuildSpace`), and to the small layout
+  wrecks (`WreckGenerator.GenerateFromLayout`, planet and space). The ship decay of a giant space wreck treats a failing
+  lamp like a dead one: one its emergency light reaches burns again, fully lit (a red lamp, a warm strip) — never failing.
+- **Alien slime (#4445).** After the ruin pass and after the markers settled, `WreckSigns.LaySlime` lays patches of
+  `alien_slime` on the floors of a giant wreck: every alien ship (the squid), about every second human one
+  (`HumanSlimeChance`, its own roll from the wreck's seed); a human one aims for 28–48 cells, an alien one for 110–160
+  (`HumanSlimeMin`/`AlienSlimeMin` + spread), in patches of 3–8 cells grown over the floor. A patch cell is air with air
+  above it, inside the hull (a block higher up in its column), above the ground row, never a kept or cavity cell, on a
+  plain solid floor cube (no door, hatch, ladder, stair, bed, container, console or lamp) with a block beside it at the same
+  height (a wall or a corner), and never within a cell of a marker (chests, sounds, entrances, the doorways as authored and
+  as settled, in space the boarding arrival) — from one row below to two rows above it. Slime lies as a 1/16 `Sheet`
+  (the rug's form), so it never closes a walkway, and works in space as on a planet. It has its own seed
+  (`slime:giant:<setting>:<key>` mixed with the instance seed), so it never shares a pattern with the ruin.
+
+**What stays.** Both are gated by the caller on the world's terrain generation (`WreckSigns.Applies`): the server's giant
+wreck builds (`GameServerGiantWrecks`, `GameServerGiantDerelictBuilds` — whose build cache key gains `|signs`), its small
+wrecks (`GameServerWrecks.Layout`, `GameServerSpaceWrecks`) and the relic source (`RelicSources`). A world of generation 55
+or older passes false and builds bit-identical wrecks: the existing goldens and the giant wreck pins
+(`GiantShipGeneratorTests.Wrecks_MatchThePins`) are untouched. The ruin revision (3) and the ship decay revision (1) stay
+too: a world's generation never changes, so a stored pin (`key|fingerprint|r3|d1|b<base hash>`) is always rebuilt with the
+same signs it was built with, and its base hash matches. The escort cruiser's fresh wreck (#3902) gets no signs: it was shot
+a moment ago. The box wrecks (generation < 38) are untouched.
+
+**Save version 29.** The six new blocks shift the block ids (`WorldMetadata.CurrentSaveVersion` 28 → 29, its row in
+`SaveCompatibilityTests`). Three slime make two polymer at the workshop (`polymer_slime`); the slime is a `gel` carrier in
+the bio lab.
+
+**Tests.** `WreckSignsTests`: an older world's wrecks carry no failing lamp and no slime; with the signs a cell differs from
+the old wreck only where a dead lamp fails instead or slime lies on air (markers and entrance unchanged); the failing share
+sits around a sixth in the giant and the small wrecks; an emergency lamp is never a failing one; slime on about every second
+human wreck and every alien one, more on the alien; never on a forbidden floor or beside a marker; deterministic, with the
+generation-56 goldens pinned; the blocks' drops, light and recipe.
+
+### 73.2 The DISTRU power plants on Toxica-Maxima (#4446)
+
+Nobody settled Toxica-Maxima, but the DISTRU-Corporation runs two giant plants there that are meant to get the poison out
+of the planet. They are authored landmarks (`tools/landmarks/distru_*.py`, shared pieces in `_distru.py`; existing blocks
+only, DISTRU yellow `#f2c81e` as the trim) and the planet type's **fixed landmarks** (`toxica_maxima.fixedLandmarks`,
+[LANDMARKS.md](LANDMARKS.md) §4 and §7):
+
+- `distru_reactor_plant` (record 0): a fenced yard; the reactor hall with a four-wide sliding gate under the company sign,
+  the DISTRU counter beside the gate, the reactor vessel, a stair to the balcony and the glazed control room; from its back
+  door the pipe bridge to a platform between two cooling towers you can walk into, a ladder shaft back down; four tanks on
+  a pipe, a striped chimney. Five crew and the counter's keeper.
+- `distru_filter_plant` (record 1): a sign gantry, the control building (a ladder shaft to its fenced roof), three settling
+  basins (dark green, lighter green, clear), five scrubber towers with intake funnels, a pipe on posts along their feet and
+  a thick pipe from each bending into the ground. Four crew.
+
+**The gate.** Both templates carry `minTerrainGeneration` 56 and name only `toxica_maxima` in `planetTypes`. The server
+takes a type's fixed list through `FixedLandmarksHere` (`GameServerLandmarkGate.cs`), which drops every fixed template
+younger than the world's pipeline generation. A Toxica-Maxima of generation 55 or older therefore has no fixed list and
+rolls its one landmark exactly as before — the two plants are also removed from its candidate pool by
+`RemoveYoungerLandmarks` before the weighted pick — so its records, landmark, factories and terrain stay bit-identical
+(the terrain golden `toxica_maxima-gen15` is untouched; the server stamps are pinned by `DistruPlantsTests`). A
+generation-56 Toxica-Maxima never rolls a landmark: it carries the two plants, each on its own seat, kept clear of the
+factories (stamped before them) and of each other by the footprint registry. Intact (`ruin: never`) and protected.
+
+**The crews.** The plants' `npc` markers carry `look=distru_worker;job=distru_worker;name=npc.role.distru_worker`; the
+landmark resident code (`GameServerLandmarkResidents.DressLandmarkResident`) now applies `name`, `look` and `job` to an
+`npc` marker's resident as to a `vendor`'s, without touching the random stream. The look rides in the existing
+`NetNpc.Look` (no wire change): the client builds the figure all in DISTRU yellow and puts on the boxes of
+`Client.Core/DistruWorkerLook` — hood, glass eye strip, black mask with cheek tubes, a hose into the black backpack, black
+boots (`PlayerAvatar.DistruWorker.cs`; no light, no render texture, nothing per frame). The job matches the
+`distru_worker` dialog of `data/dialogs.json` (what DISTRU does, the storm, the suit, where the counter is, the boots). The
+reactor hall's `vendor` marker (`theme=distru`) keeps the counter of `data/market.json`: carbon (the filter and wash
+material), polymer, lubricant, medpacks, air tanks, suit liners and now and then a decontaminator, every lot `exclusive` —
+and the counter's own blueprint list
+(`MarketCounter.BlueprintKeys`, new): `distru_suit` and `atom_blaster`, one on offer every day in turn from a start fixed by
+the place ([ECONOMY.md](ECONOMY.md)). The counter buys nothing: tainted ore has no market value, and giving it one would
+move the other traders' everyday sought goods.
+
+**Not here.** The plant halls have no breathable air of their own — factory air (`InFactoryAir`) is a rule of the factory
+halls, and a landmark has no air system; the suit's own supply works as everywhere on the planet.
+
+**Tests.** `DistruPlantsTests`: the templates (gate, fixed list and order, intact and protected, names in English and German,
+cell budgets, doors, crews and the counter's keeper), the counter and the crew's talk as data, a generation-55
+Toxica-Maxima against a world booted from content without the plants (the same records, landmark and factories, no plant,
+no crew), and a generation-56 Toxica-Maxima per seed (both plants under records 0 and 1 on different seats, no footprint
+collision with the factories or each other, the residents' look, job and nameplate, the counter's theme, the blueprints in
+turn). `DistruWorkerLookTests` (client): the look id, colours and boxes and the Unity wiring.

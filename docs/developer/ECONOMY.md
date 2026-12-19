@@ -77,6 +77,8 @@ A **counter** is what one kind of vendor sells and buys, keyed by its trade them
   with it.
 - `stockFactor` — a station's exchange holds and takes more before its prices move.
 - `blueprints` — the counter may have a blueprint on offer.
+- `blueprintKeys` — #4446: the counter's own blueprints (the DISTRU counter on Toxica-Maxima: `distru_suit`, `atom_blaster`);
+  one of them is on offer every day, in turn. Each must exist, have valued unlock materials and not be hidden (checked at load).
 
 The travelling merchant has no counter of its own: every in-game day it carries one lot from each of four trades and
 buys like a general trader. The ship's console is the counter `console`.
@@ -197,6 +199,8 @@ can hand out credits by command.)
 A counter with `blueprints` (the sage) has one blueprint on offer every third in-game day
 (`blueprintOfferEveryDays`); a visiting trader ship brings one on about every second visit. The pick is a stable hash of
 the world seed, the place and the day (for a visitor: of the visit), the same for every player.
+A counter with its own list (`blueprintKeys`, #4446) offers those instead, one every day in turn; the start of the turn is a
+stable hash of the world seed and the place.
 
 Buying needs everything unlocking needs **except the materials and the cockpit**: the knowledge threshold and every
 prerequisite. The price is three times the value of the unlock materials (`blueprintPriceFactor`), at least 300 Cr

@@ -482,6 +482,11 @@ namespace BlocksBeyondTheStars.Client
                 bool dyed = surfaceTint != 0;
                 Color dye = dyed ? RgbToColor(surfaceTint) : Color.black;
                 float floraFlag = dyed ? 3f : (isWood || tintedBody) ? 4f : floraTinted ? 1f : painted ? 2f : 0f;
+                if (traits.IsFailingLamp(id))
+                {
+                    floraFlag = FailingLampMode; // #4444: the failing lamp's face stutters (ChunkMesher.FailingLamps.cs)
+                }
+
                 // Foliage flag (TEXCOORD2.x): tree crowns + leafy plants whose tile carries a baked alpha
                 // mask — the shader clips it so the leaves are see-through (holes), not a solid cube.
                 bool foliage = (tf & TraitFoliage) != 0;

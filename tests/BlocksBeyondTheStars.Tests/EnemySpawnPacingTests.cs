@@ -140,7 +140,7 @@ public sealed class EnemySpawnPacingTests : IDisposable
 
             const double step = 0.5;
             double clock = 0;
-            var seen = new System.Collections.Generic.HashSet<string>();
+            var seen = new System.Collections.Generic.Dictionary<string, double>();
             var spawnTimes = new System.Collections.Generic.List<double>();
             for (int i = 0; i < 600; i++) // five minutes
             {
@@ -148,10 +148,14 @@ public sealed class EnemySpawnPacingTests : IDisposable
                 pilot.State.Health = 100f;
                 server.Tick(step);
                 clock += step;
+                bool arrival = false;
                 foreach (var e in server.PlanetEnemies.ToList())
                 {
-                    if (seen.Add(e.Id))
+                    // #4449: a commander scan drone brings its three drones in the same tick — the group is ONE arrival
+                    // of the spawner, so the pace is measured between arrivals, not between machines.
+                    if (seen.TryAdd(e.Id, clock) && !arrival)
                     {
+                        arrival = true;
                         spawnTimes.Add(clock);
                     }
 
@@ -161,7 +165,9 @@ public sealed class EnemySpawnPacingTests : IDisposable
                     server.AttackEntity("Fighter", e.Id);
                 }
 
-                Assert.Empty(server.PlanetEnemies); // every machine dies the tick it is noticed
+                // A single machine dies the tick it is noticed; of a commander's group the hand's rhythm takes one per
+                // swing, so the last of four is gone a few seconds later — never left standing.
+                Assert.All(server.PlanetEnemies, e => Assert.True(clock - seen[e.Id] <= 6.0, $"{e.EnemyKey} outlived the fighter by {clock - seen[e.Id]:F1} s"));
             }
 
             Assert.True(spawnTimes.Count > cap, $"the spawner must keep working (saw {spawnTimes.Count} spawns)");

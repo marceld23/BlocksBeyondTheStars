@@ -123,6 +123,42 @@ internal sealed partial class StructureRuiner
         return false;
     }
 
+    // ---------------------------------------------------------------- 4d. failing lamps
+
+    /// <summary>#4444: the lane of the failing-lamp roll — drawn only when the options ask for failing lamps.</summary>
+    private const long LaneFailing = 0x40;
+
+    private readonly Dictionary<ushort, ushort> _lightFailing = new(); // lit light id → its failing twin (0 = none)
+
+    /// <summary>What the dying light <paramref name="lit"/> at the cell becomes: its failing twin with
+    /// <see cref="RuinOptions.FailingLampShare"/> (where the content has one), else its dead twin (or air).</summary>
+    private ushort DeadLight(int x, int y, int z, ushort lit)
+    {
+        if (_t.FailingShare > 0)
+        {
+            ushort failing = FailingTwin(lit);
+            if (failing != 0 && U(LaneFailing, x, y, z) < _t.FailingShare)
+            {
+                return failing;
+            }
+        }
+
+        return _lightOff[lit];
+    }
+
+    private ushort FailingTwin(ushort lit)
+    {
+        if (!_lightFailing.TryGetValue(lit, out ushort failing))
+        {
+            var def = _content.BlockById(new Shared.Primitives.BlockId(lit));
+            failing = def is null ? (ushort)0
+                : _content.GetBlock(Shared.Definitions.FailingLamps.FailingKeyOf(def.Key))?.NumericId.Value ?? 0;
+            _lightFailing[lit] = failing;
+        }
+
+        return failing;
+    }
+
     // ---------------------------------------------------------------- the rubble palette
 
     /// <summary>A block of the options' rubble palette for one rubble cell, by weight.</summary>
@@ -151,6 +187,7 @@ internal sealed partial class StructureRuiner
         public bool ErodeShaped;
         public ushort Flora;
         public ushort LightOff;
+        public double FailingShare; // #4444: the share of dying lights that fail instead (0 = none)
         public List<(ushort Block, int Weight)> Rubble = new();
         public int RubbleTotal;
         public List<(ushort From, ushort To, double Chance)> Weathering = new();
@@ -168,6 +205,7 @@ internal sealed partial class StructureRuiner
                 MaxSpotRadius = System.Math.Max(0, o.MaxSpotRadius),
                 ErodeShaped = o.ErodeShaped,
                 LightOff = B(o.LightOffBlock),
+                FailingShare = System.Math.Clamp(o.FailingLampShare, 0.0, 1.0),
             };
             if (o.FreezeWater && B(FrozenBlock) != 0)
             {

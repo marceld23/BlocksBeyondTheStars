@@ -71,8 +71,9 @@ public static class GearLook
     // plates and the titanium ones, told apart by their own bits above), 1 = the guardian set, 2 = the robber disguise,
     // 3 = the flower set, 4 = the Ressaw diving suit (#3337, the first set with boots of its own — the boots got the
     // fourth slot, bits 25–27, on top of the generic Boots bit), 5 = the Sounders' obsidian set (#3354), 6 = its chest
-    // with the light disc glowing, 7 reserved. A mask that uses them is above 0xFFFF and costs a wearer two bytes more on
-    // the wire; the presence gains no field (a minimal presence must stay under the compression threshold). Bit 28 is the
+    // with the light disc glowing, 7 = the DISTRU protective suit (#4446) — the last value three bits hold: a further set
+    // needs more bits, not an eighth value. A mask that uses them is above 0xFFFF and costs a wearer two bytes more on the
+    // wire; the presence gains no field (a minimal presence must stay under the compression threshold). Bit 28 is the
     // obsidian chest's disc socket (<see cref="SocketDisc"/>).
 
     /// <summary>The first bit of the head piece's style (bits 16–18).</summary>
@@ -111,6 +112,12 @@ public static class GearLook
     /// <summary>#3354: the obsidian chest with the light disc in its socket — the disc glows and the wearer gives off a soft
     /// light (chest slot only; the head and legs stay <see cref="StyleObsidian"/>).</summary>
     public const int StyleObsidianGlow = 6;
+
+    /// <summary>#4446: the DISTRU protective suit — closed yellow suit, a hood with a black breathing mask, two tubes at the
+    /// cheeks and a glass eye strip, a black backpack with a hose, black boots; in all four slots. <b>The last free style
+    /// value</b> (three bits hold 0–7): the next set needs more bits, not a value of its own here. An older client that does
+    /// not know it draws the plain piece of the slot (its generic bit stays set).</summary>
+    public const int StyleDistru = 7;
 
     /// <summary>#3354: a Song Disc sits in the obsidian chest's socket (set only together with the obsidian chest) — the one
     /// bit the Sounders pack adds to the mask (bit 28, above the boots' style); which disc it is only matters for the light
@@ -166,8 +173,8 @@ public static class GearLook
         return g;
     }
 
-    /// <summary>#3290–#3292, #3337, #3862: the pieces of the guardian, robber and flower sets and of the Ressaw diving suit —
-    /// the slot's generic bit plus its style.</summary>
+    /// <summary>#3290–#3292, #3337, #3862, #4446: the pieces of the guardian, robber and flower sets, of the Ressaw diving suit
+    /// and of the DISTRU protective suit — the slot's generic bit plus its style.</summary>
     private static int SetPieces(Func<string, bool> worn)
     {
         int g = 0;
@@ -183,6 +190,10 @@ public static class GearLook
         g |= Bit(worn("ressaw_leggings"), Legs | Style(LegsStyleShift, StyleRessaw));
         g |= Bit(worn("ressaw_boots"), Boots | Style(BootsStyleShift, StyleRessaw));
         g |= Bit(worn("guardian_boots"), Boots | Style(BootsStyleShift, StyleGuardian)); // #3862
+        g |= Bit(worn("distru_helmet"), Helmet | Style(HeadStyleShift, StyleDistru)); // #4446
+        g |= Bit(worn("distru_suit"), Chest | Style(ChestStyleShift, StyleDistru));
+        g |= Bit(worn("distru_leggings"), Legs | Style(LegsStyleShift, StyleDistru));
+        g |= Bit(worn("distru_boots"), Boots | Style(BootsStyleShift, StyleDistru));
         g |= ObsidianPieces(worn);
         return g;
     }

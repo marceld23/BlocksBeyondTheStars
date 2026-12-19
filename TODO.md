@@ -27,6 +27,58 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 👾 Justus' reports of 2026-12-18: `/tp` names its planet, Sandbox hands out the Guardian ships, failing lamps and alien slime in the wrecks, four new Guardians, the Guardian spear, and the DISTRU-Corporation on Toxica-Maxima — package `justus reports 2026-12-18` (#4442–#4449) — ✅ built 2026-12-18, PR #4450 (server + Shared + WorldGeneration + client + Client.Core + data + 67 new and 6 changed texts in all 14 languages + 7 item icons + 1 block tile + docs; **6 new blocks → save version 28 → 29; terrain generation 55 → 56; no new message → protocol stays 15**) (⚠ open: the look and the play test — nobody has seen the lamps' stutter, the slime, the four Guardians, the commander's hull, the two plants, the workers, the suit or the icons in the game yet)
+
+- ✅ **`/tp` says which planet its list belongs to (#4442, a bug).** A player listed the targets of the start planet, jumped
+  with `/tp giantwreck` onto a wreck in space, left it — which sets them down at ANOTHER body of the system — and was told
+  "no city on this planet" while the first list with its cities still stood in the chat. Now the list header names the
+  body, a wreck in space is listed as "in space at <body>" (the body `LeaveStation` really returns to), the jump there and
+  every undock name that body, and a refusal names the body and the kinds that DO exist there with their counts — never
+  a kind the body does not have. Settlement names follow the player's language, a ruin's "Ruins of X" included (map and
+  VEGA too). `srv.tp.no_city` / `no_giant` / `none_of_kind` are retired for `srv.tp.none_here`.
+- ✅ **Sandbox hands out the two Guardian ships (#4443, decided 2026-12-18).** `GrantedInCreative`: a wreck-only ship is
+  granted when the world is a Sandbox (`GameMode.Creative`), whatever the space-enemy and UFO rules say; the Creative
+  head start (a Survival world with the extras) keeps "find the wreck and repair it". An existing Sandbox world gets
+  them at the next join.
+- ✅ **Failing lamps (#4444).** Five blocks `<lamp>_flicker` (white, red and green light, warm and cyan strip light): in a
+  world of generation 56 about every sixth dead lamp of a giant wreck (planet and space) and of a small ship wreck glows
+  dimly and stutters. The room's light is constant; only the lamp's face blinks, in the block shader (tint mode 8,
+  `FailingLamp.hlsl`): at most one short blink per 1.6 s slot, each lamp on its own clock, steady under "Reduce flashes".
+  Mining one gives the ordinary lamp. A relit emergency lamp of a space wreck is never failing.
+- ✅ **Alien slime (#4445).** Block and item `alien_slime` (a flat sheet with a faint green glow, taken off by hand): in
+  a world of generation 56 about every second human giant wreck and every alien one has patches of it on floors beside
+  walls, never at a door, a crate, a console, a bed, a ladder or a marker. Three slime make two polymer at the workshop;
+  the bio lab takes it as a gel carrier.
+- ✅ **The Jetpack Guardian is the Boarding Guardian (#4447)** — "Enterwächter" in German, in all 14 languages, and a
+  lighter turquoise instead of grey (plates, trim and rifle; eyes and stripes stay red). The key `guardian_jetpack` stays.
+- ✅ **Archive Guardian (#4448).** Enemy `archive_guard`: the Core Guard without the three prongs, one sentry at each
+  SPS lab, each guide-tower ruin and in the server halls of Earth's SPS headquarters. It wakes when a player comes within
+  48 blocks, fights within 14 blocks of its post, goes off duty unharmed when nobody is near, and once beaten stays gone
+  (`WorldMetadata.ArchiveGuardsDefeated`). At a tower ruin the post stands at least 20 blocks from the relay console and
+  the capsule tank the story needs; a tower without such a spot gets no sentry. Works in old worlds. Not on peaceful
+  worlds, not in Sandbox.
+- ✅ **Commander drones, the Legionary Guardian and the Guardian spear (#4449).** The **commander space drone** leads
+  about one ambient flight in five with the space-enemy level + 2 drones (Normal 4, Extreme 6), three times a drone's
+  hull, its own block hull (`ship_guardian_drone_commander`, a layout without a ship entry: nobody can own, buy, find or
+  be granted it). The **commander scan drone** comes about one scan-drone spawn in eight with three scan drones; the
+  group comes as one and may stand over the machine cap, and nothing else spawns until the world is back under it. The
+  **legionary** is about every fourth hunter of the surface spawner: golden horns, the spear, a little more reach and
+  health, and a rare spear drop. When a commander falls the others fight on. The **Guardian spear** is craftable
+  (blueprint after the Guardian sword). No wire change: the looks travel in the existing `Variant` field.
+- ✅ **The DISTRU-Corporation on Toxica-Maxima (#4446).** Two giant fixed landmarks from generation 56 on —
+  `distru_reactor_plant` (132 × 112, 130 high) and `distru_filter_plant` (124 × 80, 90 high) — with nine workers in the
+  closed yellow suit (NPC look `distru_worker`, their own talk) and a counter that sells supplies and, one per day in
+  turn, the two blueprints (`MarketCounter.BlueprintKeys`). The **DISTRU protective suit** (four pieces, gear style 7 —
+  the last free value): worn complete on a toxic-air world, outdoors and out of the water, the oxygen refills as in
+  breathable air and the air does not corrode; toxic water still burns. The **atom blaster** is rebuilt from the laser
+  pistol and shoots a green laser. Both blueprints are also plain research, so worlds without a plant can make them.
+  No radiation, no new creatures, no air in the plant halls (that would be a new world system).
+- ⚠ **Compatibility:** block ids shift (six new blocks) — a save opened by this build is remapped and must not be opened
+  by an older build afterwards. Worlds of generation 55 and older keep their wrecks and their Toxica-Maxima bit-identical
+  (the old pins did not move); failing lamps, slime and the plants exist in new worlds only.
+- 🔭 **Possible follow-ups, not built:** failing lamps as something a player can place; a landmark-air rule so the plant
+  halls can be breathable; a counter that buys contaminated ore; the commander's own explosion size.
+
 ### 🛸 Guardian ships: the drone and the UFO as wrecks you repair, claim and fly (an idea of Justus) — package `guardian ships 2026-12` (#4433–#4438) — ✅ merged 2026-12-17, released in v2026.12.18, PR #4439 (`ca76d1f7`) (server + Shared + WorldGeneration + Networking + client + Client.Core + data + 60 texts in all 14 languages + 2 module icons + docs; **no block → no save-version bump (stays 28); no new message → protocol stays 15; no terrain-generation bump (stays 55)**) (⚠ open: the look and the play test — nobody has seen the two hulls, the cards, the markers or the icons in the game yet)
 
 - ✅ **The Guardian drone and the Guardian UFO are ship types (#4433, #4434).** Two entries in `data/ships.json`

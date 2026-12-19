@@ -134,18 +134,22 @@ public static class EnemyWhere
 public static class EnemyCatalog
 {
     public const string SpaceDrone = "space_drone";
+    public const string SpaceDroneCommander = "space_drone_commander"; // #4449: leads about every fourth ambient drone flight
     public const string Ufo = "ufo";
     public const string Cruiser = "cruiser";
     public const string EscortCruiser = EscortCruiserRules.EnemyKey; // #3900: the boss variant of the cruiser
     public const string BanditShip = "bandit_ship";
     public const string HunterShuttle = "hunter_shuttle"; // #3097
     public const string ScanDrone = "scan_drone";
+    public const string ScanDroneCommander = "scan_drone_commander"; // #4449: now and then leads three scan drones
     public const string GuardianRobot = "guardian_robot";
     public const string GuardianLaser = "guardian_laser";       // #4373: the robot that carries the Guardian laser, not the sword
     public const string GuardianJetpack = "guardian_jetpack";   // #4374: rare, at the giant ship wrecks
     public const string CoreGuard = "core_guard";               // #4375: the golden guard of the Guardian core
+    public const string ArchiveGuard = "archive_guard";         // #4448: the sentry at the old places of the Scout and Pioneer Service
     public const string TrainingGuardian = "training_guardian"; // #4376: harmless, in a station's training room
     public const string Hunter = "hunter";
+    public const string Legionary = "legionary"; // #4449: a hunter with two golden horns and the Guardian spear
     public const string TankSpider = "tank_spider"; // #3096
     public const string GuardianGiant = GuardianGiantRules.EnemyKey; // #3676: the boss — its hull and the base of each loot crate
     public const string Bandit = "bandit";
@@ -164,11 +168,22 @@ public static class EnemyCatalog
     /// <summary>#3894: the chance that a hunter carries a hacking chip — about one hunter in twelve.</summary>
     public const float HunterChipChance = 0.08f;
 
+    /// <summary>#4449: the Guardian spear the legionary fights with — a weapon a player crafts too.</summary>
+    public const string GuardianSpear = "guardian_spear";
+
+    /// <summary>#4449: the chance that a fallen legionary leaves its spear behind — about one in twelve, like the chip.</summary>
+    public const float LegionarySpearChance = 0.08f;
+
+    /// <summary>#4449: how far the legionary's spear reaches on the ground — a block past the hunter's blades (4), and still
+    /// a hand weapon's reach (<see cref="MeleeRules.MeleeReach"/>), so it walks in to strike instead of keeping its distance.</summary>
+    public const float LegionaryReach = 5f;
+
     /// <summary>Every enemy in the Codex's order: space first (the player meets drones on the first flight), then the
     /// ground.</summary>
     public static IReadOnlyList<EnemyDefinition> Defaults() => new[]
     {
         Make(SpaceDrone, EnemyWhere.Space, ("normal", 40f, 0f, 5f, Loot(("data_fragment", 1))), ("elite", 70f, 0f, 7f, Loot(("data_fragment", 2)))),
+        Make(SpaceDroneCommander, EnemyWhere.Space, ("normal", 120f, 0f, 7.5f, Loot(("data_fragment", 3)))), // #4449: three drones' hull and loot, half again their fire
         Shielded(Make(Ufo, EnemyWhere.Space, ("normal", 40f, 0f, 4f, Loot(("data_fragment", 3))), ("elite", 95f, 0f, 8f, Loot(("data_fragment", 4)))), "elite", 30f), // #3758
         // #3756: the cruiser and the raider trade part of their steady fire for a heavy shot a barrel roll can dodge —
         // about the same damage over time for a pilot who never rolls (7 + 24/8 and 3.5 + 13/9 per second).
@@ -177,13 +192,21 @@ public static class EnemyCatalog
         Shielded(Heavy(Make(BanditShip, EnemyWhere.Space, ("normal", 55f, 120f, 3.5f, Loot(("data_fragment", 2), ("titanium_plate", 2)))), 13f, 9f), "normal", 25f),
         Make(HunterShuttle, EnemyWhere.Space, ("normal", 35f, 0f, 2f, Loot(("data_fragment", 2), ("circuit_board", 1)))), // #3097
         Ranged(Make(ScanDrone, EnemyWhere.Planet, ("normal", 25f, 0f, 2f, Loot(("carbon", 2), (GuardianPlate, 1)))), 16f), // #3290: robot metal
+        Ranged(Make(ScanDroneCommander, EnemyWhere.Planet, ("normal", 75f, 0f, 3f, Loot(("carbon", 6), (GuardianPlate, 3)))), 16f), // #4449: three scan drones' health and loot
         Make(GuardianRobot, EnemyWhere.Planet, ("normal", 30f, 0f, 4f, Loot(("carbon", 2), (GuardianPlate, 2)))),
         Ranged(Make(GuardianLaser, EnemyWhere.Planet, ("normal", 30f, 0f, 2f, Loot(("carbon", 2), (GuardianPlate, 2)))), 10f), // #4373
         Ranged(Make(GuardianJetpack, EnemyWhere.Planet, ("normal", 45f, 0f, 3f, Loot(("carbon", 3), (GuardianPlate, 3)))), 12f), // #4374
         Rare(Make(Hunter, EnemyWhere.Planet, ("normal", 60f, 0f, 6f, Loot(("carbon", 2), (GuardianPlate, 2)))), HackingChip, HunterChipChance), // #3894
+        // #4449: the hunter's health and damage and a quarter, its spear's reach (still melee), the hunter's loot and now and then its spear
+        Rare(Rare(Ranged(Make(Legionary, EnemyWhere.Planet, ("normal", 75f, 0f, 7.5f, Loot(("carbon", 2), (GuardianPlate, 2)))), LegionaryReach),
+            HackingChip, HunterChipChance), GuardianSpear, LegionarySpearChance),
         Bursting(Make(TankSpider, EnemyWhere.Planet, ("normal", 20f, 0f, 0f, Loot(("carbon", 2), (GuardianPlate, 1)))), 30f), // #3096
         Make(GuardianGiant, EnemyWhere.Planet, ("normal", GuardianGiantRules.DefaultHull, 0f, 0f, Loot(("carbon", 6), (GuardianPlate, 14)))), // #3676
         Ranged(Make(CoreGuard, EnemyWhere.Planet, ("normal", 100f, 0f, 3f, Loot(("carbon", 3), (GuardianPlate, 4), ("data_fragment", 2)))), 10f), // #4375
+        // #4448: the hunter's hull and a third, the shooter's half of the hunter's damage (the laser robot's rule), the hunter's
+        // loot (the hacking chip stays the hunter's own); the elite tier stands where the planet machines come as hunters
+        // (Frequent, Extreme, the frontier's danger).
+        Ranged(Make(ArchiveGuard, EnemyWhere.Planet, ("normal", 80f, 0f, 3f, Loot(("carbon", 2), (GuardianPlate, 2))), ("elite", 100f, 0f, 4f, Loot(("carbon", 2), (GuardianPlate, 2)))), 10f),
         Ranged(Make(TrainingGuardian, EnemyWhere.Station, ("normal", 150f, 0f, 0f, Loot())), 12f), // #4376: its shots do no damage, it drops nothing; sturdy enough for a bout against a Guardian weapon
         Make(Bandit, EnemyWhere.Planet, ("normal", 35f, 0f, 5f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 5f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), // #3291
         Ranged(Make(BanditGunner, EnemyWhere.Planet, ("normal", 35f, 0f, 3f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 3f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), 8f),

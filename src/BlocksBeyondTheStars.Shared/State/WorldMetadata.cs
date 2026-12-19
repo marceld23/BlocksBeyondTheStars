@@ -74,9 +74,12 @@ public sealed class WorldMetadata
     /// player forms 64..149 and built-in forms 150..255; an older build would read such a form as a different one in a
     /// different cell) and fifteen blocks — <c>cushion</c> (#4335), the four furniture lamps <c>table_lamp</c>,
     /// <c>floor_lamp</c>, <c>ceiling_lamp</c>, <c>wall_lamp</c> with their <c>_off</c> twins (#4339), and <c>stove</c>,
-    /// <c>fridge</c>, <c>wardrobe</c>, <c>toilet</c>, <c>sink</c>, <c>bathtub</c> (#4340).</para>
+    /// <c>fridge</c>, <c>wardrobe</c>, <c>toilet</c>, <c>sink</c>, <c>bathtub</c> (#4340). 29 = the wreck signs (#4444, #4445,
+    /// terrain generation 56): the five failing lamps <c>light_white_flicker</c>, <c>light_red_flicker</c>,
+    /// <c>light_green_flicker</c>, <c>strip_light_warm_flicker</c>, <c>strip_light_cyan_flicker</c> and the
+    /// <c>alien_slime</c>.</para>
     /// </summary>
-    public const int CurrentSaveVersion = 28;
+    public const int CurrentSaveVersion = 29;
 
     /// <summary>The save version of the build that last opened this world — see <see cref="CurrentSaveVersion"/>.
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>
@@ -421,6 +424,12 @@ public sealed class WorldMetadata
     /// wherever the middle of its stones is measured later. Written when a mend puzzle is solved, never removed.
     /// Additive: an older build drops it, a missing list means "every gate still carries its crack".</summary>
     public System.Collections.Generic.List<string> MendedCracks { get; set; } = new();
+
+    /// <summary>#4448: the posts of the Archive Guardians that were beaten in this world — one key per SPS place
+    /// (<c>tower|lab|hall:&lt;location&gt;:&lt;x&gt;:&lt;z&gt;</c>, the place's stored corner). A beaten sentry never comes back.
+    /// Written when one falls, never removed. Additive: an older build drops it, a missing list means "every post is
+    /// guarded".</summary>
+    public System.Collections.Generic.List<string> ArchiveGuardsDefeated { get; set; } = new();
 }
 
 /// <summary>#2716: a base resident who left (<see cref="WorldMetadata.RetiredBaseResidents"/>): where they lived and who they

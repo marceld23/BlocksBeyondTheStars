@@ -78,11 +78,12 @@ public sealed partial class GameServer
 
     /// <summary>The pure part of a giant wreck's build. Thread-safe: it reads only the template and the content, and the
     /// structure it makes is its own until it is taken. <paramref name="useCache"/>: through the process cache.
-    /// <paramref name="abandonBeds"/>: the world's generation builds the wreck's beds as the abandoned twin (44).</summary>
+    /// <paramref name="abandonBeds"/>: the world's generation builds the wreck's beds as the abandoned twin (44).
+    /// <paramref name="wreckSigns"/>: its failing lamps and alien slime (56, #4444/#4445).</summary>
     private static GiantBuildParts BuildGiantWreckParts(StructureTemplate t, long seed, GameContent content, string name, bool useCache,
-        bool abandonBeds)
+        bool abandonBeds, bool wreckSigns)
     {
-        var wreck = GiantWreckBuildCache.Build(t, seed, content, useCache, abandonBeds);
+        var wreck = GiantWreckBuildCache.Build(t, seed, content, useCache, abandonBeds, wreckSigns);
         var build = GiantBaseBuild(name, wreck.Layout);
         var (min, max) = build.CellBox();
         var shell = HullShell.Build(min, max, build.Cells.Select(kv => new KeyValuePair<Vector3i, ushort>(kv.Key, kv.Value.Value)),
@@ -139,14 +140,14 @@ public sealed partial class GameServer
         long seed = GiantWreckPlacer.BuildSeed(_meta.Seed, site.Id);
         var content = _content;
         string name = site.Body.Name;
-        bool abandonBeds = GiantWreckBedsAbandoned;
+        bool abandonBeds = GiantWreckBedsAbandoned, wreckSigns = GiantWreckSigns;
         try
         {
             var thread = new Thread(() =>
             {
                 try
                 {
-                    job.Parts = BuildGiantWreckParts(template, seed, content, name, useCache: true, abandonBeds);
+                    job.Parts = BuildGiantWreckParts(template, seed, content, name, useCache: true, abandonBeds, wreckSigns);
                 }
                 catch (System.Exception e)
                 {
@@ -189,13 +190,17 @@ public sealed partial class GameServer
 
         how = "built inline";
         return BuildGiantWreckParts(site.Template, GiantWreckPlacer.BuildSeed(_meta.Seed, site.Id), _content, site.Body.Name,
-            useCache: GiantBuildThreads, GiantWreckBedsAbandoned);
+            useCache: GiantBuildThreads, GiantWreckBedsAbandoned, GiantWreckSigns);
     }
 
     /// <summary>Whether this world builds a giant wreck's beds as the abandoned twin: a save of terrain generation 44 or later.
     /// The galaxy pass reaches older saves too — their wrecks keep the beds they were built with, so a stored wreck's base never
     /// changes under its changes.</summary>
     private bool GiantWreckBedsAbandoned => AbandonedBeds.Applies(_meta.Description.TerrainGeneration);
+
+    /// <summary>#4444/#4445: whether this world's giant wrecks show the wreck signs (failing lamps, alien slime): a save of terrain
+    /// generation 56 or later. An older save's wrecks build exactly as before, so their pinned base hashes hold.</summary>
+    private bool GiantWreckSigns => WreckSigns.Applies(_meta.Description.TerrainGeneration);
 
     /// <summary>Hands the prebuilt shell to a freshly registered giant wreck and replays the stored changes over it (the
     /// players' crates, holes, patches — the shell only ever grows, as it does live), so the first design send builds no
@@ -299,14 +304,14 @@ internal static class GiantWreckBuildCache
     /// <summary>The decayed wreck of <paramref name="t"/> for <paramref name="seed"/> — from the cache when it holds it (and
     /// <paramref name="useCache"/>), else built (and kept, with <paramref name="useCache"/>).</summary>
     internal static GiantDerelictLayout Build(StructureTemplate t, long seed, GameContent content, bool useCache = true,
-        bool abandonBeds = false)
+        bool abandonBeds = false, bool wreckSigns = false)
     {
         if (!useCache)
         {
-            return BuildFresh(t, seed, content, abandonBeds);
+            return BuildFresh(t, seed, content, abandonBeds, wreckSigns);
         }
 
-        string key = KeyFor(t, seed, content, abandonBeds);
+        string key = KeyFor(t, seed, content, abandonBeds, wreckSigns);
         lock (Gate)
         {
             for (var node = Entries.First; node is not null; node = node.Next)
@@ -322,7 +327,7 @@ internal static class GiantWreckBuildCache
         }
 
         Interlocked.Increment(ref s_misses);
-        var wreck = BuildFresh(t, seed, content, abandonBeds);
+        var wreck = BuildFresh(t, seed, content, abandonBeds, wreckSigns);
         lock (Gate)
         {
             Entries.AddFirst(new KeyValuePair<string, GiantDerelictLayout>(key, wreck));
@@ -335,16 +340,19 @@ internal static class GiantWreckBuildCache
         return wreck;
     }
 
-    private static GiantDerelictLayout BuildFresh(StructureTemplate t, long seed, GameContent content, bool abandonBeds)
+    private static GiantDerelictLayout BuildFresh(StructureTemplate t, long seed, GameContent content, bool abandonBeds,
+        bool wreckSigns)
     {
-        var space = GiantShipGenerator.BuildSpace(t, seed, content, abandonBeds);
+        var space = GiantShipGenerator.BuildSpace(t, seed, content, abandonBeds, wreckSigns: wreckSigns);
         return DerelictGenerator.GenerateShip(space, seed, content, GiantShipGenerator.IsAlien(t));
     }
 
     /// <summary>The cache key: what the build is a pure function of.</summary>
-    internal static string KeyFor(StructureTemplate t, long seed, GameContent content, bool abandonBeds = false)
+    internal static string KeyFor(StructureTemplate t, long seed, GameContent content, bool abandonBeds = false,
+        bool wreckSigns = false)
         => GiantShipGenerator.Fingerprint(t) + "|" + seed.ToString(System.Globalization.CultureInfo.InvariantCulture)
            + (abandonBeds ? "|beds" : string.Empty)
+           + (wreckSigns ? "|signs" : string.Empty)
            + "|r" + GiantShipGenerator.RuinRevision.ToString(System.Globalization.CultureInfo.InvariantCulture)
            + "|d" + DerelictGenerator.ShipDecayRevision.ToString(System.Globalization.CultureInfo.InvariantCulture)
            + "|" + Signature(content);

@@ -286,11 +286,11 @@ public sealed class ToxicWorldTests
         Assert.Equal(0.25f, SuitEquipment.CorrosionResistance(items, k => k == "suit_liner_1"));
         Assert.Equal(0.65f, SuitEquipment.CorrosionResistance(items, k => k is "suit_liner_1" or "suit_liner_3"));
         Assert.True(SuitEquipment.IsSuitGear(_content.GetItem("suit_liner_2")!));
-        // The liners carry it — and, a little, the guardian chest plate (#3290) and the Ressaw diving suit pieces (#3337),
-        // all below the first liner so a liner always wins.
+        // The liners carry it — and, a little, the guardian chest plate (#3290), the Ressaw diving suit pieces (#3337) and the
+        // DISTRU protective suit pieces (#4446), all below the first liner so a liner always wins.
         float firstLiner = _content.GetItem("suit_liner_1")!.CorrosionResistance;
         var others = items.Where(i => i.CorrosionResistance > 0 && !i.Key.StartsWith("suit_liner_", StringComparison.Ordinal)).ToList();
-        Assert.All(others, i => Assert.True(i.Key == "guardian_chest" || i.RessawSuit, $"{i.Key} resists corrosion"));
+        Assert.All(others, i => Assert.True(i.Key == "guardian_chest" || i.RessawSuit || i.DistruSuit, $"{i.Key} resists corrosion"));
         Assert.All(others, i => Assert.True(i.CorrosionResistance < firstLiner, $"{i.Key} must stay below the first liner"));
         Assert.Contains(others, i => i.Key == "guardian_chest");
     }

@@ -109,7 +109,7 @@ namespace BlocksBeyondTheStars.Client
 
                 if (!_enemies.TryGetValue(e.Id, out var en))
                 {
-                    en = e.Kind == "ScanDrone" ? BuildDrone(e.Id, transform)
+                    en = e.Kind == "ScanDrone" ? BuildDrone(e.Id, transform, e.Variant == EnemyCatalog.ScanDroneCommander) // #4449
                         : e.Kind == "Bandit" || e.Kind == "BanditGunner" ? BuildBandit(e.Id, e.Name, transform, e.Kind == "BanditGunner")
                         : e.Kind == "TankSpider" ? BuildTankSpider(e.Id, transform) // #3096
                         : Build(e.Id, transform, GuardianKeyOf(e)); // #3032: the hunter has a look of its own, #4373 so has every variant
@@ -233,7 +233,8 @@ namespace BlocksBeyondTheStars.Client
                                 FireDroneLaser(en, audio);
                             }
                         }
-                        else if (en.Spider == null && en.Guardian is not { Shoots: true } && toPlayer.sqrMagnitude < 7f) // #3096: the tank spider never claws
+                        else if (en.Spider == null && en.Guardian is not { Shoots: true } // #3096: the tank spider never claws
+                            && toPlayer.sqrMagnitude < (en.Guardian?.Key == EnemyCatalog.Legionary ? 11f : 7f)) // #4449: the spear reaches a quarter further
                         {
                             en.NextAttack = Game.WorldTime + Random.Range(1.4f, 2.8f);
                             en.AttackUntil = Game.WorldTime + 0.35f;
@@ -512,6 +513,7 @@ namespace BlocksBeyondTheStars.Client
             var en = enemyKey switch
             {
                 EnemyCatalog.ScanDrone => BuildDrone(id, parent),
+                EnemyCatalog.ScanDroneCommander => BuildDrone(id, parent, commander: true), // #4449
                 EnemyCatalog.TankSpider => BuildTankSpider(id, parent), // #3096
                 EnemyCatalog.Bandit => BuildBandit(id, null, parent, gunner: false),
                 EnemyCatalog.BanditGunner => BuildBandit(id, null, parent, gunner: true),
@@ -560,7 +562,8 @@ namespace BlocksBeyondTheStars.Client
             en.Head = Pivot(en.Body, new Vector3(0f, 0.78f, 0.08f));
             Cube(en.Head, "Skull", new Vector3(0f, 0.1f, 0f), new Vector3(0.4f, 0.34f, 0.4f), skin.Plates);
             Cube(en.Head, "Jaw", new Vector3(0f, -0.06f, 0.12f), new Vector3(0.3f, 0.12f, 0.24f), skin.Joints);
-            if (!bareBack && key != EnemyCatalog.CoreGuard)
+            if (!bareBack && key != EnemyCatalog.CoreGuard && key != EnemyCatalog.ArchiveGuard // #4448: its crown band stands there
+                && key != EnemyCatalog.Legionary) // #4449: it wears bigger golden horns (DressLegionary)
             {
                 Cube(en.Head, "HornL", new Vector3(-0.16f, 0.3f, -0.04f), new Vector3(0.08f, 0.22f, 0.08f), skin.Trim);
                 Cube(en.Head, "HornR", new Vector3(0.16f, 0.3f, -0.04f), new Vector3(0.08f, 0.22f, 0.08f), skin.Trim);
@@ -604,8 +607,8 @@ namespace BlocksBeyondTheStars.Client
             float bell = ((sa + sb) * 0.5f) - 0.5f;
             return key switch
             {
-                EnemyCatalog.Hunter => 1.25f + (bell * 0.2f),
-                EnemyCatalog.CoreGuard => 1.15f + (bell * 0.08f),
+                EnemyCatalog.Hunter or EnemyCatalog.Legionary => 1.25f + (bell * 0.2f), // #4449: the legionary is a hunter
+                EnemyCatalog.CoreGuard or EnemyCatalog.ArchiveGuard => 1.15f + (bell * 0.08f), // #4448: as tall as the core's guard
                 EnemyCatalog.GuardianJetpack or EnemyCatalog.TrainingGuardian => 1f + (bell * 0.1f),
                 _ => 1f + (bell * 2f * 0.30f), // ~0.7..1.3, centred 1.0
             };
@@ -616,7 +619,7 @@ namespace BlocksBeyondTheStars.Client
         private static Transform AddRobotEyes(Transform head, string key)
         {
             var eyes = Pivot(head, Vector3.zero);
-            if (key == EnemyCatalog.Hunter)
+            if (key == EnemyCatalog.Hunter || key == EnemyCatalog.Legionary) // #4449: the legionary keeps the hunter's visor
             {
                 Cube(eyes, "Visor", new Vector3(0f, 0.14f, 0.2f), new Vector3(0.34f, 0.07f, 0.03f), _eyeMat);
                 Cube(head, "Crest", new Vector3(0f, 0.3f, -0.02f), new Vector3(0.06f, 0.1f, 0.34f), _hideDarkMat);
@@ -636,13 +639,19 @@ namespace BlocksBeyondTheStars.Client
             return eyes;
         }
 
-        /// <summary>#3032: the hunter's armour — shoulder plates, a glowing reactor on the back, blades along the forearms.</summary>
-        private static void AddHunterArmour(Entry en)
+        /// <summary>#3032: the hunter's armour — shoulder plates, a glowing reactor on the back, blades along the forearms (not
+        /// for the legionary, #4449, which carries the Guardian spear instead).</summary>
+        private static void AddHunterArmour(Entry en, bool blades = true)
         {
             Cube(en.Body, "ShoulderL", new Vector3(-0.42f, 0.66f, 0f), new Vector3(0.3f, 0.14f, 0.36f), _hideDarkMat);
             Cube(en.Body, "ShoulderR", new Vector3(0.42f, 0.66f, 0f), new Vector3(0.3f, 0.14f, 0.36f), _hideDarkMat);
             Cube(en.Body, "Reactor", new Vector3(0f, 0.4f, -0.27f), new Vector3(0.3f, 0.3f, 0.12f), _hideDarkMat);
             Cube(en.Body, "ReactorCore", new Vector3(0f, 0.4f, -0.34f), new Vector3(0.14f, 0.14f, 0.04f), _eyeMat);
+            if (!blades)
+            {
+                return;
+            }
+
             Cube(en.ArmL, "BladeL", new Vector3(-0.1f, -0.42f, 0.08f), new Vector3(0.04f, 0.42f, 0.1f), _clawMat);
             Cube(en.ArmR, "BladeR", new Vector3(0.1f, -0.42f, 0.08f), new Vector3(0.04f, 0.42f, 0.1f), _clawMat);
         }
@@ -656,7 +665,7 @@ namespace BlocksBeyondTheStars.Client
         /// machine is the exception that proves the rule (#3295): the player's own friendly hunter robot — a companion,
         /// drawn by <c>CreatureBuilder.Robot</c>, never by this enemy view — wears the hunter's armour with LIGHT-blue
         /// lights (#7FE8FF), clearly apart from the robbers' #4dadff, so an enemy machine is still red without exception.</summary>
-        private static Entry BuildDrone(string id, Transform parent)
+        private static Entry BuildDrone(string id, Transform parent, bool commander = false)
         {
             EnsureMaterials();
             int h = Hash(id);
@@ -668,17 +677,28 @@ namespace BlocksBeyondTheStars.Client
                 IsDrone = true,
             };
 
-            var root = new GameObject("ScanDrone");
+            var root = new GameObject(commander ? "ScanDroneCommander" : "ScanDrone");
             root.transform.SetParent(parent, true);
-            root.transform.localScale = Vector3.one * size;
+            root.transform.localScale = Vector3.one * size * (commander ? 1.4f : 1f); // #4449: the commander about 1.4 times
             en.Root = root;
 
+            var skin = commander ? SkinOf(EnemyCatalog.ScanDroneCommander) : null; // #4449: its darker plates
             en.Body = Pivot(root.transform, new Vector3(0f, 0.5f, 0f));
-            Cube(en.Body, "Pod", new Vector3(0f, 0f, 0f), new Vector3(0.5f, 0.34f, 0.5f), _hideMat);
-            Cube(en.Body, "Underside", new Vector3(0f, -0.18f, 0f), new Vector3(0.3f, 0.12f, 0.3f), _hideDarkMat);
-            Cube(en.Body, "Eye", new Vector3(0f, -0.02f, 0.26f), new Vector3(0.24f, 0.1f, 0.06f), _eyeMat); // red scanner (wider since #1840)
-            Cube(en.Body, "FinL", new Vector3(-0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), _clawMat);
-            Cube(en.Body, "FinR", new Vector3(0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), _clawMat);
+            Cube(en.Body, "Pod", new Vector3(0f, 0f, 0f), new Vector3(0.5f, 0.34f, 0.5f), skin != null ? skin.Plates : _hideMat);
+            Cube(en.Body, "Underside", new Vector3(0f, -0.18f, 0f), new Vector3(0.3f, 0.12f, 0.3f), skin != null ? skin.Joints : _hideDarkMat);
+            if (skin != null)
+            {
+                AddCommanderEyeAndWings(en.Body, skin); // #4449: one huge round eye, long wings instead of the side fins
+            }
+            else
+            {
+                Cube(en.Body, "Eye", new Vector3(0f, -0.02f, 0.26f), new Vector3(0.24f, 0.1f, 0.06f), _eyeMat); // red scanner (wider since #1840)
+                Cube(en.Body, "FinL", new Vector3(-0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), _clawMat);
+                Cube(en.Body, "FinR", new Vector3(0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), _clawMat);
+                Cube(en.Body, "FinCapL", new Vector3(-0.45f, 0.04f, 0f), new Vector3(0.04f, 0.06f, 0.17f), _eyeMat);
+                Cube(en.Body, "FinCapR", new Vector3(0.45f, 0.04f, 0f), new Vector3(0.04f, 0.06f, 0.17f), _eyeMat);
+            }
+
             Cube(en.Body, "FinB", new Vector3(0f, 0.04f, -0.34f), new Vector3(0.16f, 0.05f, 0.2f), _clawMat);
 
             // #1840: self-lit red accents so the grey pod never disappears against grey asteroid rock. All on
@@ -686,8 +706,6 @@ namespace BlocksBeyondTheStars.Client
             // at mid-height (visible from any angle); the caps sit just past the fin tips; the emitter hangs
             // below the underside block.
             Cube(en.Body, "ThreatStrip", new Vector3(0f, 0f, 0f), new Vector3(0.52f, 0.03f, 0.52f), _eyeMat);
-            Cube(en.Body, "FinCapL", new Vector3(-0.45f, 0.04f, 0f), new Vector3(0.04f, 0.06f, 0.17f), _eyeMat);
-            Cube(en.Body, "FinCapR", new Vector3(0.45f, 0.04f, 0f), new Vector3(0.04f, 0.06f, 0.17f), _eyeMat);
             Cube(en.Body, "FinCapB", new Vector3(0f, 0.04f, -0.45f), new Vector3(0.17f, 0.06f, 0.04f), _eyeMat);
             Cube(en.Body, "Emitter", new Vector3(0f, -0.26f, 0f), new Vector3(0.12f, 0.12f, 0.12f), _eyeMat);
 

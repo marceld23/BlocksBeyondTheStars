@@ -136,7 +136,12 @@ public sealed class SkyLightsFoundationTests : IDisposable
         var c = Content.Value;
         var rare = Assert.Single(c.Enemy(EnemyCatalog.Hunter).Tier(EnemyTiers.Normal).RareLoot);
         Assert.Equal((EnemyCatalog.HackingChip, 1, EnemyCatalog.HunterChipChance), (rare.Item, rare.Count, rare.Chance));
-        Assert.All(c.Enemies.Where(e => e.Key != EnemyCatalog.Hunter), e => Assert.All(e.Tiers.Values, t => Assert.Empty(t.RareLoot)));
+        // #4449: the legionary is a hunter with the Guardian spear — it carries the hunter's chip and, now and then, its spear.
+        var legionary = c.Enemy(EnemyCatalog.Legionary).Tier(EnemyTiers.Normal).RareLoot;
+        Assert.Equal(new[] { (EnemyCatalog.HackingChip, 1, EnemyCatalog.HunterChipChance), (EnemyCatalog.GuardianSpear, 1, EnemyCatalog.LegionarySpearChance) },
+            legionary.Select(r => (r.Item, r.Count, r.Chance)));
+        Assert.All(c.Enemies.Where(e => e.Key is not EnemyCatalog.Hunter and not EnemyCatalog.Legionary),
+            e => Assert.All(e.Tiers.Values, t => Assert.Empty(t.RareLoot)));
         Assert.True(rare.Falls(0.0));
         Assert.False(rare.Falls(rare.Chance));
         Assert.False(new RareDrop { Item = "x", Chance = 0f }.Falls(0.0));

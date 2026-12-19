@@ -73,7 +73,7 @@ public sealed class Reports20261030WiringTests
         Assert.Contains("GuardianKeyOf(e)", Script("WorldEntities.cs"));
         string guardians = Script("WorldEntities.Guardians.cs");
         Assert.Contains("e.Kind == \"AlienMonster\" ? EnemyCatalog.Hunter", guardians); // #3032: the hunter has a look of its own
-        foreach (string variant in new[] { "GuardianLaser", "GuardianJetpack", "CoreGuard", "TrainingGuardian" })
+        foreach (string variant in new[] { "GuardianLaser", "GuardianJetpack", "CoreGuard", "ArchiveGuard", "TrainingGuardian" }) // #4448
         {
             Assert.Contains("case EnemyCatalog." + variant + ":", guardians); // #4373: … and so has every variant
         }

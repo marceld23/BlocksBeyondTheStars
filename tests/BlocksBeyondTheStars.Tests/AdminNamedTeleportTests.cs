@@ -266,23 +266,73 @@ public sealed class AdminNamedTeleportTests : IDisposable
         Assert.Equal(kind, SvGameServer.SettlementTeleportKindForTest(ruined, tier));
     }
 
-    [Fact]
-    public void TpCity_OnABodyWithoutACity_DoesNotMove()
+    /// <summary>A body without settlements (seed 3), with a recording transport so the texts can be read.</summary>
+    private SvGameServer StartedWithoutSettlements(string world, RecordingTransport transport, out SqliteWorldRepository repo)
     {
-        var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "nocity"));
-        using var _ = repo;
-        var config = Config(3, "nocity", cheats: true);
+        repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
+        var config = Config(3, world, cheats: true);
         config.PlaceSettlements = false;
-        var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
+        var server = new SvGameServer(config, _content, transport, repo);
         server.Start();
+        return server;
+    }
+
+    /// <summary>The texts <c>/tp &lt;argument&gt;</c> sent to <paramref name="session"/> — chat lines and refusals.</summary>
+    private static List<string> TpTexts(SvGameServer server, RecordingTransport transport, PlayerSession session, string argument)
+    {
+        int before = transport.Sent.Count;
+        Tp(server, session, argument);
+        return transport.Sent.Skip(before).Where(s => s.Conn == session.ConnectionId)
+            .Select(s => s.Msg switch { ServerMessage m => m.Text, ActionRejected r => r.Reason, _ => null })
+            .OfType<string>().ToList();
+    }
+
+    [Fact]
+    public void TpCity_OnABodyWithoutACity_DoesNotMove_AndSaysWhatThisBodyHas()
+    {
+        var transport = new RecordingTransport();
+        var server = StartedWithoutSettlements("nocity", transport, out var repo);
+        using var _ = repo;
         var admin = server.AddLocalPlayer("Creator", "en");
-        Assert.DoesNotContain(server.TeleportTargetsForTest(admin.State.PlayerId), t => t.Kind == "city");
+        var targets = server.TeleportTargetsForTest(admin.State.PlayerId);
+        Assert.DoesNotContain(targets, t => t.Kind is "city" or "village");
+        int pads = targets.Count(t => t.Kind == "pad");
+        Assert.True(pads >= 1, "a body always has at least one landing pad");
+        string body = server.LocationNamesForTest(admin.CurrentLocationId).Planet;
         var parked = new Vector3f(9, 500, 10);
         admin.State.Position = parked;
 
-        Tp(server, admin, "city");
-
+        // #4442: the refusal names the body and the kinds it does have — never a kind that is not there.
+        string refusal = Assert.Single(TpTexts(server, transport, admin, "city"));
+        Assert.StartsWith($"There is no 'city' on {body}. Here you find: ", refusal, StringComparison.Ordinal);
+        Assert.Contains($"pad ({pads})", refusal, StringComparison.Ordinal);
+        Assert.DoesNotContain("village", refusal, StringComparison.Ordinal);
         Assert.Equal(parked, admin.State.Position);
+
+        // #4442: the list's header names the body its targets are on.
+        var list = TpTexts(server, transport, admin, string.Empty);
+        Assert.Equal($"Teleport targets on {body} ({targets.Count}):", list[0]);
+        Assert.Equal(parked, admin.State.Position);
+    }
+
+    [Fact]
+    public void ARuin_IsListedUnderItsNameInThePlayersLanguage()
+    {
+        // #4442: "Ruins of …" reached a German game in English.
+        var transport = new RecordingTransport();
+        var server = StartedWithoutSettlements("ruin_de", transport, out var repo);
+        using var _ = repo;
+        var admin = server.AddLocalPlayer("Creator", "de");
+        server.RegisterTestRuinForTest("Ruins of Testvale", new Vector3i(20, 60, 20), new Vector3i(26, 66, 26));
+
+        var ruin = Assert.Single(server.TeleportTargetsForTest(admin.State.PlayerId), t => t.Kind == "ruin");
+        Assert.Equal("ruin1 'Ruinen von Testvale'", ruin.Label);
+        Assert.Contains(TpTexts(server, transport, admin, "list"), t => t.StartsWith("/tp ruin1 · ruin1 'Ruinen von Testvale' · ", StringComparison.Ordinal));
+        Assert.Contains("Ruinen von Testvale", server.SettlementDisplayNamesForTest("de")); // the map says the same
+        Assert.Contains("Ruins of Testvale", server.SettlementDisplayNamesForTest("en"));
+
+        // The German refusal counts the ruin among what this body has.
+        Assert.Contains(TpTexts(server, transport, admin, "stadt"), t => t.Contains("ruin (1)", StringComparison.Ordinal));
     }
 
     /// <summary>Numbering is per kind and 1-based with no gaps — that is the whole addressing scheme, so it

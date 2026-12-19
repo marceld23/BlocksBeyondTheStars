@@ -61,6 +61,11 @@ public sealed partial class GameServer
         }
         else
         {
+            if (view.Counter is { BlueprintKeys.Count: > 0 } own)
+            {
+                return OwnBlueprintOnOffer(own, key, view.Day);
+            }
+
             int every = Math.Max(1, _content.Market.Rules.BlueprintOfferEveryDays);
             if (view.Counter is not { Blueprints: true } || (view.Day + MarketMath.Pick(seed, key, "blueprint_day", 0, every)) % every != 0)
             {
@@ -74,6 +79,27 @@ public sealed partial class GameServer
         int pick = MarketMath.Pick(seed, key, "blueprint", slot, candidates.Count);
         return pick < 0 ? null : candidates[pick];
     }
+
+    /// <summary>#4446: the blueprint a counter with its own list (<see cref="MarketCounter.BlueprintKeys"/>, the DISTRU counter)
+    /// has on offer on <paramref name="day"/>: one of them every day, in turn, from a start fixed by the place. A key the
+    /// content does not hold is skipped (the content check reports it).</summary>
+    private BlueprintDefinition? OwnBlueprintOnOffer(MarketCounter counter, string place, long day)
+    {
+        var own = counter.BlueprintKeys.Where(k => _content.Blueprints.ContainsKey(k)).Select(k => _content.Blueprints[k]).ToList();
+        if (own.Count == 0)
+        {
+            return null;
+        }
+
+        long start = Math.Max(0, MarketMath.Pick(_meta.Seed, place, "blueprint_turn", 0, own.Count));
+        long turn = (day + start) % own.Count;
+        return own[(int)(turn < 0 ? turn + own.Count : turn)];
+    }
+
+    /// <summary>Test seam (#4446): the key of the blueprint the counter of <paramref name="theme"/> at <paramref name="place"/>
+    /// has on offer on <paramref name="day"/> by its own list, or "" when the counter names none.</summary>
+    internal string OwnBlueprintOnOfferForTest(string theme, string place, long day)
+        => MarketCounters.Of(_content.Market, theme) is { } counter ? OwnBlueprintOnOffer(counter, place, day)?.Key ?? string.Empty : string.Empty;
 
     /// <summary>The blueprints a counter may sell: a non-empty unlock cost with a value, never hidden — sorted by key.</summary>
     private List<BlueprintDefinition> MarketBlueprintCandidates()

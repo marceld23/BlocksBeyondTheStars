@@ -141,6 +141,95 @@ public sealed class CreativeModeTests : IDisposable
         }
     }
 
+    // ---------------- #4443: the Guardian ships ----------------
+
+    private const string GuardianDrone = "guardian_drone", GuardianUfo = "guardian_ufo";
+
+    /// <summary>A world as the new-world screen makes it: Sandbox plays in Creative mode, the Creative head start in Survival —
+    /// both with every extra on. <paramref name="guardiansOff"/> turns off the space enemies and the UFOs, the two rules that
+    /// decide whether a Guardian wreck can be found at all.</summary>
+    private SvGameServer StartWithMode(string name, out SqliteWorldRepository repo, GameMode mode, bool guardiansOff = false)
+    {
+        repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
+        var config = new ServerConfig
+        {
+            WorldName = name,
+            Seed = 1,
+            AutoSaveIntervalMinutes = 9999,
+            PlaceStarterShip = true,
+            CreativeUnlockAllBlueprints = true,
+            CreativeStartAllShips = true,
+            CreativeStarterKit = true,
+        }.Lean();
+        config.Rules.GameMode = mode;
+        if (guardiansOff)
+        {
+            config.Rules.SpaceNpcEnemies = AlienActivity.Off;
+            config.Rules.AlienUfos = AlienActivity.Off;
+        }
+
+        var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo);
+        server.Start();
+        return server;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SandboxWorld_HandsOutBothGuardianShips_WholeAndFlyable_WhateverItsEnemyRules(bool guardiansOff)
+    {
+        var server = StartWithMode($"sandbox_guardians_{guardiansOff}", out var repo, GameMode.Creative, guardiansOff);
+        using (repo)
+        {
+            server.AddLocalPlayer("Host");
+
+            foreach (string key in new[] { GuardianDrone, GuardianUfo })
+            {
+                var def = _content.GetShip(key)!;
+                Assert.True(def.WreckOnly);
+                var ship = Assert.Single(server.OwnedShips.Values, s => s.ShipType == key);
+                Assert.Equal(def.BaseHull, ship.Hull); // a whole ship, not a wreck waiting for its repair
+                Assert.False(ship.Downed);
+                Assert.True(ship.Commissioned);
+            }
+        }
+    }
+
+    [Fact]
+    public void CreativeHeadStart_KeepsTheGuardianShipsToFindAndRepair()
+    {
+        var server = StartWithMode("headstart_guardians", out var repo, GameMode.Survival);
+        using (repo)
+        {
+            server.AddLocalPlayer("Host");
+
+            var types = server.OwnedShips.Values.Select(s => s.ShipType).ToHashSet();
+            Assert.Contains("corvette", types); // the head start still owns every other ship
+            Assert.DoesNotContain(GuardianDrone, types);
+            Assert.DoesNotContain(GuardianUfo, types);
+        }
+    }
+
+    [Fact]
+    public void AWorldThatBecomesSandbox_GetsTheGuardianShipsAtTheNextJoin_OnceEach()
+    {
+        var server = StartWithMode("later_sandbox", out var repo, GameMode.Survival);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Host");
+            Assert.DoesNotContain(server.OwnedShips.Values, s => s.ShipType is GuardianDrone or GuardianUfo);
+            int fleet = server.OwnedShips.Count;
+            server.DisconnectLocalPlayerForTest(p.State.PlayerId);
+
+            // A fleet without the Guardian ships — like a Sandbox world made before #4443 — gets them at the next join.
+            server.ApplyWorldModeForTest("sandbox");
+            server.AddLocalPlayer("Host");
+            Assert.Single(server.OwnedShips.Values, s => s.ShipType == GuardianDrone);
+            Assert.Single(server.OwnedShips.Values, s => s.ShipType == GuardianUfo);
+            Assert.Equal(fleet + 2, server.OwnedShips.Count); // nothing else granted twice
+        }
+    }
+
     public void Dispose()
     {
         try

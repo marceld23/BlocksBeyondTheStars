@@ -77,7 +77,7 @@ public sealed class HeldStancesTests
         var upright = Content.Items.Values.Where(i => i.HeldStance == HeldStanceKeys.Upright).Select(i => i.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
         Assert.Equal(new[] { "guardian_sword", "plasma_sword" }, upright);
         Assert.All(Content.Items.Values, i => Assert.True(HeldStanceKeys.IsKnown(i.HeldStance), $"{i.Key}: unknown heldStance '{i.HeldStance}'"));
-        foreach (var key in new[] { "machete", "vibro_knife", "wood_club", "wood_spear" })
+        foreach (var key in new[] { "machete", "vibro_knife", "wood_club", "wood_spear", "guardian_spear" })
         {
             Assert.Equal(HeldStance.Raised, HeldStances.For("Blade", Content.GetItem(key)!.HeldStance));
         }

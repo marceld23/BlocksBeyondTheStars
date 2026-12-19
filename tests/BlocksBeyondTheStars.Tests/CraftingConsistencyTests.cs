@@ -280,6 +280,7 @@ public sealed class CraftingConsistencyTests
             ("guardian_sword", "vibro_knife"), // #3290: the red-bladed sibling of the plasma sword
             ("laser_pistol", "gauss_pistol"),
             ("plasma_blaster", "laser_pistol"),
+            ("atom_blaster", "laser_pistol"), // #4446: the DISTRU-Corporation's green laser
             ("spring_boots", "boots"), // #2295
         };
 

@@ -23,7 +23,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// (<see cref="NpcProfessions"/>) is staffed by that profession; a <c>vendor</c> marker by a keeper whose settings
 /// name the trade — <c>theme=burgers</c> (its counter in <c>data/market.json</c>), <c>inside=1</c> (it only
 /// sells to a customer standing in its own closed room, the grocer's rule), <c>name=&lt;locale key&gt;</c> (its
-/// nameplate); an <c>npc</c> marker by a plain resident. They keep their post — a restaurant has no beds.</item>
+/// nameplate); an <c>npc</c> marker by a plain resident. Either may also name a <c>look</c> and a <c>job</c> (#4446: the
+/// DISTRU crews of Toxica-Maxima's power plants, <see cref="DressLandmarkResident"/>). They keep their post — a restaurant
+/// has no beds.</item>
 /// </list>
 /// </summary>
 public sealed partial class GameServer
@@ -70,6 +72,11 @@ public sealed partial class GameServer
     /// <summary>Test seam: the residents of landmark <paramref name="key"/> — role, market theme, the room rule, nameplate.</summary>
     internal System.Collections.Generic.List<(string Role, string Theme, bool InsideOnly, string NameKey, Vector3f Post)> LandmarkResidentsForTest(string key)
         => _npcs.Where(n => n.LandmarkKey == key).Select(n => (n.Role, n.Theme, n.SellsOnlyInside, n.NameKey, n.Home)).ToList();
+
+    /// <summary>Test seam (#4446): the residents of landmark <paramref name="key"/> as the marker settings dressed them — role,
+    /// client look, job and nameplate.</summary>
+    internal System.Collections.Generic.List<(string Role, string Look, string Job, string NameKey)> LandmarkResidentLooksForTest(string key)
+        => _npcs.Where(n => n.LandmarkKey == key).Select(n => (n.Role, n.Look, n.Job, n.NameKey)).ToList();
 
     /// <summary>The residents of an inhabited landmark, one per post marker (idempotent per load). Below terrain generation 39
     /// only a protected landmark has any; from 39 every intact one with posts, whatever its protection
@@ -130,19 +137,38 @@ public sealed partial class GameServer
             return guardian;
         }
 
+        var settings = MarkerSettings.Parse(marker.Data);
         if (marker.Type != "vendor")
         {
-            return MakeNpc("settler", "settlers", robotic: false, post, rng);
+            return DressLandmarkResident(MakeNpc("settler", "settlers", robotic: false, post, rng), settings);
         }
 
-        var settings = MarkerSettings.Parse(marker.Data);
         string theme = settings.Get("theme", "settlers");
         var npc = MakeNpc("vendor", theme, robotic: false, post, rng);
         npc.Theme = theme;
         npc.SellsOnlyInside = settings.GetBool("inside");
+        return DressLandmarkResident(npc, settings);
+    }
+
+    /// <summary>What the settings of an <c>npc</c> or <c>vendor</c> marker add to its resident: <c>name=</c> the locale key of
+    /// its nameplate, and (#4446, the DISTRU crews) <c>look=</c> its client look (<c>NetNpc.Look</c>: the closed yellow suit of
+    /// <c>distru_worker</c>) and <c>job=</c> the job its talk is matched by (<c>data/dialogs.json</c>). A marker without them
+    /// leaves the resident as it was; the rng is not touched, so nothing else about the person moves.</summary>
+    private static ServerNpc DressLandmarkResident(ServerNpc npc, MarkerSettings settings)
+    {
         if (settings.Has("name"))
         {
             npc.NameKey = settings.Get("name");
+        }
+
+        if (settings.Has("look"))
+        {
+            npc.Look = settings.Get("look");
+        }
+
+        if (settings.Has("job"))
+        {
+            npc.Job = settings.Get("job");
         }
 
         return npc;

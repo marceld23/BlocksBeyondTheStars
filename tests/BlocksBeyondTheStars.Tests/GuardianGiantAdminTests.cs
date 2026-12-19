@@ -132,7 +132,9 @@ public sealed class GuardianGiantAdminTests : IDisposable
         var transport = new RecordingTransport();
         var server = Started("tp", transport);
         var admin = Admin(server);
-        Assert.Contains(Run(server, transport, admin, "teleport_to_named", "giant").OfType<ActionRejected>(), r => r.Reason == "@srv.tp.no_giant");
+        // #4442: the one refusal for a missing kind names it and the body (and what there is instead).
+        Assert.Contains(Run(server, transport, admin, "teleport_to_named", "giant").OfType<ActionRejected>(),
+            r => r.Reason.StartsWith("There is no 'giant' on ", StringComparison.Ordinal));
 
         var (sx, sz) = FlatSpots(server, admin).First();
         var rec = server.LayGuardianGiantForTest(sx, sz, facing: 1, canWake: false);

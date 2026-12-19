@@ -80,8 +80,9 @@ public sealed class NetCombatEntity
     public float Shield { get; set; }
 
     /// <summary>#4373: which Guardian robot this is when <see cref="Kind"/> alone does not say it — the key of its Codex entry
-    /// (<c>EnemyCatalog.GuardianLaser</c>, <c>GuardianJetpack</c>, <c>CoreGuard</c>, <c>TrainingGuardian</c>); empty for
-    /// everything else. The client picks the body, the colours and the weapon by it. Contractless-additive like
+    /// (<c>EnemyCatalog.GuardianLaser</c>, <c>GuardianJetpack</c>, <c>CoreGuard</c>, <c>ArchiveGuard</c>, <c>TrainingGuardian</c>); empty for
+    /// everything else. #4449 adds <c>SpaceDroneCommander</c>, <c>ScanDroneCommander</c> and <c>Legionary</c> (the commanders and
+    /// the hunter with the spear). The client picks the body, the colours and the weapon by it. Contractless-additive like
     /// <see cref="Scale"/>: an older client draws the plain robot.</summary>
     public string Variant { get; set; } = string.Empty;
 

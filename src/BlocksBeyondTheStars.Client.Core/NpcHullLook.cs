@@ -101,11 +101,23 @@ public static class NpcHullLook
 
     /// <summary>#4435: the Codex portrait's hull of a space enemy that flies a Guardian ship (<see cref="GuardianShips.ForEnemy"/>),
     /// built from the client's own content the way the server builds the flying one (<see cref="ShowcaseMotif.DesignFromLayout"/>);
-    /// null for every other enemy and for content without the ship or its layout — the portrait keeps the hand-built model.</summary>
+    /// null for every other enemy and for content without the ship or its layout — the portrait keeps the hand-built model.
+    /// #4449: the commander space drone's hull is a layout that is no ship (<see cref="GuardianShips.EnemyOnlyHull"/>).</summary>
     public static SpaceShipDesign? PortraitDesign(GameContent? content, string? enemyKey)
     {
+        if (content == null)
+        {
+            return null;
+        }
+
+        if (GuardianShips.EnemyOnlyHull(enemyKey) is { } own)
+        {
+            var hull = content.GetShipLayout(own);
+            return hull == null ? null : ShowcaseMotif.DesignFromLayout(content, hull, "codex:" + own);
+        }
+
         string? shipKey = GuardianShips.ForEnemy(enemyKey);
-        if (content == null || shipKey == null || content.GetShip(shipKey) is not { } ship)
+        if (shipKey == null || content.GetShip(shipKey) is not { } ship)
         {
             return null;
         }

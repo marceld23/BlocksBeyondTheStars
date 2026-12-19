@@ -250,8 +250,8 @@ public static partial class DerelictGenerator
         private int RoomAt(Vector3i c) => _g.ShipRoomAt(_label, c);
 
         /// <summary>The blocks a breach never tears (plants, ladders, doors) and the emergency twin of every dead lamp (a
-        /// <c>light_*_off</c> becomes a red lamp, a <c>strip_light_*_off</c> a warm strip; a dead torch, lantern or forge stays
-        /// dead).</summary>
+        /// <c>light_*_off</c> or a failing <c>light_*_flicker</c> becomes a red lamp, a <c>strip_light_*_off</c> or
+        /// <c>strip_light_*_flicker</c> a warm strip; a dead torch, lantern or forge stays dead).</summary>
         private void ReadContent(GameContent content)
         {
             ushort Id(string key) => content.GetBlock(key)?.NumericId.Value ?? 0;
@@ -273,8 +273,10 @@ public static partial class DerelictGenerator
 
                 bool strip = def.Key.StartsWith("strip_light", StringComparison.Ordinal);
                 bool lamp = strip || def.Key.StartsWith("light_", StringComparison.Ordinal);
-                if (lamp && def.Key.EndsWith("_off", StringComparison.Ordinal)
-                    && content.GetBlock(def.Key.Substring(0, def.Key.Length - 4)) is not null && (strip ? warmStrip : redLamp) != 0)
+                // #4444: a failing lamp is a dead lamp too — one the emergency light reaches burns again, fully lit.
+                string? litKey = def.Key.EndsWith("_off", StringComparison.Ordinal) ? def.Key.Substring(0, def.Key.Length - 4)
+                    : FailingLamps.IsFailingKey(def.Key) ? FailingLamps.LitKeyOf(def.Key) : null;
+                if (lamp && litKey is not null && content.GetBlock(litKey) is not null && (strip ? warmStrip : redLamp) != 0)
                 {
                     _emergency[id] = strip ? warmStrip : redLamp;
                 }

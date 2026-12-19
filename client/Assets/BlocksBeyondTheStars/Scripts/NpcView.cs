@@ -973,6 +973,13 @@ namespace BlocksBeyondTheStars.Client
                         avatar.Build(skin, outfit, outfit, legs, spacesuit: false, variantSeed: seed, hair: null, lowerFace: LowerFace.Bare);
                         avatar.SetAlienVisitorLook(nd.Look);
                     }
+                    else if (DistruWorkerLook.Is(nd.Look) && !nd.IsRobot)
+                    {
+                        // #4446: a DISTRU crew member — all in the suit's yellow, no hair; hood, mask, pack and boots in one call.
+                        var suit = PlayerAvatar.DistruSuitColour;
+                        avatar.Build(suit, suit, suit, suit, spacesuit: false, variantSeed: seed, hair: null, lowerFace: LowerFace.Bare);
+                        avatar.SetDistruWorkerLook();
+                    }
                     else
                     {
                         // #3897: the sleeper alone wears the suit (under the escort wing's armour, as a player does) — and no hair in the helmet.

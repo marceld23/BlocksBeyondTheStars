@@ -10,7 +10,8 @@
 // counters    per vendor theme: sells (item, count = lot size, price = shelf price of the lot, stock = normal stock in
 //             units, rotation = in stock every n-th day, exclusive = never with the travelling merchant), buys (items or
 //             @groups, paid at the specialist share), buysAll (everything else at the general share), priceFactor,
-//             share, stockFactor, blueprints.
+//             share, stockFactor, blueprints, blueprintKeys (#4446: the counter's own blueprints — one of them on offer
+//             every day, in turn).
 // purses      the most a place can pay out, by the kind of place.
 {
   "rules": {
@@ -249,6 +250,19 @@
         { "item": "fruit_juice", "price": 15, "exclusive": true }
       ],
       "buys": []
+    },
+    "distru": {
+      "sells": [
+        { "item": "carbon", "count": 8, "exclusive": true },
+        { "item": "polymer", "count": 4, "exclusive": true },
+        { "item": "lubricant", "count": 2, "exclusive": true },
+        { "item": "medpack", "count": 2, "exclusive": true },
+        { "item": "oxygen_tank_1", "stock": 2, "exclusive": true },
+        { "item": "suit_liner_1", "stock": 2, "exclusive": true },
+        { "item": "decontaminator", "rotation": 2, "stock": 1, "exclusive": true }
+      ],
+      "buys": [],
+      "blueprintKeys": ["distru_suit", "atom_blaster"]
     },
     "ore_exchange": {
       "stockFactor": 2,

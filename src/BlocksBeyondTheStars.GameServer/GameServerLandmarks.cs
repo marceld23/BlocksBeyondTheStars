@@ -170,7 +170,7 @@ public sealed partial class GameServer
                 }
             }
 
-            if (SchoolClubLandmarkWorld && _content.FixedLandmarksFor(planet) is { Count: > 0 } pending)
+            if (SchoolClubLandmarkWorld && FixedLandmarksHere(planet) is { Count: > 0 } pending)
             {
                 StampMissingFixedLandmarks(pending, records); // generation 39: a fixed one a crash left unrecorded
             }
@@ -179,7 +179,7 @@ public sealed partial class GameServer
         }
 
         // The school club's landmarks (generation 39): a type with fixed landmarks gets every one of them, never a roll.
-        if (SchoolClubLandmarkWorld && _content.FixedLandmarksFor(planet) is { Count: > 0 } fixedOnes)
+        if (SchoolClubLandmarkWorld && FixedLandmarksHere(planet) is { Count: > 0 } fixedOnes)
         {
             StampFixedLandmarks(fixedOnes);
             return;

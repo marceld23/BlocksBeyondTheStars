@@ -38,7 +38,7 @@ internal sealed class WreckSource : StructureSourceBase
         var design = r.Content.GetShip(p.Get("ship")) ?? throw new InvalidOperationException("The content holds no ship design.");
         var layout = r.Generation >= Shared.World.WorldDescription.StructurePipelineGeneration ? r.Content.GetShipLayout(design.Layout) : null;
         var hull = layout is { Cells.Count: > 0 }
-            ? WreckGenerator.GenerateFromLayout(design, layout, r.Seed, r.Content)
+            ? WreckGenerator.GenerateFromLayout(design, layout, r.Seed, r.Content, wreckSigns: WreckSigns.Applies(r.Generation))
             : WreckGenerator.Generate(design, r.Seed, r.Content);
         var b = new BuiltStructure(Key, hull.Width, hull.Height, hull.Length, hull.FromLayout ? WreckGenerator.PlanetGroundRow : 0);
         BuiltConvert.CopyGrid(b, hull.Width, hull.Height, hull.Length, 0, r.AsInWorld ? hull.Get : hull.IntactAt,

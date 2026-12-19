@@ -456,7 +456,10 @@ namespace BlocksBeyondTheStars.Client
                 case "Asteroid": return _view.Loc("ui.scan.subject.asteroid", "Asteroid");
                 case "Anomaly": return _view.Loc("ui.scan.subject.anomaly", "Anomaly");
                 case "EscapePod": return _view.Loc("ui.scan.subject.escape_pod", "Life pod") + (string.IsNullOrEmpty(e.Name) ? string.Empty : ": " + e.Name);
-                case "Drone": return _view.Loc("ui.scan.subject.drone", "Guardian drone");
+                case "Drone": // #4449: the commander by its own name (the wire's variant key)
+                    return e.Variant == EnemyCatalog.SpaceDroneCommander
+                        ? _view.Loc("enemy.space_drone_commander.name", "Commander Space Drone")
+                        : _view.Loc("ui.scan.subject.drone", "Guardian drone");
                 case "Ufo": return _view.Loc("ui.scan.subject.ufo", "Guardian saucer");
                 case "Cruiser": return _view.EscortCruisers.CruiserName(e); // "Guardian cruiser"; #3900: the boss by its own name
                 case "BanditShip": return string.IsNullOrEmpty(e.Name) ? _view.Loc("ui.scan.subject.bandit_ship", "Raider ship") : e.Name;

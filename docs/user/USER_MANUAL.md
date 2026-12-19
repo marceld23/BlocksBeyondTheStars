@@ -664,10 +664,11 @@ separate unlock; admins can still disable it through server world rules.
   has a **Go to blueprint** button. An item's detail (Crafting, backpack, cargo hold) shows **Needed for**: what you can
   craft with it, the blueprints whose research costs it and the modules and ships built from it — each a button to
   that page.
-- **Codex → Enemies** (#2971) — every kind of enemy, from space drones, Guardian UFOs (saucers of the old exploration
+- **Codex → Enemies** (#2971) — every kind of enemy, from space drones (and their **commanders**, #4449), Guardian UFOs (saucers of the old exploration
   network the Guardian core turned into hunters — not aliens, #3288), cruisers, raider ships and hunter shuttles to the scan
-  drones, Guardian robots (with a sword, with a laser, with a jetpack), hunters, tank spiders and robbers on the ground,
-  the **guard of the core** and, under a heading of their own, the **training Guardians** of the space stations: its
+  drones (and the **commander scan drone**), Guardian robots (with a sword, with a laser, the **Boarding Guardian** with a
+  jetpack), hunters (and the **legionary** with its spear), tank spiders and
+  robbers on the ground, the **guard of the core**, the **Archive Guardian** of the old SPS places and, under a heading of their own, the **training Guardians** of the space stations: its
   **health**, **damage per second** (the tank spider's one burst instead, #3096; and the stronger kind's), from how far
   away it hits when it shoots, its **loot**, what it is and a tip how to beat it — every enemy from the start (#3031), each beside a
   **picture** of it (#3032, drawn by the game from the real model). One you have **met** — it came within a weapon's
@@ -735,7 +736,7 @@ separate unlock; admins can still disable it through server world rules.
 - **Every tool and weapon looks like itself.**
   - The scrap pistol fires a glowing brass slug.
   - The gauss pistol charges and leaves rings along its rail.
-  - The laser draws a red beam with a glowing hot spot.
+  - The laser draws a red beam with a glowing hot spot; the atom blaster's beam is green.
   - The Guardian laser's held beam is a thicker, pulsing red line that stays on while you hold fire, with a glow and
     sparks where it lands.
   - The plasma blaster throws a wobbling violet ball that lights up a cave as it flies.
@@ -1224,7 +1225,9 @@ round.
   mines them) — and on some worlds clumps of them lie **on the ground**. Rarely, a little life survives in the caves (cave
   animals, cave plants). Nobody lives there: settlements are rare and always **ruined**, ruins and factories rare, no
   bandit camps. VEGA reports each toxic world's air and water when you land. Like every hazard, corrosive air and toxic
-  water follow the *Environmental hazards* option and spare Creative mode.
+  water follow the *Environmental hazards* option and spare Creative mode. The complete **DISTRU protective suit** filters
+  the air of every world with toxic air — no oxygen drain, no corrosion — but not the water (see *The suit gear at a
+  glance*).
 - **Toxica-Maxima** (Justus' planet — at most one per galaxy, never in the start system; an exotic type): the poisoned
   landmark. Its air is **always corrosive** and its water **always toxic** (the same rules and liners as on the toxic
   worlds), and a **green acid thunderstorm never ends** under a light-green sky: lightning, acid rain that drains the
@@ -1237,7 +1240,17 @@ round.
   never sleeps and has **glowing green eyes** — the scanner says "Contaminated". Nobody settled the planet (ruins
   remain), but **6–10 factories** stand there, one near the landing pad — and **every factory hall breathes**: under its
   roof you have air, no corrosion and no rain, on this planet and on every other world (the HUD says "factory life
-  support"). Carbon and silicate are clean there, so the wash loop closes on site.
+  support"). Carbon and silicate are clean there, so the wash loop closes on site. **The DISTRU plants** (new worlds
+  since generation 56; an older world's Toxica-Maxima stays as it was): the crews of the
+  **DISTRU-Corporation** work here in closed yellow suits with masks, at two giant plants that are meant to get the poison
+  out of the planet. The **DISTRU Reactor Plant** has a reactor hall behind a yellow gate — the **DISTRU counter** is right
+  beside the gate (carbon, polymer, lubricant, medpacks, air tanks, suit liners, now and then a decontaminator, and every
+  day one of the plans for the **DISTRU Protective Suit** or the **Atom Blaster**) — stairs up to the control room, and from its back
+  door a pipe bridge out to the two cooling towers (walk into them through the arches); a ladder takes you back down. The
+  **DISTRU Filter Plant** has five scrubber towers with funnels, three settling basins from dark green to clear and a
+  control building with a ladder to its roof. Talk to the crews: they tell you what DISTRU does there, about the storm and
+  their suits. The halls have **no air of their own** — your suit works as everywhere on the planet. Both plants are
+  protected: you cannot break their blocks.
 - **Gas giant** (Justus' idea, new galaxies since generation 18): a world with **no ground at all**. Below is a bottomless
   sea of cold **gas** — a thick amber-and-violet haze that the storm drags slowly along; fall in and you sink and die within
   seconds, armour or not, there is nothing to breathe. A few blocks down the gas turns into **dense gas** — dark, heavy and
@@ -1433,11 +1446,34 @@ round.
   laser**: it stops a few blocks away, shoots from up to **10 blocks** (2 damage per second, half of what the sword
   does) and steps back when you walk up to it. It needs a clear line — **stand behind a wall, a rock or a tree** and it
   cannot hit you. It has the health and the loot of the other one.
-- **The Guardian with the jetpack is rare** (every world, old or new): dark turquoise with red stripes, red eyes, an
-  antenna, a rifle and a jetpack on its back. You only meet one at the **giant ship wrecks**, on a planet or aboard one in
-  space, and never two at once. It walks until it sees you; then it takes off, circles above you and shoots from up to 12
-  blocks. More health (45) and more Guardian plates than a plain robot. A wall of **four** blocks holds it, like a
-  scan-drone.
+- **The Boarding Guardian, the one with the jetpack, is rare** (every world, old or new): light turquoise with red stripes,
+  red eyes, an antenna, a rifle and a jetpack on its back. You only meet one at the **giant ship wrecks**, on a planet or
+  aboard one in space, and never two at once. It walks until it sees you; then it takes off, circles above you and shoots
+  from up to 12 blocks. More health (45) and more Guardian plates than a plain robot. A wall of **four** blocks holds it,
+  like a scan-drone.
+- **An Archive Guardian guards the old places of the Scout and Pioneer Service** (#4448, every world, old or new): one at
+  each **SPS lab**, at each **ruin of a guide tower** and in the **server halls** of the SPS headquarters on Earth. It looks
+  like the guard of the core, only without the three golden points on its crown. It steps onto its post when you come
+  within about 48 blocks, shoots from up to 10 blocks (80 health, 3 damage per second; 100 and 4 on the Frequent and
+  Extreme machine settings) and fights only within **14 blocks of its post** — step further back and it walks back to it.
+  **Once beaten it never comes back** in that world. It locks nothing: at a guide tower it stands at least 20 blocks from
+  the relay console and the capsule tank, so you can always reach them. Like every planet machine it never appears on
+  peaceful worlds or in Creative/Sandbox.
+- **The Guardian's commanders and the legionary** (#4449, Justus' ideas, every world, old or new — never on peaceful worlds or
+  in Creative/Sandbox):
+  - In space, about one **drone flight** in five is led by a **commander space drone**: a bigger drone of dark grey blocks
+    with a big **red eye** and two long wings with red tips. It brings more drones than an ordinary flight (two more than
+    the space-enemy setting's own, four on Normal), has three times a drone's hull, hits harder and flies a little slower.
+    It drops more loot. When you shoot it down, the other drones fight on. Your first flight from a place, the quieter
+    flights and a sector where you have shot drones down never have one, and a Guardian ship's truce holds for them like
+    for every patrol. You can never own or find its ship.
+  - On a planet a **scan drone** sometimes comes as a **commander scan drone** — dark grey, a little bigger, with a big red
+    eye and long wings — with **three scan drones** around it. Only one such group is near you at a time. While it is
+    there, no other machine arrives.
+  - Where the planet machines come as **hunters** (the Frequent and Extreme machine settings, the frontier's danger), about
+    every fourth hunter is a **legionary**: golden horns on its helmet and the **Guardian spear** in its hand instead of the
+    blades on its arms. It has a quarter more health and hits a quarter harder, and its spear reaches a little further —
+    but it still has to come close. It sometimes drops its **Guardian spear**.
 - **A Guardian robot left alone fidgets**: standing about, it now and then looks at its hands, rolls its shoulders or
   scans far around — never while it walks or hunts you.
 - **Walking Guardian robots stay out of deep water**: like land animals they wade through water **one block**
@@ -1471,7 +1507,7 @@ round.
   something stands on that cell at that moment or the ground under it is gone. Cut it and put any block on
   the spot for half a minute, and it stays away. (Burning it off works too: the ash blocks the cell.)
 - **Starting one:** hit something flammable with a lit **torch**, shoot it with a **laser pistol** or
-  **plasma blaster** (kinetic guns like the scrap or gauss pistol won't ignite anything), or let flowing
+  **plasma blaster** or an **atom blaster** (kinetic guns like the scrap or gauss pistol won't ignite anything), or let flowing
   **lava** touch it. Standing in fire hurts (−10/s), so light it and step back.
 - **Putting it out:** **hit the flame** to stamp it out, or place **water** next to it. **Rain and
   storms** put out fires under open sky by themselves — but not one burning under a roof or in a cave,
@@ -1646,6 +1682,9 @@ players.
   the diamond drill. (The mining beam clears a 3×3×3 cube; the laser never takes more than the block you aim at.)
 - **Guardian sword** (tier 3 weapon; blueprint after the plasma sword, made from the vibro knife and guardian plates):
   a sword with a **red hologram blade** that hits as hard as the plasma sword.
+- **Guardian spear** (#4449, tier 3 weapon; its blueprint is researched after the Guardian sword, the workshop builds it
+  from titanium plates, guardian plates, energy cells and a diamond): a long spear with a gold collar and a **red hologram
+  blade** — it hits as hard as the Guardian sword and reaches a little further. A **legionary** drops one now and then.
 - **Guardian laser** (tier 3 weapon; no blueprint — the workshop rebuilds it from a **Rusted Guardian plasma**, four
   guardian plates and two energy cells): the one weapon with two ways to fire.
   - **Tap** the fire control (**F**, the left click, the pad's fire button or the touch attack button) for a single red
@@ -1659,6 +1698,10 @@ players.
   - It **stops by itself at a reserve** of 15 % of your suit's energy and tells you so: you are never left without
     energy for the jetpack. Single shots still work below the reserve. Let go and press again to start a new beam.
   - Other players see and hear your beam. It never hurts a pet, a Quali or a friend the world's rules protect.
+- **Atom blaster** (tier 3 weapon; the *Atom Blaster* blueprint after the laser pistol, 100 knowledge; the **workshop**
+  rebuilds your laser pistol with 3 titanium plates, 2 energy cells and 2 uranium): the DISTRU-Corporation's yellow
+  blaster. It shoots a **green laser** — 45 damage over 32 blocks, harder than the laser pistol (35) and less than the
+  Guardian laser's shot (60) — costs 1 suit energy a shot like the laser pistol and sets plants alight like every laser.
 - **Energy bow** (tier 3 weapon; blueprint after the laser pistol, 110 knowledge; made at the **workshop** from 4 carbon
   composite, 3 cables, 2 energy cells and 2 crystals): a bow with a **string of pure energy** that shoots **arrows of
   light**. It is the one weapon you **draw**:
@@ -1851,11 +1894,20 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     titanium chest plate): built from **guardian plates** — robot metal that scan drones, guardian robots, hunters and tank
     spiders drop when you defeat them (traders also sell a few now and then). As strong as titanium, a little less
     warm, and the chest plate keeps out a little poisonous air. Dark plates with small red lights.
+  - **DISTRU protective suit** — **hood and mask** (head), **suit** (chest), **trousers** (legs) and **boots** (feet)
+    (workshop; the *DISTRU Protective Suit* blueprint after the Thermo Liner, 60 knowledge; made from polymer, carbon,
+    sulfur, glass for the eye strip and a little cable). The yellow work suit of the DISTRU-Corporation: about as strong
+    as the iron set, and each piece keeps out a little corrosive air. Wear **all four** on a world with **toxic air** and
+    the suit **filters the air**: your oxygen does not run down (the tank even fills up, the oxygen bar says *DISTRU suit
+    filter*) and the corrosive air cannot hurt you. Toxic water still burns, and under water, on a spacewalk, above the
+    atmosphere and on worlds without air the tank counts down as usual. Three pieces do nothing special. The backpack
+    and the hose belong to the suit, so the back and tank slots stay free for a jetpack and a tank.
   - **What armour looks like on you:** a chest piece plates your **upper arms, forearms and waist** too, a leg piece
     your **shins** — so a full set covers most of your figure (your hands stay free). Every set has its own outline:
     the iron set is plain, the titanium set has a crest, a visor brim and two-tier shoulder pads, the guardian set
     cheek guards, short fins on the crown and stepped shoulders, the Sounders' obsidian set its tall ear fins and
-    domed shoulders. The **obsidian boots** come with the obsidian armour's blueprint; the quiet steps of the
+    domed shoulders, the DISTRU suit a closed yellow hood with a black breathing mask, two tubes at the cheeks and a
+    glass eye strip, a black backpack with a hose and black boots. The **obsidian boots** come with the obsidian armour's blueprint; the quiet steps of the
     obsidian set still need only helmet, chest and legs.
   - **Robber disguise** — the **robber mask** (head, with two breathing filters) and the black **robber jacket**
     (chest), sewn by hand from **robber cloth** that robbers drop. They protect you not at all, but wearing **both**,
@@ -2036,6 +2088,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   the fabricator, and the jump generator and asteroid breaker modules need it. Polymer now also seals the beam
   block, the sentry post and the matter sender/receiver. The starter tier (basic and titanium drill, the base core,
   the first machines) stays oil-free, so you can always reach a living world first.
+- **Polymer from alien slime:** the **alien slime** you scrape off the floors of old giant wrecks makes polymer too — at
+  the **workshop**, **3 alien slime → 2 polymer**, no blueprint needed.
 - **Bio-lubricant (2026-10):** no oil in sight — or a world from before oil existed? The refinery also makes
   lubricant from **3 biofuel + 1 carbon → 1 lubricant**. Biofuel comes from berries and plant fibre (by hand) or
   from water and plant fibre in the algae tank, so this works on every world. Crude oil stays the cheaper road
@@ -2104,7 +2158,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   (the build menu never offered it, and the game refuses it). The **giant ships** you find as wrecks can never be built
   at all (see *Giant ship wrecks*).
 - **Guardian ships** (an idea of Justus) are never built either: you find a **Guardian drone** or a **Guardian UFO**
-  as a wreck, repair it and claim it (see *Wrecks: repair & claim*).
+  as a wreck, repair it and claim it (see *Wrecks: repair & claim*). A **Sandbox** world hands you both, whole and ready
+  to fly, whatever its enemy and UFO settings; the **Creative** head start does not — there you find them like everyone.
 
   | | Guardian drone | Guardian UFO |
   |---|---|---|
@@ -3773,6 +3828,14 @@ with a game version that has generation 35 get them — an older world never cha
   machines, like a derelict station's (see *Derelict stations* below — mine the bay to stop it). You may **mine** the
   wreck inside and from outside on a spacewalk; what you mine stays mined, and the hull seen from space shows every hole.
   The **ship scanner** names the ship and how big it is.
+- **Signs of a long time** (worlds created with this version or later; an older world's wrecks stay as they are):
+  - **Failing lamps.** In the giant wrecks and the small ship wrecks about every sixth dead lamp still **flickers**: it
+    gives a dim, steady light, and now and then its face blinks bright for a moment. It cannot be switched; mine it and
+    you get the normal lamp back. With **Reduce flashes** (or the flicker setting off) it only glows, without blinking.
+  - **Alien slime.** About every second human giant wreck and **every crystal squid** has patches of faintly glowing
+    green **alien slime** on its floors along the walls — on the squid much more. You walk over it, take it off by hand
+    and get one **Alien Slime** per patch cell. At the **workshop** three alien slime make **two polymer**; in the bio
+    lab it is a **gel** carrier.
 - How often they turn up is a world option: **Giant ship wrecks** (off · very rare · rare · normal (default) · frequent,
   right below *Derelict stations*). It counts for space and for the planets; **off** removes them all, the start system's
   one included.
@@ -5848,7 +5911,7 @@ look up: what a mix does follows from what goes in, and the same things always g
     deposit: its purity and what is a little stronger, weaker or extra here.
   - **Mix.** Put in a sample and get a **preparation**. A plain extract needs nothing else. With the
     **Synthesis** blueprint you add up to three more things:
-    - a **carrier**, which decides the form: water → **injector** (full strength, short), plant fibre or polymer →
+    - a **carrier**, which decides the form: water → **injector** (full strength, short), plant fibre, polymer or alien slime →
       **gel** (weak, lasts very long), berries, grain or fruit → **bar** (half strength, long, and it feeds you),
       salt → **capsule** (in between), oil or lubricant → **coating** (not for you — for your tools, see below);
     - a **stabiliser** — a mineral sample or any ingot: it steadies the mix, and the *right* material takes the
@@ -6994,7 +7057,7 @@ confirmation is the brief HUD toast.
 | `/credits Player Amount` · `/credits Player =Amount` | Give a player **credits** — a negative amount takes them away (never below 0) · `=` sets the wallet to that amount. The amount comes last, so names with spaces work; the answer names the change and the new balance |
 | `/tp X Y Z` | Teleport to coordinates on the body you stand on (not while flying in space; `NaN`/`Infinity` are refused) |
 | `/tp Target` | Teleport to a landmark **on the body you are standing on** — see *Named teleport targets* below |
-| `/tp` | List every named target here, with the exact word to type and its distance |
+| `/tp` | List every named target of the planet you are on, with the exact word to type and its distance |
 | `/tpp Player` | Teleport to a player on the body you are on — you land **beside** them, never inside them (#1055) |
 | `/ressaw` | Straight **into** the nearest buried G.D.S. ruin, on any planet: on dry floor beside the crate with the diving suit. If the body you stand on has none, the game works out from the world seed which planets have one, flies you to the nearest (no jump drive needed) and drops you inside — see *Testing an ancient ruin* below |
 | `/ressaw 2` · `/ressaw list` | The second-nearest ruin (`3`, `4` … the next ones) · list them all: number, planet, star system, under a city or under a vent tower |
@@ -7044,7 +7107,7 @@ and easy to mistype. The numbering is stable for a world: `village2` is the same
 | `ancient` | A buried ancient ruin ("Alte Städte") — beside the top of its shaft: the hatch in a G.D.S. city street, or the vent tower in the open land (`ancients`, `altstadt` also work) |
 | `landmark` | A landmark (a giant building) — on the ground right in front of it (`landmarks`, `bauwerk`, `wahrzeichen` also work) |
 | `civ` | A ruin of a lost civilization — on the ground right in front of it; beside a sunken city of the Grand Technicians that is the **sea floor**, so you arrive under water (`civilization`, `zivilisation`, `volk`, `grosstechniker`, `labyrinth`, `maze` also work) |
-| `giantwreck` | A giant ship wreck: first the ones on this planet (on the ground right in front of it, listed with the ship's name), then the ones **in space** of this star system — those you go straight **aboard**, as if you had flown there; the list says *in space* instead of a distance (`giantwrecks`, `giant_wreck`, `giantship`, `riesenschiff`, `riesenwrack` also work) |
+| `giantwreck` | A giant ship wreck: first the ones on this planet (on the ground right in front of it, listed with the ship's name), then the ones **in space** of this star system — those you go straight **aboard**, as if you had flown there; the list says *in space at* and the planet the wreck drifts at instead of a distance, and when you leave the wreck you fly on **at that planet** — often not the one you came from, the jump's message says so (`giantwrecks`, `giant_wreck`, `giantship`, `riesenschiff`, `riesenwrack` also work) |
 | `giant` | A guardian giant of this world, listed with its state (*lying*, *awake* or *defeated*) — you land 12 to 16 blocks from it, by its feet (in front of an awake one), never inside it; a world without one says so (`giants`, `guardiangiant`, `gigant` also work) |
 | `wreck` | The crashed ship — even before an NPC has pointed you at it |
 | `factory` | A factory's production terminal |
@@ -7056,9 +7119,14 @@ and easy to mistype. The numbering is stable for a world: `village2` is the same
 | `base` / `beacon` / `beam` / `station` | Something a player built here |
 
 Write the number straight after the word or separated by a space — `/tp village2` and `/tp village 2` are
-the same thing, and leaving it off means the first one. **`/tp` on its own lists everything on this body**
-with the exact word to type and how far away it is, so you never have to guess a number — always the whole list,
-however long; scroll up in the chat window to see its start. While you fly in
+the same thing, and leaving it off means the first one. **`/tp` on its own lists everything on the planet you are
+standing on** — its header names that planet (aboard a station: the station) — with the exact word to type and how far
+away it is, so you never have to guess a number — always the whole list, however long; scroll up in the chat window to
+see its start. A list in the chat from another planet does not count here: after a jump to a wreck in space and a
+landing somewhere else, type `/tp` again. A wreck in space belongs to the planet it is listed with (*in space at …*).
+When a planet has none of the word you typed, the answer names the planet and the kinds it does have, with their
+counts (`pad (2), ruin (1), giantwreck (1)`). Settlements are listed under the name the map shows — a ruin as
+*Ruins of …* in your language. While you fly in
 space, `/tp` only knows the giant wrecks of the system (`/tp giantwreck`); for everything else, land first.
 
 Two limits worth knowing: this only ever resolves on the body you are **currently standing on** (the
@@ -7075,7 +7143,7 @@ and that option is off by default on hosted worlds.
 | `/players` | Every player this world knows — role, body, position and when they were last seen. Offline players come from the save |
 | `/builds [Player]` | Named structures (bases, beacons, beam pads, stations) with owner, body and a ready-to-use `/goto` line; optionally for one player |
 | `/where Player` | One player's body, position and last-seen time — works while they are offline |
-| `/basewalls` | Why animals do (not) spawn in a yard: the nearest base core, the enclosure fill at your feet level (cells reached, budget, fail-open — and, on a big base right after a change, that a refresh is still running: ask again in a few seconds), whether your own cell reads enclosed / sealed / open **for animals**, and the rules (2-high walls, hinge doors leak, unloaded chunks read as open; walking Guardian robots step up two blocks and are stopped by a wall of three or more and by water two or more blocks deep, hovering scan-drones and flying jetpack Guardians by four or more; fliers are not). Since #2542 also the **air at your cell** and why there is none (leaky — since #2649 every closed room of a base breathes, however big, and every door holds air) and the air rules; since #2614 a leak names where the air gets out (the block or the opening, its coordinates and its height) |
+| `/basewalls` | Why animals do (not) spawn in a yard: the nearest base core, the enclosure fill at your feet level (cells reached, budget, fail-open — and, on a big base right after a change, that a refresh is still running: ask again in a few seconds), whether your own cell reads enclosed / sealed / open **for animals**, and the rules (2-high walls, hinge doors leak, unloaded chunks read as open; walking Guardian robots step up two blocks and are stopped by a wall of three or more and by water two or more blocks deep, hovering scan-drones and flying Boarding Guardians by four or more; fliers are not). Since #2542 also the **air at your cell** and why there is none (leaky — since #2649 every closed room of a base breathes, however big, and every door holds air) and the air rules; since #2614 a leak names where the air gets out (the block or the opening, its coordinates and its height) |
 | `/creatures` | Creature footing within 64 blocks: per animal its species and motion class, feet height, the real ground of its column, the delta between them, the generator's noise surface and a verdict (ok / floating / BURIED) — the readout for "animals standing in the ground" reports |
 | `/silence Player [Minutes]` | Pauses that player's chat for a while (10 minutes by default, a day at most). They are told how long, and can keep playing — see below |
 | `/unsilence Player` | Ends the pause right away |
@@ -7126,8 +7194,9 @@ options like PvP are never per-player. (The `allowPlayerStructureDamage` and `sh
 
 The three modes of the new-world screen can be switched later: **`/gamemode sandbox`** (also `/mode sandbox`,
 `/modus`, and the German words `entdecker`, `kreativ`, `sandkasten`). **Explorer** is the normal survival game;
-**Creative** keeps survival but everybody flies and gets every blueprint, every ship and the creative kit;
-**Sandbox** adds free crafting, no oxygen or hunger (not even on a spacewalk), no planet machines or bandits and **no
+**Creative** keeps survival but everybody flies and gets every blueprint, every ship but the two Guardian ships (those
+you still find as wrecks) and the creative kit;
+**Sandbox** also hands out the Guardian drone and the Guardian UFO, and adds free crafting, no oxygen or hunger (not even on a spacewalk), no planet machines or bandits and **no
 damage at all** — no lava or fall hurts you, aggressive animals and space hostiles leave you and your ship alone — and the
 inventory's **All items** page.
 **`/gamemode hard`** (also `überlebenskampf`) turns the world into **Hard Survival** (see *Death & respawn*): machines

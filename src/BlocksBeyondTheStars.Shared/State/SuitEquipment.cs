@@ -149,11 +149,20 @@ public static class SuitEquipment
     /// <summary>#3337: whether the worn gear is the full Ressaw diving suit — a flagged piece in each of the head, chest,
     /// legs and feet slots. Three pieces are not enough: only the whole suit keeps Ressaw out.</summary>
     public static bool RessawSuitComplete(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
+        => FullSuit(items, worn, static item => item.RessawSuit);
+
+    /// <summary>#4446: whether the worn gear is the full DISTRU protective suit — a flagged piece in each of the head, chest,
+    /// legs and feet slots. Three pieces do nothing special: only the closed suit filters a toxic world's air.</summary>
+    public static bool DistruSuitComplete(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
+        => FullSuit(items, worn, static item => item.DistruSuit);
+
+    /// <summary>Whether a piece that belongs to the set is worn in each of the head, chest, legs and feet slots.</summary>
+    private static bool FullSuit(IEnumerable<ItemDefinition> items, Func<string, bool> worn, Func<ItemDefinition, bool> ofTheSet)
     {
         bool head = false, chest = false, legs = false, feet = false;
         foreach (var item in items)
         {
-            if (!item.RessawSuit || !worn(item.Key))
+            if (!ofTheSet(item) || !worn(item.Key))
             {
                 continue;
             }

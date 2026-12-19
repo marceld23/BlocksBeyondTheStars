@@ -14,7 +14,9 @@ records), [GIANT_SHIPS.md](GIANT_SHIPS.md) (the exemplar of a kind of its own on
 its console's lore, its lights turning blue, the sleeper in the guard post — is the tower's life and lives in its own
 files (`GameServerSpsTowerLife*.cs`, `GameServerSleeper*.cs`): §8 (the console, the chip, the lights, the map), §9 (the
 guard post and the sleeper) and §10 (what the story packs can name). The kind itself (§1–§7) only stamps the ruin and
-hands over a record.
+hands over a record. An **Archive Guardian** (#4448) keeps a post on the tower's yard, at least 20 blocks from the relay
+console and the capsule tank — runtime state on the record, never in the stamp ([GUARDIAN_VARIANTS.md](GUARDIAN_VARIANTS.md)
+§4a).
 
 ## 1. A kind of its own
 

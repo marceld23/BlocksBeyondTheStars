@@ -257,6 +257,11 @@ public sealed class ItemDefinition
     /// head in Ressaw (<see cref="State.SuitEquipment.RessawSuitComplete"/>).</summary>
     public bool RessawSuit { get; set; }
 
+    /// <summary>#4446, the DISTRU protective suit: a piece of the four-part suit (head, chest, legs, feet). Only the full suit
+    /// counts — all four flagged pieces worn together filter the air of a world whose air is toxic: the oxygen does not run
+    /// down there and the corrosive air does nothing (<see cref="State.SuitEquipment.DistruSuitComplete"/>).</summary>
+    public bool DistruSuit { get; set; }
+
     /// <summary>#3339, the Ressaw lamp: while a worn piece with this flag is switched on (the suit lamp toggle), the server
     /// keeps the wearer's night sight running (<c>BioEffect.NightSight</c>) — the world around looks like day.</summary>
     public bool NightSight { get; set; }

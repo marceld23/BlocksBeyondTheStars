@@ -205,6 +205,29 @@ namespace BlocksBeyondTheStars.Client
             ["light_blue"] = Lens(new Color(0.24f, 0.55f, 1f)), // #3894: the guide towers' blue
         };
 
+        /// <summary>#4444: how much of its lit lamp's tile a failing lamp keeps (an unlit "_off" twin keeps 0.42).</summary>
+        private const float FailingLampShade = 0.7f;
+
+        /// <summary>#4444: paints a failing lamp (<c>&lt;lamp&gt;_flicker</c>) as its lit lamp — the lamp's bundled tile, else its
+        /// code-painted one (the lens, the strip's band) — darkened to <see cref="FailingLampShade"/>. False when the content
+        /// lacks the lit lamp; the failing lamp then gets its own plain tile.</summary>
+        private bool TryPaintFailingLamp(string key, int ox, int oy)
+        {
+            var lit = _content?.GetBlock(BlocksBeyondTheStars.Shared.Definitions.FailingLamps.LitKeyOf(key));
+            if (lit == null)
+            {
+                return false;
+            }
+
+            if (!TryPaintFromAsset(lit.Key, ox, oy))
+            {
+                PaintCodeTile(lit, ox, oy);
+            }
+
+            DarkenTile(ox, oy, FailingLampShade);
+            return true;
+        }
+
         /// <summary>Ice and glass share one look (a method, like <see cref="Cleared"/>, so the table needs no field order).</summary>
         private static void SheenStreak(BlockTextureAtlas a, int ox, int oy, System.Random rng) => a.PaintSheenStreak(ox, oy);
 

@@ -98,7 +98,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             ["light_white"] = 0x8ad9ac33d897e9d5UL,
             ["light_red"] = 0x532e9caef6687ac5UL,
             ["light_green"] = 0x6725b9a585b93bd5UL,
-            [AllBlocks] = 0x38095cd68bc4c223UL, // the furnishings (#4332, 2026-12-11): fifteen more blocks joined the content (the cushion, the four furniture lamps and their unlit twins, the stove, fridge, wardrobe, toilet, sink and bathtub; 415 blocks); every per-key pin still passed
+            [AllBlocks] = 0xdd2e8141f0b3e9d7UL, // the wreck signs (#4444, #4445, 2026-12-18): six more blocks joined the content (the five failing lamps and the alien slime); every per-key pin still passed
         };
 
         private static GameContent LoadContentOrIgnore()
