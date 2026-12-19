@@ -15,14 +15,16 @@ public sealed record StartsNewestShare(string Day, string Version, double? Share
 
 /// <summary>
 /// Everything the <c>/admin/starts</c> page shows, computed once from the <see cref="StartCountStore"/> for one range
-/// and two switches: the key figures, the day × platform and version × platform counts, the newest-version share per
-/// day, the update restarts, the session lengths and the facts of the release-notes feed. The page and the CSV only
-/// render it. <see cref="IncludeUpdates"/> adds the update restarts to the starts (hidden by default — one player, one
-/// start); <see cref="ShortMinutes"/> above zero subtracts the sessions shorter than that from the starts of their day
-/// and platform ("starts adjusted", never below zero) — the key figures, the daily chart and the platform and per-day
-/// tables follow both switches, the version table and the newest-version line only the first.
+/// and the switches of a <see cref="StartsView"/>: the key figures, the day × platform and version × platform counts,
+/// the newest-version share per day, the update restarts, the session lengths (summed and per period) and the facts of
+/// the release-notes feed. The page and the CSV only render it. <see cref="IncludeUpdates"/> adds the update restarts to
+/// the starts (hidden by default — one player, one start); <see cref="ShortMinutes"/> above zero subtracts the sessions
+/// shorter than that from the starts of their day and platform ("starts adjusted", never below zero) — the key figures,
+/// the platform chart and the platform and per-period tables follow both switches, the version table and the
+/// newest-version line only the first. <see cref="Weekly"/> and <see cref="Shares"/> only change how the page draws the
+/// time axis and the platform chart (<c>StartsReport.Periods.cs</c>).
 /// </summary>
-public sealed class StartsReport
+public sealed partial class StartsReport
 {
     /// <summary>The ranges the page offers, in days; null = everything stored.</summary>
     public static readonly IReadOnlyList<int?> Ranges = new int?[] { 7, 30, 90, null };
@@ -32,18 +34,17 @@ public sealed class StartsReport
 
     private const int DefaultDays = 30;
 
-    private StartsReport(int? days, string fromDay, string toDay, bool includeUpdates, int shortMinutes)
+    private StartsReport(StartsView view, string fromDay, string toDay)
     {
-        Days = days;
+        View = view;
         FromDay = fromDay;
         ToDay = toDay;
-        IncludeUpdates = includeUpdates;
-        ShortMinutes = shortMinutes;
         DayList = DaysBetween(fromDay, toDay);
+        Periods = PeriodsOf(DayList, view.Weekly);
     }
 
     /// <summary>The range in days; null = everything stored.</summary>
-    public int? Days { get; }
+    public int? Days => View.Days;
 
     /// <summary>The first day of the range (inclusive).</summary>
     public string FromDay { get; }
@@ -52,10 +53,10 @@ public sealed class StartsReport
     public string ToDay { get; }
 
     /// <summary>True when the update restarts are added to the start figures (<c>updates=1</c>).</summary>
-    public bool IncludeUpdates { get; }
+    public bool IncludeUpdates => View.IncludeUpdates;
 
     /// <summary>Sessions shorter than this many minutes are subtracted from the starts (<c>short=</c>); 0 = no filter.</summary>
-    public int ShortMinutes { get; }
+    public int ShortMinutes => View.ShortMinutes;
 
     /// <summary>True while the short-session filter changes the start figures.</summary>
     public bool IsAdjusted => ShortMinutes > 0;
@@ -132,20 +133,27 @@ public sealed class StartsReport
     /// <summary>The query value of a range (<c>7</c> … or <c>all</c>).</summary>
     public static string QueryOf(int? days) => days?.ToString(CultureInfo.InvariantCulture) ?? "all";
 
-    /// <summary>The page's query string for a range and the two switches; the switches only when not at their default.</summary>
+    /// <summary>The page's query string for a range and the two start switches; the switches only when not at their
+    /// default (the time-axis and platform-chart switches stay at theirs — see <see cref="StartsView.ToQuery"/>).</summary>
     public static string QueryOf(int? days, bool includeUpdates, int shortMinutes)
-        => "days=" + QueryOf(days) + (includeUpdates ? "&updates=1" : string.Empty)
-           + (shortMinutes > 0 ? "&short=" + shortMinutes.ToString(CultureInfo.InvariantCulture) : string.Empty);
+        => new StartsView(days, includeUpdates, shortMinutes).ToQuery();
 
     /// <summary>Computes the report of <paramref name="days"/> (null = all) up to today.</summary>
     public static StartsReport Build(StartCountStore store, WhatsNewStore whatsNew, int? days, bool includeUpdates = false,
         int shortMinutes = 0)
+        => BuildFor(store, whatsNew, new StartsView(days, includeUpdates, shortMinutes));
+
+    /// <summary>Computes the report of <paramref name="view"/>'s range up to today.</summary>
+    public static StartsReport BuildFor(StartCountStore store, WhatsNewStore whatsNew, StartsView view)
     {
         string today = store.Today();
         string? first = store.FirstDay();
-        string from = days is { } d ? Shift(today, -(d - 1)) : (first != null && string.CompareOrdinal(first, today) < 0 ? first : today);
+        string from = view.Days is { } d
+            ? Shift(today, -(d - 1))
+            : (first != null && string.CompareOrdinal(first, today) < 0 ? first : today);
+        int shortMinutes = view.ShortMinutes;
 
-        var report = new StartsReport(days, from, today, includeUpdates, shortMinutes)
+        var report = new StartsReport(view, from, today)
         {
             Rows = store.Rows(from, today),
             RestartRows = store.UpdateRestartRows(from, today),
@@ -160,6 +168,7 @@ public sealed class StartsReport
         report.Figures = report.BuildFigures(store, today);
         report.NewestShare = BuildNewestShare(report.Counted(store.Rows(null, today), store.UpdateRestartRows(null, today)), report.DayList);
         report.Sessions = SessionLengthStats.From(report.PlaytimeRows, report.Rows);
+        report.Timeline = SessionTimeline.From(report.PlaytimeRows, report.Periods);
         return report;
     }
 

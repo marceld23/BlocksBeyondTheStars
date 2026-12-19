@@ -8,11 +8,11 @@ namespace BlocksBeyondTheStars.ReportHost;
 
 /// <summary>
 /// The admin page of the game-start statistics (<c>/admin/starts</c>) and its CSV export. Server-rendered like every page
-/// of the inbox (<see cref="ReportHostPages.Shell"/>, no script): the range picker and the two switches (update restarts,
-/// short sessions — plain links), the key figures, the daily starts stacked by platform, the platform and version tables,
-/// the newest-version share per day, the raw day × platform table, the session lengths
-/// (<c>ReportHostStartsPages.Sessions.cs</c>) and the facts of the release-notes feed. The charts come from
-/// <see cref="StartsCharts"/>.
+/// of the inbox (<see cref="ReportHostPages.Shell"/>, no script): the range picker and the four switches (update restarts,
+/// short sessions, the time axis in days or weeks, the platform chart as starts or shares — plain links), the key
+/// figures, the starts per period stacked by platform, the newest-version share per day, the platform and version
+/// tables, the raw period × platform table, the session lengths (<c>ReportHostStartsPages.Sessions.cs</c> and
+/// <c>.Timeline.cs</c>) and the facts of the release-notes feed. The charts come from <see cref="StartsCharts"/>.
 /// </summary>
 public static partial class ReportHostStartsPages
 {
@@ -137,25 +137,32 @@ public static partial class ReportHostStartsPages
         {
             string label = range is { } d ? $"{d} days" : "all";
             bool current = range == report.Days;
-            sb.Append(Link(StartsReport.QueryOf(range, report.IncludeUpdates, report.ShortMinutes), label, current));
+            sb.Append(Link((report.View with { Days = range }).ToQuery(), label, current));
         }
 
         sb.Append($"<a href='/admin/starts.csv?days={StartsReport.QueryOf(report.Days)}'>Download CSV</a></nav>");
     }
 
-    // The two switches as plain links that keep the range and the other switch.
+    // The four switches as plain links that keep the range and the other switches.
     private static void AppendSwitches(StringBuilder sb, StartsReport report)
     {
+        var view = report.View;
         sb.Append("<nav class='filters range' aria-label='update restarts'><span class='hint'>Update restarts:</span>");
-        sb.Append(Link(StartsReport.QueryOf(report.Days, false, report.ShortMinutes), "hidden", !report.IncludeUpdates));
-        sb.Append(Link(StartsReport.QueryOf(report.Days, true, report.ShortMinutes), "added to the starts", report.IncludeUpdates));
+        sb.Append(Link((view with { IncludeUpdates = false }).ToQuery(), "hidden", !report.IncludeUpdates));
+        sb.Append(Link((view with { IncludeUpdates = true }).ToQuery(), "added to the starts", report.IncludeUpdates));
         sb.Append("</nav><nav class='filters range' aria-label='short sessions'><span class='hint'>Short sessions:</span>");
         foreach (int minutes in StartsReport.ShortOptions)
         {
             string label = minutes == 0 ? "counted" : $"remove under {minutes} min";
-            sb.Append(Link(StartsReport.QueryOf(report.Days, report.IncludeUpdates, minutes), label, minutes == report.ShortMinutes));
+            sb.Append(Link((view with { ShortMinutes = minutes }).ToQuery(), label, minutes == report.ShortMinutes));
         }
 
+        sb.Append("</nav><nav class='filters range' aria-label='time axis'><span class='hint'>Time axis:</span>");
+        sb.Append(Link((view with { Weekly = false }).ToQuery(), "per day", !report.Weekly));
+        sb.Append(Link((view with { Weekly = true }).ToQuery(), "per week", report.Weekly));
+        sb.Append("</nav><nav class='filters range' aria-label='platform chart'><span class='hint'>Platform chart:</span>");
+        sb.Append(Link((view with { Shares = false }).ToQuery(), "starts", !report.Shares));
+        sb.Append(Link((view with { Shares = true }).ToQuery(), "share", report.Shares));
         sb.Append("</nav>");
         if (report.IsAdjusted)
         {
@@ -185,14 +192,30 @@ public static partial class ReportHostStartsPages
 
     private static void AppendCharts(StringBuilder sb, StartsReport report)
     {
-        sb.Append("<div class='card'><h2>Starts per day, by platform</h2>");
+        string per = report.PeriodWord;
+        sb.Append(report.Shares
+            ? $"<div class='card'><h2>Share of the starts per {per}, by platform</h2>"
+            : $"<div class='card'><h2>Starts per {per}, by platform</h2>");
         sb.Append(StartsCharts.Legend());
-        sb.Append(StartsCharts.DailyColumns(report));
-        sb.Append("<p class='hint'>Hover a day for its numbers; every value is also in the table below.</p></div>");
+        sb.Append(StartsCharts.StartColumns(report));
+        sb.Append($"<p class='hint'>Hover a {per} for its numbers; every value is also in the table below.");
+        if (report.Shares)
+        {
+            sb.Append(" Every column is 100% of its own starts — with few starts a day the shares jump, the weekly time axis " +
+                      "evens them out.");
+        }
+
+        if (report.Weekly)
+        {
+            sb.Append(WeeksHint);
+        }
+
+        sb.Append("</p></div>");
 
         sb.Append("<div class='card'><h2>Share of the starts on the newest version</h2>");
-        sb.Append("<p class='hint'>Per day: the newest release counted up to that day, and how many of the day's starts already " +
-                  "run it — the line drops when a release comes out and climbs while the update reaches the players.</p>");
+        sb.Append("<p class='hint'>Per day, whatever the time axis: the newest release counted up to that day, and how many of " +
+                  "the day's starts already run it — the line drops when a release comes out and climbs while the update " +
+                  "reaches the players.</p>");
         sb.Append(StartsCharts.NewestShareLine(report));
         sb.Append("</div>");
     }
@@ -235,17 +258,18 @@ public static partial class ReportHostStartsPages
 
     private static void AppendRawTable(StringBuilder sb, StartsReport report)
     {
-        sb.Append("<div class='card'><h2>Per day</h2><div class='scroll'><table><tr><th>Day (UTC)</th>");
+        string head = report.Weekly ? "Week (UTC)" : "Day (UTC)";
+        sb.Append($"<div class='card'><h2>Per {report.PeriodWord}</h2><div class='scroll'><table><tr><th>{head}</th>");
         AppendPlatformHeaders(sb, withShare: false);
-        foreach (string day in report.DayList.Reverse())
+        foreach (var period in report.Periods.Reverse())
         {
-            sb.Append($"<tr><td>{day}</td>");
+            sb.Append($"<tr><td>{period.Label}</td>");
             foreach (string p in StartCountStore.Platforms)
             {
-                sb.Append($"<td class='num'>{N(report.On(day, p))}</td>");
+                sb.Append($"<td class='num'>{N(report.OnPeriod(period, p))}</td>");
             }
 
-            sb.Append($"<td class='num'>{N(report.OnDay(day))}</td></tr>");
+            sb.Append($"<td class='num'>{N(report.OnPeriod(period))}</td></tr>");
         }
 
         sb.Append("</table></div></div>");

@@ -369,7 +369,7 @@ public sealed class StartCountPlaytimeTests : IDisposable
         Assert.Contains("✓ remove under 1 min", html);
         Assert.Contains("href='/admin/starts?days=30&amp;updates=1&amp;short=1'", html); // the range keeps the switches
         Assert.Contains("Starts adjusted:", html);
-        Assert.Equal(2, html.Split("<svg").Length - 1); // the section draws no chart of its own
+        Assert.Equal(4, html.Split("<svg").Length - 1); // the two start charts and the section's two charts over time
         Assert.DoesNotContain("<script", html);
     }
 

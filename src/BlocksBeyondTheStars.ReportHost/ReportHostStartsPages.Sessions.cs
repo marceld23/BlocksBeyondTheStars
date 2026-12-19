@@ -7,8 +7,9 @@ namespace BlocksBeyondTheStars.ReportHost;
 
 /// <summary>
 /// The "Session length" section of the start statistics: four figures (sessions, total time open, average, the bucket of
-/// the median), the ten length buckets with direct and late reports apart and a bar each, and per platform the share of
-/// the starts with a direct length, a late length or none.
+/// the median), the two charts over time and the per-period table (<c>ReportHostStartsPages.Timeline.cs</c>), the ten
+/// length buckets with direct and late reports apart and a bar each, and per platform the share of the starts with a
+/// direct length, a late length or none.
 /// </summary>
 public static partial class ReportHostStartsPages
 {
@@ -51,8 +52,10 @@ public static partial class ReportHostStartsPages
         }
 
         AppendSessionFigures(sb, stats);
+        AppendSessionCharts(sb, report);
         AppendBucketTable(sb, stats);
         AppendCoverageTable(sb, stats);
+        AppendTimelineTable(sb, report);
         sb.Append("</div>");
     }
 
