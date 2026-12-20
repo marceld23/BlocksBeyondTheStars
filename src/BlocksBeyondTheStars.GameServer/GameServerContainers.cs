@@ -165,4 +165,6 @@ public sealed partial class GameServer : IContainerHost
     void IContainerHost.SendDropPackets(PlayerSession session) => SendDropPackets(session);
 
     void IContainerHost.AddStoryLoot(PlayerSession session, StoredContainer container) => AddStoryLoot(session, container);
+
+    void IContainerHost.LearnFromTakenItem(PlayerSession session, string itemKey) => LearnFromTakenItem(session, itemKey);
 }

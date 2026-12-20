@@ -94,7 +94,7 @@ public static class GearLook
     /// <summary>The classic look (plain or titanium plates).</summary>
     public const int StyleClassic = 0;
 
-    /// <summary>#3290: the guardian set — dark plates with small red lights.</summary>
+    /// <summary>#3290: the guardian set — dark plates with small blue lights (red until #4502).</summary>
     public const int StyleGuardian = 1;
 
     /// <summary>#3291: the robber disguise — the mask with its breathing filters, the black jacket.</summary>

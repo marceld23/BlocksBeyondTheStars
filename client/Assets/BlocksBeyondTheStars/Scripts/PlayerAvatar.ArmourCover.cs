@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client
     /// <item><b>Outline</b>: the classic plates stay plain; the titanium set wears a visor brim under its crest and two-tier
     /// shoulder pads; the guardian set cheek guards, a row of short fins over the crown and raised, stepped shoulder pads;
     /// the obsidian set domed shoulders (its tall ear fins were its own already); the Ressaw suit keeps its round dome.</item>
-    /// <item><b>Boots</b> (#3862): the titanium boots in titanium with an ankle guard, the guardian boots dark with a red
+    /// <item><b>Boots</b> (#3862): the titanium boots in titanium with an ankle guard, the guardian boots dark with a blue
     /// toe light, the obsidian boots glassy black with a violet seam.</item>
     /// </list>
     /// The robber disguise and the flower set are clothes, not armour, and stay as they are.
@@ -116,7 +116,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>#3862: the guardian boots (dark, a red light on each toe cap) and the obsidian boots (glassy black, a violet
+        /// <summary>#3862: the guardian boots (dark, a blue light on each toe cap) and the obsidian boots (glassy black, a violet
         /// seam round the ankle). False for any other style.</summary>
         private bool BuildArmourBoots(int style)
         {
@@ -136,7 +136,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var shell = guardian ? _setDark : _obsidian;
-            var accent = guardian ? _setRed : _obsidianSeam;
+            var accent = guardian ? _setLight : _obsidianSeam;
             foreach (var knee in new[] { _kneeL, _kneeR })
             {
                 _gear.Add(AddCube("SetBoot", knee, new Vector3(0f, -0.43f, 0.05f), new Vector3(0.29f, 0.16f, 0.37f), shell));

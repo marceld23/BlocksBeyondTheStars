@@ -233,6 +233,9 @@ public sealed class CraftingConsistencyTests
             // nothing: a console carried home would be a garage without a city, and setting it down again would roll its
             // four offers anew. The item is there for creative building and for admins.
             "tuning_console",
+            // #4504: the Guardian speeder plan lies in the back-room chest of an old SPS garage (a landmark chest marker,
+            // data/landmarks/sps_garage.json) — the only place it comes from.
+            "guardian_speeder_plan",
         };
 
         var obtainable = Obtainable();

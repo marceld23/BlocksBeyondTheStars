@@ -476,7 +476,7 @@ public sealed partial class GameServer
     /// <summary>Gadgets that change the world at the aim point or put something into it — refused for a guest.</summary>
     private static bool GadgetChangesTheWorld(string gadgetKey) => gadgetKey switch
     {
-        "terrain_blaster" or "fluid_pump" or "speeder" or "boat" => true,
+        "terrain_blaster" or "fluid_pump" or "speeder" or "boat" or "guardian_speeder" => true,
         RailRules.LinkerItemKey or RailRules.CabItemKey => true,
         "wagon_seats" or "wagon_sleeper" or "wagon_bar" => true,
         _ => false,

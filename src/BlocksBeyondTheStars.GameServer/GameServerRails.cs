@@ -607,6 +607,7 @@ public sealed partial class GameServer
             Points = l.Pylons.SelectMany(p => { var t = PylonTop(p); return new[] { t.X, t.Y, t.Z }; }).ToArray(),
             StopArcs = l.Stops.Select(s => s.Arc).ToArray(),
             NameKey = IntercityNameKeyOf(l), // #3985: a listed line's name for its departure boards
+            Style = GuardianRailStyleOf(l), // #4505: a Guardian line is drawn red
         }).ToArray(),
     };
 
@@ -958,6 +959,11 @@ public sealed partial class GameServer
         }
 
         int wagon = Math.Clamp(intent.Wagon, 0, Math.Max(0, t.Wagons.Count - 1));
+        if (GuardianTrainBoards(session, t, line, wagon))
+        {
+            return; // #4507: the Guardian train — a chase starts (or VEGA asks for a jetpack), or it is no train to board now
+        }
+
         var (pos, yaw) = WagonPose(t, line, wagon);
         if (WrapDistSq(p.Position, pos) > (RailRules.BoardRange + RailRules.WagonLength) * (RailRules.BoardRange + RailRules.WagonLength))
         {
@@ -984,13 +990,7 @@ public sealed partial class GameServer
         var local = BoardingLocal(t, p, wagon, seat, pos, yaw);
         var rider = new RailRider { Wagon = wagon, Seat = seat, Local = local };
         t.Riders[p.PlayerId] = rider;
-        p.InTrain = RailRules.FrameId(t.Id, wagon);
-        p.TrainSeat = seat;
-        p.TrainLocalX = local.X;
-        p.TrainLocalY = local.Y;
-        p.TrainLocalZ = local.Z;
-        p.Seated = seat >= 0;
-        p.SeatCell = null; // a wagon seat is not a chair cell (#2122)
+        SetRiderFrame(p, t, wagon, seat, local);
         p.Position = RiderWorld(t, line, rider);
         session.AwaitingSpawnAdopt = false;
         SendPlayerState(session);
@@ -1084,7 +1084,12 @@ public sealed partial class GameServer
             return true; // a seated rider does not move; standing up is an exit or a new EnterTrain
         }
 
-        if (RailRules.OutsideWagon(local))
+        if (GuardianTrainChaseMove(session, t, line, rider, local))
+        {
+            return true; // #4507: a chaser flies free in the head's frame
+        }
+
+        if (RailRules.OutsideWagon(local, WagonItemOf(t, rider.Wagon)))
         {
             // Walked out: on foot where they stepped off.
             var (pos, yaw) = WagonPose(t, line, rider.Wagon);
@@ -1100,7 +1105,7 @@ public sealed partial class GameServer
             return true;
         }
 
-        rider.Local = RailRules.ClampLocal(local);
+        rider.Local = RailRules.ClampLocal(local, WagonItemOf(t, rider.Wagon)); // #4506: the Guardian wagons are wider
         p.TrainLocalX = rider.Local.X;
         p.TrainLocalY = rider.Local.Y;
         p.TrainLocalZ = rider.Local.Z;
@@ -1261,6 +1266,7 @@ public sealed partial class GameServer
         }
 
         StepRailTrips(); // #3446: the villagers' train trips (boarding and alighting at the halts happen right here)
+        TickGuardianTrains(dt); // #4506/#4507: the Guardian train's fight, its chase and its station guards
 
         if (moved)
         {
@@ -1396,6 +1402,8 @@ public sealed partial class GameServer
             Velocity = WireVelocity(t, LineOf(t)), // #3444
             TakesPassengers = RailRules.IsPublic(t.OwnerId) || t.TakesPassengers, // #3446
             Horn = t.Horn, // #3658: one more each time it honks at an animal on the track
+            Kind = IsGuardianTrain(t) ? GuardianTrainRules.TrainKind : string.Empty, // #4506
+            Chasers = GuardianTrainChasersOf(t), // #4507
         }).ToArray(),
     };
 
@@ -1442,6 +1450,11 @@ public sealed partial class GameServer
         var tb = new StringBuilder();
         foreach (var t in rails.Trains)
         {
+            if (IsGuardianTrain(t))
+            {
+                continue; // #4506: the Guardian train is never saved — it is made anew at its station on every load
+            }
+
             if (tb.Length > 0)
             {
                 tb.Append('|');

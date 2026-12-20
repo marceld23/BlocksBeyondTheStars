@@ -318,15 +318,17 @@ ITEMS = [
     ("flare_gun", "a stubby bright orange plastic flare pistol with a wide short barrel, a dark rubber grip and a small dark metal hammer, a glowing golden flare charge in the muzzle and a small colourful firework star burst of red, blue and gold sparks just above the muzzle, soft warm glow"),
     # #2317 the energy rope gun (2026-10-05): the grappling pistol, its rope leaving the muzzle.
     ("energy_rope_gun", "a compact sci-fi grappling pistol with a chunky dark gunmetal body, an orange grip, a round silver rope spool on its side and a short wide barrel from which a short glowing bright cyan energy rope with a small three-pronged hook shoots out, soft cyan glow"),
-    # #3290-#3292 (2026-11-06): the guardian set from robot metal, the robber disguise and the flower set.
-    ("guardian_plate", "a thick dark gunmetal-grey robot armour plate with bevelled edges and rivets and one small thin glowing red light strip, salvaged from a sci-fi robot"),
-    ("guardian_helmet", "a sci-fi armoured helmet of dark gunmetal-grey robot plates, open face, a brow ridge with one thin glowing red visor slit and small sensor blocks over the ears"),
-    ("guardian_chest", "a sci-fi armoured chest plate of dark gunmetal-grey robot plates with shoulder pads and one thin glowing red light band across the chest"),
-    ("guardian_legs", "a pair of sci-fi armoured leg plates of dark gunmetal-grey robot metal with knee guards, each knee with one small glowing red dot"),
-    ("guardian_boots", "a pair of sci-fi armoured boots of dark gunmetal-grey robot plates with heavy toe caps, each toe cap with one small glowing red dot, side view"),
-    ("guardian_sword", "a sci-fi energy sword seen diagonally, a chunky dark gunmetal hilt and crossguard and a wide solid brightly glowing red hologram blade with a white-hot core and a strong red glow"),
-    ("guardian_spear", "a long sci-fi spear seen diagonally, a straight dark gunmetal shaft with a gold collar below a broad brightly glowing red hologram spear blade with a white-hot core and a strong red glow"),
-    ("guardian_drill", "a handheld sci-fi laser drill, dark gunmetal body with a short emitter nozzle shooting a thin straight bright red laser beam, a small red light strip on top and a dark grip"),
+    # #3290-#3292 (2026-11-06): the guardian set from robot metal, the robber disguise and the flower set. #4502: the
+    # player's Guardian gear glows blue (the escort wing's old light); the committed icons were recoloured from the red
+    # originals by recolour_guardian_icons.py, these prompts keep a re-roll blue.
+    ("guardian_plate", "a thick dark gunmetal-grey robot armour plate with bevelled edges and rivets and one small thin glowing blue light strip, salvaged from a sci-fi robot"),
+    ("guardian_helmet", "a sci-fi armoured helmet of dark gunmetal-grey robot plates, open face, a brow ridge with one thin glowing blue visor slit and small sensor blocks over the ears"),
+    ("guardian_chest", "a sci-fi armoured chest plate of dark gunmetal-grey robot plates with shoulder pads and one thin glowing blue light band across the chest"),
+    ("guardian_legs", "a pair of sci-fi armoured leg plates of dark gunmetal-grey robot metal with knee guards, each knee with one small glowing blue dot"),
+    ("guardian_boots", "a pair of sci-fi armoured boots of dark gunmetal-grey robot plates with heavy toe caps, each toe cap with one small glowing blue dot, side view"),
+    ("guardian_sword", "a sci-fi energy sword seen diagonally, a chunky dark gunmetal hilt and crossguard and a wide solid brightly glowing blue hologram blade with a white-hot core and a strong blue glow"),
+    ("guardian_spear", "a long sci-fi spear seen diagonally, a straight dark gunmetal shaft with a gold collar below a broad brightly glowing blue hologram spear blade with a white-hot core and a strong blue glow"),
+    ("guardian_drill", "a handheld sci-fi laser drill, dark gunmetal body with a short emitter nozzle shooting a thin straight bright blue laser beam, a small blue light strip on top and a dark grip"),
     ("robber_cloth", "a neatly folded stack of dark charcoal-black sturdy cloth fabric with visible stitching"),
     ("robber_mask", "a black cloth face mask on its own (no face, no person) that covers nose and mouth, two round grey breathing-filter canisters on its sides and a small dark grille in the middle, kid-friendly, not scary"),
     ("robber_jacket", "a black jacket with a high turned-up collar and a grey zip down the front, front view, no person"),
@@ -375,10 +377,13 @@ ITEMS = [
     # crossing disc (item_song_disc_crossing) is a colour variant of song_disc, made by recolour_song_discs.py.
     ("hacking_chip", "a small chunky sci-fi data stick hacking chip seen at a slight angle, a brushed blue-grey metal body with fine engraved circuit lines and one tiny glowing blue status light, a short plug at its end with a row of bright glowing blue contact pins, kid-friendly"),
     ("guardian_plasma_rusted", "an old broken chunky sci-fi blaster sidearm with a long straight barrel and a rounded body in side view, toy-like stylised shape, rusted through, dull orange-brown corroded metal with flaking rust and a ragged hole eaten through the casing, a cracked dark dead emitter lens at the muzzle, no glow and no light anywhere, clearly broken and unusable, the whole object small and fully inside the image with a wide empty margin on every side, kid-friendly"),
-    ("guardian_laser", "a chunky sci-fi laser blaster sidearm with a long straight slender barrel and a rounded body in side view, toy-like stylised shape, dark gunmetal-grey robot armour plates with bevelled edges and rivets, thin brightly glowing pure red light lines running along the barrel and the body and a small glowing red emitter lens at the muzzle, a dark grip, kid-friendly"),
+    ("guardian_laser", "a chunky sci-fi laser blaster sidearm with a long straight slender barrel and a rounded body in side view, toy-like stylised shape, dark gunmetal-grey robot armour plates with bevelled edges and rivets, thin brightly glowing pure blue light lines running along the barrel and the body and a small glowing blue emitter lens at the muzzle, a dark grip, kid-friendly"),
     # #4446: the DISTRU-Corporation's atom blaster — yellow, with a green laser.
     ("atom_blaster", "a chunky sci-fi blaster pistol in side view, toy-like stylised shape, a bright yellow body with a black grip and a black rail on top, a short dark barrel ending in a brightly glowing green emitter tip, a soft green glow, kid-friendly"),
     ("echo_memory_core", "a heavy fist-sized sci-fi machine memory core, a chunky hexagonal housing of clean grey riveted metal panels, one round glass lens glowing soft calm blue on its front, thin faint blue circuit lines on its sides and two short cut cable stubs at the back, kid-friendly"),
+    # #4504: the Guardian speeder (black, blue headlights, a blue laser at the bow) and its plan from an old SPS garage.
+    ("guardian_speeder", "a sleek futuristic single-seat hover speeder vehicle seen at a three-quarter angle, a matte near-black armoured hull of angular robot plates, an open cockpit seat, two brightly glowing pure blue headlights at the front corners, a short dark laser cannon barrel with a glowing blue tip mounted at the nose, two small glowing cyan engine thrusters at the rear, hovering, kid-friendly"),
+    ("guardian_speeder_plan", "a rolled-out old technical blueprint sheet on blue paper with white line drawings of a small hover speeder vehicle seen from the side and from above, curled corners, slightly worn and dusty, a small round blue stamp in one corner, kid-friendly"),
 ]
 
 # Ship MODULES (builder UI). Space-view laser/tractor reuse ship_laser_basic / tractor_beam.

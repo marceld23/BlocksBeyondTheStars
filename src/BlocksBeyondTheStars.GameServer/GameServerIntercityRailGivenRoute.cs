@@ -74,6 +74,9 @@ public sealed partial class GameServer
         /// its pylons moved off lava, a town's floor is the ground it keeps over in the town's columns, and — as its stamp keeps
         /// every cell a player wrote (#4016) — a player's build on its way does not refuse it. False for a route a test hands in.</summary>
         public bool Listed { get; init; }
+
+        /// <summary>#4505: the Guardian line — Guardian stations (GuardianStationGenerator) and a five-wide corridor.</summary>
+        public bool Guardian { get; init; }
     }
 
     /// <summary>Plans a given route on the active world under <paramref name="limits"/>. Null (with the reason) when it has
@@ -87,7 +90,7 @@ public sealed partial class GameServer
             return null;
         }
 
-        var plan = new IntercityPlan { LineIndex = route.LineIndex };
+        var plan = new IntercityPlan { LineIndex = route.LineIndex, Guardian = route.Guardian };
         for (int i = 0; i < route.Stops.Count; i++)
         {
             var st = GivenStation(planet, route, i);
@@ -114,9 +117,9 @@ public sealed partial class GameServer
     {
         var stop = route.Stops[i];
         int heading = stop.Heading is >= 0 and <= 3 ? stop.Heading : GivenHeading(route, i);
-        var (w, l) = RailStationGenerator.Footprint(heading, stop.Platforms);
+        var (w, l) = route.Guardian ? GuardianStationGenerator.Footprint(heading) : RailStationGenerator.Footprint(heading, stop.Platforms);
         int floorY = stop.FloorY ?? _generator.SurfaceHeight(planet, stop.X, stop.Z);
-        var shape = new IntercityHallShape(stop.Platforms, Through: i > 0 && i < route.Stops.Count - 1);
+        var shape = new IntercityHallShape(stop.Platforms, Through: i > 0 && i < route.Stops.Count - 1, Guardian: route.Guardian);
         return BuildStation(stop.Name, heading, new Vector3i(stop.X - (w / 2), floorY, stop.Z - (l / 2)), "slope", shape: shape);
     }
 

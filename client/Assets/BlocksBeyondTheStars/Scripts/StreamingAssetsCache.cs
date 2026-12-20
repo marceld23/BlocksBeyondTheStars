@@ -118,6 +118,7 @@ namespace BlocksBeyondTheStars.Client
             "landmarks/singer_statue.json",
             "landmarks/soaniri_castle.json",
             "landmarks/soundi_statue.json",
+            "landmarks/sps_garage.json", // #4504: the old SPS garage with the Guardian speeder plan (terrain generation 58)
             "landmarks/suspension_bridge.json",
             "locale_coverage.json",
             "locales/de.json",

@@ -22,8 +22,9 @@ public sealed partial class GameServer
             return;
         }
 
-        // #2202: a preparation from the bio lab starts its effect instead of being eaten like food.
-        if (TryTakePreparation(session, itemKey))
+        // #2202: a preparation from the bio lab starts its effect instead of being eaten like food; #4504: a plan (the
+        // Guardian speeder plan) teaches its blueprint.
+        if (TryTakePreparation(session, itemKey) || TryUsePlan(session, itemKey))
         {
             return;
         }

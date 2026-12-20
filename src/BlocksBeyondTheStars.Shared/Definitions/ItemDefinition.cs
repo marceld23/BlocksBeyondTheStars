@@ -88,7 +88,8 @@ public sealed class ToolProperties
 /// </summary>
 public sealed class VehicleProperties
 {
-    /// <summary>"speeder" (hovers over ground) or "boat" (floats on water).</summary>
+    /// <summary>"speeder" (hovers over ground) or "boat" (floats on water); #4504: any other kind is a hover vehicle whose
+    /// kind is its own item's key (the Guardian speeder) — it keeps its own look and returns that item when packed up.</summary>
     public string Kind { get; set; } = "speeder";
 
     /// <summary>Where it can be deployed and driven: "ground" or "water". Lava is never a medium.</summary>
@@ -111,6 +112,17 @@ public sealed class VehicleProperties
     /// a stop whatever this says (<see cref="IsHoverHazard"/>), and deploying it still needs dry land. Off by default (a ground vehicle stops at the
     /// shore, #1660); meaningless for a water vehicle.</summary>
     public bool HoverOverWater { get; set; }
+
+    /// <summary>#4504: the hull's structural integrity at full repair (the speeder and the boat: 120).</summary>
+    public float Hull { get; set; } = DefaultHull;
+
+    /// <summary>The hull of a vehicle whose data names none.</summary>
+    public const float DefaultHull = 120f;
+
+    /// <summary>#4504: the vehicle's own weapon (the Guardian speeder's laser), null = unarmed. Read: <c>damage</c>,
+    /// <c>range</c>, <c>cooldownSeconds</c>, <c>energyPerUse</c> (paid from the vehicle's cell, not the suit) and <c>fx</c>
+    /// (the tracer colour). It never damages blocks and never sets fire, whatever it says.</summary>
+    public ToolProperties? Weapon { get; set; }
 
     /// <summary>The one fluid a ground vehicle may hover over (#2535), and only with <see cref="HoverOverWater"/>.</summary>
     public const string HoverWaterKey = "water";
@@ -176,6 +188,11 @@ public sealed class ItemDefinition
 
     /// <summary>Vehicle properties when this gadget deploys a vehicle (speeder / boat, #1215); null otherwise.</summary>
     public VehicleProperties? Vehicle { get; set; }
+
+    /// <summary>#4504: the blueprint this item teaches (a found plan, e.g. the Guardian speeder plan), empty = none. Taking
+    /// the item out of a world chest teaches it to the taker once (the plan stays in the backpack); using it (a
+    /// <see cref="ItemCategory.Consumable"/>) teaches whoever does not know the blueprint yet and is used up.</summary>
+    public string TeachesBlueprint { get; set; } = string.Empty;
 
     /// <summary>
     /// Health change when this item is consumed (<see cref="ItemCategory.Consumable"/> only):

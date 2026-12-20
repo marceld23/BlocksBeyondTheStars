@@ -115,7 +115,7 @@ public sealed partial class GameServer
             NpcId = npc.Id,
             Name = npc.Name,
             Role = npc.Role,
-            Text = Localize(session.Locale, officer ? KeeperBanter.OfficerKeyFor(turn) : KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn)),
+            Text = Localize(session.Locale, officer ? OfficerBanterKey(session, npc, turn) : KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn)), // #4501: the poster
             GreetingId = NextGreetingId(),
             Gesture = officer ? NpcGestures.Nod : NpcGestures.HeadShake, // the officer greets; a keeper shakes its head at the rival's food
         });

@@ -358,7 +358,7 @@ public sealed class PoliceStationTests : IDisposable
                 Assert.Equal(talk + 1, greetings.Count); // one line a talk, never two
                 Assert.Equal(en[KeeperBanter.OfficerKeyFor(talk)], greetings.Last().Text);
                 Assert.Equal(NpcGestures.Nod, greetings.Last().Gesture);
-                Assert.Null(server.ActiveDialogForTest(me)); // a trading post, like the pharmacist: never the vendor's favour chain
+                Assert.Equal("police_officer", server.ActiveDialogForTest(me)?.Key); // #4501: his own talk, never the vendor's favour chain
             }
 
             server.SetCreditsForTest(me, 5000);

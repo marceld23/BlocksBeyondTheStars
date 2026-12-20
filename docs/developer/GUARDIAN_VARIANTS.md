@@ -153,7 +153,10 @@ eyes and stripes, and which parts it wears — antenna, visor slits, jetpack, cr
 is built from simple meshes and the existing textures; the pale plating is the robot's own texture, brightened at run time.
 
 - The **sword** and the **laser** are the items a player can own (`guardian_sword`, `guardian_laser`), from the same gear
-  builder, so a robot carries what its wreck could have held.
+  builder, so a robot carries what its wreck could have held. Since #4502 the player's Guardian gear glows blue in the
+  data; `GiveItem` hands the robot (and the legionary's spear, and the codex portraits) the model with its lights turned
+  red (`EscortGuardLook.RedParts`: every blue-dominant `energy` part takes its brightest channel as red), so the core's
+  machines stay red. Their shots keep their own `GuardianShotColor`.
 - The **rifle** of the others is one model in three colourings that follow the plating: white and red, turquoise and red
   (lighter since #4447, with light turquoise trim — the Boarding Guardian's plates were near grey in a dark wreck), gold and
   red (the core's guard and the Archive Guardian).

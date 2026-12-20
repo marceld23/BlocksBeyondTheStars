@@ -531,6 +531,13 @@ namespace BlocksBeyondTheStars.Client
                 var hdef = string.IsNullOrEmpty(held) ? null : Game.Content?.GetItem(held);
                 // #2202: a preparation of the bio lab is taken the same way. The FULL key goes out — its compound rides
                 // in the key and the server finds the stack by it. (The coating is no consumable: it goes onto a tool.)
+                if (hdef != null && !string.IsNullOrEmpty(hdef.TeachesBlueprint))
+                {
+                    Game.Network?.SendConsume(held); // #4504: a plan teaches its blueprint (the server answers either way)
+                    ClientAudio.Instance?.Cue("ui_click");
+                    return;
+                }
+
                 if (hdef != null && hdef.Category.ToString() == "Consumable")
                 {
                     Game.Network?.SendConsume(held);

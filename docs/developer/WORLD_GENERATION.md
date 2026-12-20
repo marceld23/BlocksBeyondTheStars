@@ -4855,3 +4855,30 @@ The module, the officer and the counter are in [CITY_BUILDINGS.md](CITY_BUILDING
 
 **Tests.** `PoliceStationTests`, `CityBuildingsPlanTests` (the fifth kits beside the fourth), `EarthCityBuildingsTests`
 (the kit by generation, a generation-57 Earth), `CityPostsTests`, `CosyRoomsGenerationTests` (the generation pin).
+
+## 75. Generation 58 — the Guardian line and the old SPS garage (#4504, #4505, 2026-12-20)
+
+**Why.** Justus' reports of 2026-12-20: the Guardians run a long dark train of their own between two far-apart stations
+(#4505–#4507), and old SPS garages hold the plan for a Guardian speeder (#4504). Both are new world features, so they
+appear in new worlds only.
+
+**The gate.** `WorldDescription.GuardianRailGeneration` = 58 = `CurrentTerrainGeneration`;
+`WorldDescription.SpsGarageGeneration` is the same number. Server-side stamps only: no chunk of any generation changes,
+and no new block, so the save version stays where it was.
+
+**The Guardian line.** About every second new world with air (never a void, gas or city world) decides once whether it
+gets a Guardian line: its own lane `guardianrail:<location>`, chance 0.5, structure type `guardian_rail`
+(`data/structure_types.json`). Two 80 × 13 × 9 Guardian stations (tier `guardian_station`, POI `guardian_station`):
+station A on the rings 160 / 220 / 300 around the pad × 6 bearings, station B 260–520 blocks further (4 tries), both at
+least 120 blocks from the pad and clear of the other lines' halls; the route between them must be clear too. The line is
+pinned as intercity index 90 (station template `heading=N;guardian`) with a wide corridor (±2.5 across, 6.1 up) for the
+five-wide wagons and their roof turrets. It replays from its record; a world that rolled none or found no room records
+a skip. Older worlds never grow one. The Guardian train itself is not saved — the server makes it when it is missing.
+Details: [GUARDIAN_TRAIN.md](GUARDIAN_TRAIN.md).
+
+**The old SPS garage.** A rolled landmark `sps_garage` (`minTerrainGeneration` 58, weight 4 — four times an ordinary
+landmark, so about one planet with air in ten has one; every other landmark gets a little rarer there). Its back-room
+chest always holds the Guardian speeder plan. Details: [LANDMARKS.md](LANDMARKS.md), [VEHICLE_WORKSHOP.md](VEHICLE_WORKSHOP.md).
+
+**Tests.** `GuardianTrainTests` (a generation-58 world rolls a line with two stations; an older one never does),
+`SpsGarageLandmarkTests`, `CosyRoomsGenerationTests` (the generation pin), `CurrentGenerationPlacementGoldenTests`.

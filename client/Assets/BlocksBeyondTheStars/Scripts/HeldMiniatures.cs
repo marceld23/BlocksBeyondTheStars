@@ -98,8 +98,16 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool boat = kind == VehicleVoxels.BoatKind;
+            bool own = VehicleVoxels.HasOwnLook(kind); // #4504: the Guardian speeder's own look, with its own dyes
             var mesh = GetOrBuild("v:" + kind, () =>
             {
+                if (own)
+                {
+                    BlockId? Block(string key) => content.GetBlock(key) is { } def ? def.NumericId : (BlockId?)null;
+                    var ownCells = VehicleVoxels.GuardianSpeederCells(Block, out var dyes);
+                    return MeshCells(ownCells, content, atlas, null, still: false, dyes: dyes);
+                }
+
                 var cells = SpeederView.HullCells(content, boat);
                 int hull = SpeederView.DefaultHullColor(boat);
                 var paint = ShipMeshBuilder.HullPaint(content,
@@ -122,6 +130,11 @@ namespace BlocksBeyondTheStars.Client
                 {
                     HeldItem.GlowPart(node.transform, glow - SpeederView.SpeederMeshOffset, Vector3.one * 0.18f, EngineGlow);
                 }
+            }
+
+            if (own)
+            {
+                GuardianSpeederLook.AttachParts(node.transform, -SpeederView.SpeederMeshOffset); // #4504: barrel + blue lights
             }
 
             return true;
@@ -488,7 +501,8 @@ namespace BlocksBeyondTheStars.Client
         /// shader never moves.</summary>
         private static Mesh MeshCells(Dictionary<Vector3i, BlockId> cells,
             BlocksBeyondTheStars.Shared.Content.GameContent content, BlockTextureAtlas atlas, System.Func<BlockId, Color> paint, bool still,
-            Dictionary<Vector3i, int> shapes = null, int tint = 0, int glow = 0, System.Func<int, Rect?> designUv = null)
+            Dictionary<Vector3i, int> shapes = null, int tint = 0, int glow = 0, System.Func<int, Rect?> designUv = null,
+            Dictionary<Vector3i, (int Tint, int Glow)> dyes = null)
         {
             if (cells == null || cells.Count == 0)
             {
@@ -505,7 +519,11 @@ namespace BlocksBeyondTheStars.Client
                     chunk.SetShape(kv.Key.X, kv.Key.Y, kv.Key.Z, descriptor);
                 }
 
-                if (tint != 0 || glow != 0)
+                if (dyes != null && dyes.TryGetValue(kv.Key, out var dye))
+                {
+                    chunk.SetModifier(kv.Key.X, kv.Key.Y, kv.Key.Z, dye.Tint, dye.Glow); // #4504: a vehicle's own per-cell dyes
+                }
+                else if (tint != 0 || glow != 0)
                 {
                     chunk.SetModifier(kv.Key.X, kv.Key.Y, kv.Key.Z, tint, glow);
                 }

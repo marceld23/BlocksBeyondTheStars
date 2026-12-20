@@ -175,6 +175,12 @@ public sealed class RobotDialogTests : IDisposable
 
         Assert.Empty(Panels(t, owner));
         Assert.False(server.RobotConversationOpenForTest(Ada));
+        Assert.Equal("the robot stands 30.0 blocks away", server.RobotTalkRefusalForTest(Ada)); // #4503: the log says why
+
+        owner.State.TamedCreatures.Single().KnockedOut = true;
+        Assert.Equal("the robot is knocked out", server.RobotTalkRefusalForTest(Ada));
+        owner.State.TamedCreatures.Clear();
+        Assert.Equal("the player has no robot", server.RobotTalkRefusalForTest(Ada));
     }
 
     [Fact]

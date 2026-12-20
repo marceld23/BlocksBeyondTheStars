@@ -989,6 +989,7 @@ public sealed partial class GameContent
         ValidateAuthoredCreatureSpecies(problems); // #3973: names, climate zones, voices, favourite foods
         ValidatePlaces(problems); // #3981: data/places/<planetType>.json
         ValidateShipWrecks(problems); // #4433: the wreck object of data/ships.json
+        ValidateVehiclesAndPlans(problems); // #4504: vehicle hull and weapon, the blueprint a plan teaches
 
         if (problems.Count > 0)
         {

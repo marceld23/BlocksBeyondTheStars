@@ -33,6 +33,13 @@ public static class RailWagonLayout
     /// <summary>Where cell (0,0,0)'s corner lies in the rider frame.</summary>
     public static readonly Vector3f GridOrigin = new(-Width * 0.5f, -1f, -Length * 0.5f);
 
+    /// <summary>#4506: the grid width of a wagon kind in cells, walls included — the Guardian train's wagons are five wide,
+    /// every other kind <see cref="Width"/>.</summary>
+    public static int WidthOf(string? wagonItem) => GuardianTrainRules.IsGuardianWagon(wagonItem) ? GuardianTrainRules.GridWidth : Width;
+
+    /// <summary>#4506: where cell (0,0,0)'s corner of a wagon kind lies in the rider frame (centred on its own width).</summary>
+    public static Vector3f GridOriginOf(string? wagonItem) => new(-WidthOf(wagonItem) * 0.5f, GridOrigin.Y, GridOrigin.Z);
+
     /// <summary>The door opening's cells along the wagon (both sides): no furnishing, no seat there.</summary>
     public const int DoorZ0 = 2, DoorZ1 = 3;
 
@@ -159,6 +166,11 @@ public static class RailWagonLayout
     /// </summary>
     public static IReadOnlyList<Cell> WallSkin(string? wagonItem, bool cab)
     {
+        if (GuardianTrainRules.IsGuardianWagon(wagonItem))
+        {
+            return Array.Empty<Cell>(); // #4506: the Guardian wagons have no furnishing in their walls
+        }
+
         var skin = new List<Cell>();
         foreach (var c in Cells(wagonItem, cab))
         {
@@ -177,6 +189,11 @@ public static class RailWagonLayout
     /// closed front, then the kind's furnishing (#3464) — which replaces the wall cells it stands in.</summary>
     public static IReadOnlyList<Cell> Cells(string? wagonItem, bool cab)
     {
+        if (GuardianTrainRules.IsGuardianWagon(wagonItem))
+        {
+            return GuardianWagonLayout.Cells(wagonItem); // #4506
+        }
+
         var cells = new Dictionary<(int, int, int), Cell>();
         void Set(int x, int y, int z, string block, int shape = 0) => cells[(x, y, z)] = new Cell(x, y, z, block, shape);
 

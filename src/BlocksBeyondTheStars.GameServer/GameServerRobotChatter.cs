@@ -41,8 +41,16 @@ public sealed partial class GameServer
     /// ignored silently — another player's robot just shows its nameplate.</summary>
     private void HandleTalkToCompanion(PlayerSession session, TalkToCompanionIntent intent)
     {
-        if (_uptime < session.Vega.RobotTalkReadyAt || TalkableRobot(session, intent.CompanionId ?? string.Empty) is not { } tc)
+        if (_uptime < session.Vega.RobotTalkReadyAt)
         {
+            return;
+        }
+
+        string companionId = intent.CompanionId ?? string.Empty;
+        if (TalkableRobot(session, companionId) is not { } tc)
+        {
+            // #4503 (Justus: "you can't talk to it"): a refusal used to leave no trace at all — the log now says why.
+            _log.Info($"[robot-talk] '{session.State.Name}' pressed E at the robot ('{companionId}'): no answer — {RobotTalkRefusal(session, companionId)}.");
             return;
         }
 
@@ -50,11 +58,51 @@ public sealed partial class GameServer
         {
             session.Vega.RobotTalkReadyAt = _uptime + RobotDialogCooldownSeconds;
             OpenRobotConversation(session, tc);
+            _log.Info($"[robot-talk] '{session.State.Name}' talks to the robot '{CompanionDisplayName(tc)}': the dialogue panel opens.");
             return;
         }
 
         session.Vega.RobotTalkReadyAt = _uptime + RobotTalkCooldownSeconds;
         SpeakRobotChatter(session, tc, kind: 2);
+        _log.Info($"[robot-talk] '{session.State.Name}' talks to the robot '{CompanionDisplayName(tc)}': one line in VEGA's panel (no robottalk1).");
+    }
+
+    /// <summary>Test seam (#4503): the log's reason why E at the robot would get no answer now.</summary>
+    internal string RobotTalkRefusalForTest(string playerId)
+        => FindSessionByPlayerId(playerId) is { } s ? RobotTalkRefusal(s, string.Empty) : string.Empty;
+
+    /// <summary>#4503: why <see cref="TalkableRobot"/> found no robot to answer — for the log only.</summary>
+    private string RobotTalkRefusal(PlayerSession session, string companionId)
+    {
+        var p = session.State;
+        if (session.CurrentLocationId != _world.LocationId || InSpace(p.PlayerId) || p.Health <= 0f)
+        {
+            return $"the player is not on foot on this world (at '{session.CurrentLocationId}', world '{_world.LocationId}', health {p.Health.ToString("0", System.Globalization.CultureInfo.InvariantCulture)})";
+        }
+
+        var robots = p.TamedCreatures.Where(t => t.Kind == TamedCreature.RobotKind).ToList();
+        if (robots.Count == 0)
+        {
+            return "the player has no robot";
+        }
+
+        var tc = robots.FirstOrDefault(t => companionId.Length == 0 || t.Id == companionId);
+        if (tc is null)
+        {
+            return $"no robot has that id (the player's: {string.Join(", ", robots.Select(t => t.Id))})";
+        }
+
+        if (tc.KnockedOut)
+        {
+            return "the robot is knocked out";
+        }
+
+        if (LiveRobotOf(p.PlayerId, tc) is not { } robot)
+        {
+            return $"the robot has no body on this world (following: {tc.Following})";
+        }
+
+        return "the robot stands " + System.Math.Sqrt(WrapDistSq(robot.Position, p.Position)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " blocks away";
     }
 
     /// <summary>The sender's robot record when its live body stands on the sender's world within talk reach (an empty id names

@@ -11,9 +11,9 @@ namespace BlocksBeyondTheStars.Client
     /// on you and on everybody else. <see cref="SetGear"/> asks the four Build…Set methods first; a style they draw
     /// replaces the classic piece of that slot, style 0 leaves the classic (plain or titanium) one to SetGear.
     /// <list type="bullet">
-    /// <item><b>Guardian set</b>: dark-grey robot plates with SMALL self-lit red accents — a visor slit, a chest band, a dot
-    /// on each knee. Red is the Guardian machines' colour (WorldEntities), so it stays a thin accent: a player must never
-    /// read as an enemy machine.</item>
+    /// <item><b>Guardian set</b>: dark-grey robot plates with SMALL self-lit blue accents — a visor slit, a chest band, a dot
+    /// on each knee. #4502: blue, the escort wing's old light (<see cref="EscortGuardLook.LightRgb"/>) — red is the Guardian
+    /// machines' colour (WorldEntities), so a player never reads as an enemy machine.</item>
     /// <item><b>Robber disguise</b>: a black cloth mask over the lower face with two breathing-filter canisters and a grille
     /// (the mouth hides under it and comes back when it is taken off), and a black jacket over the torso with a turned-up
     /// collar and a zip.</item>
@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class PlayerAvatar
     {
-        private Material _setDark, _setTrim, _setRed, _setCloth, _setCollar, _setFilter, _setGrille, _setBlossom, _setHeart, _setVine;
+        private Material _setDark, _setTrim, _setLight, _setCloth, _setCollar, _setFilter, _setGrille, _setBlossom, _setHeart, _setVine;
         private Material _ressawMilk, _ressawPurple, _ressawRed, _ressawGlow; // #3337
         private bool _setHidMouth; // the robber mask hid a mouth that was showing — give it back when the mask comes off
 
@@ -130,7 +130,7 @@ namespace BlocksBeyondTheStars.Client
                 foreach (var knee in new[] { _kneeL, _kneeR })
                 {
                     _gear.Add(AddCube("SetKnee", knee, AvatarArmourFit.KneePad, _setTrim));
-                    _gear.Add(AddCube("SetKneeLight", knee, new Vector3(0f, -0.02f, 0.155f), new Vector3(0.06f, 0.04f, 0.012f), _setRed));
+                    _gear.Add(AddCube("SetKneeLight", knee, new Vector3(0f, -0.02f, 0.155f), new Vector3(0.06f, 0.04f, 0.012f), _setLight));
                 }
             }
 
@@ -193,7 +193,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>#3290: an open shell of dark robot plates (the face stays visible), a brow ridge with a thin red visor
+        /// <summary>#3290: an open shell of dark robot plates (the face stays visible), a brow ridge with a thin blue (#4502) visor
         /// slit, and a sensor block over each ear.</summary>
         private void BuildGuardianHelmet()
         {
@@ -203,20 +203,20 @@ namespace BlocksBeyondTheStars.Client
             _gear.Add(AddCube("SetHelmetL", _head, new Vector3(-0.66f, 0.08f, 0f), new Vector3(0.14f, 1.36f, 1.2f), _setDark));
             _gear.Add(AddCube("SetHelmetR", _head, new Vector3(0.66f, 0.08f, 0f), new Vector3(0.14f, 1.36f, 1.2f), _setDark));
             _gear.Add(AddCube("SetHelmetBrow", _head, new Vector3(0f, 0.42f, 0.60f), new Vector3(1.34f, 0.14f, 0.16f), _setTrim));
-            _gear.Add(AddCube("SetHelmetSlit", _head, new Vector3(0f, 0.42f, 0.685f), new Vector3(0.52f, 0.04f, 0.012f), _setRed));
+            _gear.Add(AddCube("SetHelmetSlit", _head, new Vector3(0f, 0.42f, 0.685f), new Vector3(0.52f, 0.04f, 0.012f), _setLight));
             _gear.Add(AddCube("SetHelmetEarL", _head, new Vector3(-0.76f, 0.22f, -0.05f), new Vector3(0.08f, 0.26f, 0.26f), _setTrim));
             _gear.Add(AddCube("SetHelmetEarR", _head, new Vector3(0.76f, 0.22f, -0.05f), new Vector3(0.08f, 0.26f, 0.26f), _setTrim));
             AddGuardianHelmetShape(); // #3861
         }
 
-        /// <summary>#3290: the dark chest plate with shoulder pads and one thin red light band across the front.</summary>
+        /// <summary>#3290: the dark chest plate with shoulder pads and one thin blue (#4502) light band across the front.</summary>
         private void BuildGuardianChest()
         {
             EnsureGearSetMaterials();
             _gear.Add(AddCube("SetChest", transform, AvatarArmourFit.ChestPlate, _setDark)); // #3752: clear of the body's back
             _gear.Add(AddCube("SetShoulderL", transform, new Vector3(-0.34f, 1.68f, 0f), new Vector3(0.28f, 0.10f, 0.36f), _setTrim));
             _gear.Add(AddCube("SetShoulderR", transform, new Vector3(0.34f, 1.68f, 0f), new Vector3(0.28f, 0.10f, 0.36f), _setTrim));
-            _gear.Add(AddCube("SetChestBand", transform, new Vector3(0f, 1.52f, 0.215f), new Vector3(0.30f, 0.03f, 0.012f), _setRed));
+            _gear.Add(AddCube("SetChestBand", transform, new Vector3(0f, 1.52f, 0.215f), new Vector3(0.30f, 0.03f, 0.012f), _setLight));
             AddGuardianShoulderSpikes(); // #3861
             AddArmourArms(_setDark, _setTrim);
         }
@@ -428,7 +428,7 @@ namespace BlocksBeyondTheStars.Client
             _ressawGlow = OwnLit(new Color(0.94f, 0.96f, 1f), null);
             if (_ressawGlow.HasProperty("_Floor"))
             {
-                _ressawGlow.SetFloat("_Floor", 1f); // fully lit from every side — a small light, like the guardian set's red
+                _ressawGlow.SetFloat("_Floor", 1f); // fully lit from every side — a small light, like the guardian set's blue one
             }
         }
 
@@ -442,10 +442,11 @@ namespace BlocksBeyondTheStars.Client
 
             _setDark = OwnLit(new Color(0.22f, 0.23f, 0.26f), _armorTex);
             _setTrim = OwnLit(new Color(0.34f, 0.35f, 0.39f), _armorTex);
-            _setRed = OwnLit(new Color(1f, 0.20f, 0.18f), null);
-            if (_setRed.HasProperty("_Floor"))
+            int light = EscortGuardLook.LightRgb; // #4502: blue, the escort wing's old light (the blue lamp's colour)
+            _setLight = OwnLit(new Color(((light >> 16) & 0xFF) / 255f, ((light >> 8) & 0xFF) / 255f, (light & 0xFF) / 255f), null);
+            if (_setLight.HasProperty("_Floor"))
             {
-                _setRed.SetFloat("_Floor", 1f); // fully lit from every side — a small light, like the guardian's eyes
+                _setLight.SetFloat("_Floor", 1f); // fully lit from every side — a small light, like the guardian's eyes
             }
 
             _setCloth = OwnLit(new Color(0.07f, 0.07f, 0.08f), _suitTex);

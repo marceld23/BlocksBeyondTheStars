@@ -744,7 +744,7 @@ separate unlock; admins can still disable it through server world rules.
   - The scrap pistol fires a glowing brass slug.
   - The gauss pistol charges and leaves rings along its rail.
   - The laser draws a red beam with a glowing hot spot; the atom blaster's beam is green.
-  - The Guardian laser's held beam is a thicker, pulsing red line that stays on while you hold fire, with a glow and
+  - The Guardian laser's held beam is a thicker, pulsing blue line that stays on while you hold fire, with a glow and
     sparks where it lands.
   - The plasma blaster throws a wobbling violet ball that lights up a cave as it flies.
   - The energy bow has a glowing violet string of energy; while you draw it, an arrow of light forms on the string, and
@@ -1685,16 +1685,16 @@ players.
 - Some powered drills (titanium drill, mining beam, guardian laser drill) **draw suit energy with every swing**; with
   an empty suit the swing is refused. The basic and diamond drills need no energy, so you can always keep mining.
 - **Guardian laser drill** (tier 3; blueprint after the mining beam, built from guardian plates): instead of drilling
-  it shoots a thin **red laser** that takes blocks apart — one block at a time, very precisely, a little faster than
+  it shoots a thin **blue laser** that takes blocks apart — one block at a time, very precisely, a little faster than
   the diamond drill. (The mining beam clears a 3×3×3 cube; the laser never takes more than the block you aim at.)
 - **Guardian sword** (tier 3 weapon; blueprint after the plasma sword, made from the vibro knife and guardian plates):
-  a sword with a **red hologram blade** that hits as hard as the plasma sword.
+  a sword with a **blue hologram blade** that hits as hard as the plasma sword.
 - **Guardian spear** (#4449, tier 3 weapon; its blueprint is researched after the Guardian sword, the workshop builds it
-  from titanium plates, guardian plates, energy cells and a diamond): a long spear with a gold collar and a **red hologram
+  from titanium plates, guardian plates, energy cells and a diamond): a long spear with a gold collar and a **blue hologram
   blade** — it hits as hard as the Guardian sword and reaches a little further. A **legionary** drops one now and then.
 - **Guardian laser** (tier 3 weapon; no blueprint — the workshop rebuilds it from a **Rusted Guardian plasma**, four
   guardian plates and two energy cells): the one weapon with two ways to fire.
-  - **Tap** the fire control (**F**, the left click, the pad's fire button or the touch attack button) for a single red
+  - **Tap** the fire control (**F**, the left click, the pad's fire button or the touch attack button) for a single blue
     laser shot — the strongest pistol shot there is, and it costs a little suit energy like every laser shot.
   - **Hold** it, and after a moment the laser fires a continuous **beam** that follows where you look and burns
     whatever it stays on: machines, robbers, animals. Sweep it from one target to the next. The beam reaches less far
@@ -1901,7 +1901,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   - **Guardian helmet / chest plate / leg plates / boots** (workshop; the *Guardian armour* blueprint after the
     titanium chest plate): built from **guardian plates** — robot metal that scan drones, guardian robots, hunters and tank
     spiders drop when you defeat them (traders also sell a few now and then). As strong as titanium, a little less
-    warm, and the chest plate keeps out a little poisonous air. Dark plates with small red lights.
+    warm, and the chest plate keeps out a little poisonous air. Dark plates with small blue lights — the old light of the
+    escort wing (#4502). Every Guardian item you own glows blue, its beam too; the Guardian's own robots still carry
+    their swords, spears and lasers in red.
   - **DISTRU protective suit** — **hood and mask** (head), **suit** (chest), **trousers** (legs) and **boots** (feet)
     (workshop; the *DISTRU Protective Suit* blueprint after the Thermo Liner, 60 knowledge; made from polymer, carbon,
     sulfur, glass for the eye strip and a little cable). The yellow work suit of the DISTRU-Corporation: about as strong
@@ -2990,7 +2992,12 @@ two town houses behind it.
   behind iron bars** (with a plank bench, no bed) and the officer's back room.
 - **The officer** — a settler who still **believes in the SPS** and wants to found it again one day. The officers
   wear the old **SPS Guardian armour with blue lights** and carry one Guardian weapon (sword, spear or laser) — they
-  are not real SPS members. Talk to the officer (**E**) and you hear a line about the SPS, a new one each time.
+  are not real SPS members. Talk to the officer (**E**) and you hear a line about the SPS, a new one each time —
+  or, while a robber is up to mischief nearby, a hint about the wanted poster.
+- **Asking for a job** — the officer's talk has the replies **"Do you have a job for me?"** (takes the station's
+  *Wanted: …* job right there — the same one the mission board offers — names the robber and marks his hideout on
+  your map; with a caught robber, it hands him over and pays the reward), **"Where is the robber hiding?"** (marks the
+  hideout again) and **"Bye!"**. Without bandits (the option off, or Creative) it is quiet: no robbers, no job.
 - **The counter** — the officer sells **police gear** for credits: binoculars, now and then thermal binoculars, shock
   gloves, **shock cuffs** (only here) and light weapons (a gauss pistol, now and then a laser pistol). The officer
   buys weapons and armour.
@@ -4257,9 +4264,10 @@ worlds created with a game version that has generation 43 have them; an older wo
   board — *Sneaky Sid*, *Sock Snatcher Sam* and their friends. Take the job and the robber shows up in a hideout
   **near the settlement**, marked on your planet map (key **M**). Only an **arrest with the shock cuffs** counts:
   knock him down, then cuff him while he lies there. Beat him in a normal fight and he just runs off — about a minute
-  later he is back in his hideout. Report back at the board for **credits** and a small reward. You can hold **one
-  police job at a time**; the robber belongs to you (another player may arrest him for you — you still get the
-  reward). The job survives a restart; police jobs follow the **Bandits** option like all bounties.
+  later he is back in his hideout. Report back at the board — or to the station's **police officer** — for
+  **credits** and a small reward. The officer also hands the job out in conversation (*"Do you have a job for me?"*).
+  You can hold **one police job at a time**; the robber belongs to you (another player may arrest him for you — you
+  still get the reward). The job survives a restart; police jobs follow the **Bandits** option like all bounties.
 - **Build jobs:** settlement boards also offer one **building assignment** — raise a shelter, light the
   camp, raise a beacon, or extend your own base. Progress counts as you **place** blocks (mining them back
   out never loses credit) and the job turns in at the board like any other.
@@ -6079,6 +6087,26 @@ look up: what a mix does follows from what goes in, and the same things always g
   drives it, never from another world. Dying while driving releases the seat, so you can board or pack it up again
   afterwards.
 
+#### Guardian speeder (black, blue lights, blue laser)
+- **Find the plan first.** On planets with air you may come across an **old SPS garage** (a landmark of newer worlds:
+  a concrete lot with two burnt-out black speeders and a dark hall with "SPS" over the gate). In its **back room** stands
+  a chest with the **Guardian speeder plan** (`guardian_speeder_plan`). **Taking the plan out of the chest teaches you
+  the Guardian speeder blueprint** — and you keep the plan.
+- **Share it.** Give the plan to a friend: they **use** it (right-click with it in hand) to learn the blueprint, and the
+  plan is used up. If you already know the blueprint, using the plan does nothing and you keep it. The blueprint cannot
+  be researched or bought — the plan is the only way.
+- **Build it** at the **workshop** from your hover speeder ×1, guardian_plate ×8, circuit_board ×2, energy_cell_1 ×2 and
+  light_blue ×2.
+- It drives like the hover speeder (deploy, **E** board, **F** dismount, **R** refuel, **X** pack up, hovers over water),
+  but it is **faster** (15 m/s, **Shift** 23) and **tougher** (hull 180 instead of 120). It is **black**, with **blue
+  headlights** and a blue light in the backrest. The vehicle workshop's designs do not change it — it keeps its look.
+- **The laser.** While you drive, hold the **left mouse button** (pad: the mine button, touch: **FIRE**) to shoot a
+  **blue laser** straight ahead: up to **28 blocks**, two shots a second, **30 damage** each. It only aims at what is
+  right in front of the nose — hostile machines, robbers who are fighting, and animals that attack you. It never hits
+  players, companions, pets or peaceful animals. Every shot costs **1.5** of the speeder's energy (free in Creative and with
+  instant build); when the tank is too low the game tells you to refuel. A press with nothing in front does nothing and costs
+  nothing.
+
 #### Boat (water vehicle)
 - The **boat** (`boat`) is the water kind of the same system — an early-game craft with **no
   blueprint**: **by hand, anywhere**, from logs ×10 (any kind) + plant_fiber ×6 (#2536 — listed as **Wooden boat**,
@@ -6205,6 +6233,19 @@ look up: what a mix does follows from what goes in, and the same things always g
   home — nobody ever gets lost. No tickets, no fares.
 - **Abandoned stations.** Some newer worlds have the ruin of an old station instead — no working line, but an old
   wagon and salvage to scavenge (see *Ruins & treasure chests*).
+- **The Guardian train (Justus' idea).** On about every second newer planet with air, the Guardians run a line of their
+  own: two **Guardian stations** (dark halls with a red ◆ on the map) far apart, joined by a **red** energy line. Each
+  station is watched by four Guardian robots and an Archive Guardian, who come back two minutes after you beat them. A long, dark **Guardian train** — a head and ten wagons, wide enough to walk three abreast — stands at one of the
+  stations. **Inside the train:** step in and its guards wake up, one in every wagon and two Archive Guardians among
+  them. Leave and come back later and they are all back at their posts. Beat the last one and the train **departs**.
+  **The chase:** you can only catch the running train with a **jetpack** (without one, VEGA tells you so). Walk up to
+  it and press **E** (or fly into it) and you fly along beside its head — your jetpack is topped up the whole time, and
+  you cannot fall behind. Four **laser cannons** on the roof shoot at you; the head is shielded until every cannon is
+  down (the boss bar shows the shield). Then hit the head! At the end of the line the screen goes black for a moment
+  and the train turns round, head first again, taking you with it. When the head breaks, the train stops, a **crate
+  with your loot** (Guardian plates, data fragments, crystals and carbon) appears beside it, and you get the
+  achievement *Train Stopper*. A new Guardian train comes down the line about twenty minutes later. Press **F** to let
+  go of the train at any time.
 
 ### Craftable block shapes
 - Any held **building material** can be re-formed into a non-cube **shape** — **slab, pyramid, dome (half-sphere),

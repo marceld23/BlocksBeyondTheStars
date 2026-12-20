@@ -1296,6 +1296,12 @@ public sealed partial class GameServer
             return;
         }
 
+        if (GuardianTrainHere.FirstOrDefault(e => e.Id == entityId) is { } aboard)
+        {
+            AttackCombatEntity(session, aboard, GuardianTrainHere, isCreature: false, dir); // #4506/#4507: a guard aboard, a cannon, the head
+            return;
+        }
+
         Reject(session, "attack", "@srv.attack.no_target");
     }
 
@@ -1464,7 +1470,7 @@ public sealed partial class GameServer
     private void BroadcastPlanetEnemies() => _worlds.Active.EnemyListDirty = true; // #1530: flushed once per tick
 
     private void SendPlanetEnemyList()
-        => BroadcastToWorld(new PlanetEnemyList { Enemies = _planetEnemies.Concat(_bandits).Concat(TrainingGuardiansHere).Select(ToNet).ToArray(), ServerTime = SnapshotTime });
+        => BroadcastToWorld(new PlanetEnemyList { Enemies = _planetEnemies.Concat(_bandits).Concat(TrainingGuardiansHere).Concat(GuardianTrainHere).Select(ToNet).ToArray(), ServerTime = SnapshotTime });
 
     private void HandleAttackEntity(PlayerSession session, AttackEntityIntent intent)
         => AttackEntity(session.State.PlayerId, intent.EntityId, intent.DirX, intent.DirY, intent.DirZ, intent.Charge);

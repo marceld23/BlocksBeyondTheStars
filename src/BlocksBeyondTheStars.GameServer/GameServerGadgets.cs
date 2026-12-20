@@ -169,6 +169,7 @@ public sealed partial class GameServer
                 break;
             case "speeder":
             case "boat":
+            case "guardian_speeder": // #4504
                 happened = DeployVehicle(session, item.Key); // unfolds a hover speeder / launches a boat ahead (consumes the item, #1215)
                 cooldown = SpeederDeployCooldown;
                 break;

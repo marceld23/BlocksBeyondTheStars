@@ -394,9 +394,9 @@ namespace BlocksBeyondTheStars.Client
                 return MusicLibrary.ShipInterior;   // inside the ship (not flying) — the calm cabin bed
             }
 
-            if (!game.ExposedToSky)
+            if (!game.ExposedToSky && ClientAudio.UnderNaturalCeiling(game))
             {
-                return MusicLibrary.PlanetCave;     // underground / enclosed on a planet
+                return MusicLibrary.PlanetCave;     // underground on a planet — not under a built roof (#4500: its drips)
             }
 
             // A long dive switches to the deep-water bed; a short splash only muffles (#1174). Hysteresis on

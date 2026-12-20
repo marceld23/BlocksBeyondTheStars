@@ -44,6 +44,7 @@ namespace BlocksBeyondTheStars.Client
             public bool HasArc;
             public string Key = string.Empty; // the wagon list, to notice a coupling
             public int Horn = -1; // #3658: the server's honk count last heard (−1 = not yet seen)
+            public int Facing; // #4507: the facing last posed (a Guardian train turned round at a line end snaps)
         }
 
         /// <summary>#3658: the horn's clip and how loud it plays at the cab (positional, so it fades with distance).</summary>
@@ -100,7 +101,7 @@ namespace BlocksBeyondTheStars.Client
 
                     // The wagon's box, not its centre: a rider at a door is beside the wall, not at the middle.
                     var local = root.transform.InverseTransformPoint(scenePos);
-                    float dx = Mathf.Max(0f, Mathf.Abs(local.x) - RailRules.WagonWidth * 0.5f);
+                    float dx = Mathf.Max(0f, Mathf.Abs(local.x) - RailRules.HalfWidthOf(view.Wagons[i].Item));
                     float dz = Mathf.Max(0f, Mathf.Abs(local.z) - RailRules.WagonLength * 0.5f);
                     float dy = Mathf.Max(0f, Mathf.Abs(local.y - 1.2f) - 1.6f);
                     float d = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
@@ -147,7 +148,7 @@ namespace BlocksBeyondTheStars.Client
 
                     var local = root.transform.InverseTransformPoint(scenePos);
                     float over = Mathf.Max(0f, Mathf.Abs(local.z) - (RailRules.WagonLength * 0.5f));
-                    if (Mathf.Abs(local.x) <= (RailRules.WagonWidth * 0.5f) - 0.1f
+                    if (Mathf.Abs(local.x) <= RailRules.HalfWidthOf(view.Wagons[i].Item) - 0.1f
                         && over <= endSlack && over < bestOver
                         && local.y >= -0.3f && local.y <= RailRules.WagonHeight - 0.4f)
                     {
@@ -298,6 +299,12 @@ namespace BlocksBeyondTheStars.Client
                 // #2741: the wagons are posed by the train's fixed facing (an older server sends none: its direction), so a
                 // reversal at a line end only turns the direction round — the drawing bounces there like the server does.
                 int facing = RailRules.PoseFacing(t.Facing, t.Direction);
+                if (view.HasArc && view.Facing != facing)
+                {
+                    view.HasArc = false; // #4507: turned round (head leading again): snap, never ease along the train
+                }
+
+                view.Facing = facing;
                 float span = RailRules.TrainSpan(t.Wagons?.Length ?? 0);
                 var (drawArc, drawDirection) = TrainDrawArc.Step(
                     view.HasArc, view.DrawArc, view.DrawDirection,
@@ -343,15 +350,18 @@ namespace BlocksBeyondTheStars.Client
             var mats = Game.ChunkMaterialTransparent != null
                 ? new[] { Game.ChunkMaterial, Game.ChunkMaterialTransparent }
                 : new[] { Game.ChunkMaterial };
-            var paint = ShipMeshBuilder.HullPaint(Game.Content, cab ? new Color(0.55f, 0.72f, 0.92f) : new Color(0.82f, 0.85f, 0.9f));
-            BuildGridMesh(root, "Hull", RailWagonLayout.Cells(item, cab), mats, paint, 1f);
+            // #4505: the Guardian train is dark all over (its red lamps glow on their own).
+            var hull = GuardianTrainRules.IsGuardianWagon(item) ? new Color(0.22f, 0.22f, 0.26f)
+                : cab ? new Color(0.55f, 0.72f, 0.92f) : new Color(0.82f, 0.85f, 0.9f);
+            var paint = ShipMeshBuilder.HullPaint(Game.Content, hull);
+            BuildGridMesh(root, "Hull", RailWagonLayout.Cells(item, cab), mats, paint, 1f, item);
             // #4040: the thin outer wall behind the benches and berths, which stand in the wall's own cells — a grid of its own
             // (one block per cell), so a bench and the wall behind it can share a cell.
-            BuildGridMesh(root, "WallSkin", RailWagonLayout.WallSkin(item, cab), mats, paint, WallSkinSpread);
+            BuildGridMesh(root, "WallSkin", RailWagonLayout.WallSkin(item, cab), mats, paint, WallSkinSpread, item);
         }
 
         private void BuildGridMesh(GameObject root, string name, IReadOnlyList<RailWagonLayout.Cell> grid, Material[] mats,
-            System.Func<BlockId, Color> paint, float spreadX)
+            System.Func<BlockId, Color> paint, float spreadX, string item)
         {
             var cells = new Dictionary<Vector3i, (BlockId Block, int Shape)>();
             foreach (var c in grid)
@@ -398,7 +408,7 @@ namespace BlocksBeyondTheStars.Client
             go.transform.SetParent(root.transform, false);
             // Centre the grid on the wagon pose: the floor's top face is the frame's y = 0, the middle of the width its x = 0
             // (a spread grid scales about that middle).
-            var origin = RailWagonLayout.GridOrigin;
+            var origin = RailWagonLayout.GridOriginOf(item); // #4505: a Guardian wagon is 5 cells wide
             go.transform.localPosition = new Vector3(origin.X * spreadX, origin.Y, origin.Z);
             go.transform.localScale = new Vector3(spreadX, 1f, 1f);
             if (collider != null)

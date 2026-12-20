@@ -104,6 +104,11 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
+                if (GuardianTrainView.IsPart(e))
+                {
+                    continue; // #4507: a Guardian train's cannon or head is part of its wagon (TrainView, GuardianTrainView)
+                }
+
                 if (_gone.TryGetValue(e.Id, out float goneAt) && Time.time - goneAt < 3f)
                 {
                     continue; // #2154: already breaking apart / beaming out — a late list must not rebuild it

@@ -27,6 +27,49 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🚔 Justus' reports of 2026-12-20 (Drayeck + Screelit): no cave drips under a roof, the officer hands out the poster, blue Guardian gear, the Guardian speeder from the old SPS garages, the Guardian train — package `justus reports 2026-12-20` (#4500–#4507) — ✅ done 2026-12-20 (server + Shared + WorldGeneration + Networking + Client.Core + client + data + 9 icons recoloured and 2 new + 41 new and 14 changed texts in all 14 languages + docs; **no new block → save version stays 29; terrain generation 57 → 58 (new worlds only); two new messages `VehicleFireIntent` (379) and `GuardianTrainStatus` (380) plus additive fields → protocol stays 15**)
+
+- ✅ **No cave drips under a built roof (#4500).** The cave bed (`amb_cave`) played whenever any block lay within 50 above
+  the head — in every house. `Client.Core/Audio/CaveCeiling` decides by the first non-air block over the head: terrain or
+  ore is a cave, a built block, leaves or an unknown block are not. The cave **music** (`MusicLibrary.PlanetCave`, which
+  has drips of its own) asks the same (`ClientAudio.UnderNaturalCeiling`). `CaveCeilingTests`.
+- ✅ **The police officer hands out the wanted poster (#4501).** His own talk (`data/dialogs.json` `police_officer`,
+  `GameServerPoliceTalk.cs`): *"Do you have a job for me?"* takes this station's "Wanted: …" job — the very id its board
+  offers, one at a time — names the robber, marks the hideout and reminds of the shock cuffs; a caught robber of this
+  station is turned in right there (the board's turn-in, without the board-distance gate); *"Where is the robber
+  hiding?"* marks the hideout again; without bandits it is quiet. His bubble points to the poster while a job is on offer.
+  The posting and the "caught" toast name the officer as a place to report back. `PoliceTalkTests`, `PoliceStationTests`.
+- ✅ **Blue Guardian gear (#4502).** The player's Guardian weapons and armour glow blue (`#3d8cff`, core `#e0ecff`; the
+  spear's gold stays) — data, avatar set lights, the nine icons (`tools/ai-assets/recolour_guardian_icons.py`, a rerun is
+  byte-identical). Enemies stay red: `EscortGuardLook.RedParts` recolours the robots', the legionary's and the codex
+  portraits' held models; `BlueParts` only swaps red-dominant parts. `GuardianGearBlueTests`, `EscortGuardLookTests`.
+- ⚠ **Talking to the own robot (#4503) — not reproduced.** Server (reach, cooldown, `robottalk1`) and client (the E pick,
+  the panel beside VEGA's) were read end to end; Justus' snapshot has the robot 1.9 blocks away, in reach. No cause found,
+  so no guessed fix: the server now logs why an E at the robot got no answer (`[robot-talk] … no answer — <reason>`,
+  `RobotTalkRefusal`), and the client logs the E and the panel opening. Issue stays open until a `Player.log` /
+  `server.log` of the case arrives. `RobotDialogTests.OutOfReach_NoConversation`.
+- ✅ **The Guardian speeder and the old SPS garages (#4504).** A vehicle kind of its own (`guardian_speeder`: hull 180,
+  faster, hovers over water, black with blue lights, a blue nose laser — hold the mine control while driving; 30 damage,
+  range 28, 1.5 energy per shot from the speeder's cell; sentry target rules, never players or companions;
+  `VehicleFireIntent`, codec 379). Its blueprint is hidden: the plan (`guardian_speeder_plan`, new item field
+  `teachesBlueprint`) teaches it when taken from a world chest, and a plan in hand teaches whoever uses it. The plan lies
+  in the back room of the new landmark `sps_garage` (generation 58, weight 4 — Marcel: "make it more frequent" — about one
+  planet with air in ten). Workshop recipe: speeder + 8 guardian plates + circuits + cells + blue lamps.
+  `GuardianSpeederTests`, `VehicleLaserTests`, `GuardianSpeederPlanTests`, `SpsGarageLandmarkTests`, `GuardianSpeederLookTests`.
+- ✅ **The Guardian train (#4505–#4507).** About every second new world with air gets a Guardian line (intercity index 90)
+  between two dark Guardian stations (four robots and an Archive Guardian each, red ◆ on the map). Its train — a head and
+  ten 5-wide dark wagons, roof cannons on wagons 1, 4, 7, 10 — waits at its station while guards are aboard (Marcel: the
+  fight inside happens while it stands); when the last falls it departs. A player with a jetpack chases it: the cannons
+  (80 hull each) shield the head (400 hull); a broken head halts the train with a loot crate and the achievement
+  `guardian_train`; it comes back after 20 minutes. `GuardianTrainSystem` behind `IGuardianTrainHost` (ADR 0019),
+  `GuardianTrainStatus` (codec 380). `GuardianTrainTests`, `GuardianTrainWiringTests`; docs/developer/GUARDIAN_TRAIN.md,
+  WORLD_GENERATION.md §75.
+- Texts: 41 new and 14 changed keys, the 12 community languages machine-translated and hand-checked (names aligned with
+  the existing speeder names, no gendered player forms in ru/pl/uk, the existing robber words).
+- ⚠ open: nobody has seen any of it in the game yet — the train's wagons on the track, the chase and the black-out turn,
+  the speeder's laser and headlight, the garage, the blue icons. Known gaps (TRAIN): the wildlife wagon box keeps the
+  passenger width, the chase turns only at the line ends, the train parts have no codex entries.
+
 ### 👪 The parents' guide catches up: the break reminder, the police with shock cuffs, and what the AI on the official worlds really gets — ✅ done 2026-12-20 (docs only: `docs/user/PARENTS.md` + `PARENTS.de.md`; no code, text, protocol, save or world-generation change)
 
 - **Break reminder:** VEGA's reminder after 60 minutes of play (on by default, repeats more insistently, 15–240 minutes or off under *Settings → Game → Play time*) was missing from "Time, money, fairness".

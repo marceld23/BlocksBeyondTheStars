@@ -50,6 +50,8 @@ public sealed partial class StructureTypeRules
     public const string Ruin = "ruin";
     public const string RailRuin = "rail_ruin";
     public const string Intercity = "intercity";
+    /// <summary>#4505: the Guardian line — two Guardian stations, a red energy line and the Guardian train (generation 58+).</summary>
+    public const string GuardianRail = "guardian_rail";
     public const string BanditCamp = "banditcamp";
     public const string Lodge = "lodge";
     public const string Outpost = "outpost";
@@ -275,6 +277,8 @@ public sealed partial class StructureTypeRules
             Def(Intercity, minGeneration: WorldDescription.IntercityRailGeneration, chance: 0.6,
                 conditions: new[] { ConditionNotGas, ConditionNotCityWorld },
                 chanceFrom: new[] { (WorldDescription.LongIntercityGeneration, 0.8) }),
+            Def(GuardianRail, minGeneration: WorldDescription.GuardianRailGeneration, chance: GuardianTrainRules.Chance,
+                conditions: new[] { ConditionNotVoid, ConditionAtmosphere, ConditionNotGas, ConditionNotCityWorld }),
             Def(Ruin, thresholds: new[] { 0.55, 0.85 }, cap: 3, seat: "ruin", conditions: new[] { ConditionAtmosphere }),
             Def(RailRuin, minGeneration: WorldDescription.RailRuinGeneration, chance: 0.35, seat: "factory",
                 conditions: new[] { ConditionNotVoid, ConditionAtmosphere, ConditionNotGas }),

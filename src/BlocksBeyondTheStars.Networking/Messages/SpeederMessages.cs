@@ -103,6 +103,15 @@ public sealed class SpeederImpactIntent
     public float Speed { get; set; }
 }
 
+/// <summary>The driver of an armed vehicle pulls the trigger (client → server, #4504, the Guardian speeder's laser). The
+/// client names only the vehicle: the server checks that the sender drives it and that its item carries a weapon, keeps
+/// the weapon's cooldown, picks the target itself (the nearest hostile in a cone in front of the vehicle) and pays the
+/// shot from the vehicle's own cell. A press with nothing to hit, or inside the cooldown, is silently ignored.</summary>
+public sealed class VehicleFireIntent
+{
+    public string SpeederId { get; set; } = string.Empty;
+}
+
 /// <summary>
 /// The player, standing at a vehicle workshop block, asks to turn what stands in its build box into their own design
 /// for a vehicle kind — or, with <see cref="Reset"/>, to go back to the standard design (client → server, #4260). The

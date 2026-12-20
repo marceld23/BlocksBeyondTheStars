@@ -106,7 +106,9 @@ public sealed partial class CosyRoomsGenerationTests
         Assert.Equal(55, WorldDescription.TrainingRoomGeneration); // #4376: only the pool of station kits grew
         Assert.Equal(56, WorldDescription.WreckSignsGeneration); // #4444–#4446: wreck lamps, slime, the DISTRU plants
         Assert.Equal(57, WorldDescription.PoliceStationGeneration); // #4480: the police station in the cities
-        Assert.Equal(WorldDescription.PoliceStationGeneration, WorldDescription.CurrentTerrainGeneration);
+        Assert.Equal(58, WorldDescription.GuardianRailGeneration); // #4504/#4505: the Guardian lines and the SPS garages
+        Assert.Equal(WorldDescription.GuardianRailGeneration, WorldDescription.SpsGarageGeneration);
+        Assert.Equal(WorldDescription.GuardianRailGeneration, WorldDescription.CurrentTerrainGeneration);
         Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CurrentTerrainGeneration));
         Assert.Equal(RoomFurnisher.ClassicLevel, RoomFurnisher.LevelFor(WorldDescription.HivesAndGemsGeneration));
         Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CosyRoomsGeneration));

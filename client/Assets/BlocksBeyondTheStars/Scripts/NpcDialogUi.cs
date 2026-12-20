@@ -114,6 +114,11 @@ namespace BlocksBeyondTheStars.Client
             // #2592: the NPC speaks every line it says here in its own wordless voice — the conversation's first line as
             // its greeting, every later one (an answer) with a nod.
             bool opening = _state is null || _state.NpcId != m.NpcId;
+            if (opening && RobotTalkPanel.IsRobot(m.NpcId))
+            {
+                Debug.Log($"[robot-talk] The robot '{m.Name}' answers: the dialogue panel opens ({m.Choices?.Length ?? 0} replies)."); // #4503
+            }
+
             _state = m;
             _missionsOnClose = m.Action == NpcDialogState.ActionMissions; // #3089: a later line or talk cancels it
             ClientAudio.Instance?.Cue("ui_open", 0.6f);

@@ -601,7 +601,9 @@ public sealed partial class GameServer
         IntercityHallShape shape = default)
     {
         int circ = _world.Circumference;
-        structure ??= RailStationGenerator.Generate(heading, _content, shape.Platforms, shape.Through);
+        structure ??= shape.Guardian
+            ? GuardianStationGenerator.Generate(heading, _content) // #4505
+            : RailStationGenerator.Generate(heading, _content, shape.Platforms, shape.Through);
         var st = new IntercityStation
         {
             SettlementName = settlementName,
@@ -611,6 +613,7 @@ public sealed partial class GameServer
             Structure = structure,
             Platforms = shape.Platforms,
             Through = shape.Through,
+            Guardian = shape.Guardian,
         };
         foreach (var m in structure.Markers)
         {

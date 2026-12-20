@@ -59,6 +59,7 @@ public sealed class ChunkAnchorTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
             ViewDistanceChunks = 1, // a small view (keep radius 5 chunks) keeps the streaming cheap; the nets sit 25 chunks off
+            PlaceIntercityRail = false, // no line stations: their stops are nets that anchor chunks too (the Guardian line, #4505)
         };
         var server = new SvGameServer(config, _content, new LoopbackServerTransport(new LoopbackLink()), repo, log);
         server.Start();

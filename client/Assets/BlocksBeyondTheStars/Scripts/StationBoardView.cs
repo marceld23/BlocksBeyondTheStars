@@ -142,7 +142,8 @@ namespace BlocksBeyondTheStars.Client
         {
             foreach (var t in Game.Trains ?? System.Array.Empty<NetTrain>())
             {
-                if (t != null && t.LineId == lineId && RailRules.IsPublic(t.OwnerId))
+                // #4505: the Guardian train is no timetable service — its stations get no departure boards.
+                if (t != null && t.LineId == lineId && RailRules.IsPublic(t.OwnerId) && t.Kind != GuardianTrainRules.TrainKind)
                 {
                     return t;
                 }

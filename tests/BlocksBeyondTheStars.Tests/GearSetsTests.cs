@@ -163,7 +163,7 @@ public sealed class GearSetsTests
     // ---------------- The sword and the laser drill (#3290) ----------------
 
     [Fact]
-    public void TheGuardianSword_IsAPlasmaSwordWithARedHologramBlade()
+    public void TheGuardianSword_IsAPlasmaSwordWithABlueHologramBlade()
     {
         var sword = Content.GetItem("guardian_sword")!.Tool!;
         var plasma = Content.GetItem("plasma_sword")!.Tool!;
@@ -171,7 +171,7 @@ public sealed class GearSetsTests
         Assert.Equal(3, sword.Tier);
         Assert.Equal(70f, sword.Damage);
         Assert.Equal(plasma.Fx!.Style, sword.Fx!.Style);
-        Assert.Equal("#ff2a2a", sword.Fx.Color);
+        Assert.Equal("#3d8cff", sword.Fx.Color); // #4502: the escort wing's blue (EscortGuardLook.LightRgb)
         Assert.All(Content.GetItem("guardian_sword")!.HeldModel!, part => Assert.True(part.IsValid()));
     }
 
@@ -184,7 +184,7 @@ public sealed class GearSetsTests
         Assert.Equal(0, drill.MiningRadius); // one cell at a time — the mining beam clears 3×3×3
         Assert.True(drill.MiningPower >= Content.GetItem("diamond_drill")!.Tool!.MiningPower);
         Assert.Equal("mining_beam", drill.Fx!.Style);
-        Assert.Equal("#ff3030", drill.Fx.Color);
+        Assert.Equal("#3d8cff", drill.Fx.Color); // #4502
         Assert.All(Content.GetItem("guardian_drill")!.HeldModel!, part => Assert.True(part.IsValid()));
 
         // The hint "you need a …" names the cheapest tool that mines a block — never the new laser.

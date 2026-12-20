@@ -63,6 +63,7 @@ public sealed partial class GameServer
         if (dirNow != dir)
         {
             t.Velocity = 0f; // it braked into the line's end and turned round: it sets off the other way from rest
+            OnGuardianTrainTurned(t, line, span); // #4507: a chased Guardian train turns with its head leading (a blackout)
         }
 
         if (t.Autopilot && line.Stops.Count > 0)

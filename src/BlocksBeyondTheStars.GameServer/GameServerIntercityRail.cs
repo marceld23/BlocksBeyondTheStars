@@ -118,9 +118,10 @@ public sealed partial class GameServer
     /// <summary>A station hall's shape (#3985): its platforms and whether it is a through station. The default is the rolled
     /// station's: both platforms, a terminus. Pinned in the station record's template after the heading —
     /// <c>heading=N</c> for the default (every rolled record), <c>heading=N;platforms=low;through</c> otherwise.</summary>
-    internal readonly record struct IntercityHallShape(RailHallPlatforms Platforms, bool Through)
+    internal readonly record struct IntercityHallShape(RailHallPlatforms Platforms, bool Through, bool Guardian = false)
     {
         private const string HeadingPin = "heading=";
+        private const string GuardianPin = "guardian"; // #4505: a Guardian station (GuardianStationGenerator)
         private const string PlatformsPin = "platforms=";
         private const string ThroughPin = "through";
 
@@ -133,6 +134,11 @@ public sealed partial class GameServer
                 t += ";" + PlatformsPin + (Platforms == RailHallPlatforms.Low ? "low" : "high");
             }
 
+            if (Guardian)
+            {
+                t += ";" + GuardianPin;
+            }
+
             return Through ? t + ";" + ThroughPin : t;
         }
 
@@ -142,7 +148,7 @@ public sealed partial class GameServer
             heading = -1;
             shape = default;
             var platforms = RailHallPlatforms.Both;
-            bool through = false;
+            bool through = false, guardian = false;
             foreach (string part in template.Split(';'))
             {
                 if (part.StartsWith(HeadingPin, StringComparison.Ordinal))
@@ -160,13 +166,17 @@ public sealed partial class GameServer
                 {
                     through = true;
                 }
+                else if (part == GuardianPin)
+                {
+                    guardian = true;
+                }
                 else
                 {
                     return false;
                 }
             }
 
-            shape = new IntercityHallShape(platforms, through);
+            shape = new IntercityHallShape(platforms, through, guardian);
             return heading is >= 0 and <= 3;
         }
     }
@@ -185,12 +195,15 @@ public sealed partial class GameServer
         /// <summary>A stop in the middle of its line (#3985): its stop plate stands in the hall's middle.</summary>
         public bool Through;
 
+        /// <summary>#4505: a Guardian station (the long dark hall of a Guardian line).</summary>
+        public bool Guardian;
+
         public SettlementStructure Structure = null!;
         public Vector3i EndPylon;           // canonical cells
         public Vector3i ExitPylon;
         public Vector3i Stop;
 
-        public IntercityHallShape Shape => new(Platforms, Through);
+        public IntercityHallShape Shape => new(Platforms, Through, Guardian);
 
         public int W => Structure.Width;
         public int L => Structure.Length;
@@ -274,6 +287,10 @@ public sealed partial class GameServer
         /// <summary>A listed line's name key (its place's <c>nameKey</c>); empty for every other line.</summary>
         public string NameKey = string.Empty;
 
+        /// <summary>#4505: the Guardian line (its stations are Guardian stations, its corridor five blocks wide, its train the
+        /// Guardian train).</summary>
+        public bool Guardian;
+
         /// <summary>The curve the line's trains ride, built once when first asked for (#4014: a listed line is checked and carved
         /// along it).</summary>
         public RailSpline? Spline;
@@ -320,6 +337,11 @@ public sealed partial class GameServer
         if (rolled)
         {
             lines.AddRange(ReplayFurtherIntercityLines());
+        }
+
+        if (GuardianRailPlan(planet, lines) is { } guardian)
+        {
+            lines.Add(guardian); // #4505: the Guardian line (generation 58+), whatever the settlements
         }
 
         lines.AddRange(ListedRailLines(planet));

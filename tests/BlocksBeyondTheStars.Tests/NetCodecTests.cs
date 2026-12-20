@@ -423,6 +423,8 @@ public sealed class NetCodecTests
         [376] = typeof(EditSignIntent),          // #4249: a sign's new text
         [377] = typeof(BuildVehicleDesignIntent), // #4260 the vehicle workshop: build the box into my speeder/boat, or reset
         [378] = typeof(VehicleDesignList),       // … the player's own designs
+        [379] = typeof(VehicleFireIntent),       // #4504 the Guardian speeder's laser trigger
+        [380] = typeof(GuardianTrainStatus),     // #4507 the Guardian train: its phase and the blackout of a turn
 
     };
 

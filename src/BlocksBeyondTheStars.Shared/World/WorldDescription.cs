@@ -277,8 +277,21 @@ public sealed class WorldDescription
     /// training room: about every third space station from medium size up has one, #4444/#4445/#4446 the wreck signs: failing
     /// lamps and alien slime in the ship wrecks, and the DISTRU power plants on Toxica-Maxima, #4480 the police station: about
     /// every second city — never a village — has one, staffed by a settler in the old SPS armour, and so may Earth's
-    /// metropolises).</summary>
-    public const int CurrentTerrainGeneration = PoliceStationGeneration;
+    /// metropolises, #4504/#4505 the Guardian lines and the SPS garages: about every second planet with air has a Guardian
+    /// rail line with two Guardian stations, and the old SPS garage — holding the Guardian speeder's plan — joins the
+    /// landmarks).</summary>
+    public const int CurrentTerrainGeneration = GuardianRailGeneration;
+
+    /// <summary>The generation of the Guardian lines (#4505, docs/developer/GUARDIAN_TRAIN.md, docs/developer/WORLD_GENERATION.md
+    /// "Generation 58"): a planet with air of a world of this generation or later may carry one Guardian rail line — two
+    /// Guardian stations in open country joined by a line with a red energy line, run by the Guardian train (#4506, #4507).
+    /// Server-side stamps only: every chunk of every older generation stays bit-identical.</summary>
+    public const int GuardianRailGeneration = 58;
+
+    /// <summary>The generation of the old SPS garage (#4504): from it on the landmark <c>sps_garage</c>, whose back room holds
+    /// the Guardian speeder's plan, joins a world's landmark pool (older worlds draw exactly the landmarks they drew before —
+    /// <c>GameServerLandmarkGate.RemoveYoungerLandmarks</c>). The same generation as the Guardian lines.</summary>
+    public const int SpsGarageGeneration = GuardianRailGeneration;
 
     /// <summary>The generation of the police station (#4480, docs/developer/CITY_BUILDINGS.md §10, docs/developer/WORLD_GENERATION.md
     /// "Generation 57"): a city stamped for the first time in a world of this generation or later draws the fifth city kits

@@ -174,7 +174,7 @@ namespace BlocksBeyondTheStars.Client
                 string stowGlyph = PromptGlyph(loc, InputAction.StowVehicle); // #2502: the Actions list / ACT, not "X"
                 return LineText.CollapseGlyphParentheses(
                     string.Format(loc.Get("hud.speeder.out_of_reach"),
-                        loc.Get(vehicleKind == "boat" ? "item.boat.name" : "item.speeder.name"),
+                        loc.Get(VehicleNameKey(vehicleKind)), // #4504: the vehicle's own name (the Guardian speeder)
                         Mathf.RoundToInt(vehicleDist), stowGlyph),
                     stowGlyph);
             }

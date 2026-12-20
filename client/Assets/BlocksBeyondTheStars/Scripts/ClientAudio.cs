@@ -967,14 +967,35 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>Chooses the active ambience bed: the cave bed when the player is underground/enclosed on a
-        /// planet (item 21 — cave echo), otherwise the weather/biome bed from the last environment update. Bad weather
-        /// outside wins over the cave bed (#2805): the storm is heard through the rock or the roof, muffled.</summary>
+        /// <summary>Chooses the active ambience bed: the cave bed when the player is underground on a planet (item 21 —
+        /// cave echo) — under a ceiling of natural ground, not under a built roof or leaves (#4500, <see cref="CaveCeiling"/>)
+        /// — otherwise the weather/biome bed from the last environment update. Bad weather outside wins over the cave bed
+        /// (#2805): the storm is heard through the rock or the roof, muffled.</summary>
         private void RefreshAmbience()
         {
             bool underground = Game != null && Game.Environment != null && !Game.ExposedToSky
-                && !Game.Aboard && !Game.InSpace;
+                && !Game.Aboard && !Game.InSpace && UnderNaturalCeiling(Game);
             SetAmbience(underground && !IsWeatherBed(_envBedId) ? CaveBed : _envBedId);
+        }
+
+        /// <summary>#4500: whether the first block over the player's head is natural ground (a cave), not a built roof — the
+        /// cave bed here and the cave music (<see cref="ClientMusic"/>) ask the same.</summary>
+        internal static bool UnderNaturalCeiling(GameBootstrap game)
+        {
+            var world = game.World;
+            var content = game.Content;
+            if (world == null || content == null)
+            {
+                return false;
+            }
+
+            var p = game.PlayerPosition;
+            int px = Mathf.FloorToInt(p.x), py = Mathf.FloorToInt(p.y), pz = Mathf.FloorToInt(p.z);
+            return CaveCeiling.IsCave(py + 2, py + CaveCeiling.Reach, y =>
+            {
+                var id = world.GetBlock(px, y, pz);
+                return id.IsAir ? null : content.BlockById(id)?.Category ?? string.Empty;
+            });
         }
 
         // The planet's profession key (PlanetType.Key) doubles as the ambience key. New world types (item 21)

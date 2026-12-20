@@ -36,6 +36,9 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Color LineGlow = new Color(0.6f, 1.3f, 2.6f, 1f);
         private static readonly Color StopGlow = new Color(2.6f, 1.35f, 0.3f, 1f);
 
+        /// <summary>#4505: the Guardian line's energy is red.</summary>
+        private static readonly Color GuardianGlow = new Color(2.8f, 0.35f, 0.25f, 1f);
+
         private static Texture2D _glowTex;
 
         private readonly Dictionary<int, RailSpline> _splines = new Dictionary<int, RailSpline>();
@@ -151,7 +154,7 @@ namespace BlocksBeyondTheStars.Client
                         continue;
                     }
 
-                    AddBand(prev, cur, prevArc, arc, BandHalfWidth, LineGlow);
+                    AddBand(prev, cur, prevArc, arc, BandHalfWidth, line.Style == GuardianTrainRules.LineStyle ? GuardianGlow : LineGlow);
                     prev = cur;
                     prevArc = arc;
                 }
