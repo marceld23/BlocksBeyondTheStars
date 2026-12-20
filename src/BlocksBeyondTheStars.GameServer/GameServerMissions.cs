@@ -197,7 +197,7 @@ public sealed partial class GameServer
     internal IReadOnlyList<MissionObjective> ObjectivesForTest(string missionId)
         => GetMissionDef(missionId)?.Objectives ?? (IReadOnlyList<MissionObjective>)System.Array.Empty<MissionObjective>();
 
-    private void HandleAcceptMission(PlayerSession session, string missionId)
+    private void HandleAcceptMission(PlayerSession session, string missionId, bool fromOfficer = false)
     {
         if (IsWishMission(missionId))
         {
@@ -212,7 +212,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (IsSettlementMission(missionId) && !NearSettlementMissionBoard(session.State))
+        if (IsSettlementMission(missionId) && !fromOfficer && !NearSettlementMissionBoard(session.State)) // #4501: or from the officer
         {
             MissionFail(session, missionId, "@srv.mission.board_settlement");
             return;
@@ -305,7 +305,7 @@ public sealed partial class GameServer
 
     /// <summary>Turns a mission in (the Missions tab's button, or #2601 a villager's wish handed over by talking). Returns
     /// true when it was turned in; false after sending the refusal.</summary>
-    private bool HandleTurnInMission(PlayerSession session, string missionId)
+    private bool HandleTurnInMission(PlayerSession session, string missionId, bool fromOfficer = false)
     {
         var pr = session.State.Missions.FirstOrDefault(m => m.MissionId == missionId && m.Status != MissionStatus.TurnedIn);
         var def = GetMissionDef(missionId);
@@ -315,7 +315,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        if (IsSettlementMission(missionId) && !NearSettlementMissionBoard(session.State))
+        if (IsSettlementMission(missionId) && !fromOfficer && !NearSettlementMissionBoard(session.State)) // #4501: or at the officer
         {
             MissionFail(session, missionId, "@srv.mission.return_settlement");
             return false;

@@ -75,6 +75,11 @@ public static class VehicleDesign
     /// speeder, as on the vehicle records).</summary>
     public static string NormalizeKind(string? kind) => kind == BoatKind ? BoatKind : SpeederKind;
 
+    /// <summary>#4504: whether a workshop design applies to vehicles of <paramref name="kind"/> at all — only the plain
+    /// speeder (also an empty kind, an old record) and the boat. A vehicle with an authored look of its own (the Guardian
+    /// speeder) keeps it: no design is stored on it and none is drawn.</summary>
+    public static bool Designable(string? kind) => string.IsNullOrEmpty(kind) || kind == SpeederKind || kind == BoatKind;
+
     /// <summary>The flat index of the cell (x, y, z).</summary>
     public static int Index(int x, int y, int z) => x + Width * (y + Height * z);
 

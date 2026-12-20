@@ -158,6 +158,22 @@
     ]
   },
   {
+    "key": "police_officer",
+    "job": "police_officer",
+    "minStage": "",
+    "oncePerPlayer": false,
+    "nodes": [
+      {
+        "promptKey": "dlg.police_officer.prompt",
+        "choices": [
+          { "textKey": "dlg.police_officer.c_job", "responseKey": "dlg.police_officer.r_quiet", "consequence": "policejob" },
+          { "textKey": "dlg.police_officer.c_where", "responseKey": "dlg.police_officer.r_where_none", "consequence": "policewhere" },
+          { "textKey": "dlg.police_officer.c_bye", "responseKey": "dlg.police_officer.r_bye" }
+        ]
+      }
+    ]
+  },
+  {
     "key": "resident_lumberjack",
     "job": "lumberjack",
     "home": "own_base",

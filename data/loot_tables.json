@@ -349,5 +349,21 @@
         { "item": "platinum_ingot", "min": 1, "max": 1, "weight": 1 }
       ] }
     ]
+  },
+  {
+    "key": "sps_garage",
+    "rolls": [
+      { "picks": 3, "entries": [
+        { "item": "energy_cell_1", "min": 1, "max": 3, "weight": 3 },
+        { "item": "lubricant", "min": 1, "max": 2, "weight": 3 },
+        { "item": "cable", "min": 2, "max": 4, "weight": 3 },
+        { "item": "titanium_plate", "min": 1, "max": 3, "weight": 2 },
+        { "item": "circuit_board", "min": 1, "max": 2, "weight": 2 }
+      ] },
+      { "chance": 0.5, "entries": [
+        { "item": "guardian_plate", "min": 1, "max": 3, "weight": 2 },
+        { "item": "light_alloy", "min": 1, "max": 2, "weight": 1 }
+      ] }
+    ]
   }
 ]

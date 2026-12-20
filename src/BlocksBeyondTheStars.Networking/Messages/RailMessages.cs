@@ -20,6 +20,10 @@ public sealed class NetRailLine
     /// <summary>#3985 (additive, contractless): the locale key of a named line's name (a place list's rail line — Earth's
     /// "Atlantic Line"), empty for every other line and from an older server.</summary>
     public string NameKey { get; set; } = string.Empty;
+
+    /// <summary>#4505 (additive, contractless): the line's look — "guardian" for a Guardian line (drawn red), empty for every
+    /// other line and from an older server.</summary>
+    public string Style { get; set; } = string.Empty;
 }
 
 /// <summary>Every rail line of the current world (server → client, on join and on every change).</summary>
@@ -82,6 +86,14 @@ public sealed class NetTrain
     /// grows. RAM only on the server (a restart starts at 0 again, and a client that sees a train for the first time only
     /// remembers the count). Contractless-additive: an older server sends none (0) and no client ever honks.</summary>
     public int Horn { get; set; }
+
+    /// <summary>#4506 (additive, contractless): the train's kind — "guardian" for the Guardian train, empty for every other
+    /// train and from an older server.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>#4507 (additive, contractless): the players chasing the Guardian train with a jetpack — they fly free in the
+    /// head's frame instead of walking a wagon. Empty for every other train.</summary>
+    public string[] Chasers { get; set; } = System.Array.Empty<string>();
 }
 
 /// <summary>Every train of the current world (server → client, ~5 Hz while one moves).</summary>

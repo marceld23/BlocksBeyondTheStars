@@ -27,6 +27,7 @@ public sealed partial class GameServer : IServerHost
     private FarTerrainSystem _farTerrainSystem = null!;
     private FurnishingReturnSystem _furnishingReturnSystem = null!;
     private GuardianTruceSystem _guardianTruceSystem = null!;
+    private GuardianTrainSystem _guardianTrainSystem = null!;
     // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs) — no field.
     private JournalSystem _journalSystem = null!;
     private MarkerSystem _markerSystem = null!;
@@ -56,6 +57,7 @@ public sealed partial class GameServer : IServerHost
         _farTerrainSystem = new FarTerrainSystem(this, _repo);
         _furnishingReturnSystem = new FurnishingReturnSystem(_repo, _log);
         _guardianTruceSystem = new GuardianTruceSystem(this, _content);
+        _guardianTrainSystem = new GuardianTrainSystem(this, _log);
         // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs).
         _journalSystem = new JournalSystem(this, _content);
         _markerSystem = new MarkerSystem(this, _repo, _log);

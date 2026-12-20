@@ -444,6 +444,15 @@ with the far view off it is drawn up to 512 blocks and only as far as the camera
   and one `vendor theme=distru` in the reactor hall (the counter's assortment and its own blueprint list — `distru_suit`
   and `atom_blaster`, one a day in turn — in [ECONOMY.md](ECONOMY.md)). The crews' talk is the `distru_worker` dialog.
   Scripts `tools/landmarks/distru_*.py`, shared pieces in `_distru.py`.
+- **The old SPS garage** (terrain generation 58, #4504; `SpsGarageLandmarkTests`): `sps_garage` (34 × 14 × 32) — a
+  concrete lot with blue bay lines and two burnt-out black speeder wrecks, a gunmetal hall with a blue band, "SPS" over
+  the gate and dead lamps, and a back room behind a kept wall whose one `chest` marker holds
+  `items=guardian_speeder_plan:1;table=sps_garage` (the plan always, plus the garage's own loot table). An ordinary
+  rolled landmark, but with weight 4 (four times the others, so about one planet with air in ten has one — the plan
+  should be found; every other landmark gets a little rarer, ~3.4 % → ~2.6 % of those planets), `requires: ["atmosphere"]`, a `masonry` ruin of strength 0.25, protected;
+  `minTerrainGeneration` 58 (`WorldDescription.SpsGarageGeneration`), so older worlds draw exactly what they drew before.
+  Taking the plan from the chest teaches the hidden `guardian_speeder` blueprint — see
+  [VEHICLE_WORKSHOP.md](VEHICLE_WORKSHOP.md) § "Vehicle kinds of their own". Script `tools/landmarks/sps_garage.py`.
 - **Earth's twelve** (#3982, the Sol package): `data/landmarks/earth_*.json` — in the top folder with an `earth_` prefix,
   because the content loader reads `data/landmarks/*.json` only (no subfolders). Every one is `pinOnly` (no world rolls
   it; Earth's location list places them), needs an atmosphere and has `landmark.<key>.name` / `.desc`. Earth's cities

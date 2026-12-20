@@ -12,7 +12,8 @@ namespace BlocksBeyondTheStars.Client
     /// #4373–#4376 (after Justus' drawings): the Guardian robots' variants. All of them are the one robot body of
     /// <see cref="Build"/>; this file gives each its plates, its extras and the weapon that belongs to its look:
     /// <list type="bullet">
-    /// <item>the plain robot — grey — with the Guardian sword <b>or</b> the Guardian laser, the very models the player holds;</item>
+    /// <item>the plain robot — grey — with the Guardian sword <b>or</b> the Guardian laser, the very models the player holds,
+    /// their lights red where the player's glow blue (#4502);</item>
     /// <item>the jetpack robot (the Boarding Guardian, #4447) — light turquoise with red stripes, two red visor slits, an antenna,
     /// a jetpack with a flame while it flies and a turquoise rifle;</item>
     /// <item>the core's guard — near-black with golden trim and a golden crown of three prongs, its rifle trimmed in gold;</item>
@@ -285,9 +286,11 @@ namespace BlocksBeyondTheStars.Client
             return rig.Hand;
         }
 
-        /// <summary>A Guardian tool the player can carry too, drawn with its own model (<c>data/items.json</c>).</summary>
+        /// <summary>A Guardian tool the player can carry too, drawn with its own model (<c>data/items.json</c>) — #4502: with its
+        /// lights red (<see cref="EscortGuardLook.RedParts"/>), the core's colour, where the player's own glow blue.</summary>
         private static void GiveItem(Entry en, GuardianRig rig, HeldItem.Kind kind, string itemKey, float scale)
-            => rig.Weapon = HeldItem.Build(WeaponHand(en, rig, scale), kind, GuardianShotColor, itemKey: itemKey);
+            => rig.Weapon = HeldItem.Build(WeaponHand(en, rig, scale), kind, GuardianShotColor, itemKey: itemKey,
+                look: EscortGuardLook.RedParts(HeldItem.ModelResolver?.Invoke(itemKey)));
 
         /// <summary>The Guardian rifle in the colours of its bearer: body, trim and the glow of the muzzle; the two bands are red
         /// on every one of them.</summary>

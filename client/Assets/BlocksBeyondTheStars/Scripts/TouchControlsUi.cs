@@ -59,7 +59,7 @@ namespace BlocksBeyondTheStars.Client
         private TouchButton _flyBoost, _flyRoll;                        // helm only (#3755) — UP / DOWN take their spots on a spacewalk
         private Image _flyBoostImage;
         private TouchButton _evaPlace, _evaDeploy;                      // EVA only (#1042)
-        private TouchButton _boost, _hop, _fuel;                        // speeder (a boat hides hop + fuel, #1215)
+        private TouchButton _boost, _hop, _fuel, _speederFire;          // speeder (a boat hides hop + fuel, #1215; FIRE only armed, #4504)
         private TouchButton _prev, _next, _menu;                        // shared
         private TouchButton _slotActions;                               // opens the hotbar slot-action pie (#940)
         private TouchButton _contextActions;                            // opens the context-actions list (#1042)
@@ -106,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
         // context's own buttons contribute (TouchButton clears its state on disable).
         public bool JumpHeld => Visible && (Pressed(_jump) || Pressed(_flightUp) || Pressed(_hop));
         public bool JumpDown => Visible && (Down(_jump) || Down(_flightUp) || Down(_hop));
-        public bool MineHeld => Visible && (Pressed(_mine) || Pressed(_fire));
+        public bool MineHeld => Visible && (Pressed(_mine) || Pressed(_fire) || Pressed(_speederFire));
         public bool MineDown => Visible && (Down(_mine) || Down(_fire));
         public bool PlaceDown => Visible && (Down(_place) || Down(_evaPlace)); // EVA builds through its own PLACE (#1042)
         public bool PlaceHeld => Visible && (Pressed(_place) || Pressed(_evaPlace)); // #2321: the rope gun reels while PLACE is held
@@ -326,6 +326,7 @@ namespace BlocksBeyondTheStars.Client
                 bool boat = Game.DrivenSpeeder.Kind == "boat";
                 SetActive(_hop.gameObject, !boat);
                 SetActive(_fuel.gameObject, !boat);
+                SetActive(_speederFire?.gameObject, VehicleLaserControl.WeaponOf(Game, Game.DrivenSpeeder) != null); // #4504
             }
 
             if (cluster == TouchCluster.OnFoot)
@@ -512,6 +513,7 @@ namespace BlocksBeyondTheStars.Client
             _hop = MakeButton(spd, TouchControl.Hop);
             var exit = MakeButton(spd, TouchControl.Exit);
             _fuel = MakeButton(spd, TouchControl.Fuel);
+            _speederFire = MakeButton(spd, TouchControl.SpeederFire); // #4504: read as the primary hold (MineHeld)
             _actions.Add((InputAction.SpeederExit, exit));
             _actions.Add((InputAction.SpeederRefuel, _fuel));
             _heldActions.Add((InputAction.SpeederBoost, _boost));

@@ -169,6 +169,22 @@ public static partial class NetCodec
         RegisterMarketMessages();
         RegisterSignMessages();
         RegisterVehicleDesignMessages();
+        RegisterGuardianSpeederMessages();
+        RegisterGuardianTrainMessages();
+    }
+
+    /// <summary>The Guardian speeder (#4504, id 379): the armed vehicle's trigger. The shot itself rides the sentry tracer
+    /// (<c>SentryShot</c> with a colour). No protocol bump: an older server drops the intent (the laser then does nothing).</summary>
+    private static void RegisterGuardianSpeederMessages()
+    {
+        Register(379, typeof(VehicleFireIntent));           // Client -> Server
+    }
+
+    /// <summary>The Guardian train (#4507, id 380): its phase and the blackout of a turn while chased. The train itself rides
+    /// the train list (<c>NetTrain.Kind</c>/<c>Chasers</c>, additive). No protocol bump: an older client drops it.</summary>
+    private static void RegisterGuardianTrainMessages()
+    {
+        Register(380, typeof(GuardianTrainStatus));         // Server -> Client
     }
 
     /// <summary>The package "random mini events" (epic #4169, ids 370 and up): its messages in the order they were taken.</summary>

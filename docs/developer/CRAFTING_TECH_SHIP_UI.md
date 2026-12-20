@@ -302,8 +302,8 @@ components, a category sidebar and blueprint state.
   `PlayerPresence.Gliding`) and replaces the jetpack on the back; the suit battery is a pulsing cyan cell on the belt.
   #3290–#3292: three bits per slot above the old ones (`GearLook.HeadStyle`/`ChestStyle`/`LegsStyle`, bits 16–24; 0 =
   classic, 1 guardian, 2 robber, 3 flower; the generic Helmet/Chest/Legs bit stays set) pick a set's look, drawn in
-  `PlayerAvatar.GearSets.cs` instead of the classic plates of that slot: guardian = dark plates with small self-lit red
-  accents (keep them small — red is the enemy machines' colour), robber = cloth mask with filter canisters and grille
+  `PlayerAvatar.GearSets.cs` instead of the classic plates of that slot: guardian = dark plates with small self-lit blue
+  accents (#4502: the escort wing's blue, `EscortGuardLook.LightRgb`; red is the enemy machines' colour), robber = cloth mask with filter canisters and grille
   (the mouth hides under it and comes back) and a black jacket with a collar, flower = a blossom wreath and bracelets.
   #3337: style 4 = the Ressaw diving suit — milky white plates with the G.D.S. purple (#4B2A78) and red (#8A1C24) trim: a
   round, stepped dome helmet with an octagonal porthole that keeps the face visible (the avatar shader is opaque-only), a

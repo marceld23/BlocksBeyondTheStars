@@ -59,6 +59,11 @@ internal interface IVehicleHost : IServerHost
     void RaisePingAt(PlayerSession session, Vector3f at);
 
     void EmitVibration(Vector3f at, Shared.Definitions.VibrationSource source, string playerId = "");
+
+    // #4504: the armed vehicle's shot (GameServerVehicleLaser.cs) — who it may hit, and the hit through the attack path
+    CombatEntity? VehicleWeaponTarget(Vector3f from, float yawDegrees, float range);
+
+    void LandVehicleWeaponHit(PlayerSession session, CombatEntity target, Shared.Definitions.ToolProperties weapon, Vector3f muzzle);
 }
 
 /// <summary>A live, materialised speeder on a world. Its durable state (position, hull, fuel, paint) lives on
@@ -77,6 +82,8 @@ internal sealed class ServerSpeeder
     public Vector3f LastDryPos;             // speeder: last driven pose with no water under the hull (#1660)
     public bool HasDryPos;                  // speeder: LastDryPos is valid
     public int WetReports;                  // speeder: consecutive move reports with water under the hull
+    public double NextShotAt;               // #4504: an armed vehicle's weapon is ready again at this uptime
+    public double EmptyNoticeAt;            // #4504: the "cell too low to fire" toast is quiet until this uptime
 }
 
 /// <summary>
@@ -103,10 +110,9 @@ internal sealed class ServerSpeeder
 /// <para>Extracted from the <c>GameServerSpeeders.cs</c> and <c>GameServerBoats.cs</c> partials (ADR 0019); those keep
 /// one-line facades, the first-join boat check and the test seams.</para>
 /// </summary>
-internal sealed class VehicleSystem
+internal sealed partial class VehicleSystem
 {
     // --- balance ---
-    private const float SpeederHullMax = 120f;          // structural integrity at full repair
     private const float SpeederFuelMax = 100f;          // onboard energy-cell charge at full
     private const float SpeederDeployDistance = 2.5f;   // how far in front of the player the speeder unfolds
     private const float SpeederBoardRange = 4f;         // walk this close to board (matches a generous reach)
@@ -181,7 +187,9 @@ internal sealed class VehicleSystem
     {
         foreach (var rec in owner.DeployedSpeeders)
         {
-            if (Shared.Definitions.VehicleDesign.NormalizeKind(VehicleKind(rec)) == kind)
+            // #4504: a vehicle with an authored look of its own (the Guardian speeder) never takes a design.
+            if (Shared.Definitions.VehicleDesign.Designable(VehicleKind(rec))
+                && Shared.Definitions.VehicleDesign.NormalizeKind(VehicleKind(rec)) == kind)
             {
                 rec.Design = code;
             }
@@ -274,13 +282,14 @@ internal sealed class VehicleSystem
             Y = y,
             Z = z,
             Yaw = p.Yaw,
-            Hull = SpeederHullMax,
-            HullMax = SpeederHullMax,
+            Hull = vehicle.Hull, // #4504: the item's own hull (the speeder and the boat 120, the Guardian speeder 180)
+            HullMax = vehicle.Hull,
             Fuel = fuelMax,
             FuelMax = fuelMax,
             HullColor = session.HullColor,
             Kind = vehicle.Kind,
-            Design = p.VehicleDesigns.TryGetValue(Shared.Definitions.VehicleDesign.NormalizeKind(vehicle.Kind), out var design) ? design : string.Empty,
+            Design = Shared.Definitions.VehicleDesign.Designable(vehicle.Kind)
+                && p.VehicleDesigns.TryGetValue(Shared.Definitions.VehicleDesign.NormalizeKind(vehicle.Kind), out var design) ? design : string.Empty,
         };
         p.DeployedSpeeders.Add(rec);
         _host.Speeders.Add(new ServerSpeeder { Id = rec.Id, OwnerId = p.PlayerId, Rec = rec, LastDriverPos = new Vector3f(x, y, z) });
@@ -1087,7 +1096,7 @@ internal sealed class VehicleSystem
     private static bool IsBoat(DeployedSpeeder rec) => VehicleKind(rec) == "boat";
 
     /// <summary>The item that packing this vehicle up returns (the item that deployed it).</summary>
-    private static string VehicleItem(DeployedSpeeder rec) => IsBoat(rec) ? "boat" : "speeder";
+    private static string VehicleItem(DeployedSpeeder rec) => VehicleKind(rec); // #4504: a kind of its own is its item's key
 
     /// <summary>A server message key in the vehicle's own wording: <c>@srv.boat.&lt;key&gt;</c> for a boat,
     /// <c>@srv.speeder.&lt;key&gt;</c> otherwise ("That isn't your boat" instead of "…speeder").</summary>

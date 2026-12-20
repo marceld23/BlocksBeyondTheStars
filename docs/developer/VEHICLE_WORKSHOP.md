@@ -98,8 +98,54 @@ save version **26**. The protocol version is unchanged — the join compares the
   with its status, *Build from the box* and *Reset*. A click sends the intent and closes the window, so the answer and
   the box are in view. It does not pause a singleplayer world (an in-world panel, like the tuning garage's).
 
+## Vehicle kinds of their own — the Guardian speeder (#4504)
+
+A vehicle item's `vehicle.kind` is either a designable kind (`speeder`, `boat`, or empty in an old record) or, for an
+authored vehicle, **the item's own key** — packing it up gives back the item its kind names (`VehicleSystem.VehicleItem`),
+and the content check refuses a new kind that is not its key (`GameContent.VehicleValidation.cs`). The Guardian speeder
+(`guardian_speeder`) is the first: a ground vehicle with its own speeds (15 / boost 23), `hoverOverWater`, and two new
+`VehicleProperties` fields:
+
+- **`hull`** (default `VehicleProperties.DefaultHull` = 120, the old fixed value for the speeder and the boat; the
+  Guardian speeder 180) — `DeployVehicle` writes it into `DeployedSpeeder.Hull`/`HullMax`.
+- **`weapon`** — a `ToolProperties` block (damage 30, range 28, cooldown 0.5 s, `energyPerUse` 1.5, `fx.color`
+  `#3d8cff`). Null on every other vehicle.
+
+**No workshop design** applies to it: `VehicleDesign.Designable(kind)` is false, so `DeployVehicle` and `ApplyDesign`
+never copy a design onto it, and the client draws its authored cells (`VehicleVoxels.GuardianSpeederCells`, Client.Core:
+the speeder's 27-cell chassis in near-black `#16181C`, blue glowing headlights on the bow corners and a blue tail light,
+a gunmetal laser mount between the headlights; `HasOwnLook(kind)`). `GuardianSpeederLook` (Unity) adds the barrel, the
+glows and a blue spot light; the held miniature draws the same cells.
+
+**The laser.** `VehicleFireIntent { SpeederId }` (codec tag **379**, client → server; refused on the Other Side). The
+client's `VehicleLaserControl` sends it while the primary button is held and the weapon's cooldown has passed (touch:
+the `SpeederFire` button). `VehicleSystem.HandleVehicleFire` (`VehicleSystem.Laser.cs`) checks the driver's seat and the
+weapon, keeps the cooldown on the live vehicle (`ServerSpeeder.NextShotAt`), prices the shot with
+`VehicleWeaponRules.ShotCost` (free where crafting is free or with instant build), refuses an empty cell with
+`@srv.speeder.laser_empty` (at most every 3 s), and asks the host for a target: `GameServer.VehicleWeaponTarget` takes
+the nearest hostile machine, fighting robber or hostile/provoked animal (the sentry's rules: never a player, companion,
+giant, Quali or an animal in a duel) inside `VehicleWeaponRules.InFront` (±15°, or within 1.5 blocks sideways) and the
+weapon's range, with the player's line of fire. No target = no shot, no cost, no answer. The hit is a `SentryShot`
+tracer in the weapon's colour from the muzzle (3.3 ahead, 0.8 up) and then `LandHit` — so loot, story credit and events
+follow like any player blow. Flat damage, no knockback, no block damage.
+
+**The plan.** `guardian_speeder_plan` is a `component` with the new item field **`teachesBlueprint`**. Taking it from a
+**world** container (`ContainerSystem.LootContainer`, every kind except a player's `crate`) calls
+`GameServer.LearnFromTakenItem`, which unlocks the blueprint once (`CompleteBlueprintUnlock`); the finder keeps the plan.
+Using it (`ConsumeItem` → `TryUsePlan`, before the consumable check) teaches a player who does not know the blueprint and
+uses the plan up; a player who knows it hears `@srv.plan.known` and keeps it. The blueprint carries
+`hiddenUntil: "blueprint:guardian_speeder"`, so it is never offered for research. The recipe is at the workshop:
+speeder + guardian_plate ×8 + circuit_board ×2 + energy_cell_1 ×2 + light_blue ×2. The plan lies in the back room of the
+old SPS garage landmark ([LANDMARKS.md](LANDMARKS.md), terrain generation 58).
+
+No new block, no save-version or protocol change: an older client sees a `NetSpeeder` with an unknown kind and draws a
+plain speeder.
+
 ## Tests
 
+- `GuardianSpeederTests`, `VehicleLaserTests`, `GuardianSpeederPlanTests`, `SpsGarageLandmarkTests` — the Guardian
+  speeder's data, deploy and pack-up, the laser's targets, cone, cooldown and cost, the plan, and the garage's gate;
+  `GuardianSpeederLookTests` (Client.Tests) pins its cells and dyes.
 - `VehicleDesignTests` — the box for all four fronts, the seat, the code round trip and every malformed code.
 - `VehicleWorkshopTests` — build, rebuild, reset, per-kind designs, dyes, restart, every refusal, protection, spill.
 - `VehicleDesignClientTests` (Client.Tests) — code → cells, unknown blocks, hull height, the interact kind.

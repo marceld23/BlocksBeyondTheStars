@@ -32,7 +32,7 @@ public sealed partial class GameServer
         {
             int lx = WorldConstants.WrapDeltaX(pos.X - st.Origin.X, circ);
             int lz = pos.Z - st.Origin.Z;
-            if (lx >= 0 && lx < st.W && lz >= 0 && lz < st.L && pos.Y >= st.Origin.Y - 48 && pos.Y < st.Origin.Y + RailStationGenerator.Height)
+            if (lx >= 0 && lx < st.W && lz >= 0 && lz < st.L && pos.Y >= st.Origin.Y - 48 && pos.Y < st.Origin.Y + st.Structure.Height)
             {
                 return true;
             }
@@ -81,6 +81,12 @@ public sealed partial class GameServer
         foreach (var st in Intercity.Stations)
         {
             var c = st.Centre;
+            if (st.Guardian)
+            {
+                pois.Add(new NetPoi { Type = "guardian_station", Name = Localize(session.Locale, "poi.guardian_station"), X = (float)WorldConstants.WrapX((double)c.X, _world.Circumference), Z = c.Z }); // #4505
+                continue;
+            }
+
             string town = _settlements.FirstOrDefault(s => s.Name == st.SettlementName) is { } s ? SettlementNameFor(s, session.Locale) : st.SettlementName;
             pois.Add(new NetPoi
             {
@@ -193,6 +199,11 @@ public sealed partial class GameServer
         bool added = false;
         foreach (var line in IntercityRailLines().ToList())
         {
+            if (ReferenceEquals(line, GuardianRailLineHere()))
+            {
+                continue; // #4506: the Guardian line's train is the Guardian train (GuardianTrainSystem makes it)
+            }
+
             if (!Rails.Trains.Any(t => RailRules.IsPublic(t.OwnerId) && t.LineId == line.Id))
             {
                 Rails.Trains.Add(NewPublicTrain(line));

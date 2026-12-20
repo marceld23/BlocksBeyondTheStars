@@ -24,6 +24,12 @@
     "site": { "water": [], "coast": [], "prominence": "", "relief": "", "altitude": [], "ground": [], "weights": {} },
     "grade": { "radius": 0, "maxCut": 0, "maxFill": 0 }
   },
+  "guardian_rail": {
+    "enabled": true, "minGeneration": 58, "chance": 0.5, "chanceFrom": {}, "density": 0, "thresholds": [], "thresholdCaps": [], "minCount": 0, "cap": 0,
+    "seatPolicy": "", "keepClear": 6, "keepClearFrom": {}, "conditions": ["notVoid", "atmosphere", "notGas", "notCityWorld"], "whitelist": "",
+    "site": { "water": [], "coast": [], "prominence": "", "relief": "", "altitude": [], "ground": [], "weights": {} },
+    "grade": { "radius": 0, "maxCut": 0, "maxFill": 0 }
+  },
   "ruin": {
     "enabled": true, "minGeneration": 0, "chance": 0, "chanceFrom": {}, "density": 0, "thresholds": [0.55, 0.85], "thresholdCaps": [], "minCount": 0, "cap": 3,
     "seatPolicy": "ruin", "keepClear": 6, "keepClearFrom": {}, "conditions": ["atmosphere"], "whitelist": "",

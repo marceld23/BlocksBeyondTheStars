@@ -45,6 +45,9 @@ internal interface IContainerHost : IServerHost
 
     // #3352: a relic cache also holds the next Song Disc of the Sounders story for the player looting it (GameServerSoundersLoot.cs)
     void AddStoryLoot(PlayerSession session, StoredContainer container);
+
+    // #4504: a plan taken out of a container teaches its blueprint (GameServerBlueprintPlans.cs)
+    void LearnFromTakenItem(PlayerSession session, string itemKey);
 }
 
 /// <summary>
@@ -148,6 +151,7 @@ internal sealed class ContainerSystem
         var inv = session.State.Inventory;
         var leftover = new List<ItemStack>();
         var takenLogs = new List<string>(); // #2633/#3341: old logs (derelict, G.D.S.) land in the Discoveries ledger
+        var takenItems = new List<string>(); // #4504: a plan among them teaches its blueprint
         bool took = false;
         foreach (var stack in container.Items)
         {
@@ -161,6 +165,7 @@ internal sealed class ContainerSystem
             if (notPlaced < stack.Count)
             {
                 took = true;
+                takenItems.Add(stack.Item);
                 if (WorldGeneration.LogSets.IsLogItem(stack.Item))
                 {
                     takenLogs.Add(stack.Item);
@@ -201,6 +206,12 @@ internal sealed class ContainerSystem
         {
             _host.SendInventory(session);
             _host.RecordFoundDerelictLogs(session, takenLogs);
+            // #4504: only a find teaches — a plan passed on through a player's storage crate is handed over, not found,
+            // and teaches its new owner when they use it.
+            for (int i = 0; i < takenItems.Count && container.Kind != "crate"; i++)
+            {
+                _host.LearnFromTakenItem(session, takenItems[i]);
+            }
 
             // Environmental lore (#1111): scavenging a lore-bearing site (wreck log, ruin note, vault plaque,
             // terminal record) may surface a readable text — once per player per text, knowledge-gated.

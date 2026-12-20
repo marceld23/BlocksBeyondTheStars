@@ -62,6 +62,9 @@ namespace BlocksBeyondTheStars.Client
         /// through it and whether it is the entry gate); an empty list at the return.</summary>
         public event Action<OtherSideGates>? OtherSideGatesReceived;
 
+        /// <summary>#4507: the Guardian train's phase changed, or it turns round while chased (a blackout above 0).</summary>
+        public event Action<GuardianTrainStatus>? GuardianTrainStatusReceived;
+
         /// <summary>#3753: the pilot rolls (to the right, or to the left) — the server opens the evade window if its
         /// cooldown allows, and shows the roll to the other pilots.</summary>
         public void SendShipRoll(bool right = true) => Send(new ShipManeuverIntent { Kind = ShipManeuverKinds.Roll, On = right });
@@ -263,6 +266,7 @@ namespace BlocksBeyondTheStars.Client
             On<VehicleDesignList>(map, (c, m) => c.VehicleDesignsReceived?.Invoke(m)); // #4260
             On<RailList>(map, (c, m) => c.RailsReceived?.Invoke(m)); // #2113
             On<TrainList>(map, (c, m) => c.TrainsReceived?.Invoke(m)); // #2113
+            On<GuardianTrainStatus>(map, (c, m) => c.GuardianTrainStatusReceived?.Invoke(m)); // #4507
             On<CrewList>(map, (c, m) => c.CrewListReceived?.Invoke(m));
             On<CrewInviteNotice>(map, (c, m) => c.CrewInviteReceived?.Invoke(m));
             On<MarkerList>(map, (c, m) => c.MarkerListReceived?.Invoke(m));

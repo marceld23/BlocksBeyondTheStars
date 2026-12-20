@@ -283,7 +283,9 @@ namespace BlocksBeyondTheStars.Client
         {
             if (_aim.Companion != null)
             {
-                Game.Network?.SendTalkToCompanion(CompanionAim.RobotCompanionId(Game.Companions));
+                string id = CompanionAim.RobotCompanionId(Game.Companions);
+                Debug.Log($"[robot-talk] E at the robot '{_aim.Companion.Id}' (companion '{id}', connected {Game.Network?.Connected == true})."); // #4503
+                Game.Network?.SendTalkToCompanion(id);
             }
         }
 

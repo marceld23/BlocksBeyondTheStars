@@ -834,6 +834,14 @@ one that stays is set down beside the track after the patience; a roamer keeps o
 crosses; `ObstacleSpeed`, `ReachesWagonBand`), `RailWagonLayoutTests` (#3657: no full cube over a bench, every window a
 pane on the outer face).
 
+## The Guardian line (#4505–#4507, terrain generation 58)
+
+One more generated line on about every second new world with air: two Guardian stations, a red line and the Guardian
+train — a head and ten five-wide dark wagons whose guards are fought aboard, and which a player with a jetpack chases.
+It is an intercity line under index 90 (pinned, stamped, replayed and run by the intercity builder; never picked up by
+`ReplayFurtherIntercityLines` or `EnsureIntercityTrain`), its train is never saved, and every wagon is measured by its
+own width (`RailRules.HalfWidthOf`/`ClampLocal(local, item)`). See [GUARDIAN_TRAIN.md](GUARDIAN_TRAIN.md).
+
 ## Not in this package (honest scope)
 
 Doors that open and close (the wagon sides have permanent openings), wagon meshes beyond the three authored kinds,

@@ -19,11 +19,11 @@
     {
       "key": "movement", "nameKey": "category.movement.name", "group": "gear", "icon": "cat_fleet", "iconItem": "speeder",
       "derive": [ "vehicle", "allShips" ],
-      "items": [ "boat", "speeder", "vehicle_workshop", "rail_pylon", "rail_stop", "rail_linker", "rail_cab", "wagon_seats", "wagon_sleeper", "wagon_bar",
+      "items": [ "boat", "speeder", "guardian_speeder", "guardian_speeder_plan", "vehicle_workshop", "rail_pylon", "rail_stop", "rail_linker", "rail_cab", "wagon_seats", "wagon_sleeper", "wagon_bar",
                  "jetpack", "glider", "spring_boots", "climbing_gloves", "climbing_claws", "energy_rope_gun",
                  "suit_teleporter", "quantum_teleporter", "beam_block", "radio_beacon", "lift_motor", "lift_stop", "lift_gate", "bridge_motor",
                  "ladder", "stairs", "base_pad", "matter_sender", "matter_receiver", "ship_core", "ship_helm", "ship_engine" ],
-      "blueprints": [ "speeder", "monorail", "jetpack", "glider", "spring_boots", "climbing_gloves", "climbing_claws", "energy_rope_gun",
+      "blueprints": [ "speeder", "guardian_speeder", "monorail", "jetpack", "glider", "spring_boots", "climbing_gloves", "climbing_claws", "energy_rope_gun",
                       "suit_teleporter", "quantum_teleporter", "beam_block", "radio_beacon", "crystal_lift", "matter_sender", "matter_receiver",
                       "docking_module", "jump_generator", "afterburner", "maneuvering_thrusters", "ship_builder", "ship_hauler", "ship_scout",
                       "ship_corvette", "ship_hammerhead", "ship_courier", "ship_thunderbolt", "ship_deathblock" ],

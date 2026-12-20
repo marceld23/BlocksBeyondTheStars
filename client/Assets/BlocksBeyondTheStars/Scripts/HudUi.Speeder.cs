@@ -58,8 +58,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool boat = s.Kind == "boat";
-            _speederTitle.text = loc.Get(boat ? "item.boat.name" : "item.speeder.name");
+            _speederTitle.text = loc.Get(VehicleNameKey(s.Kind));
             _speederSpeed.text = $"{Mathf.RoundToInt(Mathf.Abs(Game.SpeederSpeed))} m/s";
 
             float hullFrac = s.HullMax > 0 ? s.Hull / s.HullMax : 0f;
@@ -87,6 +86,11 @@ namespace BlocksBeyondTheStars.Client
 
             // Key letters come from the live bindings (keyboard key or pad glyph), not hardcoded F/R.
             string hint = KeyHint(InputAction.SpeederExit, loc.Get("hud.speeder.exit"));
+            if (VehicleLaserControl.WeaponOf(Game, s) != null)
+            {
+                hint += "  ·  " + $"<color=#{KeyHintColor}>{FireControlGlyph(loc)}</color>: {loc.Get("hud.speeder.fire")}"; // #4504
+            }
+
             bool warning = false;
             if (hasFuel)
             {
@@ -108,6 +112,22 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private static readonly string KeyHintColor = ColorUtility.ToHtmlStringRGB(UiKit.Cyan);
+
+        /// <summary>The locale key of a vehicle kind's name: the item's own (the kind is the item key, #4504 — the Guardian
+        /// speeder), the speeder's for an empty or unknown kind.</summary>
+        private string VehicleNameKey(string kind)
+            => Game.Content?.GetItem(string.IsNullOrEmpty(kind) ? "speeder" : kind)?.NameKey is { Length: > 0 } key
+                ? key
+                : kind == "boat" ? "item.boat.name" : "item.speeder.name";
+
+        /// <summary>#4504: the fire control's name on the active device — the left mouse button, the pad's mine trigger, the
+        /// touch FIRE button (the speeder's laser fires on the primary hold).</summary>
+        private static string FireControlGlyph(BlocksBeyondTheStars.Shared.Localization.Localizer loc) => InputMap.ActiveDevice switch
+        {
+            InputDeviceKind.Gamepad => PadControlGlyph(loc, "Mine") ?? InputMap.PadGlyph(KeyCode.JoystickButton5) ?? "RB",
+            InputDeviceKind.Touch => loc.Get("ui.touch.fire"),
+            _ => loc.Get("ui.key.mouse_left"),
+        };
 
         /// <summary>"F: Exit" with the key in the accent colour, so WHICH key stands out from the words (#2578).</summary>
         private static string KeyHint(InputAction action, string label)

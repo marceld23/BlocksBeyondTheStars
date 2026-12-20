@@ -411,6 +411,9 @@ namespace BlocksBeyondTheStars.Client
             var boards = root.AddComponent<StationBoardView>(); // #3633: the intercity stations' departure boards
             boards.Game = boot;
             boards.Rails = rails;
+            var guardianTrain = root.AddComponent<GuardianTrainView>(); // #4507: the Guardian train's cannons and blackout
+            guardianTrain.Game = boot;
+            guardianTrain.Trains = trains;
             return trains;
         }
 

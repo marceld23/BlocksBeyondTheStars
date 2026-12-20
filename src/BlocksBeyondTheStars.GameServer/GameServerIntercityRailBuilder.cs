@@ -84,7 +84,7 @@ public sealed partial class GameServer
         var lines = new List<IntercityPlan>();
         foreach (var rec in _meta.Placements
                      .Where(r => r.LocationId == _world.LocationId && r.Kind == IntercityLineKind && r.Index > 0
-                                 && r.Index < ListedRailLineIndexBase && r.Placed)
+                                 && r.Index < ListedRailLineIndexBase && r.Index != GuardianTrainRules.LineIndex && r.Placed)
                      .OrderBy(r => r.Index))
         {
             if (ReplayIntercityLine(rec) is { } plan)
@@ -121,6 +121,7 @@ public sealed partial class GameServer
             plan.Stops.Add(BuildStation(rec.Name, heading, new Vector3i(rec.X, rec.GroundY, rec.Z), rec.Seat, shape: shape));
         }
 
+        plan.Guardian = plan.Stops.Count > 0 && plan.Stops[0].Guardian; // #4505: the Guardian line's stations say so
         foreach (string s in line.Composition ?? new List<string>())
         {
             if (!TryCell(s, out var cell))
@@ -234,8 +235,14 @@ public sealed partial class GameServer
 
     /// <summary>The corridor of one span: first exactly the cells <c>LinkClear</c> checks (so the generated link passes the
     /// player's own clearance rule), then the wagon's whole box (3 wide, 3.2 high over its floor) swept along the straight
-    /// run between the two pylon tops half a block at a time, reaching to the box's edges.</summary>
-    private IEnumerable<Vector3i> IntercityCorridor(Vector3i a, Vector3i b)
+    /// run between the two pylon tops half a block at a time, reaching to the box's edges. A <paramref name="wide"/> corridor
+    /// (#4505, the Guardian line) sweeps the Guardian wagon's box: five wide, its roof turrets 6 over its floor.</summary>
+    private static readonly float[] CorridorSides = { -1.5f, -1f, -0.5f, 0f, 0.5f, 1f, 1.5f };
+    private static readonly float[] CorridorUps = { 0f, 1f, 2f, 3f, RailRules.WagonHeight + 0.1f };
+    private static readonly float[] WideCorridorSides = { -2.5f, -2f, -1.5f, -1f, -0.5f, 0f, 0.5f, 1f, 1.5f, 2f, 2.5f };
+    private static readonly float[] WideCorridorUps = { 0f, 1f, 2f, 3f, 4f, 5f, 6.1f };
+
+    private IEnumerable<Vector3i> IntercityCorridor(Vector3i a, Vector3i b, bool wide = false)
     {
         foreach (var cell in LinkClearCells(a, b))
         {
@@ -250,8 +257,8 @@ public sealed partial class GameServer
         int steps = Math.Max(1, (int)Math.Ceiling(len * 2f));
         float hl = (float)Math.Sqrt(dx * dx + dz * dz);
         float rx = hl < 1e-3f ? 1f : dz / hl, rz = hl < 1e-3f ? 0f : -dx / hl;
-        float[] sides = { -1.5f, -1f, -0.5f, 0f, 0.5f, 1f, 1.5f };
-        float[] ups = { 0f, 1f, 2f, 3f, RailRules.WagonHeight + 0.1f };
+        float[] sides = wide ? WideCorridorSides : CorridorSides;
+        float[] ups = wide ? WideCorridorUps : CorridorUps;
         for (int i = 0; i <= steps; i++)
         {
             float t = i / (float)steps;

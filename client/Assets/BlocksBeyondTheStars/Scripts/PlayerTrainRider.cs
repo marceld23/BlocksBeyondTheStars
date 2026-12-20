@@ -86,7 +86,7 @@ namespace BlocksBeyondTheStars.Client
                 transform.SetParent(wagon, true);
                 Player.Avatar?.RideIn(wagon); // #4466: the walk is measured in the wagon — its speed is not ours
                 var local = wagon.InverseTransformPoint(transform.position);
-                var clamped = RailRules.ClampLocal(new Vector3f(local.x, local.y, local.z));
+                var clamped = ClampInFrame(new Vector3f(local.x, local.y, local.z));
                 bool wasEnabled = Player.Body.enabled;
                 Player.Body.enabled = false;
                 transform.position = wagon.TransformPoint(new Vector3(clamped.X, clamped.Y + 0.05f, clamped.Z));
@@ -213,14 +213,15 @@ namespace BlocksBeyondTheStars.Client
         /// blocked — the caller sends the plain exit then (the server finds a standing spot).</summary>
         internal bool TryJumpOffMoving(float yaw, float pitch)
         {
-            if (_trainFrame == null || Player.Game == null || Player.Game.Network == null || Player.Game.TrainSeat >= 0 || !TrainMoving())
+            if (_trainFrame == null || Player.Game == null || Player.Game.Network == null || Player.Game.TrainSeat >= 0 || !TrainMoving()
+                || Chasing())
             {
-                return false;
+                return false; // #4507: a chaser lets go with the plain exit (the server sets them down)
             }
 
             var local = _trainFrame.InverseTransformPoint(transform.position);
             float side = local.x >= 0f ? 1f : -1f;
-            float outward = RailRules.RiderHalfWidth + RailRules.LeaveMargin + 0.3f;
+            float outward = RailRules.RiderHalfWidthOf(FrameItem()) + RailRules.LeaveMargin + 0.3f;
             float z = Mathf.Clamp(local.z, -TrainExitRules.DoorHalf + 0.2f, TrainExitRules.DoorHalf - 0.2f);
             foreach (float s in new[] { side, -side })
             {
@@ -254,7 +255,7 @@ namespace BlocksBeyondTheStars.Client
         /// the server sets them down on a real standing spot (a platform step included). Call once per frame while aboard.</summary>
         internal void StepDoorExit()
         {
-            if (_trainFrame == null || Player.Game == null || Player.Game.Network == null || Player.Game.TrainSeat >= 0)
+            if (_trainFrame == null || Player.Game == null || Player.Game.Network == null || Player.Game.TrainSeat >= 0 || Chasing())
             {
                 _doorPushHeld = 0f;
                 return;
@@ -439,7 +440,7 @@ namespace BlocksBeyondTheStars.Client
                 return true;
             }
 
-            if (wagonIndex == 0)
+            if (wagonIndex == 0 && Player.Game.RiddenTrain?.Kind != GuardianTrainRules.TrainKind) // #4505: no cab panel to steal
             {
                 Player.Game?.Context.Panel<TrainCabUi>()?.Open(trainId);
                 return true;
@@ -567,14 +568,20 @@ namespace BlocksBeyondTheStars.Client
                 // #2113: aboard — the pose is the wagon-local offset in the train's frame. Out of the box = we walked off.
                 var local = _trainFrame.InverseTransformPoint(transform.position);
                 var l = new Vector3f(local.x, local.y, local.z);
-                if (RailRules.OutsideWagon(l))
+                if (Chasing())
+                {
+                    SendChaseMove(l, yaw, pitch); // #4507: flying beside the Guardian train, held in its chase box
+                    return true;
+                }
+
+                if (RailRules.OutsideWagon(l, FrameItem()))
                 {
                     // #2129: through the open end into the next wagon of the same train is not leaving — the frame moves
                     // there. Meanwhile the report stays inside the old wagon's box (the raw spot out here would read as
                     // walking off), and keeps flowing: the server drops a client silent for 90 s (#964).
                     if (CrossToNeighbourWagon())
                     {
-                        Player.Game.Network.SendFramedMove(Player.Game.InTrain, RailRules.ClampLocal(l), yaw, pitch);
+                        Player.Game.Network.SendFramedMove(Player.Game.InTrain, RailRules.ClampLocal(l, FrameItem()), yaw, pitch);
                         return true;
                     }
 
@@ -590,6 +597,64 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return false;
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
+        // #4507: chasing the Guardian train — free jetpack flight beside its head, held in the chase box
+        // ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>The wagon item the frame names (empty when unknown): a Guardian wagon is wider than a passenger wagon.</summary>
+        private string FrameItem()
+        {
+            var train = Player.Game != null ? Player.Game.RiddenTrain : null;
+            if (train?.Wagons == null || !RailRules.TryParseFrame(Player.Game.InTrain, out _, out int index)
+                || index < 0 || index >= train.Wagons.Length)
+            {
+                return string.Empty;
+            }
+
+            return train.Wagons[index];
+        }
+
+        /// <summary>#4507: whether the local player chases the ridden train (the server lists them in its chasers).</summary>
+        internal bool Chasing()
+        {
+            var train = Player.Game != null ? Player.Game.RiddenTrain : null;
+            return train?.Chasers != null && !string.IsNullOrEmpty(Player.Game.LocalPlayerId)
+                && System.Array.IndexOf(train.Chasers, Player.Game.LocalPlayerId) >= 0;
+        }
+
+        /// <summary>A frame point clamped where the rider may be: a chaser into the chase box around the train, everybody
+        /// else into their wagon.</summary>
+        private Vector3f ClampInFrame(Vector3f local)
+        {
+            if (Chasing())
+            {
+                var train = Player.Game.RiddenTrain;
+                return GuardianTrainRules.ClampChase(local, RailRules.TrainSpan(train.Wagons?.Length ?? 0));
+            }
+
+            return RailRules.ClampLocal(local, FrameItem());
+        }
+
+        /// <summary>#4507: a chaser's report — the body is kept in the chase box (it never falls behind or walks off) and the
+        /// clamped point goes to the server, which clamps it the same way.</summary>
+        private void SendChaseMove(Vector3f local, float yaw, float pitch)
+        {
+            var c = ClampInFrame(local);
+            if ((new Vector3(c.X, c.Y, c.Z) - new Vector3(local.X, local.Y, local.Z)).sqrMagnitude > 0.0001f)
+            {
+                bool wasEnabled = Player.Body.enabled;
+                Player.Body.enabled = false;
+                transform.position = _trainFrame.TransformPoint(new Vector3(c.X, c.Y, c.Z));
+                Player.Body.enabled = wasEnabled;
+                if (Mathf.Abs(c.Y - local.Y) > 0.01f)
+                {
+                    Player.VerticalVelocity = 0f; // held at the box's floor or ceiling: no fall speed builds up
+                }
+            }
+
+            Player.Game.Network.SendFramedMove(Player.Game.InTrain, c, yaw, pitch);
         }
     }
 }

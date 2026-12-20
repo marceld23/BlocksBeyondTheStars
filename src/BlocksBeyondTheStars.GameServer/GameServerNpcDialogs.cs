@@ -718,6 +718,14 @@ public sealed partial class GameServer
                 ApplyGuestConsequence(session, npc, parts); // #2602: a guest's present at the base (once per guest and player)
                 break;
 
+            case PoliceJobConsequence:
+                ApplyPoliceJobConsequence(session, npc); // #4501: the officer hands out the wanted poster (or takes the robber)
+                break;
+
+            case PoliceWhereConsequence:
+                ApplyPoliceWhereConsequence(session); // #4501: the hideout goes on the map again
+                break;
+
             case IncidentConsequence when parts.Length >= 3:
                 ApplyIncidentConsequence(session, parts[1], parts[2]); // #4152: an answer to a mini event's NPC → its Choice handler
                 break;

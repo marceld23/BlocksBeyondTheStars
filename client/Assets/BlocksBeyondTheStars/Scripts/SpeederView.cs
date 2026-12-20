@@ -234,13 +234,27 @@ namespace BlocksBeyondTheStars.Client
 
             obj.Boat = s.Kind == "boat";
             BlockId? Block(string key) => Game.Content.GetBlock(key) is { } def ? def.NumericId : (BlockId?)null;
-            bool custom = VehicleVoxels.TryDesignCells(s.Design, Block, out var cells, out var dyes);
-            if (!custom)
+            // #4504: a vehicle with an authored look of its own (the Guardian speeder) is drawn like a built design — its
+            // cells keep their own dyes, no hull paint — but in the standard box, and no design ever replaces it.
+            bool own = VehicleVoxels.HasOwnLook(s.Kind);
+            Dictionary<Vector3i, BlockId> cells;
+            Dictionary<Vector3i, (int Tint, int Glow)> dyes;
+            bool custom;
+            if (own)
             {
-                cells = HullCells(Game.Content, obj.Boat);
+                cells = VehicleVoxels.GuardianSpeederCells(Block, out dyes);
+                custom = true;
+            }
+            else
+            {
+                custom = VehicleVoxels.TryDesignCells(s.Design, Block, out cells, out dyes);
+                if (!custom)
+                {
+                    cells = HullCells(Game.Content, obj.Boat);
+                }
             }
 
-            obj.Height = custom ? VehicleHull.DesignHeight : VehicleHull.Height;
+            obj.Height = custom && !own ? VehicleHull.DesignHeight : VehicleHull.Height;
             if (cells.Count == 0)
             {
                 return;
@@ -321,6 +335,11 @@ namespace BlocksBeyondTheStars.Client
             if (!custom || cells.ContainsKey(new Vector3i(2, 0, 0)))
             {
                 obj.Glow1 = MakeGlow(root.transform, EngineGlows[1]);
+            }
+
+            if (own)
+            {
+                GuardianSpeederLook.Attach(root.transform); // #4504: the laser barrel, the headlight glows and beam
             }
         }
 

@@ -29,6 +29,11 @@ public sealed partial class GameServer
             return; // #4376: a training robot — no fight, no push, no loot, no story
         }
 
+        if (_guardianTrainSystem.OnHit(session, target, damage))
+        {
+            return; // #4507: a roof cannon or the Guardian train's head — its own rules
+        }
+
         target.Hull -= damage;
         NoteCombat(session); // #2286: a blow landed — "Back to my ship" waits out the fight
         if (!isCreature && OnGuardianGiantDamaged(target, session.State.PlayerId))

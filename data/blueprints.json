@@ -360,6 +360,15 @@
     "category": "Weapon", "prerequisites": [ "guardian_sword" ], "knowledgeCost": 80,
     "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "titanium_plate", "count": 2 } ]
   },
+  // #4504: the Guardian speeder. Never researched or bought: only the plan found in an old SPS garage teaches it
+  // ("teachesBlueprint" on guardian_speeder_plan), so it stays hidden until the player knows it (Creative's unlock-all
+  // still grants it).
+  {
+    "key": "guardian_speeder", "nameKey": "blueprint.guardian_speeder.name", "descriptionKey": "blueprint.guardian_speeder.desc",
+    "category": "Tools", "prerequisites": [], "knowledgeCost": 120,
+    "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "guardian_plate", "count": 8 } ],
+    "hiddenUntil": "blueprint:guardian_speeder"
+  },
   {
     "key": "guardian_drill", "nameKey": "blueprint.guardian_drill.name", "descriptionKey": "blueprint.guardian_drill.desc",
     "category": "Tools", "prerequisites": [ "mining_beam" ], "knowledgeCost": 100,

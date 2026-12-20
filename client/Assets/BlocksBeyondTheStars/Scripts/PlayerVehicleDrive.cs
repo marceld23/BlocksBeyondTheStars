@@ -109,6 +109,7 @@ namespace BlocksBeyondTheStars.Client
         private float _boatDrySeconds;    // how long the hull has had no water under it (aground)
         private Vector3 _boatLastWetPos;  // last pose with water under the hull — a beached boat eases back to it
         private bool _boatHasWetPos;
+        private readonly VehicleLaserControl _laser = new VehicleLaserControl(); // #4504: an armed vehicle's trigger
 
         /// <summary>Arcade hover driving (car-style): W/S throttle, A/D steer, Space hop, Shift boost. Holds a
         /// fixed height over the ground, can't climb steep walls (a hard stop reports a collision), and runs on
@@ -149,8 +150,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // Speeds: the item's "vehicle" block (items.json) is the source of truth when present, the fields
-            // above are the fallback. Accel/turn stay client tuning.
-            var profile = Player.Game.Content?.GetItem(boat ? "boat" : "speeder")?.Vehicle;
+            // above are the fallback. Accel/turn stay client tuning. The kind is the item's key (#4504: the Guardian speeder).
+            var profile = Player.Game.Content?.GetItem(boat ? "boat" : string.IsNullOrEmpty(driven?.Kind) ? "speeder" : driven.Kind)?.Vehicle;
+            _laser.Tick(Player.Game, driven, transform); // #4504: fire while the trigger is held (only an armed vehicle)
             float cruise = profile?.MaxSpeed ?? (boat ? BoatMaxSpeed : SpeederMaxSpeed);
             float boost = profile?.BoostSpeed ?? (boat ? BoatBoostSpeed : SpeederBoostSpeed);
             float accel = boat ? BoatAccel : SpeederAccel;

@@ -46,6 +46,7 @@ namespace BlocksBeyondTheStars.Client
         Hop,
         Exit,
         Fuel,
+        SpeederFire,
     }
 
     /// <summary>Which control context shows a control: always (<see cref="Shared"/>), on foot, in flight and on an EVA (one
@@ -155,11 +156,13 @@ namespace BlocksBeyondTheStars.Client
             Spec(TouchControl.FlyBoost, TouchCluster.Flight, 0f, 0f, 430f, 300f, 96f, "ui.touch.boost", "BOOST"),
             Spec(TouchControl.FlyRoll, TouchCluster.Flight, 0f, 0f, 430f, 190f, 96f, "ui.touch.roll", "ROLL"),
 
-            // Speeder (a boat hides HOP and FUEL).
+            // Speeder (a boat hides HOP and FUEL; FIRE shows only on an armed vehicle).
             Spec(TouchControl.Boost, TouchCluster.Speeder, 1f, 0f, -140f, 150f, 130f, "ui.touch.boost", "BOOST"),
             Spec(TouchControl.Hop, TouchCluster.Speeder, 1f, 0f, -300f, 130f, 110f, "ui.touch.jump", "JUMP"),
             Spec(TouchControl.Exit, TouchCluster.Speeder, 1f, 0f, -290f, 265f, 110f, "ui.touch.exit", "EXIT"),
             Spec(TouchControl.Fuel, TouchCluster.Speeder, 1f, 0f, -150f, 305f, 100f, "ui.touch.fuel", "FUEL"),
+            // #4504: an armed vehicle (the Guardian speeder) fires from where ATTACK stands on foot; hidden on every other vehicle.
+            Spec(TouchControl.SpeederFire, TouchCluster.Speeder, 1f, 0f, -560f, 240f, 100f, "ui.touch.fire", "FIRE"),
         };
 
         /// <summary>Every control, in the order the touch layer builds them.</summary>

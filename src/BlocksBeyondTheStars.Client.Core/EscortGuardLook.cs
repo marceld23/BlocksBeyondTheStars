@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System;
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.State;
@@ -77,26 +78,80 @@ namespace BlocksBeyondTheStars.Client
             return Is(look) && pose == 0 && h.Length == 0 ? SwordHeldId : h;
         }
 
-        /// <summary>The Guardian sword's own held model with its lights turned blue (<see cref="BlueParts"/>).</summary>
+        /// <summary>The Guardian sword's own held model with its lights turned blue (<see cref="BlueParts(ItemDefinition)"/>).</summary>
         public static List<HeldModelPart> SwordParts(ItemDefinition? sword) => BlueParts(sword);
 
-        /// <summary>A Guardian weapon's own held model with its lights turned blue: every glowing (<c>energy</c>) part's
-        /// red and blue change places (#ff2a2a → #2a2aff, #ffe0e0 → #e0e0ff); the dark metal (and the spear's gold) stays.
+        /// <summary>A Guardian weapon's own held model with its lights blue: a glowing (<c>energy</c>) part that is still
+        /// red-dominant has its red and blue change places (#ff2a2a → #2a2aff); a part that is already blue (the player's
+        /// Guardian gear is blue in the data since #4502) and the dark metal (and the spear's gold) stay as they are.
         /// Empty when the item has no model (the caller then draws the item as it is).</summary>
-        public static List<HeldModelPart> BlueParts(ItemDefinition? weapon)
+        public static List<HeldModelPart> BlueParts(ItemDefinition? weapon) => BlueParts(weapon?.HeldModel);
+
+        /// <summary><see cref="BlueParts(ItemDefinition)"/> on a held model itself.</summary>
+        public static List<HeldModelPart> BlueParts(IReadOnlyList<HeldModelPart>? model)
+            => Recolour(model, hex => RedDominant(hex) ? SwapRedBlue(hex) : hex ?? string.Empty);
+
+        /// <summary>#4502: a Guardian weapon's own held model as the core's machines carry it — every glowing (<c>energy</c>)
+        /// part that is blue-dominant turns red (<see cref="ToRed"/>: #3d8cff → #ff3d3d, the white core #e0ecff → #ffe0e0);
+        /// the dark metal and the spear's gold stay. The enemy robots and the legionary hold the very models the player holds,
+        /// whose lights are blue in the data, and stay red. Empty when there is no model (the caller then draws the item as it
+        /// is).</summary>
+        public static List<HeldModelPart> RedParts(IReadOnlyList<HeldModelPart>? model)
+            => Recolour(model, hex => BlueDominant(hex) ? ToRed(hex) : hex ?? string.Empty);
+
+        /// <summary>A copy of <paramref name="model"/> whose <c>energy</c> parts' colour runs through <paramref name="colour"/>.</summary>
+        private static List<HeldModelPart> Recolour(IReadOnlyList<HeldModelPart>? model, Func<string?, string> colour)
         {
             var parts = new List<HeldModelPart>();
-            if (weapon?.HeldModel == null)
+            if (model == null)
             {
                 return parts;
             }
 
-            foreach (var part in weapon.HeldModel)
+            foreach (var part in model)
             {
-                parts.Add(new HeldModelPart { P = part.P, S = part.S, G = part.G, M = part.M, F = part.F, C = part.M == "energy" ? SwapRedBlue(part.C) : part.C });
+                parts.Add(new HeldModelPart { P = part.P, S = part.S, G = part.G, M = part.M, F = part.F, C = part.M == "energy" ? colour(part.C) : part.C });
             }
 
             return parts;
+        }
+
+        /// <summary>True for a <c>#rrggbb</c> colour whose red channel is above its blue one.</summary>
+        public static bool RedDominant(string? hex) => TryChannels(hex, out int r, out _, out int b) && r > b;
+
+        /// <summary>True for a <c>#rrggbb</c> colour whose blue channel is above its red one.</summary>
+        public static bool BlueDominant(string? hex) => TryChannels(hex, out int r, out _, out int b) && b > r;
+
+        /// <summary>The red twin of a colour: its brightest channel becomes the red, its darkest the green and the blue
+        /// (#3d8cff → #ff3d3d, #e0ecff → #ffe0e0) — so a glow keeps its brightness and a white core stays a white core.
+        /// Anything that is not <c>#rrggbb</c> is returned as it is.</summary>
+        public static string ToRed(string? hex)
+        {
+            if (!TryChannels(hex, out int r, out int g, out int b))
+            {
+                return hex ?? string.Empty;
+            }
+
+            int max = Math.Max(r, Math.Max(g, b));
+            int min = Math.Min(r, Math.Min(g, b));
+            return "#" + max.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)
+                + min.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)
+                + min.ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static bool TryChannels(string? hex, out int r, out int g, out int b)
+        {
+            r = g = b = 0;
+            if (hex == null || hex.Length != 7 || hex[0] != '#')
+            {
+                return false;
+            }
+
+            var hexStyle = System.Globalization.NumberStyles.HexNumber;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return int.TryParse(hex.AsSpan(1, 2), hexStyle, inv, out r)
+                && int.TryParse(hex.AsSpan(3, 2), hexStyle, inv, out g)
+                && int.TryParse(hex.AsSpan(5, 2), hexStyle, inv, out b);
         }
 
         /// <summary><c>#rrggbb</c> → <c>#bbggrr</c>; anything else is returned as it is.</summary>

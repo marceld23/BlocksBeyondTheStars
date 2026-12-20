@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Client
     /// can never drift apart. Unity-free so the headless suite pins the designs. Each material is a chain of block keys,
     /// first one the content has wins; a design whose main material is missing entirely comes back empty.
     /// </summary>
-    public static class VehicleVoxels
+    public static partial class VehicleVoxels
     {
         /// <summary>The vehicle kind a <c>vehicle</c> item names for the boat (everything else is a speeder).</summary>
         public const string BoatKind = "boat";
@@ -26,10 +26,10 @@ namespace BlocksBeyondTheStars.Client
         private static readonly string[] BoatWood = { "wood_log", "wood_crate", "iron_wall", "stone" };
         private static readonly string[] BoatMetal = { "iron_wall", "metal_panel" };
 
-        /// <summary>The cells of the vehicle of <paramref name="kind"/> (<see cref="BoatKind"/> or a speeder), with
+        /// <summary>The cells of the vehicle of <paramref name="kind"/> (<see cref="BoatKind"/>, <see cref="GuardianSpeederKind"/> or a speeder), with
         /// <paramref name="block"/> resolving a block key to its id (null = not in this content).</summary>
         public static Dictionary<Vector3i, BlockId> Cells(string? kind, Func<string, BlockId?> block)
-            => kind == BoatKind ? BoatCells(block) : SpeederCells(block);
+            => kind == BoatKind ? BoatCells(block) : kind == GuardianSpeederKind ? GuardianSpeederCells(block, out _) : SpeederCells(block);
 
         /// <summary>The speeder: a small open sled — chassis floor, side rails, a backrest and a glass windscreen.</summary>
         public static Dictionary<Vector3i, BlockId> SpeederCells(Func<string, BlockId?> block)

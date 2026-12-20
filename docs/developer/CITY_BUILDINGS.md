@@ -435,7 +435,8 @@ and picks the weapon from one more draw of the post's own generator (taken only 
 
 - **The look.** The client (`EscortGuardLook`, `Client.Core`) dresses the `sps_police` look like the sleeper's escort
   guards: the Guardian armour with **blue** lights; the held Guardian weapon is drawn with its glow turned blue
-  (`EscortGuardLook.WeaponItemFor` / `BlueParts`). The look key differs from the sleeper's on purpose — the sleeper
+  (`EscortGuardLook.WeaponItemFor` / `BlueParts`; since #4502 the items glow blue in the data, so `BlueParts` only turns
+  a part that is still red). The look key differs from the sleeper's on purpose — the sleeper
   cleanup removes every NPC of the sleeper look.
 - **The talk.** A talk answers with one of five lines about the SPS (`npc.police_officer.line.1..5`), in turn, with a
   nod — the keeper-banter path (`GameServerKeeperBanter.cs`). Like the pharmacist the officer trades but never takes

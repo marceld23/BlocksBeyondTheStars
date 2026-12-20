@@ -246,7 +246,7 @@ public sealed partial class GameServer
 
         for (int j = first; j < last; j++)
         {
-            foreach (var cell in IntercityCorridor(plan.Pylons[j], plan.Pylons[j + 1]))
+            foreach (var cell in IntercityCorridor(plan.Pylons[j], plan.Pylons[j + 1], plan.Guardian))
             {
                 yield return cell;
             }

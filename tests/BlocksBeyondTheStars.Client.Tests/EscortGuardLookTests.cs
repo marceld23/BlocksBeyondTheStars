@@ -108,14 +108,20 @@ public sealed class EscortGuardLookTests
             Assert.Equal(was.M, parts[i].M);
             if (was.M == "energy")
             {
-                Assert.Equal(EscortGuardLook.SwapRedBlue(was.C), parts[i].C);
-                Assert.NotEqual(was.C, parts[i].C); // no glowing part keeps the red
+                Assert.True(EscortGuardLook.BlueDominant(parts[i].C), parts[i].C); // no glowing part is red
             }
             else
             {
                 Assert.Equal(was.C, parts[i].C); // the dark metal stays
             }
         }
+
+        // #4502: the data's own lights are blue already, so his sword is the player's sword part for part.
+        Assert.Equal(sword.HeldModel.Select(p => p.C), parts.Select(p => p.C));
+
+        // A weapon whose lights are still red (an older or modded model) still turns blue in his hand.
+        var redModel = new List<HeldModelPart> { new() { M = "energy", C = "#ff2a2a" }, new() { M = "darkmetal", C = "#3a3d44" } };
+        Assert.Equal(new[] { "#2a2aff", "#3a3d44" }, EscortGuardLook.BlueParts(redModel).Select(p => p.C));
 
         Assert.Equal("#2a2aff", EscortGuardLook.SwapRedBlue("#ff2a2a"));
         Assert.Equal("tint", EscortGuardLook.SwapRedBlue("tint"));
@@ -147,8 +153,8 @@ public sealed class EscortGuardLookTests
         Assert.Contains("if (!HoldEscortWeapon(n, nd.Look, held))", view);
 
         string avatar = Script("PlayerAvatar.EscortGuard.cs");
-        Assert.Contains("EscortGuardLook.LightRgb", avatar);
         Assert.Contains("SetGear(EscortGuardLook.GearMask);", avatar);
+        Assert.Contains("int light = EscortGuardLook.LightRgb;", Script("PlayerAvatar.GearSets.cs")); // #4502: the set's light, on everybody
 
         string sword = Script("NpcView.EscortGuard.cs");
         Assert.Contains("EscortGuardLook.BlueParts(", sword);

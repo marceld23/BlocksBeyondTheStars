@@ -221,6 +221,7 @@ public sealed partial class GameServer
         EnemyCatalog.ArchiveGuard => e.EnemyKey, // #4448: the hunter's kind on the wire, so the key tells the client
         // #4449: a commander has its drone's kind, the legionary the hunter's — the key tells the client the look and the name
         EnemyCatalog.SpaceDroneCommander or EnemyCatalog.ScanDroneCommander or EnemyCatalog.Legionary => e.EnemyKey,
+        GuardianTrainRules.CannonVariant or GuardianTrainRules.HeadVariant => e.EnemyKey, // #4507: the Guardian train's parts
         _ => string.Empty,
     };
 

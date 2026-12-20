@@ -248,6 +248,8 @@ public sealed class MaterialEconomyTests
             "holo_sign",
             // #4337/#4338: the flat screen, the holo screen and the item frame — hung up, back when taken down.
             "flat_screen", "holo_screen", "item_frame",
+            // #4504: the Guardian speeder plan teaches its blueprint when found or used (the server takes it, no recipe does).
+            "guardian_speeder_plan",
         };
         var unconsumedComponents = _c.Items.Values
             .Where(i => i.Category == ItemCategory.Component && !uses.ContainsKey(i.Key))

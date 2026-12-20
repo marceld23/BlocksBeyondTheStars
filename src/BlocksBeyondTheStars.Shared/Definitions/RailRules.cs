@@ -204,6 +204,26 @@ public static class RailRules
     public static bool OutsideWagon(Vector3f local)
         => Math.Abs(local.X) > RiderHalfWidth + LeaveMargin || Math.Abs(local.Z) > RiderHalfLength + LeaveMargin || local.Y < -1.5f || local.Y > RiderMaxHeight + 1.5f;
 
+    /// <summary>#4506: how far a rider's middle may stand from the centre line in a wagon of this kind (the Guardian train's
+    /// wagons are three blocks wide inside).</summary>
+    public static float RiderHalfWidthOf(string? wagonItem)
+        => GuardianTrainRules.IsGuardianWagon(wagonItem) ? GuardianTrainRules.RiderHalfWidth : RiderHalfWidth;
+
+    /// <summary>#4506: the outer half width of a wagon of this kind (the box another body is tested against).</summary>
+    public static float HalfWidthOf(string? wagonItem) => RailWagonLayout.WidthOf(wagonItem) * 0.5f;
+
+    /// <summary>#4506: <see cref="ClampLocal(Vector3f)"/> for a wagon of this kind.</summary>
+    public static Vector3f ClampLocal(Vector3f local, string? wagonItem)
+    {
+        float half = RiderHalfWidthOf(wagonItem);
+        return new(Math.Clamp(local.X, -half, half), Math.Clamp(local.Y, 0f, RiderMaxHeight), Math.Clamp(local.Z, -RiderHalfLength, RiderHalfLength));
+    }
+
+    /// <summary>#4506: <see cref="OutsideWagon(Vector3f)"/> for a wagon of this kind.</summary>
+    public static bool OutsideWagon(Vector3f local, string? wagonItem)
+        => Math.Abs(local.X) > RiderHalfWidthOf(wagonItem) + LeaveMargin || Math.Abs(local.Z) > RiderHalfLength + LeaveMargin
+           || local.Y < -1.5f || local.Y > RiderMaxHeight + 1.5f;
+
     /// <summary>The arc position of wagon <paramref name="index"/> (0 = the cab) behind the train's own arc (the cab's).
     /// "Behind" is the train's <b>facing</b> (#2741) — the way the cab points, fixed when the train is placed — not its
     /// direction of travel: a train that reverses at a line end keeps every wagon where it is and pushes from the back.</summary>

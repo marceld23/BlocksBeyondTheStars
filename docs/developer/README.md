@@ -105,7 +105,8 @@ refreshed 2026-10-23.
   same sign in five glow colours (#4258); also the 64×64 paint designs (#4138).
 - [VEHICLE_WORKSHOP.md](VEHICLE_WORKSHOP.md) — a speeder or boat built from blocks (#4260): the build box behind the
   workshop block, what may go into a vehicle, build/rebuild/reset (the blocks are used up and come back), the design
-  code in the player record, the wire messages and the client's frame, window and mesh.
+  code in the player record, the wire messages and the client's frame, window and mesh; also vehicle kinds with a look of
+  their own and an armed vehicle (#4504, the Guardian speeder: its blue laser, the plan that teaches it, the SPS garage).
 - [CUSTOM_SHAPES.md](CUSTOM_SHAPES.md) — player-designed block forms: the micro-voxel format, the per-save
   form registry, the box budget, and how forms are shared; also the texture slots of built-in forms (#1900) and of
   plain cubes — face tiles in the atlas's extras band and the stored front of a block that faces you (#2124).
@@ -202,6 +203,9 @@ refreshed 2026-10-23.
   twin swaps, step-wise block moves, the server-owned lift platform the client draws and rides, the kid rules.
 - [MONORAIL.md](MONORAIL.md) — the monorail hover train (#2113): pylons and energy lines, authored wagons on the
   spline, riders walking inside the moving frame, the intercity line and the abandoned stations.
+- [GUARDIAN_TRAIN.md](GUARDIAN_TRAIN.md) — the Guardian train (#4505–#4507, terrain generation 58): the Guardian line and
+  its stations, the five-wide dark wagons, the fight aboard the standing train, the jetpack chase (roof cannons, the
+  shielded head, the turn-round blackout), the loot crate, the cooldown and the station guards.
 - [LANDMARKS.md](LANDMARKS.md) — landmarks (#3483): giant authored buildings, one per planet at most, derived into ruins by
   one shared ruin pass; the compact template body, marker settings and loot tables, the underground part, sound emitters,
   dens, the streaming lift and the far silhouette, authoring in the editor and by script.

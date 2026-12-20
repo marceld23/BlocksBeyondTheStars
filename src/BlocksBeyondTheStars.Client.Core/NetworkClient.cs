@@ -1411,6 +1411,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Pack a deployed speeder back into the item.</summary>
         public void SendStowSpeeder(string speederId) => Send(new StowSpeederIntent { SpeederId = speederId ?? string.Empty });
 
+        /// <summary>#4504: the driver of an armed vehicle (the Guardian speeder) pulls the trigger; the server picks the target.</summary>
+        public void SendVehicleFire(string speederId) => Send(new VehicleFireIntent { SpeederId = speederId ?? string.Empty });
+
         /// <summary>Refuel a speeder from an energy cell in my inventory.</summary>
         public void SendRefuelSpeeder(string speederId) => Send(new RefuelSpeederIntent { SpeederId = speederId ?? string.Empty });
 

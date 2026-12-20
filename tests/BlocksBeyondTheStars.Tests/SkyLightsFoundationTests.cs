@@ -118,7 +118,7 @@ public sealed class SkyLightsFoundationTests : IDisposable
         Assert.Equal(ToolKind.Weapon, laser.Tool!.Kind);
         Assert.Equal((3, 60f, 34f, 2.0f), (laser.Tool.Tier, laser.Tool.Damage, laser.Tool.Range, laser.Tool.EnergyPerUse));
         Assert.Equal("laser", laser.Tool.Fx!.Style);
-        Assert.Equal(c.GetItem("guardian_sword")!.Tool!.Fx!.Color, laser.Tool.Fx.Color); // the Guardian's red
+        Assert.Equal(c.GetItem("guardian_sword")!.Tool!.Fx!.Color, laser.Tool.Fx.Color); // the Guardian gear's blue (#4502)
         Assert.NotNull(laser.HeldModel);
         var laserRecipe = c.Recipes["guardian_laser"];
         Assert.Equal(CraftingStation.Workshop, laserRecipe.Station);
