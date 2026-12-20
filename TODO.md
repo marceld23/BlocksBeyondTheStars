@@ -27,6 +27,12 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 👪 The parents' guide catches up: the break reminder, the police with shock cuffs, and what the AI on the official worlds really gets — ✅ done 2026-12-20 (docs only: `docs/user/PARENTS.md` + `PARENTS.de.md`; no code, text, protocol, save or world-generation change)
+
+- **Break reminder:** VEGA's reminder after 60 minutes of play (on by default, repeats more insistently, 15–240 minutes or off under *Settings → Game → Play time*) was missing from "Time, money, fairness".
+- **Police:** the shock cuffs of v2026.12.20 (knock-down, then arrest with a flash and a beam-out — no damage, robbers only, police jobs only where bandits are on) join the content statement.
+- **AI lines:** the old sentence ("processes the in-game conversation text … off unless the host sets it up") was wrong for the official hosted worlds, which run AI-worded character lines (OVHcloud AI Endpoints, `BBS_WH_AI_LEVEL=TextOnly`). It now says what goes out (the game context of the moment), that chat messages never do (dialogs are choices, not free text), that singleplayer does not use it and that each host can switch it off.
+
 ### 🪪 A LAN world continued alone: ask before a saved world starts under a new player name, and a body's pad count follows its pinned pads — package `lan to singleplayer 2026-12` (#4494, #4495) — ✅ merged 2026-12-20, released in v2026.12.20, PR #4496 (`ca3ab185`) (server + Persistence + Shared + Client.Core + client + 4 texts in all 14 languages + tests + docs; no protocol, save-version or world-generation change)
 
 - **Why:** a player hosted a world for a friend, then continued it in singleplayer and found the gear gone and himself on

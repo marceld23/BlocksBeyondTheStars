@@ -31,6 +31,10 @@ generated planets, mine resources, craft gear, build ships and bases, tame creat
   down to none. The same robot switch covers the few guardian robots the maintenance bay of an old derelict station or
   a giant ship wreck in space sends out (at most three at a time, and none once the bay is mined); every other station
   is enemy-free.
+- **Police with "shock cuffs".** Some cities have a police station whose officer sells shock cuffs and posts
+  "Wanted:" jobs. A hit with the cuffs knocks a robber over for two seconds, a second hit arrests him: a blue flash and
+  sparks, and he beams away like a chased-off bandit. There is no damage, no blood and no prison scene; the cuffs
+  arrest only robbers, and the police jobs exist only on worlds where bandits are switched on.
 - **Player death is gentle.** Running out of air or health means waking up again in your ship's med-bay.
   Items are not lost to other players.
 - **No horror.** Dark caves and a spooky ruin at most — the game's tone is curious, not frightening. The broken old
@@ -118,13 +122,21 @@ and says so in plain words, so a child is told to fetch a grown-up instead of cl
 - **Textures other players made.** On a multiplayer world its administrators can replace textures for
   everyone there. *Tab menu → Character → Show this world's textures → Off* switches that off for your child's game, on
   every world.
-- The optional AI backend (for dynamic NPC dialogue) processes the in-game conversation text to generate
-  replies; it is off unless the host sets it up, and it has a non-AI fallback.
+- **AI-written character lines.** On the official hosted worlds, a language model (OVHcloud AI Endpoints, EU) words
+  some short lines of the game's characters — greetings of settlers, remarks of the ship AI VEGA, flavour text on
+  mission boards. What goes there is the game context of the moment: which character speaks, its job, the place and the
+  situation (the portal's privacy policy lists it). **Chat messages are never sent**, and talking to a character means
+  choosing answers, not typing free text. Every line has a written fallback, so the game works the same without it.
+  Singleplayer does not use it, and every host decides for their own world (`BBS_AI_LEVEL=Off` switches it off).
 
 ## Time, money, fairness
 
 - No energy timers, no daily-login mechanics, no pay-to-progress — the game does not use retention
   tricks. Progress is saved locally (or on the world's server) and waits for you.
+- **A break reminder is on by default.** After 60 minutes of play the ship AI VEGA suggests a break ("Remember —
+  there's a real world too") and repeats it every interval, more insistently each time ("Still going? The stars won't
+  run away."), if play goes on. *Settings → Game → Play time → Break
+  reminder* switches it off or sets the interval (15 to 240 minutes).
 - The Advent calendar (December) is built the same way: a new door each day, but missed doors simply
   wait until 6 January — there is no streak, no bonus for coming back every day and nothing to lose by
   skipping days. Its materials are a free surprise (nothing is bought, nothing is staked).

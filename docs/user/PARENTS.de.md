@@ -28,6 +28,11 @@ spielt zusammen.
   Banditen werden **verjagt, nie getötet**. Handwaffen gibt es in jeder Welt; pro
   Welt lässt sich aber einstellen, wie viel Feindliches es gibt — Planeten-Roboter, Banditen, Weltraumgegner und
   UFOs sind in den Welt-Optionen jeweils einzeln **abschaltbar**, Tiere lassen sich bis auf null herunterregeln.
+- **Polizei mit „Schock-Handschellen".** Manche Städte haben eine Polizeistation; ihr Polizist verkauft
+  Schock-Handschellen und hängt „Gesucht:"-Aufträge aus. Ein Treffer mit den Handschellen wirft einen Räuber für zwei
+  Sekunden um, ein zweiter nimmt ihn fest: ein blauer Blitz mit Funken, und er beamt sich weg wie ein verjagter Bandit.
+  Es gibt keinen Schaden, kein Blut und keine Gefängnisszene; festnehmen können die Handschellen nur Räuber, und die
+  Polizei-Aufträge gibt es nur in Welten, in denen Banditen eingeschaltet sind.
 - **Spielertod ist sanft.** Geht Luft oder Gesundheit aus, wacht man im Med-Bay des eigenen Schiffs
   wieder auf. Andere Spieler bekommen die Gegenstände nicht.
 - **Kein Horror.** Höchstens dunkle Höhlen und eine unheimliche Ruine — der Ton des Spiels ist neugierig,
@@ -116,14 +121,23 @@ einen Systemdialog zu klicken.
 - **Texturen anderer Spieler.** In einer Mehrspieler-Welt können deren Administratoren Texturen für alle
   dort ersetzen. *Tab-Menü → Charakter → Texturen dieser Welt anzeigen → Aus* schaltet das für das Spiel Ihres
   Kindes ab, in jeder Welt.
-- Das optionale KI-Backend (für dynamische NPC-Dialoge) verarbeitet den Gesprächstext im Spiel, um
-  Antworten zu erzeugen; es ist aus, solange der Host es nicht einrichtet, und hat einen Nicht-KI-Ersatz.
+- **KI-formulierte Sätze von Spielfiguren.** Auf den offiziellen gehosteten Welten formuliert ein Sprachmodell
+  (OVHcloud AI Endpoints, EU) manche kurzen Sätze der Spielfiguren — Begrüßungen von Siedlern, Bemerkungen der
+  Schiffs-KI VEGA, Begleittexte am Auftragsbrett. Dorthin geht der Spielkontext des Moments: welche Figur spricht, ihr
+  Beruf, der Ort und die Situation (die Datenschutzerklärung des Portals führt das auf). **Chat-Nachrichten werden nie
+  übermittelt**, und ein Gespräch mit einer Figur heißt Antworten auswählen, nicht frei tippen. Für jeden Satz gibt es
+  einen geschriebenen Ersatz, das Spiel funktioniert ohne KI genauso. Der Einzelspieler nutzt sie nicht, und jeder Host
+  entscheidet für seine eigene Welt (`BBS_AI_LEVEL=Off` schaltet sie ab).
 
 ## Zeit, Geld, Fairness
 
 - Keine Energie-Timer, keine Täglich-einloggen-Mechaniken, kein Bezahlen für Fortschritt — das Spiel
   nutzt keine Bindungstricks. Der Fortschritt wird lokal (oder auf dem Server der Welt) gespeichert und
   wartet.
+- **Eine Pausen-Erinnerung ist voreingestellt.** Nach 60 Minuten Spielzeit schlägt die Schiffs-KI VEGA eine Pause vor
+  („Denk dran — es gibt auch noch die echte Welt") und wiederholt das in jedem weiteren Abstand, jedes Mal
+  nachdrücklicher („Immer noch unterwegs? Die Sterne laufen nicht weg."). *Einstellungen → Spiel → Spielzeit →
+  Pausen-Erinnerung* schaltet sie ab oder stellt den Abstand ein (15 bis 240 Minuten).
 - Der Adventskalender (Dezember) folgt derselben Regel: Jeden Tag geht ein neues Türchen auf, aber
   verpasste Türchen warten einfach bis zum 6. Januar — keine Serie, kein Bonus fürs tägliche
   Wiederkommen, nichts geht verloren, wenn man Tage auslässt. Die Materialien darin sind eine kostenlose
