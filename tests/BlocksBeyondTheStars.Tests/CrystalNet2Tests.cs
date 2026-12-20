@@ -53,7 +53,9 @@ public sealed class CrystalNet2Tests : IDisposable
         int? terrainGeneration = null)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
-        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        // No generated rail lines: their station stops are world cells (the Guardian line of #4505 rolls on this very seed),
+        // and these tests count every network of a world they build on from empty.
+        var config = new ServerConfig { WorldName = world, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false, PlaceIntercityRail = false };
         config.Rules.MachineCatchUpMinutes = catchUpMinutes;
         if (terrainGeneration is int generation)
         {

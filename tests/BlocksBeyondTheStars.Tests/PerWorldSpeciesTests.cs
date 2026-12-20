@@ -766,7 +766,7 @@ public sealed class PerWorldSpeciesTests : IDisposable
     public void TheCrystalNetOfAWorld_TellsItsPlayersOfALevelChange_WhileAnotherWorldsNetHasTheSameId()
     {
         var t = new RecordingTransport();
-        var server = NewServer("levels", t);
+        var server = NewServer("levels", t, c => c.PlaceIntercityRail = false); // no line stations: their stops are world networks too
         var keeper = server.AddLocalPlayer("Keeper");
         string home = server.ActiveLocationId;
         var homeLever = SwitchAndConduit(server, keeper, home);
