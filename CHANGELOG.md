@@ -11,6 +11,84 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.21] — 2026-12-21
+
+**A Guardian train to chase, a black Guardian speeder, and gear that glows blue.** Justus sent five more ideas and
+reports, and all of them are in. On new planets with air the Guardians now run a **train line** of their own: fight
+the guards inside, then chase the train with your **jetpack** and break its head. Old **SPS garages** hide the plan for
+a **Guardian speeder** with a blue laser on its nose. Your own Guardian weapons and armour now glow **blue**, the
+police officer hands out **"Wanted:" jobs** in person, and the cave drips no longer follow you into your house.
+
+ℹ️ **Compatibility:** the **save version stays at 29** and the **network protocol at version 15**, and the list of
+blocks is the same, so a game on 2026.12.20 can still join a server on 2026.12.21. To see the train, drive the new
+speeder and fire its laser, update the game. The **terrain generation rises from 57 to 58**: the **Guardian lines**
+and the **old SPS garages** appear only in **worlds you create from now on**. A world you already have keeps its
+planets as they are. **The blue Guardian gear, the officer's jobs and the quiet houses come to every world, old and
+new** (police stations themselves stand in worlds created since 2026.12.20). There are 41 new texts and 14 changed
+ones, all in 14 languages.
+
+### 🚆 The Guardian train (#4505–#4507)
+
+- **A line of their own.** On about every second planet with air in a new world, the Guardians run a line between two
+  **Guardian stations**: dark halls far apart, marked with a red ◆ on the map and joined by a **red** energy line. Four
+  Guardian robots and an Archive Guardian watch each station; beaten, they come back two minutes later.
+- **The train.** A long, dark **Guardian train** — a head and ten wagons, wide enough to walk three abreast — stands at
+  one of the stations. Step in and its guards wake up: one in every wagon, two Archive Guardians among them. The train
+  **waits at the station** while any guard is aboard; leave and come back later, and they are all back at their posts.
+  Beat the last one and the train **departs**.
+- **The chase.** Only a **jetpack** catches the running train (without one, VEGA tells you so). Walk up to it and
+  press **E**, or fly into it, and you fly along beside its head with your jetpack topped up the whole time. Four
+  **laser cannons** on the roof shoot at you, and the head stays **shielded** until every cannon is down; the boss bar
+  shows the shield. At the end of the line the screen goes black for a moment and the train turns round, taking you
+  with it. Press **F** to let go at any time.
+- **The reward.** When the head breaks, the train stops, a **crate with your loot** (Guardian plates, data fragments,
+  crystals and carbon) appears beside it, and you get the achievement **Train Stopper**. About twenty minutes later a
+  new Guardian train comes down the line.
+
+### 🏎️ The Guardian speeder and the old SPS garages (#4504)
+
+- **The old SPS garage.** A new landmark on planets with air, roughly one in ten: a concrete lot with blue parking
+  lines, two burnt-out black speeders and a dark hall with "SPS" over the gate. In its back room stands a chest with
+  the **Guardian speeder plan**.
+- **The plan is the only way.** Taking it out of the chest teaches you the Guardian speeder blueprint, and you keep
+  the plan. Give it to a friend: they use it to learn the blueprint too. The blueprint cannot be researched or bought.
+- **Build it** at the workshop from your hover speeder, 8 Guardian plates, 2 circuit boards, 2 energy cells and 2
+  blue lamps. It drives like the hover speeder and hovers over water, but it is **faster** (15 m/s, 23 with Shift) and
+  **tougher** (hull 180 instead of 120). It is **black**, with **blue headlights**, and keeps its look in the vehicle
+  workshop.
+- **The laser.** While you drive, hold the **left mouse button** (pad: the mine button, touch: **FIRE**) to shoot a
+  **blue laser** straight ahead: up to 28 blocks, two shots a second, 30 damage each. It aims only at hostile
+  machines, fighting robbers and animals that attack you — never at players, companions, pets or peaceful animals.
+  Every shot costs 1.5 of the speeder's energy; a press with nothing in front costs nothing.
+
+### 🔵 Guardian gear glows blue (#4502)
+
+- **Every Guardian item you own now glows blue**: the sword's and the spear's hologram blades, the laser drill's beam,
+  the Guardian laser and the small lights on the helmet, chest plate, legs and boots. The nine icons are blue too. It
+  is the old light of the escort wing.
+- **The Guardians' own robots stay red**, so you can still tell friend from foe at a glance.
+
+### 👮 Ask the police officer for a job (#4501)
+
+- **"Do you have a job for me?"** The officer at a police station now has a conversation of his own. This reply takes
+  the station's **"Wanted: …"** job right there — the same job the mission board offers — names the robber, marks his
+  hideout on your map and reminds you of the shock cuffs.
+- **Turn in at the counter.** Caught the robber? Tell the officer, and he takes him and pays the reward, without a
+  walk to the board. **"Where is the robber hiding?"** marks the hideout again.
+- While a robber is up to mischief nearby, the officer's speech bubble points to the wanted poster, and the job text
+  and the "caught" message name him as a place to report back. Without bandits it stays quiet: no robbers, no job.
+
+### 🧰 Smaller fixes and improvements
+
+- **No cave drips in your house.** The dripping cave sounds and the cave music played whenever any block was over
+  your head, so they also played under every roof you built. Now only rock, earth or ore overhead counts as a cave
+  (#4500).
+- **The parents' guide is up to date.** It now explains the break reminder VEGA gives after an hour of play, the
+  police's shock cuffs (no damage, robbers only), and which game context the AI-worded character lines on the
+  official worlds use — chat messages are never sent (#4499).
+- For developers: when pressing **E** at your own robot gets no answer, the server log now says why
+  (`[robot-talk] … no answer`).
+
 ## [2026.12.20] — 2026-12-20
 
 **Police in the cities, your own postbox for reports, and a hall as Justus drew it.** Justus had another idea: settlers
@@ -14082,7 +14160,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.20...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.21...HEAD
+[2026.12.21]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.20...v2026.12.21
 [2026.12.20]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.19...v2026.12.20
 [2026.12.19]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.18...v2026.12.19
 [2026.12.18]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.17...v2026.12.18

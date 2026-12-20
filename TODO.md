@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🚔 Justus' reports of 2026-12-20 (Drayeck + Screelit): no cave drips under a roof, the officer hands out the poster, blue Guardian gear, the Guardian speeder from the old SPS garages, the Guardian train — package `justus reports 2026-12-20` (#4500–#4507) — ✅ done 2026-12-20 (server + Shared + WorldGeneration + Networking + Client.Core + client + data + 9 icons recoloured and 2 new + 41 new and 14 changed texts in all 14 languages + docs; **no new block → save version stays 29; terrain generation 57 → 58 (new worlds only); two new messages `VehicleFireIntent` (379) and `GuardianTrainStatus` (380) plus additive fields → protocol stays 15**)
+### 🚔 Justus' reports of 2026-12-20 (Drayeck + Screelit): no cave drips under a roof, the officer hands out the poster, blue Guardian gear, the Guardian speeder from the old SPS garages, the Guardian train — package `justus reports 2026-12-20` (#4500–#4507) — ✅ merged 2026-12-20, released in v2026.12.21, PR #4508 (`1428ebe2`) (server + Shared + WorldGeneration + Networking + Client.Core + client + data + 9 icons recoloured and 2 new + 41 new and 14 changed texts in all 14 languages + docs; **no new block → save version stays 29; terrain generation 57 → 58 (new worlds only); two new messages `VehicleFireIntent` (379) and `GuardianTrainStatus` (380) plus additive fields → protocol stays 15**)
 
 - ✅ **No cave drips under a built roof (#4500).** The cave bed (`amb_cave`) played whenever any block lay within 50 above
   the head — in every house. `Client.Core/Audio/CaveCeiling` decides by the first non-air block over the head: terrain or
@@ -46,8 +46,8 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ⚠ **Talking to the own robot (#4503) — not reproduced.** Server (reach, cooldown, `robottalk1`) and client (the E pick,
   the panel beside VEGA's) were read end to end; Justus' snapshot has the robot 1.9 blocks away, in reach. No cause found,
   so no guessed fix: the server now logs why an E at the robot got no answer (`[robot-talk] … no answer — <reason>`,
-  `RobotTalkRefusal`), and the client logs the E and the panel opening. Issue stays open until a `Player.log` /
-  `server.log` of the case arrives. `RobotDialogTests.OutOfReach_NoConversation`.
+  `RobotTalkRefusal`), and the client logs the E and the panel opening. `RobotDialogTests.OutOfReach_NoConversation`.
+  Closed as not planned 2026-12-20 (Marcel: the robot had not been given long enough to answer); the logging stays.
 - ✅ **The Guardian speeder and the old SPS garages (#4504).** A vehicle kind of its own (`guardian_speeder`: hull 180,
   faster, hovers over water, black with blue lights, a blue nose laser — hold the mine control while driving; 30 damage,
   range 28, 1.5 energy per shot from the speeder's cell; sentry target rules, never players or companions;
@@ -70,7 +70,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   the speeder's laser and headlight, the garage, the blue icons. Known gaps (TRAIN): the wildlife wagon box keeps the
   passenger width, the chase turns only at the line ends, the train parts have no codex entries.
 
-### 👪 The parents' guide catches up: the break reminder, the police with shock cuffs, and what the AI on the official worlds really gets — ✅ done 2026-12-20 (docs only: `docs/user/PARENTS.md` + `PARENTS.de.md`; no code, text, protocol, save or world-generation change)
+### 👪 The parents' guide catches up: the break reminder, the police with shock cuffs, and what the AI on the official worlds really gets — ✅ merged 2026-12-20, released in v2026.12.21, PR #4499 (`c9e34a23`) (docs only: `docs/user/PARENTS.md` + `PARENTS.de.md`; no code, text, protocol, save or world-generation change)
 
 - **Break reminder:** VEGA's reminder after 60 minutes of play (on by default, repeats more insistently, 15–240 minutes or off under *Settings → Game → Play time*) was missing from "Time, money, fairness".
 - **Police:** the shock cuffs of v2026.12.20 (knock-down, then arrest with a flash and a beam-out — no damage, robbers only, police jobs only where bandits are on) join the content statement.
