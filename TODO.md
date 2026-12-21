@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🗡️ Hand weapons: the server no longer drops swings the game already showed (#4526) — ✅ done 2026-12-22, not released yet (server + Shared + tests + docs; no client change, no text, save, protocol or world-generation change)
+### 🗡️ Hand weapons: the server no longer drops swings the game already showed (#4526) — ✅ merged 2026-12-21, released in v2026.12.22, PR #4528 (`f3a33967`) (server + Shared + tests + docs; no client change, no text, save, protocol or world-generation change)
 
 - ✅ **A weapon's cooldown has a slack on the server.** Found while fixing the Guardian speeder's laser (#4523). A hand
   weapon with a cooldown (machete, club, spears, plasma sword, vibro knife, the gloves, the scrap pistol, the energy bow)
@@ -48,7 +48,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   lose nothing — all eight fail against the old check), `WeaponTests` (the two rules). The rule for every cooldown of
   this kind is in `docs/developer/ARCHITECTURE.md` (tick loop).
 
-### 🔥 Real flames: fire that looks like fire (#4517–#4522) — ✅ done 2026-12-21, not released yet (server + client + one shader + four tiles + tests + docs; no text, save-version, protocol or world-generation change)
+### 🔥 Real flames: fire that looks like fire (#4517–#4522) — ✅ merged 2026-12-21, released in v2026.12.22, PR #4527 (`1f889f8b`) (server + client + one shader + four tiles + tests + docs; no text, save-version, protocol or world-generation change)
 
 - ✅ **The flame moves (#4518).** A burning cell was a see-through cube with one still flame picture on all six faces.
   The flame is a card now that turns to the eye, drawn per pixel by the new `BlockFlame` shader: a teardrop with noise
@@ -90,7 +90,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   WebGL build was not compiled locally (no WebGL module here): the next release build compiles the shader for the
   browser for the first time. Where the shader does not run, the client keeps the classic look by itself.
 
-### 🔵 Justus' reports of 2026-12-21 (evening): the Guardian speeder's laser shows a beam on every shot, the robot tells of its core's old job — package `justus reports 2026-12-21` (#4523, #4524) — ✅ merged 2026-12-21, not released yet, PR #4525 (`bd1b7fc1`) (server + Shared + Networking + client + 3 new and 1 changed text in all 14 languages + docs; **no new block, no save or world-generation change; three additive fields on `SentryShot` → protocol stays 15**)
+### 🔵 Justus' reports of 2026-12-21 (evening): the Guardian speeder's laser shows a beam on every shot, the robot tells of its core's old job — package `justus reports 2026-12-21` (#4523, #4524) — ✅ merged 2026-12-21, released in v2026.12.22, PR #4525 (`bd1b7fc1`) (server + Shared + Networking + client + 3 new and 1 changed text in all 14 languages + docs; **no new block, no save or world-generation change; three additive fields on `SentryShot` → protocol stays 15**)
 
 - ✅ **A beam on every shot (#4523).** "I cannot shoot with the Guardian speeder": the laser only fired when a valid target
   stood in the cone in front (a hostile machine, a fighting robber, an attacking animal). With anything else in front the
@@ -121,14 +121,14 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - Not part of this: a target marker, damage to blocks, peaceful animals as targets, aiming up or down. The robot that does
   not react to E (second half of the same reports) has no cause yet.
 
-### 🚆 `/tp guardianstation`: the admin teleport reaches the Guardian stations (#4515) — ✅ done 2026-12-21, not released yet (server + tests + docs; no text, save, protocol or world-generation change)
+### 🚆 `/tp guardianstation`: the admin teleport reaches the Guardian stations (#4515) — ✅ merged 2026-12-21, released in v2026.12.22, PR #4516 (`f6ff4aad`) (server + tests + docs; no text, save, protocol or world-generation change)
 
 - ✅ **Both stations of the Guardian line are teleport targets.** `/tp` had no word for them, so an admin had to read the
   red marker on the map and fly there. `/tp guardianstation` goes to the station the train waits at, `/tp guardianstation 2`
   to the other end; `/tp` lists both under the map's name, and `guardiantrain`, `wächterbahnhof`, `wächterzug` work too.
   The spot is on the platform beside the stop. `GuardianTrainTests` (`TpGuardianStation_…`, `TheArrivalSpot_…`).
 
-### 📜 The skin template list scrolls: "Drayeck" can be picked (#4513) — ✅ done 2026-12-21, not released yet (client + tests + docs; no text, save, protocol or world-generation change)
+### 📜 The skin template list scrolls: "Drayeck" can be picked (#4513) — ✅ merged 2026-12-21, released in v2026.12.22, PR #4514 (`e17aa5ea`) (client + tests + docs; no text, save, protocol or world-generation change)
 
 - ✅ **Every template has a row.** The outfit column of the character editor stopped after three templates, but there are
   four free ones, so "Drayeck" had no row since v2026.12.20 (and "Screelit" none in a world that unlocked the Christmas
@@ -137,7 +137,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   EditMode `TheSkinTemplates_AllHaveARow_AndTheListScrolls`, Client.Tests `SkinTemplateWiringTests`.
 - ⚠ Open: the look in the game.
 
-### 🧑‍🚀 The skins "Screelit" and "Drayeck": the cross on the helmet sits in the middle (#4511) — ✅ merged 2026-12-21, not released yet, PR #4512 (`a7ded4be`) (data + tool + test; no code in the game, no text, save, protocol or world-generation change)
+### 🧑‍🚀 The skins "Screelit" and "Drayeck": the cross on the helmet sits in the middle (#4511) — ✅ merged 2026-12-21, released in v2026.12.22, PR #4512 (`a7ded4be`) (data + tool + test; no code in the game, no text, save, protocol or world-generation change)
 
 - ✅ **The helmet's cross, centred.** The painter sent in a corrected helmet from the character editor on 2026-12-20: the
   stripe on the top moved by one pixel, so it meets the one on the back. The top reads from in front and the back from
