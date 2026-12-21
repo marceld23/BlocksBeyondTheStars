@@ -11,6 +11,76 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.22] — 2026-12-22
+
+**Fire that looks like fire, a speeder laser you can always see, and weapons that hit when you see them hit.** Fire is
+no longer a glowing cube: the **flames move**, what burns stays visible, and torches, lanterns and campfires burn with
+the same flame. The **Guardian speeder** now shows its blue beam with every shot and fires twice a second, as promised.
+Swings of a machete or a sword that you had already seen no longer get lost on the way to the server. And your robot
+has **three new lines** about the old job of its core — an idea by Justus.
+
+ℹ️ **Compatibility:** the **save version stays at 29**, the **network protocol at version 15** and the **terrain
+generation at 58**, and the list of blocks is the same. A game on 2026.12.21 can still join a server on 2026.12.22; to
+see the new flames and the speeder's beam, update the game. **Everything in this release comes to every world, old and
+new.** There are 3 new texts and 1 changed one, all in 14 languages.
+
+### 🔥 Real flames (#4517–#4522)
+
+- **The flame moves.** A burning block used to be a see-through cube with a still picture of a flame on every side.
+  Now the flames rise, sway and tear into tongues at the tip.
+- **What burns stays visible.** A burning bush or meadow burns over a bed of embers. A burning tree crown stays as
+  charred leaves, and a burning saguaro or giant mushroom turns to charcoal with glowing cracks.
+- **Sparks, smoke and light.** A spreading fire throws sparks and dark smoke and lights its surroundings with a
+  flickering glow. When a block has burned down to ash, the last sparks fly. Where water or rain puts a fire out, a
+  puff of steam rises.
+- **Torches, lanterns and campfires** carry the same moving flame. A dyed torch or lantern burns in its colour.
+- **On every graphics preset and in the browser.** The higher presets draw more flames at once and add small flames
+  that tear off and rise; Potato and the browser draw fewer and simpler ones. **Reduced effects** draws the flames
+  without the small rising ones, with fewer sparks and less smoke. **Reduce flashes** keeps a fire's glow steady.
+- **Your own pictures stay.** If you painted your own fire, torch, lantern or campfire texture, that block keeps
+  exactly your picture. Ships, the block in your hand and the icons keep the classic look.
+
+### 🏎️ The Guardian speeder's laser (#4523)
+
+- **A beam with every shot.** Justus reported that he could not shoot with the Guardian speeder. The laser only showed
+  a beam when a hostile machine, a fighting robber or an attacking animal stood in front of the nose; with anything
+  else in front you heard the shot and saw nothing. Now a shot with nothing to aim at fires the blue beam **straight
+  ahead**, as far as the laser reaches (28 blocks) or to the first wall in its way. That beam harms nothing — no
+  block, no animal, no plant — and costs no energy, and everybody nearby sees it. With an empty energy cell the laser
+  stays dark.
+- **Two shots a second, as promised.** With the trigger held, the laser fired only once a second: the server read
+  every second press a moment too early and dropped it. Now it fires twice a second. Against a target the laser
+  therefore does the damage its numbers always promised (30 per hit) and uses the energy that goes with it (1.5 per
+  hit).
+- **The item text says what the laser does.** It hits hostile machines, robbers and animals that attack you — never a
+  peaceful animal.
+
+### 🤖 The robot and the old job of its core (#4524)
+
+- **Three new lines, an idea by Justus.** Ask your robot **"Tell me something!"** often enough and you hear them. Its
+  core once did the job of a **bodyguard** beside an SPS pioneer. Then the Guardian core gave its order, and the
+  bodyguards could protect no one. Maybe, the robot says, it is the old network's way of saying sorry — and it promises
+  to guard you like a Guardian once guarded its pioneer.
+
+### 🗡️ Weapons hit when you see them hit (#4526)
+
+- **No more swings that get lost.** If you clicked fast, the server dropped some swings of a weapon with a cooldown,
+  although the game had already shown them and played their sound: the swing reached the server a moment too early.
+  Measured, that was 5 to 10 % of a fast clicker's swings, and each one cost a whole cooldown. It affected the
+  machete, the club, the spears, the plasma sword, the vibro-knife, the gloves, the scrap pistol and the energy bow.
+  The server now accepts a swing that arrives up to a tenth of a second early.
+- **No weapon is faster than before.** The cooldowns are the same, and no trigger gets more swings per second than its
+  cooldown allows. A weapon that draws suit energy per hit draws it for the swings that now land.
+
+### 🧰 Smaller fixes and improvements
+
+- **The skin "Drayeck" can be picked.** The list of skin templates in the character editor had room for three rows
+  only. It scrolls now, so every template has a row (#4513).
+- **The cross on the helmet** of the skins "Screelit" and "Drayeck" sits exactly in the middle. The painter of
+  "Screelit" sent in a corrected helmet (#4511).
+- **For admins:** `/tp guardianstation` takes you to the Guardian station where the train waits, and
+  `/tp guardianstation 2` to the other end of the line (#4515).
+
 ## [2026.12.21] — 2026-12-21
 
 **A Guardian train to chase, a black Guardian speeder, and gear that glows blue.** Justus sent five more ideas and
@@ -14160,7 +14230,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.21...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.22...HEAD
+[2026.12.22]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.21...v2026.12.22
 [2026.12.21]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.20...v2026.12.21
 [2026.12.20]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.19...v2026.12.20
 [2026.12.19]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.18...v2026.12.19
