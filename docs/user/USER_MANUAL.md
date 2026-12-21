@@ -6245,7 +6245,7 @@ look up: what a mix does follows from what goes in, and the same things always g
   and the train turns round, head first again, taking you with it. When the head breaks, the train stops, a **crate
   with your loot** (Guardian plates, data fragments, crystals and carbon) appears beside it, and you get the
   achievement *Train Stopper*. A new Guardian train comes down the line about twenty minutes later. Press **F** to let
-  go of the train at any time.
+  go of the train at any time. **Admins** get to the two stations with `/tp guardianstation` and `/tp guardianstation 2`.
 
 ### Craftable block shapes
 - Any held **building material** can be re-formed into a non-cube **shape** — **slab, pyramid, dome (half-sphere),
@@ -7207,6 +7207,7 @@ and easy to mistype. The numbering is stable for a world: `village2` is the same
 | `city` | A city or town — the G.D.S. metropolis too (`stadt` also works) |
 | `village` / `ruin` | An inhabited village or hamlet / a ruined settlement (`settlement`, `dorf`, `siedlung` also work) |
 | `railruin` | An abandoned monorail station (`bahnhofsruine` also works) |
+| `guardianstation` | A Guardian station, on the platform beside the track — `guardianstation 1` is where the Guardian train waits, `guardianstation 2` the other end of the line. Its robots are awake when you arrive (`/god` helps); a planet without a Guardian line has none (`guardiantrain`, `wächterbahnhof`, `wächterzug` also work) |
 | `vault` | A buried vault's surface pillar ring |
 | `ancient` | A buried ancient ruin ("Alte Städte") — beside the top of its shaft: the hatch in a G.D.S. city street, or the vent tower in the open land (`ancients`, `altstadt` also work) |
 | `landmark` | A landmark (a giant building) — on the ground right in front of it (`landmarks`, `bauwerk`, `wahrzeichen` also work) |

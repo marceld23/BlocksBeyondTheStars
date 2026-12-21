@@ -42,7 +42,7 @@ public sealed partial class GameServer
     /// <summary>Target words in the order they are offered to the admin, worldgen first, player-built last.</summary>
     private static readonly string[] TeleportKinds =
     {
-        "ship", "pad", "city", "village", "ruin", "railruin", "vault", "ancient", "landmark", "civ", "giantwreck", "giant", "tower", "wreck", "factory", "camp", "lodge",
+        "ship", "pad", "city", "village", "ruin", "railruin", "guardianstation", "vault", "ancient", "landmark", "civ", "giantwreck", "giant", "tower", "wreck", "factory", "camp", "lodge",
         "outpost", "monument", "treasure", "base", "beacon", "beam", "station",
     };
 
@@ -58,6 +58,10 @@ public sealed partial class GameServer
         "settlement" or "settlements" or "villages" or "dorf" or "dörfer" or "doerfer" or "siedlung" or "siedlungen" => "village",
         "ruins" or "settlement_ruin" => "ruin",
         "railruins" or "rail_ruin" or "bahnhofsruine" => "railruin", // #2166: the abandoned monorail station
+        // #4515: the Guardian train's two stations — asking for the train means the station it waits at
+        "guardianstations" or "guardian_station" or "guardian-station" or "guardiantrain" or "wächterbahnhof" or "waechterbahnhof"
+            or "wächter-bahnhof" or "waechter-bahnhof" or "wächterbahnhöfe" or "waechterbahnhoefe" or "wächterzug" or "waechterzug"
+            => "guardianstation",
         "vaults" or "vault_ruin" => "vault",
         // #3392: the buried G.D.S. ruins and enclosed structures of #3333/#3334 ("Alte Städte")
         "ancients" or "ancientruin" or "ancient_ruin" or "altstadt" or "altstädte" or "altstaedte" => "ancient",
@@ -131,6 +135,8 @@ public sealed partial class GameServer
         {
             list.Add(new TeleportTarget("railruin", i + 1, $"railruin{i + 1}", RailRuinSpot(_railRuins[i]))); // #2166
         }
+
+        AppendGuardianStationTargets(list, session); // #4515 (GameServerGuardianRail.cs)
 
         for (int i = 0; i < _vaultEntrances.Count; i++)
         {

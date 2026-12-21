@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using System.Linq;
 using BlocksBeyondTheStars.GameServer;
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
@@ -281,7 +282,88 @@ public sealed class GuardianTrainTests : IDisposable
         }
     }
 
+    // ---------------- the admin teleport (#4515) ----------------
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void TheArrivalSpot_IsFreePlatformFloor_ClearOfTheWagonsAndTheGuardsPosts_InEveryHeading(int heading)
+    {
+        var station = GuardianStationGenerator.Generate(heading, _content);
+        var (x, z) = GuardianStationGenerator.ToStructure(heading, GuardianStationGenerator.StopU, GuardianStationGenerator.ArrivalV);
+        Assert.NotEqual(0, station.Get(x, 0, z));
+        Assert.Equal(0, station.Get(x, 1, z));
+        Assert.Equal(0, station.Get(x, 2, z));
+        Assert.DoesNotContain(station.Markers, m => m.LocalPos.X == x && m.LocalPos.Z == z);
+        float acrossTheTrack = GuardianStationGenerator.ArrivalV - GuardianStationGenerator.TrackV;
+        Assert.True(acrossTheTrack > (RailWagonLayout.WidthOf(GuardianTrainRules.WagonItem) / 2f) + 1f, "beside the train, not in it");
+    }
+
+    [Fact]
+    public void TpGuardianStation_ReachesBothStations_TheFirstIsWhereTheTrainWaits_AndTheGermanWordsWork()
+    {
+        var server = StartWithGuardianLine("tp", out var repo, out var p, cheats: true);
+        using (repo)
+        {
+            var targets = server.TeleportTargetsForTest(p.State.PlayerId).Where(t => t.Kind == "guardianstation").ToList();
+            Assert.Equal(new[] { 1, 2 }, targets.Select(t => t.Number));
+            Assert.All(targets, t => Assert.Contains("Guardian Station", t.Label, StringComparison.Ordinal)); // the map's name
+
+            var halls = server.GuardianRailForTest!.Value.Stations;
+            for (int i = 0; i < 2; i++)
+            {
+                var (at, hall) = (targets[i].Position, halls[i]);
+                Assert.InRange(at.X - hall.X, 0f, hall.W);
+                Assert.InRange(at.Z - hall.Z, 0f, hall.L);
+                var feet = new Vector3i((int)Math.Floor(at.X), (int)Math.Floor(at.Y), (int)Math.Floor(at.Z));
+                Assert.False(server.World.GetBlock(new Vector3i(feet.X, feet.Y - 1, feet.Z)).IsAir, "the platform is under the feet");
+                Assert.True(server.World.GetBlock(feet).IsAir && server.World.GetBlock(new Vector3i(feet.X, feet.Y + 1, feet.Z)).IsAir);
+            }
+
+            // The train waits at the first station: its middle wagon is a few steps away, the other station is far off.
+            var middle = server.WagonPoseForTest(server.GuardianTrainForTest!.Id, GuardianTrainRules.Wagons.Length / 2)!.Value.Pos;
+            Assert.InRange(FlatDistance(middle, targets[0].Position), 3f, 12f);
+            Assert.True(FlatDistance(middle, targets[1].Position) > 150f);
+
+            foreach (var (words, number) in new[]
+            {
+                ("guardianstation", 1), ("guardianstation2", 2), ("guardianstation 2", 2), ("Wächterbahnhof", 1),
+                ("waechterbahnhof 2", 2), ("wächter-bahnhof2", 2), ("wächterzug", 1), ("guardiantrain", 1),
+            })
+            {
+                p.State.Position = new Vector3f(0f, 500f, 0f);
+                server.HandleForTest(p, new AdminCommandIntent { Command = "teleport_to_named", StringArg = words });
+                Assert.True(FlatDistance(p.State.Position, targets[number - 1].Position) < 0.01f, words);
+            }
+
+            // Past the second one there is none: nobody is moved.
+            p.State.Position = new Vector3f(0f, 500f, 0f);
+            server.HandleForTest(p, new AdminCommandIntent { Command = "teleport_to_named", StringArg = "guardianstation 3" });
+            Assert.Equal(new Vector3f(0f, 500f, 0f), p.State.Position);
+        }
+    }
+
+    [Fact]
+    public void AWorldWithoutAGuardianLine_OffersNoSuchTarget()
+    {
+        var server = Start("tpnone", 7, out var repo, c =>
+        {
+            c.PlaceSettlements = false;
+            c.PlaceIntercityRail = false;
+        });
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Justus");
+            Assert.DoesNotContain(server.TeleportTargetsForTest(p.State.PlayerId), t => t.Kind == "guardianstation");
+        }
+    }
+
     // ---------------- helpers ----------------
+
+    private static float FlatDistance(Vector3f a, Vector3f b)
+        => (float)Math.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Z - b.Z) * (a.Z - b.Z)));
 
     private SvGameServer Start(string save, long seed, out SqliteWorldRepository repo, Action<ServerConfig>? configure = null)
     {
@@ -303,12 +385,16 @@ public sealed class GuardianTrainTests : IDisposable
     }
 
     /// <summary>A flat world whose only line is a Guardian line handed in (no rolled lines), its train made.</summary>
-    private SvGameServer StartWithGuardianLine(string save, out SqliteWorldRepository repo, out PlayerSession player)
+    private SvGameServer StartWithGuardianLine(string save, out SqliteWorldRepository repo, out PlayerSession player, bool cheats = false)
     {
         var server = Start(save, 7, out repo, c =>
         {
             c.PlaceSettlements = false;
             c.PlaceIntercityRail = false;
+            if (cheats)
+            {
+                c.Rules = new GameRules { AdminCheats = true, AllowCheatsInSurvival = true };
+            }
         });
         player = server.AddLocalPlayer("Justus");
         player.State.GodMode = true; // nothing knocks the player out in these tests
