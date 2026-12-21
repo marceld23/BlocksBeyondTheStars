@@ -125,9 +125,27 @@ weapon, keeps the cooldown on the live vehicle (`ServerSpeeder.NextShotAt`), pri
 `@srv.speeder.laser_empty` (at most every 3 s), and asks the host for a target: `GameServer.VehicleWeaponTarget` takes
 the nearest hostile machine, fighting robber or hostile/provoked animal (the sentry's rules: never a player, companion,
 giant, Quali or an animal in a duel) inside `VehicleWeaponRules.InFront` (±15°, or within 1.5 blocks sideways) and the
-weapon's range, with the player's line of fire. No target = no shot, no cost, no answer. The hit is a `SentryShot`
-tracer in the weapon's colour from the muzzle (3.3 ahead, 0.8 up) and then `LandHit` — so loot, story credit and events
-follow like any player blow. Flat damage, no knockback, no block damage.
+weapon's range, with the player's line of fire. The hit is a `SentryShot` tracer in the weapon's colour from the muzzle
+(3.3 ahead, 0.8 up, `VehicleWeaponRules.Muzzle`) and then `LandHit` — so loot, story credit and events follow like any
+player blow. Flat damage, no knockback, no block damage.
+
+**The shot with no target (#4523).** With nothing valid in front the beam still shows:
+`GameServer.FireVehicleWeaponFreely` marches level from the muzzle along the heading in quarter-block steps, up to
+`weapon.Range − MuzzleAhead` (so the beam ends as far ahead of the seat as a hit reaches) or to the first solid block —
+a block the player walks through (`WalkThroughBlocks`: leaves, flora, a torch) lets it pass, like the player's line of
+fire. It broadcasts a `SentryShot` with **`Free = true`**, the end point **`EndX/EndY/EndZ`** in the muzzle's frame and
+**`EndsOnBlock`**; `TargetId` stays empty. The beam is a picture only: no block, animal or fire is touched, it costs no
+energy, and it starts the cooldown like every shot. An empty cell fires nothing, free beam included. The three fields
+are additive (contractless), so there is no protocol step: an older client finds no target and draws nothing. The
+client (`WorldEntities.SentryShotEnd`) draws the same tracer to the end point, with the impact flash only when the beam
+ends on a block. `HandleVehicleFire` returns a `VehicleShot` (`None`, `Beam`, `Hit`) for the tests.
+
+**The cooldown's slack (#4523).** The client repeats a held trigger once per cooldown by its own clock; the server
+reads the presses once per tick. At the default 15 ticks a second half a second is 7.5 ticks, so the presses are read 7
+and 8 ticks apart in turn, and every 7-tick press (0.47 s) was swallowed: one shot a second instead of two. The server
+now lets a press through up to `VehicleWeaponRules.CooldownSlack` (0.15 s) early, and `NextReadyAt` then counts the
+next cooldown from the time the weapon was due, not from the early press — the rate over time stays at one shot per
+cooldown.
 
 **The plan.** `guardian_speeder_plan` is a `component` with the new item field **`teachesBlueprint`**. Taking it from a
 **world** container (`ContainerSystem.LootContainer`, every kind except a player's `crate`) calls
@@ -144,7 +162,8 @@ plain speeder.
 ## Tests
 
 - `GuardianSpeederTests`, `VehicleLaserTests`, `GuardianSpeederPlanTests`, `SpsGarageLandmarkTests` — the Guardian
-  speeder's data, deploy and pack-up, the laser's targets, cone, cooldown and cost, the plan, and the garage's gate;
+  speeder's data, deploy and pack-up, the laser's targets, cone, cooldown (with its slack) and cost, the free beam
+  with its end point, the plan, and the garage's gate;
   `GuardianSpeederLookTests` (Client.Tests) pins its cells and dyes.
 - `VehicleDesignTests` — the box for all four fronts, the seat, the code round trip and every malformed code.
 - `VehicleWorkshopTests` — build, rebuild, reset, per-kind designs, dyes, restart, every refusal, protection, spill.

@@ -24,7 +24,7 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 public static class RobotChatter
 {
     /// <summary>The robot's own lines: <c>robot.talk.1</c> .. <c>robot.talk.&lt;LineCount&gt;</c>.</summary>
-    public const int LineCount = 14;
+    public const int LineCount = 17;
 
     /// <summary>The exchanges: <c>robot.vega.1.q</c>/<c>.a</c> .. <c>robot.vega.&lt;ExchangeCount&gt;.q</c>/<c>.a</c>.</summary>
     public const int ExchangeCount = 6;

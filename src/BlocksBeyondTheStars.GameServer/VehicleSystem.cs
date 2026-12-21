@@ -64,6 +64,9 @@ internal interface IVehicleHost : IServerHost
     CombatEntity? VehicleWeaponTarget(Vector3f from, float yawDegrees, float range);
 
     void LandVehicleWeaponHit(PlayerSession session, CombatEntity target, Shared.Definitions.ToolProperties weapon, Vector3f muzzle);
+
+    // #4523: the shot with no target — the beam every player sees, straight ahead, up to `reach` blocks from the barrel
+    void FireVehicleWeaponFreely(Vector3f muzzle, float yawDegrees, float reach, Shared.Definitions.ToolProperties weapon);
 }
 
 /// <summary>A live, materialised speeder on a world. Its durable state (position, hull, fuel, paint) lives on

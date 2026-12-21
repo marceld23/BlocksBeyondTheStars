@@ -11,8 +11,8 @@ namespace BlocksBeyondTheStars.Client
     /// The trigger of an armed vehicle (#4504, the Guardian speeder's blue laser): while the driver holds fire (left mouse,
     /// the pad's primary, the touch FIRE button of the speeder controls) it sends one <see cref="VehicleFireIntent"/> per
     /// weapon cooldown and plays the shot's sound and a small blue flash at the barrel. The server picks the target and
-    /// draws the tracer for everybody; a press with nothing in front simply hits nothing. Owned by
-    /// <see cref="PlayerVehicleDrive"/>, ticked every driving frame.
+    /// sends the tracer to everybody; with nothing valid in front the tracer runs straight ahead and hits nothing
+    /// (#4523). Owned by <see cref="PlayerVehicleDrive"/>, ticked every driving frame.
     /// </summary>
     internal sealed class VehicleLaserControl
     {

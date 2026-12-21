@@ -253,8 +253,10 @@ switched on, on the sender's world, within `InteractionReach.CompanionTalk` + 1 
 The line is an ordinary `ShipAiLine` with `Speaker = "robot"` and the additive `SpeakerName` (its current name); VEGA's panel
 names the speaker through `VegaSpeakerLabel` (Client.Core: the robot's name in #7FE8FF, "VEGA" in cyan otherwise).
 
-- **Pools** — `RobotChatter` (Shared): `robot.talk.1..14` and the exchanges `robot.vega.<n>.q` (VEGA asks, no speaker) /
-  `.a` (the robot answers). Each pool plays a per-player shuffle without repeats until all were heard (a round never opens
+- **Pools** — `RobotChatter` (Shared): `robot.talk.1..17` and the exchanges `robot.vega.<n>.q` (VEGA asks, no speaker) /
+  `.a` (the robot answers). Lines 15–17 (#4524, an idea by Justus) tell that the robot's core once did the job of a
+  bodyguard beside an SPS pioneer: the core remembers it, not the robot — its own first memory stays the player's face
+  (line 10) — and "the old network's way of saying sorry" is the robot's own guess. Each pool plays a per-player shuffle without repeats until all were heard (a round never opens
   with the line the last one closed on); about one talk in three is an exchange (`RobotChatter.IsExchange`, seeded by the
   player id and the talk count). The progress is two persisted counters in `PlayerState.AchievementCounters`
   (`robot_talk_lines`, `robot_talk_exchanges`) — the Journey grid lists only its fixed counters, so they stay invisible.

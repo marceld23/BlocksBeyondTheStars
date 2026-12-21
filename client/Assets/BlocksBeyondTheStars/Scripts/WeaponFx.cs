@@ -25,9 +25,11 @@ namespace BlocksBeyondTheStars.Client
             => FxShots.Swing(look, center, forward, up, hit, hitPoint, local);
 
         /// <summary>An instant energy beam of a colour from <paramref name="from"/> to <paramref name="to"/> with a muzzle
-        /// flash and an impact (sentries, drones, bandit gunners, the drill laser).</summary>
-        public void Shoot(Vector3 from, Vector3 to, Color color)
-            => FxShots.Fire(new FxLook("laser", color, Color.Lerp(color, Color.white, 0.75f), 0f, 0.8f, 0f), from, to, true, Vector3.zero, false);
+        /// flash and an impact (sentries, drones, bandit gunners, the drill laser). <paramref name="impact"/> = false for
+        /// a beam that ends in the open air (#4523, the Guardian speeder's laser with nothing in front): it fades there
+        /// instead of striking sparks.</summary>
+        public void Shoot(Vector3 from, Vector3 to, Color color, bool impact = true)
+            => FxShots.Fire(new FxLook("laser", color, Color.Lerp(color, Color.white, 0.75f), 0f, 0.8f, 0f), from, to, impact, Vector3.zero, false);
 
         /// <summary>A travelling kinetic bolt of a colour that bursts on arrival.</summary>
         public void Projectile(Vector3 from, Vector3 to, Color color)

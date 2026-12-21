@@ -6103,9 +6103,10 @@ look up: what a mix does follows from what goes in, and the same things always g
 - **The laser.** While you drive, hold the **left mouse button** (pad: the mine button, touch: **FIRE**) to shoot a
   **blue laser** straight ahead: up to **28 blocks**, two shots a second, **30 damage** each. It only aims at what is
   right in front of the nose — hostile machines, robbers who are fighting, and animals that attack you. It never hits
-  players, companions, pets or peaceful animals. Every shot costs **1.5** of the speeder's energy (free in Creative and with
-  instant build); when the tank is too low the game tells you to refuel. A press with nothing in front does nothing and costs
-  nothing.
+  players, companions, pets or peaceful animals. Every shot that hits costs **1.5** of the speeder's energy (free in
+  Creative and with instant build); when the tank is too low the game tells you to refuel and the laser stays dark.
+  **With nothing to aim at the beam still fires straight ahead** — as far as the laser reaches, or to the first wall in
+  its way. That beam harms nothing (no block, no animal, no plant) and costs nothing; everybody nearby sees it.
 
 #### Boat (water vehicle)
 - The **boat** (`boat`) is the water kind of the same system — an early-game craft with **no
