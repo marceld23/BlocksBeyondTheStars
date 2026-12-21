@@ -37,7 +37,9 @@ under the nickname its painter gave, with the same three confirmations.
 - Skin template `sps_astronaut` ("Screelit", `data/skins.json`) — **Layex** (submission 2026-12-06, #4282): the
   near-black suit with neon-blue light stripes, blue belt pockets, a tall helmet with a blue visor and a black face with
   one green dot, taken over 1:1 (the three suit colours, the four paintings and the face) as a free template for
-  everybody. First shipped as "SPS Astronaut"; renamed "Screelit" at its painter's request (#4484).
+  everybody. First shipped as "SPS Astronaut"; renamed "Screelit" at its painter's request (#4484). The helmet follows
+  the corrected version its painter sent in (submission 2026-12-20 as Screelit, #4511), with its stripes four pixels
+  wide instead of three, so the cross on the top sits in the exact middle; `drayeck` wears the same helmet.
 - Skin template `drayeck` ("Drayeck", `data/skins.json`) — **Drayeck** (submission 2026-12-19, #4483; the same painter
   as `sps_astronaut`): "the team mate of Screelit" — the Screelit suit with a new torso, a chest plate with three
   upright light tubes and shoulder pads, taken over 1:1 (the three suit colours, the four paintings and the face) as a

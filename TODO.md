@@ -27,6 +27,20 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧑‍🚀 The skins "Screelit" and "Drayeck": the cross on the helmet sits in the middle (#4511) — ✅ done 2026-12-21, not released yet (data + tool + test; no code in the game, no text, save, protocol or world-generation change)
+
+- ✅ **The helmet's cross, centred.** The painter sent in a corrected helmet from the character editor on 2026-12-20: the
+  stripe on the top moved by one pixel, so it meets the one on the back. The top reads from in front and the back from
+  behind, so a stripe three pixels wide, which cannot sit in the exact middle of 32, breaks at the edge; the right side had
+  the same step. Marcel's decision: the cross sits in the middle in both skins, so every helmet stripe is four pixels wide
+  on 14-17 now, like the stripes on the legs, and "Drayeck" wears the same helmet.
+  `FestivalCalendarContentTests.TheHelmetCross_SitsInTheMiddle_AndMeetsTheSidesAtEveryEdge`.
+- ✅ **`gen_festive_skins.py --from-skin` keeps a replaced template's place** (the file's order is the order in the editor).
+- ⚠ Open: the look in the game. Whoever already wears one of the two picks the template once more to get the new helmet.
+- ⚠ Found on the way, not fixed: the character editor shows only the first three templates (`FaceEditor.MaxTemplateRows`),
+  but there are four free ones. "Drayeck" (the fourth) cannot be picked at all; in a world that unlocked the Christmas
+  skin, which comes first, "Screelit" is missing too.
+
 ### 🚔 Justus' reports of 2026-12-20 (Drayeck + Screelit): no cave drips under a roof, the officer hands out the poster, blue Guardian gear, the Guardian speeder from the old SPS garages, the Guardian train — package `justus reports 2026-12-20` (#4500–#4507) — ✅ merged 2026-12-20, released in v2026.12.21, PR #4508 (`1428ebe2`) (server + Shared + WorldGeneration + Networking + Client.Core + client + data + 9 icons recoloured and 2 new + 41 new and 14 changed texts in all 14 languages + docs; **no new block → save version stays 29; terrain generation 57 → 58 (new worlds only); two new messages `VehicleFireIntent` (379) and `GuardianTrainStatus` (380) plus additive fields → protocol stays 15**)
 
 - ✅ **No cave drips under a built roof (#4500).** The cave bed (`amb_cave`) played whenever any block lay within 50 above
