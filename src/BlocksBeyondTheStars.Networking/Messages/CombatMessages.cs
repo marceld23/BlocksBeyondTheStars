@@ -144,4 +144,19 @@ public sealed class SentryShot
     /// <summary>#3398: the tracer's colour (0xRRGGBB) — the FX colour of the weapon a hunter robot fights with; 0 = the base
     /// machinery's cyan. Additive (contractless): an older client draws cyan.</summary>
     public int ColorRgb { get; set; }
+
+    /// <summary>#4523: the shot names no target — the Guardian speeder's laser fired with nothing valid in front. The
+    /// tracer then runs from the barrel to <see cref="EndX"/>/<see cref="EndY"/>/<see cref="EndZ"/> and <see cref="TargetId"/>
+    /// is empty. Additive (contractless): an older client finds no target and draws nothing, as it did before.</summary>
+    public bool Free { get; set; }
+
+    /// <summary>#4523: where a <see cref="Free"/> shot ends, in the frame of <see cref="X"/>/<see cref="Y"/>/<see cref="Z"/>
+    /// (not wrapped at the seam, so the end minus the barrel is the beam). Unused for a shot with a target.</summary>
+    public float EndX { get; set; }
+    public float EndY { get; set; }
+    public float EndZ { get; set; }
+
+    /// <summary>#4523: a <see cref="Free"/> shot ends on a block (the client shows the impact there) rather than fading
+    /// at the end of the weapon's reach.</summary>
+    public bool EndsOnBlock { get; set; }
 }

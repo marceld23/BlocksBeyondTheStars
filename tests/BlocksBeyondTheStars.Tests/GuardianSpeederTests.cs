@@ -44,12 +44,12 @@ public sealed class GuardianSpeederTests : IDisposable
         }
     }
 
-    internal static SvGameServer NewServer(string root, List<SqliteWorldRepository> repos, GameContent content, string name)
+    internal static SvGameServer NewServer(string root, List<SqliteWorldRepository> repos, GameContent content, string name, IServerTransport? transport = null)
     {
         var repo = new SqliteWorldRepository(new SaveGamePaths(root, name));
         repos.Add(repo);
         var config = new ServerConfig { WorldName = name, Seed = 1, AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false }.Lean();
-        var server = new SvGameServer(config, content, new LoopbackServerTransport(new LoopbackLink()), repo);
+        var server = new SvGameServer(config, content, transport ?? new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         return server;
     }

@@ -336,30 +336,52 @@ namespace BlocksBeyondTheStars.Client
         /// target has already despawned) costs nothing: it is simply not drawn.</summary>
         private void OnSentryShot(BlocksBeyondTheStars.Networking.Messages.SentryShot m)
         {
-            // #1699: a sentry now also answers hostile WILDLIFE, and animals live in the creature list rather
-            // than in this view's enemy dictionary — resolve the tracer's far end from whichever holds it.
-            Vector3 hit;
-            if (_enemies.TryGetValue(m.TargetId, out var target))
-            {
-                hit = target.Root.transform.position;
-            }
-            else if (FindCreatureScenePos(m.TargetId) is { } creaturePos)
-            {
-                hit = creaturePos;
-            }
-            else
+            // The barrel in the scene: nearest the player across the world's seam, like the bodies the tracer ends on.
+            var muzzle = Game.ScenePos(m.X, m.Y, m.Z);
+            if (!SentryShotEnd(m, muzzle, out var hit, out bool impact))
             {
                 return;
             }
 
-            var muzzle = new Vector3(m.X, m.Y, m.Z);
             _weapons ??= FindAnyObjectByType<WeaponFx>();
             // The cyan the base machinery uses, not the enemies' red — or (#3398) the colour of the weapon a hunter robot fights with.
             var tracer = m.ColorRgb != 0
                 ? new Color(((m.ColorRgb >> 16) & 0xFF) / 255f, ((m.ColorRgb >> 8) & 0xFF) / 255f, (m.ColorRgb & 0xFF) / 255f)
                 : new Color(0.45f, 0.92f, 1f);
-            _weapons?.Shoot(muzzle, hit, tracer);
+            _weapons?.Shoot(muzzle, hit, tracer, impact);
             ClientAudio.Instance?.At("sentry_shot", muzzle, 1f);
+        }
+
+        /// <summary>Where the tracer of a <see cref="BlocksBeyondTheStars.Networking.Messages.SentryShot"/> ends, false
+        /// when there is nothing to draw. A shot with a target ends on that body. A shot with none (#4523, the Guardian
+        /// speeder's laser fired into the open) carries its own end relative to the barrel; <paramref name="impact"/> is
+        /// then only set when the beam ends on a block instead of fading at the end of the weapon's reach.</summary>
+        private bool SentryShotEnd(BlocksBeyondTheStars.Networking.Messages.SentryShot m, Vector3 muzzle, out Vector3 hit, out bool impact)
+        {
+            impact = true;
+            if (m.Free)
+            {
+                hit = muzzle + new Vector3(m.EndX - m.X, m.EndY - m.Y, m.EndZ - m.Z);
+                impact = m.EndsOnBlock;
+                return true;
+            }
+
+            // #1699: a sentry also answers hostile WILDLIFE, and animals live in the creature list rather than in
+            // this view's enemy dictionary — resolve the tracer's far end from whichever holds it.
+            if (_enemies.TryGetValue(m.TargetId, out var target))
+            {
+                hit = target.Root.transform.position;
+                return true;
+            }
+
+            if (FindCreatureScenePos(m.TargetId) is { } creaturePos)
+            {
+                hit = creaturePos;
+                return true;
+            }
+
+            hit = default;
+            return false;
         }
 
         /// <summary>Scene position of a live creature by id, or null when the id is not one (#1699). Reads the

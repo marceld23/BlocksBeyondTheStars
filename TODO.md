@@ -27,6 +27,37 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔵 Justus' reports of 2026-12-21 (evening): the Guardian speeder's laser shows a beam on every shot, the robot tells of its core's old job — package `justus reports 2026-12-21` (#4523, #4524) — ✅ done 2026-12-21, not merged yet (server + Shared + Networking + client + 3 new and 1 changed text in all 14 languages + docs; **no new block, no save or world-generation change; three additive fields on `SentryShot` → protocol stays 15**)
+
+- ✅ **A beam on every shot (#4523).** "I cannot shoot with the Guardian speeder": the laser only fired when a valid target
+  stood in the cone in front (a hostile machine, a fighting robber, an attacking animal). With anything else in front the
+  driver heard the shot and saw the flash at the barrel, but no beam. A shot with no valid target now draws the blue beam
+  straight ahead, level, as far ahead of the seat as a hit reaches (28 blocks) or to the first solid block — what the
+  player walks through (leaves, flora) lets it pass. It harms nothing, costs no energy and starts the cooldown; an empty
+  cell still fires nothing. Every player sees it: `SentryShot` carries `Free`, `EndX/EndY/EndZ` and `EndsOnBlock`
+  (`GameServer.FireVehicleWeaponFreely`, client `WorldEntities.SentryShotEnd`); the impact flash shows only on a block.
+  The tracer's barrel end is mapped across the world's seam like its target end.
+- ✅ **Two shots a second, as the manual says (#4523).** The client repeats a held trigger every half second, the server
+  reads the presses once per tick: at 15 ticks a second they arrive 7 and 8 ticks apart in turn, and every 7-tick press
+  (0.47 s) was swallowed by the cooldown — one shot a second. The server lets a press through up to 0.15 s early
+  (`VehicleWeaponRules.CooldownSlack`) and counts the next cooldown from the time the weapon was due (`NextReadyAt`), so a
+  faster trigger gains nothing. Side effect: against a target the laser now really does 60 damage a second and uses 3
+  energy a second, as its numbers always said.
+- ✅ **The item text says what the laser does.** It promised "the nearest hostile machine, robber or wild animal"; a
+  peaceful animal was never a target. Now: "…or the nearest animal that attacks you. With nothing to aim at it fires
+  straight ahead, and that costs nothing."
+- ✅ **Three story lines for the robot (#4524, an idea by Justus).** `robot.talk.15`–`17`: its core once did the job of a
+  bodyguard beside an SPS pioneer, the core's order ended that, and maybe the robot is "the old network's way of saying
+  sorry". The core remembers the job, not the robot (its first memory stays the player's face), and the apology is the
+  robot's own guess. `RobotChatter.LineCount` 14 → 17; "Tell me something!" takes every line that is no question, so no
+  other code. Each player's order of the lines is shuffled anew once.
+- Tests: `VehicleLaserTests` (the free beam's end point, the wall, the tree crown, the cooldown at the server's tick, the
+  rate of a faster trigger, the codec), `RobotChatterLocaleTests`, `RobotChatterTests`, `RobotDialogTests`.
+- ⚠ Open: the look of the beam in the game. While driving fast the beam starts a little behind the barrel's tip, like
+  the tracer of a hit: the server knows the vehicle's position a moment late.
+- Not part of this: a target marker, damage to blocks, peaceful animals as targets, aiming up or down. The robot that does
+  not react to E (second half of the same reports) has no cause yet.
+
 ### 🚆 `/tp guardianstation`: the admin teleport reaches the Guardian stations (#4515) — ✅ done 2026-12-21, not released yet (server + tests + docs; no text, save, protocol or world-generation change)
 
 - ✅ **Both stations of the Guardian line are teleport targets.** `/tp` had no word for them, so an admin had to read the

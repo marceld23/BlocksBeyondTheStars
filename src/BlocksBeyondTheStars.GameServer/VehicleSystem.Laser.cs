@@ -5,16 +5,30 @@ using System;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
-using BlocksBeyondTheStars.Shared.Geometry;
 
 namespace BlocksBeyondTheStars.GameServer;
+
+/// <summary>What became of a pull of an armed vehicle's trigger (<see cref="VehicleSystem.HandleVehicleFire"/>).</summary>
+internal enum VehicleShot
+{
+    /// <summary>Nothing left the barrel: not the driver, no gun, still cooling down, or the cell is too low.</summary>
+    None,
+
+    /// <summary>#4523: nothing valid stood in front — the beam went straight ahead, harmed nothing and cost nothing.</summary>
+    Beam,
+
+    /// <summary>The beam went to a target, hit it and was paid from the vehicle's cell.</summary>
+    Hit,
+}
 
 /// <summary>
 /// The armed vehicle's weapon (#4504, the Guardian speeder's blue laser). The driver presses fire; the server checks the
 /// seat and the weapon, keeps the weapon's cooldown on the live vehicle (<see cref="ServerSpeeder.NextShotAt"/>), lets the
 /// host pick the nearest valid target in front of the vehicle (<see cref="IVehicleHost.VehicleWeaponTarget"/>), pays the
-/// shot from the vehicle's own cell and has the host land the hit through the normal attack path. A press with nothing in
-/// front costs nothing and says nothing; an empty cell says so, at most every few seconds.
+/// shot from the vehicle's own cell and has the host land the hit through the normal attack path. With nothing valid in
+/// front the beam still shows (#4523): the host draws it straight ahead to the end of the weapon's reach or the first
+/// block in its way (<see cref="IVehicleHost.FireVehicleWeaponFreely"/>) — it harms nothing and costs nothing, but it
+/// starts the cooldown like every shot. An empty cell says so, at most every few seconds, and fires nothing.
 /// </summary>
 internal sealed partial class VehicleSystem
 {
@@ -23,21 +37,21 @@ internal sealed partial class VehicleSystem
     /// <summary>The weapon of the vehicle's item, null for an unarmed vehicle.</summary>
     internal ToolProperties? VehicleWeapon(ServerSpeeder s) => _content.GetItem(VehicleItem(s.Rec))?.Vehicle?.Weapon;
 
-    /// <summary>The driver pulls the trigger. Returns whether a shot was fired (for the tests; the client hears nothing
-    /// more than the tracer every player sees).</summary>
-    internal bool HandleVehicleFire(PlayerSession session, VehicleFireIntent intent)
+    /// <summary>The driver pulls the trigger. Returns what became of it (for the tests; the client hears nothing more than
+    /// the tracer every player sees).</summary>
+    internal VehicleShot HandleVehicleFire(PlayerSession session, VehicleFireIntent intent)
     {
         var p = session.State;
         var s = _host.Speeders.FirstOrDefault(v => v.Id == intent.SpeederId && v.DriverId == p.PlayerId);
         if (s is null || p.InSpeeder != s.Id || VehicleWeapon(s) is not { } weapon)
         {
-            return false; // not your seat, or a vehicle without a gun: nothing to answer
+            return VehicleShot.None; // not your seat, or a vehicle without a gun: nothing to answer
         }
 
         double now = _host.Uptime;
-        if (now < s.NextShotAt)
+        if (now < s.NextShotAt - VehicleWeaponRules.CooldownSlack)
         {
-            return false; // the hold repeats faster than the weapon: the cooldown swallows it quietly
+            return VehicleShot.None; // the hold repeats faster than the weapon: the cooldown swallows it quietly
         }
 
         bool free = !_host.Rules.CraftingCostsMaterialsFor(p.ModeOverride) || p.InstantBuild;
@@ -50,21 +64,19 @@ internal sealed partial class VehicleSystem
                 _host.Reject(session, "speeder", "@srv.speeder.laser_empty");
             }
 
-            return false;
+            return VehicleShot.None;
         }
 
+        s.NextShotAt = VehicleWeaponRules.NextReadyAt(now, s.NextShotAt, weapon.CooldownSeconds);
+        var muzzle = VehicleWeaponRules.Muzzle(p.Position, p.Yaw);
         if (_host.VehicleWeaponTarget(p.Position, p.Yaw, weapon.Range) is not { } target)
         {
-            return false; // nothing in front: no shot, no cost
+            // #4523: nothing valid in front. The beam reaches as far ahead of the seat as a hit would.
+            _host.FireVehicleWeaponFreely(muzzle, p.Yaw, weapon.Range - VehicleWeaponRules.MuzzleAhead, weapon);
+            return VehicleShot.Beam;
         }
 
-        s.NextShotAt = now + weapon.CooldownSeconds;
         s.Rec.Fuel = Math.Max(0f, s.Rec.Fuel - cost);
-        double yaw = p.Yaw * Math.PI / 180.0;
-        var muzzle = new Vector3f(
-            p.Position.X + (float)Math.Sin(yaw) * VehicleWeaponRules.MuzzleAhead,
-            p.Position.Y + VehicleWeaponRules.MuzzleUp,
-            p.Position.Z + (float)Math.Cos(yaw) * VehicleWeaponRules.MuzzleAhead);
         _host.LandVehicleWeaponHit(session, target, weapon, muzzle);
         if (cost > 0f && now - s.LastGaugeSentAt >= SpeederGaugeInterval)
         {
@@ -72,6 +84,6 @@ internal sealed partial class VehicleSystem
             BroadcastSpeeders(); // the driver's cell gauge follows the shot
         }
 
-        return true;
+        return VehicleShot.Hit;
     }
 }
