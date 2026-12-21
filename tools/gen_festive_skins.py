@@ -41,7 +41,7 @@ Usage (from the repository root, no dependencies):
         takes the three suit colours, the four paintings and the painted FACE — a submitted skin is a whole look; the
         skin colour stays the player's own (""). Free for everybody unless --unlock calendar. Then add its name
         skin.<key>.name to the locale files (never the player's own name) and credit the author under the nickname they
-        gave in NOTICES.md. A template of that key is replaced.
+        gave in NOTICES.md. A template of that key is replaced in its place.
 """
 
 from __future__ import annotations
@@ -473,7 +473,10 @@ def main() -> int:
     made_keys = {s["key"] for s, _ in made}
     kept = [s for s in data.get("skins", []) if s.get("key") not in made_keys]
     if args.from_skin:
-        kept = [s for s in kept if s.get("key") != args.key] + [adopted(args.from_skin, args.key, args.unlock)]
+        # A new version of a template takes its place: the file's order is the order in the character editor.
+        entry = adopted(args.from_skin, args.key, args.unlock)
+        known = any(s.get("key") == args.key for s in kept)
+        kept = [entry if s.get("key") == args.key else s for s in kept] + ([] if known else [entry])
     skins = [s for s, _ in made] + kept
     problems = validate({"skins": skins})
     if problems:

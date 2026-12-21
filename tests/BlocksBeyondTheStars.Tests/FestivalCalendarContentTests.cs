@@ -204,6 +204,35 @@ public sealed class FestivalCalendarContentTests
         }
     }
 
+    [Theory]
+    [InlineData("sps_astronaut")]
+    [InlineData("drayeck")]
+    public void TheHelmetCross_SitsInTheMiddle_AndMeetsTheSidesAtEveryEdge(string key)
+    {
+        // #4511: the top of the helmet reads from in front, the back from behind (PlayerAvatar.PaintMesh.cs, FaceU), so
+        // their columns run against each other: a stripe three pixels wide, which cannot sit in the exact middle of 32, breaks
+        // at the edge. Four pixels wide on 14-17, like the stripes on the legs, it is the same from every side.
+        const int n = 32, left = 0, back = 1, right = 2, top = 4;
+        string helmet = Assert.Single(TestContent.Fresh().Skins, s => s.Key == key).Paint[BodyPaint.Helmet];
+        char Pixel(int chunk, int column, int row) => helmet[(chunk * BodyPaint.ChunkPixels) + (row * n) + column];
+
+        // The edge row of each side, and the row or column of the top that touches it - both in the side's own order.
+        string EdgeOf(int chunk) => string.Concat(Enumerable.Range(0, n).Select(i => Pixel(chunk, i, 0)));
+        Assert.Equal(EdgeOf(back), string.Concat(Enumerable.Range(0, n).Select(i => Pixel(top, n - 1 - i, 0))));
+        Assert.Equal(EdgeOf(left), string.Concat(Enumerable.Range(0, n).Select(i => Pixel(top, n - 1, n - 1 - i))));
+        Assert.Equal(EdgeOf(right), string.Concat(Enumerable.Range(0, n).Select(i => Pixel(top, 0, i))));
+        Assert.True(EdgeOf(back).Distinct().Count() > 1, "The back has no stripe at the edge, so this test compares nothing.");
+
+        for (int row = 0; row < n; row++)
+        {
+            for (int column = 0; column < n; column++)
+            {
+                Assert.Equal(Pixel(top, column, row), Pixel(top, n - 1 - column, row)); // left and right alike
+                Assert.Equal(Pixel(top, column, row), Pixel(top, column, n - 1 - row)); // front and back alike
+            }
+        }
+    }
+
     [Fact]
     public void TheCompanionOnlyBodies_AreNeverWild()
     {
