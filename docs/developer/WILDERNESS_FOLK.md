@@ -314,8 +314,8 @@ parts:
   `uv run --no-project python tools/gen_festive_skins.py --from-skin <dir>/skin.json --key <key> [--unlock calendar]` —
   the three suit colours, the four paintings and the face 1:1 (`SkinDefinition.Face`; the skin colour stays the
   wearer's own), free for everybody unless `--unlock calendar`. Add `skin.<key>.name` (the game's name for it, never
-  the player's) in all languages and the credit under the nickname in `NOTICES.md`. The character editor lists at most
-  three templates (`FaceEditor.MaxTemplateRows`).
+  the player's) in all languages and the credit under the nickname in `NOTICES.md`. The character editor lists every
+  template in the file's order; the list scrolls (#4513).
 
 ## Tests
 

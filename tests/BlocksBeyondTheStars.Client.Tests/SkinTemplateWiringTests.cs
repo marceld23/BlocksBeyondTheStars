@@ -34,6 +34,16 @@ public sealed class SkinTemplateWiringTests
     }
 
     [Fact]
+    public void TheTemplateList_Scrolls_SoEveryTemplateHasARow()
+    {
+        // #4513: the list stopped after three rows, and "Drayeck" - the fourth free skin - could not be picked at all.
+        string shelf = Script("FaceEditor.Shelf.cs");
+        Assert.Contains("shelf.TemplateList = UiKit.AddScrollViewport(card, shelf.ListName + \"Templates\"", shelf);
+        Assert.Contains("shelf.TemplateList.sizeDelta = new Vector2(0f, listH);", shelf);
+        Assert.DoesNotContain("MaxTemplateRows", shelf);
+    }
+
+    [Fact]
     public void BothStatusLines_ExistInEnglishAndGerman_AndTheFreeTemplateHasAName()
     {
         foreach (string code in new[] { "en", "de" })

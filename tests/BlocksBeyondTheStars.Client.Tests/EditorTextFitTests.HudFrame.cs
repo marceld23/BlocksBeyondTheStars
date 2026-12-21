@@ -25,7 +25,7 @@ public sealed partial class EditorTextFitTests
             "ui.hudframe.renamed", "ui.hudframe.deleted", "ui.hudframe.limit", "ui.hudframe.select_first", "ui.hudframe.name_taken",
             "ui.hudframe.need_name", "ui.hudframe.empty", "ui.hudframe.worn", "ui.hudframe.template_worn", "ui.avatar.skin_worn", "ui.avatar.skin_worn_face")
             with { Sample = "Lichterkette" },
-        Button("Paint editor template rows (392)", 392f, 44f, "hudframe.*.name", "skin.*.name"),
+        Button("Paint editor template rows (378 beside the scrollbar)", 378f, 44f, "hudframe.*.name", "skin.*.name"),
         Input("Submit dialog name field (a frame's default name)", 828f, 18, "ui.hudframe.default_name"),
     };
 }
