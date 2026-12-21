@@ -27,6 +27,13 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🚆 `/tp guardianstation`: the admin teleport reaches the Guardian stations (#4515) — ✅ done 2026-12-21, not released yet (server + tests + docs; no text, save, protocol or world-generation change)
+
+- ✅ **Both stations of the Guardian line are teleport targets.** `/tp` had no word for them, so an admin had to read the
+  red marker on the map and fly there. `/tp guardianstation` goes to the station the train waits at, `/tp guardianstation 2`
+  to the other end; `/tp` lists both under the map's name, and `guardiantrain`, `wächterbahnhof`, `wächterzug` work too.
+  The spot is on the platform beside the stop. `GuardianTrainTests` (`TpGuardianStation_…`, `TheArrivalSpot_…`).
+
 ### 📜 The skin template list scrolls: "Drayeck" can be picked (#4513) — ✅ done 2026-12-21, not released yet (client + tests + docs; no text, save, protocol or world-generation change)
 
 - ✅ **Every template has a row.** The outfit column of the character editor stopped after three templates, but there are

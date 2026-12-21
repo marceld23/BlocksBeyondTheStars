@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 
@@ -198,6 +199,22 @@ public sealed partial class GameServer
         }
 
         return keep;
+    }
+
+    /// <summary>The <c>/tp guardianstation [n]</c> targets (#4515): the two stations of the active world's Guardian line, in
+    /// line order — the train waits for its guards at the first —, named as on the map. The spot is on the platform at the
+    /// hall's middle, across the track from the Archive Guardian's post, between the train and the post row: laid by the
+    /// generator and protected, so it is always free to stand on, whatever the ground around the hall looks like.</summary>
+    private void AppendGuardianStationTargets(List<TeleportTarget> list, PlayerSession session)
+    {
+        int n = 0;
+        foreach (var st in Intercity.Stations.Where(s => s.Guardian))
+        {
+            n++;
+            var (x, z) = GuardianStationGenerator.ToStructure(st.Heading, GuardianStationGenerator.StopU, GuardianStationGenerator.ArrivalV);
+            var at = new Vector3f((float)WorldConstants.WrapX(st.Origin.X + x + 0.5, _world.Circumference), st.Origin.Y + 1f, st.Origin.Z + z + 0.5f);
+            list.Add(new TeleportTarget("guardianstation", n, Named("guardianstation", n, Localize(session.Locale, "poi.guardian_station")), at));
+        }
     }
 
     /// <summary>Test seam: the active world's Guardian line — its stations (origin, heading, footprint) and pylon count;

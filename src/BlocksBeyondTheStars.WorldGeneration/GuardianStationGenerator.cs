@@ -38,6 +38,10 @@ public static class GuardianStationGenerator
     public const int StopU = Length / 2;
     public const int StopV = TrackV + 3;
 
+    /// <summary>The platform row beside the stop where an admin teleport sets somebody down (#4515): clear of the wagons, the
+    /// guards' posts and the post row.</summary>
+    public const int ArrivalV = TrackV + 5;
+
     /// <summary>The structure tier the stamper sees.</summary>
     public const string Tier = "guardian_station";
 

@@ -76,6 +76,10 @@ The state lives in `GuardianTrainSystem` (+ `.Chase.cs`, `.Stations.cs`) behind 
   one is made (after the cooldown, if it was beaten).
 - **The stations** (#4506): the posts' guards are ordinary planet machines (four robots and an Archive Guardian per
   station), woken within 72 blocks, back 120 s after they fall, stood down when the machines are switched off.
+- **Admin: `/tp guardianstation [n]`** (#4515, `AppendGuardianStationTargets` in `GameServerGuardianRail.cs`): the two
+  stations in line order, so 1 is the one the train waits at, named like the map's marker. The spot is the platform cell
+  beside the stop (`GuardianStationGenerator.ArrivalV`), laid by the generator and protected — free to stand on whatever
+  the ground around the hall looks like. The words `guardiantrain`, `wächterbahnhof` and `wächterzug` resolve to it too.
 
 ## Client
 
@@ -94,7 +98,7 @@ The state lives in `GuardianTrainSystem` (+ `.Chase.cs`, `.Stations.cs`) behind 
 `GuardianTrainTests` (rules, layout and clamps; the station's markers; generation 58 rolls a line with two stations
 and the red style, generation 57 records none; waiting, the guards, the boarding clamp and the departure; the chase —
 the jetpack refusal, the shielded head, the defeat with its crate, achievement and cooldown; the turn with its
-blackout) and `GuardianTrainWiringTests` (Client.Tests: the Unity wiring as source text, the chase box).
+blackout; the admin teleport to both stations) and `GuardianTrainWiringTests` (Client.Tests: the Unity wiring as source text, the chase box).
 
 ## Not in this package (honest scope)
 
