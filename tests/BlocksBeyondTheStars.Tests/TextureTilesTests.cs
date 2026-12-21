@@ -41,6 +41,10 @@ public sealed class TextureTilesTests
     [InlineData("lift_gate", TextureAlphaMode.Cutout)]              // #3174: the lift gate's grid, the same way
     [InlineData("lift_gate_open", TextureAlphaMode.Cutout)]         // … and its open frame (rails only)
     [InlineData("geyser_hole", TextureAlphaMode.Cutout)]            // the vent's ring, a decal over the ground beside it
+    [InlineData("fire_embers", TextureAlphaMode.Cutout)]            // #4519: the ember bed under a burning plant
+    [InlineData("fire_charred_leaves", TextureAlphaMode.Cutout)]    // #4519: a burning crown's charred leaves
+    [InlineData("fire_charred", TextureAlphaMode.Opaque)]           // #4519: a burning block's charred body
+    [InlineData("torch_stick", TextureAlphaMode.Cutout)]            // #4521: the world torch without its painted flame
     [InlineData("geyser_vent", TextureAlphaMode.Opaque)]            // … cut out of the opaque vent tile
     [InlineData("energy_gate", TextureAlphaMode.Opaque)]            // the gate stays a membrane (transparent shader)
     [InlineData("face_energy_fence_top", TextureAlphaMode.Opaque)]  // the fence's emitter rail on top is solid

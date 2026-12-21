@@ -205,10 +205,16 @@ because the calm one- and two-colour rocks read as flat paint.
   full ground block among its four neighbours, else one row lower, else the block below), with its sinter ring and hole
   (`geyser_hole`, cut out) laid as a quad a few millimetres over the top. No grass carpet grows on it. For the server, the
   steam and collision it stays a geyser.
+- **The burning cell and the torch** (`Scripts/ChunkMesher.Fire.cs`, `Scripts/LookFlames.cs`, #4519, #4521): the flames
+  are flame cards now ([VFX.md](VFX.md) § Flames), and the mesher draws what burns under them — a bed of embers
+  (`fire_embers`), a charred crown (`fire_charred_leaves`) or a charred block (`fire_charred`), by the fuel kind the
+  server stamped into the cell — and the lit torch as its stick (`torch_stick`). Only in the streamed world chunks and
+  only where the flame view draws the flame (`GameLook.FlameLook`); a fire or torch tile a player painted keeps the
+  classic look.
 
 **Files.** `Scripts/GameTextures.cs`, `Scripts/BlockTextureAtlas.cs`, `Scripts/BlockTextureAtlas.CalmTiles.cs`,
 `src/BlocksBeyondTheStars.Client.Core/Textures/CalmTileRule.cs`, `Scripts/LookSod.cs`, `Scripts/ShapeFaceTextures.cs`,
-`Scripts/ChunkMesher.Vent.cs`,
+`Scripts/ChunkMesher.Vent.cs`, `Scripts/ChunkMesher.Fire.cs`, `Scripts/LookFlames.cs`, `Scripts/GameLook.Flames.cs`,
 `Shaders/BlockAtlas.shader`.
 
 **Tiers.** Every tier and the browser (it is the tile set).

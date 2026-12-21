@@ -346,6 +346,20 @@ namespace BlocksBeyondTheStars.Client
             return chunk.GetModifier(local.X, local.Y, local.Z).Glow;
         }
 
+        /// <summary>The colour modifier stored for a world cell: its dye (0xRRGGBB, 0 = none) and its glow colour. #4521:
+        /// the flame of a dyed torch or lantern burns in the cell's colour. Unknown or unloaded cells have none.</summary>
+        public (int Tint, int Glow) GetModifier(int wx, int wy, int wz)
+        {
+            var pos = WorldConstants.CanonicalBlock(new Vector3i(wx, wy, wz), _circumference);
+            if (!_chunks.TryGetValue(WorldConstants.WorldToChunk(pos), out var chunk))
+            {
+                return (0, 0);
+            }
+
+            var local = WorldConstants.WorldToLocal(pos);
+            return chunk.GetModifier(local.X, local.Y, local.Z);
+        }
+
         /// <summary>Applies a single authoritative block change (no colour modifier) from the server.</summary>
         public bool ApplyBlockChange(int wx, int wy, int wz, ushort block, out ChunkCoord affected)
             => ApplyBlockChange(wx, wy, wz, block, 0, 0, 0, out affected);

@@ -70,20 +70,21 @@ public sealed partial class GameServer
     private System.Random _fireRng { get => _worlds.Active.FireRng; set => _worlds.Active.FireRng = value; }
     private double _sinceFire { get => _worlds.Active.SinceFire; set => _worlds.Active.SinceFire = value; }
     private ushort _fireId, _ashId;
-    private readonly HashSet<ushort> _flammableIds = new();
+    private readonly Dictionary<ushort, FireFuelKind> _flammableKinds = new();
 
     private void InitFire()
     {
         _fireId = _content.GetBlock("fire")?.NumericId.Value ?? 0;
         _ashId = _content.GetBlock("ash")?.NumericId.Value ?? 0;
 
-        // Cache the flammable ids once instead of a per-neighbour dictionary + string lookup inside the tick.
-        _flammableIds.Clear();
+        // Cache the flammable ids once instead of a per-neighbour dictionary + string lookup inside the tick — each
+        // with the kind it burns as (#4519), which Ignite stamps into the fire cell.
+        _flammableKinds.Clear();
         foreach (var def in _content.Blocks.Values)
         {
             if (def.Flammable && def.NumericId.Value != 0)
             {
-                _flammableIds.Add(def.NumericId.Value);
+                _flammableKinds[def.NumericId.Value] = FireFuel.KindOf(def);
             }
         }
 
@@ -93,7 +94,7 @@ public sealed partial class GameServer
     /// <summary>Blocks that catch fire — data-driven via <see cref="BlockDefinition.Flammable"/> (#785).
     /// Fire and ash themselves never burn, so a burnt-out cell can't re-ignite.</summary>
     private bool IsFlammable(ushort id)
-        => id != 0 && id != _fireId && id != _ashId && _flammableIds.Contains(id);
+        => id != 0 && id != _fireId && id != _ashId && _flammableKinds.ContainsKey(id);
 
     /// <summary>Structures never catch fire (#787): the same protection chain the terrain blaster runs. Fire is
     /// the one block change with no actor to attribute it to — lava or a spreading flame has no owner — so
@@ -117,11 +118,15 @@ public sealed partial class GameServer
     private Vector3i FireCell(Vector3i p) => WorldConstants.CanonicalBlock(p, _world.Circumference);
 
     /// <summary>Sets a flammable cell alight: it becomes a fire block that will spread + burn down to ash.
-    /// <paramref name="generation"/> is how many hops the flame has travelled from the cell that started it.</summary>
+    /// <paramref name="generation"/> is how many hops the flame has travelled from the cell that started it.
+    /// The fire cell keeps what burns in it (#4519): the fuel's <see cref="FireFuelKind"/> is stamped into the cell's
+    /// shape descriptor (<see cref="FireFuel.Stamp"/>) and sent with the change, so every client — also one that
+    /// arrives later or after a restart — draws an ember bed, a charred crown or a charred block under the flames.</summary>
     private void Ignite(Vector3i pos, int generation = 0)
     {
         pos = FireCell(pos);
-        if (_fireId == 0 || _fireTimer.ContainsKey(pos) || !IsFlammable(_world.GetBlock(pos).Value))
+        ushort fuel = _world.GetBlock(pos).Value;
+        if (_fireId == 0 || _fireTimer.ContainsKey(pos) || !IsFlammable(fuel))
         {
             return;
         }
@@ -137,9 +142,10 @@ public sealed partial class GameServer
             return;
         }
 
-        _world.SetBlock(pos, new BlockId(_fireId));
+        int stamp = FireFuel.Stamp(_flammableKinds[fuel]);
+        _world.SetBlock(pos, new BlockId(_fireId), shape: stamp);
         TrackFire(pos, FireBurnTime, generation);
-        BroadcastToWorld(new BlockChanged { X = pos.X, Y = pos.Y, Z = pos.Z, Block = _fireId });
+        BroadcastToWorld(new BlockChanged { X = pos.X, Y = pos.Y, Z = pos.Z, Block = _fireId, Shape = stamp });
         _activeFire.Add(pos);
     }
 

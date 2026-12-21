@@ -834,6 +834,14 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
 - **Eyes adapt to the dark**: a cave starts dark and gets a little easier to see in over about five seconds (it stays
   dark — see *Caves and nights are dark* below); stepping back into daylight dazzles for a moment. Nothing flashes —
   it is a slow ramp.
+- **Real flames**: fire is no longer a glowing cube. A burning bush or meadow burns over a bed of embers, a burning tree
+  crown stays visible as charred leaves, a burning saguaro or giant mushroom as charcoal with glowing cracks, and the
+  flames on them move — they rise, tear into tongues at the tip and sway. A spreading fire throws sparks and dark smoke
+  and lights its surroundings with a flickering glow; when a block has burned down to ash the last sparks fly, and where
+  water or rain puts a fire out a puff of steam rises. Torches, lanterns and campfires carry the same moving flame; a
+  dyed torch or lantern burns in its colour. On every preset and in the browser — the higher presets draw more flames at
+  once and add small flames that tear off and rise; Potato and the browser draw fewer and simpler ones. If you painted
+  your own fire, torch, lantern or campfire texture, that block keeps exactly your picture.
 - **Flickering torchlight**: the light of torches, campfires and lanterns breathes; lamps and crystals stay steady.
 - **Wind in leaves and grass**: crowns, plants and grass tufts sway — gently on a calm day, hard in a storm. Plants
   out of the wind — in caves, indoors and under a roof or a thick canopy — only stir in a faint draught. Kelp,
@@ -881,7 +889,8 @@ preset also gets), **All** — or **Custom**, which opens one switch per effect 
 in the graphics list and keeps it whatever this row says). The expensive effects (cloud shadows,
 light shafts, the emitter light, soft particles, caustics, the sea of clouds) need the **Medium** preset or better
 regardless of the switch; the fog banks in the air need **Low** or better. The fog wisps and the cloud fog itself run
-on every preset, the browser included. **Reduce flashes** keeps the torchlight steady; **Reduced effects** makes the eye adaptation gentler. From
+on every preset, the browser included. **Reduce flashes** keeps the torchlight and a fire's glow steady; **Reduced effects** makes the eye adaptation
+gentler and draws flames without the small rising ones, with fewer sparks and less smoke. From
 orbit, planets with air show a lit atmosphere rim with a warm terminator and a dark night side.
 
 ### Ground details (Settings → Graphics → Ground details)

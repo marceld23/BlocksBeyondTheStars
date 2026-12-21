@@ -110,6 +110,7 @@ namespace BlocksBeyondTheStars.Client
         public static int MeshTierKey
             => (RecordCrownCells ? 1 : 0) | (RecordGrassClumps ? 2 : 0) | (RecordPlantCells ? 4 : 0)
                | (CrownFarFormsTier << 3) | (BlockShapeGeometry.SoftTierAllows ? 32 : 0)
-               | (TerrainFormsNow ? 64 : 0); // #3964 terrain forms (GameLook.TerrainForms.cs)
+               | (TerrainFormsNow ? 64 : 0) // #3964 terrain forms (GameLook.TerrainForms.cs)
+               | ((FlameLook & (FlameFire | FlameTorch)) << 7); // #4519: the burning cell's body, the torch's stick (GameLook.Flames.cs)
     }
 }

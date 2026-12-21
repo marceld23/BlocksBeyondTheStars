@@ -163,7 +163,10 @@ public sealed class AtlasSlotAllocatorTests
             .Where(k => content.GetBlock(k) == null && !keys.Contains(k))
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        var all = keys.Concat(deviceTiles).OrderBy(k => k, StringComparer.Ordinal).ToList();
+        // So are the tiles of the burning things and the torch's stick (#4519, #4521: LookFlames names them on the fire
+        // and the torch).
+        var flameTiles = FlameRules.Tiles.Where(k => content.GetBlock(k) == null && !keys.Contains(k)).ToList();
+        var all = keys.Concat(deviceTiles).Concat(flameTiles).OrderBy(k => k, StringComparer.Ordinal).ToList();
         FaceTileBand.Deal(all, out var overflow);
 
         Assert.NotEmpty(keys);
@@ -172,6 +175,7 @@ public sealed class AtlasSlotAllocatorTests
         Assert.Contains(DeviceForms.Ceramic, all); // #4340: the kitchen and bath tiles
         Assert.Contains(DeviceForms.Steel, all);
         Assert.Contains(DeviceForms.Hob, all);
+        Assert.Equal(4, flameTiles.Count);
         Assert.Empty(overflow);
     }
 }

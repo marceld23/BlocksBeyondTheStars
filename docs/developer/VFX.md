@@ -73,6 +73,7 @@ All of these are URP SubShaders. The FX shaders fall back to `Particle`/`Particl
 | `FxSpaceDust` | Camera-wrapped dust quads stretched along velocity, one draw call. |
 | `FxTunnel` | The hyperjump tunnel streaks. |
 | `Wormhole` | The wormhole rift (#2242): a jagged tear with a hot inner edge and a halo; on Medium+ (`_Sc_ScreenFx`) it bends the scene behind it via `SampleSceneColor`. See [WORMHOLES.md](WORMHOLES.md). |
+| `BlockFlame` | The flame cards of fire, campfire, torch and lantern (#4518): a teardrop drawn per pixel with noise scrolling up through it, built into a camera-facing card in the vertex stage; one keyword of its own (`BBTS_FLAME_LITE`, both paths warmed). See "Flames" below. |
 | `ParticleSmoke` | The `Smoke` and `Plume` puffs (#3274): a procedural puff atlas, a fake sphere normal lit by the sun, alpha erosion over the lifetime. See "Smoke, geyser vents and volcano craters" below. |
 
 Edits to existing shaders:
@@ -390,6 +391,82 @@ the shader side):
   objects outside the world grid (`LandedShipView`) — a ship's lamp list (`ShipMeshBuilder.LightSources`) is built once
   per hull change. A lit campfire is a light, a cold one is not, so the index finds exactly the burning ones.
 
+### Flames: fire, campfire, torch and lantern (#4517–#4522)
+
+A burning cell used to be a see-through cube wearing one still flame picture on all six faces, and the torch, the
+lantern and the campfire had their flame painted into their tile. Now the flame is drawn per pixel on a card that
+turns to the eye, and what burns stays visible under it.
+
+- **What burns stays visible — the server says what it is.** When a block catches fire the server stamps the fuel's
+  kind into the fire cell (`FireFuel`, `GameServerFire.Ignite`): *ground* (a plant, a rug, oil — anything that never
+  fills its cell), *crown* (tree leaves, needles, fronds) or *block* (a saguaro, a mushroom cap, the tainted log; living
+  tree trunks and planks do not burn). The stamp sits in the cell's **shape descriptor**, in the orientation bits of a
+  descriptor whose form is 0 — a plain cube for every reader of forms, so collision, sight lines and the form mesher
+  see nothing new. It travels where the shape already
+  travels (`BlockChanged.Shape`, the chunk data, the saved block edits): no new message, no new block, no protocol or
+  save version. A cell that burns down to ash or is put out gets shape 0 again. A fire without a stamp (an old save)
+  burns as *ground*.
+- **Under the flames** (`ChunkMesher.Fire.cs`). *Ground*: a ragged bed of embers (`fire_embers`, cut out, turned by the
+  cell's hash) a hair above the top face of the block below; nothing where no block carries it. *Crown*: the cell's
+  shell in charred leaves (`fire_charred_leaves`, a rigid cut-out). *Block*: the cube in charcoal with glowing cracks
+  (`fire_charred`). Crown and block go through the ordinary cube path with a few values replaced, so they get its face
+  culling, light and ambient occlusion; a charred body draws no face toward a burning neighbour whose body covers it.
+  All three glow with the torch's flicker (tint mode 7). A lit **torch** wears its stick without the painted flame
+  (`torch_stick`); the **lantern** keeps its tile (the glass stays, the flame stands in it) and so does the
+  **campfire**. The four tiles are no blocks: `LookFlames` gives them slots in the atlas's extras band the way
+  `LookSod` does for the geyser's hole. Their names are `FlameRules.Tiles`, which the band's room guard counts
+  (`AtlasSlotAllocatorTests.ShippedFaceTiles_FitTheExtrasBand`); `ChunkMesherFireEditModeTests` (Unity EditMode) pins
+  what the mesher draws for each fuel kind and that nothing changes without the flame look.
+- **Where the classic look stays.** `GameLook.FlameLook` holds one bit per thing (fire, torch, lantern, campfire); the
+  flame view draws a card for a set bit and the mesher leaves the painted flame out for exactly those. A bit is clear —
+  and the thing looks as before — when the flame shader does not run on the client, and when a **player painted the
+  thing's tile** (the local pack or the world's texture layer wins for `fire`, `torch`, `lantern` or `campfire`): a
+  fire somebody drew themselves is shown as drawn. The mesher gets the bits only for the streamed world chunks, so a
+  ship (parked or flown), a held block, an icon and the previews keep the classic look. A change of the bits re-meshes
+  the loaded chunks (`GameLook.MeshTierKey`).
+- **The flame view** (`FlameView`). Every 0.2 s it asks the world's light-source index
+  (`ClientWorld.LightSourcesNear`; a fire, a lit campfire, a lit torch and a lit lantern are all lights, an unlit one
+  is not) for the lights within 44 blocks of the player, keeps the nearest up to the preset's budget, and hands them
+  to the `FlameTracker`: a flame that appears within 24 blocks grows in over 0.35 s, one whose cell stopped burning
+  shrinks out over 0.3 s. All cards are **one dynamic mesh, one draw call**; it is written again only when the set
+  changed or the player moved 1.5 blocks (the order far to near). Each vertex carries the flame's foot, the card's
+  corner and size, a seed, the two times, how far the card is pushed toward the eye (in front of a charred body) and
+  the lick's rise and cycle; the vertex colour is the dye of a dyed torch or lantern. The flame clock is world time,
+  so the flames hold behind the pause menu.
+- **The shader** (`BlockFlame`). The vertex stage opens the card: upright, turned about the vertical to the eye,
+  leaning back toward it when seen from above. The pixel stage draws a teardrop — wide low down, a point at the top, a
+  soft rounded foot — and scrolls a tileable noise (`MistNoiseTexture`, two octaves) **up** through it; the noise
+  counts for little at the foot and for much at the tip, so the tip tears into tongues that rise and break off, and a
+  third, slow read sways the tip. Colour follows the heat: a pale yellow core, orange, a dark red fringe. On an HDR
+  preset the core goes well above white (tone mapping and bloom make it glow); on an LDR preset the same ramp stays in
+  range. A dyed flame runs from the dark dye through the dye to a pale core. Nothing is drawn within a quarter block
+  of the eye (standing in a fire does not blind), the card melts into the surface behind it from Medium (soft
+  particles), and the shared haze takes a far flame. Premultiplied alpha, no depth write. `BBTS_FLAME_LITE` is the
+  cheap path: one noise read per pixel instead of three (no fine octave, the sway a sine).
+  The shape's formulas stand a second time in plain code (`FlameShape`, Client.Core) so the headless suite can check
+  them; `FlameShapeTests` fails when one side changes without the other.
+- **What goes with a spreading fire** (`FireFx`, #4520). Sparks (`Motes`) and dark smoke (`Smoke`) rise from the
+  burning cells within 28 blocks — a fixed amount for the whole fire, not per cell: the preset caps how many cells
+  count, each spark or puff starts at a cell picked at random, so a burning forest smokes all over at the cost of a
+  few campfires. Nothing rises through a block. One flickering `FxLights` light sits on the nearest burning cell,
+  stronger for a bigger fire (not on Potato: there the fire's block light is all). A cell that stops burning gets a last puff: sparks and soot where it burned down to ash,
+  pale steam where water or rain put it out (at most 6 puffs a second). The crackle is the existing `fire_crackle`
+  bed. **Not built:** heat shimmer over a fire, and new sounds.
+
+| Preset | Flames (nearest first) | Cards per big flame | Rising licks | Shader path | Cells that count for sparks and smoke |
+|---|---|---|---|---|---|
+| High (desktop) | 512 | 2 | 2 | full, HDR | 10 |
+| Medium (desktop) | 320 | 2 | 1 | full, HDR | 8 |
+| Low (desktop) | 160 | 1 | 0 | full, HDR | 4 |
+| Potato (desktop) | 64 | 1 | 0 | lite, LDR | 2 |
+| Browser, Low | 96 | 1 | 0 | lite, LDR | 4 |
+| Browser, Potato | 48 | 1 | 0 | lite, LDR | 2 |
+
+A torch and a lantern are one small card on every preset; "big flame" is a burning cell or a campfire. A burning cell
+beyond the budget keeps its glowing ember bed, crown or block and only goes without the card. The numbers are
+`FlameRules` (Client.Core) and `FireFx.EmitterCap`; `FlameRulesTests` pins the table. **The cost of the flames in a
+browser tab has not been measured** — the browser values are the reduced path chosen without a measuring round.
+
 ### Smoke, geyser vents and volcano craters (fog & smoke package: #3274–#3277)
 
 - **The smoke look** (`ParticleSmoke` shader, `FxKit.Smoke.cs`, #3274). The cheap stylised recipe — the AAA six-way
@@ -521,6 +598,8 @@ with the same density. So do the geyser vents (12 vents; Medium 8, Low 5, Potato
 Low 2, Potato 1); the `Smoke` cap is 240 (#3275: + the vents), `Plume` 140, `Spray` 240. The firework stars (#4105):
 `Firework` 720 (four big bursts at once at High), `FireworkTrail` 360; a burst draws about 170 stars at High, 150 at
 Medium, 100 at Low and 60 on Potato, half of that while more than six bursts are alive.
+The flames (#4518) are one draw call whatever their number: 512 at High, 320 at Medium, 160 at Low, 64 on Potato, 96 and
+48 in the browser; a spreading fire's sparks and smoke count 10 / 8 / 4 / 2 burning cells — the table under "Flames".
 
 ## Accessibility
 
@@ -532,6 +611,9 @@ Medium, 100 at Low and 60 on Potato, half of that while more than six bursts are
   without a switch of its own. The hull emergency light (`ShipDamageView`, below 25 % hull) glows steadily instead of
   pulsing, and every flickering FX light (`FxLights` `flicker`: the emergency lamp, the engine light, the wormhole) holds
   steady. Nothing in the effects pulses faster than 3 Hz anyway (the emergency pulse is 0.8 Hz).
+- **Flames** (#4518): a flame moves, it does not flash — its height breathes by a few percent at about 1.4 and 2.2 Hz.
+  *Reduced effects* draws every flame as one card without rising licks and halves a fire's sparks and smoke; *Reduce
+  flashes* holds the fire's light steady (it is an `FxLights` `flicker` light).
 - **Mute alarms** (#2052) silences the Crystal Net sirens and, since #2807, the ship's `hull_alarm` beep.
 - **Reduced effects** is now exposed in the settings (Comfort section).
 - Colour is never the only signal. Shield vs hull also differs in shape: hex ripple vs sparks.

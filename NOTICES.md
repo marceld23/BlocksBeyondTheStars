@@ -247,6 +247,12 @@ The furnishings' material tiles (#4335, #4339, 2026-12-11) are **drawn by script
 the 8 px micro-cube raster): the furniture lamps' device-form tiles `devform_lamp_shade`, `devform_lamp_shade_off` and
 `devform_brass`, the woven `cushion` block tile, and the kitchen and bath tiles (#4340): the white glazed
 `devform_ceramic`, the brushed `devform_steel` and the stove's top `devform_hob`.
+The tiles under the flames (#4519, #4521, 2026-12-21) are **drawn by a script** (`make_fire_tiles.py`, no model call,
+fixed seeds), each from a tile of the set above: the charred block `fire_charred` (the `ash` tile darkened, with a
+wrapping net of glowing cracks), the ember bed `fire_embers` (a ragged patch of the same ash with coals, the rest cut
+out), the charred crown `fire_charred_leaves` (the cut-out of `tree_leaves` burnt thinner, charcoal with glowing
+edges) and the torch's stick `torch_stick` (the `torch` tile with its painted flame cut away and the head left
+glowing). Same OpenAI usage terms as below for the tiles they are drawn from.
 The player-designed tiles above (`rune_stone` and its eight biome looks, `metal_panel`) and the school club's designs
 (the Fifi and Paul plants, the giant burger) were redrawn the same way, with their own tile as the reference. Same OpenAI
 usage terms as below.

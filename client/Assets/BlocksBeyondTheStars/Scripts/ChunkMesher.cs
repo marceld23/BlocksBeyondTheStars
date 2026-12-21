@@ -324,7 +324,8 @@ namespace BlocksBeyondTheStars.Client
             System.Func<int, int, int, bool> worldLoaded = null,
             System.Func<int, int, int> biomePalette = null, // #3289: column → biome palette (planet chunks only), ChunkMesher.BiomeLooks.cs
             bool terrainForms = false, // #3964 terrain forms (ChunkMesher.TerrainForms.cs): planet streaming only
-            System.Func<int, int, int, bool> worldDug = null) // #4011: dug cells of the neighbour chunks (the forms stay off them)
+            System.Func<int, int, int, bool> worldDug = null, // #4011: dug cells of the neighbour chunks (the forms stay off them)
+            int flameLook = 0) // #4519: what the flame view draws flames for (GameLook.FlameLook; ChunkMesher.Fire.cs): world streaming only
         {
             // Pooled output buffers: every build used to allocate ~13 fresh List<>s whose backing arrays are
             // large (a dense chunk's vertex list alone runs to six figures of bytes), making chunk (re)meshing
@@ -387,6 +388,11 @@ namespace BlocksBeyondTheStars.Client
                 ventId = traits.VentOf();
                 ventHoleUv = atlas.TileUv((ushort)ventHoleSlot);
             }
+
+            // #4519 / #4521, ChunkMesher.Fire.cs: the tiles of the burning things — off where the classic flame cube stays.
+            var fireTiles = FireTilesFor(content, atlas, flameLook != 0);
+            bool fireBodies = fireTiles.On && (flameLook & GameLook.FlameFire) != 0;
+            bool torchSticks = fireTiles.On && (flameLook & GameLook.FlameTorch) != 0;
 
             for (int x = 0; x < n; x++)
             for (int y = 0; y < n; y++)
@@ -677,6 +683,30 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
+                // The burning cell (#4519, ChunkMesher.Fire.cs): the flame view draws its flames, the mesher what burns under
+                // them. Something small burns over a bed of embers on the block below; a crown or a solid block stays as a
+                // charred shell or cube — drawn by the cube path below, in its charred tile, glowing and flickering.
+                bool burning = fireBodies && (tf & TraitFire) != 0;
+                var fuel = FireFuelKind.Unknown;
+                if (burning)
+                {
+                    fuel = FireFuel.FromStamp(chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z)));
+                    if (fuel != FireFuelKind.Crown && fuel != FireFuelKind.Block)
+                    {
+                        AddFireBed(data, build, fireTiles.Embers, x, y, z, wx, wy, wz);
+                        continue;
+                    }
+
+                    bool charredCrown = fuel == FireFuelKind.Crown;
+                    uv = charredCrown ? fireTiles.Leaves : fireTiles.Block;
+                    transparent = false;
+                    cutoutCube = charredCrown; // a rigid cutout like the energy fence: the gaps between the leaves are clipped
+                    leafFlag = charredCrown ? LeafCodeRigid : 0f;
+                    emission = FireBodyEmission;
+                    floraFlag = FireFlickerMode;
+                    animCode = 0f;
+                }
+
                 // Graphics quick-win: small leafy plants render as classic CROSS BILLBOARDS (two crossed
                 // cutout quads, both windings) instead of decal-textured cubes — they read as real plants.
                 // Tree crowns keep the cutout shell (a volume), solid flora (cactus/crystal/caps) stay cubes.
@@ -731,6 +761,13 @@ namespace BlocksBeyondTheStars.Client
                         bool lanternProp = (tf & TraitLantern) != 0;
                         plantH = lanternProp ? 0.55f : 0.8f;
                         plantW = lanternProp ? 0.42f : 0.28f;
+                        // #4521: a lit torch in the world wears its stick without the painted flame — the flame view
+                        // stands the real flame on it (an unlit torch has no emission and keeps its darkened tile).
+                        if (torchSticks && !lanternProp && emission > 0f)
+                        {
+                            uv = fireTiles.Stick;
+                        }
+
                         plantLean = Vector2.zero;
                         plantJitter = Vector2.zero;
                         plantSpin = 0f;
@@ -1078,6 +1115,7 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                     drawFace &= !traits.IsCaplessSill(id, dir.Y); // #3220: the open lift gate has no lid
+                    drawFace &= !(burning && FireBodyHides(build, fuel, nb, nx, ny, nz)); // #4519: charred body behind charred body
 
                     // A submerged fluid cell (the same fluid sits directly above it) must NOT draw its vertical
                     // SIDE faces: they'd paint the surface-looking water tile onto an underwater edge — e.g. the

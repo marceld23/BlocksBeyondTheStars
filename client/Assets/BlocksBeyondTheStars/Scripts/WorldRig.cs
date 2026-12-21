@@ -794,7 +794,7 @@ namespace BlocksBeyondTheStars.Client
             cloudSea.Enabled = CloudSea.EnabledFor(shell.Settings);
         }
 
-        /// <summary>Weather, creatures, geysers, volcano smoke, falls and campfires.</summary>
+        /// <summary>Weather, creatures, geysers, volcano smoke, falls, campfires and flames.</summary>
         private static void AddWeatherAndNatureFx(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
         {
             // Weather overlay (screen wash + lightning, M27 polish).
@@ -832,6 +832,15 @@ namespace BlocksBeyondTheStars.Client
             // Campfire sparks + a thin smoke column over every lit campfire within 24 blocks (#2821).
             var campfires = root.AddComponent<CampfireFx>();
             campfires.Game = boot;
+
+            // Flames (#4518, #4521): the fire of a burning cell, a campfire, a torch and a lantern as flame cards.
+            var flames = root.AddComponent<FlameView>();
+            flames.Game = boot;
+
+            // What goes with a spreading fire (#4520): sparks, dark smoke, a flickering light, a last puff.
+            var fireFx = root.AddComponent<FireFx>();
+            fireFx.Game = boot;
+            fireFx.Flames = flames;
         }
 
         /// <summary>Ship decor and damage, the soundscapes of ships, plants, landmarks and places, and the ship build sweep.</summary>

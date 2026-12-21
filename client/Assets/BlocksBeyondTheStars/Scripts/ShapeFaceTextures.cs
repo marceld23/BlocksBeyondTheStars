@@ -97,6 +97,7 @@ namespace BlocksBeyondTheStars.Client
                     {
                         LookSod.Apply(content); // the grass kinds' sod faces, before the table reads the faces
                         LookDeviceForms.Apply(content); // the device forms' tiles get slots in the face band
+                        LookFlames.Apply(content); // #4519: the tiles of the burning things and the torch's stick too
                         t = new Table(content);
                         _table = t;
                     }

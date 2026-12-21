@@ -352,7 +352,7 @@ namespace BlocksBeyondTheStars.Client
                 try
                 {
                     Data = ChunkMesher.BuildGeometry(Center, Content, Hood.BlockFn, Atlas, FloraTintFn, null, Lights, Hood.ShapeFn, DesignUv, Hood.LoadedFn,
-                        BiomePalette, terrainForms: true, worldDug: Hood.DugFn);
+                        BiomePalette, terrainForms: true, worldDug: Hood.DugFn, flameLook: GameLook.FlameLook);
                 }
                 catch (System.Exception ex)
                 {
