@@ -29,6 +29,23 @@ public static class MeleeRules
     /// edge of the slack stays weaker per second than the machete.</summary>
     public const float FistJitterToleranceSeconds = 0.1f;
 
+    /// <summary>How much earlier than its cooldown the server still accepts a swing or shot of a weapon (#4526): the
+    /// fist's value, one and a half server ticks. The client gates on the exact cooldown by its own clock, but the
+    /// server reads the swings once per tick (15 a second), so two swings thrown one cooldown apart can be read up to
+    /// a tick closer together. Without the slack the second one was dropped although the client had shown it — 5 to
+    /// 10 % of the swings of a player who clicks fast.</summary>
+    public const float WeaponJitterToleranceSeconds = 0.1f;
+
+    /// <summary>Whether a weapon that is due at <paramref name="readyAt"/> may swing at <paramref name="now"/>
+    /// (#4526) — from <see cref="WeaponJitterToleranceSeconds"/> before its cooldown ends.</summary>
+    public static bool WeaponSwingDue(double now, double readyAt) => now >= readyAt - WeaponJitterToleranceSeconds;
+
+    /// <summary>When a weapon that swings at <paramref name="now"/> is due again (#4526): one cooldown after the moment
+    /// it WAS due, not after a swing that came in early. So the slack never adds up to more swings per second than
+    /// the cooldown allows (the held beam and the speeder's laser count the same way).</summary>
+    public static double NextWeaponSwingAt(double now, double readyAt, double cooldownSeconds)
+        => System.Math.Max(now, readyAt) + System.Math.Max(0.0, cooldownSeconds);
+
     /// <summary>True when the held "tool" is the bare hand: nothing in the slot, or an item without tool properties
     /// (a block, food, a material) — the server resolves both to <see cref="ToolKind.None"/>.</summary>
     public static bool IsBareHand(ToolProperties? tool) => tool is null || tool.Kind == ToolKind.None;

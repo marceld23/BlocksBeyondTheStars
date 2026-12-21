@@ -236,6 +236,24 @@ public sealed class WeaponTests : IDisposable
 
     // ---------------- #2306: tools dig, weapons fight ----------------
 
+    // ---------------- #4526: a weapon's cooldown has a slack too (the server side: WeaponSwingSlackTests) ----------------
+
+    [Theory]
+    [InlineData(10.0, 10.0, true)]   // on time
+    [InlineData(9.95, 10.0, true)]   // read a tick early
+    [InlineData(9.8, 10.0, false)]   // too early for any tick
+    [InlineData(12.0, 10.0, true)]   // late
+    public void AWeaponIsDue_FromTheSlackBeforeItsCooldownEnds(double now, double readyAt, bool due)
+        => Assert.Equal(due, MeleeRules.WeaponSwingDue(now, readyAt));
+
+    [Theory]
+    [InlineData(9.95, 10.0, 1.5, 11.5)] // early: one cooldown after the time it was due
+    [InlineData(10.0, 10.0, 1.5, 11.5)]
+    [InlineData(12.0, 10.0, 1.5, 13.5)] // late: one cooldown after the swing
+    [InlineData(3.0, double.NegativeInfinity, 0.5, 3.5)] // the first swing
+    public void TheNextSwing_IsDueOneCooldownAfterTheSwing_OrAfterTheTimeItWasDue(double now, double readyAt, double cooldown, double next)
+        => Assert.Equal(next, MeleeRules.NextWeaponSwingAt(now, readyAt, cooldown), 9);
+
     [Fact]
     public void ANonWeaponTool_PunchesLikeTheBareHand_NoEnergyNoTierDamage()
     {

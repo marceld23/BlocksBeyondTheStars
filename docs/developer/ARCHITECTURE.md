@@ -104,6 +104,16 @@ It is **single-threaded and tick-driven** by design (`GameServer.Run` / `GameSer
   occupied world, with the cursor set) and `PostWorld`, each an ordered list of named steps. The
   step names are the tick-timing and tick-fault bucket names, so they stay stable; a new system is
   one entry at the position it should run (`TickScheduleTests` pins the anchors, not the full order).
+- **A cooldown the client paces needs a slack on the server** — the client lets an action through once its own
+  cooldown has run out and shows it; the server reads intents once per tick (15 a second by default) and its clock
+  moves once per tick, so two actions sent one cooldown apart can be read up to a tick closer together. Checked
+  exactly, the second is dropped although the player saw it. So the server accepts an action a little early and counts
+  the next cooldown from the time the action was DUE (`Math.Max(now, readyAt) + cooldown`), which keeps the rate over
+  time at one per cooldown: a hand weapon's swing (`MeleeRules.WeaponJitterToleranceSeconds`, `WeaponSwingDue`,
+  `NextWeaponSwingAt`, #4526), the held beam (`BeamWeaponRules.JitterToleranceSeconds`), the Guardian speeder's laser
+  (`VehicleWeaponRules.CooldownSlack`, #4523) and the pulse of a shaping gadget over there
+  (`OtherSideRules.ShapeJitterToleranceSeconds`). The bare hand has the slack too but counts from the punch
+  (`MeleeRules.FistJitterToleranceSeconds`, #2280). A new cooldown of this kind takes the same two lines.
 - **Sessions** — `PlayerSession` holds a connection's player and its core flags; the RAM-only
   bookkeeping of the subsystems is grouped into components (`session.Story`, `session.Npc`,
   `session.Streaming`, `session.Hazards`, … — one `PlayerSession<Group>.cs` each), never persisted.
