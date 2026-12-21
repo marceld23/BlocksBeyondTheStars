@@ -49,8 +49,10 @@ namespace BlocksBeyondTheStars.Client
         private const float ShelfColX = 24f, ShelfW = 392f, ShelfRowH = 44f, ShelfRowPitch = 52f, ShelfListY = 160f;
         private const float ShelfNameW = 196f, ShelfWearW = 140f;
 
-        /// <summary>Template rows fit under the eight entry rows, inside the card.</summary>
-        private const int MaxTemplateRows = 3;
+        /// <summary>#4513: the template list scrolls - every template on offer has a row. The space left under the eight entry
+        /// rows shows three rows and the upper part of a fourth, so a longer list is seen to go on; its rows then leave
+        /// room for the scrollbar.</summary>
+        private const float ShelfTemplatesH = 186f, ShelfScrollRoom = 14f;
 
         /// <summary>Status lines of the hosts that mean "look here" (amber), not news — the rest is neutral information.</summary>
         private static readonly string[] ShelfWarningKeys =
@@ -102,7 +104,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 float ty = ShelfListY + (8f * ShelfRowPitch) + 16f;
                 shelf.TemplatesTitle = UiKit.AddKicker(card, x, ty, w, L(shelf.TemplatesKey));
-                shelf.TemplateList = AddArea(card, shelf.ListName + "Templates", x, ty + 30f, w, MaxTemplateRows * ShelfRowPitch);
+                shelf.TemplateList = UiKit.AddScrollViewport(card, shelf.ListName + "Templates", x, ty + 30f, w, ShelfTemplatesH, out var scroll);
+                UiKit.AddInlineScrollbar(scroll);
             }
 
             RebuildShelf(shelf);
@@ -179,12 +182,16 @@ namespace BlocksBeyondTheStars.Client
                 shelf.TemplatesTitle.gameObject.SetActive(names.Count > 0);
             }
 
-            for (int i = 0; i < names.Count && i < MaxTemplateRows; i++)
+            float listH = names.Count > 0 ? (names.Count * ShelfRowPitch) - (ShelfRowPitch - ShelfRowH) : 0f;
+            float rowW = listH > ShelfTemplatesH ? ShelfW - ShelfScrollRoom : ShelfW;
+            for (int i = 0; i < names.Count; i++)
             {
                 int idx = i;
-                UiKit.AddTierButton(shelf.TemplateList, 0f, i * ShelfRowPitch, ShelfW, ShelfRowH, names[i], () => WearTemplatePressed(shelf, idx),
+                UiKit.AddTierButton(shelf.TemplateList, 0f, i * ShelfRowPitch, rowW, ShelfRowH, names[i], () => WearTemplatePressed(shelf, idx),
                     ButtonTier.Quiet);
             }
+
+            shelf.TemplateList.sizeDelta = new Vector2(0f, listH);
         }
 
         private void SelectShelfRow(Shelf shelf, int index)

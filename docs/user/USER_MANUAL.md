@@ -6449,7 +6449,7 @@ look up: what a mix does follows from what goes in, and the same things always g
   figure changes at once; the other players' screens catch up over the next few seconds, one part at a time.
   When you join a world, the others see your whole look straight away — colours, face and every painted part.
 - **Skin templates** — ready-made looks under the outfits (**SKIN TEMPLATES**), for everybody who would rather start
-  from something finished: **Layex** (a green suit with a dark visor face, painted by the player Layex and sent
+  from something finished (scroll the list to see them all): **Layex** (a green suit with a dark visor face, painted by the player Layex and sent
   in with *Submit*; it used to be called "Green spacesuit"), **Screelit** (a near-black suit with neon-blue
   light stripes, a tall helmet with a blue visor and a black face with one green dot — also by Layex, #4282; it used
   to be called "SPS Astronaut"), **Drayeck** ("the team mate of Screelit": the same suit with a new chest plate with

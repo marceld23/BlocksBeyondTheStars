@@ -87,7 +87,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
 
         /// <summary>The appearance screen as the in-game console builds it (no live figure: its rig needs a running game).</summary>
         private FaceEditor Appearance(bool keepsScratch = false, Func<bool> onSaveAll = null, List<string> outfits = null,
-            Func<int, string> onDelete = null)
+            Func<int, string> onDelete = null, List<string> templates = null, Func<int, string> onWearTemplate = null)
         {
             var editor = NewEditor("AppearanceUnderTest");
             editor.Subjects = AppearanceSubjects.Build(
@@ -96,6 +96,8 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 which => _colors[which], (which, c) => _colors[which] = c);
             editor.OutfitNames = () => outfits ?? new List<string>();
             editor.OnDeleteOutfit = onDelete;
+            editor.SkinTemplateNames = templates != null ? () => templates : (Func<List<string>>)null;
+            editor.OnWearSkinTemplate = onWearTemplate;
             editor.HudHost = new HudFrameEditorHost { Settings = new ClientSettings(), Templates = () => new List<HudFrameDefinition>() };
             editor.KeepsScratch = keepsScratch;
             editor.OnSaveAll = onSaveAll;
@@ -427,6 +429,33 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             editor.Shell.Undo();
             Assert.AreEqual(before, _colors[2], "the colour came back");
             Assert.IsTrue(Get<bool>(editor, "_figureShown"), "and the Figure tab stayed up: its rows show the change");
+        }
+
+        // ---------------------------------------------------------------- skin templates
+
+        [Test]
+        public void TheSkinTemplates_AllHaveARow_AndTheListScrolls()
+        {
+            // #4513: only the first three templates had a row, so the fourth free skin could not be picked.
+            int worn = -1;
+            var names = new List<string> { "One", "Two", "Three", "Four", "Five" };
+            var editor = Appearance(templates: names, onWearTemplate: i => { worn = i; return "on"; });
+            var shelf = Get<object>(editor, "_outfitShelf");
+            var list = (RectTransform)shelf.GetType().GetField("TemplateList").GetValue(shelf);
+
+            var rows = list.GetComponentsInChildren<Button>(true);
+            Assert.AreEqual(names.Count, rows.Length, "one row for each template");
+
+            var scroll = list.GetComponentInParent<ScrollRect>(true);
+            Assert.IsNotNull(scroll);
+            Assert.AreSame(list, scroll.content);
+            Assert.IsNotNull(scroll.verticalScrollbar, "a longer list shows where it goes on");
+            Assert.Greater(list.rect.height, scroll.viewport.rect.height, "five rows do not fit, so there is something to scroll");
+            var last = (RectTransform)rows[rows.Length - 1].transform;
+            Assert.LessOrEqual(-last.anchoredPosition.y + last.rect.height, list.rect.height + 0.01f, "the last row can be scrolled into view");
+
+            rows[rows.Length - 1].onClick.Invoke();
+            Assert.AreEqual(names.Count - 1, worn, "the last row puts the last template on");
         }
 
         // ---------------------------------------------------------------- confirmations
