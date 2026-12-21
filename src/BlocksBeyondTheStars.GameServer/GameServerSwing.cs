@@ -26,17 +26,7 @@ public sealed partial class GameServer
             // Ranged energy weapons without a cooldown are still rate-limited by their suit-energy cost.
             double cd = (tool.CooldownSeconds > 0f ? tool.CooldownSeconds : (tool.EnergyPerUse <= 0f ? MeleeCooldown : 0.0))
                 * Shared.Bio.PlayerEffects.CooldownFactor(p.Effects); // #2202: a reflex preparation shortens it
-            if (cd > 0.0)
-            {
-                if (_meleeReadyAt.TryGetValue(p.PlayerId, out var readyAt) && _uptime < readyAt)
-                {
-                    return false; // still on cooldown — ignore the swing (no reject spam)
-                }
-
-                _meleeReadyAt[p.PlayerId] = _uptime + cd;
-            }
-
-            return true;
+            return cd <= 0.0 || WeaponCooldownReady(p.PlayerId, cd); // on cooldown: ignored without a reject (no toast spam)
         }
 
         // #2280: the bare hand has its own, slower rhythm — it used to punch as fast as the player could click.
@@ -51,6 +41,22 @@ public sealed partial class GameServer
         }
 
         _fistReadyAt[p.PlayerId] = _uptime + fistCd;
+        return true;
+    }
+
+    /// <summary>The cooldown every weapon of a player shares: false while it runs, otherwise the next swing is booked.
+    /// #4526: a swing counts from <see cref="MeleeRules.WeaponJitterToleranceSeconds"/> before the cooldown ends — the
+    /// server reads the swings once per tick, so one the client threw in time can be read a tick early — and the next
+    /// one is due a cooldown after the time this one was due (<see cref="MeleeRules.NextWeaponSwingAt"/>).</summary>
+    private bool WeaponCooldownReady(string playerId, double cooldown)
+    {
+        double readyAt = _meleeReadyAt.TryGetValue(playerId, out var at) ? at : double.NegativeInfinity;
+        if (!MeleeRules.WeaponSwingDue(_uptime, readyAt))
+        {
+            return false;
+        }
+
+        _meleeReadyAt[playerId] = MeleeRules.NextWeaponSwingAt(_uptime, readyAt, cooldown);
         return true;
     }
 

@@ -27,6 +27,27 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🗡️ Hand weapons: the server no longer drops swings the game already showed (#4526) — ✅ done 2026-12-22, not released yet (server + Shared + tests + docs; no client change, no text, save, protocol or world-generation change)
+
+- ✅ **A weapon's cooldown has a slack on the server.** Found while fixing the Guardian speeder's laser (#4523). A hand
+  weapon with a cooldown (machete, club, spears, plasma sword, vibro knife, the gloves, the scrap pistol, the energy bow)
+  is gated twice: the client lets a click through once its own cooldown has run out and shows the swing, and the server
+  checked the same cooldown exactly on its own clock. The server reads swings once per tick (15 a second), so two swings
+  thrown one cooldown apart can be read up to a tick closer together — the second was dropped although the player had
+  seen and heard it, and a whole cooldown was lost. Measured against the real server with uneven clicks: 5 to 10 % of
+  the swings of a player who clicks fast (0.12–0.22 s between clicks), 0 to 4 % with calmer clicks; the bare hand, which
+  has had a slack since #2280, lost none. The server now accepts a weapon's swing up to 0.1 s early
+  (`MeleeRules.WeaponJitterToleranceSeconds`) and counts the next cooldown from the time the swing was due
+  (`NextWeaponSwingAt`), so no trigger gets more swings per second than the cooldown allows. One gate for both places
+  that check it (`GameServer.WeaponCooldownReady`: `SwingReady` and the shot at a block in `HandleShootBlock`).
+- Side effect: a weapon does the damage the player sees. A weapon that draws suit energy per hit draws it for those
+  swings too, and the same holds between players where PvP is on. No cooldown value changed; the bare hand keeps its
+  rule; weapons without a cooldown (laser pistol, plasma blaster, atom blaster) were never affected.
+- Tests: `WeaponSwingSlackTests` (a swing 0.05 s early lands and one 0.2 s early does not; the next swing is due from
+  the due time; a client that swings every tick gets the weapon's rate and no more; fast uneven clicks with five weapons
+  lose nothing — all eight fail against the old check), `WeaponTests` (the two rules). The rule for every cooldown of
+  this kind is in `docs/developer/ARCHITECTURE.md` (tick loop).
+
 ### 🔥 Real flames: fire that looks like fire (#4517–#4522) — ✅ done 2026-12-21, not released yet (server + client + one shader + four tiles + tests + docs; no text, save-version, protocol or world-generation change)
 
 - ✅ **The flame moves (#4518).** A burning cell was a see-through cube with one still flame picture on all six faces.
@@ -69,7 +90,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   WebGL build was not compiled locally (no WebGL module here): the next release build compiles the shader for the
   browser for the first time. Where the shader does not run, the client keeps the classic look by itself.
 
-### 🔵 Justus' reports of 2026-12-21 (evening): the Guardian speeder's laser shows a beam on every shot, the robot tells of its core's old job — package `justus reports 2026-12-21` (#4523, #4524) — ✅ done 2026-12-21, not merged yet (server + Shared + Networking + client + 3 new and 1 changed text in all 14 languages + docs; **no new block, no save or world-generation change; three additive fields on `SentryShot` → protocol stays 15**)
+### 🔵 Justus' reports of 2026-12-21 (evening): the Guardian speeder's laser shows a beam on every shot, the robot tells of its core's old job — package `justus reports 2026-12-21` (#4523, #4524) — ✅ merged 2026-12-21, not released yet, PR #4525 (`bd1b7fc1`) (server + Shared + Networking + client + 3 new and 1 changed text in all 14 languages + docs; **no new block, no save or world-generation change; three additive fields on `SentryShot` → protocol stays 15**)
 
 - ✅ **A beam on every shot (#4523).** "I cannot shoot with the Guardian speeder": the laser only fired when a valid target
   stood in the cone in front (a hostile machine, a fighting robber, an attacking animal). With anything else in front the

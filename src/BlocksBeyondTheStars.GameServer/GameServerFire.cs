@@ -506,14 +506,9 @@ public sealed partial class GameServer
             return;
         }
 
-        if (tool.CooldownSeconds > 0f)
+        if (tool.CooldownSeconds > 0f && !WeaponCooldownReady(p.PlayerId, tool.CooldownSeconds))
         {
-            if (_meleeReadyAt.TryGetValue(p.PlayerId, out var readyAt) && _uptime < readyAt)
-            {
-                return; // still on cooldown — ignore the shot (no reject spam)
-            }
-
-            _meleeReadyAt[p.PlayerId] = _uptime + tool.CooldownSeconds;
+            return; // still on cooldown — ignore the shot (no reject spam); the swing's own gate and slack (#4526)
         }
 
         if (tool.EnergyPerUse > 0f)
