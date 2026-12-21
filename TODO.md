@@ -27,6 +27,48 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔥 Real flames: fire that looks like fire (#4517–#4522) — ✅ done 2026-12-21, not released yet (server + client + one shader + four tiles + tests + docs; no text, save-version, protocol or world-generation change)
+
+- ✅ **The flame moves (#4518).** A burning cell was a see-through cube with one still flame picture on all six faces.
+  The flame is a card now that turns to the eye, drawn per pixel by the new `BlockFlame` shader: a teardrop with noise
+  scrolling up through it, so the tip tears into tongues that rise and break off, a pale core, orange and a dark red
+  fringe (above white on an HDR preset, so bloom makes it glow). `FlameView` finds the burning things through the
+  light-source index (no grid walk), keeps the nearest up to the preset's budget and draws all cards as one mesh in one
+  draw call; a flame grows in when it appears and shrinks out when its cell stops burning.
+- ✅ **What burns stays visible (#4519).** The server stamps the fuel's kind into the fire cell (`FireFuel`: ground,
+  crown or block — in the orientation bits of a cube-form shape descriptor, so it travels with the block change, the
+  chunk and the saved edits without a new message or a new save version). The mesher draws a bed of embers under a
+  burning plant, a charred shell of leaves for a burning crown and a charcoal cube with glowing cracks for a burning
+  solid thing such as a saguaro or a mushroom cap (`ChunkMesher.Fire.cs`; the tiles `fire_embers`,
+  `fire_charred_leaves`, `fire_charred`, drawn by `make_fire_tiles.py` from existing tiles, no model call).
+- ✅ **Sparks, smoke, light, a last puff (#4520).** `FireFx`: sparks and dark smoke rise from the burning cells (a
+  fixed amount for the whole fire, spread over it at random, never through a block), one flickering light sits on the
+  nearest burning cell (not on Potato), and a cell that stops burning gets a last puff — sparks and soot over ash,
+  pale steam where water or rain put it out. Rising licks on Medium and High. Not built: heat shimmer over a fire,
+  new sounds (the crackle is the existing bed).
+- ✅ **Campfire, torch and lantern (#4521).** They carry the same moving flame. The torch in the world wears its stick
+  without the painted flame (`torch_stick`), standing or on a wall; the lantern keeps its glass and the flame stands
+  in it (standing, on a wall, hanging); a dyed torch or lantern burns in its dye. Ships, held blocks, icons and the
+  previews keep the classic tiles, and so does every fire, torch, lantern or campfire whose tile a player painted.
+- ✅ **Every preset and the browser (#4522).** Flames · cards per big flame · rising licks · shader path: High 512 · 2
+  · 2 · full; Medium 320 · 2 · 1 · full; Low 160 · 1 · 0 · full; Potato 64 · 1 · 0 · lite; browser Low 96 · 1 · 0 ·
+  lite; browser Potato 48 · 1 · 0 · lite ("lite" reads the noise once per pixel instead of three times). Reduced
+  effects: one card, no licks, half the sparks and smoke; Reduce flashes holds the fire's light steady. A burning
+  cell beyond the budget keeps its glowing embers, crown or block. `FlameRules` holds the numbers, `FlameRulesTests`
+  pins them; [VFX.md](docs/developer/VFX.md) § Flames has the table.
+- Tests: `FireFuelTests` (the stamp: every flammable block has a kind, it survives spreading and a restart),
+  `FlameRulesTests`, `FlameTrackerTests`, `FlameShapeTests` (the flame's shape from the same formulas as the shader,
+  and the four tiles from their bytes), `TextureTilesTests`, and in the Unity editor `ChunkMesherFireEditModeTests`
+  (the ember bed, the charred crown and block, the torch's stick, and the classic cube and torch without the flame
+  look). The four tiles take slots in the atlas's face band: its room guard counts them
+  (`ShippedFaceTiles_FitTheExtrasBand`), and the planet feature scene of `ChunkMesherTierGoldenEditModeTests` is
+  re-pinned (texture coordinates only; with the four tiles switched off every old pin is reproduced bit for bit). The
+  Windows player builds with the shader's two paths.
+- ⚠ Open: **the look in the game** — no check here has seen a frame; how the fire looks is judged in the game.
+  **The cost in a browser tab is not measured** (the reduced path was chosen without a measuring round), and the
+  WebGL build was not compiled locally (no WebGL module here): the next release build compiles the shader for the
+  browser for the first time. Where the shader does not run, the client keeps the classic look by itself.
+
 ### 🔵 Justus' reports of 2026-12-21 (evening): the Guardian speeder's laser shows a beam on every shot, the robot tells of its core's old job — package `justus reports 2026-12-21` (#4523, #4524) — ✅ done 2026-12-21, not merged yet (server + Shared + Networking + client + 3 new and 1 changed text in all 14 languages + docs; **no new block, no save or world-generation change; three additive fields on `SentryShot` → protocol stays 15**)
 
 - ✅ **A beam on every shot (#4523).** "I cannot shoot with the Guardian speeder": the laser only fired when a valid target

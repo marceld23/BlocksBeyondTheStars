@@ -61,6 +61,18 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The topmost opaque row of the lantern tile (its handle), as a fraction of the tile height.</summary>
         public const float LanternHandleV = 61f / 64f;
 
+        /// <summary>#4521: where the torch tile's charred head begins, as a fraction of the tile height — everything above
+        /// it is the painted flame, which the world's torches no longer wear (the <c>torch_stick</c> tile,
+        /// <c>make_fire_tiles.py</c>: row 25 from the top).</summary>
+        public const float TorchHeadV = 39f / 64f;
+
+        /// <summary>#4521: where the flame stands on the torch: a little inside the head, so no gap shows under it.</summary>
+        public const float TorchFlameV = TorchHeadV - (2f / 64f);
+
+        /// <summary>#4521: where the small flame stands in the lantern: just above the floor of its glass (the glass is
+        /// the bright band of the lantern tile, rows 28..49 from the top).</summary>
+        public const float LanternFlameV = 17f / 64f;
+
         private static readonly float[] PlaneAngles = { 0f, 60f, 120f };
 
         /// <summary>One quad: corners <see cref="A"/> (bottom left), <see cref="B"/> (bottom right), <see cref="C"/> (top
@@ -110,6 +122,39 @@ namespace BlocksBeyondTheStars.Client
         {
             int m = mount >= -1 && mount <= 5 ? mount : -1;
             return Cache[(lantern ? 7 : 0) + m + 1];
+        }
+
+        /// <summary>
+        /// #4521: the foot of the flame of a lit torch or lantern mounted as <paramref name="mount"/> (as for
+        /// <see cref="Build"/>), in the cell's local frame: the top of the torch's stick, the floor of the lantern's glass —
+        /// on the same axis the cards above are built round, so the flame sits on the light however it is fixed.
+        /// </summary>
+        public static Vector3 FlamePoint(bool lantern, int mount)
+        {
+            bool wall = mount >= 2 && mount <= 5;
+            if (lantern)
+            {
+                if (wall)
+                {
+                    WallFrame(mount, out var n, out _, out var wallFoot);
+                    return wallFoot + (n * WallLanternGap) + (Vector3.UnitY * (WallLanternBottomY + (MountedLanternHeight * LanternFlameV)));
+                }
+
+                return mount == 1
+                    ? new Vector3(0.5f, HangingLanternBottomY + (MountedLanternHeight * LanternFlameV), 0.5f)
+                    : new Vector3(0.5f, LanternHeight * LanternFlameV, 0.5f);
+            }
+
+            if (wall)
+            {
+                WallFrame(mount, out var n, out _, out var wallFoot);
+                float tilt = WallTorchTiltDegrees * (MathF.PI / 180f);
+                var axis = (Vector3.UnitY * MathF.Cos(tilt)) + (n * MathF.Sin(tilt));
+                var foot = wallFoot + (n * WallTorchGap) + (Vector3.UnitY * WallTorchFootY);
+                return foot + (axis * (WallTorchHeight * TorchFlameV));
+            }
+
+            return new Vector3(0.5f, TorchHeight * TorchFlameV, 0.5f);
         }
 
         private static Card[][] BuildAll()

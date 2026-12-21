@@ -48,27 +48,32 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-18 (the wreck signs, #4444 and #4445): six more blocks (the five failing lamps and the alien
         // slime) shifted the block ids and atlas slots, as in the classic golden (whose vertex and triangle counts did not
         // move). The mesher itself changed in one place only: a failing lamp's face carries tint mode 8.
+        // Re-pinned 2026-12-21 (the real flames, #4519 and #4521): four more tiles in the atlas's face band (`fire_charred`,
+        // `fire_charred_leaves`, `fire_embers`, `torch_stick`) moved the slots of the face tiles that sort after them, so
+        // the planet feature scene's texture coordinates changed (its record checksums did not; the ship scene and the
+        // synthetic chunks wear no such tile). With the four tiles switched off the mesher reproduces every pin of
+        // 2026-12-18 bit for bit: without the flame look (`flameLook` 0, as here) it treats every cell as before.
         internal static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
         {
             ["synthetic deep @ Potato"] = (0xd925ebf2b828ad25UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ Potato"] = (0x303d9f8af5cb938eUL, 0xc1b8b05c7965f66bUL),
             ["synthetic surface, terrain forms @ Potato"] = (0x303d9f8af5cb938eUL, 0xc1b8b05c7965f66bUL),
-            ["features, planet @ Potato"] = (0x57c24df2c79230e2UL, 0x852d5c052a280833UL),
+            ["features, planet @ Potato"] = (0x02a581c10f5a467eUL, 0x852d5c052a280833UL),
             ["features, ship @ Potato"] = (0xc76be237b51c4ad4UL, 0xa3972aecc10d77a7UL),
             ["synthetic deep @ Low"] = (0xd925ebf2b828ad25UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ Low"] = (0x303d9f8af5cb938eUL, 0xc1b8b05c7965f66bUL),
             ["synthetic surface, terrain forms @ Low"] = (0x303d9f8af5cb938eUL, 0xc1b8b05c7965f66bUL),
-            ["features, planet @ Low"] = (0x5c396ac1c8dad1afUL, 0x9750e30b3fa9a819UL),
+            ["features, planet @ Low"] = (0xc2ef24ed27a5cfcbUL, 0x9750e30b3fa9a819UL),
             ["features, ship @ Low"] = (0xc76be237b51c4ad4UL, 0xa3972aecc10d77a7UL),
             ["synthetic deep @ Medium"] = (0xd925ebf2b828ad25UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ Medium"] = (0xc597e44e4010fd8eUL, 0x1445677adab6d8b5UL),
             ["synthetic surface, terrain forms @ Medium"] = (0x849e4c0ade1ebc99UL, 0xbc781e3200a46265UL),
-            ["features, planet @ Medium"] = (0xdcf08e46b9f02d14UL, 0xb82750b19f44061eUL),
+            ["features, planet @ Medium"] = (0x6ae7d4fdf3db2798UL, 0xb82750b19f44061eUL),
             ["features, ship @ Medium"] = (0xa5ff368ca51389d5UL, 0xa23e3750896d965fUL),
             ["synthetic deep @ High"] = (0xd925ebf2b828ad25UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ High"] = (0xc597e44e4010fd8eUL, 0x1445677adab6d8b5UL),
             ["synthetic surface, terrain forms @ High"] = (0x849e4c0ade1ebc99UL, 0xbc781e3200a46265UL),
-            ["features, planet @ High"] = (0xdcf08e46b9f02d14UL, 0xb82750b19f44061eUL),
+            ["features, planet @ High"] = (0x6ae7d4fdf3db2798UL, 0xb82750b19f44061eUL),
             ["features, ship @ High"] = (0xa5ff368ca51389d5UL, 0xa23e3750896d965fUL),
         };
 

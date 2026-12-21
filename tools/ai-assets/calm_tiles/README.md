@@ -84,5 +84,11 @@ already exists in `out/`, and has `--dry-run`.
     and reduced to 64 px; it prints the mean colour (the block's data colour). The block is never shaped, so the tile is
     one whole picture on each side face.
 
+15. `make_fire_tiles.py` — the tiles under the flames (#4519, #4521): `fire_charred` (the `ash` tile darkened, a
+    wrapping Voronoi net of cracks glowing by a slow heat field), `fire_embers` (a ragged disc of ash and coals, the
+    rest transparent), `fire_charred_leaves` (the `tree_leaves` cut-out burnt thinner, charcoal with glowing edges)
+    and `torch_stick` (the `torch` tile with every row above its charred head cut away, the head left glowing —
+    `LightMountGeometry.TorchHeadV` is that row). Fixed seeds, `--dry-run` prints the pixel counts. No model.
+
 `tilelib.py` holds the paths and the sheet helper. After a change of the set: update `texture_provenance.json` and
 `NOTICES.md`, and run the tile tests (`BlockTileAlphaTests`, `CreatureCoatTilesTests`, `CalmTileRuleTests`, …).

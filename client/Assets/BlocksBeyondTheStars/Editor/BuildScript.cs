@@ -44,6 +44,7 @@ namespace BlocksBeyondTheStars.Client.EditorTools
             "BlocksBeyondTheStars/Aurora",
             "BlocksBeyondTheStars/BlockAtlas",
             "BlocksBeyondTheStars/BlockAtlasTransparent",
+            "BlocksBeyondTheStars/BlockFlame",   // #4518: the flame cards of fire, campfire, torch and lantern (FlameView)
             "BlocksBeyondTheStars/Cloud",
             "BlocksBeyondTheStars/CloudSea",     // #3272: the sea of clouds below a summit (CloudSea, Medium+ desktop)
             "BlocksBeyondTheStars/Decal",        // #3058: the High preset's scorch marks and craters (FxDecals)

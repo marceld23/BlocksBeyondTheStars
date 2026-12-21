@@ -66,6 +66,12 @@ namespace BlocksBeyondTheStars.Client
             ("BlocksBeyondTheStars/MeadowFlower", true),
         };
 
+        /// <summary>#4518: the flame cards. One keyword of its own — the cheap path of Potato and the browser — and both
+        /// paths are warmed, so neither the first torch in view nor a preset change costs a hitch.</summary>
+        private const string FlameShader = "BlocksBeyondTheStars/BlockFlame";
+
+        private static readonly string[] FlameKeywords = { null, "BBTS_FLAME_LITE" };
+
         /// <summary>#3462: full-screen passes without a LightMode tag (SRPDefaultUnlit) and without keywords, run only on desktop
         /// clients — warmed so the first frame on a world with air does not compile the soft distance mid-play.</summary>
         private static readonly string[] DesktopPostShaders =
@@ -191,6 +197,7 @@ namespace BlocksBeyondTheStars.Client
 
             added += AddInstanced(collection, keywords);
             added += AddDesktopPost(collection);
+            added += AddFlames(collection);
             _variants = added;
             _collection = collection;
             return collection;
@@ -233,6 +240,23 @@ namespace BlocksBeyondTheStars.Client
             {
                 var shader = HighDetails.DesktopClass ? Shader.Find(name) : null;
                 if (shader != null && TryAdd(collection, shader, PassType.ScriptableRenderPipelineDefaultUnlit, System.Array.Empty<string>()))
+                {
+                    added++;
+                }
+            }
+
+            return added;
+        }
+
+        /// <summary>Adds the two paths of the flame shader (<see cref="FlameKeywords"/>).</summary>
+        private static int AddFlames(ShaderVariantCollection collection)
+        {
+            var shader = Shader.Find(FlameShader);
+            int added = 0;
+            foreach (var keyword in FlameKeywords)
+            {
+                var keywords = keyword != null ? new[] { keyword } : System.Array.Empty<string>();
+                if (shader != null && TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords))
                 {
                     added++;
                 }
