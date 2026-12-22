@@ -107,7 +107,7 @@ public static class BioRules
         BioEffect.Shield => 30f,         // cushion points on top of the 100
         BioEffect.Regeneration => 1.5f,  // health per second
         BioEffect.Strength => 0.30f,     // +30 % melee damage
-        BioEffect.Mining => 0.30f,       // +30 % mining power
+        BioEffect.Mining => 0.30f,       // +30 % digging speed
         BioEffect.Reflex => 0.25f,       // -25 % cooldown
         BioEffect.Breath => 0.40f,       // -40 % oxygen drain
         BioEffect.HeatWard => 0.40f,     // thermal insulation against heat

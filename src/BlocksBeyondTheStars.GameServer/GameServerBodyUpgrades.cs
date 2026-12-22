@@ -16,6 +16,11 @@ public sealed partial class GameServer : IBodyUpgradeHost
 
     private bool BodyChangeHere(PlayerSession session) => _bodyUpgradeSystem.ChangeHere(session);
 
+    /// <summary>#4540: one place's reveal pass — near players find it, Eagle Eyes from further away.</summary>
+    private void FindPlace(string revealKey, IEnumerable<PlayerSession> players, System.Func<PlayerSession, double> gapTo, float range,
+        System.Func<PlayerSession, string> nameFor)
+        => _bodyUpgradeSystem.FindPlace(revealKey, players, gapTo, range, nameFor);
+
     // The equipment and the temperature system ask through their own hosts.
     bool IEquipmentHost.BodyChangeRefused(PlayerSession session, int slot) => _bodyUpgradeSystem.ChangeRefused(session, slot);
 
@@ -32,4 +37,8 @@ public sealed partial class GameServer : IBodyUpgradeHost
     ShipState IBodyUpgradeHost.ShipOf(PlayerSession session) => ShipOf(session);
 
     void IBodyUpgradeHost.Advance(PlayerSession session, string counter, int amount) => Advance(session, counter, amount);
+
+    bool IBodyUpgradeHost.PoiRevealed(string revealKey) => _meta.RevealedPois.Contains(revealKey);
+
+    void IBodyUpgradeHost.RevealPoi(string revealKey) => RevealPoi(revealKey);
 }

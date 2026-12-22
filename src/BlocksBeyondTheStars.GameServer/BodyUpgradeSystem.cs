@@ -1,6 +1,9 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System;
+using System.Collections.Generic;
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.State;
@@ -17,6 +20,10 @@ internal interface IBodyUpgradeHost : IServerHost
     ShipState ShipOf(PlayerSession session);
 
     void Advance(PlayerSession session, string counter, int amount);
+
+    bool PoiRevealed(string revealKey);
+
+    void RevealPoi(string revealKey);
 }
 
 /// <summary>
@@ -69,6 +76,45 @@ internal sealed class BodyUpgradeSystem
 
         _host.Reject(session, "equip", "@srv.body.need_heal_tank");
         return true;
+    }
+
+    /// <summary>Whether a player finds a place that lies <paramref name="gap"/> blocks away and that plain eyes find from
+    /// <paramref name="range"/> blocks (#4540: Eagle Eyes reach further).</summary>
+    internal bool Finds(PlayerSession session, double gap, float range)
+        => gap <= range || (gap <= range * 2.0 && gap <= BodyUpgrades.SightRange(range, Of(session.State)));
+
+    /// <summary>Puts a place on everyone's map when one of <paramref name="players"/> finds it. When only Eagle Eyes made the
+    /// find, that player reads what they saw (<paramref name="nameFor"/>, in their language) — a place found the ordinary
+    /// way stays without a message, as before.</summary>
+    internal void FindPlace(string revealKey, IEnumerable<PlayerSession> players, Func<PlayerSession, double> gapTo, float range,
+        Func<PlayerSession, string> nameFor)
+    {
+        if (_host.PoiRevealed(revealKey))
+        {
+            return;
+        }
+
+        PlayerSession? eagle = null;
+        foreach (var s in players)
+        {
+            double gap = gapTo(s);
+            if (gap <= range)
+            {
+                _host.RevealPoi(revealKey);
+                return;
+            }
+
+            if (eagle is null && Finds(s, gap, range))
+            {
+                eagle = s;
+            }
+        }
+
+        if (eagle is not null)
+        {
+            _host.RevealPoi(revealKey);
+            _host.Send(eagle, new ServerMessage { Text = "@srv.body.eyes_found:" + nameFor(eagle) });
+        }
     }
 
     /// <summary>A part went in: the achievements count it, and a complete body.</summary>

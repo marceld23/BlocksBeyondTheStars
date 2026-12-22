@@ -27,6 +27,21 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🦅 Body parts that count: Eagle Eyes find places, muscles really dig faster (#4539–#4543) — ✅ built 2026-12-22, not released yet (data + Shared + server + client + tests + docs; no block, save-version, protocol-version or world-generation change)
+
+- ✅ **Eagle Eyes work without a device (#4540).** Without binoculars and a worn radar scanner they did nothing. They now
+  put places on the map from further away (+40 % / +75 %): landmarks and civilization ruins 80 → 112 / 140 blocks, giant
+  wrecks and SPS towers 100 → 140 / 175, huts 40 → 56 / 70. A short message when only the eyes made the find.
+- ✅ **Binoculars always have three steps (#4541).** 2 · 3.3 · 6, with Eagle Eyes 2 · 4 · 8 and 2 · 5 · 10 (it was up to
+  five clicks). The Body page says when the binoculars or the radar scanner a bonus needs are missing.
+- ✅ **Digging faster is digging faster (#4542).** Synthetic muscles and the bio lab's mining preparation made each hit
+  stronger, which rarely saved a whole hit (diamond drill, tier I: 18 of 128 blocks). Both now shorten the pause between
+  two hits, on planets and in space.
+- ✅ **Reflex Booster, Cyber Legs, Toxin Filter (#4543).** The booster's text says which weapons gain something; the legs
+  also save stamina on a wall; the filter also softens poisonous food.
+- ✅ **Texts in all 14 languages, the manual, the developer docs and a new Codex article** *Body parts*.
+- ⏳ Open: the maintainer's try in the game, including the values and how often Eagle Eyes find something.
+
 ### 🦾 Bionics and cyberware: body parts that make you a little better (#4531–#4537) — ✅ built 2026-12-22, not released yet (data + Shared + server + client + 20 icons + 1 sound + tests + docs; no block, save-version, protocol-version or world-generation change)
 
 - ✅ **Six body places, seventeen parts (#4532).** Eyes, breathing, nerves, skin, muscles, legs — one part each, in two

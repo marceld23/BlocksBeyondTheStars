@@ -245,7 +245,7 @@ namespace BlocksBeyondTheStars.Client
         /// with a ghost-block heal + a full chunk re-stream — roughly one per block mined.</summary>
         private void SendMineHit(Vector3Int cell, bool drill)
         {
-            _nextDrillMine = Time.time + (drill ? 0.28f : 0.22f); // slower, weightier mining (was 0.18)
+            _nextDrillMine = Time.time + (drill ? 0.28f : 0.22f) * Game.DigPaceFactor; // slower, weightier mining (was 0.18); #4542: sooner with muscles or a preparation
             Game.LastMineCell = cell; // so an "already empty" rejection can clear the ghost here (B32)
             Game.Network?.SendMine(cell.x, cell.y, cell.z);
         }

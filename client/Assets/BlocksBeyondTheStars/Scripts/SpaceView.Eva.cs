@@ -468,7 +468,7 @@ namespace BlocksBeyondTheStars.Client
                 // progress per hit on asteroid ore, so a single click no longer pops a block instantly.
                 if (Time.time >= _nextEvaMine)
                 {
-                    _nextEvaMine = Time.time + EvaMinePace;
+                    _nextEvaMine = Time.time + EvaMinePace * Game.DigPaceFactor; // #4542
                     Game.Network?.SendStructureEdit(_evaAimStructId, _evaAimHit.x, _evaAimHit.y, _evaAimHit.z, mine: true);
                 }
             }

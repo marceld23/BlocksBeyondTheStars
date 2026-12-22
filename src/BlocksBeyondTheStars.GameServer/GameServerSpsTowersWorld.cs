@@ -55,10 +55,7 @@ public sealed partial class GameServer
     {
         foreach (var tower in _spsTowers)
         {
-            if (!_meta.RevealedPois.Contains(tower.RevealKey) && players.Any(s => LandmarkGap(tower, s.State.Position) <= SpsTowerRules.RevealRange))
-            {
-                RevealPoi(tower.RevealKey);
-            }
+            FindPlace(tower.RevealKey, players, s => LandmarkGap(tower, s.State.Position), SpsTowerRules.RevealRange, s => LandmarkName(tower, s.Locale)); // #4540
         }
     }
 

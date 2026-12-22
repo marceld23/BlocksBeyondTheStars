@@ -345,7 +345,8 @@ namespace BlocksBeyondTheStars.Client
 
             if (!_climbSliding)
             {
-                ClimbGrip.Drain(_stamina, dt, motion, _gFactor, surface, _climbGearGrip, _climbWet); // #3373: the shared stamina
+                ClimbGrip.Drain(_stamina, dt, motion, _gFactor, surface, _climbGearGrip, _climbWet, // #3373: the shared stamina
+                    BlocksBeyondTheStars.Shared.State.BodyUpgrades.StaminaDrainFactor(Game.BodyStats)); // #4543: cyber legs tire later
             }
 
             // Back on the ground while not climbing up: walk from here.

@@ -210,7 +210,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            _nextBareHandHit = Time.time + BareHandHitSeconds;
+            _nextBareHandHit = Time.time + BareHandHitSeconds * Game.DigPaceFactor;
             Game.Network.SendMine(cell.x, cell.y, cell.z);
             TriggerSwing();
         }

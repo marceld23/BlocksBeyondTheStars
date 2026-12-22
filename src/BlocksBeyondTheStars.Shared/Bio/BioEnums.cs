@@ -27,7 +27,7 @@ public enum BioEffect : byte
     Shield = 5,       // a cushion of extra health on top of the 100
     Regeneration = 6, // health comes back over time
     Strength = 7,     // melee hits harder
-    Mining = 8,       // a drill bites harder
+    Mining = 8,       // digging is faster: less time between two hits (#4542)
     Reflex = 9,       // tools and weapons are ready again sooner
     Breath = 10,      // the suit air lasts longer
     HeatWard = 11,    // heat stresses the suit less

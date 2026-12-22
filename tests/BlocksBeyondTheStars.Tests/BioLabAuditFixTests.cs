@@ -220,7 +220,7 @@ public sealed class BioLabAuditFixTests : IDisposable
     // ---------------- #3725: the mining preparation on a space structure ----------------
 
     [Fact]
-    public void AMiningPreparation_BitesHarderOnADerelictsHull_AsOnAPlanet()
+    public void AMiningPreparation_LeavesTheHitOnADerelictsHull_AndMakesTheNextComeSooner()
     {
         var transport = new RecordingTransport();
         var server = NewServer("hull_mining", "jungle", transport, c => c.Rules.FreeSpaceFlight = true);
@@ -264,8 +264,10 @@ public sealed class BioLabAuditFixTests : IDisposable
         float factor = PlayerEffects.MiningFactor(p.State.Effects);
         float boosted = Hit(new Vector3i(2, 5, 1));
 
+        // #4542: whole hits break a block, so the preparation shortens the pause between them — in space and on a planet.
         Assert.True(factor > 1.2f, $"the top mining preparation is a real factor ({factor})");
-        Assert.Equal(plain * factor, boosted, 4);
+        Assert.Equal(plain, boosted, 4);
+        Assert.Equal(1f / factor, BodyUpgrades.DigPaceFactor(p.State.Effects, default), 4);
     }
 
     // ---------------- #3726: the coupled second effect ----------------
@@ -292,7 +294,7 @@ public sealed class BioLabAuditFixTests : IDisposable
         }
 
         Assert.Equal("@srv.bio.second_effect_no_room:Mining", Assert.Single(BioNotices(transport, en)));
-        Assert.Equal("@srv.bio.second_effect_no_room:Abbaukraft", Assert.Single(BioNotices(transport, de)));
+        Assert.Equal("@srv.bio.second_effect_no_room:Abbautempo", Assert.Single(BioNotices(transport, de)));
     }
 
     [Fact]

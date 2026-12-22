@@ -4,6 +4,7 @@
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -39,7 +40,7 @@ public sealed partial class GameServer
 
     /// <summary>How near (blocks, to the footprint) a player must come for a civilization site to go on the map — and for its
     /// civilization to be discovered and VEGA's <c>first</c> line to be spoken.</summary>
-    private const int CivilizationRevealRange = 80;
+    private const int CivilizationRevealRange = BodyUpgrades.PlaceFindRange;
 
     /// <summary>How near (blocks) a cell of the named block brings VEGA's <c>block</c> line.</summary>
     internal const int CivilizationBlockRange = 6;
@@ -82,20 +83,12 @@ public sealed partial class GameServer
     {
         foreach (var site in _civSites)
         {
+            FindPlace(site.RevealKey, players, s => LandmarkGap(site, s.State.Position), CivilizationRevealRange,
+                s => CivilizationSiteName(site, s.Locale)); // #4540: Eagle Eyes from further away
             var civ = _content.GetCivilization(site.Civilization);
             foreach (var s in players)
             {
-                if (LandmarkGap(site, s.State.Position) > CivilizationRevealRange)
-                {
-                    continue;
-                }
-
-                if (!_meta.RevealedPois.Contains(site.RevealKey))
-                {
-                    RevealPoi(site.RevealKey);
-                }
-
-                if (civ is not null)
+                if (civ is not null && _bodyUpgradeSystem.Finds(s, LandmarkGap(site, s.State.Position), CivilizationRevealRange))
                 {
                     DiscoverCivilization(s, civ);
                 }

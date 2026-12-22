@@ -106,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
         public static IReadOnlyList<BodyReadoutRow> Readout(in BodyStats before, in BodyStats after, float oxygenMax, float oxygenPerSecond,
             float weaponCooldown)
         {
-            var rows = new List<BodyReadoutRow>(11);
+            var rows = new List<BodyReadoutRow>(12);
             if (oxygenPerSecond > 0f)
             {
                 rows.Add(new BodyReadoutRow("ui.body.row.air", BodyValueFormat.Minutes,
@@ -118,6 +118,8 @@ namespace BlocksBeyondTheStars.Client
             rows.Add(Percent("cold", 1f / BodyUpgrades.ThermalPass(before, hot: false), 1f / BodyUpgrades.ThermalPass(after, hot: false)));
             rows.Add(Percent("toxin", 1f / BodyUpgrades.ToxinPass(before), 1f / BodyUpgrades.ToxinPass(after)));
             rows.Add(Percent("night", before.NightSight, after.NightSight));
+            rows.Add(new BodyReadoutRow("ui.body.row.sight", BodyValueFormat.Metres, BodyUpgrades.SightRange(BodyUpgrades.PlaceFindRange, before),
+                BodyUpgrades.SightRange(BodyUpgrades.PlaceFindRange, after)));
             rows.Add(new BodyReadoutRow("ui.body.row.zoom", BodyValueFormat.Times, Math.Max(BaseZoom, before.Zoom), Math.Max(BaseZoom, after.Zoom)));
             rows.Add(new BodyReadoutRow("ui.body.row.radar", BodyValueFormat.Metres, RadarRange(before), RadarRange(after)));
             rows.Add(new BodyReadoutRow("ui.body.row.reflex", BodyValueFormat.Seconds,
@@ -125,12 +127,30 @@ namespace BlocksBeyondTheStars.Client
             rows.Add(Percent("melee", BodyUpgrades.MeleeFactor(null, before), BodyUpgrades.MeleeFactor(null, after)));
             rows.Add(Percent("mining", BodyUpgrades.MiningFactor(null, before), BodyUpgrades.MiningFactor(null, after)));
             rows.Add(new BodyReadoutRow("ui.body.row.sprint", BodyValueFormat.Seconds,
-                SprintState.SecondsFromFull / BodyUpgrades.SprintDrainFactor(before), SprintState.SecondsFromFull / BodyUpgrades.SprintDrainFactor(after)));
+                SprintState.SecondsFromFull / BodyUpgrades.StaminaDrainFactor(before), SprintState.SecondsFromFull / BodyUpgrades.StaminaDrainFactor(after)));
             return rows;
         }
 
         private static BodyReadoutRow Percent(string row, float before, float after)
             => new("ui.body.row." + row, BodyValueFormat.Percent, before, after);
+
+        /// <summary>#4541: what a part needs besides itself and the player does not have — the binoculars for the stronger zoom, a
+        /// worn radar scanner for its wider reach. Text keys, empty when nothing is missing.</summary>
+        public static IReadOnlyList<string> MissingDevices(ItemDefinition? part, bool hasBinoculars, bool wearsRadar)
+        {
+            var missing = new List<string>(2);
+            if (part?.Body is { Zoom: > 0f } && !hasBinoculars)
+            {
+                missing.Add("ui.body.need_binoculars");
+            }
+
+            if (part?.Body is { RadarRange: > 0f } && !wearsRadar)
+            {
+                missing.Add("ui.body.need_radar");
+            }
+
+            return missing;
+        }
 
         /// <summary>How far the worn radar scanner reaches.</summary>
         public static float RadarRange(in BodyStats body) => Math.Max(BaseRadar, body.RadarRange);

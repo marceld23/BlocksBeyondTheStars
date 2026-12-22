@@ -665,6 +665,10 @@ public sealed partial class GameServer
 
     // ---------------- The map ----------------
 
+    /// <summary>What the map calls a lodge or (#2681) an outpost: "{name}'s hut".</summary>
+    private string LodgePoiName(LodgeInstance l, string locale)
+        => Localize(locale, l.Outpost is not null ? "poi.outpost" : "poi.lodge").Replace("{0}", l.ResidentName);
+
     /// <summary>Appends the lodges a player already found (or was told about) to the POI list (#2640).</summary>
     private void AppendLodgePois(PlayerSession session, List<NetPoi> pois)
     {
@@ -672,11 +676,10 @@ public sealed partial class GameServer
         {
             if (_meta.RevealedPois.Contains(l.RevealKey))
             {
-                bool outpost = l.Outpost is not null; // #2681: "{name}'s outpost"
                 pois.Add(new NetPoi
                 {
-                    Type = outpost ? OutpostPoiType : "lodge",
-                    Name = Localize(session.Locale, outpost ? "poi.outpost" : "poi.lodge").Replace("{0}", l.ResidentName),
+                    Type = l.Outpost is not null ? OutpostPoiType : "lodge",
+                    Name = LodgePoiName(l, session.Locale),
                     X = l.Center.X,
                     Z = l.Center.Z,
                 });
@@ -701,22 +704,11 @@ public sealed partial class GameServer
         }
 
         _lodgeTickAt[world] = _uptime + 1.0;
+        var onFoot = JoinedInActiveWorld().Where(s => !s.Watching && OnFootHere(s)).ToList();
         foreach (var l in _lodges)
         {
-            if (_meta.RevealedPois.Contains(l.RevealKey))
-            {
-                continue;
-            }
-
-            foreach (var s in JoinedInActiveWorld())
-            {
-                if (!s.Watching && OnFootHere(s)
-                    && WrapDistSq(s.State.Position, l.Center) <= LodgeRevealRange * (double)LodgeRevealRange)
-                {
-                    RevealPoi(l.RevealKey);
-                    break;
-                }
-            }
+            FindPlace(l.RevealKey, onFoot, s => System.Math.Sqrt(WrapDistSq(s.State.Position, l.Center)), LodgeRevealRange,
+                s => LodgePoiName(l, s.Locale)); // #4540: Eagle Eyes from further away
         }
 
         StepPioneers(); // #2682: the pioneers' days away from their outposts

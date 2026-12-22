@@ -138,7 +138,9 @@ public sealed class BodyUpgradeTests : IDisposable
         Assert.Equal(default, Now());
         Assert.Equal(1f, BodyUpgrades.OxygenDrainFactor(null, Now()));
         Assert.Equal(1f, BodyUpgrades.CooldownFactor(null, Now()));
-        Assert.Equal(1f, BodyUpgrades.SprintDrainFactor(Now()));
+        Assert.Equal(1f, BodyUpgrades.StaminaDrainFactor(Now()));
+        Assert.Equal(1f, BodyUpgrades.DigPaceFactor(null, Now()));
+        Assert.Equal(80f, BodyUpgrades.SightRange(80f, Now()));
 
         Set("hyper_lung_1");
         Set("heat_skin_1");
@@ -153,7 +155,9 @@ public sealed class BodyUpgradeTests : IDisposable
         Assert.Equal(0.9f, BodyUpgrades.CooldownFactor(null, one), 3);
         Assert.Equal(1.15f, BodyUpgrades.MeleeFactor(null, one), 3);
         Assert.Equal(1.1f, BodyUpgrades.MiningFactor(null, one), 3);
-        Assert.Equal(1.4f, 1f / BodyUpgrades.SprintDrainFactor(one), 3);
+        Assert.Equal(1f / 1.1f, BodyUpgrades.DigPaceFactor(null, one), 3);
+        Assert.Equal(1.4f, 1f / BodyUpgrades.StaminaDrainFactor(one), 3);
+        Assert.Equal(112f, BodyUpgrades.SightRange(BodyUpgrades.PlaceFindRange, one), 2);
         Assert.Equal(8f, one.Zoom);
         Assert.Equal(80f, one.RadarRange);
 
@@ -320,6 +324,40 @@ public sealed class BodyUpgradeTests : IDisposable
         float without = Used();
         Assert.True(without > 0.5f, $"the bare player used {without}");
         Assert.Equal(0.6f, Used("hyper_lung_2") / without, 2);
+    }
+
+    [Fact]
+    public void TheMuscles_MakeEveryBlockBreakSooner_WhichMorePowerDidNot()
+    {
+        // #4542: hits × pause. More power saved whole hits on hardly any block; the shorter pause works on all of them.
+        var body = default(BodyStats).With(_content.GetItem("synth_muscles_1")!.Body!);
+        float power = _content.GetItem("diamond_drill")!.Tool!.MiningPower;
+        static int Hits(float hardness, float power) => (int)Math.Ceiling((Math.Max(0.2f, hardness) / power) - 0.0001f);
+        var hard = _content.Blocks.Values.Where(b => b.Mineable && Hits(b.Hardness, power) >= 2).ToList();
+        Assert.True(hard.Count > 50, $"{hard.Count} blocks take several hits");
+        int byPower = hard.Count(b => Hits(b.Hardness, power * BodyUpgrades.MiningFactor(null, body)) < Hits(b.Hardness, power));
+        Assert.True(byPower * 3 < hard.Count, $"{byPower} of {hard.Count}");
+        Assert.InRange(BodyUpgrades.DigPaceFactor(null, body), 0.9f, 0.92f);
+    }
+
+    [Fact]
+    public void TheToxinFilter_SoftensPoisonousFood_AndLeavesGoodFoodAlone()
+    {
+        float Harm(string world, params string[] parts)
+        {
+            var server = Started(world);
+            var p = OnFoot(server).State;
+            Install(p, parts);
+            p.Health = 90f;
+            p.Inventory.Add("toxic_berries", 1, 99);
+            server.ConsumeItem("Body", "toxic_berries");
+            return 90f - p.Health;
+        }
+
+        float plain = Harm("poison_a");
+        Assert.Equal(-_content.GetItem("toxic_berries")!.ConsumeHealth, plain, 2);
+        Assert.Equal(0.7f, Harm("poison_b", "toxin_filter_1") / plain, 3);
+        Assert.Equal(0.5f, Harm("poison_c", "toxin_filter_2") / plain, 3);
     }
 
     [Fact]

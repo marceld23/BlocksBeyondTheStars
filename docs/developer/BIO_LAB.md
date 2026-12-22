@@ -266,12 +266,12 @@ not take preparations at all.
   stronger one of its kind), the main effect still starts and the item is used up, and the player gets the notice
   `srv.bio.second_effect_no_room` with the effect's name (`StartCoupledEffect`, #3726).
 - **Where an effect acts** — always inside the formula the gear already uses, under that formula's cap:
-  armour, thermal insulation, corrosion resistance, fall protection and oxygen in `EquipmentSystem.cs`; mining
-  power, melee damage and the cooldown of a swing in `GameServerSwing.cs` (`SwingMiningPower`, `SwingDamage`,
-  `SwingReady`); oxygen drain, hunger drain and natural healing in the survival tick; regeneration and suit energy
-  in `TickBioEffects`. `SwingMiningPower` is one rule for the planet's mine handler (`HandleMine` in
-  `GameServer.cs`) and for asteroid ore and a derelict's hull (`HandleStructureEdit`), so a mining preparation
-  bites in space too (#3725).
+  armour, thermal insulation, corrosion resistance, fall protection and oxygen in `EquipmentSystem.cs`; melee
+  damage and the cooldown of a swing in `GameServerSwing.cs` (`SwingDamage`, `SwingReady`); oxygen drain, hunger drain and natural healing in the survival tick; regeneration and suit energy
+  in `TickBioEffects`. A **mining** preparation shortens the pause between two hits
+  instead of making a hit stronger (`BodyUpgrades.DigPaceFactor`, applied by the client, #4542): whole hits break a
+  block, so more power per hit rarely saved one. It counts on a planet and on asteroids and derelicts alike (#3725);
+  why the rhythm is the client's is in [BIONICS_AND_CYBERWARE.md](BIONICS_AND_CYBERWARE.md) §3.
 - The **shield** is a cushion of up to 30 points that takes damage before health does (`AbsorbWithShield` in
   `Mitigate`); it goes when its effect ends.
 - **Stealth** makes hostiles ignore the player (`PlayerState.IgnoredByHostiles`, asked through the server's
@@ -442,7 +442,7 @@ locale keys — and the place in the server where it acts.
   with the offer and no `sample:taken`, the first-block rule after a trade and after a discard, and a seedling
   out of a trade or a crate bringing its species entry.
 - `tests/BlocksBeyondTheStars.Tests/BioLabAuditFixTests.cs` (#3724–#3730) — no range change on a melee weapon, the
-  mining preparation on a derelict's hull, the notice for a coupled effect without room, the equal-level refresh,
+  mining preparation that leaves the hit on a derelict's hull alone and shortens the pause, the notice for a coupled effect without room, the equal-level refresh,
   the Ressaw lamp covering a drunk night sight (also across a save), the fighting robber and a stealth preparation,
   the hunter robot with a changed weapon.
 

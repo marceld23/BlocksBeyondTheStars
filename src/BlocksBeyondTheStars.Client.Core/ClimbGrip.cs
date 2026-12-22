@@ -97,9 +97,10 @@ namespace BlocksBeyondTheStars.Client
         public static float SecondsFromFull(ClimbMotion motion, float gravityFactor, ClimbSurface surface, float gearGrip, bool wet = false)
             => 1f / DrainPerSecond(motion, gravityFactor, surface, gearGrip, wet);
 
-        /// <summary>Tires <paramref name="stamina"/> for <paramref name="dt"/> seconds of hanging on.</summary>
+        /// <summary>Tires <paramref name="stamina"/> for <paramref name="dt"/> seconds of hanging on;
+        /// <paramref name="bodyFactor"/> is the cyber legs' share (<c>BodyUpgrades.StaminaDrainFactor</c>, #4543).</summary>
         public static void Drain(BodyStamina stamina, float dt, ClimbMotion motion, float gravityFactor, ClimbSurface surface, float gearGrip,
-            bool wet = false)
-            => stamina.Spend(dt * DrainPerSecond(motion, gravityFactor, surface, gearGrip, wet));
+            bool wet = false, float bodyFactor = 1f)
+            => stamina.Spend(dt * bodyFactor * DrainPerSecond(motion, gravityFactor, surface, gearGrip, wet));
     }
 }

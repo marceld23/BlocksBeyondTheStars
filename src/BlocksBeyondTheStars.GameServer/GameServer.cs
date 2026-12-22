@@ -5337,7 +5337,7 @@ public sealed partial class GameServer
         // Harder blocks need more drill effort; stronger drills apply more per hit. Soft blocks
         // (mud/dirt) break in one hit; hard ones (stone/metal/ore) take several. Accumulate until break.
         float hardness = System.Math.Max(0.2f, def.Hardness);
-        float power = SwingMiningPower(session.State, tool); // #2202: a mining preparation bites harder (GameServerSwing)
+        float power = SwingMiningPower(tool); // #4542: a preparation and the muscles make the hits come sooner, not stronger
         // Only keep prior progress if it was for THIS same block (else a replaced block starts fresh — B52).
         float prior = _miningProgress.TryGetValue(pos, out var prev) && prev.Block == current.Value ? prev.Progress : 0f;
         float progress = prior + power;

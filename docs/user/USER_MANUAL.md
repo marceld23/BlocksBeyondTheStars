@@ -5156,7 +5156,8 @@ controls line at the bottom leaves out the quick-bar keys.
 ### Binoculars & thermal vision
 - Craft **Binoculars** (`binoculars`, workshop recipe + a cheap blueprint). Select them and **right-click**
   to raise the optic; each further right-click steps the magnification (**2× · 3.3× · 6×**) and one more
-  lowers them again. **Left-click** also lowers them. They cost no suit energy.
+  lowers them again. **Left-click** also lowers them. They cost no suit energy. With **Eagle Eyes** installed (§ *Bionics
+  and cyberware*) the same three steps reach further: **2× · 4× · 8×** with tier I, **2× · 5× · 10×** with tier II.
 - While raised, the mouse gets proportionally finer and the head-bob is damped, so a 6× view stays steady.
   The scope draws its own reticle and a magnification readout; the optic drops automatically when you open
   a menu, mount a speeder, switch hotbar slot or go third-person.
@@ -6019,7 +6020,7 @@ look up: what a mix does follows from what goes in, and the same things always g
   | Feather Fall · Grip | fall protection · tire more slowly when climbing — both join your boots and gloves |
   | Shield | up to 30 extra points that take a hit before your health does |
   | Regeneration · Energy | heals up to 1.5 health per second · recharges the suit |
-  | Strength · Mining · Reflex | up to 30 % more melee damage · mining power · up to 25 % shorter cooldowns |
+  | Strength · Mining · Reflex | up to 30 % more melee damage · up to 30 % faster digging (less time between two hits) · up to 25 % shorter cooldowns |
   | Breath · Satiety | up to 40 % less oxygen · food use |
   | Heat Ward · Cold Ward · Toxin Ward | protection that joins your suit's insulation and corrosion resistance |
   | Night Sight · Perception | the world around you looks like day (the sky too; the moon and the stars stay, and only you see it) · living things are marked through walls |
@@ -6083,14 +6084,22 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
 | Place | Part | Tier I | Tier II |
 |---|---|---|---|
 | Eyes | **Night Eyes** | the dark looks like dusk (35 %) | 60 % |
-| Eyes | **Eagle Eyes** | binoculars up to 8×, a worn radar scanner reaches 80 m | 10×, 96 m |
+| Eyes | **Eagle Eyes** | you find places from 40 % further away; binoculars up to 8×; a worn radar scanner reaches 80 m | 75 % further; 10×; 96 m |
 | Breathing | **Hyper Lung** | 25 % less oxygen used | 40 % less |
-| Breathing | **Toxin Filter** | 30 % less damage from corrosive air and toxic water | 50 % less |
-| Nerves | **Reflex Booster** | weapons and fists are ready 10 % sooner | 15 % sooner |
+| Breathing | **Toxin Filter** | 30 % less damage from corrosive air, toxic water and poisonous food | 50 % less |
+| Nerves | **Reflex Booster** | fists and every weapon with a pause between two hits or shots are ready 10 % sooner | 15 % sooner |
 | Skin | **Heat Skin** or **Cold Skin** | 30 % less of the heat *or* the cold your suit lets through | **Climate Skin**: 45 % less of both |
-| Muscles | **Synthetic Muscles** | 15 % stronger hits, 10 % faster digging | 25 %, 20 % |
-| Legs | **Cyber Legs** | a sprint lasts 40 % longer (you do not run faster) | 80 % longer |
+| Muscles | **Synthetic Muscles** | 15 % stronger hits, 10 % faster digging (less time between two hits on a block) | 25 %, 20 % |
+| Legs | **Cyber Legs** | sprinting and climbing tire you later: your stamina lasts 40 % longer (you do not run faster) | 80 % longer |
 
+- **Body parts always work.** There is nothing to switch on. Eagle Eyes, for example, simply let you **find places
+  earlier**: landmarks and the ruins of lost civilizations go on your map from 112 or 140 blocks away instead of 80,
+  giant wrecks and SPS towers from 140 or 175 instead of 100, huts in the wild from 56 or 70 instead of 40. A short
+  message tells you when only your new eyes made the find. How often you find something depends on the world.
+- **Two bonuses need a device.** Eagle Eyes also improve **binoculars** and a **worn radar scanner**, but they replace
+  neither. If you have no such device, the page says so.
+- **The Reflex Booster** helps with fists, blades, bows and other weapons that need a moment between two hits or shots.
+  A laser weapon without such a pause cannot get faster.
 - **Your suit still matters.** The skins work on what your suit lets through, so the suit and the body help each other.
   A preparation from the bio lab works on top, up to a limit. Of two night sights the stronger one counts.
 - **Fair between players.** Muscles and reflexes bring no advantage against other players.

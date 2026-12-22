@@ -4,6 +4,7 @@
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.Story;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -50,7 +51,7 @@ public sealed partial class GameServer
         }
         else if (item.ConsumeHealth < 0f)
         {
-            DamagePlayer(p, -item.ConsumeHealth); // bad food — harmless in Sandbox (#2712)
+            DamagePlayer(p, -item.ConsumeHealth * BodyUpgrades.ToxinPass(BodyOf(p))); // bad food — harmless in Sandbox (#2712); #4543: the toxin filter
         }
 
         if (item.ConsumeHunger != 0f)
