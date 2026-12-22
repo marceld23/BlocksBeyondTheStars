@@ -147,7 +147,7 @@ returns the gap to the footprint), `FindSpsTowerByConsole(cell)`, `FindSpsTowerB
 ## 5. Finding one
 
 - **The map.** On everyone's map (POI type `sps_tower`, the ruin's name) once a player on foot comes within 100 blocks of
-  its footprint (`SpsTowerRules.RevealRange`); `RevealSpsTower` puts one there without a visit.
+  its footprint (`SpsTowerRules.RevealRange`; 140 or 175 with Eagle Eyes, #4540); `RevealSpsTower` puts one there without a visit.
 - **The client's list.** A tower rides in `LandmarkList` after the giant wrecks and civilization sites with
   `NetLandmark.Kind` = `sps_tower` — its far silhouette is drawn like a landmark's (an older client knows no other way).
 - **The game event** `sps_tower:found` (`GameEventKeys.SpsTowerFound`, argument: the site id) once per approach within 48

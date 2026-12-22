@@ -143,7 +143,7 @@ public sealed class WetWallClimbTests
         Assert.Contains("surface != ClimbSurface.Normal || _climbGearIce", climb);      // claws hold on a wet wall
         Assert.Contains("ClimbWetSlickAt(pos, ClimbProbe.HandHeight) || ClimbWetSlickAt(pos, ClimbProbe.KneeHeight)", climb);
         Assert.Contains("collides && ClimbSurfaces.SlickWhenWet(def)", climb);
-        Assert.Contains("ClimbGrip.Drain(_stamina, dt, motion, _gFactor, surface, _climbGearGrip, _climbWet);", climb);
+        Assert.Contains("ClimbGrip.Drain(_stamina, dt, motion, _gFactor, surface, _climbGearGrip, _climbWet,", climb);
         Assert.Contains("Game.Localizer.Get(\"ui.hud.climb_wet\")", climb);             // the slip says why
 
         // The cell the wet check reads is the cell the hold was read from.

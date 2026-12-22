@@ -55,10 +55,7 @@ public sealed partial class GameServer
     {
         foreach (var wreck in _giantWrecks)
         {
-            if (!_meta.RevealedPois.Contains(wreck.RevealKey) && players.Any(s => LandmarkGap(wreck, s.State.Position) <= GiantWreckRevealRange))
-            {
-                RevealPoi(wreck.RevealKey);
-            }
+            FindPlace(wreck.RevealKey, players, s => LandmarkGap(wreck, s.State.Position), GiantWreckRevealRange, s => LandmarkName(wreck, s.Locale)); // #4540
         }
     }
 

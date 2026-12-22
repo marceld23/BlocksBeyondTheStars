@@ -256,6 +256,10 @@ namespace BlocksBeyondTheStars.Client
         /// with another rhythm shows swings the server drops (#4526).</summary>
         public float SwingCooldownFactor => BlocksBeyondTheStars.Shared.State.BodyUpgrades.CooldownFactor(Bio.Effects, _player.Body);
 
+        /// <summary>#4542: the pause between two digging hits, as a share of the plain one — the mining preparation and the
+        /// synthetic muscles together.</summary>
+        public float DigPaceFactor => BlocksBeyondTheStars.Shared.State.BodyUpgrades.DigPaceFactor(Bio.Effects, _player.Body);
+
         /// <summary>How much brighter the dark is (0..1): the preparation, the lamp or the Night Eyes, whichever is stronger.</summary>
         public float NightSightStrength => BlocksBeyondTheStars.Shared.State.BodyUpgrades.NightSight(Bio.NightSight, _player.Body);
 

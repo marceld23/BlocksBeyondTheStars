@@ -126,7 +126,7 @@ breathes (ocean worlds are breathable). Sunken sites cast no far silhouette.
 ## 6. The world
 
 `GameServerCivilizationsWorld.cs`: a site goes on the map (POI type `civilization`, its name) when a player comes within 80
-blocks; discovery, the Codex kind `civilization`, the scanner readout, VEGA's lines and the rumours on other worlds — see
+blocks (112 or 140 with Eagle Eyes, #4540); discovery, the Codex kind `civilization`, the scanner readout, VEGA's lines and the rumours on other worlds — see
 #3642.
 
 Admin (#3654, GameServerAdminTeleportSites.cs): `/tp civ [n]` lists and reaches every site of the current body in stamp

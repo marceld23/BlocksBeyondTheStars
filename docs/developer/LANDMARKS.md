@@ -328,7 +328,8 @@ Ruins are not protected: what players mine stays mined (from generation 39 unles
 - **Dens** (#3495) — while a player is within the den's radius + 48 it brings its pack up to the count, one animal a
   second, keeps them within the radius and out of the far-creature prune; an animal that was killed or tamed is
   replaced after five minutes. A den only houses a species the world's roster already has — it never adds one.
-- **Discovery** (#3496) — on everyone's map (type `landmark`) when a player on foot comes within 80 blocks; VEGA
+- **Discovery** (#3496) — on everyone's map (type `landmark`) when a player on foot comes within 80 blocks
+  (112 or 140 with Eagle Eyes, #4540); VEGA
   points the first one out once per player; a scan of any of its blocks reads as the landmark and is worth a relic's
   knowledge once per body and landmark (ledger `landmark:<body>:<key>`, its own group in the Codex).
 - **Inhabited landmarks** (#3499) — `protected` and not a ruin: the box, down through the plinth, is read-only through

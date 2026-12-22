@@ -8,7 +8,7 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// The handheld optic (items <c>binoculars</c> / <c>thermal_binoculars</c>). Right-clicking the held item
-    /// steps the magnification (2× → 3.3× → 6× → down again); the thermal key toggles <see cref="ThermalVision"/>
+    /// steps the magnification (2× → 3.3× → 6× → down again; further with Eagle Eyes); the thermal key toggles <see cref="ThermalVision"/>
     /// on the upgraded pair. Entirely client-side — like <see cref="CameraTool"/> there is no server round-trip
     /// and no suit-energy cost.
     ///
@@ -41,7 +41,7 @@ namespace BlocksBeyondTheStars.Client
         public bool Raised => _step > 0;
 
         /// <summary>Current magnification (1 = lowered).</summary>
-        public float Magnification => OpticSteps.Magnification(_step);
+        public float Magnification => OpticSteps.Magnification(_step, Game != null ? Game.BodyStats.Zoom : 0f); // #4541: Eagle Eyes go further
 
         /// <summary>The field of view the camera should ease to, given the player's unzoomed base FOV.</summary>
         public float TargetFov(float baseFov) => baseFov / Magnification;
@@ -56,7 +56,7 @@ namespace BlocksBeyondTheStars.Client
         /// after the strongest step.</summary>
         public void Step()
         {
-            SetStep(OpticSteps.Next(_step, Game != null ? Game.BodyStats.Zoom : 0f)); // #4536: Eagle Eyes add steps
+            SetStep(OpticSteps.Next(_step));
             ClientAudio.Instance?.Cue(Raised ? "ui_click" : "ui_back");
         }
 
@@ -83,7 +83,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void SetStep(int step)
         {
-            _step = Mathf.Clamp(step, 0, OpticSteps.Last);
+            _step = Mathf.Clamp(step, 0, OpticSteps.Count - 1);
             if (!Raised && _thermalOn)
             {
                 SetThermal(false); // lowering the optic always ends thermal mode

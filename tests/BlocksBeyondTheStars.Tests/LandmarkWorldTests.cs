@@ -257,6 +257,36 @@ public sealed class LandmarkWorldTests : IDisposable
     }
 
     [Fact]
+    public void EagleEyes_FindALandmarkFromFurtherAway_AndSayWhat()
+    {
+        // #4540: 80 blocks with plain eyes, 112 with Eagle Eyes I, 140 with II; the message only when the eyes made the find.
+        const string Seen = "@srv.body.eyes_found:";
+        (bool Found, int Said) At(string world, int gap, string? eyes)
+        {
+            var server = Start(ContentWith(LandmarkShapes.Tower()), world, out var transport);
+            var lm = Assert.Single(server.LandmarksForTest);
+            var p = Walker(server);
+            if (eyes is not null)
+            {
+                p.State.Equipment.SetSlot((int)EquipSlot.Eyes, new ItemStack(eyes, 1));
+            }
+
+            StandBeside(server, p, lm, gap);
+            server.TickLandmarksForTest();
+            server.TickLandmarksForTest();
+            var said = transport.Sent.Select(m => m.Msg).OfType<ServerMessage>().Where(m => m.Text.StartsWith(Seen, StringComparison.Ordinal)).ToList();
+            Assert.All(said, m => Assert.Equal(Seen + "Test Tower", m.Text));
+            return (server.PlanetPoisForTest("Ada").Any(poi => poi.Type == SvGameServer.LandmarkPoiType), said.Count);
+        }
+
+        Assert.Equal((false, 0), At("lm_eyes_a", 105, null));
+        Assert.Equal((true, 1), At("lm_eyes_b", 105, "eagle_eyes_1"));
+        Assert.Equal((false, 0), At("lm_eyes_c", 130, "eagle_eyes_1"));
+        Assert.Equal((true, 1), At("lm_eyes_d", 130, "eagle_eyes_2"));
+        Assert.Equal((true, 0), At("lm_eyes_e", 60, "eagle_eyes_2")); // near enough for anyone: no message, as before
+    }
+
+    [Fact]
     public void ALandmark_GoesOnTheMapWhenFound_VegaSpeaksOnce_AndAScanReadsIt()
     {
         var content = ContentWith(LandmarkShapes.Tower());

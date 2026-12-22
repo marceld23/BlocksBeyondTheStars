@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Shared.State;
 /// <summary>What the installed body parts add up to (#4532). The default value is a body without any part.</summary>
 public readonly struct BodyStats
 {
-    public BodyStats(float heat, float cold, float air, float toxin, float nightSight, float zoom, float radarRange, float reflex,
+    public BodyStats(float heat, float cold, float air, float toxin, float nightSight, float sight, float zoom, float radarRange, float reflex,
         float melee, float mining, float sprint)
     {
         Heat = heat;
@@ -19,6 +19,7 @@ public readonly struct BodyStats
         Air = air;
         Toxin = toxin;
         NightSight = nightSight;
+        Sight = sight;
         Zoom = zoom;
         RadarRange = radarRange;
         Reflex = reflex;
@@ -37,6 +38,8 @@ public readonly struct BodyStats
 
     public float NightSight { get; }
 
+    public float Sight { get; }
+
     public float Zoom { get; }
 
     public float RadarRange { get; }
@@ -52,7 +55,7 @@ public readonly struct BodyStats
     /// <summary>These stats with one part more. Shares never add up: the better value of each counts.</summary>
     public BodyStats With(BodyPartDefinition part) => new(
         Best(Heat, part.Heat), Best(Cold, part.Cold), Best(Air, part.Air), Best(Toxin, part.Toxin), Best(NightSight, part.NightSight),
-        Math.Max(Zoom, part.Zoom), Math.Max(RadarRange, part.RadarRange), Best(Reflex, part.Reflex), Best(Melee, part.Melee),
+        Best(Sight, part.Sight), Math.Max(Zoom, part.Zoom), Math.Max(RadarRange, part.RadarRange), Best(Reflex, part.Reflex), Best(Melee, part.Melee),
         Best(Mining, part.Mining), Best(Sprint, part.Sprint));
 
     private static float Best(float have, float add) => Math.Max(have, Math.Min(1f, add));
@@ -88,6 +91,10 @@ public static class BodyUpgrades
 
     /// <summary>Body and preparation together make a hit or a tool at most this much stronger.</summary>
     public const float MaxStrength = 0.4f;
+
+    /// <summary>How near (blocks) a player on foot finds a landmark or a ruin of an old civilization without cyber eyes: the
+    /// distance the Body page shows.</summary>
+    public const int PlaceFindRange = 80;
 
     /// <summary>The six places, in the order the page shows them.</summary>
     public static readonly IReadOnlyList<EquipSlot> Places = new[]
@@ -128,7 +135,7 @@ public static class BodyUpgrades
     /// <summary>The share of heat or cold that gets past the body.</summary>
     public static float ThermalPass(in BodyStats body, bool hot) => 1f - (hot ? body.Heat : body.Cold);
 
-    /// <summary>The share of corrosive air and toxic water that gets past the body.</summary>
+    /// <summary>The share of the damage from corrosive air, toxic water and poisonous food that gets past the body.</summary>
     public static float ToxinPass(in BodyStats body) => 1f - body.Toxin;
 
     /// <summary>Air use: the preparation's factor times the body's, never below <see cref="MinOxygenDrain"/>.</summary>
@@ -144,9 +151,14 @@ public static class BodyUpgrades
     public static float MeleeFactor(IReadOnlyList<ActiveEffect>? effects, in BodyStats body)
         => Together(PlayerEffects.MeleeFactor(effects), body.Melee);
 
-    /// <summary>Digging power of a tool.</summary>
+    /// <summary>How much faster the player digs. It makes the hits come sooner (<see cref="DigPaceFactor"/>), not stronger.</summary>
     public static float MiningFactor(IReadOnlyList<ActiveEffect>? effects, in BodyStats body)
         => Together(PlayerEffects.MiningFactor(effects), body.Mining);
+
+    /// <summary>The time between two digging hits, as a share of the plain one (#4542). A block takes WHOLE hits — hardness
+    /// divided by the tool's power, rounded up —, so a tenth more power saved a hit on hardly any block; a shorter pause
+    /// makes every block break that much sooner. The client keeps the rhythm, as it always did.</summary>
+    public static float DigPaceFactor(IReadOnlyList<ActiveEffect>? effects, in BodyStats body) => 1f / MiningFactor(effects, body);
 
     private static float Together(float preparation, float body) => Math.Min(1f + MaxStrength, preparation + body);
 
@@ -163,8 +175,11 @@ public static class BodyUpgrades
     /// <summary>Night sight: the stronger of the preparation (or the lamp) and the eyes, never a sum.</summary>
     public static float NightSight(float effect, in BodyStats body) => Math.Max(effect, body.NightSight);
 
-    /// <summary>How fast a sprint spends the stamina (1 = without cyber legs).</summary>
-    public static float SprintDrainFactor(in BodyStats body) => 1f / (1f + body.Sprint);
+    /// <summary>How far off a player on foot finds a place that others find from <paramref name="range"/> blocks (#4540).</summary>
+    public static float SightRange(float range, in BodyStats body) => range * (1f + body.Sight);
+
+    /// <summary>How fast a sprint or a climb spends the stamina (1 = without cyber legs).</summary>
+    public static float StaminaDrainFactor(in BodyStats body) => 1f / (1f + body.Sprint);
 
     /// <summary>How much longer the worn thermal liner makes the timer of an extreme planet last: I ×1.25, II ×1.5,
     /// III ×2.</summary>

@@ -6,6 +6,7 @@ using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 
@@ -39,7 +40,7 @@ public sealed partial class CombatEntity
 public sealed partial class GameServer
 {
     /// <summary>How near (blocks, to the footprint) a player on foot must come for a landmark to go on the map.</summary>
-    private const int LandmarkRevealRange = 80;
+    private const int LandmarkRevealRange = BodyUpgrades.PlaceFindRange;
 
     /// <summary>How near VEGA speaks about it.</summary>
     private const int LandmarkHintRange = 48;
@@ -157,10 +158,7 @@ public sealed partial class GameServer
         bool spawned = false;
         foreach (var lm in _landmarks)
         {
-            if (!_meta.RevealedPois.Contains(lm.RevealKey) && players.Any(s => LandmarkGap(lm, s.State.Position) <= LandmarkRevealRange))
-            {
-                RevealPoi(lm.RevealKey);
-            }
+            FindPlace(lm.RevealKey, players, s => LandmarkGap(lm, s.State.Position), LandmarkRevealRange, s => LandmarkName(lm, s.Locale)); // #4540
 
             foreach (var den in lm.Dens)
             {

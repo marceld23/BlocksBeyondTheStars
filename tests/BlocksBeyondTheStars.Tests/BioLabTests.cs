@@ -347,7 +347,8 @@ public sealed class BioLabTests : IDisposable
         var server = NewServer();
         var p = Player(server, "Tester");
 
-        // Mining: coral rock (hardness 1.2) takes two hits by hand — one with a strong mining effect.
+        // Mining: coral rock (hardness 1.2) takes two hits by hand, with a strong mining effect too —
+        // the effect shortens the pause between the hits instead (#4542).
         var rock = new Vector3i(1, 200, 0);
         server.World.SetBlock(rock, Block("coral_rock"));
         server.MineBlockOnce("Tester", rock.X, rock.Y, rock.Z);
@@ -355,7 +356,10 @@ public sealed class BioLabTests : IDisposable
         server.World.SetBlock(new Vector3i(1, 201, 0), Block("coral_rock"));
         server.StartEffectForTest(p, BioEffect.Mining, 15, 600);
         server.MineBlockOnce("Tester", 1, 201, 0);
+        Assert.False(server.World.GetBlock(new Vector3i(1, 201, 0)).IsAir);
+        server.MineBlockOnce("Tester", 1, 201, 0);
         Assert.True(server.World.GetBlock(new Vector3i(1, 201, 0)).IsAir);
+        Assert.InRange(BodyUpgrades.DigPaceFactor(p.State.Effects, default), 0.76f, 0.78f);
 
         // Gathering: a harvested plant yields more.
         server.StartEffectForTest(p, BioEffect.Gathering, 15, 600);

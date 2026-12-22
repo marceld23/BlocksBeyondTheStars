@@ -252,8 +252,15 @@ namespace BlocksBeyondTheStars.Client
             y = AddDetailDescription(Desc($"item.{option}.desc"), y + 6f);
             var state = BodyStateOf(option, place);
             y = AddBodyComparison(place, state == BodyPartState.Installed ? string.Empty : option, y);
+            foreach (string missing in BodyPageModel.MissingDevices(def, HasBinoculars(), Game.Wears("radar_scanner")))
+            {
+                y = AddWrappedDetailLine(L(missing), y + 4f, 26f, 17, UiKit.Warn); // #4541: it does nothing there without the device
+            }
+
             return AddBodyAction(place, option, state, y + 8f);
         }
+
+        private bool HasBinoculars() => SlotOfItem("binoculars", false) >= 0 || SlotOfItem("thermal_binoculars", false) >= 0;
 
         private void AddBodyOption(ItemDefinition def, EquipSlot place, bool picked, float y)
         {

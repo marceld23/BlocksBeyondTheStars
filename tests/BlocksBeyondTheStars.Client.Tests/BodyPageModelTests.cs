@@ -10,6 +10,7 @@ using BlocksBeyondTheStars.Client;
 using BlocksBeyondTheStars.Client.Feel;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.State;
 using Xunit;
 
@@ -75,6 +76,7 @@ public sealed class BodyPageModelTests
         Assert.Equal("35 %", Value(rows, "night"));
         Assert.Equal("6×", Value(rows, "zoom"));
         Assert.Equal("64 m", Value(rows, "radar"));
+        Assert.Equal("80 m", Value(rows, "sight"));
         Assert.Equal("1.35 s", Value(rows, "reflex"));
         Assert.Equal("115 %", Value(rows, "melee"));
         Assert.Equal("110 %", Value(rows, "mining"));
@@ -86,11 +88,13 @@ public sealed class BodyPageModelTests
         Assert.DoesNotContain(none, r => r.LabelKey == "ui.body.row.air"); // nobody breathes from the tank here
         Assert.DoesNotContain(none, r => r.Changes);
         Assert.Equal("none", Value(none, "night"));
-        Assert.Equal("10×", Value(BodyPageModel.Readout(default, Body("eagle_eyes_2"), 100f, 0f, 1.5f), "zoom"));
+        var eagle = BodyPageModel.Readout(default, Body("eagle_eyes_2"), 100f, 0f, 1.5f);
+        Assert.Equal("10×", Value(eagle, "zoom"));
+        Assert.Equal("140 m", Value(eagle, "sight"));
     }
 
     [Fact]
-    public void TheBinoculars_StepFurther_OnlyWithEagleEyes()
+    public void TheBinoculars_GoFurtherWithEagleEyes_InTheSameThreeClicks()
     {
         List<float> Wheel(float zoom)
         {
@@ -98,17 +102,40 @@ public sealed class BodyPageModelTests
             int step = 0;
             do
             {
-                step = OpticSteps.Next(step, zoom);
-                seen.Add(OpticSteps.Magnification(step));
+                step = OpticSteps.Next(step);
+                seen.Add(OpticSteps.Magnification(step, zoom));
             }
             while (step != 0);
             return seen;
         }
 
         Assert.Equal(new[] { 2f, 3.3f, 6f, 1f }, Wheel(0f));
-        Assert.Equal(new[] { 2f, 3.3f, 6f, 8f, 1f }, Wheel(Body("eagle_eyes_1").Zoom));
-        Assert.Equal(new[] { 2f, 3.3f, 6f, 8f, 10f, 1f }, Wheel(Body("eagle_eyes_2").Zoom));
-        Assert.InRange(OpticSteps.Next(OpticSteps.Last, 0f), 0, OpticSteps.Count(0f) - 1); // the eyes came out while looking through
+        Assert.Equal(new[] { 2f, 4f, 8f, 1f }, Wheel(Body("eagle_eyes_1").Zoom));
+        Assert.Equal(new[] { 2f, 5f, 10f, 1f }, Wheel(Body("eagle_eyes_2").Zoom));
+    }
+
+    [Fact]
+    public void ThePage_NamesTheDeviceAPartIsWaitingFor()
+    {
+        var eyes = Content.GetItem("eagle_eyes_1");
+        Assert.Equal(new[] { "ui.body.need_binoculars", "ui.body.need_radar" }, BodyPageModel.MissingDevices(eyes, false, false));
+        Assert.Equal(new[] { "ui.body.need_radar" }, BodyPageModel.MissingDevices(eyes, true, false));
+        Assert.Empty(BodyPageModel.MissingDevices(eyes, true, true));
+        Assert.Empty(BodyPageModel.MissingDevices(Content.GetItem("hyper_lung_1"), false, false));
+        Assert.Empty(BodyPageModel.MissingDevices(null, false, false));
+    }
+
+    [Fact]
+    public void CyberLegs_SaveTheStaminaOnAWallToo()
+    {
+        float Left(float factor)
+        {
+            var stamina = new BodyStamina();
+            ClimbGrip.Drain(stamina, 1f, ClimbMotion.Up, 1f, ClimbSurface.Normal, 0f, false, factor);
+            return 1f - stamina.Value;
+        }
+
+        Assert.Equal(1.8f, Left(1f) / Left(BodyUpgrades.StaminaDrainFactor(Body("cyber_legs_2"))), 2);
     }
 
     [Fact]
@@ -159,6 +186,7 @@ public sealed class BodyPageModelTests
 
             Assert.All(BodyPageModel.Readout(default, default, 100f, 1f, 1f), r => Assert.Contains(r.LabelKey, texts.Keys));
             Assert.All(BodyUpgrades.Places, p => Assert.Contains(EquipSlots.LabelKey(p), texts.Keys));
+            Assert.All(BodyPageModel.MissingDevices(Content.GetItem("eagle_eyes_1"), false, false), k => Assert.Contains(k, texts.Keys));
         }
     }
 
@@ -170,9 +198,12 @@ public sealed class BodyPageModelTests
         string combat = Script("PlayerController.Combat.cs");
         Assert.Contains("MeleeRules.FistCooldownSeconds * Game.SwingCooldownFactor", combat);
         Assert.Contains("cd * Game.SwingCooldownFactor", combat);
-        Assert.Contains("BodyUpgrades.SprintDrainFactor(Game.BodyStats)", Script("PlayerController.Sprint.cs"));
+        Assert.Contains("BodyUpgrades.StaminaDrainFactor(Game.BodyStats)", Script("PlayerController.Sprint.cs"));
+        Assert.Contains("BodyUpgrades.StaminaDrainFactor(Game.BodyStats)", Script("PlayerController.Climb.cs"));
+        Assert.Contains("(drill ? 0.28f : 0.22f) * Game.DigPaceFactor", Script("PlayerController.Interact.cs"));
+        Assert.Contains("EvaMinePace * Game.DigPaceFactor", Script("SpaceView.Eva.cs"));
         Assert.Contains("Mathf.Clamp01(Game.NightSightStrength)", Script("BioSenses.cs"));
-        Assert.Contains("OpticSteps.Next(_step, Game != null ? Game.BodyStats.Zoom : 0f)", Script("BinocularOptic.cs"));
+        Assert.Contains("OpticSteps.Magnification(_step, Game != null ? Game.BodyStats.Zoom : 0f)", Script("BinocularOptic.cs"));
         Assert.Contains("BodyPageModel.RadarRange(Game.BodyStats)", Script("HudUi.Compass.cs"));
     }
 }

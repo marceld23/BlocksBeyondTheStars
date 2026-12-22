@@ -32,11 +32,14 @@ public sealed class BodyPartDefinition
     /// <summary>The share of the air the body does not use.</summary>
     public float Air { get; set; }
 
-    /// <summary>The share of corrosive-air and toxic-water damage the body keeps out.</summary>
+    /// <summary>The share of the damage from corrosive air, toxic water and poisonous food the body keeps out.</summary>
     public float Toxin { get; set; }
 
     /// <summary>Night sight strength, 0..1.</summary>
     public float NightSight { get; set; }
+
+    /// <summary>How much further away the player on foot finds a place for the map (#4540).</summary>
+    public float Sight { get; set; }
 
     /// <summary>The strongest binocular step, as a magnification (8 = ×8); 0 = the binoculars' own.</summary>
     public float Zoom { get; set; }
@@ -50,9 +53,9 @@ public sealed class BodyPartDefinition
     /// <summary>How much harder a melee hit is.</summary>
     public float Melee { get; set; }
 
-    /// <summary>How much faster a tool digs.</summary>
+    /// <summary>How much faster the player digs: the hits come sooner (#4542).</summary>
     public float Mining { get; set; }
 
-    /// <summary>How much longer a sprint lasts from full stamina.</summary>
+    /// <summary>How much longer the stamina lasts at a sprint or on a wall.</summary>
     public float Sprint { get; set; }
 }

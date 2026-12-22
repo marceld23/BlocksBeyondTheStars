@@ -55,6 +55,7 @@ namespace BlocksBeyondTheStars.Client.Feel
             ("ui.body.effect.air", d => d.Body?.Air ?? 0f, 100f),
             ("ui.body.effect.toxin", d => d.Body?.Toxin ?? 0f, 100f),
             ("ui.body.effect.night", d => d.Body?.NightSight ?? 0f, 100f),
+            ("ui.body.effect.sight", d => d.Body?.Sight ?? 0f, 100f),
             ("ui.body.effect.zoom", d => d.Body?.Zoom ?? 0f, 1f),
             ("ui.body.effect.radar", d => d.Body?.RadarRange ?? 0f, 1f),
             ("ui.body.effect.reflex", d => d.Body?.Reflex ?? 0f, 100f),

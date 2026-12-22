@@ -100,9 +100,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>The effort one swing of the held tool puts into a block: the tool's mining power (1 for a tool without
-    /// one) times the player's mining preparation (#2202) and synthetic muscles (#4533). One rule for a block of a planet
-    /// and for asteroid ore or a derelict's hull (#3725) — the structure path used to read the tool alone, so the
-    /// preparation did nothing in space.</summary>
-    private float SwingMiningPower(PlayerState p, ToolProperties tool)
-        => (tool.MiningPower > 0f ? tool.MiningPower : 1f) * BodyUpgrades.MiningFactor(p.Effects, BodyOf(p));
+    /// one). One rule for a block of a planet and for asteroid ore or a derelict's hull (#3725). #4542: a mining preparation
+    /// (#2202) and synthetic muscles (#4533) are not in it — a block takes whole hits, so a little more power saved a hit on
+    /// hardly any block. They shorten the pause between two hits instead (<see cref="BodyUpgrades.DigPaceFactor"/>).</summary>
+    private static float SwingMiningPower(ToolProperties tool) => tool.MiningPower > 0f ? tool.MiningPower : 1f;
 }
