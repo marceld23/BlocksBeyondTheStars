@@ -118,6 +118,9 @@ The page is the inventory tab **Body** (`CraftingTechShipUI.Body.cs`); its logic
 `BodyPageModel` (Client.Core) and tested headless. The tab appears once the clone tank is researched, one step before
 the branch, or as soon as the player owns or wears a part.
 
+- Each place has a symbol of its own (`BodyPlaceIcon`, #4546): eye, lungs, brain, flame and snowflake, biceps, running
+  shoe. It shows while the place is empty; an installed part shows its picture. The tab carries the medical cross, the
+  samples tab a test tube. `gen_bio_icons.py` and `gen_icons.py` in `tools/ai-assets` make them.
 - Six cards around the figure, one line that says whether parts can be changed here, a summary of the body's values.
 - The detail pane shows the parts of the picked place, **now → after** for every value the part changes, and exactly one
   button: install, swap, remove, go to the recipe or go to the blueprint. When the button is off, the sentence above it

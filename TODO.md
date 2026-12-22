@@ -27,6 +27,12 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🩻 Symbols that fit on the Body page (#4546) — ✅ built 2026-12-23, released in v2026.12.23 (client + data + 4 icons + tests + docs)
+
+- ✅ **Marcel's look at the page.** The tab *Body* wears the medical cross instead of a stopwatch, *Samples* a test tube.
+  Empty places show an eye, lungs, a brain, flame and snowflake, biceps and a running shoe. In the bio lab the stopwatch, the
+  moon and the flame keep their meaning. The icon script moved off the retired image model.
+
 ### 🦅 Body parts that count: Eagle Eyes find places, muscles really dig faster (#4539–#4543) — ✅ merged 2026-12-22, released in v2026.12.23, PR #4544 (`3b2ccd8f`) (data + Shared + server + client + tests + docs; no block, save-version, protocol-version or world-generation change)
 
 - ✅ **Eagle Eyes work without a device (#4540).** Without binoculars and a worn radar scanner they did nothing. They now

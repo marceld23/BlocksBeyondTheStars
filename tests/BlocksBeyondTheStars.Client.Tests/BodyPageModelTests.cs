@@ -114,6 +114,26 @@ public sealed class BodyPageModelTests
         Assert.Equal(new[] { 2f, 5f, 10f, 1f }, Wheel(Body("eagle_eyes_2").Zoom));
     }
 
+    private static string Script(string file)
+        => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));
+
+    [Fact]
+    public void EveryPlace_ShowsItsOwnSymbol_AndTheTabsDoNotShareOne()
+    {
+        // #4546: a stopwatch for the tab and the nerves, a moon for the eyes and a flame for the skin said the wrong thing.
+        string page = Script("CraftingTechShipUI.Body.cs");
+        string dir = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Resources", "icons");
+        foreach (string icon in new[] { "bio_perception", "bio_lungs", "bio_brain", "bio_climate", "bio_strength", "bio_speed", "cat_medicine", "cat_samples" })
+        {
+            Assert.Contains("\"" + icon + "\"", page);
+            Assert.True(File.Exists(Path.Combine(dir, icon + ".png")) && File.Exists(Path.Combine(dir, icon + ".png.meta")), icon);
+        }
+
+        Assert.DoesNotContain("\"bio_reflex\"", page);
+        Assert.Contains("L(\"ui.inventory.body\"), \"cat_medicine\"", page);
+        Assert.Contains("L(\"ui.inventory.samples\"), \"cat_samples\"", page);
+    }
+
     [Fact]
     public void ThePage_NamesTheDeviceAPartIsWaitingFor()
     {
@@ -193,8 +213,6 @@ public sealed class BodyPageModelTests
     [Fact]
     public void TheClientsOwnRhythms_UseTheBody()
     {
-        static string Script(string file)
-            => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));
         string combat = Script("PlayerController.Combat.cs");
         Assert.Contains("MeleeRules.FistCooldownSeconds * Game.SwingCooldownFactor", combat);
         Assert.Contains("cd * Game.SwingCooldownFactor", combat);

@@ -51,6 +51,7 @@ ICONS = [
     ("cat_weapons", "a laser pistol"),
     ("cat_suit", "a space helmet"),
     ("cat_medicine", "a medical cross inside a circle"),
+    ("cat_samples", "one short wide laboratory test tube tilted diagonally, filling the whole frame, bold thick lines, half filled with liquid with two big bubbles"),
     ("cat_components", "a microchip circuit board"),
     ("cat_blocks", "a stack of three cubes"),
     ("cat_machines", "a cog wheel with a small lightning bolt at its centre"),

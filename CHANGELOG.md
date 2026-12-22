@@ -61,6 +61,11 @@ new texts and 3 changed ones, all in 14 languages, plus a new Codex article.
   and derelicts. On the few blocks where the stronger hit used to save a whole one, digging now takes a little longer
   than before.
 
+### 🧰 Smaller improvements
+
+- **Samples have a symbol of their own.** The *Samples* page of the inventory, its cards and the Codex chapter
+  *Compounds* now show a **test tube**. The medical cross they had now marks the new *Body* page (#4546).
+
 ## [2026.12.22] — 2026-12-22
 
 **Fire that looks like fire, a speeder laser you can always see, and weapons that hit when you see them hit.** Fire is

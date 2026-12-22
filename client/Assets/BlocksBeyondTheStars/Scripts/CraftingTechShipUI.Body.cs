@@ -32,11 +32,11 @@ namespace BlocksBeyondTheStars.Client
             list.Add(("suit", L("ui.inventory.suit"), "cat_suit")); // the backpack filtered to suit gear + its effects (#1270/#1271)
             if (BodyPageShown())
             {
-                list.Add(("body", L("ui.inventory.body"), "bio_reflex")); // #4535: bionics and cyberware
+                list.Add(("body", L("ui.inventory.body"), "cat_medicine")); // #4535: bionics and cyberware
             }
 
             list.Add(("cargo", L("ui.cargo.title"), "cat_cargo"));
-            list.Add(("samples", L("ui.inventory.samples"), "cat_medicine")); // #2201: the sample case of the bio lab
+            list.Add(("samples", L("ui.inventory.samples"), "cat_samples")); // #2201: the sample case of the bio lab
             if (CatalogAvailable())
             {
                 list.Add(("catalog", L("ui.inventory.catalog"), "cat_all")); // Sandbox: every item, nothing to craft (#1930)
@@ -179,12 +179,13 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>#4546: the place itself, not one of its parts — an eye is not only for the night, a skin not only for heat.</summary>
         private static string BodyPlaceIcon(EquipSlot place) => place switch
         {
-            EquipSlot.Eyes => "bio_nightsight",
-            EquipSlot.Breathing => "vital_oxygen",
-            EquipSlot.Nerves => "bio_reflex",
-            EquipSlot.Skin => "bio_heat",
+            EquipSlot.Eyes => "bio_perception",
+            EquipSlot.Breathing => "bio_lungs",
+            EquipSlot.Nerves => "bio_brain",
+            EquipSlot.Skin => "bio_climate",
             EquipSlot.Muscles => "bio_strength",
             _ => "bio_speed",
         };

@@ -85,7 +85,7 @@ namespace BlocksBeyondTheStars.Client
                 L("ui.inventory.overview_worn").Replace("{n}", WornSuitPieces().ToString()) + "\n"
                 + SuitStatusLine().Replace("   ·   ", " · ")); // the narrow column takes the tight separator
             int samples = SampleCaseView.Entries(Game.Bio).Sum(e => e.Count);
-            y = AddStatusRow(x, y, w, "cat_medicine", L("ui.inventory.samples"),
+            y = AddStatusRow(x, y, w, "cat_samples", L("ui.inventory.samples"),
                 L("ui.inventory.overview_samples").Replace("{n}", samples.ToString()));
             return AddOverviewCredits(x, y, w); // #4236: the wallet beside the slot counts (CraftingTechShipUI.Credits.cs)
         }

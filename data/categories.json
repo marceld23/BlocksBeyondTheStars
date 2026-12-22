@@ -74,7 +74,7 @@
       "modules": [ "oxygen_generator", "life_support" ]
     },
     {
-      "key": "body", "nameKey": "category.body.name", "group": "gear", "icon": "bio_reflex", "iconItem": "reflex_booster_1",
+      "key": "body", "nameKey": "category.body.name", "group": "gear", "icon": "cat_medicine", "iconItem": "reflex_booster_1",
       "derive": [ "bodyParts" ],
       "items": [ "cell_culture", "neurochip", "symbiosis_core" ],
       "blueprints": [ "bionics", "cyber_eyes", "bionic_breath", "bionic_skin", "cyber_nerves", "cyber_muscles", "cyber_legs", "bionics_2" ]

@@ -151,7 +151,9 @@ the UI layout overhaul — `btn_back`, `btn_close`, `btn_continue`, `btn_delete`
 `btn_undo`, `btn_redo` (mirrored `btn_undo`) and `btn_submit` (#3688, same way, 2026-11-15), and the 20 pictograms of
 the bio lab's symbol set `bio_*` (#3718, `tools/ai-assets/gen_bio_icons.py`, 2026-11-16: bold filled white ink like the
 map markers; the set's 14 group, reaction and plate marks `bio_group_*`, `bio_react_*`, `bio_hex` are drawn in code with
-Pillow, not AI-generated) — too; and the eighteen pictures of the lively places — fifteen door signs
+Pillow, not AI-generated), and the symbols of the Body page — `bio_lungs`, `bio_brain` (same script) and `cat_samples`
+(`gen_icons.py`), 2026-12-23, `gpt-image-2.6-sunburst`; `bio_climate` is composed in code from `bio_heat` and `bio_cold`
+(#4546) — too; and the eighteen pictures of the lively places — fifteen door signs
 `place_sign_<function>` (a painted wooden board with one pictogram, opaque) and the three station emblems
 `place_station_trade`, `_mining`, `_research` (a round metal emblem, its white paper cut away) —
 `tools/ai-assets/gen_image.py`, 2026-11-20, scaled to 128 px and reduced to 96 colours with Pillow) — and a sixteenth
