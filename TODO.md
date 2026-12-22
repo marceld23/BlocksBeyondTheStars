@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🦅 Body parts that count: Eagle Eyes find places, muscles really dig faster (#4539–#4543) — ✅ built 2026-12-22, not released yet (data + Shared + server + client + tests + docs; no block, save-version, protocol-version or world-generation change)
+### 🦅 Body parts that count: Eagle Eyes find places, muscles really dig faster (#4539–#4543) — ✅ merged 2026-12-22, released in v2026.12.23, PR #4544 (`3b2ccd8f`) (data + Shared + server + client + tests + docs; no block, save-version, protocol-version or world-generation change)
 
 - ✅ **Eagle Eyes work without a device (#4540).** Without binoculars and a worn radar scanner they did nothing. They now
   put places on the map from further away (+40 % / +75 %): landmarks and civilization ruins 80 → 112 / 140 blocks, giant
@@ -42,7 +42,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ **Texts in all 14 languages, the manual, the developer docs and a new Codex article** *Body parts*.
 - ⏳ Open: the maintainer's try in the game, including the values and how often Eagle Eyes find something.
 
-### 🦾 Bionics and cyberware: body parts that make you a little better (#4531–#4537) — ✅ built 2026-12-22, not released yet (data + Shared + server + client + 20 icons + 1 sound + tests + docs; no block, save-version, protocol-version or world-generation change)
+### 🦾 Bionics and cyberware: body parts that make you a little better (#4531–#4537) — ✅ merged 2026-12-22, released in v2026.12.23, PR #4538 (`fb16e524`) (data + Shared + server + client + 20 icons + 1 sound + tests + docs; no block, save-version, protocol-version or world-generation change)
 
 - ✅ **Six body places, seventeen parts (#4532).** Eyes, breathing, nerves, skin, muscles, legs — one part each, in two
   tiers. A part improves something the figure can already do (night sight, zoom and radar range, oxygen use, poison

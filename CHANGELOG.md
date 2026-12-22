@@ -11,6 +11,56 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.23] — 2026-12-23
+
+**Improve your own body.** Until now you made better tools, better suits and better ships. Now you can improve the
+figure itself: **bionic** parts are grown from cells, **cyberware** is built from chips. Eyes that see in the dark, a
+lung that needs less oxygen, legs that do not tire so soon — seventeen parts for six places of your body. It is
+something to work towards **late in the game**, and every part makes something you can already do a little better.
+
+ℹ️ **Compatibility:** the **save version stays at 29**, the **network protocol at version 15** and the **terrain
+generation at 58**, and the list of blocks is the same. A game on 2026.12.22 can still join a server on 2026.12.23; to
+use the body parts, update the game. **Everything in this release comes to every world, old and new.** There are 133
+new texts and 3 changed ones, all in 14 languages, plus a new Codex article.
+
+### 🦾 Bionics and cyberware (#4531–#4543)
+
+- **A new page: Inventory → Body.** It shows your figure and six places: **eyes, breathing, nerves, skin, muscles,
+  legs**. Each place takes one part. Before you change anything, the page shows every value **now → after**. The page
+  appears once you have researched the **clone tank**.
+- **The parts**, each in two tiers:
+
+| Place | Part | Tier I | Tier II |
+|---|---|---|---|
+| Eyes | **Night Eyes** | night and caves look like dusk, without a lamp | brighter still |
+| Eyes | **Eagle Eyes** | you find places from 40 % further away; binoculars up to 8×; a worn radar scanner reaches 80 m | 75 % further; 10×; 96 m |
+| Breathing | **Hyper Lung** | 25 % less oxygen used | 40 % less |
+| Breathing | **Toxin Filter** | 30 % less damage from corrosive air, toxic water and poisonous food | 50 % less |
+| Nerves | **Reflex Booster** | fists and weapons with a pause between two attacks are ready 10 % sooner | 15 % sooner |
+| Skin | **Heat Skin** or **Cold Skin** | 30 % less of the heat or the cold your suit lets through | **Climate Skin**: 45 % less of both |
+| Muscles | **Synthetic Muscles** | you hit 15 % harder and dig 10 % faster | 25 % and 20 % |
+| Legs | **Cyber Legs** | your stamina lasts 40 % longer when you sprint or climb; you do not run faster | 80 % longer |
+
+- **Always at work.** There is no new key and nothing to switch on. A part you have installed simply works.
+- **Eagle Eyes find places sooner.** Landmarks and the ruins of lost civilizations go on your map from 112 or 140
+  blocks away instead of 80, giant wrecks and SPS towers from 140 or 175 instead of 100, huts in the wild from 56 or
+  70 instead of 40. A short message tells you what only your new eyes could see.
+- **Changing parts** works near a **heal tank**, or aboard your own ship if it has a **medbay**. It is free, the old
+  part goes back to your backpack, and installed parts stay with you when you die.
+- **How you get there.** The blueprint **Bionics** follows the clone tank and Synthesis. It opens the **cell culture**
+  (algae tank) and the **neurochip** (workbench). Six more blueprints open the parts of tier I, and **Symbiosis** opens
+  tier II. Every tier II part needs a **symbiosis core**: the memory core of a defeated Guardian giant gives three, and
+  there is a recipe that needs no giant.
+- **Fair between players.** Muscles and reflexes bring no advantage against other players.
+- **Three achievements:** *A New Me*, *Head to Toe* and *Symbiosis*.
+
+### ⛏️ The bio lab's mining preparation really digs faster (#4542)
+
+- It used to make each hit on a block stronger. A block breaks after whole hits, though, so on most blocks you noticed
+  nothing. Now the preparation shortens the **pause between two hits** — you dig up to 30 % faster, on planets, asteroids
+  and derelicts. On the few blocks where the stronger hit used to save a whole one, digging now takes a little longer
+  than before.
+
 ## [2026.12.22] — 2026-12-22
 
 **Fire that looks like fire, a speeder laser you can always see, and weapons that hit when you see them hit.** Fire is
@@ -14230,7 +14280,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.22...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.23...HEAD
+[2026.12.23]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.22...v2026.12.23
 [2026.12.22]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.21...v2026.12.22
 [2026.12.21]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.20...v2026.12.21
 [2026.12.20]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.19...v2026.12.20
