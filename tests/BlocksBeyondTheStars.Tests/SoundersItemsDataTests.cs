@@ -168,7 +168,7 @@ public sealed class SoundersItemsDataTests
     [Fact]
     public void TheDiscSocket_IsTheTwelfthSlot_AndTakesOnlyDiscs()
     {
-        Assert.Equal(12, EquipSlots.Count);
+        Assert.Equal(12, EquipSlots.FirstBody); // the suit has twelve slots; the body places (#4532) start behind them
         Assert.Equal(EquipSlot.Disc, (EquipSlot)11);
         Assert.Equal(EquipSlot.Disc, EquipSlots.Parse("disc"));
         Assert.Equal("ui.equip.slot.disc", EquipSlots.LabelKey(EquipSlot.Disc));
