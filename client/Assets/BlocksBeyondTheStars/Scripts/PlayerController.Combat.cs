@@ -510,7 +510,7 @@ namespace BlocksBeyondTheStars.Client
                     return false;
                 }
 
-                _nextFistSwing = Time.time + MeleeRules.FistCooldownSeconds * Game.Bio.CooldownFactor;
+                _nextFistSwing = Time.time + MeleeRules.FistCooldownSeconds * Game.SwingCooldownFactor;
                 return true;
             }
 
@@ -521,7 +521,7 @@ namespace BlocksBeyondTheStars.Client
 
             float cd = tool.CooldownSeconds > 0f ? tool.CooldownSeconds
                 : tool.EnergyPerUse <= 0f ? DefaultMeleeCooldown : 0f;
-            _nextWeaponSwing = Time.time + cd * Game.Bio.CooldownFactor;
+            _nextWeaponSwing = Time.time + cd * Game.SwingCooldownFactor;
             return true;
         }
 

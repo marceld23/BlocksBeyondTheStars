@@ -38,12 +38,13 @@ namespace BlocksBeyondTheStars.Client
         /// of the frame before, which the quarter-second ease makes invisible.</summary>
         public static float NightSight { get; private set; }
 
-        /// <summary>Adds the component to the world rig the first time one of the two effects runs (it lives on the
+        /// <summary>Adds the component to the world rig the first time one of the two effects runs (or Night Eyes are
+        /// installed, #4536) (it lives on the
         /// server link's object and goes with the rig). Called every frame by <see cref="GameBootstrap"/>; a world
         /// whose player never brews such a preparation never gets one.</summary>
         public static void Ensure(GameBootstrap game)
         {
-            if (_instance != null || game == null || (game.Bio.NightSight <= 0f && game.Bio.PerceptionRange <= 0f))
+            if (_instance != null || game == null || (game.NightSightStrength <= 0f && game.Bio.PerceptionRange <= 0f))
             {
                 return;
             }
@@ -60,7 +61,7 @@ namespace BlocksBeyondTheStars.Client
                 Game.Views.Thermal.SenseRange = onFoot ? Game.Bio.PerceptionRange : 0f;
             }
 
-            _sight = Mathf.MoveTowards(_sight, onFoot ? Mathf.Clamp01(Game.Bio.NightSight) : 0f, Time.deltaTime * 4f);
+            _sight = Mathf.MoveTowards(_sight, onFoot ? Mathf.Clamp01(Game.NightSightStrength) : 0f, Time.deltaTime * 4f);
             NightSight = _sight;
         }
 

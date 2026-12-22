@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -35,7 +36,8 @@ public sealed partial class GameServer
             return;
         }
 
-        float loss = (float)(dt * dps) * Rules.HazardSeverityFactor * (1f - CorrosionResistance(p));
+        float loss = (float)(dt * dps) * Rules.HazardSeverityFactor * (1f - CorrosionResistance(p))
+            * BodyUpgrades.ToxinPass(BodyOf(p)); // #4533: the toxin filter takes its share of the rest
         DamagePlayer(p, loss);
         session.Hazards.HazardDeathReason = "@srv.death.corrosive_air";
     }

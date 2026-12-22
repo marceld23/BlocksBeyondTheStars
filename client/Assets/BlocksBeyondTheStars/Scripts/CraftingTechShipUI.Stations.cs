@@ -115,7 +115,7 @@ namespace BlocksBeyondTheStars.Client
         // ship building) so a new client on an old LAN host isn't locked out of every bench.
         private bool LegacyAtWorkshop() => (Game.NearbyStation ?? string.Empty) == "workshop";
 
-        private bool AnyStationInReach() => Game.StationsKnown ? Game.StationsAvailable.Count > 0 : LegacyAtWorkshop();
+        private bool AnyStationInReach() => Game.StationsKnown ? BodyPageModel.CraftingStationInReach(Game.StationsAvailable) : LegacyAtWorkshop();
 
         private bool ResearchOkNow() => !Game.StationsKnown || Game.ResearchOk;
 

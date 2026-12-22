@@ -92,5 +92,8 @@
   { "key": "conifer_100",            "counter": "scan_tree:conifer",        "target": 100, "category": "festival", "rewards": [ { "item": "gift_box", "count": 8 }, { "item": "paper_lantern", "count": 6 } ] },
   { "key": "pumpkin_60",             "counter": "mine:flora_pumpkin",       "target": 60,  "category": "festival", "rewards": [ { "item": "pumpkin_lantern", "count": 2 } ] },
   { "key": "pumpkin_250",            "counter": "mine:flora_pumpkin",       "target": 250, "category": "festival", "rewards": [ { "item": "pumpkin_lantern", "count": 6 }, { "item": "lantern", "count": 6 } ] },
-  { "key": "pumpkin_500",            "counter": "mine:flora_pumpkin",       "target": 500, "category": "festival", "rewards": [ { "item": "pumpkin_lantern", "count": 12 }, { "item": "strip_light_warm", "count": 6 } ] }
+  { "key": "pumpkin_500",            "counter": "mine:flora_pumpkin",       "target": 500, "category": "festival", "rewards": [ { "item": "pumpkin_lantern", "count": 12 }, { "item": "strip_light_warm", "count": 6 } ] },
+  { "key": "body_first", "counter": "body:installed", "target": 1, "category": "crafting", "rewards": [ { "item": "neurochip", "count": 2 }, { "item": "cell_culture", "count": 2 } ] },
+  { "key": "body_complete", "counter": "body:complete", "target": 1, "category": "crafting", "rewards": [ { "item": "symbiosis_core", "count": 1 } ] },
+  { "key": "body_tier2", "counter": "body:tier2", "target": 1, "category": "crafting", "rewards": [ { "item": "gift_box", "count": 4 }, { "item": "platinum_ingot", "count": 4 } ] }
 ]

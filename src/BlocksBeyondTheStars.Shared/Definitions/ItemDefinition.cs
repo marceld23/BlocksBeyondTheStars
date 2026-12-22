@@ -288,6 +288,10 @@ public sealed class ItemDefinition
     /// keeps the wearer's night sight running (<c>BioEffect.NightSight</c>) — the world around looks like day.</summary>
     public bool NightSight { get; set; }
 
+    /// <summary>#4532, bionics and cyberware: what the part improves while it is installed in its body place
+    /// (<see cref="EquipSlot"/> names one of the six). Null = not a body part.</summary>
+    public BodyPartDefinition? Body { get; set; }
+
     /// <summary>What this material <i>is</i>, wherever it was mined (#2205): trait name → level 1..3, e.g.
     /// <c>{ "conductive": 3, "heavy": 1 }</c> (<see cref="Bio.MatTrait"/>). The bio lab reads it for stabilisers and for
     /// changing tools and gear; a deposit's origin only moves these levels by one. Null = no lab traits.</summary>

@@ -28,9 +28,6 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="PlayerController"/>). Null = no thermal mode available at all.</summary>
         public ThermalVision Thermal;
 
-        /// <summary>Magnification per step; index 0 is "lowered" (unaided view).</summary>
-        private static readonly float[] Steps = { 1f, 2f, 3.3f, 6f };
-
         private int _step;
         private bool _thermalCapable;   // the held item is the upgraded pair
         private bool _thermalOn;
@@ -44,7 +41,7 @@ namespace BlocksBeyondTheStars.Client
         public bool Raised => _step > 0;
 
         /// <summary>Current magnification (1 = lowered).</summary>
-        public float Magnification => Steps[_step];
+        public float Magnification => OpticSteps.Magnification(_step);
 
         /// <summary>The field of view the camera should ease to, given the player's unzoomed base FOV.</summary>
         public float TargetFov(float baseFov) => baseFov / Magnification;
@@ -59,7 +56,7 @@ namespace BlocksBeyondTheStars.Client
         /// after the strongest step.</summary>
         public void Step()
         {
-            SetStep((_step + 1) % Steps.Length);
+            SetStep(OpticSteps.Next(_step, Game != null ? Game.BodyStats.Zoom : 0f)); // #4536: Eagle Eyes add steps
             ClientAudio.Instance?.Cue(Raised ? "ui_click" : "ui_back");
         }
 
@@ -86,7 +83,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void SetStep(int step)
         {
-            _step = Mathf.Clamp(step, 0, Steps.Length - 1);
+            _step = Mathf.Clamp(step, 0, OpticSteps.Last);
             if (!Raised && _thermalOn)
             {
                 SetThermal(false); // lowering the optic always ends thermal mode

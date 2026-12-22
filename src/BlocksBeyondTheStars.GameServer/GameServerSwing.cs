@@ -25,7 +25,7 @@ public sealed partial class GameServer
             // item (machete = 1.5s); an energy-free melee weapon with no explicit cooldown falls back to the default.
             // Ranged energy weapons without a cooldown are still rate-limited by their suit-energy cost.
             double cd = (tool.CooldownSeconds > 0f ? tool.CooldownSeconds : (tool.EnergyPerUse <= 0f ? MeleeCooldown : 0.0))
-                * Shared.Bio.PlayerEffects.CooldownFactor(p.Effects); // #2202: a reflex preparation shortens it
+                * BodyUpgrades.CooldownFactor(p.Effects, BodyOf(p)); // #2202: a reflex preparation shortens it, #4533: and a reflex booster
             return cd <= 0.0 || WeaponCooldownReady(p.PlayerId, cd); // on cooldown: ignored without a reject (no toast spam)
         }
 
@@ -34,7 +34,7 @@ public sealed partial class GameServer
         // A punch up to MeleeRules.FistJitterToleranceSeconds early still lands: the client gates on the exact
         // cooldown, so an early arrival is network jitter, not a faster fist. #2306: a drill, a scanner or a
         // gadget is a punch too (MeleeRules.IsPunch) and shares this timer — tools dig, weapons fight.
-        double fistCd = MeleeRules.FistCooldownSeconds * Shared.Bio.PlayerEffects.CooldownFactor(p.Effects);
+        double fistCd = MeleeRules.FistCooldownSeconds * BodyUpgrades.CooldownFactor(p.Effects, BodyOf(p));
         if (_fistReadyAt.TryGetValue(p.PlayerId, out var fistReadyAt) && _uptime < fistReadyAt - MeleeRules.FistJitterToleranceSeconds)
         {
             return false; // too soon — ignore the punch (no reject spam), like a weapon on cooldown
@@ -83,18 +83,26 @@ public sealed partial class GameServer
     /// <summary>A crafted weapon uses its own damage; everything else is a punch at the fist's damage (#2280, #2306,
     /// MeleeRules) — the bare hand and every tool that is not a weapon alike. The old 15 + tier · 10 fallback made the
     /// titanium drill a 35-damage, uncooled, energy-free weapon; it costs no suit energy either way. #2202: strength is in
-    /// the arm, not in a gun.</summary>
-    private static float SwingDamage(PlayerState p, ToolProperties tool, bool isWeapon)
+    /// the arm, not in a gun. #4533: synthetic muscles count like strength; against another player
+    /// (<paramref name="duel"/>) body parts bring nothing — see <see cref="BodyUpgrades.DuelMeleeFactor"/>.</summary>
+    private float SwingDamage(PlayerState p, ToolProperties tool, bool isWeapon, bool duel = false)
     {
         float damage = isWeapon
             ? (tool.Damage > 0f ? tool.Damage : 20f + tool.Tier * 15f)
             : MeleeRules.FistDamage;
-        return MeleeRules.IsRanged(tool) ? damage : damage * Shared.Bio.PlayerEffects.MeleeFactor(p.Effects);
+        var body = BodyOf(p);
+        if (MeleeRules.IsRanged(tool))
+        {
+            return duel && tool.CooldownSeconds > 0f ? damage * BodyUpgrades.DuelPace(p.Effects, body) : damage;
+        }
+
+        return damage * (duel ? BodyUpgrades.DuelMeleeFactor(p.Effects, body) : BodyUpgrades.MeleeFactor(p.Effects, body));
     }
 
     /// <summary>The effort one swing of the held tool puts into a block: the tool's mining power (1 for a tool without
-    /// one) times the player's mining preparation (#2202). One rule for a block of a planet and for asteroid ore or a
-    /// derelict's hull (#3725) — the structure path used to read the tool alone, so the preparation did nothing in space.</summary>
-    private static float SwingMiningPower(PlayerState p, ToolProperties tool)
-        => (tool.MiningPower > 0f ? tool.MiningPower : 1f) * Shared.Bio.PlayerEffects.MiningFactor(p.Effects);
+    /// one) times the player's mining preparation (#2202) and synthetic muscles (#4533). One rule for a block of a planet
+    /// and for asteroid ore or a derelict's hull (#3725) — the structure path used to read the tool alone, so the
+    /// preparation did nothing in space.</summary>
+    private float SwingMiningPower(PlayerState p, ToolProperties tool)
+        => (tool.MiningPower > 0f ? tool.MiningPower : 1f) * BodyUpgrades.MiningFactor(p.Effects, BodyOf(p));
 }

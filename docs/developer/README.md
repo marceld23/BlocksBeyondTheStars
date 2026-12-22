@@ -133,6 +133,9 @@ refreshed 2026-10-23.
 - [BIO_LAB.md](BIO_LAB.md) — the bio lab (#2212): species seeds and samples, derived substance and material
   profiles, the lab (analyse, mix, change tools and gear), status effects, cloning from samples, crosses and bred
   plants; the register and research blobs, the wire, limits, and how to add an effect or a lab material.
+- [BIONICS_AND_CYBERWARE.md](BIONICS_AND_CYBERWARE.md) — bionics and cyberware (#4531): body parts as items with a
+  `body` object, the six body places, the shared formulas and caps, where parts can be changed, the rule for duels, the
+  page's Unity-free model, and how to add a part without code.
 - [SHIP_SCANNER.md](SHIP_SCANNER.md) — the ship scanner (#2243): every ship's hold-to-scan slot in the flight
   hotbar, server-checked readouts for every space object, the planet overview card, the three data-driven tiers
   (cockpit · Deep · Quantum) with module replacement, and the life-pod and anomaly models.

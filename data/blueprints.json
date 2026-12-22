@@ -728,5 +728,45 @@
     "key": "ship_sensor", "nameKey": "blueprint.ship_sensor.name", "descriptionKey": "blueprint.ship_sensor.desc",
     "category": "Crystal", "prerequisites": [ "crystal_sensors", "shield_generator" ], "knowledgeCost": 60,
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "crystal", "count": 6 }, { "item": "circuit_board", "count": 2 } ]
+  },
+  {
+    "key": "bionics", "nameKey": "blueprint.bionics.name", "descriptionKey": "blueprint.bionics.desc",
+    "category": "Suit", "prerequisites": [ "clone_tank", "bio_synthesis" ], "knowledgeCost": 100,
+    "unlockCost": [ { "item": "data_fragment", "count": 8 }, { "item": "circuit_board", "count": 4 }, { "item": "alien_slime", "count": 4 } ]
+  },
+  {
+    "key": "cyber_eyes", "nameKey": "blueprint.cyber_eyes.name", "descriptionKey": "blueprint.cyber_eyes.desc",
+    "category": "Suit", "prerequisites": [ "bionics", "thermal_binoculars" ], "knowledgeCost": 100,
+    "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "circuit_board", "count": 2 }, { "item": "glass", "count": 6 } ]
+  },
+  {
+    "key": "bionic_breath", "nameKey": "blueprint.bionic_breath.name", "descriptionKey": "blueprint.bionic_breath.desc",
+    "category": "Suit", "prerequisites": [ "bionics", "oxygen_tank_3" ], "knowledgeCost": 100,
+    "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "polymer", "count": 4 }, { "item": "alien_slime", "count": 2 } ]
+  },
+  {
+    "key": "bionic_skin", "nameKey": "blueprint.bionic_skin.name", "descriptionKey": "blueprint.bionic_skin.desc",
+    "category": "Suit", "prerequisites": [ "bionics", "suit_liner_3" ], "knowledgeCost": 100,
+    "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "polymer", "count": 4 }, { "item": "plant_fiber", "count": 12 } ]
+  },
+  {
+    "key": "cyber_nerves", "nameKey": "blueprint.cyber_nerves.name", "descriptionKey": "blueprint.cyber_nerves.desc",
+    "category": "Suit", "prerequisites": [ "bionics", "laser_pistol" ], "knowledgeCost": 110,
+    "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "circuit_board", "count": 3 }, { "item": "gold_ingot", "count": 2 } ]
+  },
+  {
+    "key": "cyber_muscles", "nameKey": "blueprint.cyber_muscles.name", "descriptionKey": "blueprint.cyber_muscles.desc",
+    "category": "Suit", "prerequisites": [ "bionics", "titan_chest" ], "knowledgeCost": 110,
+    "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "carbon_composite", "count": 6 }, { "item": "titanium_plate", "count": 4 } ]
+  },
+  {
+    "key": "cyber_legs", "nameKey": "blueprint.cyber_legs.name", "descriptionKey": "blueprint.cyber_legs.desc",
+    "category": "Suit", "prerequisites": [ "bionics", "spring_boots" ], "knowledgeCost": 100,
+    "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "light_alloy", "count": 2 }, { "item": "titanium_plate", "count": 4 } ]
+  },
+  {
+    "key": "bionics_2", "nameKey": "blueprint.bionics_2.name", "descriptionKey": "blueprint.bionics_2.desc",
+    "category": "Suit", "prerequisites": [ "bionics", "quantum_scanner", "guardian_gear" ], "knowledgeCost": 240,
+    "unlockCost": [ { "item": "data_fragment", "count": 12 }, { "item": "guardian_plate", "count": 3 }, { "item": "platinum_ingot", "count": 2 } ]
   }
 ]

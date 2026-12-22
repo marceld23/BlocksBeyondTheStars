@@ -63,6 +63,11 @@ namespace BlocksBeyondTheStars.Client
                 return suitH;
             }
 
+            if (_category == "body")
+            {
+                return BuildBodyPage(); // #4535: bionics and cyberware
+            }
+
             if (_category == "samples")
             {
                 return BuildSampleList(); // #2201: the sample case
@@ -568,6 +573,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#2110: "Wear" for a wearable piece in the backpack, "Take off" for a worn one. Returns the y below.</summary>
         private float AddWearButton(string item, float y)
         {
+            if (_category != "cargo" && BodyPageModel.IsPart(Game.Content, item))
+            {
+                return AddOpenBodyButton(item, y); // #4535: a body part is installed on its own page
+            }
+
             // #2110: wear / take off. A wearable piece in the backpack gets "Wear" (its own slot; a module the first free
             // module slot); a worn piece gets "Take off" (into the first free backpack slot).
             if (_category != "cargo" && Game.Content.GetItem(BlocksBeyondTheStars.Shared.State.ItemKey.Base(item)) is { EquipSlot: { Length: > 0 } })
@@ -654,7 +664,7 @@ namespace BlocksBeyondTheStars.Client
                 // #1484: the confirm NAMES the item — a second click on "Really throw away?" used to destroy
                 // whatever had scrolled under the mouse meanwhile. Suit gear (the helmet lamp, a jetpack module)
                 // gets a proper dialog on top: it is the one kind of item a player cannot craft back in a minute.
-                bool suitGear = Game.Content.GetItem(item) is { } gearDef && BlocksBeyondTheStars.Shared.State.SuitEquipment.IsSuitGear(gearDef);
+                bool suitGear = Game.Content.GetItem(item) is { } gearDef && (BlocksBeyondTheStars.Shared.State.SuitEquipment.IsSuitGear(gearDef) || gearDef.Body != null);
                 string discardLabel = armed
                     ? L("ui.inventory.discard_confirm").Replace("{item}", ItemName(item))
                     : L("ui.inventory.discard");

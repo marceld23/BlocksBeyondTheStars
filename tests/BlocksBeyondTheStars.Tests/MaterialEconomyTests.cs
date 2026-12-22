@@ -218,12 +218,14 @@ public sealed class MaterialEconomyTests
             "climbing_claws", // #2192: the top climbing module (the gloves go into it)
             // #2294-#2297 the second suit tier (the boots are no end product any more: the spring boots take them).
             "titan_helmet", "titan_chest", "titan_legs", "titan_boots", "spring_boots", "glider", "suit_battery",
+            // #4531: bionics and cyberware — a tier II part is not made from the tier I one, so every part is an end product.
+            "night_eyes_1", "night_eyes_2", "eagle_eyes_1", "eagle_eyes_2", "hyper_lung_1", "hyper_lung_2", "toxin_filter_1",
+            "toxin_filter_2", "heat_skin_1", "cold_skin_1", "climate_skin_2", "reflex_booster_1", "reflex_booster_2",
+            "synth_muscles_1", "synth_muscles_2", "cyber_legs_1", "cyber_legs_2",
             // #2201/#2204/#2206: used up in the bio lab, which computes its results and has no recipes to list them in.
             "bio_sample", "mineral_sample", "prep_coating",
             // #2633/#3341: an old station log and a G.D.S. log are read (inventory, Codex), never used up.
             "derelict_log", "gds_log",
-            // #3685: a guardian giant's memory core is read into the Journal and kept, never used up.
-            "guardian_giant_core",
             // #3035: a name tag is used up on a companion, which no recipe lists.
             "name_tag",
             // #3099: the storage bag is carried and opened, never used up.

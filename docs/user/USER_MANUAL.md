@@ -6066,6 +6066,41 @@ look up: what a mix does follows from what goes in, and the same things always g
   tainted ground does not work. A harvested bred plant grows back after a minute and a half and gives its sample
   again. A world holds up to 256 bred plants.
 
+### Bionics and cyberware (body parts)
+
+Late in the game you can improve **your own body**. A body part makes something you can already do a little better — it
+adds no new ability and no new key. **Bionic** parts are grown from cells, **cyberware** is built from chips.
+
+- **Where:** Inventory → **Body**. The tab appears once you have researched the **clone tank**. It shows your figure
+  and six places: **eyes, breathing, nerves, skin, muscles, legs**. Each place takes **one** part.
+- **Changing parts** works next to a **heal tank**, or aboard your own ship when it has a **medbay**. The line at the top
+  of the page says whether you can change parts right now; anywhere else you can look. In Sandbox and Creative it works
+  everywhere. Click a place, pick a part and press the one button: *Install*, *Swap*, *Remove*, *To the recipe* or
+  *To the blueprint*. Before you press it you see every value **now → after**.
+- **Nothing is lost.** Swapping and removing are free, and the old part goes back to your backpack. Installed parts stay
+  with you when you die.
+
+| Place | Part | Tier I | Tier II |
+|---|---|---|---|
+| Eyes | **Night Eyes** | the dark looks like dusk (35 %) | 60 % |
+| Eyes | **Eagle Eyes** | binoculars up to 8×, a worn radar scanner reaches 80 m | 10×, 96 m |
+| Breathing | **Hyper Lung** | 25 % less oxygen used | 40 % less |
+| Breathing | **Toxin Filter** | 30 % less damage from corrosive air and toxic water | 50 % less |
+| Nerves | **Reflex Booster** | weapons and fists are ready 10 % sooner | 15 % sooner |
+| Skin | **Heat Skin** or **Cold Skin** | 30 % less of the heat *or* the cold your suit lets through | **Climate Skin**: 45 % less of both |
+| Muscles | **Synthetic Muscles** | 15 % stronger hits, 10 % faster digging | 25 %, 20 % |
+| Legs | **Cyber Legs** | a sprint lasts 40 % longer (you do not run faster) | 80 % longer |
+
+- **Your suit still matters.** The skins work on what your suit lets through, so the suit and the body help each other.
+  A preparation from the bio lab works on top, up to a limit. Of two night sights the stronger one counts.
+- **Fair between players.** Muscles and reflexes bring no advantage against other players.
+- **How you get there:** the blueprint **Bionics** (after the **Clone Tank** and **Synthesis**) opens the two components:
+  the **cell culture**, made at the **algae tank**, and the **neurochip**, made at the **workbench**. Six more
+  blueprints open the tier I parts. **Symbiosis** opens tier II. Every tier II part needs a **symbiosis core**: the
+  memory core of a defeated **Guardian giant** can be split into three, and there is a recipe without a giant. You do
+  not need the tier I part to build the tier II one.
+- Three achievements: *A New Me*, *Head to Toe* and *Symbiosis*.
+
 ### Hover speeder (surface vehicle)
 - Craft a **hover speeder** (`speeder`, blueprint-gated workshop recipe: titanium_plate ×8, cable ×10,
   energy_cell_1 ×4, circuit_board ×2, crystal ×2, light_alloy ×2, lubricant ×2). It's a single-seat hover vehicle for

@@ -49,6 +49,9 @@ internal interface ITemperatureHost : IServerHost
     // The suit and the player's health
     float ThermalInsulation(PlayerState p);
 
+    /// <summary>#4533: what the installed body parts add up to.</summary>
+    BodyStats BodyOf(PlayerState p);
+
     float DamagePlayer(PlayerState p, float amount);
 
     // VEGA
@@ -185,7 +188,8 @@ internal sealed class TemperatureSystem
         }
 
         p.SuitClimateActive = true;
-        float scale = _host.Rules.HazardSeverityFactor * (1f - _host.ThermalInsulation(p));
+        float scale = _host.Rules.HazardSeverityFactor * (1f - _host.ThermalInsulation(p))
+            * BodyUpgrades.ThermalPass(_host.BodyOf(p), hot: session.Hazards.EffectiveTemperatureC >= ComfortLowC); // #4533: the skin takes its share of the rest
         if (p.SuitEnergy > 0f)
         {
             p.SuitEnergy = System.Math.Max(0f, p.SuitEnergy - (float)(dt * severity * TemperatureEnergyDrainPerDegree * scale));
@@ -302,12 +306,10 @@ internal sealed class TemperatureSystem
             : null;
     }
 
-    /// <summary>How much longer the carried thermal liner makes the timer last: I ×1.25, II ×1.5, III ×2.</summary>
-    private float ExposureGearFactor(Shared.State.PlayerState p)
-    {
-        float insulation = _host.ThermalInsulation(p);
-        return insulation >= 0.84f ? 2f : insulation >= 0.64f ? 1.5f : insulation >= 0.39f ? 1.25f : 1f;
-    }
+    /// <summary>How much longer the worn thermal liner makes the timer last (<see cref="BodyUpgrades.ExposureGearFactor"/>),
+    /// times what a heat or cold skin adds (#4533).</summary>
+    private float ExposureGearFactor(Shared.State.PlayerState p, bool hot)
+        => BodyUpgrades.ExposureGearFactor(_host.ThermalInsulation(p)) * BodyUpgrades.ExposureBodyFactor(_host.BodyOf(p), hot);
 
     /// <summary>How much longer the environment tier makes the timer last: Light ×1.5, Hard ×0.75.</summary>
     private float ExposureDifficultyFactor()
@@ -332,7 +334,7 @@ internal sealed class TemperatureSystem
     private double ExposureSeconds(Shared.State.PlayerState p, Shared.Definitions.PlanetType planet, bool hot)
     {
         double minutes = hot && planet.ExposureMinutesHot > 0 ? planet.ExposureMinutesHot : planet.ExposureMinutesCold;
-        return minutes * 60.0 * ExposureGearFactor(p) * ExposureDifficultyFactor();
+        return minutes * 60.0 * ExposureGearFactor(p, hot) * ExposureDifficultyFactor();
     }
 
     /// <summary>The meter on a timed-exposure type: fills outside (half speed under a roof), drains in warmth, hurts at full

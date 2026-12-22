@@ -400,7 +400,7 @@ internal sealed class BioLabSystem
 
     /// <summary>Whether the lab can change an item at all: a drill, a weapon, or a piece of worn gear.</summary>
     private static bool BioChangeable(ItemDefinition? def)
-        => def is not null && def.MaxStack == 1
+        => def is not null && def.MaxStack == 1 && def.Body is null // #4532: the lab does not change a body part
            && (def.Tool is { Kind: ToolKind.Drill or ToolKind.Weapon }
                || (!string.IsNullOrEmpty(def.EquipSlot) && (def.ArmorResistance > 0f || def.ThermalInsulation > 0f
                    || def.CorrosionResistance > 0f || def.FallProtection > 0f || def.ClimbGrip > 0f || def.OxygenBonus > 0f)));

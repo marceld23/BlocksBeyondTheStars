@@ -64,7 +64,7 @@ public sealed partial class GameServer
             return;
         }
 
-        DamagePlayer(target.State, SwingDamage(p, tool, isWeapon), mitigated: true);
+        DamagePlayer(target.State, SwingDamage(p, tool, isWeapon, duel: true), mitigated: true);
         NoteCombat(session); // "Back to my ship" waits out a fight between players too
         NoteCombat(target);
         target.Sync.LastHitEntityId = PvpRules.TargetId(p.PlayerId); // the HUD marker points at the attacker

@@ -63,6 +63,9 @@ public sealed class CraftingConsistencyTests
         // one ingredient that no recipe or drop makes.
         set.Add("robot_core");
 
+        // #4534: code-granted — a defeated giant drops its memory core; the symbiosis core has a second recipe without one.
+        set.Add("guardian_giant_core");
+
         // #3315/#3322: data-granted — door 24 of the Advent calendar (data/festival_calendars.json) holds the star bell
         // that calls Rudolpho; nothing crafts or drops it.
         foreach (var calendar in _c.FestivalCalendars)

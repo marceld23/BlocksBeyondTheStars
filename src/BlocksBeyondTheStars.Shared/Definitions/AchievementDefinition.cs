@@ -117,6 +117,15 @@ public static class AchievementCounters
     /// <summary>A flight through a wormhole (#2242).</summary>
     public const string Wormhole = "wormhole:any";
 
+    /// <summary>#4534: a body part installed.</summary>
+    public const string BodyInstalled = "body:installed";
+
+    /// <summary>#4534: all six body places filled — counted each time the body becomes complete.</summary>
+    public const string BodyComplete = "body:complete";
+
+    /// <summary>#4534: all six body places filled with tier II parts.</summary>
+    public const string BodyMaster = "body:tier2";
+
     /// <summary>#2258: a Crystal Net event of the player's own circuit (<c>Missions.CircuitEvents</c>).</summary>
     public static string Crystal(string circuitEvent) => "crystal:" + circuitEvent;
 }
