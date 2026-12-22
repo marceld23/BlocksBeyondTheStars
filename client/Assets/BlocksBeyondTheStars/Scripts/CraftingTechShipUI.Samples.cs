@@ -90,7 +90,7 @@ namespace BlocksBeyondTheStars.Client
 
                 // The lab's icon (#2299): the deposit's material or the plant's body block; the sample item's own else.
                 string icon = BioLabUi.IconKeyOf(entry.Species) is { } from && IconResolver.Resolve(from, Game) != null ? from : key;
-                AddCard(y, BioLabUi.SampleName(Game, key), "cat_medicine", status, UiKit.CyanDim, "smp:" + key,
+                AddCard(y, BioLabUi.SampleName(Game, key), "cat_samples", status, UiKit.CyanDim, "smp:" + key,
                     () => { _selected = "smp:" + key; RebuildDetail(); }, contentKey: icon);
                 y += 88f;
             }

@@ -44,6 +44,9 @@ OUT = Path("out/bio-icons")
 DEFAULT_DEST = Path(__file__).resolve().parents[2] / "client" / "Assets" / "Resources" / "icons"
 TEMPLATE_META = "map_mark_ore.png.meta"
 
+# gpt-image-1-mini (the set of #3718) is retired; this set follows gen_icons.py (#4471). Override with --model.
+MODEL = "gpt-image-2.6-sunburst"
+
 SIZE = 128
 INK_BOX = 112  # the ink's longer side after cropping — the same for every icon
 
@@ -74,6 +77,9 @@ ICONS = [
     ("bio_unstable", "a jagged explosion burst star"),
     ("bio_range", "a crosshair target reticle, a thick ring with four tick marks and a center dot"),
     ("bio_toxic", "a bubbling puddle of slime with three round bubbles rising from it"),
+    # The Body page (#4546): one body part per place of the figure; eyes, muscles and legs use icons from above.
+    ("bio_lungs", "a pair of human lungs with a short windpipe on top, seen from the front, two separate rounded lobes"),
+    ("bio_brain", "a human brain seen from the side, rounded, with a few wide winding grooves cut out of it"),
 ]
 
 WHITE = (255, 255, 255, 255)
@@ -272,6 +278,19 @@ def hex_plate():
     return _done(img)
 
 
+def climate():
+    """The Body page's skin (#4546): the flame at the lower left, the snowflake at the upper right - hot and cold."""
+    from PIL import Image
+
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    for sid, size, at in (("bio_heat", 86, (-10, 42)), ("bio_cold", 72, (54, 2))):
+        src = Image.open(DEFAULT_DEST / f"{sid}.png").convert("RGBA").resize((size, size), Image.LANCZOS)
+        layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+        layer.paste(src, at)
+        img = Image.alpha_composite(img, layer)
+    return img
+
+
 MARKS = [
     ("bio_group_0", group_ring),
     ("bio_group_1", group_triangle),
@@ -287,6 +306,7 @@ MARKS = [
     ("bio_react_transmute", react_transmute),
     ("bio_react_neutral", react_neutral),
     ("bio_hex", hex_plate),
+    ("bio_climate", climate),
 ]
 
 
@@ -334,7 +354,7 @@ def sheet(ids: list[str], path: Path) -> None:
 # ---------------------------------------------------------------- main
 
 
-def generate_pictograms(icons: list[tuple[str, str]]) -> list[str]:
+def generate_pictograms(icons: list[tuple[str, str]], model: str) -> list[str]:
     load_dotenv()
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
@@ -356,7 +376,7 @@ def generate_pictograms(icons: list[tuple[str, str]]) -> list[str]:
         for attempt in (1, 2):
             try:
                 resp = client.images.generate(
-                    model="gpt-image-1-mini", prompt=f"{desc}, {STYLE}", size="1024x1024",
+                    model=model, prompt=f"{desc}, {STYLE}", size="1024x1024",
                     quality="low", n=1, background="transparent")
                 raw = base64.b64decode(resp.data[0].b64_json)
                 img = fit(whiten(Image.open(BytesIO(raw)).convert("RGBA")))
@@ -380,6 +400,7 @@ def generate_pictograms(icons: list[tuple[str, str]]) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Generate the bio lab's symbol set (#3718).")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--model", default=MODEL, help=f"image model (default {MODEL})")
     ap.add_argument("--marks-only", action="store_true", help="draw the marks only - no API call")
     ap.add_argument("--install", action="store_true", help="copy the set into the client Resources (+ .meta)")
     ap.add_argument("--dest", type=Path, default=DEFAULT_DEST)
@@ -410,7 +431,7 @@ def main() -> None:
         fn().save(OUT / f"{sid}.png")
         print(f"[bio-icons] drew {sid}")
 
-    fails = [] if args.marks_only else generate_pictograms(icons)
+    fails = [] if args.marks_only else generate_pictograms(icons, args.model)
     if fails:
         print("[bio-icons] failed: " + ", ".join(fails))
 
