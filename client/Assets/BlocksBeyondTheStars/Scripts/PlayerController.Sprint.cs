@@ -66,7 +66,7 @@ namespace BlocksBeyondTheStars.Client
             float dt = Time.deltaTime;
             if (running)
             {
-                _stamina.Spend(dt * SprintState.DrainPerSecond);
+                _stamina.Spend(dt * SprintState.DrainPerSecond * BlocksBeyondTheStars.Shared.State.BodyUpgrades.SprintDrainFactor(Game.BodyStats)); // #4536: cyber legs tire later
             }
 
             SprintBreath(dt, running);

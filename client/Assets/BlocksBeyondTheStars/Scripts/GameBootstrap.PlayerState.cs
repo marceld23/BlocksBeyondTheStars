@@ -249,6 +249,16 @@ namespace BlocksBeyondTheStars.Client
         /// bar's full mark, the same formula the server fills and clamps to.</summary>
         public float SuitEnergyMax => _player.SuitEnergyMax;
 
+        /// <summary>#4536: what the installed body parts add up to.</summary>
+        public BlocksBeyondTheStars.Shared.State.BodyStats BodyStats => _player.Body;
+
+        /// <summary>The cooldown of weapons and fists: preparation and reflex booster together, the server's formula — a client
+        /// with another rhythm shows swings the server drops (#4526).</summary>
+        public float SwingCooldownFactor => BlocksBeyondTheStars.Shared.State.BodyUpgrades.CooldownFactor(Bio.Effects, _player.Body);
+
+        /// <summary>How much brighter the dark is (0..1): the preparation, the lamp or the Night Eyes, whichever is stronger.</summary>
+        public float NightSightStrength => BlocksBeyondTheStars.Shared.State.BodyUpgrades.NightSight(Bio.NightSight, _player.Body);
+
         /// <summary>The item keys of the worn gear — what the lab changed on a piece rides in its key (#2206).</summary>
         public IEnumerable<string> WornKeys() => _player.WornKeys();
         public NetItemStack[] Cargo => _player.Cargo;

@@ -1189,6 +1189,16 @@ understood would be replaced by a wordless take. **None of the eight has been li
 | `visitor_pop` | oneshot | 0.8 s | a visitor appears or is gone in a sparkle | "A soft magical pop with a quick sparkle of tiny chimes, a cartoon puff of something small appearing out of thin air, bright and friendly, short." |
 | `visitor_whoosh` | oneshot | 1.0 s | Zorby dashes or flies away | "A quick light cartoon whoosh of something small zooming past very fast, airy with a faint sparkle tail, friendly, short." |
 
+## 50. Installing a body part (#4537, 2026-12-22) — *ElevenLabs clip*
+
+One cue for the Body page ([BIONICS_AND_CYBERWARE.md](BIONICS_AND_CYBERWARE.md)). Made with
+`tools/ai-assets/gen_sound.py --influence 0.5 --duration 1.2` (model `eleven_text_to_sound_v3`, one take) and levelled by
+`tools/audio/level_clips.py --apply --only body_install`. **Not listened to by the maintainer yet.**
+
+| clip | class | length | where | prompt |
+|---|---|---|---|---|
+| `body_install` | oneshot | 1.2 s | a part went into a body place (`CraftingTechShipUI.Body.cs`); swapping plays it too, removing does not | "A small friendly sci-fi upgrade clicking into place: a soft mechanical latch, a short liquid shimmer and a warm rising two-note chime. Clean, gentle, no music, no background noise." |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

@@ -338,6 +338,11 @@ public static class SuitEquipment
     /// Suit tab list exactly these.</summary>
     public static bool IsSuitGear(ItemDefinition def)
     {
+        if (def.Body is not null)
+        {
+            return false; // #4532: bionics and cyberware are the body's, not the suit's
+        }
+
         if (!string.IsNullOrEmpty(def.EquipSlot))
         {
             return true; // #2110: everything with a slot is suit gear

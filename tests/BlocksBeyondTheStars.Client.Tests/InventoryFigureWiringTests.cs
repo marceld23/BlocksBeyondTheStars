@@ -54,7 +54,7 @@ public sealed class InventoryFigureWiringTests
     {
         string menu = Parts("CraftingTechShipUI");
         Assert.Contains(
-            "private bool ShowsInventoryFigure => _mode == Mode.Inventory && (string.IsNullOrEmpty(_selected) || _category == \"suit\");",
+            "private bool ShowsInventoryFigure => _mode == Mode.Inventory && _category != \"body\" && (string.IsNullOrEmpty(_selected) || _category == \"suit\");",
             menu);
         Assert.Contains("DetailInventory(ShowsInventoryFigure ? AddInventoryFigure(0f) + 16f : 0f)", menu);
         Assert.Contains("private float DetailInventory(float top)", menu);

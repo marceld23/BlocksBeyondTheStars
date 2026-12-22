@@ -12,7 +12,8 @@ namespace BlocksBeyondTheStars.Shared.Content;
 /// several at once where that helps finding it. A category takes its explicit lists plus its named rules:
 /// <list type="bullet">
 /// <item><c>weapon</c> — items whose tool kind is a weapon; <c>vehicle</c> — items that deploy a vehicle;
-/// <c>suitGear</c> — what <see cref="SuitEquipment.IsSuitGear"/> calls suit gear; <c>consumable</c> — consumables;
+/// <c>suitGear</c> — what <see cref="SuitEquipment.IsSuitGear"/> calls suit gear; <c>bodyParts</c> — bionics and cyberware
+/// (#4531); <c>consumable</c> — consumables;
 /// <c>materials</c> — materials and components that are not suit gear;</item>
 /// <item><c>fromBlueprints</c> — every item a (non-market) recipe makes behind one of the category's own blueprints (the
 /// whole Crystal Net from its 18 nodes);</item>
@@ -30,7 +31,7 @@ public sealed class ContentCategories
     /// <summary>The rule names <see cref="CategoryDefinition.Derive"/> may use.</summary>
     public static readonly IReadOnlyList<string> RuleNames = new[]
     {
-        "weapon", "vehicle", "suitGear", "consumable", "materials", "fromBlueprints", "allModules", "allShips",
+        "weapon", "vehicle", "suitGear", "bodyParts", "consumable", "materials", "fromBlueprints", "allModules", "allShips",
     };
 
     /// <summary>No categories (no <c>data/categories.json</c>): every list shows only "All".</summary>
@@ -170,7 +171,8 @@ public sealed class ContentCategories
                || (rules.Contains("vehicle") && item.Vehicle is not null)
                || (rules.Contains("suitGear") && suitGear)
                || (rules.Contains("consumable") && item.Category == ItemCategory.Consumable)
-               || (rules.Contains("materials") && !suitGear
+               || (rules.Contains("bodyParts") && item.Body is not null)
+               || (rules.Contains("materials") && !suitGear && item.Body is null
                    && item.Category is ItemCategory.Material or ItemCategory.Component);
     }
 

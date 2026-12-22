@@ -2290,7 +2290,7 @@ public sealed partial class GameServer
             else if (!(submerged && BreathesInRessaw(p))) // #3337: in Ressaw the full diving suit holds the tank
             {
                 // Outside without breathable air (toxic / airless) or submerged underwater: drain the tank.
-                float drain = (float)(dt * Rules.OxygenDrainPerSecond) * Shared.Bio.PlayerEffects.OxygenDrainFactor(p.Effects); // #2202
+                float drain = (float)(dt * Rules.OxygenDrainPerSecond) * BodyUpgrades.OxygenDrainFactor(p.Effects, BodyOf(p)); // #2202, #4533: the hyper lung
                 if (!submerged && !p.InEva && !p.AboveAtmosphere && _oxygenExtractability > 0 && Wears(p, "oxygen_extractor"))
                 {
                     // The suit extracts some oxygen from a toxic atmosphere — reduces (never refills)
@@ -2558,7 +2558,7 @@ public sealed partial class GameServer
         ShipAiHintOnce(session, "toxic_water");
         if (session.Hazards.ToxicWaterSeconds > ToxicWaterGraceSeconds)
         {
-            DamagePlayer(p, (float)(dt * dps));
+            DamagePlayer(p, (float)(dt * dps) * BodyUpgrades.ToxinPass(BodyOf(p))); // #4533: the toxin filter
             session.Hazards.HazardDeathReason = "@srv.death.toxic_water";
         }
     }
@@ -7173,6 +7173,7 @@ public sealed partial class GameServer
             KeepInventoryOnDeath = r.KeepInventoryOnDeath,
             KeepShipOnDeath = r.KeepShipOnDeath,
             OxygenEnabled = r.OxygenEnabledFor(over),
+            OxygenDrainPerSecond = r.OxygenEnabledFor(over) ? r.OxygenDrainPerSecond : 0f, // #4535
             AdminCheatsActive = r.CheatsAllowed,
             CreatureAbundance = r.CreatureAbundance.ToString(),
             PlanetEnemies = r.PlanetEnemies.ToString(),

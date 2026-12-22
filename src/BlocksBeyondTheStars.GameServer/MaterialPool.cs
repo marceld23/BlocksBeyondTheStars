@@ -57,8 +57,12 @@ public sealed class MaterialPool
     public static MaterialPool WithParkedHold(GameContent content, PlayerState player, ShipState ship)
         => new(content, player.Inventory, ship.Cargo, equipment: null);
 
-    public int Count(string item) => _personal.CountOf(item) + (_cargo?.CountOf(item) ?? 0) + (_equipment?.CountOf(item) ?? 0)
-        + CountChanged(_personal, item) + CountChanged(_cargo, item) + CountChanged(_equipment, item);
+    public int Count(string item) => _personal.CountOf(item) + (_cargo?.CountOf(item) ?? 0) + (WornFor(item)?.CountOf(item) ?? 0)
+        + CountChanged(_personal, item) + CountChanged(_cargo, item) + CountChanged(WornFor(item), item);
+
+    /// <summary>#4532: the worn gear, for an item crafting may take from it — never an installed body part: that sits in the
+    /// body, not in a pocket.</summary>
+    private Inventory? WornFor(string item) => _content.GetItem(ItemKey.Base(item))?.Body is null ? _equipment : null;
 
     // #2206: a tool or a piece of gear the bio lab changed carries the change in its key and is still that tool — an
     // upgrade recipe (tank II from tank I) takes it like a plain one. The rule (ItemMods.IsChangedVariant) is shared with

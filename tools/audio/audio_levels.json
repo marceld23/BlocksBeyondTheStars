@@ -747,6 +747,12 @@
    "peak": -1.9,
    "sha256": "339b8cbabb643ee4ce2eb611d1997bce1fd4ac1432508ef6792a92da5885eaa8"
   },
+  "body_install": {
+   "class": "oneshot",
+   "level": -13.4,
+   "peak": -0.4,
+   "sha256": "f861f5f69404a61f43671b71f4d1d31e5ca28aa9748e9d377e2833c4d1500746"
+  },
   "breath_effort": {
    "class": "foley",
    "level": -20.5,

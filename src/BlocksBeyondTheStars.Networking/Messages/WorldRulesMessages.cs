@@ -24,6 +24,11 @@ public sealed class ServerRules
     /// when false it is left a wreck the owner must repair before flying again.</summary>
     public bool KeepShipOnDeath { get; set; } = true;
     public bool OxygenEnabled { get; set; }
+
+    /// <summary>#4535: how much oxygen a body on foot uses per second in this world, before gear and parts — the Body page tells
+    /// from it how long a full tank lasts. 0 from a server that predates it, or where nobody breathes from the tank.</summary>
+    public float OxygenDrainPerSecond { get; set; }
+
     public bool AdminCheatsActive { get; set; }
 
     // World options (live-editable by the world admin; shown in the in-game settings section).

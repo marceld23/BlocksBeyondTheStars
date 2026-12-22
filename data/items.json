@@ -627,5 +627,27 @@
   { "key": "quartz", "nameKey": "item.quartz.name", "category": "material", "maxStack": 1024, "descriptionKey": "item.quartz.desc" },
   { "key": "lapis_lazuli", "nameKey": "item.lapis_lazuli.name", "category": "material", "maxStack": 1024, "descriptionKey": "item.lapis_lazuli.desc" },
   { "key": "quartz_block", "nameKey": "item.quartz_block.name", "category": "block", "maxStack": 1024, "placesBlock": "quartz_block", "descriptionKey": "item.quartz_block.desc" },
-  { "key": "lapis_block", "nameKey": "item.lapis_block.name", "category": "block", "maxStack": 1024, "placesBlock": "lapis_block", "descriptionKey": "item.lapis_block.desc" }
+  { "key": "lapis_block", "nameKey": "item.lapis_block.name", "category": "block", "maxStack": 1024, "placesBlock": "lapis_block", "descriptionKey": "item.lapis_block.desc" },
+  // Bionics and cyberware (#4531): the three components, then the parts of the six body places. A part works only while it is
+  // installed; "body" holds what it improves (BodyPartDefinition), the formulas and caps are in BodyUpgrades.
+  { "key": "cell_culture", "nameKey": "item.cell_culture.name", "category": "component", "maxStack": 64, "descriptionKey": "item.cell_culture.desc" },
+  { "key": "neurochip", "nameKey": "item.neurochip.name", "category": "component", "maxStack": 64, "descriptionKey": "item.neurochip.desc" },
+  { "key": "symbiosis_core", "nameKey": "item.symbiosis_core.name", "category": "component", "maxStack": 64, "descriptionKey": "item.symbiosis_core.desc" },
+  { "key": "night_eyes_1", "nameKey": "item.night_eyes_1.name", "category": "component", "equipSlot": "eyes", "maxStack": 1, "descriptionKey": "item.night_eyes_1.desc", "body": { "kind": "cyber", "tier": 1, "nightSight": 0.35 } },
+  { "key": "night_eyes_2", "nameKey": "item.night_eyes_2.name", "category": "component", "equipSlot": "eyes", "maxStack": 1, "descriptionKey": "item.night_eyes_2.desc", "body": { "kind": "cyber", "tier": 2, "nightSight": 0.6 } },
+  { "key": "eagle_eyes_1", "nameKey": "item.eagle_eyes_1.name", "category": "component", "equipSlot": "eyes", "maxStack": 1, "descriptionKey": "item.eagle_eyes_1.desc", "body": { "kind": "cyber", "tier": 1, "zoom": 8, "radarRange": 80 } },
+  { "key": "eagle_eyes_2", "nameKey": "item.eagle_eyes_2.name", "category": "component", "equipSlot": "eyes", "maxStack": 1, "descriptionKey": "item.eagle_eyes_2.desc", "body": { "kind": "cyber", "tier": 2, "zoom": 10, "radarRange": 96 } },
+  { "key": "hyper_lung_1", "nameKey": "item.hyper_lung_1.name", "category": "component", "equipSlot": "breathing", "maxStack": 1, "descriptionKey": "item.hyper_lung_1.desc", "body": { "kind": "bionic", "tier": 1, "air": 0.25 } },
+  { "key": "hyper_lung_2", "nameKey": "item.hyper_lung_2.name", "category": "component", "equipSlot": "breathing", "maxStack": 1, "descriptionKey": "item.hyper_lung_2.desc", "body": { "kind": "bionic", "tier": 2, "air": 0.4 } },
+  { "key": "toxin_filter_1", "nameKey": "item.toxin_filter_1.name", "category": "component", "equipSlot": "breathing", "maxStack": 1, "descriptionKey": "item.toxin_filter_1.desc", "body": { "kind": "bionic", "tier": 1, "toxin": 0.3 } },
+  { "key": "toxin_filter_2", "nameKey": "item.toxin_filter_2.name", "category": "component", "equipSlot": "breathing", "maxStack": 1, "descriptionKey": "item.toxin_filter_2.desc", "body": { "kind": "bionic", "tier": 2, "toxin": 0.5 } },
+  { "key": "heat_skin_1", "nameKey": "item.heat_skin_1.name", "category": "component", "equipSlot": "skin", "maxStack": 1, "descriptionKey": "item.heat_skin_1.desc", "body": { "kind": "bionic", "tier": 1, "heat": 0.3 } },
+  { "key": "cold_skin_1", "nameKey": "item.cold_skin_1.name", "category": "component", "equipSlot": "skin", "maxStack": 1, "descriptionKey": "item.cold_skin_1.desc", "body": { "kind": "bionic", "tier": 1, "cold": 0.3 } },
+  { "key": "climate_skin_2", "nameKey": "item.climate_skin_2.name", "category": "component", "equipSlot": "skin", "maxStack": 1, "descriptionKey": "item.climate_skin_2.desc", "body": { "kind": "bionic", "tier": 2, "heat": 0.45, "cold": 0.45 } },
+  { "key": "reflex_booster_1", "nameKey": "item.reflex_booster_1.name", "category": "component", "equipSlot": "nerves", "maxStack": 1, "descriptionKey": "item.reflex_booster_1.desc", "body": { "kind": "cyber", "tier": 1, "reflex": 0.1 } },
+  { "key": "reflex_booster_2", "nameKey": "item.reflex_booster_2.name", "category": "component", "equipSlot": "nerves", "maxStack": 1, "descriptionKey": "item.reflex_booster_2.desc", "body": { "kind": "cyber", "tier": 2, "reflex": 0.15 } },
+  { "key": "synth_muscles_1", "nameKey": "item.synth_muscles_1.name", "category": "component", "equipSlot": "muscles", "maxStack": 1, "descriptionKey": "item.synth_muscles_1.desc", "body": { "kind": "cyber", "tier": 1, "melee": 0.15, "mining": 0.1 } },
+  { "key": "synth_muscles_2", "nameKey": "item.synth_muscles_2.name", "category": "component", "equipSlot": "muscles", "maxStack": 1, "descriptionKey": "item.synth_muscles_2.desc", "body": { "kind": "cyber", "tier": 2, "melee": 0.25, "mining": 0.2 } },
+  { "key": "cyber_legs_1", "nameKey": "item.cyber_legs_1.name", "category": "component", "equipSlot": "bodylegs", "maxStack": 1, "descriptionKey": "item.cyber_legs_1.desc", "body": { "kind": "cyber", "tier": 1, "sprint": 0.4 } },
+  { "key": "cyber_legs_2", "nameKey": "item.cyber_legs_2.name", "category": "component", "equipSlot": "bodylegs", "maxStack": 1, "descriptionKey": "item.cyber_legs_2.desc", "body": { "kind": "cyber", "tier": 2, "sprint": 0.8 } }
 ]

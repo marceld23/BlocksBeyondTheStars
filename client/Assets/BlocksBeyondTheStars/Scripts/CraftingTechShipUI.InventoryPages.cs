@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The Inventory's pages as the sub-tab bar.</summary>
         private void AddInventoryPages(Transform p)
         {
-            var pages = Categories(); // personal, suit, cargo, samples (+ catalog in Sandbox), with their labels and icons
+            var pages = Categories(); // personal, suit, body, cargo, samples (+ catalog in Sandbox), with their labels and icons
             var labels = new string[pages.Count];
             var icons = new string[pages.Count];
             int selected = -1;
@@ -82,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
                 ? SlotsLine(StacksIn(Game.Cargo), Game.CargoSlots)
                 : L("ui.cargo.not_aboard"));
             y = AddStatusRow(x, y, w, "cat_suit", L("ui.inventory.suit"),
-                L("ui.inventory.overview_worn").Replace("{n}", Game.WornKeys().Count().ToString()) + "\n"
+                L("ui.inventory.overview_worn").Replace("{n}", WornSuitPieces().ToString()) + "\n"
                 + SuitStatusLine().Replace("   ·   ", " · ")); // the narrow column takes the tight separator
             int samples = SampleCaseView.Entries(Game.Bio).Sum(e => e.Count);
             y = AddStatusRow(x, y, w, "cat_medicine", L("ui.inventory.samples"),

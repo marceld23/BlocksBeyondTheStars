@@ -26,6 +26,12 @@ internal interface IEquipmentHost : IServerHost
     ShipState Ship { get; }
 
     float AbsorbWithShield(PlayerState p, float damage);
+
+    /// <summary>#4533: refuses (with a word) a change of a body place away from a heal tank or medbay; true when refused.</summary>
+    bool BodyChangeRefused(PlayerSession session, int slot);
+
+    /// <summary>#4534: a part went into a body place.</summary>
+    void OnBodyPartInstalled(PlayerSession session);
 }
 
 /// <summary>
@@ -298,9 +304,9 @@ internal sealed class EquipmentSystem
             return;
         }
 
-        if (DiscSocketRefused(session, slot))
+        if (DiscSocketRefused(session, slot) || _host.BodyChangeRefused(session, slot))
         {
-            return; // #3354: the disc socket is the obsidian chest's
+            return; // #3354: the disc socket is the obsidian chest's; #4533: a body part changes at a heal tank
         }
 
         var worn = eq.Slots[slot];
@@ -331,6 +337,12 @@ internal sealed class EquipmentSystem
         }
 
         AfterEquipmentChanged(session);
+        if (EquipSlots.IsBody((EquipSlot)slot))
+        {
+            _host.OnBodyPartInstalled(session);
+            return; // not a piece of gear put on: no tutorial step, no disc
+        }
+
         _host.RaiseGameEvent(session, GameEventKeys.GearEquipped, def.Key); // #2469: the tutorial's "gear only works when worn"
         if (slot == (int)EquipSlot.Disc)
         {
@@ -359,7 +371,7 @@ internal sealed class EquipmentSystem
         var inv = p.Inventory;
         var eq = p.Equipment;
         int slot = intent.Slot;
-        if (slot < 0 || slot >= eq.SlotCount || eq.Slots[slot] is not { IsEmpty: false } worn)
+        if (slot < 0 || slot >= eq.SlotCount || eq.Slots[slot] is not { IsEmpty: false } worn || _host.BodyChangeRefused(session, slot))
         {
             return;
         }

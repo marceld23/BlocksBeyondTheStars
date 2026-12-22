@@ -21,8 +21,9 @@ namespace BlocksBeyondTheStars.Client
         private const float StatusColX = 316f, StatusColW = 304f;
 
         /// <summary>The Inventory's detail column shows the figure: always while nothing is picked, and on the Suit page also
-        /// above the picked piece's details (#4287) — there the figure is what the player dresses.</summary>
-        private bool ShowsInventoryFigure => _mode == Mode.Inventory && (string.IsNullOrEmpty(_selected) || _category == "suit");
+        /// above the picked piece's details (#4287) — there the figure is what the player dresses. Never on the Body page (#4535):
+        /// it has a figure of its own in the list and a part picked at all times.</summary>
+        private bool ShowsInventoryFigure => _mode == Mode.Inventory && _category != "body" && (string.IsNullOrEmpty(_selected) || _category == "suit");
 
         /// <summary>Desktop Potato and the browser / mobile class draw the preview at a third of the frame rate (#4285): the
         /// Inventory is the page the console opens on, so its figure is on screen far more often than the Me tab's.</summary>

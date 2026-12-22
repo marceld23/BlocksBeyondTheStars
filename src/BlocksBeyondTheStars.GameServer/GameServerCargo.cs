@@ -215,6 +215,7 @@ public sealed partial class GameServer
         => _content.GetItem(item) is { } def
            && def.Category is ItemCategory.Material or ItemCategory.Component or ItemCategory.Block
            && !SuitEquipment.IsSuitGear(def)
+           && def.Body is null // #4532: a body part waits for the heal tank, it is not cargo
            && def.Key != CarriedContents.Bag; // #3099: the storage bag is carried, like the crate's sweep leaves it
 
     /// <summary>Moves slot <paramref name="index"/> of <paramref name="src"/> into <paramref name="dst"/> — the whole

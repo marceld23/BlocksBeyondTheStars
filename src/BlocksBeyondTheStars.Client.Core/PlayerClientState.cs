@@ -110,6 +110,10 @@ namespace BlocksBeyondTheStars.Client
 
         public float SuitOxygenMax { get; private set; } = SuitEquipment.BaseOxygen;
         public float SuitEnergyMax { get; private set; } = SuitEquipment.BaseSuitEnergy;
+
+        /// <summary>#4536: what the installed body parts add up to — the server's own sum (<see cref="BodyUpgrades"/>).</summary>
+        public BodyStats Body { get; private set; }
+
         public NetItemStack[] Cargo { get; private set; } = Array.Empty<NetItemStack>();
         public int CargoSlots { get; private set; }
 
@@ -354,6 +358,7 @@ namespace BlocksBeyondTheStars.Client
             SuitEnergyMax = content == null
                 ? SuitEquipment.BaseSuitEnergy
                 : SuitEquipment.MaxSuitEnergy(content.Items.Values, Wears);
+            Body = content == null ? default : BodyUpgrades.Of(WornKeys(), content.GetItem);
         }
 
         /// <summary>Takes the unlocked minigames. True when the list grew after the session's first list — a real pickup

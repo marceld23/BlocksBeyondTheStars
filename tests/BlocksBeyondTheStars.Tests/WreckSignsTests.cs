@@ -409,7 +409,8 @@ public sealed class WreckSignsTests
         Assert.Null(item.PlacesBlock);
         Assert.Equal("gel", item.LabCarrier);
 
-        var recipe = Content.Recipes.Values.Single(r => r.Inputs.Any(i => i.Item == WreckSigns.SlimeBlock));
+        // The plain use needs no research; the cell culture of the bionics branch (#4534) takes slime too.
+        var recipe = Content.Recipes.Values.Single(r => r.Outputs.Any(o => o.Item == "polymer") && r.Inputs.Any(i => i.Item == WreckSigns.SlimeBlock));
         Assert.Equal((WreckSigns.SlimeBlock, 3), (Assert.Single(recipe.Inputs).Item, recipe.Inputs[0].Count));
         Assert.Equal(("polymer", 2), (Assert.Single(recipe.Outputs).Item, recipe.Outputs[0].Count));
         Assert.Null(recipe.RequiredBlueprint);

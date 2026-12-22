@@ -47,6 +47,34 @@ namespace BlocksBeyondTheStars.Client.Feel
             ("ui.equip.effect.energy", d => d.SuitEnergyBonus, 1f),
         };
 
+        /// <summary>#4535: what a body part improves (<see cref="BodyPartDefinition"/>).</summary>
+        private static readonly (string Key, Func<ItemDefinition, float> Value, float Scale)[] BodyEffects =
+        {
+            ("ui.body.effect.heat", d => d.Body?.Heat ?? 0f, 100f),
+            ("ui.body.effect.cold", d => d.Body?.Cold ?? 0f, 100f),
+            ("ui.body.effect.air", d => d.Body?.Air ?? 0f, 100f),
+            ("ui.body.effect.toxin", d => d.Body?.Toxin ?? 0f, 100f),
+            ("ui.body.effect.night", d => d.Body?.NightSight ?? 0f, 100f),
+            ("ui.body.effect.zoom", d => d.Body?.Zoom ?? 0f, 1f),
+            ("ui.body.effect.radar", d => d.Body?.RadarRange ?? 0f, 1f),
+            ("ui.body.effect.reflex", d => d.Body?.Reflex ?? 0f, 100f),
+            ("ui.body.effect.melee", d => d.Body?.Melee ?? 0f, 100f),
+            ("ui.body.effect.mining", d => d.Body?.Mining ?? 0f, 100f),
+            ("ui.body.effect.sprint", d => d.Body?.Sprint ?? 0f, 100f),
+        };
+
+        /// <summary>The effects of a body part alone, one line each; empty for anything else.</summary>
+        public static IReadOnlyList<Line> BodyLines(ItemDefinition? part)
+        {
+            var lines = new List<Line>(2);
+            if (part?.Body != null)
+            {
+                Collect(lines, BodyEffects, part, null);
+            }
+
+            return lines;
+        }
+
         /// <summary>Whether <paramref name="worn"/> is the piece <paramref name="candidate"/> would replace: another
         /// item for the same body slot. The module slots hold several pieces side by side, so a module replaces none.</summary>
         public static bool Replaces(ItemDefinition? candidate, ItemDefinition? worn)
@@ -64,17 +92,23 @@ namespace BlocksBeyondTheStars.Client.Feel
                 return lines;
             }
 
-            foreach (var (key, value, scale) in Effects)
+            Collect(lines, Effects, candidate, worn);
+            Collect(lines, BodyEffects, candidate, worn);
+            return lines;
+        }
+
+        private static void Collect(List<Line> lines, (string Key, Func<ItemDefinition, float> Value, float Scale)[] effects,
+            ItemDefinition candidate, ItemDefinition? worn)
+        {
+            foreach (var (key, value, scale) in effects)
             {
                 int mine = (int)Math.Round(value(candidate) * scale, MidpointRounding.AwayFromZero);
-                int theirs = (int)Math.Round(value(worn) * scale, MidpointRounding.AwayFromZero);
+                int theirs = worn == null ? 0 : (int)Math.Round(value(worn) * scale, MidpointRounding.AwayFromZero);
                 if (mine > 0 || theirs > 0)
                 {
                     lines.Add(new Line(key, mine, mine - theirs));
                 }
             }
-
-            return lines;
         }
     }
 }

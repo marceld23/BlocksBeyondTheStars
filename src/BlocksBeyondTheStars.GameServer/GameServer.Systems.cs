@@ -19,6 +19,7 @@ public sealed partial class GameServer : IServerHost
     private AiLinesSystem _aiLinesSystem = null!;
     private ArchiveGuardSystem _archiveGuardSystem = null!;
     private BioLabSystem _bioLabSystem = null!;
+    private BodyUpgradeSystem _bodyUpgradeSystem = null!;
     private CarriedContentsSystem _carriedContentsSystem = null!;
     private ContainerSystem _containerSystem = null!;
     private CoreGuardSystem _coreGuardSystem = null!;
@@ -49,6 +50,7 @@ public sealed partial class GameServer : IServerHost
         _aiLinesSystem = new AiLinesSystem(this, _config);
         _archiveGuardSystem = new ArchiveGuardSystem(this, _log);
         _bioLabSystem = new BioLabSystem(this, _content);
+        _bodyUpgradeSystem = new BodyUpgradeSystem(this, _content);
         _carriedContentsSystem = new CarriedContentsSystem(this, _content, _repo);
         _containerSystem = new ContainerSystem(this, _content, _repo);
         _coreGuardSystem = new CoreGuardSystem(this, _log);

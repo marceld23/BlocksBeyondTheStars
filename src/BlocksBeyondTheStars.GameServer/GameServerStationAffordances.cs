@@ -198,6 +198,11 @@ public sealed partial class GameServer
             }
         }
 
+        if (free || BodyChangeHere(session))
+        {
+            available.Add(BodyUpgrades.ChangePlace); // #4533: the "Body" page may change parts here
+        }
+
         return new StationsInReach
         {
             Available = available.ToArray(),

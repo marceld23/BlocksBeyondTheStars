@@ -224,8 +224,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Climbing grip a preparation adds to the gear's (the caller caps the sum at the gear cap).</summary>
         public float GripBonus => PlayerEffects.Of(_effects, BioEffect.Grip);
 
-        public float CooldownFactor => PlayerEffects.CooldownFactor(_effects);
-
         /// <summary>0..1: how much brighter the dark is.</summary>
         public float NightSight => PlayerEffects.Of(_effects, BioEffect.NightSight);
 

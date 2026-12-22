@@ -77,7 +77,7 @@ namespace BlocksBeyondTheStars.Client
             float y = AddSuitModuleRow(top);
 
             // Nothing worn at all (an old save, everything taken off): the getting-started line instead of the rules.
-            var hint = UiKit.AddText(_listContent, 8, y, 752, 40, L(Game.WornKeys().Any() ? "ui.suit.passive_hint" : "ui.suit.none"),
+            var hint = UiKit.AddText(_listContent, 8, y, 752, 40, L(WornSuitPieces() > 0 ? "ui.suit.passive_hint" : "ui.suit.none"),
                 16, UiKit.CyanDim, TextAnchor.UpperLeft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             y += Mathf.Max(40f, hint.preferredHeight) + 16f;
@@ -122,18 +122,18 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The figure: a round helmet with its visor, the body, two arms, two legs and boots — soft holo shapes in
         /// the HUD's dim cyan. Not a mannequin; it only shows where each piece goes. Purely decorative (no raycasts).</summary>
-        private void AddDollFigure(float top)
+        private void AddDollFigure(float top, float cx = DollCx)
         {
             var fill = new Color(UiKit.CyanDim.r, UiKit.CyanDim.g, UiKit.CyanDim.b, 0.22f);
-            AddDollPart(DollCx - 90f, top + 90f, 28f, 136f, 14f, fill);  // the arms first: the body covers their shoulders
-            AddDollPart(DollCx + 62f, top + 90f, 28f, 136f, 14f, fill);
-            AddDollPart(DollCx - 50f, top + 228f, 46f, 112f, 16f, fill); // the legs
-            AddDollPart(DollCx + 4f, top + 228f, 46f, 112f, 16f, fill);
-            AddDollPart(DollCx - 60f, top + 334f, 58f, 26f, 10f, fill);  // the boots
-            AddDollPart(DollCx + 2f, top + 334f, 58f, 26f, 10f, fill);
-            AddDollPart(DollCx - 56f, top + 84f, 112f, 150f, 22f, fill); // the body
-            AddDollPart(DollCx - 36f, top + 4f, 72f, 72f, 36f, fill);    // the round helmet
-            AddDollPart(DollCx - 24f, top + 26f, 48f, 26f, 12f, new Color(0.04f, 0.10f, 0.20f, 0.85f)); // its visor
+            AddDollPart(cx - 90f, top + 90f, 28f, 136f, 14f, fill);  // the arms first: the body covers their shoulders
+            AddDollPart(cx + 62f, top + 90f, 28f, 136f, 14f, fill);
+            AddDollPart(cx - 50f, top + 228f, 46f, 112f, 16f, fill); // the legs
+            AddDollPart(cx + 4f, top + 228f, 46f, 112f, 16f, fill);
+            AddDollPart(cx - 60f, top + 334f, 58f, 26f, 10f, fill);  // the boots
+            AddDollPart(cx + 2f, top + 334f, 58f, 26f, 10f, fill);
+            AddDollPart(cx - 56f, top + 84f, 112f, 150f, 22f, fill); // the body
+            AddDollPart(cx - 36f, top + 4f, 72f, 72f, 36f, fill);    // the round helmet
+            AddDollPart(cx - 24f, top + 26f, 48f, 26f, 12f, new Color(0.04f, 0.10f, 0.20f, 0.85f)); // its visor
         }
 
         private void AddDollPart(float x, float y, float w, float h, float radius, Color fill)
@@ -493,6 +493,11 @@ namespace BlocksBeyondTheStars.Client
             if (def.NightSight)
             {
                 parts.Add(L("ui.equip.effect.night_sight")); // #3339: the Ressaw lamp
+            }
+
+            if (def.Body != null)
+            {
+                parts.Add(BodyEffects(def)); // #4535
             }
 
             return string.Join("  ·  ", parts);

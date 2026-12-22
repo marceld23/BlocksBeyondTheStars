@@ -4,6 +4,7 @@
 //
 // Membership of a category = its lists + its "derive" rules:
 //   weapon / vehicle / suitGear / consumable / materials — item rules (tool kind, vehicle, worn gear, item category)
+//   bodyParts — bionics and cyberware (#4531)
 //   fromBlueprints — every item a recipe makes behind one of THIS category's blueprints (the whole Crystal Net)
 //   allModules / allShips — every ship module / every ship
 // An item that no list and no rule names lands in the categories whose "fallbackFor" holds its item category, and a
@@ -71,6 +72,12 @@
                       "guardian_gear", "stealth_suit", "jetpack", "glider", "spring_boots", "climbing_gloves", "climbing_claws", "suit_teleporter",
                       "quantum_teleporter", "comm_radio", "system_radio", "galaxy_radio", "radar_scanner", "oxygen_generator" ],
       "modules": [ "oxygen_generator", "life_support" ]
+    },
+    {
+      "key": "body", "nameKey": "category.body.name", "group": "gear", "icon": "bio_reflex", "iconItem": "reflex_booster_1",
+      "derive": [ "bodyParts" ],
+      "items": [ "cell_culture", "neurochip", "symbiosis_core" ],
+      "blueprints": [ "bionics", "cyber_eyes", "bionic_breath", "bionic_skin", "cyber_nerves", "cyber_muscles", "cyber_legs", "bionics_2" ]
     },
     {
       "key": "build", "nameKey": "category.build.name", "group": "building", "icon": "cat_blocks", "iconItem": "steel_wall",

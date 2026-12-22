@@ -27,6 +27,26 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🦾 Bionics and cyberware: body parts that make you a little better (#4531–#4537) — ✅ built 2026-12-22, not released yet (data + Shared + server + client + 20 icons + 1 sound + tests + docs; no block, save-version, protocol-version or world-generation change)
+
+- ✅ **Six body places, seventeen parts (#4532).** Eyes, breathing, nerves, skin, muscles, legs — one part each, in two
+  tiers. A part improves something the figure can already do (night sight, zoom and radar range, oxygen use, poison
+  damage, weapon cooldown, heat and cold, hits and digging, sprint length). **No part adds an ability or a key.** The
+  formulas and caps are one shared class, `BodyUpgrades`; the body acts on what the suit lets through.
+- ✅ **The server decides (#4533).** Installing, swapping and removing use the existing equip intents and work next to a
+  heal tank, or aboard the own ship with a medbay. Nothing is lost or used up.
+- ✅ **Eight blueprints, three components (#4534).** Bionics → six branches → Symbiosis, 960 knowledge together. Tier II
+  needs a symbiosis core: three from a Guardian giant's memory core, or one from a recipe without a giant. The neurochip
+  is made at the workbench, not at the factory as the issue first said.
+- ✅ **The Body page (#4535).** A tab of the inventory with six cards around the figure, now → after for every value and
+  one button that says why it is off. It appears once the clone tank is researched.
+- ✅ **The client's own rhythms (#4536).** Swings, sprint, binoculars, radar and night sight follow the installed parts.
+  Against other players muscles and reflexes bring no advantage: the damage of a faster rhythm is scaled down.
+- ✅ **Icons, sound, achievements, texts, docs (#4537).** 128 new texts in all 14 languages;
+  `docs/developer/BIONICS_AND_CYBERWARE.md`.
+- ⏳ Open: the maintainer's look at the page, the icons and the sound (nobody has seen or heard them in the game yet),
+  a play test of the values, and a try with gamepad and touch.
+
 ### 🗡️ Hand weapons: the server no longer drops swings the game already showed (#4526) — ✅ merged 2026-12-21, released in v2026.12.22, PR #4528 (`f3a33967`) (server + Shared + tests + docs; no client change, no text, save, protocol or world-generation change)
 
 - ✅ **A weapon's cooldown has a slack on the server.** Found while fixing the Guardian speeder's laser (#4523). A hand

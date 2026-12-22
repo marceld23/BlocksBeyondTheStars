@@ -710,15 +710,7 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case Mode.Inventory:
                     list.Clear();
-                    list.Add(("personal", L("ui.inventory.backpack"), "cat_inventory"));
-                    list.Add(("suit", L("ui.inventory.suit"), "cat_suit")); // the backpack filtered to suit gear + its effects (#1270/#1271)
-                    list.Add(("cargo", L("ui.cargo.title"), "cat_cargo"));
-                    list.Add(("samples", L("ui.inventory.samples"), "cat_medicine")); // #2201: the sample case of the bio lab
-                    if (CatalogAvailable())
-                    {
-                        list.Add(("catalog", L("ui.inventory.catalog"), "cat_all")); // Sandbox: every item, nothing to craft (#1930)
-                    }
-
+                    AddInventoryCategories(list); // Backpack, Suit, Body, Cargo hold, Samples (CraftingTechShipUI.Body.cs)
                     break;
                 case Mode.Missions:
                     list.Clear();
@@ -963,6 +955,12 @@ namespace BlocksBeyondTheStars.Client
             if (_mode == Mode.Story && _category == "notes")
             {
                 SetContentHeight(_detail, BuildNotesDetail());
+                return;
+            }
+
+            if (_mode == Mode.Inventory && _category == "body")
+            {
+                SetContentHeight(_detail, BuildBodyDetail()); // #4535: the picked place's parts — there is always one picked
                 return;
             }
 

@@ -265,7 +265,8 @@ namespace BlocksBeyondTheStars.Client
         /// aboard) and the worn gear (#2110: tank II takes the worn tank I), each with the pieces the bio lab changed
         /// (#2206, <see cref="ItemMods.IsChangedVariant"/>).</summary>
         public static int Owned(string item, in CraftGateInput input)
-            => CountIn(input.Personal, item) + CountIn(input.Cargo, item) + CountIn(input.Equipment, item);
+            => CountIn(input.Personal, item) + CountIn(input.Cargo, item)
+               + (BodyPageModel.IsPart(input.Content, item) ? 0 : CountIn(input.Equipment, item)); // #4532: an installed body part is no material
 
         /// <summary>How many of an ingredient the player may craft with: <see cref="Owned(string, in CraftGateInput)"/> of
         /// the item and, for a group ingredient (#2958: any log), of every other member of its group — the server's
