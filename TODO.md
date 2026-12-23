@@ -27,6 +27,12 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🕛 A play-time test no longer depends on the time of day — ✅ built 2026-12-23 (test only)
+
+- ✅ `Post_WithR_CorrectsTheSameSession_InsteadOfCountingANewOneAsync` reported lengths up to 330 seconds in one instant. The
+  inbox books a session on the day it began, so in the first five and a half minutes after midnight UTC the lengths fell on
+  two days and the test failed (main CI of `30796e10`). The test now runs on a fixed clock. The inbox itself was right.
+
 ### 🩻 Symbols that fit on the Body page (#4546) — ✅ built 2026-12-23, released in v2026.12.23 (client + data + 4 icons + tests + docs)
 
 - ✅ **Marcel's look at the page.** The tab *Body* wears the medical cross instead of a stopwatch, *Samples* a test tube.
