@@ -25,7 +25,7 @@ public static partial class ContentLoader
         {
             try
             {
-                var def = JsonSerializer.Deserialize<FixedSystemDefinition>(File.ReadAllText(file), JsonOptions);
+                var def = ReadJson<FixedSystemDefinition>(file);
                 if (def is null)
                 {
                     warn?.Invoke($"Skipping empty fixed system '{Path.GetFileName(file)}'.");
