@@ -171,6 +171,15 @@ public static partial class NetCodec
         RegisterVehicleDesignMessages();
         RegisterGuardianSpeederMessages();
         RegisterGuardianTrainMessages();
+        RegisterPinboardMessages();
+    }
+
+    /// <summary>Pinboards (#4585, id 385): one change to a board's notes. The boards themselves travel in the poster lists (a
+    /// <c>NetPoster</c> of kind 4). No protocol bump: an older server drops the intent and has no pinboards to change. The ids
+    /// 381–384 are left to the other parts of the same package (epic #4595).</summary>
+    private static void RegisterPinboardMessages()
+    {
+        Register(385, typeof(EditPinboardIntent));          // Client -> Server
     }
 
     /// <summary>The Guardian speeder (#4504, id 379): the armed vehicle's trigger. The shot itself rides the sentry tracer

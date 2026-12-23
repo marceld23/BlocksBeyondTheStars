@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// </summary>
 public sealed partial class GameServer
 {
-    /// <summary>Splits a frame's posters into pages of at most <see cref="PosterPageChars"/> pixel characters (a single
+    /// <summary>Splits a frame's posters into pages of at most <see cref="PosterPageChars"/> characters of pixels and text (a single
     /// poster always fits one page). Always at least one page; the first carries <c>Reset</c>, the last <c>Final</c>.</summary>
     internal static List<PosterList> BuildPosterPages(string frame, IReadOnlyList<NetPoster> posters)
     {
@@ -25,7 +25,7 @@ public sealed partial class GameServer
         int chars = 0;
         foreach (var poster in posters)
         {
-            int size = poster.Pixels.Length + poster.Palette.Length;
+            int size = poster.Pixels.Length + poster.Palette.Length + poster.Text.Length; // #4585: a full pinboard is some 1500 characters
             if (current.Count > 0 && chars + size > PosterPageChars)
             {
                 pages.Add(new PosterList { Frame = frame, Posters = current.ToArray() });

@@ -463,7 +463,7 @@ public sealed partial class GameServer
         MineBlockIntent => "mine",
         PlaceBlockIntent => "place",
         PaintBlockIntent => "paint",
-        PlacePosterIntent or RemovePosterIntent or EditSignIntent => "poster", // #4141, #4249: a host's walls are not the guest's
+        PlacePosterIntent or RemovePosterIntent or EditSignIntent or EditPinboardIntent => "poster", // #4141, #4249, #4585: a host's walls are not the guest's
         StructureEditIntent => "structure",
         PasteBuildIntent => "paste",
         ShootBlockIntent => "shoot",
