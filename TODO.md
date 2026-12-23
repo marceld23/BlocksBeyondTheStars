@@ -33,10 +33,11 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   heap was still at its start size of 256 MiB, so the browser had refused the first growth step.
 - ✅ **Data files from their bytes (#4577):** `ContentLoader` no longer makes a text copy first. In a 32-bit process the load
   allocates 85 instead of 204 MiB, and 54 instead of 92 MiB stay. Files with a byte order mark or in another encoding still load.
-- ✅ **A larger first block on phones and tablets (#4578):** the page asks for 512 MiB, then 384, then the built-in 256.
+- ✅ **A larger first block on phones and tablets (#4578):** the page asks for 640 MiB, then 512, 384 and the built-in 256.
   Desktop browsers keep 256. `?bbsHeap=<MiB>` sets it by hand; the memory panel shows start and peak.
-- ⚠ Open: the run on the real tablet (menu, an online world for ten minutes, then singleplayer). Whether 512 MiB in one piece is
-  there can only be seen on the device. Singleplayer still allocates about 320 MiB in one frame at the world start.
+- ✅ **The menu's memory peak is 32 MB lower (#4578):** the normal atlas is written straight into its texture.
+- ⚠ Open: the run on the real tablet (menu, then an online world for ten minutes). Whether 640 or 512 MiB in one piece is there can
+  only be seen on the device. Singleplayer needs more than 768 MiB at the world start, so it is not expected to run there.
 
 ### 🎮 Controller fixes, beds, pots and energy cells from Justus' reports (#4564–#4574) — ✅ 2026-12-23 (client + Client.Core + Shared + server + data + font + tests + docs; 2 new locale keys and 2 changed item texts in 14 languages; one additive message field; no protocol number, save-version or world-generation change)
 

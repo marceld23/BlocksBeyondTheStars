@@ -105,15 +105,20 @@ never shrinks, and the garbage collector of a web build runs only **between** fr
   space up to the maximum and settles for less when that is not free in one piece. Without a reservation each step needs a
   second, larger block next to the old one. On a Galaxy Tab A8 no step was granted at all: the page stopped with
   `[BBS-Heap] peak=256MB`.
-- **Phones and tablets start with 512 MiB** (then 384, then the built-in 256 when the browser refuses). The page template
+- **Phones and tablets start with 640 MiB** (then 512, 384 and the built-in 256 when the browser refuses). The page template
   raises the number in the module's memory section before the engine instantiates it (`bbsReserveHeap`); there is no second
   build and desktop browsers are not touched. Unused memory of the block costs address space, not RAM.
 - `?bbsHeap=<MiB>` sets the start size by hand on any device, `?bbsHeap=0` keeps the built-in one. The console says
-  `[BBS-Heap] start=512MB`, and the "not enough free memory" panel shows start and peak on the device itself.
+  `[BBS-Heap] start=640MB`, and the "not enough free memory" panel shows start and peak on the device itself.
 - **The content load is one frame** (`ContentLoader.LoadFromDirectory`), so it parses the data files from their bytes. As
   text it allocated 204 MiB in a 32-bit process, from the bytes 85 (v2026.12.24 data). Do not read a data file with
   `File.ReadAllText` there; `ContentLoaderBytesTests` guards it.
-- Still large in one frame: the world start of the in-tab server (about 320 MiB). Online worlds do not need it.
+- **The menu backdrop follows right after it** and paints the block atlas. `BuildNormalAtlas` therefore works in the textures'
+  own memory instead of two managed 16 MB copies, and `LoadContentForStartup` asks for a collection in between.
+- Measured with a browser that grants nothing beyond the first block (v2026.12.24 data, desktop machine, tablet settings): the
+  menu needs a little over 512 MiB without the two atlas copies' removal and runs in 640.
+- Still large in one frame: the world start of the in-tab server (about 320 MiB). A singleplayer world needs more than
+  768 MiB; online worlds have no server in the tab.
 
 **Checking a build in a browser without clicking:** `scripts/webgl-browser-check.py` serves a local
 (uncompressed, `BBS_WEBGL_FAST_LOCAL=1`) build, opens it in Playwright's Chromium and keeps the console and a

@@ -414,7 +414,7 @@
         // Phone/tablet GPUs can't afford the native devicePixelRatio (2-3 → 4-9× the pixels of a laptop
         // for the same CSS size): render at 1:1 CSS pixels. Desktop keeps native DPR so text stays crisp.
         config.devicePixelRatio = 1;
-        bbsHeapSizes = [512, 384];
+        bbsHeapSizes = [640, 512, 384];
       }
       // ?bbsHeap=<MiB> sets the start size by hand on any device, ?bbsHeap=0 keeps the built-in one (#4578).
       var bbsHeapAsked = parseInt(new URLSearchParams(location.search).get("bbsHeap"), 10);

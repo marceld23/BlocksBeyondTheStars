@@ -30,13 +30,13 @@ public sealed class BrowserHeapStartTests
     {
         int none = Page.IndexOf("var bbsHeapSizes = [];", StringComparison.Ordinal);
         int mobile = Page.IndexOf("/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || bbsCoarseTouch", StringComparison.Ordinal);
-        int larger = Page.IndexOf("bbsHeapSizes = [512, 384];", StringComparison.Ordinal);
+        int larger = Page.IndexOf("bbsHeapSizes = [640, 512, 384];", StringComparison.Ordinal);
         int asked = Page.IndexOf(".get(\"bbsHeap\")", StringComparison.Ordinal);
 
         Assert.True(none > 0 && mobile > none, "a desktop browser starts with no size of its own");
         Assert.True(larger > mobile && asked > larger, "the larger start sits in the mobile branch, before the hand-set size");
         Assert.DoesNotContain("}", Page[larger..].Split('\n')[0], StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(Page, Regex.Escape("bbsHeapSizes = [512"), RegexOptions.None, Limit));
+        Assert.Single(Regex.Matches(Page, Regex.Escape("bbsHeapSizes = [640"), RegexOptions.None, Limit));
     }
 
     [Fact]
@@ -44,11 +44,11 @@ public sealed class BrowserHeapStartTests
     {
         int initial = Setting("webGLInitialMemorySize");
         int maximum = Setting("webGLMaximumMemorySize");
-        var sizes = Regex.Match(Page, @"bbsHeapSizes = \[(?<list>\d+, \d+)\];", RegexOptions.ExplicitCapture, Limit).Groups["list"].Value
+        var sizes = Regex.Match(Page, @"bbsHeapSizes = \[(?<list>\d+(, \d+)*)\];", RegexOptions.ExplicitCapture, Limit).Groups["list"].Value
             .Split(", ").Select(mb => int.Parse(mb, CultureInfo.InvariantCulture)).ToList();
 
-        Assert.Equal(2, sizes.Count);
-        Assert.True(sizes[0] > sizes[1], "the larger block is asked for first");
+        Assert.True(sizes.Count >= 2, "a refused size has a smaller one behind it");
+        Assert.Equal(sizes.OrderByDescending(mb => mb), sizes); // the largest block is asked for first
         Assert.All(sizes, mb => Assert.InRange(mb, initial + 1, maximum));
 
         // The page overwrites the number in place: 256 MiB = 4,096 pages take two bytes, which hold less than 16,384 pages.
