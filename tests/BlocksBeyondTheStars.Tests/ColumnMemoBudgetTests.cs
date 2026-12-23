@@ -39,9 +39,9 @@ public sealed class ColumnMemoBudgetTests
     }
 
     [Fact]
-    public async Task SeveralGeneratorsAtWork_StayWithinTheSharedBudget_Async()
+    public void SeveralGeneratorsAtWork_StayWithinTheSharedBudget()
     {
-        const long budget = 8 * Megabyte; // small, so its limits are met after a few columns (the test has two minutes in CI)
+        const long budget = 8 * Megabyte; // small, so its limits are met after a few columns
         const int workers = 5;
         var planet = Content.GetPlanet("varied")!;
         var template = Family(budget);
@@ -51,7 +51,8 @@ public sealed class ColumnMemoBudgetTests
         starved.Generate(planet, new ChunkCoord(0, 4, 0));
         long smallest = starved.ColumnMemoUse.Own; // what a generator holds that was never allowed to grow
 
-        await Task.WhenAll(crew.Select(gen => Task.Run(() =>
+        // Not awaited: an awaiting test queues for a free test slot again and counts that wait as its own time (#1362).
+        Parallel.ForEach(crew, gen =>
         {
             for (int x = 0; x < 320; x++)
             {
@@ -65,7 +66,7 @@ public sealed class ColumnMemoBudgetTests
             {
                 gen.Generate(planet, new ChunkCoord(cx, 4, 0));
             }
-        })));
+        });
 
         var (used, limit, _) = template.ColumnMemoUse;
         Assert.Equal(budget, limit);
