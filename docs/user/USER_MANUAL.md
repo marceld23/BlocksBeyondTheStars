@@ -3404,8 +3404,8 @@ two town houses behind it.
   set to a **0.5-second delay** into melody block B, through a **1-second delay** into C, and so on — each
   melody block on a network of its own.
 - **Things that already react** the moment a conduit lies beside them (no new blocks needed) — they only
-  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again — the table, floor, ceiling and
-  wall lamps included), every **door** (ON = held open,
+  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again — the furniture
+  lamps and the modern lamps included), every **door** (ON = held open,
   OFF = locked — it will not open by hand; no conduit = a normal door), a **beam block** (a pulse beams whoever
   stands on it to the partner pad chosen in its menu, free of suit energy; whoever just arrived stays put for a
   few seconds, so two wired pads never throw you back and forth), a **radio beacon** (ON turns its map marker
@@ -3647,6 +3647,21 @@ two town houses behind it.
   and unlike torches and lanterns they never fall: dig away the wall or the ceiling and the lamp stays where it is.
   A **conduit** beside a lamp lets the **Crystal Net** switch it off and on (see § Crystal Net); mining a switched-off
   lamp gives you the lamp back, dye and all.
+- **Modern lamps.** From glass, a crystal and aluminium or steel the **workshop** also makes a **neon tube** for the wall, a
+  flat **light panel** for the ceiling and a **ring lamp** that hangs from the ceiling. They work just like the other
+  furniture lamps: the dye colours the light, you walk through them, and the Crystal Net or a light switch turns them
+  off and on.
+- **Light switch.** Made at the **workshop** (no blueprint) and placed on a wall. It needs no conduit: you pick its lamps
+  from a list. The first **E** opens that list; later **X** ("Connect lamps") opens it again — with a gamepad or on a
+  tablet you find "Connect lamps" in the **Actions** list. The list shows every lamp within 16 blocks with its distance and
+  direction, and you connect up to **16** of them: furniture lamps, modern lamps, light blocks, strip lights, lanterns and
+  torches. From then on **E** turns them all off, or all on when none is lit. One lamp may hang on several switches. A
+  lamp with a crystal conduit beside it keeps following the Crystal Net. Anybody may press your switch, but only
+  somebody who may build there can connect lamps — in your ship that is only you.
+- **Holo computer.** A computer with a glowing hologram screen, made at the **workshop** (no blueprint). It turns its screen
+  to you when you place it. Press **E** and it shows the next of four displays: **Blocks Beyond the Stars**, **The Floor Is
+  Lava**, a **painting app** and **Space GPT**. They are pictures for decoration, not games you can play. Everybody sees
+  the display you chose. Computer, switch and lamps work in a base, a house and built into your ship alike.
 - **Kitchen, bath and wardrobe.** At the **workshop** (no blueprint) you make a **stove**, a **fridge**, a
   **wardrobe**, a **toilet**, a **sink** and a **bathtub**. Each stands on the floor and turns its front to you when
   you place it, and mining one by hand gives it back. The **stove** is a cooking place: it cooks every campfire recipe,
@@ -3667,8 +3682,8 @@ two town houses behind it.
   **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
   warm lamps keep their warm light.
 - **Where furniture turns up.** The crafting list and the inventory have a **Furniture** category (under **Building &
-  Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the four lamps, the two screens,
-  the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
+  Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the seven lamps, the light
+  switch, the holo computer, the two screens, the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
   a blueprint. Villagers sometimes **wish** for furniture (cushions for a soft armchair, a table lamp to read by, new
   rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now
   and then a table lamp, the decoration chests of a **liner wreck** may hold cushions and lamps, and two achievements

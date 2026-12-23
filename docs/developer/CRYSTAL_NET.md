@@ -106,8 +106,10 @@ Per world: `CrystalNetState` with `Cells` (cell → `ServerCrystalCell`) and `Ne
   doing"), and how a circuit reads a door's state. Being a gate, an eye beside a door does not lock it
   (`CrystalDoorBeat` only counts cells with a `NetId`), and it is not a sensor for the sensor cap.
 - **Passive ports join when a conduit meets them.** Lamps (every `category: light` block and its `_off` twin — the
-  furniture lamps of #4339, `table_lamp`, `floor_lamp`, `ceiling_lamp` and `wall_lamp`, among them: the swap keeps their
-  dye and the wall lamp's front, and their twins are device forms of their own), beacons, beam pads, sentry posts, thumpers, water spouts, energy gates and hydro trays are *devices* (all of them
+  furniture lamps of #4339, `table_lamp`, `floor_lamp`, `ceiling_lamp` and `wall_lamp`, and the modern ones of #4586,
+  `neon_tube`, `light_panel` and `ring_lamp`, among them: the swap keeps their dye and the front of the two that hang on a
+  wall, and their twins are device forms of their own; a **light switch** (#4587, no net device — see
+  [CRAFTING_TECH_SHIP_UI.md](CRAFTING_TECH_SHIP_UI.md)) leaves a lamp that has joined a net to its net), beacons, beam pads, sentry posts, thumpers, water spouts, energy gates and hydro trays are *devices* (all of them
   listeners — their own reports are statuses), but an old base's lamps must stay ordinary lamps:
   `OnCrystalBlockPlaced` registers such a block only when a net cell
   already touches it, and `DiscoverCrystalNeighbours` registers the ports around every fresh conduit / device
