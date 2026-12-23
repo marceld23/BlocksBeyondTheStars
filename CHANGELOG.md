@@ -11,6 +11,45 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.24] — 2026-12-23
+
+**No two landscapes alike.** Until now every planet was put together in much the same way: a handful of regions of about
+the same size, with hills, plains and mountains spread evenly. Now each planet rolls **how its land is laid out**. Some
+are one huge quiet plain with a single mountain range on the horizon. Some are half flat and half wild. And you can see
+which kind it is **before you land**.
+
+ℹ️ **Compatibility:** the **save version stays at 29** and the **network protocol at version 15**, and the list of blocks
+is the same. The **terrain generation rises from 58 to 59**: the new landscapes are on the planets of **worlds you create
+from now on**. A world you already have keeps every planet exactly as it is. A game on 2026.12.23 can still join a server
+on 2026.12.24, but in a new world its planet map and its view into the distance show the wrong land, so please update the
+game. There are 10 new texts, all in 14 languages.
+
+### 🏜️ Calm, average and exciting landscapes (#4548–#4558)
+
+- **Every planet rolls its landscape** when you create a new world, and so does every moon with air. About 3 in 10 are calm, half are
+  average and 2 in 10 are exciting. This is only about the land: animals, settlements and events are as frequent as before.
+
+| | Landscape | What you find there |
+|---|---|---|
+| Calm | **Wide plain** | almost everything is flat and one kind of ground, with some hills far away |
+| Calm | **Lone mountains** | a great plain with a single mountain range |
+| Calm | **Gentle hills** | long, low hills and few, very large regions |
+| Average | **Colourful mix** | many regions side by side, the way planets have been until now |
+| Average | **Broad regions** | the same, but every region is several times larger |
+| Average | **Scattered patches** | one kind of ground, with small patches of others in it |
+| Exciting | **Two halves** | one half of the planet is flat, the other half is wild |
+| Exciting | **Great mountains** | about half of the planet is high mountains |
+| Exciting | **Torn country** | plains and deep gorges in quick change, with many cliffs and rock arches |
+
+- **Regions come in very different sizes.** A desert can be a small patch, or it can cover almost the whole planet.
+- **Table mountains, gorges, craters and rock arches** are rare on calm planets and frequent on exciting ones.
+- **You see it before you land.** The planet map names the landscape under the type of the planet. The landing map and the
+  ship scanner's overview card name it too.
+- **Your start planet is always average**, so every new game begins on varied ground.
+- **A kind of planet keeps its nature.** A highland never becomes a plain, and a salt flat never becomes a mountain world.
+  Moons without air keep their craters. The solar system and the other hand-made worlds, the gas planets and the worlds
+  with floating islands stay as they were.
+
 ## [2026.12.23] — 2026-12-23
 
 **Improve your own body.** Until now you made better tools, better suits and better ships. Now you can improve the
@@ -14285,7 +14324,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.23...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.24...HEAD
+[2026.12.24]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.23...v2026.12.24
 [2026.12.23]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.22...v2026.12.23
 [2026.12.22]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.21...v2026.12.22
 [2026.12.21]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.20...v2026.12.21
