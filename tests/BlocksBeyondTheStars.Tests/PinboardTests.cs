@@ -406,7 +406,15 @@ public sealed class PinboardTests
         {
             var back = Assert.IsType<EditPinboardIntent>(NetCodec.Decode(encode(new EditPinboardIntent
             {
-                Frame = "ship:Ada", Id = 3, Op = PinboardOps.Connect, Note = 4, Other = 5, Column = 1, Row = 2, Colour = 3, Text = "t",
+                Frame = "ship:Ada",
+                Id = 3,
+                Op = PinboardOps.Connect,
+                Note = 4,
+                Other = 5,
+                Column = 1,
+                Row = 2,
+                Colour = 3,
+                Text = "t",
             })));
             Assert.Equal(("ship:Ada", 3, 5, 4, 5, 1, 2, 3, "t"),
                 (back.Frame, back.Id, back.Op, back.Note, back.Other, back.Column, back.Row, back.Colour, back.Text));

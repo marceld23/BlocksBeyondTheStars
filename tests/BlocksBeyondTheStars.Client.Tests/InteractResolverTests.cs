@@ -283,7 +283,12 @@ public sealed class InteractResolverTests
         var kind = computer ? InteractKind.HoloComputer : InteractKind.LightSwitch;
         var f = new InteractFacts
         {
-            HoloComputer = computer, LightSwitch = !computer, UsableBlock = computer, AimedPoster = true, TalkNear = true, NearDoor = true,
+            HoloComputer = computer,
+            LightSwitch = !computer,
+            UsableBlock = computer,
+            AimedPoster = true,
+            TalkNear = true,
+            NearDoor = true,
         };
 
         Assert.Equal(kind, InteractResolver.Resolve(f));

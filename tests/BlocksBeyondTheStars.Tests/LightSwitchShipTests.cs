@@ -30,7 +30,14 @@ public sealed class LightSwitchShipTests : IDisposable
         server.TickForTest(LightSwitchRules.FlipSeconds + 0.05);
         server.HandleLightSwitch(who, new LightSwitchIntent
         {
-            X = cell.X, Y = cell.Y, Z = cell.Z, Action = action, LampX = lamp.X, LampY = lamp.Y, LampZ = lamp.Z, Frame = Ship,
+            X = cell.X,
+            Y = cell.Y,
+            Z = cell.Z,
+            Action = action,
+            LampX = lamp.X,
+            LampY = lamp.Y,
+            LampZ = lamp.Z,
+            Frame = Ship,
         });
     }
 

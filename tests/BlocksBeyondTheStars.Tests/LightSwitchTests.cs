@@ -50,7 +50,13 @@ public sealed class LightSwitchTests : IDisposable
         var cell = at ?? Switch;
         server.HandleLightSwitch(who, new LightSwitchIntent
         {
-            X = cell.X, Y = cell.Y, Z = cell.Z, Action = action, LampX = lamp.X, LampY = lamp.Y, LampZ = lamp.Z,
+            X = cell.X,
+            Y = cell.Y,
+            Z = cell.Z,
+            Action = action,
+            LampX = lamp.X,
+            LampY = lamp.Y,
+            LampZ = lamp.Z,
         });
     }
 
