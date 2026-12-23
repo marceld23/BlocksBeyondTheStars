@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 
-using Unity.Collections;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -38,8 +37,8 @@ namespace BlocksBeyondTheStars.Client
             // Straight from the one texture's memory into the other's (#4578; both RGBA32, the first mip comes first). Two
             // managed copies of 16 MB each used to stand here, at the very moment the browser's heap is at its fullest
             // before the menu — and before #1463 they were float colours, four times that.
-            NativeArray<Color32> src = Texture.GetRawTextureData<Color32>();
-            NativeArray<Color32> dst = NormalTexture.GetRawTextureData<Color32>();
+            System.ReadOnlySpan<Color32> src = Texture.GetRawTextureData<Color32>().AsReadOnlySpan();
+            System.Span<Color32> dst = NormalTexture.GetRawTextureData<Color32>().AsSpan();
             bool heights = HighDetails.DesktopClass;
             var height = heights ? new byte[w * h] : null;
             var lum = new float[Tile * Tile];
@@ -66,7 +65,7 @@ namespace BlocksBeyondTheStars.Client
             HeightTexture = heights ? BuildHeightTexture(height, w, h) : null;
         }
 
-        private static void LoadTileLuminance(NativeArray<Color32> src, int w, int ox, int oy, float[] lum)
+        private static void LoadTileLuminance(System.ReadOnlySpan<Color32> src, int w, int ox, int oy, float[] lum)
         {
             const float inv255 = 1f / 255f;
             for (int y = 0; y < Tile; y++)
@@ -81,7 +80,7 @@ namespace BlocksBeyondTheStars.Client
 
         private static float Wrapped(float[] tile, int x, int y) => tile[((y + Tile) % Tile) * Tile + (x + Tile) % Tile];
 
-        private static void WriteTileNormals(float[] lum, NativeArray<Color32> dst, int w, int ox, int oy)
+        private static void WriteTileNormals(float[] lum, System.Span<Color32> dst, int w, int ox, int oy)
         {
             const float strength = 1.6f;
             for (int y = 0; y < Tile; y++)
