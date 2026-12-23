@@ -235,7 +235,7 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        /// <summary>#4337: the picture or the wall screen that lies on face <paramref name="face"/> of
+        /// <summary>#4337: the picture, the wall screen or the pinboard (#4585) that lies on face <paramref name="face"/> of
         /// <paramref name="backing"/> in this frame — what the poster aim finds. Wrap as in <see cref="TryFindAt"/>.</summary>
         public bool TryFindOnWall(string frame, Vector3i backing, int face, int circumference, out NetPoster poster)
         {
@@ -247,7 +247,7 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var candidate in posters.Values)
             {
-                bool flat = candidate.Kind == PosterKinds.Picture || (candidate.Kind == PosterKinds.Screen && PosterFormat.IsWallFace(candidate.Face));
+                bool flat = candidate.Kind is PosterKinds.Picture or PosterKinds.Pinboard || (candidate.Kind == PosterKinds.Screen && PosterFormat.IsWallFace(candidate.Face));
                 if (flat && candidate.Face == face && Covers(candidate, backing, circumference))
                 {
                     poster = candidate;

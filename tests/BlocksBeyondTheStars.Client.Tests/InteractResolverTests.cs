@@ -246,7 +246,8 @@ public sealed class InteractResolverTests
         Assert.Equal((int)InteractKind.AimedItemFrame + 1, (int)InteractKind.Wardrobe); // #4340
         Assert.Equal((int)InteractKind.Wardrobe + 1, (int)InteractKind.Toilet); // #4340
         Assert.Equal((int)InteractKind.Toilet + 1, (int)InteractKind.Loot); // #4565
-        Assert.Equal(InteractKind.Loot, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.Equal((int)InteractKind.Loot + 1, (int)InteractKind.AimedPinboard); // #4585
+        Assert.Equal(InteractKind.AimedPinboard, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
     }
 
     /// <summary>#4340: the wardrobe (opens the outfit screen) and the toilet (flushes) are aimed things — E on the block under

@@ -8,7 +8,8 @@ namespace BlocksBeyondTheStars.Shared.Posters;
 
 /// <summary>What a thing on the poster board is (#4249): a camera photo (<see cref="Picture"/>, #4138), a wooden sign
 /// with a player's text (<see cref="Sign"/>), a screen with a built-in channel or an own photo (<see cref="Screen"/>,
-/// #4337) or an item frame that shows one item (<see cref="ItemFrame"/>, #4338). Stored as a number; a row written before
+/// #4337), an item frame that shows one item (<see cref="ItemFrame"/>, #4338) or a pinboard with players' notes
+/// (<see cref="Pinboard"/>, #4585). Stored as a number; a row written before
 /// signs reads 0, a picture. A server or client that does not know a kind skips it.</summary>
 public static class PosterKinds
 {
@@ -16,6 +17,7 @@ public static class PosterKinds
     public const int Sign = 1;
     public const int Screen = 2;
     public const int ItemFrame = 3;
+    public const int Pinboard = 4;
 
     /// <summary>True for a thing that takes exactly the one cell in front of its block (<see cref="SignFormat.Front"/>) —
     /// a sign, an item frame, a standing screen — rather than lying flat on a wall like a picture or a hung screen. Those
@@ -136,7 +138,11 @@ public static class SignFormat
     /// <summary>The board's lines for a normalised text: word by word into lines of a width that grows from
     /// <see cref="MinLineChars"/> until the text fits <see cref="MaxLines"/> lines (a word longer than the line is cut).
     /// The renderer then scales the font to the longest line, so a short text is big and a long one still fits.</summary>
-    public static List<string> Wrap(string? text)
+    public static List<string> Wrap(string? text) => Wrap(text, MinLineChars, MaxLines);
+
+    /// <summary>The same for a surface of another shape (a pinboard's note, #4585): lines of at least
+    /// <paramref name="minLineChars"/> characters, at most <paramref name="maxLines"/> of them.</summary>
+    public static List<string> Wrap(string? text, int minLineChars, int maxLines)
     {
         string t = Normalize(text);
         if (t.Length == 0)
@@ -144,10 +150,10 @@ public static class SignFormat
             return new List<string>();
         }
 
-        for (int width = MinLineChars; ; width++)
+        for (int width = System.Math.Max(1, minLineChars); ; width++)
         {
             var lines = WrapAt(t, width);
-            if (lines.Count <= MaxLines || width >= t.Length)
+            if (lines.Count <= maxLines || width >= t.Length)
             {
                 return lines;
             }

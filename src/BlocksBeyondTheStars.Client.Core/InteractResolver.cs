@@ -149,6 +149,10 @@ namespace BlocksBeyondTheStars.Client
         /// the proximity tier: a pad has no button of its own for looting and the use button is idle here, so it loots only
         /// where E would do nothing at all. Appended so no stored value moves.</summary>
         Loot,
+
+        /// <summary>#4585: a pinboard under the crosshair — its dialog, for anybody (who may not write there reads it). Of the
+        /// AIMED tier, right before a poster: it hangs flat on a wall like one. Appended so no stored value moves.</summary>
+        AimedPinboard,
     }
 
     /// <summary>
@@ -217,6 +221,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4338: an item frame the player may change (owner or admin) is under the crosshair, in reach.</summary>
         public bool AimedItemFrame { get; set; }
 
+        /// <summary>#4585: a pinboard lies on the face under the crosshair (in reach).</summary>
+        public bool AimedPinboard { get; set; }
+
         /// <summary>#4194–#4196: a trade machine (a block with a trade theme) is under the crosshair, in aim reach.</summary>
         public bool TradeMachine { get; set; }
 
@@ -249,7 +256,7 @@ namespace BlocksBeyondTheStars.Client
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
             AimedPoster = AimedSign = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = VehicleWorkshop = false;
-            AimedScreen = AimedItemFrame = Wardrobe = Toilet = LootNear = false;
+            AimedScreen = AimedItemFrame = Wardrobe = Toilet = LootNear = AimedPinboard = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -281,7 +288,8 @@ namespace BlocksBeyondTheStars.Client
                 || kind == InteractKind.AimedCompanion || kind == InteractKind.GiveCompanion || kind == InteractKind.TakeDownPoster
                 || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation
                     or InteractKind.TuningConsole or InteractKind.AimedSign or InteractKind.VehicleWorkshop
-                    or InteractKind.AimedScreen or InteractKind.AimedItemFrame or InteractKind.Wardrobe or InteractKind.Toilet;
+                    or InteractKind.AimedScreen or InteractKind.AimedItemFrame or InteractKind.Wardrobe or InteractKind.Toilet
+                    or InteractKind.AimedPinboard;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -327,6 +335,7 @@ namespace BlocksBeyondTheStars.Client
                 : f.AimedSign ? InteractKind.AimedSign // #4249: like a poster, never over the block it hangs on
                 : f.AimedScreen ? InteractKind.AimedScreen // #4337: in the sign's place
                 : f.AimedItemFrame ? InteractKind.AimedItemFrame // #4338: likewise
+                : f.AimedPinboard ? InteractKind.AimedPinboard // #4585: on the wall, so whatever stands in front goes first
                 : f.AimedPoster ? InteractKind.TakeDownPoster // #4143: never over the thing the poster hangs on
                 : InteractKind.None;
 

@@ -21,7 +21,8 @@ namespace BlocksBeyondTheStars.Client
     /// in ship-local cells, and move with it.
     /// </para>
     /// <para>#4249: wooden signs come in the same lists and are drawn here too (<c>PosterView.Signs.cs</c>): a board with
-    /// the text, on the wall or on a post.</para>
+    /// the text, on the wall or on a post. So are photo frames (#4584, <c>PosterView.PhotoFrames.cs</c>) and pinboards
+    /// (#4585, <c>PosterView.Pinboards.cs</c>).</para>
     /// </summary>
     public sealed partial class PosterView : MonoBehaviour
     {
@@ -266,7 +267,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Where an entry's object sits in its frame's cells: a picture's bottom-left corner, the bottom centre of the
-        /// cell a sign, an item frame or a standing screen takes, the middle of a wall screen (#4337/#4338).</summary>
+        /// cell a sign, an item frame or a standing screen takes, the middle of a wall screen (#4337/#4338), a framed photo
+        /// (#4584) or a pinboard (#4585).</summary>
         private static Vector3 CornerFor(NetPoster p)
         {
             if (PosterKinds.TakesOneCell(p.Kind, p.Face))
@@ -274,7 +276,7 @@ namespace BlocksBeyondTheStars.Client
                 return SignCornerOf(p);
             }
 
-            return p.Kind == PosterKinds.Screen ? ScreenCentreOf(p) : CornerOf(p);
+            return p.Kind is PosterKinds.Screen or PosterKinds.Pinboard || IsFramedPhoto(p) ? ScreenCentreOf(p) : CornerOf(p);
         }
 
         private void OnDestroy()
@@ -339,6 +341,7 @@ namespace BlocksBeyondTheStars.Client
                     PosterKinds.Sign => BuildSign(hung, parent), // #4249
                     PosterKinds.Screen => BuildScreen(hung, parent), // #4337
                     PosterKinds.ItemFrame => BuildItemFrame(hung, parent), // #4338
+                    PosterKinds.Pinboard => BuildPinboard(hung, parent), // #4585
                     _ => false, // a kind this client does not know: nothing
                 };
             }
@@ -350,6 +353,12 @@ namespace BlocksBeyondTheStars.Client
             }
 
             hung.Texture = PosterTextures.Create(rgba, p.W * PosterFormat.CellPixels, p.H * PosterFormat.CellPixels, mipmaps: true);
+            if (IsFramedPhoto(p))
+            {
+                BuildFramedPhoto(hung, parent); // #4584
+                return true;
+            }
+
             hung.Mesh = QuadMesh(p.Face, p.W, p.H);
             hung.Material = new Material(LitShader()) { mainTexture = hung.Texture };
 

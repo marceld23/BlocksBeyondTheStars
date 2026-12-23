@@ -41,14 +41,16 @@ public sealed class NetPoster
     /// before signs reads 0 and fails to decode the empty picture, so it draws nothing.</summary>
     public int Kind { get; set; }
 
-    /// <summary>#4249: a sign's text, one line as typed (<c>SignFormat</c> breaks it for the board).</summary>
+    /// <summary>#4249: a sign's text, one line as typed (<c>SignFormat</c> breaks it for the board). #4585: a pinboard's whole
+    /// content (<c>PinboardFormat</c>); a client from before pinboards skips the kind.</summary>
     public string Text { get; set; } = string.Empty;
 
     /// <summary>#4249: the way a standing sign's text looks (2 = +X, 3 = −X, 4 = +Z, 5 = −Z); 0 for anything else.</summary>
     public int Dir { get; set; }
 
     /// <summary>#4258: a sign's look (<c>SignStyles</c>): 0 the wooden board, 1..5 a holo colour. A client from before holo
-    /// signs never reads it and draws a wooden board.</summary>
+    /// signs never reads it and draws a wooden board. #4584: a picture's frame (<c>PhotoFrameStyles</c>, 0 none); a client
+    /// from before frames draws the bare picture.</summary>
     public int Style { get; set; }
 }
 
@@ -113,7 +115,8 @@ public sealed class PlacePosterIntent
     public int Dir { get; set; }
 
     /// <summary>#4258: 0 a wooden sign (takes a <c>sign</c>), 1..5 a holo sign in that colour (takes a <c>holo_sign</c>) —
-    /// <c>SignStyles</c>.</summary>
+    /// <c>SignStyles</c>. #4584: for a picture 1..4 a photo frame (takes a <c>photo_frame</c>) — <c>PhotoFrameStyles</c>; a
+    /// server from before frames hangs a bare poster.</summary>
     public int Style { get; set; }
 }
 
@@ -130,6 +133,56 @@ public sealed class EditSignIntent
     /// <summary>#4258: a holo sign's new colour (1..5). The server keeps a wooden sign wooden and a holo sign holo: a style
     /// that would turn one into the other (0 from a client from before holo signs, too) leaves the look as it is.</summary>
     public int Style { get; set; }
+}
+
+/// <summary>What an <see cref="EditPinboardIntent"/> does (#4585).</summary>
+public static class PinboardOps
+{
+    /// <summary>Pin a new note (Text, Colour) to a place (Column, Row).</summary>
+    public const int Add = 1;
+
+    /// <summary>New Text and Colour for a note (Note).</summary>
+    public const int Write = 2;
+
+    /// <summary>Move a note (Note) to a place (Column, Row).</summary>
+    public const int Move = 3;
+
+    /// <summary>Take a note (Note) off, with its strings.</summary>
+    public const int Remove = 4;
+
+    /// <summary>Tie a string between two notes (Note, Other).</summary>
+    public const int Connect = 5;
+
+    /// <summary>Take the string between two notes (Note, Other) off.</summary>
+    public const int Disconnect = 6;
+}
+
+/// <summary>"Change this on the pinboard" (client → server, #4585): exactly one small change (<see cref="PinboardOps"/>), which
+/// the server applies to its own state — so two players at one board never overwrite each other's notes. Whoever may put up a
+/// sign there may; a text is screened like a sign's, and every client of the frame gets the board again.</summary>
+public sealed class EditPinboardIntent
+{
+    /// <summary>Empty for the world; otherwise the structure id of the player's landed ship.</summary>
+    public string Frame { get; set; } = string.Empty;
+
+    /// <summary>The board's id in its frame.</summary>
+    public int Id { get; set; }
+
+    public int Op { get; set; }
+
+    /// <summary>The note's id on the board.</summary>
+    public int Note { get; set; }
+
+    /// <summary>The second note of a string.</summary>
+    public int Other { get; set; }
+
+    public int Column { get; set; }
+    public int Row { get; set; }
+
+    /// <summary>1..5 (<c>PinboardFormat.ColourRgb</c>).</summary>
+    public int Colour { get; set; }
+
+    public string Text { get; set; } = string.Empty;
 }
 
 /// <summary>"Take this poster down" (client → server). The blank poster goes back into the inventory — for a sign, the

@@ -379,6 +379,8 @@ namespace BlocksBeyondTheStars.Client
             _cards.Clear();
             _sizeButtons.Clear();
             _channelCards.Clear();
+            _frameButtons.Clear();
+            _previewFrame = null;
             _preview = null;
             _status = null;
         }

@@ -86,11 +86,16 @@ public sealed partial class GameServer
     /// through the chat screen of this world. A blocked line is refused; a masked one is stored masked — except on a world
     /// with safe chat (family worlds, the strictest level), where anything the screen would mask is refused too.</summary>
     private string? ScreenSignText(PlayerSession session, string? raw)
+        => ScreenBoardText(session, raw, "sign", "@srv.sign.empty", "@srv.sign.text_refused");
+
+    /// <summary>The same screen for anything a player writes on the board (a sign, a pinboard's note #4585), refused with the
+    /// caller's own lines.</summary>
+    private string? ScreenBoardText(PlayerSession session, string? raw, string category, string emptyKey, string refusedKey)
     {
         string text = SignFormat.Normalize(raw);
         if (text.Length == 0)
         {
-            Reject(session, "sign", "@srv.sign.empty");
+            Reject(session, category, emptyKey);
             return null;
         }
 
@@ -103,9 +108,9 @@ public sealed partial class GameServer
         var result = ChatContentScreen.Screen(text, mode);
         if (result.Verdict == ChatVerdict.Block || (result.Verdict == ChatVerdict.Mask && mode == ChatMode.Safe))
         {
-            _log.Info($"Sign filter: refused a sign text from '{session.State.Name ?? "?"}' " +
+            _log.Info($"Sign filter: refused a {category} text from '{session.State.Name ?? "?"}' " +
                       $"({(result.Pii ? "personal data: " : "term: ")}{result.MatchedTerm}).");
-            Reject(session, "sign", "@srv.sign.text_refused");
+            Reject(session, category, refusedKey);
             return null;
         }
 
@@ -422,7 +427,7 @@ public sealed partial class GameServer
     // Moderation: /reportsign and /signwipe
     // ------------------------------------------------------------------------------------------------------
 
-    /// <summary><c>/reportsign</c>: the nearest sign within <see cref="PosterReportRange"/> goes to the server log, the
+    /// <summary><c>/reportsign</c>: the nearest sign or pinboard (#4585) within <see cref="PosterReportRange"/> goes to the server log, the
     /// operator notification, the world's admin reports and, on hosted worlds, the maintainers' inbox — with its text.</summary>
     private void HandleSignReport(PlayerSession session)
     {
@@ -434,10 +439,11 @@ public sealed partial class GameServer
 
         var p = session.State;
         var sign = hit.Poster;
+        string words = sign.Kind == PosterKinds.Pinboard ? PinboardWords(sign) : sign.Text; // #4585: every note and its author
         _log.Warn($"SIGN REPORT: '{p.Name}' ({p.PlayerId}) reported sign #{sign.Id} of '{sign.Scope}' put up by " +
-                  $"'{sign.OwnerName}' ({sign.OwnerId}) at {hit.At.X},{hit.At.Y},{hit.At.Z}: \"{sign.Text}\".");
+                  $"'{sign.OwnerName}' ({sign.OwnerId}) at {hit.At.X},{hit.At.Y},{hit.At.Z}: \"{words}\".");
         ForwardContentReport("sign", session, hit.OnShip ? 0 : sign.Id, sign.OwnerId, sign.OwnerName,
-            _worlds.Active.LocationId, hit.At.X, hit.At.Y, hit.At.Z, detail: "Text: \"" + sign.Text + "\"");
+            _worlds.Active.LocationId, hit.At.X, hit.At.Y, hit.At.Z, detail: "Text: \"" + words + "\"");
         Send(session, new ServerMessage { Text = "@srv.sign.report_sent" });
     }
 

@@ -2,7 +2,8 @@
 
 How camera photos become posters on a wall (epic #4138, #4140–#4145). The idea comes from the school club: Ben asked
 for camera photos that can be hung up. Wooden signs with a player's text (#4249) are the board's second kind — see
-§ "Wooden signs". Player-facing operation is in [USER_MANUAL.md](../user/USER_MANUAL.md) § "Posters" and § "Signs".
+§ "Wooden signs"; screens, item frames and pinboards followed, and a picture can hang in a photo frame. Player-facing
+operation is in [USER_MANUAL.md](../user/USER_MANUAL.md) § "Posters" and the sections after it.
 
 ## What a poster is
 
@@ -294,6 +295,58 @@ fields:
   - `ItemFrameDialog` (a `UiPanel`) shows the inventory grid to choose from.
   - `InteractKind.AimedItemFrame` comes after `AimedScreen` and is only offered to the owner or an admin
     (`ClientPosters.MayChange`). Strangers get no prompt.
+
+## Photo frames (#4584)
+
+A framed photo is **not a kind of its own**: it is a picture (`PosterKinds.Picture`) whose `Style` names a frame
+(`PhotoFrameStyles`: 1 wood, 2 brass, 3 dark metal, 4 white; 0 a bare poster, which is what every older row holds).
+
+- `ItemOf(kind, style)` maps a framed picture to the item `photo_frame`, so taking, giving back and spilling need no
+  code of their own. The rule, the pace, the caps, protection, `/reportposter` and `/posterwipe` are the poster's.
+- An unknown style becomes 0 in two places: when the row is made (`NewPoster`, and the item that is taken) and when it
+  is loaded (`IsLoadablePoster`). So a style that maps to no item is never stored.
+- An older client does not read the style of a picture and draws the bare picture. An older server ignores the field and
+  asks for a blank poster.
+- **Client.** `PosterPicker.Frames` is the photo picker with a row of four frames and the preview inside the frame.
+  `PosterView.PhotoFrames` draws the picture smaller by `PhotoFrameStyles.Rim` on every side and four bars in that
+  margin, inside the picture's own cells, so framed photos hang side by side.
+
+## Pinboards (#4585)
+
+A pinboard is the fifth kind, `PosterKinds.Pinboard = 4`: always 3 × 2 on a wall face, its own item `pinboard`, and
+notes its players write.
+
+- **The content is the entry's `Text`** — the column and the wire field a sign uses, so there is no new column, no new
+  list and no new save version. `PinboardFormat` (Shared) writes it as lines of tab-separated fields: a head with the
+  version `p1` and the next note id, one line per note, one per string. An untouched board is the empty text.
+  `TryParse` takes only what `Write` would have written, byte for byte: limits, ids, places, colours, normalised texts.
+  A row that does not parse is not loaded. The longest board is about 1.5 KB; a `PosterList` page counts `Text` as well as
+  the pixels.
+- **Limits:** 12 notes of 60 characters, 16 strings, five colours, a grid of 6 × 4 places. Twice as many places as notes,
+  so a full board can still be rearranged. The author's name is kept with each note, because a report has to say whose
+  words they are.
+- **One change at a time.** `EditPinboardIntent` is one operation (`PinboardOps`: add, write, move, remove, connect,
+  disconnect), applied to the server's own state (`Pinboard`). A client never sends a whole board, so two players at one
+  board cannot wipe each other's notes. A new note for a place that was taken meanwhile goes to the next free one, a note
+  moved onto another swaps places with it, removing a note removes its strings. Note ids are never handed out twice, so a
+  late edit of a removed note is refused (`@srv.pinboard.note_gone`) instead of hitting a newer one.
+- **Who may** (`GameServerPinboards.cs`): the sign rule (`GameRules.Signs`), reach, build protection and the shared 2 s
+  pace decide, for the owner like for everybody else. Aboard a ship only its owner writes. Everybody reads. Taking the
+  board down follows the poster rule. Texts go through the signs' screen (`ScreenBoardText`).
+- **Caps:** `MaxPinboardsPerWorld` (24) and `MaxPinboardsPerShip` (6), counted apart from signs and furnishings.
+- **Support loss** drops one `pinboard` at the spot, as a poster drops its paper; the notes are lost. A board pruned from a
+  ship at parking gives nothing back, as posters and signs do.
+- **Moderation:** `/reportsign` and `/signwipe` mean pinboards too. The report carries every note with its author.
+- **Client.**
+  - `PinboardDesk` (Client.Core, tested headless) holds the selection, the draft and one waiting change. A change asked
+    for within the server's pace is sent when it is due, also after the dialog closed. When the board changes under an
+    open dialog, the selection follows its note and typed words are never replaced.
+  - `PinboardDialog` is a modal of shape A, laid out once and refreshed in place, so the text field keeps the focus.
+    Nothing is dragged: select a note, press *Move* or *Connect*, pick the target. Esc / B leaves such a step first.
+  - `PosterView.Pinboards` draws the board as one mesh with one shared material (cork and plain colours in a texture
+    drawn in code) plus one `TextMesh` per note. No new shader, no collider, no tier switch.
+  - `InteractKind.AimedPinboard` is appended after `Loot`. In the resolver it comes after the item frame and before the
+    poster: it hangs flat on the wall, so whatever stands in front goes first.
 
 ## Paint designs at 64×64 (#4139)
 

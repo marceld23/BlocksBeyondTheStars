@@ -115,8 +115,7 @@ namespace BlocksBeyondTheStars.Client
                     return CompanionGivePrompt(loc); // #3398/#3399: "Give Laser pistol to Robo (E)"
                 case InteractKind.TakeDownPoster:
                 case InteractKind.AimedSign:
-                case InteractKind.AimedScreen:
-                case InteractKind.AimedItemFrame:
+                case InteractKind.AimedScreen or InteractKind.AimedItemFrame or InteractKind.AimedPinboard:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get(BoardPromptKey(kind))}";
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:
@@ -143,12 +142,13 @@ namespace BlocksBeyondTheStars.Client
         };
 
         /// <summary>What E does at a thing on the poster board: take a poster down (#4143), open a sign (#4249), a screen
-        /// (#4337) or an item frame (#4338).</summary>
+        /// (#4337), an item frame (#4338) or a pinboard (#4585).</summary>
         private static string BoardPromptKey(InteractKind kind) => kind switch
         {
             InteractKind.AimedSign => "ui.sign.interact",
             InteractKind.AimedScreen => "ui.screen.interact",
             InteractKind.AimedItemFrame => "ui.item_frame.interact",
+            InteractKind.AimedPinboard => "ui.pinboard.interact",
             _ => "ui.poster.take_down",
         };
 
