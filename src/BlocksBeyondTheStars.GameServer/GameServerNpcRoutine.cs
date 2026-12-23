@@ -129,20 +129,39 @@ public sealed partial class GameServer
                     {
                         ApplyRoutinePhase(npc, phase);
                     }
-                    else if (npc.SeatWait && npc.Pose == 0 && npc.Goal is null && npc.Seat is { } waitedFor
-                             && WrapDistSq(npc.Pos, new Vector3f(waitedFor.X + 0.5f, waitedFor.Y, waitedFor.Z + 0.5f)) <= SeatWaitReach * SeatWaitReach)
+                    else if (npc.SeatWait && npc.Pose == 0 && npc.Goal is null)
                     {
-                        // #2122: resting beside a taken seat — sit down once whoever sat there got up.
-                        SitDown(npc, waitedFor);
-                        if (npc.Pose == 1)
-                        {
-                            BroadcastNpcs();
-                        }
+                        TakeFurnitureNowFree(npc, phase);
                     }
                 }
             }
 
             TickNpcJob(npc, dt, _routineTargets); // #1868
+        }
+    }
+
+    /// <summary>An NPC that rests beside its taken seat (#2122) or, at night, beside its bed with a player in it (#4573): it
+    /// sits or lies down once whoever was there got up.</summary>
+    private void TakeFurnitureNowFree(ServerNpc npc, NpcPhase phase)
+    {
+        if ((phase == NpcPhase.Night ? npc.Bed : npc.Seat) is not { } waitedFor
+            || WrapDistSq(npc.Pos, new Vector3f(waitedFor.X + 0.5f, waitedFor.Y, waitedFor.Z + 0.5f)) > SeatWaitReach * SeatWaitReach)
+        {
+            return;
+        }
+
+        if (phase == NpcPhase.Night)
+        {
+            LieDown(npc, waitedFor);
+        }
+        else
+        {
+            SitDown(npc, waitedFor);
+        }
+
+        if (npc.Pose != 0)
+        {
+            BroadcastNpcs();
         }
     }
 
@@ -331,10 +350,20 @@ public sealed partial class GameServer
         }
 
         int desc = _world.GetShape(bed);
-        if (FurnitureShapes.TryBedPartnerOffset(desc, out int dx, out int dz))
+        if (PlayerLiesIn(BedPlace.At(bed, desc)))
         {
-            npc.Pos = new Vector3f(bed.X + 0.5f + dx * 0.5f, bed.Y, bed.Z + 0.5f + dz * 0.5f);
-            npc.Facing = (float)System.Math.Atan2(-dx, -dz);
+            npc.SeatWait = true; // #4573: a player lies in it — rest beside the bed and look again at every routine check
+            npc.ActivityKey = "npc.activity.resting";
+            npc.Path = null;
+            return;
+        }
+
+        npc.SeatWait = false;
+        if (FurnitureShapes.IsBedHalf(ShapeCode.ShapeOf(desc)))
+        {
+            var place = BedPlace.At(bed, desc);
+            npc.Pos = place.Middle;
+            npc.Facing = place.HeadYaw;
         }
         else
         {

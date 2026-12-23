@@ -273,7 +273,7 @@ Last updated: 2026-11-22.
 | **R** | At your own **cockpit / ship console** — inside the parked ship, or at the helm after **F** stepped you into the floating ship — while the repair panel is up: repair the ship (see §5 → Repairing your own ship; pressed elsewhere while the panel is up, a hint says where to go); otherwise repair the targeted wreck breach with the selected hotbar block (see §5 → Wrecks); with a **shaped block, furniture, ladder, stairs or a block with a front** (machines, counters, devices) selected: rotate its placement orientation (**Shift+R** cycles backwards — see §5 → Craftable block shapes) |
 | **L** | Toggle the suit headlamp (requires a **worn** `suit_lamp` or **Ressaw lamp** — a module slot on the Suit tab; without one a hint says so; the Ressaw lamp also gives night sight while it is on). It is a calm white LED on the right of your helmet: a bright spot where you look with a wide, soft halo around it — near rock is bright without glaring, the light still reaches a wall across a big cave (up to about 40 m), and wet stone, ore, ice, metal and water glint in it. The spot your beam lights also sends a little of that light back, so the rock beside the beam is dimly lit instead of black — more from a wall a few steps away than from one right in front of your visor. While it lights something near you, your eyes get used to the lit spot, so the dark around the beam looks a little darker (never black); in a big cave whose walls are far away your eyes stay used to the dark, and "Visibility in the dark" works as without the lamp, and specks of dust in front of your visor sparkle in the light. **Under water** the lamp shows as a cone in the water: on every setting the specks floating in the water light up in its beam, and on **High** the water itself glows along the beam, tinted like the water around you (blue-green in the sea, red in red fluid) and fading out after about ten metres. Other players see your beam and the glowing lamp on your helmet, and you see theirs |
 | **B** | Switch the **stealth suit's** cloak on / off (requires the stealth suit **worn** in the chest slot; drains suit energy) — rebindable |
-| **G** | Loot the nearest container — take everything out of the nearest storage crate; at an **empty** crate a short message says *The crate is empty.* |
+| **G** | Loot the nearest container (**E** does it too when there is nothing else to use beside you; a storage crate opens instead) — take everything out of the nearest storage crate; at an **empty** crate a short message says *The crate is empty.* |
 | **Q** | **Feed** — with food in your hand and a **begging herd** nearby, throw the animals one piece (see §5 → Creatures); never wastes food. With a **block** in your hand and nothing to feed: **lift the block over your head** (and put it back) — the attack control then throws it (see *Throwing a block*) — rebindable (Settings → Controls → *Feed an animal / lift a block*) |
 | **H** | Store your loose materials and blocks in the nearest storage crate / wood box (the one-key sweep leaves tools, weapons, food and equipment with you — put those in by hand on the crate screen, **E**; with nothing of that kind in your bag a message says so); **aboard your ship** with no crate in reach: **stow them all into the cargo hold** (the stack in your hand stays) |
 | **E** | Use a nearby ship/station tile (cockpit, workshop, **cargo — opens the cargo hold page**, medbay, …); **at a vendor: trade or talk** (a small question — **E** again trades, *Talk* opens the conversation); **board your hover speeder**; **beam** from a teleporter pad you're standing on; **open the crate screen** of a storage crate you're aiming at — its contents above, your backpack below, click to move (see §5 → Storage crates); **open or close a wooden or hinged door** — the one you're looking at, else the nearest (sliding and energy doors open by themselves; see §5 → Crafting → Doors); **talk to the person you're looking at**; **aim at a mission board** to open its jobs (Tab → Missions). **What you aim at comes first**: a person, a board, a crate, a bed or a chair under the crosshair wins over a door, a ship station or somebody merely standing nearby — and the prompt at the bottom of the screen always names exactly what **E** will do |
@@ -328,26 +328,26 @@ buttons — retuning is tracked in issue #195):
 |---|---|
 | **Left stick** | Move |
 | **Right stick** | Look |
-| **RB** | Mine / attack (hold to keep mining) |
+| **RB** | Mine / attack (hold to keep mining); at the **Guardian core**: hold to breach it |
 | **LB** | Place the selected hotbar block / use the held gadget (hold: reel in on the energy rope). With the **Resonance Blaster** in hand the melody bar is open and LB is also its "upper tones" button: a **short tap** of LB alone pushes, LB held together with the d-pad plays the tones 5–8 (the left trigger pushes too, if you switched the triggers on) |
 | **D-pad ◄ ►** | Cycle hotbar slot |
 | **D-pad ▲** | Open the chat (the on-screen keyboard, with the chat window above it) |
 | **D-pad ▼** | Turn the building block you are holding |
 | **(A)** | Jump (hold in air = jetpack, or glide while falling with a glider; in water = swim up, float at the surface; jump at a wall, push the stick towards it and hold (A) to hold on and climb — let go of (A) to slide down, **(B)** drops you off, see §5 → Climbing walls) |
-| **(X)** | Use / board / interact |
+| **(X)** | Use / board / interact — and **loot**: with nothing else to use in reach it empties the salvage capsule or the cache beside you (a storage crate you open by aiming at it) |
 | **(Y)** | Toggle first / third-person camera (only that — it no longer jumps as well) |
 | **R3** (click the right stick) | **Hotbar slot actions** on the selected slot (see §5) — stick navigates the menu, **(A)** picks, **(B)** closes |
 | **L3** (click the left stick) | **While moving: run** — switches running on until you stop, the stamina runs out or you click again (see §5 → Running and stamina). **Standing still: Actions** — a list of everything you can do right now (rotate the held block, trade / dock with the player beside you, undock, back to my ship from a friend's ship, dock / undock / go over to the docked ship at the helm and on a spacewalk, loot / stash, repair, lamp and stealth (only while worn), thermal vision, feed a begging herd, deploy a station in EVA, leave / refuel the speeder, …); stick navigates, **(A)** picks, **(B)** closes |
-| **View** (the two-rectangles button left of the Xbox logo; "Back" on a 360 pad, Share on PlayStation, − on Nintendo) | **VEGA: continue** — advance or dismiss the ship AI's line (the same as **N** on the keyboard); also opens the folded VEGA tab |
-| **Menu** (☰ — the three-lines button right of the Xbox logo; Unity and 360-era pads call it Start. The Xbox-logo button itself belongs to Windows' Game Bar and never reaches the game) | Open / close the gameplay menu — its top strip has the **Pause menu** button (Resume / Settings / Quit, the same dialog **Esc** opens on the keyboard); **(B)** resumes |
+| **View** (the two-rectangles button left of the Xbox logo; "Back" on a 360 pad, Share on PlayStation, − on Nintendo) | **VEGA: continue** — advance or dismiss the ship AI's line (the same as **N** on the keyboard); also opens the folded VEGA tab. The hints on screen show the symbol from the button: **⧉** |
+| **Menu** (☰ — the three-lines button right of the Xbox logo; Unity and 360-era pads call it Start. The Xbox-logo button itself belongs to Windows' Game Bar and never reaches the game) | **Short press:** open / close the gameplay menu. **Hold it for half a second: the pause menu** (Resume / Settings / **Feedback** / Quit, the same dialog **Esc** opens on the keyboard; the gameplay menu's top strip has a button for it too); **(B)** resumes |
 
 In menus, the left stick / d-pad navigates, **(A)** confirms and **(B)** goes back — that includes **every
 tab of the gameplay menu** (Inventory, Crafting, Blueprints, Ship, Map, Missions, Character, …), the Codex, the
 Arcade, the landing-pad chooser (pick a pad with the stick, **(A)** lands, **(B)** cancels), trade and
 docking requests, the bandit demand, the blueprint / beacon / transporter windows, the bio lab, crystal devices,
 a storage crate's filter, the train cab, an NPC interview, and both maps. **(B)**
-also closes the gameplay menu itself and backs out of the main menu, Settings, the world picker and the
-editors. The right stick also steers the ship in flight; the d-pad cycles the **ship-systems bar**
+also closes the gameplay menu itself and backs out of the main menu, Settings, the world picker, the feedback form and the
+editors. The button that closes a window does nothing else: you neither jump nor duck when it was **(A)** or **(B)**. The right stick also steers the ship in flight; the d-pad cycles the **ship-systems bar**
 (laser ↔ tractor beam) at the helm. At the helm **LB** is the **target lock** (tap = next target, hold =
 let go) and **R3** locks the **nearest enemy** (again = the next nearest); *Target ahead* — lock the rock on
 your nose — is in the **L3 Actions** list. See §3 → *Target lock*. At the helm **(A)** is the **barrel roll** and
@@ -397,8 +397,8 @@ closes). Step plates, sensors and the Device Eye need nothing pressed.
 **Controller settings.** *Settings → Controller* has the pad's own rows: the **stick dead zone** (raise it
 if a worn stick drifts on its own), separate **look speeds left/right and up/down** as a multiplier on your
 normal sensitivity, **invert up/down for the pad only**, **mine and place on the triggers** (extra to
-LB/RB — switch it off again if your controller mines by itself, which some pads do because they report
-their triggers differently), the **button names** shown in hints (Xbox, PlayStation or Nintendo — the
+LB/RB: the **right** trigger mines, the **left** one places — switch it off again if your controller mines by itself, which
+some pads do because they report their triggers differently), the **button names** shown in hints (Xbox, PlayStation or Nintendo — the
 buttons themselves do not change, only what we call them), and a **vibration** switch: with it on, the controller
 rumbles when you are hit, fire your own weapon or swing, something explodes nearby, your ship is hit or jumps through
 hyperspace, you land hard, and a block you mine breaks. It only rumbles while you are playing on the controller and the
@@ -409,6 +409,11 @@ on a spacewalk — follow these settings: they use the chosen button names (a Pl
 (Square) land/dock"), show your rebound buttons, and add the triggers to mine, place and fire once you switch
 them on. A control you leave without a pad button simply drops out of the flight and spacewalk lines. Walking
 with the keyboard while a pad is plugged in keeps the keyboard hints.
+
+**If the hotbar changes by itself:** a worn d-pad that no longer springs back stops after one round through the nine slots
+and works again once it is released. If it goes on, another program is probably turning the controller into a mouse — in
+Steam that is the *desktop layout*; close Steam or switch that layout off. A feedback report sent at that moment tells us
+which of the two it was.
 
 **Rebinding:** every control row in **Settings** has two buttons — the keyboard key and the pad button.
 Tap the pad button and press any controller button to rebind it (actions marked **—** have no pad button
@@ -620,7 +625,7 @@ separate unlock; admins can still disable it through server world rules.
   `§l` makes it bold, `§r` resets), **Creatures** (your tamed
   companions, see §5), **Alliances** (see §5), **Achievements** and **Photos**, with **Character** (your look, the people
   you know, and the in-world options — world rules, VEGA hints, tutorial, save; called "Settings" before) pinned far right.
-  Graphics, sound, controls and language are not here but in **Settings** (main menu, or the pause menu). On a pad the menu opens with the **Menu** button, on a tablet with the **≡** button. The **Achievements** tab opens with a **Progress** block —
+  Graphics, sound, controls and language are not here but in **Settings** (main menu, or the pause menu). On a pad the menu opens with the **Menu (☰)** button — held down it opens the pause menu —, on a tablet with the **≡** button. The **Achievements** tab opens with a **Progress** block —
   research N of M blueprints, Codex discoveries (with a button straight into the Codex chapter, where every entry
   now names the planet and system it was first scanned on), story %, achievements done — and a **Journey** grid of your
   lifetime tallies (worlds visited, systems entered, blocks mined/placed, subjects scanned, missions …); the
@@ -1199,6 +1204,10 @@ round.
 - **Suit energy** (max 100, **150 with a worn suit battery**): powers the stealth-suit cloak (**B**), the
   **jetpack** (hold Space in the air to thrust up) — and the suit's **climate control** (below); consumers
   stop when it hits 0. Recharges aboard the ship and refills fully at a heal-tank. The **glider** needs none.
+  - **Energy cells recharge it on the road:** hold one and press **right-click** (gamepad: the place control), pick
+    **Use** in its hotbar action ring, or press **Use** in the backpack. An **Energy Cell I** gives **50** suit energy, a
+    **Power Cell** fills the suit up. The cell is used up; a full suit refuses it and you keep it. When the suit runs low
+    and you carry a cell, VEGA says so.
 - **Temperature** (Survival only): roughly **−5…40 °C is free**. Beyond that the suit's climate control
   drains **suit energy** — the further past the band (ice-world night, lava plain at noon, vacuum on an
   EVA), the faster — and once the energy is empty you slowly take exposure damage (≤ 3/s, the HUD says
@@ -1334,7 +1343,8 @@ round.
   teleport, travelling, or the bed being removed gets you up automatically. With *Camera motion* off or *Reduced
   effects* on, the view cuts to the pillow instead of gliding there. A bed someone is already sleeping in stays
   theirs: you get *"Someone is already sleeping here."* and stay on your feet — a tavern's **guest bed** is always free
-  for travellers.
+  for travellers. Other players **see you lying** in the bed, and so do you in the third-person view (**V** switches the
+  view while you lie). A settler whose bed you borrowed waits beside it until you get up.
 - **Warning tones at home.** Aboard your ship or under the roof of your own base, a vital that runs low beeps
   once instead of every few seconds; its bar keeps blinking.
 - **Campfire** (hand-crafted from logs + stone): a contained flame that never spreads. It lights the camp
@@ -7025,6 +7035,8 @@ with none at all that you need one.
   data, because there is no world yet. It does not open while you are typing in a text field or while
   Settings waits for you to press a key. A report queued offline from the menu goes out with your next
   world. (Not in the editors themselves — their keys are busy.)
+- **Without a keyboard:** the **pause menu** has a **Feedback** row — on a controller hold **Menu (☰)**, on a tablet use the
+  *Pause menu* button in the gameplay menu. The picture shows the game, not the menu.
 - **The main menu also has a Feedback button** — the first one in the **Community** row at the bottom left,
   next to **Join in** and **Website**. It opens the same menu form as the key, so nobody has to know the
   key to report something. Under its title, the menu form reminds you that you can also send feedback

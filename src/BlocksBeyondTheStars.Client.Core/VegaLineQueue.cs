@@ -200,6 +200,49 @@ namespace BlocksBeyondTheStars.Client
         public int DropPack(string? packId)
             => string.IsNullOrEmpty(packId) ? 0 : _lines.RemoveAll(e => string.Equals(e.Line.PackId, packId, StringComparison.Ordinal));
 
+        /// <summary>#4569: drops a first-start question ("Want me to show you the basics?") that is still WAITING although the
+        /// player is past the first lessons by now (<see cref="PastFirstLessons"/>) — asked that late it only confuses. The
+        /// training simply runs on, which is also what not answering means. Returns how many went.</summary>
+        public int DropLateStartQuestion(StoryPackStates? states)
+        {
+            int dropped = 0;
+            for (int i = _lines.Count - 1; i >= 0; i--)
+            {
+                var line = _lines[i].Line;
+                if (line.Choices.Secondary?.DropsPackLines == true && PastFirstLessons(states, line.PackId))
+                {
+                    _lines.RemoveAt(i);
+                    dropped++;
+                }
+            }
+
+            return dropped;
+        }
+
+        /// <summary>Lessons the player finished before the question about them is out of date.</summary>
+        public const int LateQuestionLessons = 2;
+
+        /// <summary>Whether the player finished <see cref="LateQuestionLessons"/> lessons of <paramref name="packId"/>, or a
+        /// whole part of it: the lesson on the chip is a later one of its part.</summary>
+        public static bool PastFirstLessons(StoryPackStates? states, string? packId)
+        {
+            if (states?.Packs is null || string.IsNullOrEmpty(packId))
+            {
+                return false;
+            }
+
+            foreach (var pack in states.Packs)
+            {
+                if (string.Equals(pack.Id, packId, StringComparison.Ordinal))
+                {
+                    return Array.Exists(pack.Chapters, c => !c.Optional && c.State == StoryChapterStates.Done)
+                        || Array.Exists(pack.Steps, st => st.OnChip && st.Index > LateQuestionLessons);
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Drops every waiting line unseen (an unattended capture run).</summary>
         public void Clear() => _lines.Clear();
 

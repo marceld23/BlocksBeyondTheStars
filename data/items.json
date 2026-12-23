@@ -21,7 +21,7 @@
   { "key": "copper_wire",     "nameKey": "item.copper_wire.name",     "category": "material",   "maxStack": 1024, "labTraits": { "conductive": 3 } },
   { "key": "cable",           "nameKey": "item.cable.name",           "category": "component",  "maxStack": 1024 },
   { "key": "carbon_composite","nameKey": "item.carbon_composite.name","category": "material",   "maxStack": 1024, "labTraits": { "light": 3, "hard": 2, "heatProof": 1 } },
-  { "key": "energy_cell_1",   "nameKey": "item.energy_cell_1.name",   "category": "component",  "maxStack": 50 },
+  { "key": "energy_cell_1",   "nameKey": "item.energy_cell_1.name",   "category": "component",  "maxStack": 50, "consumeEnergy": 50 },
   { "key": "titanium_plate",  "nameKey": "item.titanium_plate.name",  "category": "component",  "maxStack": 1024 },
 
   { "key": "data_fragment",   "nameKey": "item.data_fragment.name",   "category": "component",  "maxStack": 99 },
@@ -294,7 +294,7 @@
   { "key": "bronze",        "nameKey": "item.bronze.name",        "category": "material",  "maxStack": 1024, "labTraits": { "hard": 2, "heavy": 2 } },
   { "key": "brass",         "nameKey": "item.brass.name",         "category": "material",  "maxStack": 1024, "labTraits": { "conductive": 2, "hard": 1 } },
   { "key": "circuit_board", "nameKey": "item.circuit_board.name", "category": "component", "maxStack": 1024 },
-  { "key": "power_cell",    "nameKey": "item.power_cell.name",    "category": "component", "maxStack": 50 },
+  { "key": "power_cell",    "nameKey": "item.power_cell.name",    "category": "component", "maxStack": 50, "consumeEnergy": 150 },
   { "key": "reactor_fuel",  "nameKey": "item.reactor_fuel.name",  "category": "component", "maxStack": 20 },
   { "key": "carbide",       "nameKey": "item.carbide.name",       "category": "component", "maxStack": 1024, "labTraits": { "hard": 3, "heatProof": 2 } },
   { "key": "magnet",        "nameKey": "item.magnet.name",        "category": "component", "maxStack": 1024 },

@@ -310,6 +310,9 @@ components, a category sidebar and blueprint state.
   chest plate with a glowing air gauge and a red belt, thigh and shin plates, and the first set boots — their style took
   a fourth slot (`GearLook.BootsStyle`, bits 25–27; the generic Boots bit stays set, so older clients draw plain boots).
   The presence gained no field: a full-suit presence is still one uncompressed message (`RessawGearLookTests`).
+  #4573: the mask's last free bit, the sign bit (`GearLook.LyingInBed`), is no gear but a state like `LampLit`: this
+  player lies in a bed. Test it with `GearLook.Has`, never with "greater than 0" (see
+  [NPC_ROUTINES.md](NPC_ROUTINES.md) § "A player in a bed").
   #3354, the Sounders' obsidian armour: style 5 (`GearLook.StyleObsidian`) in all three slots — near-black glassy plates
   with thin self-lit violet seams and two tall ear fins on the helmet (`PlayerAvatar.Obsidian.cs`); chest style 6
   (`StyleObsidianGlow`) is the obsidian chest with the light disc in its socket. The one new bit, `GearLook.SocketDisc`

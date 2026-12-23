@@ -53,11 +53,24 @@ namespace BlocksBeyondTheStars.Client
         {
             if (InputMap.ActiveDevice == InputDeviceKind.Gamepad && InputMap.PadGlyph(GamepadInputSource.ButtonFor(action)) == null)
             {
+                if (action == InputAction.PrimaryFire)
+                {
+                    return PadControlGlyph(loc, "PrimaryFire"); // #4570: attacking, drawing the bow and the breach are RB (and RT)
+                }
+
                 return InputMap.PadGlyph(GamepadInputSource.ButtonFor(InputAction.ContextActions)) ?? loc.Get("ui.touch.actions");
             }
 
             return GlyphText(loc, action);
         }
+
+        /// <summary>The carry toast's text for the device in hand: RB does not throw a block that is held up, so a pad without a
+        /// button on the attack action reads its Actions list there — the one place where <see cref="ActionGlyph"/>'s RB would
+        /// be wrong (#4570).</summary>
+        internal static string ThrowControl(string text)
+            => InputMap.ActiveDevice == InputDeviceKind.Gamepad && GamepadInputSource.ButtonFor(InputAction.PrimaryFire) == KeyCode.None
+                ? text.Replace("{key:PrimaryFire}", "{key:ContextActions}")
+                : text;
 
         /// <summary>What a <c>{key:Action}</c> token in a locale string reads as (#2463) — one rule for VEGA's lines
         /// (<see cref="VegaPanel"/>) and the HUD prompts: on a tablet the touch layout's own button for the action (USE,
@@ -133,7 +146,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A HUD prompt, button or toast with its <c>{key:Action}</c> tokens resolved by <see cref="KeyTokenGlyph"/>
-        /// (#2463) — "menu ({key:UiMenu})" reads "menu (Tab)", "menu (Menu)" on a pad and "menu (≡)" on a tablet. Prompt
+        /// (#2463) — "menu ({key:UiMenu})" reads "menu (Tab)", "menu (☰)" on a pad and "menu (≡)" on a tablet. Prompt
         /// form (#2502): a verb without its own touch button reads "ACT" (the button that opens the list), not VEGA's
         /// longer phrase; VEGA's panel and the cutscene captions keep that through <see cref="KeyTokenGlyph"/>.</summary>
         internal static string ExpandKeyTokens(BlocksBeyondTheStars.Shared.Localization.Localizer loc, string text)

@@ -550,20 +550,20 @@ namespace BlocksBeyondTheStars.Client
             return NeededForSection(item, y); // #3112
         }
 
-        /// <summary>#2202: "Use" for a preparation in the backpack (not the coating). Returns the y below.</summary>
+        /// <summary>#2202: "Use" for a preparation in the backpack (not the coating), #4574: and for an energy cell. Returns the
+        /// y below.</summary>
         private float AddPreparationUseButton(string item, float y)
         {
             // #2202: a preparation is taken from here too (the right-click of the held one, as a button). The full key
             // goes out — the compound rides in it and the server finds the stack by it. Not from the hold, and not the
             // coating (that goes onto a tool in the lab).
-            if (_category != "cargo" && BlocksBeyondTheStars.Shared.Bio.BioItems.CompoundOf(item) is { } preparation
-                && preparation.Form != BlocksBeyondTheStars.Shared.Bio.BioForm.Coating && SlotOfItem(item, false) >= 0)
+            var def = Game.Content.GetItem(item);
+            bool usable = ConsumableRules.IsEnergyCell(def)
+                || (BlocksBeyondTheStars.Shared.Bio.BioItems.CompoundOf(item) is { } preparation
+                    && preparation.Form != BlocksBeyondTheStars.Shared.Bio.BioForm.Coating);
+            if (_category != "cargo" && usable && SlotOfItem(item, false) >= 0)
             {
-                UiKit.AddButton(_detail, 8, y, 320, 46, L("ui.bio.use"), () =>
-                {
-                    Game.Network?.SendConsume(item);
-                    ClientAudio.Instance?.Cue("eat");
-                });
+                UiKit.AddButton(_detail, 8, y, 320, 46, L("ui.bio.use"), () => PlayerController.UseUp(Game, item, def));
                 y += 54f;
             }
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 
+using BlocksBeyondTheStars.Client.Feedback;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -37,7 +38,7 @@ namespace BlocksBeyondTheStars.Client
         private const string AxisRightStickY = "RightStickY"; // inverted in the asset so up = look up (like Mouse Y)
         private const string AxisDpadX = "DPadX";
         private const string AxisDpadY = "DPadY";        // #1220: 7th axis, positive = up (same sign rule as DPadX)
-        private const string AxisTriggers = "Triggers";  // #1220: combined XInput trigger axis — LT positive, RT negative
+        private const string AxisTriggers = "Triggers";  // #1220: combined trigger axis — the fallback where XInput cannot read them apart (#4571)
 
         // XInput button layout (Windows).
         private const KeyCode BtnA = KeyCode.JoystickButton0;   // jump / submit
@@ -64,17 +65,12 @@ namespace BlocksBeyondTheStars.Client
         // for without spending another button on it. Mouse look is untouched (this scales the pad only).
         private const float PrecisionLookScale = 0.5f;
 
-        // How far the combined trigger axis must travel before it counts as a press. Deliberately generous:
-        // the resting value of that axis is the one thing that differs between XInput, Proton and the
-        // browser Gamepad API, which is also why the feature ships switched off (see ClientSettings).
-        private const float TriggerThreshold = 0.5f;
-
         private float _dpadCooldownUntil;
         private float _dpadYCooldownUntil;
         private int _dpadYStep;
         private int _dpadYFrame = -1;
-        private int _triggerNow;
-        private int _triggerPrev;
+        private PadTriggerPull _triggerNow;
+        private PadTriggerPull _triggerPrev;
         private int _triggerFrame = -1;
 
         public InputDeviceKind Kind => InputDeviceKind.Gamepad;
@@ -161,10 +157,21 @@ namespace BlocksBeyondTheStars.Client
                    * LookScale(Settings != null ? Settings.PadLookY : 1f) * invert;
         }
 
-        /// <summary>D-pad left/right cycles the hotbar, edge-/repeat-gated so a held press steps at a steady
-        /// rate rather than flying through all nine slots in one frame. Sign matches the mouse wheel:
-        /// &gt;0 = previous slot, &lt;0 = next slot.</summary>
+        /// <summary>Keeps a d-pad that never rests from cycling the hotbar for ever (#4568).</summary>
+        private static readonly StuckDpadGuard DpadGuard = new StuckDpadGuard();
+
+        /// <summary>D-pad left/right cycles the hotbar (<see cref="DpadStep"/>), once round at most while it is held
+        /// (<see cref="StuckDpadGuard"/>).</summary>
         public float HotbarScroll()
+        {
+            float step = DpadStep();
+            DpadGuard.Observe(RawDpadX());
+            return step != 0f && DpadGuard.TakeStep() ? step : 0f;
+        }
+
+        /// <summary>One d-pad left/right step, edge-/repeat-gated so a held press steps at a steady rate rather than flying
+        /// through all nine slots in one frame. Sign matches the mouse wheel: &gt;0 = previous slot, &lt;0 = next slot.</summary>
+        public float DpadStep()
         {
             if (!Connected())
             {
@@ -224,12 +231,11 @@ namespace BlocksBeyondTheStars.Client
             return _dpadYStep;
         }
 
-        private const int TriggerMine = 1;  // RT - the negative half of the combined axis
-        private const int TriggerPlace = 2; // LT - the positive half
-
-        /// <summary>Samples the combined trigger axis once per frame and remembers the previous frame's
-        /// state, so a trigger can report a press EDGE (mine/place fires once per pull, not every frame).
-        /// Fully inert unless the player switched the option on - see <see cref="TriggerThreshold"/>.</summary>
+        /// <summary>Samples the triggers once per frame and remembers the previous frame's state, so a trigger can report a
+        /// press EDGE (mine/place fires once per pull, not every frame). RT mines, LT places: read apart through XInput where
+        /// it knows the pad, else off the one combined axis (<see cref="PadTriggers"/>, #4571). Fully inert unless the player
+        /// switched the option on — the combined axis' resting value differs between XInput, Proton and the browser Gamepad
+        /// API, which is why the feature ships switched off (see ClientSettings).</summary>
         private void SampleTriggers()
         {
             if (_triggerFrame == Time.frameCount)
@@ -239,33 +245,27 @@ namespace BlocksBeyondTheStars.Client
 
             _triggerFrame = Time.frameCount;
             _triggerPrev = _triggerNow;
-            _triggerNow = 0;
+            _triggerNow = PadTriggerPull.None;
             if (!Connected() || Settings == null || !Settings.PadTriggersMinePlace)
             {
                 return;
             }
 
-            float t = Input.GetAxis(AxisTriggers);
-            if (t <= -TriggerThreshold)
-            {
-                _triggerNow |= TriggerMine;
-            }
-            else if (t >= TriggerThreshold)
-            {
-                _triggerNow |= TriggerPlace;
-            }
+            _triggerNow = XInputTriggers.TryRead(out float left, out float right)
+                ? PadTriggers.FromSeparate(left, right)
+                : PadTriggers.FromCombined(Input.GetAxis(AxisTriggers));
         }
 
-        private bool TriggerDown(int bit)
+        private bool TriggerDown(PadTriggerPull side)
         {
             SampleTriggers();
-            return (_triggerNow & bit) != 0 && (_triggerPrev & bit) == 0;
+            return (_triggerNow & side) != 0 && (_triggerPrev & side) == 0;
         }
 
-        private bool TriggerHeld(int bit)
+        private bool TriggerHeld(PadTriggerPull side)
         {
             SampleTriggers();
-            return (_triggerNow & bit) != 0;
+            return (_triggerNow & side) != 0;
         }
 
         public bool JumpHeld() => Connected() && Input.GetKey(BtnA);
@@ -275,18 +275,18 @@ namespace BlocksBeyondTheStars.Client
 
         // Mine / place: the shoulder buttons always, plus the triggers once the player switches them on
         // (#1220). The two paths are ORed, so enabling triggers ADDS a way to mine rather than moving it.
-        public bool PrimaryDown() => (Connected() && Input.GetKeyDown(BtnRb)) || TriggerDown(TriggerMine);
-        public bool PrimaryHeld() => (Connected() && Input.GetKey(BtnRb)) || TriggerHeld(TriggerMine);
-        public bool SecondaryDown() => (Connected() && Input.GetKeyDown(BtnLb)) || TriggerDown(TriggerPlace);
-        public bool SecondaryHeld() => (Connected() && Input.GetKey(BtnLb)) || TriggerHeld(TriggerPlace);
+        public bool PrimaryDown() => (Connected() && Input.GetKeyDown(BtnRb)) || TriggerDown(PadTriggerPull.Mine);
+        public bool PrimaryHeld() => (Connected() && Input.GetKey(BtnRb)) || TriggerHeld(PadTriggerPull.Mine);
+        public bool SecondaryDown() => (Connected() && Input.GetKeyDown(BtnLb)) || TriggerDown(PadTriggerPull.Place);
+        public bool SecondaryHeld() => (Connected() && Input.GetKey(BtnLb)) || TriggerHeld(PadTriggerPull.Place);
 
         /// <summary>The mine trigger (RT) on its own — false while the player has the triggers switched off. For the one
         /// caller that must tell a trigger from the shoulder button beside it: the other side's palette, where a shoulder
         /// button is also the melody bar's modifier (<see cref="PalettePadHands"/>).</summary>
-        public bool TriggerMineHeld() => TriggerHeld(TriggerMine);
+        public bool TriggerMineHeld() => TriggerHeld(PadTriggerPull.Mine);
 
         /// <summary>The place trigger (LT) on its own — see <see cref="TriggerMineHeld"/>.</summary>
-        public bool TriggerPlaceHeld() => TriggerHeld(TriggerPlace);
+        public bool TriggerPlaceHeld() => TriggerHeld(PadTriggerPull.Place);
 
         // No direct 1..9 pick on a pad — the hotbar is cycled via HotbarScroll (d-pad) instead.
         public int HotbarSlotDown() => -1;
@@ -333,6 +333,25 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>D-pad Y raw (positive = up), same contract as <see cref="RawDpadX"/>.</summary>
         public static float RawDpadY() => Connected() ? Deadzoned(Input.GetAxis(AxisDpadY)) : 0f;
+
+        /// <summary>The pad as it reads now, without a dead zone, for a report (#4568).</summary>
+        public static void SampleRaw(InputReportInfo info)
+        {
+            info.Deadzone = Deadzone;
+            info.DpadStuck = DpadGuard.Stuck;
+            info.LeftX = Input.GetAxisRaw("Horizontal"); // carries A/D and the arrow keys too
+            info.LeftY = Input.GetAxisRaw("Vertical");
+            info.RightX = Input.GetAxisRaw(AxisRightStickX);
+            info.RightY = Input.GetAxisRaw(AxisRightStickY);
+            info.DpadX = Input.GetAxisRaw(AxisDpadX);
+            info.DpadY = Input.GetAxisRaw(AxisDpadY);
+            info.TriggerAxis = Input.GetAxisRaw(AxisTriggers);
+            if (XInputTriggers.TryRead(out float left, out float right))
+            {
+                info.LeftTrigger = left;
+                info.RightTrigger = right;
+            }
+        }
 
         /// <summary>The player's pad-binding source (set from <see cref="InputMap.Use"/>). Null = defaults only.</summary>
         public static ClientSettings Settings;
@@ -495,11 +514,14 @@ namespace BlocksBeyondTheStars.Client
             // steering with the stick flips the glyphs to the pad set. Those axes ALSO carry WASD and the arrow
             // keys, so they count only while no movement key is held, and read raw (the smoothed keyboard axis keeps
             // decaying after the key is up) — a keyboard walk used to flip the glyphs to the pad set (#2461, N7).
+            // A stuck d-pad (#4568) says nothing about the hand: it would hold the pad's glyphs over a keyboard player.
+            float dpadX = Deadzoned(Input.GetAxis(AxisDpadX));
+            DpadGuard.Observe(dpadX);
             bool moved = InputDeviceRules.SharedMoveAxesArePad(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"),
                              MovementKeyHeld(), Deadzone)
                       || Mathf.Abs(Deadzoned(Input.GetAxis(AxisRightStickX))) > 0f
                       || Mathf.Abs(Deadzoned(Input.GetAxis(AxisRightStickY))) > 0f
-                      || Mathf.Abs(Deadzoned(Input.GetAxis(AxisDpadX))) > 0f
+                      || (Mathf.Abs(dpadX) > 0f && !DpadGuard.Stuck)
                       || Mathf.Abs(Deadzoned(Input.GetAxis(AxisDpadY))) > 0f;
             if (moved)
             {
@@ -509,8 +531,8 @@ namespace BlocksBeyondTheStars.Client
             // The triggers count only while the player has them switched on: their RESTING value is the one
             // reading that differs between pad families, and a pad that idles at plus/minus 1 would
             // otherwise flip every glyph in the game to the pad set and keep it there (#1220).
-            return Settings != null && Settings.PadTriggersMinePlace
-                   && Mathf.Abs(Input.GetAxis(AxisTriggers)) >= TriggerThreshold;
+            SampleTriggers();
+            return _triggerNow != PadTriggerPull.None;
         }
 
         /// <summary>A keyboard movement key is held — the keys the input manager folds into the same axes as the left

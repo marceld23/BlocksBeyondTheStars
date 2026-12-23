@@ -453,7 +453,9 @@ public sealed partial class GameServer
         // same tip, pacing and count, in a variant line. The plain line (where food grows) stays for an empty pocket.
         // #4187: when that something is a drink, the line says "drink" instead of "eat".
         bool namesFood = spec.Id == "hunger" && arg.Length > 0;
-        string lineKey = !namesFood ? "vega.hint." + spec.Id
+        // #4574: the low-energy tip does the same with an energy cell in the pocket.
+        string lineKey = spec.Id == "energy" && arg.Length > 0 ? "vega.hint.energy_cell"
+            : !namesFood ? "vega.hint." + spec.Id
             : _content.GetItem(FirstEdibleItem(session) ?? string.Empty) is { Drink: true } ? "vega.hint.hunger_drink"
             : "vega.hint.hunger_food";
         SendVegaLine(session, lineKey, count == 0 ? (byte)1 : VegaTipRepeatKind, arg);
@@ -520,7 +522,7 @@ public sealed partial class GameServer
 
         if (p.SuitEnergy < 15f)
         {
-            Add("energy");
+            Add("energy", EnergyCellName(session)); // #4574: a carried cell is named in the line (empty = none)
         }
 
         if (p.Hunger < 40f)

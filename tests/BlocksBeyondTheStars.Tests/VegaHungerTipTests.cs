@@ -36,7 +36,9 @@ public sealed class VegaHungerTipTests : IDisposable
     /// <summary>Joins a German-speaking player over the loopback, skips the basic training, empties the pockets (the
     /// starter kit carries berries) and fills them with <paramref name="pocket"/>, then lets them go hungry on foot for a
     /// few advisor seconds. Returns every VEGA line the client received.</summary>
-    private List<ShipAiLine> HungryWith(string world, params string[] pocket)
+    private List<ShipAiLine> HungryWith(string world, params string[] pocket) => LowOn(world, hunger: 10f, energy: 100f, pocket);
+
+    private List<ShipAiLine> LowOn(string world, float hunger, float energy, params string[] pocket)
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         var link = new LoopbackLink();
@@ -91,7 +93,8 @@ public sealed class VegaHungerTipTests : IDisposable
         lines.Clear();
         for (int i = 0; i < 3; i++)
         {
-            p.Hunger = 10f; // the stomach stays empty, nothing else goes wrong
+            p.Hunger = hunger; // the stomach (or the suit) stays empty, nothing else goes wrong
+            p.SuitEnergy = energy;
             p.Health = 100f;
             p.Oxygen = 100f;
             server.Tick(1.0);
@@ -133,6 +136,19 @@ public sealed class VegaHungerTipTests : IDisposable
         var line = Assert.Single(lines, l => l.LineKey.StartsWith("vega.hint.hunger", StringComparison.Ordinal));
         Assert.Equal("vega.hint.hunger_drink", line.LineKey);
         Assert.Equal(TestLocales.Load("de")["item.berry_juice.name"], line.LineArg);
+    }
+
+    /// <summary>#4574: the same for an empty suit — a carried energy cell is named, without one the old line stays.</summary>
+    [Fact]
+    public void AnEmptySuitWithACellInThePocket_VegaNamesTheCell()
+    {
+        var line = Assert.Single(LowOn("vh_cell", 100f, 5f, "energy_cell_1"), l => l.LineKey.StartsWith("vega.hint.energy", StringComparison.Ordinal));
+        Assert.Equal("vega.hint.energy_cell", line.LineKey);
+        Assert.Equal(TestLocales.Load("de")["item.energy_cell_1.name"], line.LineArg);
+
+        line = Assert.Single(LowOn("vh_nocell", 100f, 5f, "berries"), l => l.LineKey.StartsWith("vega.hint.energy", StringComparison.Ordinal));
+        Assert.Equal("vega.hint.energy", line.LineKey);
+        Assert.Equal(string.Empty, line.LineArg);
     }
 
     [Theory]

@@ -102,6 +102,15 @@ namespace BlocksBeyondTheStars.Client
             return best;
         }
 
+        /// <summary>#4565: whether the use control (E, the pad's X, USE) loots <paramref name="nearest"/>, the container G works
+        /// on. Nobody else's (a village's cache, a crate locked for its owner), and never a storage crate: E opens those under
+        /// the crosshair, and emptying one just by standing beside it would undo the player's own tidying. The own reward
+        /// crate is the exception — it is made to be emptied.</summary>
+        public static bool UseLoots(NetContainer? nearest, string? localPlayerId)
+            => nearest != null && string.IsNullOrEmpty(nearest.OwnedBy)
+               && LockedFor(nearest, localPlayerId).Length == 0
+               && (nearest.Kind != "crate" || IsOwnerLocked(nearest));
+
         /// <summary>The storage crate registered at the aimed cell (<paramref name="cellX"/>, <paramref name="cellY"/>,
         /// <paramref name="cellZ"/>, read off the scene), or null — E on a crate opens its screen (#2436). Matched with
         /// <see cref="WorldConstants.SameCell"/>, so a crate across the seam is still the crate in the crosshair.</summary>

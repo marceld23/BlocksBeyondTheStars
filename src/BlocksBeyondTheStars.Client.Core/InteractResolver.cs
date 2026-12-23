@@ -144,6 +144,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4340: a toilet under the crosshair (a world or a hull cell) — it flushes (a sound on this client only).
         /// Of the AIMED tier, after the wardrobe. Appended so no stored value moves.</summary>
         Toilet,
+
+        /// <summary>#4565: something to loot in reach (a salvage capsule, a cache, the own reward crate) — take it. The LAST of
+        /// the proximity tier: a pad has no button of its own for looting and the use button is idle here, so it loots only
+        /// where E would do nothing at all. Appended so no stored value moves.</summary>
+        Loot,
     }
 
     /// <summary>
@@ -234,6 +239,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4340: a toilet is under the crosshair, in aim reach (a world or a hull cell).</summary>
         public bool Toilet { get; set; }
 
+        /// <summary>#4565: the nearest container in reach is one E may loot (<see cref="InteractReach.UseLoots"/>).</summary>
+        public bool LootNear { get; set; }
+
         /// <summary>Forgets every fact (the next frame gathers them anew).</summary>
         public void Clear()
         {
@@ -241,7 +249,7 @@ namespace BlocksBeyondTheStars.Client
             BioLab = SpawnBed = Seat = MissionBoard = AimedDoor = BeamPad = NearDoor = DataCube = false;
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
             AimedPoster = AimedSign = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = VehicleWorkshop = false;
-            AimedScreen = AimedItemFrame = Wardrobe = Toilet = false;
+            AimedScreen = AimedItemFrame = Wardrobe = Toilet = LootNear = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -335,6 +343,7 @@ namespace BlocksBeyondTheStars.Client
                 : !string.IsNullOrEmpty(f.NearStation) ? InteractKind.NearStation
                 : f.Vendor ? InteractKind.Trade
                 : f.TalkNear ? InteractKind.Talk
+                : f.LootNear ? InteractKind.Loot // #4565: only where E is idle
                 : InteractKind.None;
     }
 }

@@ -59,7 +59,18 @@ namespace BlocksBeyondTheStars.Client
             return AimedInfoPrompt(loc, onFoot);
         }
 
-        /// <summary>The line for what E does — empty for a crate (the stash line names it), a door, a data cube, a factory
+        /// <summary>"G: loot" (<c>ui.hud.loot</c>) with a control that really loots on the device in hand (#4565,
+        /// <see cref="LootPrompt"/>): the key; a pad's or tablet's use button where it loots, else the Actions list by name.</summary>
+        private string LootLine(Localizer loc)
+        {
+            bool pad = InputMap.ActiveDevice == InputDeviceKind.Gamepad;
+            bool own = InputMap.ActiveDevice == InputDeviceKind.KeyboardMouse
+                || (pad && GamepadInputSource.ButtonFor(InputAction.LootContainer) != KeyCode.None);
+            bool useLoots = Game.Interaction == InteractKind.Loot && Game.InteractionFrame >= Time.frameCount - 1;
+            return ExpandKeyTokens(loc, LootPrompt.Template(loc.Get("ui.hud.loot"), own, useLoots, pad, loc.Get("ui.actions.title")));
+        }
+
+        /// <summary>The line for what E does — empty for a crate and for loot (the loot line names them), a door, a data cube, a factory
         /// terminal and a net fragment (their labels in the world do) and for nothing.</summary>
         private string InteractPrompt(Localizer loc, InteractKind kind)
         {

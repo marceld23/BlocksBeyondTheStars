@@ -22,9 +22,10 @@ namespace BlocksBeyondTheStars.Client
     /// layout of <c>GamepadInputSource</c>): the number never changes, only the name does, matched by PHYSICAL POSITION
     /// (button 0 is the bottom face button: Xbox A, PlayStation Cross, Nintendo B).
     ///
-    /// The PlayStation shapes are spelled out rather than drawn: the bundled UI font (Rajdhani) is Latin-only, so
-    /// ✕ ○ □ △ would come out as missing-glyph boxes — and glyph SPRITES would cost the WebGL build more than a
-    /// control hint is worth.
+    /// The Xbox pad's two small middle buttons are named by the SYMBOL printed on them (#4566): ⧉ for View, ☰ for Menu.
+    /// Nothing on the pad says "View" or "Menu", so a player looking for those words never found the buttons. Both symbols
+    /// are drawn into the bundled symbol font (<c>tools/add_pad_glyphs.py</c>). The PlayStation shapes are spelled out: those
+    /// fonts carry no ✕ ○ □ △, and glyph SPRITES would cost the WebGL build more than a control hint is worth.
     /// </summary>
     public static class PadGlyphTable
     {
@@ -73,6 +74,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The right shoulder button (Xbox RB) — mine, and fire at the helm.</summary>
         public const int RightBumper = 5;
 
+        /// <summary>The Xbox View button's symbol, two overlapping windows (U+29C9).</summary>
+        public const string ViewSymbol = "⧉";
+
+        /// <summary>The Xbox Menu button's symbol, three lines (U+2630).</summary>
+        public const string MenuSymbol = "☰";
+
         /// <summary>The highest button number a pad binding can hold (<c>KeyCode.JoystickButton19</c>).</summary>
         public const int LastButton = 19;
 
@@ -86,14 +93,12 @@ namespace BlocksBeyondTheStars.Client
             3 => set switch { PadGlyphSet.PlayStation => "(Triangle)", PadGlyphSet.Nintendo => "(X)", _ => "(Y)" },
             4 => set switch { PadGlyphSet.PlayStation => "L1", PadGlyphSet.Nintendo => "L", _ => "LB" },
             5 => set switch { PadGlyphSet.PlayStation => "R1", PadGlyphSet.Nintendo => "R", _ => "RB" },
-            // "View" is what the button is called on every Xbox pad since the One (the two overlapping rectangles);
-            // "Back" was the 360's name, which is Unity's — and no player looking at a modern pad found it, so VEGA
-            // lines seemed undismissable on a controller.
-            6 => set switch { PadGlyphSet.PlayStation => "Share", PadGlyphSet.Nintendo => "-", _ => "View" },
-            // Same story for "Start": since the Xbox One it is the "Menu" button (three lines, right of the logo). A
-            // player reading "Start" reached for the Xbox-logo button — which Windows' Game Bar owns — and concluded
-            // the game had no way into its menus on a pad.
-            7 => set switch { PadGlyphSet.PlayStation => "Options", PadGlyphSet.Nintendo => "+", _ => "Menu" },
+            // The two overlapping windows left of the logo. Its name is "View" since the Xbox One ("Back" on the 360, which
+            // is Unity's word) — but the name is printed nowhere, so VEGA lines seemed undismissable on a controller.
+            6 => set switch { PadGlyphSet.PlayStation => "Share", PadGlyphSet.Nintendo => "-", _ => ViewSymbol },
+            // The three lines right of the logo: the "Menu" button, once "Start". A player reading "Start" reached for the
+            // Xbox-logo button — which Windows' Game Bar owns — and concluded the game had no way into its menus on a pad.
+            7 => set switch { PadGlyphSet.PlayStation => "Options", PadGlyphSet.Nintendo => "+", _ => MenuSymbol },
             8 => set == PadGlyphSet.Xbox ? "LS" : "L3",
             9 => set == PadGlyphSet.Xbox ? "RS" : "R3",
             >= 10 and <= LastButton => "B" + index.ToString(System.Globalization.CultureInfo.InvariantCulture),

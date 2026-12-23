@@ -85,6 +85,34 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>#4573: lying down in a bed and getting up again are snaps, not glides: the buffered way there is dropped, and
+        /// the figure is laid flat (or stood up) at the next reported place.</summary>
+        private void ShowLying(Remote r, bool lying)
+        {
+            if (lying != r.Lying)
+            {
+                r.Lying = lying;
+                r.Avatar.SetLying(lying);
+                r.Interp = new RemoteEntityInterpolator(InterpolationDelay);
+            }
+        }
+
+        /// <summary>#4573: whether another player lies in the bed with this cell, as far as this client has heard — the bed twin
+        /// of <see cref="AnySeatedOn"/>. A sleeper lies across both halves: ask for each.</summary>
+        public bool AnyLyingOn(int x, int y, int z)
+        {
+            int circ = Game != null ? Game.Circumference : BlocksBeyondTheStars.Shared.World.WorldConstants.Circumference;
+            foreach (var r in _remotes.Values)
+            {
+                if (r.Lying && !r.TimedOut && SeatCells.Covers(r.Reported.X, r.Reported.Y, r.Reported.Z, x, y, z, circ))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>A figure up to its chest in water swims.</summary>
         private void PoseSwimming(PlayerAvatar avatar)
         {

@@ -82,12 +82,12 @@ public sealed class OtherSideWiringTests
         Assert.Contains("shape |= _padHands.Shape;", rig);
         Assert.Contains("dissolve |= _padHands.Dissolve;", rig);
         string map = Script("InputMap.cs");
-        Assert.Contains("public static bool PadTriggerMineHeld() => _pad.TriggerMineHeld();", map);
-        Assert.Contains("public static bool PadTriggerPlaceHeld() => _pad.TriggerPlaceHeld();", map);
+        Assert.Contains("public static bool PadTriggerMineHeld() => !MenuPresses.Primary.Owned && _pad.TriggerMineHeld();", map);
+        Assert.Contains("public static bool PadTriggerPlaceHeld() => !MenuPresses.Secondary.Owned && _pad.TriggerPlaceHeld();", map);
         Assert.Contains("(!MelodyBarCapture && _pad.SecondaryHeld())", map); // everywhere else the bar keeps the pad's hands quiet, as before
         string pad = Script(Path.Combine("Input", "GamepadInputSource.cs"));
-        Assert.Contains("public bool TriggerMineHeld() => TriggerHeld(TriggerMine);", pad);   // RT, only while switched on
-        Assert.Contains("public bool TriggerPlaceHeld() => TriggerHeld(TriggerPlace);", pad); // LT
+        Assert.Contains("public bool TriggerMineHeld() => TriggerHeld(PadTriggerPull.Mine);", pad);   // RT, only while switched on
+        Assert.Contains("public bool TriggerPlaceHeld() => TriggerHeld(PadTriggerPull.Place);", pad); // LT
         Assert.Contains("action == SoundShapeAction.Dissolve);", rig); // the mine key's pulse carries Alt
         Assert.Contains("SoundAim.Resolve(_soundSolid,", rig);
         Assert.Contains("Game.OtherSide.FilterInteraction(_facts, rune, aimedLivesThere, nearLivesThere);", rig);

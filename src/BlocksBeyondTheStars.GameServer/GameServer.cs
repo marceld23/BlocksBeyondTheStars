@@ -4458,8 +4458,7 @@ public sealed partial class GameServer
         SendCustomShapes(session);      // …and the form registry, for the same reason (#843)
         QueueWorldTextures(session);    // #1958: the world's textures follow in pages, one per tick
         ShipAiOnJoin(session); // VEGA: tips quiet, the chip (#2470: the prologue played in StoryOnJoin; the training is the pack below)
-        FestivalsOnJoin(session); // #3001: VEGA greets a festival that is on, once per festival-year — before the packs, so a lesson's line stays the last word
-        StoryPacksOnJoin(session); // #2466: player packs — migrate, start, advance, re-speak the step on the chip
+        GreetAndStartPacksOnJoin(session); // #3001: VEGA's festival greeting, #2466: the player packs — which comes first: #4569
         TryStartStoryTrack(session); // #2470: the story track starts here when the training is through or off (or for a veteran)
         StoryMissionsOnJoin(session); // #2476: a running story mission listens again
         SendVegaJournal(session); // the tips log snapshot — after the tutorial's migration, so it lists the migrated steps

@@ -98,7 +98,8 @@ public sealed class PadControlNamesTests
         Assert.Equal("L", PadGlyphTable.Button(PadGlyphTable.LeftBumper, PadGlyphSet.Nintendo));
         Assert.Equal("LS", PadGlyphTable.Button(8, PadGlyphSet.Xbox));
         Assert.Equal("L3", PadGlyphTable.Button(8, PadGlyphSet.Nintendo));
-        Assert.Equal("Menu", PadGlyphTable.Button(7, PadGlyphSet.Xbox));
+        Assert.Equal("\u2630", PadGlyphTable.Button(7, PadGlyphSet.Xbox)); // #4566: the symbols printed on the pad
+        Assert.Equal("\u29C9", PadGlyphTable.Button(6, PadGlyphSet.Xbox));
         Assert.Equal("B12", PadGlyphTable.Button(12, PadGlyphSet.PlayStation));
         Assert.Null(PadGlyphTable.Button(-1, PadGlyphSet.Xbox));
         Assert.Null(PadGlyphTable.Button(PadGlyphTable.LastButton + 1, PadGlyphSet.Xbox));
@@ -120,6 +121,19 @@ public sealed class PadControlNamesTests
         Assert.Equal(
             "EVA — Linker Stick schweben · Rechter Stick umsehen · (A)/(B) hoch·runter · RB abbauen · LB setzen · (X) einsteigen · LS Aktionen",
             Line("de", EvaKey, PadGlyphSet.Xbox));
+    }
+
+    /// <summary>#4570: "Mine / attack" has no pad button of its own in the stock bindings — RB (or RT) does it. The finale's
+    /// hint, the bow's and VEGA's then name that instead of the Actions list, which cannot hold a button.</summary>
+    [Fact]
+    public void PrimaryFire_WithoutAnOwnButton_ReadsAsTheMineControl()
+    {
+        string? Glyph(bool triggers, params (string Action, int Button)[] rebinds)
+            => PadControlNames.Glyph("PrimaryFire", Bindings(rebinds), PadGlyphSet.Xbox, triggers, k => k);
+
+        Assert.Equal("RB", Glyph(false));
+        Assert.Contains("RT", Glyph(true), StringComparison.Ordinal);
+        Assert.Equal("(Y)", Glyph(false, ("PrimaryFire", 3)));
     }
 
     [Fact]

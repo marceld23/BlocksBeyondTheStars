@@ -164,7 +164,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            if (OverThere)
+            if (OverThere || (Game.Views.Finale != null && Game.Views.Finale.PadHoldsBreach)) // #4570: RB breaches the core, it does not dig
             {
                 return; // #3906: nothing is mined on the other side — no swing, no sparks, no intent
             }
@@ -524,7 +524,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Right-click a held consumable → eat/use it (no aiming needed); the server applies the effect and
             // the client plays an eat sound — or the drinking sound for a drink (#4187). Consumables don't place a
-            // block, so right-click is free for this (B16).
+            // block, so right-click is free for this (B16). #4574: an energy cell is used up the same way.
             if (place)
             {
                 string held = Game.ItemInSlot(Game.SelectedHotbarSlot);
@@ -538,10 +538,9 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
-                if (hdef != null && hdef.Category.ToString() == "Consumable")
+                if (ConsumableRules.IsUsedFromTheHand(hdef))
                 {
-                    Game.Network?.SendConsume(held);
-                    ClientAudio.Instance?.Cue(BlocksBeyondTheStars.Shared.Definitions.ConsumableRules.CueFor(hdef));
+                    UseUp(Game, held, hdef);
                     return;
                 }
 
@@ -812,6 +811,18 @@ namespace BlocksBeyondTheStars.Client
             bool inBox = local.x >= 0 && local.x < ship.Width && local.y >= 0 && local.y <= ship.Height
                 && local.z >= 0 && local.z < ship.Length;
             return inBox || ship.Cells.ContainsKey(new BlocksBeyondTheStars.Shared.Geometry.Vector3i(local.x, local.y - 1, local.z));
+        }
+
+        /// <summary>Uses up one of an item — eats, drinks or takes it, #4574: or recharges the suit with it. The one way in for the
+        /// held item, the backpack's "Use" button and the hotbar's action ring. The full item key goes out (a preparation's
+        /// compound rides in it). A full suit refuses an energy cell with a message from the server, so nothing hums then.</summary>
+        internal static void UseUp(GameBootstrap game, string item, ItemDefinition def)
+        {
+            game.Network?.SendConsume(item);
+            if (!ConsumableRules.IsEnergyCell(def) || ConsumableRules.SuitTakesEnergy(game.SuitEnergy, game.SuitEnergyMax))
+            {
+                ClientAudio.Instance?.Cue(ConsumableRules.CueFor(def));
+            }
         }
 
         /// <summary>A world cell mapped into a parked ship's structure-local grid (wrap-aware on X).</summary>

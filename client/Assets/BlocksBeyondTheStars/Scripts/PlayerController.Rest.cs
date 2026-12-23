@@ -33,17 +33,18 @@ namespace BlocksBeyondTheStars.Client
         private int _seatRejectionsSeen;
 
         // Resting in a bed (#2823): E on a bed or a crew bunk still sets the home spawn and now also lays the player down.
-        // Client-side only — other players need not see the pose, so nothing new goes on the wire. Control freezes (the
-        // look stays free), the view settles onto the pillow and looks up and out over the foot of the bed, the screen
-        // dims warm (UrpScenePost.SetRest), the music turns quiet and VEGA says good night. Any move, jump, crouch or E
-        // gets up and eases it all back. No time skip, no bonus. The body stays where it stood (the bed's own collider
-        // boxes never fight the capsule, and getting up needs no free cell) — only the camera lies down.
+        // Control freezes (the look stays free), the view settles onto the pillow and looks up and out over the foot of the
+        // bed, the screen dims warm (UrpScenePost.SetRest), the music turns quiet and VEGA says good night. Any move, jump,
+        // crouch or E gets up and eases it all back. No time skip, no bonus. The body stays where it stood (the bed's own
+        // collider boxes never fight the capsule, and getting up needs no free cell) — only the camera lies down. #4573: the
+        // others see the figure lying in the bed (the server shows it there), and in the third-person view so does the player.
         private const float RestEaseSeconds = 1.5f;    // the warm dim and the quiet music fall (and rise again) over this long
         private const float RestSettleRate = 2.2f;     // how fast the view glides onto the pillow (exponential, 1/s)
         private const float RestSteerSeconds = 2.5f;   // how long the gentle look towards the foot of the bed is steered
         private const float RestRiseSeconds = 0.6f;    // getting up: the view rises from the pillow back into the body
         private const float RestPitch = -22f;          // the pillow view: gently up and out (negative pitch looks up)
         private const float RestPillowEye = 0.8f;      // eye height above the bed cell's floor (the pillow tops out at 0.62)
+        private const float RestOutsidePivot = 1.0f;   // #4573: what the view from outside turns about, above the bed's floor
         private const float RestPillowInset = 0.18f;   // from the head cell's centre towards the headboard
         private const float RestQuartersReach = 3.5f;  // E at the ship's quarters lays you on its bunk from this close
         private const float RestLineCooldown = 120f;   // VEGA's good night at most this often (s) — a nap is no speech cue
@@ -53,8 +54,8 @@ namespace BlocksBeyondTheStars.Client
         private int _restFrame;          // debounce: the E that laid us down must not also get us up
         private bool _restMoveArmed;     // a held move/crouch gets us up only once it was let go after lying down
         private int _restEpoch;          // the world we lay down in — a world change gets us up
-        private float _restSince;
-        private bool _restLookFree;      // the player took the look over: stop steering it towards the pillow view
+        private BedPlace _restPlace;     // #4573: how the figure lies in that bed, for the view from outside
+        private float _restSteerUntil;   // the look is steered towards the pillow view until then; 0 = the player took it over
         private Vector3 _restCamPos;     // the camera's eased world position while lying, and where the rise starts from
         private float _restRise;         // 1 → 0 after getting up: the view's blend from the pillow back into the body
         private float _restLevel;        // the rest look 0 … 1 (dim + music), eased by TickRest
@@ -138,7 +139,8 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            return false;
+            // #4573: another player lying there — the server shows it in the middle of the bed too
+            return Remotes != null && (Remotes.AnyLyingOn(cell.x, cell.y, cell.z) || Remotes.AnyLyingOn(other.x, other.y, other.z));
         }
 
         /// <summary>Stands the player back up from a chair (#806) and re-enables normal movement.</summary>
@@ -166,8 +168,9 @@ namespace BlocksBeyondTheStars.Client
             _restOnShip = onShip;
             _restFrame = Time.frameCount;
             _restEpoch = Game.WorldEpoch;
-            _restSince = Time.time;
-            _restLookFree = false;
+            RestBedKey(cell, onShip, out int form);
+            _restPlace = BedPlace.At(new Vector3i(cell.x, cell.y, cell.z), form, transform.eulerAngles.y);
+            _restSteerUntil = Time.time + RestSteerSeconds;
             _restRise = 0f;
             _restCamPos = Camera.transform.position;
             _restMoveArmed = !RestMoveHeld(); // still walking or crouching into the bed: that key must be let go first
@@ -181,11 +184,43 @@ namespace BlocksBeyondTheStars.Client
             // on nothing around the bed.
             ClearAimReadouts();
 
-            // The pillow view is a first-person one in either camera mode: no body left standing beside the bed in the
-            // chase view, no tool held in front of the face. GetUp hands both back to the camera mode.
-            Avatar?.SetVisible(false);
-            _viewmodel?.SetVisible(false);
+            Game.Network?.SendLieDown(cell.x, cell.y, cell.z); // #4573: the others see it
+            ShowRestBody();
             SayGoodNight();
+        }
+
+        /// <summary>#4573: the pillow view is a first-person one — no body, no tool held in front of the face; the third-person
+        /// view shows the own figure lying in the bed with empty hands. <see cref="GetUp"/> hands both back.</summary>
+        private void ShowRestBody()
+        {
+            _viewmodel?.SetVisible(false);
+            _cameraBoomLength = -1f; // the arm of the view from outside is measured afresh
+            if (Avatar == null)
+            {
+                return;
+            }
+
+            var (kind, tint, blockKey) = HeldItem.For(Game?.Content, string.Empty);
+            Avatar.SetHeldItem(kind, tint, blockKey, string.Empty, null, animate: false);
+            Avatar.SetLying(true);
+            Avatar.SetVisible(ThirdPerson);
+        }
+
+        /// <summary>#4573: up again — the figure back on its feet under the player, and the held item back in its hand.</summary>
+        private void PutRestBodyBack()
+        {
+            if (Game != null)
+            {
+                Game.HeldItemDirty = true; // the next on-foot frame hands the selected item back
+                Game.Network?.SendSetSeated(false);
+            }
+
+            if (Avatar != null)
+            {
+                Avatar.SetLying(false);
+                Avatar.transform.localPosition = new Vector3(0f, _avatarBaseYKnown ? _avatarBaseY : 0f, 0f);
+                Avatar.transform.localRotation = Quaternion.identity;
+            }
         }
 
         /// <summary>Drops every aim readout <see cref="HandleStations"/> keeps up to date — the "E: …" prompt, the aimed cell and
@@ -257,6 +292,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _restCell = null;
+            PutRestBodyBack();
             _restRise = instant || !CameraMotion || UiKit.ReducedMotion ? 0f : 1f;
             if (Game != null && Game.SpaceViewActive)
             {
@@ -324,19 +360,31 @@ namespace BlocksBeyondTheStars.Client
         /// looks around on their own. The body never moves; the camera is placed in world space.</summary>
         private void HoldRestView(Vector3Int bed)
         {
+            if (InputMap.Down(InputAction.ToggleThirdPerson) && !VoiceChat.TalkKeyClaims(InputAction.ToggleThirdPerson))
+            {
+                ThirdPerson = !ThirdPerson; // #4573: the view key works in bed too
+                _restSteerUntil = 0f;
+                ShowRestBody();
+            }
+
             if (Camera == null || !RestPose(bed, _restOnShip, out var eye, out float? lookYaw))
             {
                 return;
             }
 
+            if (ThirdPerson)
+            {
+                HoldRestFromOutside();
+                return;
+            }
+
             bool calm = !CameraMotion || UiKit.ReducedMotion;
             float k = calm ? 1f : 1f - Mathf.Exp(-RestSettleRate * Time.deltaTime);
-            if (!_restLookFree)
+            if (_restSteerUntil > 0f)
             {
-                if (Mathf.Abs(InputMap.LookX()) > 0.05f || Mathf.Abs(InputMap.LookY()) > 0.05f
-                    || Time.time - _restSince > RestSteerSeconds)
+                if (Mathf.Abs(InputMap.LookX()) > 0.05f || Mathf.Abs(InputMap.LookY()) > 0.05f || Time.time > _restSteerUntil)
                 {
-                    _restLookFree = true;
+                    _restSteerUntil = 0f;
                 }
                 else
                 {
@@ -347,12 +395,28 @@ namespace BlocksBeyondTheStars.Client
 
                     _pitch = Mathf.Lerp(_pitch, RestPitch, k);
                     Camera.transform.localEulerAngles = new Vector3(_pitch, 0f, 0f);
-                    _restLookFree = calm; // without camera motion the view cuts there once, then the look is the player's
+                    if (calm)
+                    {
+                        _restSteerUntil = 0f; // without camera motion the view cuts there once, then the look is the player's
+                    }
                 }
             }
 
             _restCamPos = calm ? eye : Vector3.Lerp(_restCamPos, eye, k);
             Camera.transform.position = _restCamPos;
+        }
+
+        /// <summary>#4573: lying in the third-person view — the figure lies in the bed whichever way the player looks, and the
+        /// camera hangs on the same arm as on foot (<see cref="ThirdPersonRig"/>), turned about the bed instead of the head.</summary>
+        private void HoldRestFromOutside()
+        {
+            var middle = Game.ScenePos(_restPlace.Middle.X, _restPlace.Middle.Y, _restPlace.Middle.Z);
+            Avatar?.LayInBed(middle, _restPlace.HeadYawDegrees);
+            var pivot = middle + (Vector3.up * RestOutsidePivot);
+            var arm = transform.rotation * (ThirdPersonEyeLocal() - RigPoint(ThirdPersonRig.Pivot));
+            _restCamPos = ResolveCameraBoom(pivot, pivot + arm, Time.deltaTime);
+            Camera.transform.position = _restCamPos;
+            ShowOwnFigureByBoom();
         }
 
         /// <summary>#2823: just up from a bed — the view rises from the pillow into the body over <see cref="RestRiseSeconds"/>

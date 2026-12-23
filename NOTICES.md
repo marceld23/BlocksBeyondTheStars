@@ -342,7 +342,9 @@ assets: they are drawn in code (`src/BlocksBeyondTheStars.Client.Core/Creatures/
   from the Google Fonts copy with fontTools: `pyftsubset NotoSansSymbols2-Regular.ttf
   --unicodes=U+2600-2602,U+2605,U+260E,U+2623,U+26A1,U+2744,U+274B,U+25B2,U+25B6,U+25BA,U+25BC,U+25C0,U+25C4
   --output-file=NotoSansSymbols2-Subset.ttf --name-IDs='*' --name-languages='*' --no-hinting --layout-features=''
-  --notdef-outline` — add a code point there to give a new weather glyph a shape.
+  --notdef-outline` — add a code point there to give a new weather glyph a shape. The Xbox pad's Menu and View symbols
+  (☰ U+2630, ⧉ U+29C9, #4566) are not Noto's: the project draws them into the subset with `tools/add_pad_glyphs.py`, which
+  has to run again after a rebuild.
 
 **Planet maps** (`data/maps/*.bbmap`, #3978) — derived by `tools/planet_maps` (resampled and classified); the raw data
 is never bundled. Sources (public domain unless noted):

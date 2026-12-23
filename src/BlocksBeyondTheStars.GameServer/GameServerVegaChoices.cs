@@ -60,6 +60,27 @@ public sealed partial class GameServer
            && !pack.Chapters.Any(ch => ChapterDoneOrSkipped(s, ch))
            && !PackWouldCompleteSilently(s, pack);
 
+    /// <summary>
+    /// VEGA's festival greeting (#3001) and the player packs (#2466) of a join, in the order that suits the player. Usually
+    /// the greeting comes first, so a lesson's line stays the last word. A newcomer who is about to be asked the first-start
+    /// question hears that first (#4569): behind the greetings it came up only after every one of them had been clicked away,
+    /// long after the training it asks about had begun.
+    /// </summary>
+    private void GreetAndStartPacksOnJoin(PlayerSession s)
+    {
+        bool asks = TryGetPlayerPack(OfficialTutorialPackId, out var training) && AsksBeforeTraining(s, training);
+        if (!asks)
+        {
+            FestivalsOnJoin(s);
+        }
+
+        StoryPacksOnJoin(s);
+        if (asks)
+        {
+            FestivalsOnJoin(s);
+        }
+    }
+
     /// <summary>Asks the first-start question (#2499) right before the first lesson's line — after the chapter's welcome card
     /// went out (or was queued), so the panel shows it once the card is gone. Once per start: the flag is spent here.</summary>
     private void AskSkipBeforeFirstStep(PlayerSession s, CompiledStep step)

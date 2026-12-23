@@ -71,7 +71,7 @@ public sealed class CrouchSwitchTests
             "armed before the crouch is read — the same frame's press must see it");
 
         // "Down" reads the key as held, never through the switch (v2026.11.22) — still so.
-        Assert.Contains("public static bool DescendHeld() => _desktop.DescendHeld() || _pad.DescendHeld() || _touch.DescendHeld();", map);
+        Assert.Contains("public static bool DescendHeld() => !MenuPresses.Descend.Owned && (_desktop.DescendHeld() || _pad.DescendHeld() || _touch.DescendHeld());", map);
     }
 
     [Fact]

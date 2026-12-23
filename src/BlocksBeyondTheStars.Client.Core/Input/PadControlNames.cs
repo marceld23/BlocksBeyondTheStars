@@ -59,6 +59,13 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int button = buttonOf(action);
+            if (button < 0 && action == "PrimaryFire")
+            {
+                // #4570: "fire" has no pad button of its own, because the mine button IS the attack button: it swings and
+                // shoots the held weapon and breaches the Guardian core. Without this a pad hint read the keyboard's F.
+                return Glyph("Mine", buttonOf, set, triggers, localize);
+            }
+
             return button < 0 ? null : PadGlyphTable.Button(button, set);
         }
 

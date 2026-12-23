@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Text.RegularExpressions;
 using BlocksBeyondTheStars.Client;
+using BlocksBeyondTheStars.Networking.Messages;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Client.Tests;
@@ -100,6 +101,45 @@ public sealed class VegaLineQueueTests
 
         Assert.Equal(0, q.Expire(10_000)); // story, hint and step lines wait as long as it takes
         Assert.Equal(new[] { "beat", "step", "vega.hint.night" }, Keys(q));
+    }
+
+    // ---------------- The first-start question comes in time or not at all (#4569) ----------------
+
+    private static VegaQueuedLine Question() => new("ask", false, "story.tutorial.ask_skip", Tutorial, VegaChoiceSet.Parse(new[]
+    {
+        ShipAiChoices.Encode("ui.vega.choice.lets_go", ShipAiChoices.Continue, Tutorial),
+        ShipAiChoices.Encode("ui.vega.choice.know_game", StoryPackActions.SkipPack, Tutorial),
+    }));
+
+    private static StoryPackStates Training(int lessonOnChip, string firstPart = StoryChapterStates.Active) => new()
+    {
+        Packs = new[]
+        {
+            new NetStoryPack
+            {
+                Id = Tutorial,
+                Chapters = new[] { new NetStoryChapter { Id = "b1", State = firstPart } },
+                Steps = new[] { new NetStoryStep { Id = "x", ChapterId = "b1", Index = lessonOnChip, Count = 6, OnChip = true } },
+            },
+        },
+    };
+
+    [Theory]
+    [InlineData(1, StoryChapterStates.Active, 0)]
+    [InlineData(2, StoryChapterStates.Active, 0)]
+    [InlineData(3, StoryChapterStates.Active, 1)] // two lessons done: asking "shall I show you the basics?" is too late
+    [InlineData(1, StoryChapterStates.Done, 1)]   // a whole part done
+    public void AWaitingStartQuestion_GoesOnceThePlayerIsPastTheFirstLessons(int lessonOnChip, string firstPart, int dropped)
+    {
+        var q = new VegaLineQueue();
+        q.Enqueue(Line("festival"), VegaLineClass.Story, 0);
+        q.Enqueue(Question(), VegaLineClass.Step, 0);
+        q.Enqueue(Line("story.tutorial.b1.walk.start", Tutorial), VegaLineClass.Step, 0);
+
+        Assert.Equal(dropped, q.DropLateStartQuestion(Training(lessonOnChip, firstPart)));
+        Assert.Equal(3 - dropped, q.Count);
+        Assert.Equal(dropped == 0, Keys(q).Contains("story.tutorial.ask_skip"));
+        Assert.Equal(0, q.DropLateStartQuestion(null)); // no pack state yet: nothing is known, nothing goes
     }
 
     [Fact]

@@ -35,6 +35,7 @@ namespace BlocksBeyondTheStars.Client
             public bool Jetpacking;        // show a thrust flame under the avatar while firing
             public ParticleSystem Thrust;  // the persistent flame emitter (#1511), created on first use; dies with Go
             public bool Seated;            // sit pose (#806) — avatar lowered onto the chair seat
+            public bool Lying;             // #4573: in a bed — the reported position is its middle, the yaw points to its head
             public bool Climbing;          // #2193: on a wall or a ladder — climb pose, turned to face the wall
             public bool Crouching;         // #2435: the squat — pose folded, root lowered by the avatar's blend
             public Vector3f Reported;      // #2122: the newest reported world position (the seat check reads it)
@@ -273,20 +274,15 @@ namespace BlocksBeyondTheStars.Client
                 {
                     var scene = Game != null ? Game.ScenePos(pos.X, pos.Y, pos.Z) : new Vector3(pos.X, pos.Y, pos.Z);
                     r.Avatar.RideIn(null); // #4466: on foot — the walk is measured in the world
-                    if (r.Seated)
+                    if (r.Lying)
                     {
-                        scene.y -= PlayerAvatar.SeatDrop; // drop the pelvis onto the chair seat (#806) — the pose bends the legs
+                        r.Avatar.LayInBed(scene, yaw); // #4573: like a sleeping settler
+                        r.SpringY = scene.y;
                     }
-
-                    scene.y -= PlayerAvatar.CrouchDrop * r.Avatar.CrouchBlend; // #2435: a squatting friend sits lower
-                    // #2193: a climber faces the wall they hang on, not where they look.
-                    float facing = r.Climbing && TryWallYaw(pos, yaw, out float wallYaw) ? wallYaw : yaw;
-                    var yawRot = Quaternion.Euler(0f, facing, 0f);
-                    var swim = r.Avatar.SwimTiltOffset; // #3860/#3924: a swimmer tilts with its swim, turned about its chest
-                    r.Go.transform.position = scene + (yawRot * swim);
-                    r.Go.transform.rotation = yawRot * r.Avatar.SwimTilt;
-                    r.Avatar.PlacedSwimOffset(swim);
-                    SpringFromMotion(r, scene.y);
+                    else
+                    {
+                        PlaceOnFoot(r, scene, pos, yaw);
+                    }
                 }
 
                 // Thrust flame under a jetpacking avatar: one persistent looping emitter per remote (#1511),
@@ -317,6 +313,26 @@ namespace BlocksBeyondTheStars.Client
             }
 
             TickRemoteSteps(); // #3239: the nearest players' footsteps and landings, once every body is posed
+        }
+
+        /// <summary>A figure that stands, walks, climbs, swims or sits: its root under the interpolated place, turned the way it
+        /// looks.</summary>
+        private void PlaceOnFoot(Remote r, Vector3 scene, Vector3f pos, float yaw)
+        {
+            if (r.Seated)
+            {
+                scene.y -= PlayerAvatar.SeatDrop; // drop the pelvis onto the chair seat (#806) — the pose bends the legs
+            }
+
+            scene.y -= PlayerAvatar.CrouchDrop * r.Avatar.CrouchBlend; // #2435: a squatting friend sits lower
+            // #2193: a climber faces the wall they hang on, not where they look.
+            float facing = r.Climbing && TryWallYaw(pos, yaw, out float wallYaw) ? wallYaw : yaw;
+            var yawRot = Quaternion.Euler(0f, facing, 0f);
+            var swim = r.Avatar.SwimTiltOffset; // #3860/#3924: a swimmer tilts with its swim, turned about its chest
+            r.Go.transform.position = scene + (yawRot * swim);
+            r.Go.transform.rotation = yawRot * r.Avatar.SwimTilt;
+            r.Avatar.PlacedSwimOffset(swim);
+            SpringFromMotion(r, scene.y);
         }
 
         /// <summary>#2295: rising faster than this (m/s) is a jump — the coils stretch once.</summary>
@@ -466,6 +482,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             r.Reported = new Vector3f(m.X, m.Y, m.Z);
+            ShowLying(r, BlocksBeyondTheStars.Shared.State.GearLook.Has(m.Gear, BlocksBeyondTheStars.Shared.State.GearLook.LyingInBed));
             r.Interp.Push(Time.timeAsDouble, r.Reported, m.Yaw);
             r.Jetpacking = m.Jetpacking;
             r.Frame = m.FrameId ?? string.Empty; // #2113

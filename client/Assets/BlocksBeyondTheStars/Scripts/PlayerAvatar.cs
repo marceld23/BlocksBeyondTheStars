@@ -1040,6 +1040,17 @@ namespace BlocksBeyondTheStars.Client
         /// its back along the bed and lifts it onto the mattress.</summary>
         public void SetLying(bool lying) => _lying = lying;
 
+        /// <summary>Lays this figure into a bed (#1869, #4573): <paramref name="middle"/> is the middle of the bed on the floor of
+        /// its cells, <paramref name="headYaw"/> the heading from the foot to the head in degrees. The avatar's pivot is its feet,
+        /// so they go half a body toward the foot; the root lies on its back (pitched up) with the head toward the headboard, on
+        /// the mattress. The pose itself is <see cref="SetLying"/>.</summary>
+        public void LayInBed(Vector3 middle, float headYaw)
+        {
+            var headward = Quaternion.Euler(0f, headYaw, 0f) * Vector3.forward;
+            transform.position = middle - (headward * (0.9f * transform.localScale.y)) + (Vector3.up * 0.62f);
+            transform.rotation = Quaternion.Euler(-90f, headYaw + 180f, 0f);
+        }
+
         /// <summary>Plays a tool/weapon swing of the right arm (mining, attacking, placing). Re-calling
         /// while a swing is in progress is ignored, so holding to drill produces a continuous chop.</summary>
         public void Swing()

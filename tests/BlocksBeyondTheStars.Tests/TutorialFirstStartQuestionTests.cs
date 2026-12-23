@@ -60,7 +60,8 @@ public sealed class TutorialFirstStartQuestionTests : IDisposable
 
     /// <summary>A world with the VEGA story and free flight, on <paramref name="policy"/>. <paramref name="repo"/>: a save
     /// prepared by the test (a veteran).</summary>
-    private (SvGameServer Server, RecordingTransport Transport) World(string world, TutorialPolicy policy = TutorialPolicy.Auto, SqliteWorldRepository? repo = null)
+    private (SvGameServer Server, RecordingTransport Transport) World(string world, TutorialPolicy policy = TutorialPolicy.Auto,
+        SqliteWorldRepository? repo = null, string festivals = "")
     {
         var transport = new RecordingTransport();
         var config = new ServerConfig
@@ -72,6 +73,7 @@ public sealed class TutorialFirstStartQuestionTests : IDisposable
             ViewDistanceChunks = 1,
             MaxPlayers = 6,
             PlaceStarterShip = false,
+            FestivalsOverride = festivals,
         };
         config.Rules.FreeSpaceFlight = true;
         config.Rules.TutorialPolicy = policy;
@@ -175,6 +177,22 @@ public sealed class TutorialFirstStartQuestionTests : IDisposable
         Assert.True(Has(p, StoryPackKeys.StepDone(T, "b1.1")));
         Assert.Single(transport.Lines(p, SvGameServer.AskSkipLine)); // asked once
         Assert.DoesNotContain(transport.LineKeys(p), k => k == SvGameServer.SkippedHintLine);
+    }
+
+    /// <summary>#4569: Justus walked through three lessons before VEGA asked whether to show the basics — her Christmas
+    /// greeting stood in front of the question. A newcomer hears the question first; everyone else the greeting, as before.</summary>
+    [Fact]
+    public void AFestivalGreeting_WaitsBehindTheQuestion_AndComesFirstForEveryoneElse()
+    {
+        var (server, transport) = World("festive", festivals: "halloween");
+        string greeting = Content.FindFestival("halloween")!.VegaKey;
+
+        var keys = transport.LineKeys(Join(server, 1, "Rookie"));
+        Assert.Contains(greeting, keys);
+        Assert.True(keys.IndexOf(SvGameServer.AskSkipLine) < keys.IndexOf(greeting), string.Join(", ", keys));
+
+        var plain = transport.LineKeys(Join(server, 2, "Headless", choices: false));
+        Assert.True(plain.IndexOf(greeting) >= 0 && plain.IndexOf(greeting) < plain.IndexOf(FirstLesson), string.Join(", ", plain));
     }
 
     [Fact]

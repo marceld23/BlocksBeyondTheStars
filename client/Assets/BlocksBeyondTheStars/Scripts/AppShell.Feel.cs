@@ -38,6 +38,19 @@ namespace BlocksBeyondTheStars.Client
             OpenPauseMenu(); // a no-op while it is already up
         }
 
+        /// <summary>The pause menu, unless something else owns the screen — the pad's long press on Menu (#4567). True when it is
+        /// up now.</summary>
+        internal bool OpenPauseMenuUnlessBlocked()
+        {
+            if (Phase != ShellPhase.InGame || PauseMenuBlocked(Boot()))
+            {
+                return false;
+            }
+
+            OpenPauseMenu();
+            return true;
+        }
+
         /// <summary>
         /// Whether something else owns the screen, so the pause menu must stay closed — for Esc and for the lost focus
         /// alike: an in-game menu or a modal (also one that took its input this very frame), the death prompt, the
