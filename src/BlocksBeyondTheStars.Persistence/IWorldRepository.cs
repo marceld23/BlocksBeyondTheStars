@@ -818,6 +818,16 @@ public interface IWorldRepository : IDisposable
     /// <summary>How many sound blocks <paramref name="owner"/> has standing in a location — what the cap counts.</summary>
     int CountSoundCells(string planet, string owner);
 
+    /// <summary>Stores (inserts or replaces) the lamps of a light switch (#4587), keyed by its scope — a world's location
+    /// id or a ship's store id — and its cell in that scope.</summary>
+    void SaveLightSwitch(StoredLightSwitch row);
+
+    /// <summary>Every light switch of a scope that has lamps (read once, when the server first needs that scope).</summary>
+    IReadOnlyList<StoredLightSwitch> ListLightSwitches(string planet);
+
+    /// <summary>Forgets the lamps of a light switch (its last lamp was dropped, or the switch is gone).</summary>
+    void DeleteLightSwitch(string planet, Vector3i cell);
+
     /// <summary>Stores (inserts or replaces) a poster (#4141, #4142), keyed by its scope — a world's location id or a
     /// ship's store id — and its id within that scope.</summary>
     void SavePoster(StoredPoster poster);

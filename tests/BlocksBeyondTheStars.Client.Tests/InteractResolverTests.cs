@@ -247,7 +247,9 @@ public sealed class InteractResolverTests
         Assert.Equal((int)InteractKind.Wardrobe + 1, (int)InteractKind.Toilet); // #4340
         Assert.Equal((int)InteractKind.Toilet + 1, (int)InteractKind.Loot); // #4565
         Assert.Equal((int)InteractKind.Loot + 1, (int)InteractKind.AimedPinboard); // #4585
-        Assert.Equal(InteractKind.AimedPinboard, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.Equal((int)InteractKind.AimedPinboard + 1, (int)InteractKind.HoloComputer); // #4583
+        Assert.Equal((int)InteractKind.HoloComputer + 1, (int)InteractKind.LightSwitch); // #4587
+        Assert.Equal(InteractKind.LightSwitch, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
     }
 
     /// <summary>#4340: the wardrobe (opens the outfit screen) and the toilet (flushes) are aimed things — E on the block under
@@ -269,6 +271,28 @@ public sealed class InteractResolverTests
 
         f.Clear();
         Assert.False(f.Wardrobe || f.Toilet);
+    }
+
+    /// <summary>#4583, #4587: the holo computer and the light switch are aimed things too. The computer is a "usable" block for
+    /// the server; its own kind goes first, so the prompt can name the display.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheHoloComputerAndTheLightSwitch_AreAimed_AndBeatWhatStandsNear(bool computer)
+    {
+        var kind = computer ? InteractKind.HoloComputer : InteractKind.LightSwitch;
+        var f = new InteractFacts
+        {
+            HoloComputer = computer, LightSwitch = !computer, UsableBlock = computer, AimedPoster = true, TalkNear = true, NearDoor = true,
+        };
+
+        Assert.Equal(kind, InteractResolver.Resolve(f));
+        Assert.True(InteractResolver.IsAimed(kind));
+        Assert.False(InteractResolver.HasWorldLabel(kind));
+
+        f.Clear();
+        Assert.False(f.HoloComputer || f.LightSwitch);
+        Assert.Equal(InteractKind.None, InteractResolver.Resolve(f));
     }
 
     private static void Clear(InteractFacts f, InteractKind kind)

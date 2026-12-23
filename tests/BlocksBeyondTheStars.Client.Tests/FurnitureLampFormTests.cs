@@ -48,6 +48,9 @@ public sealed class FurnitureLampFormTests
         Assert.Equal(DeviceFormMount.Floor, DeviceForms.Table["floor_lamp"].Mount);
         Assert.Equal(DeviceFormMount.Ceiling, DeviceForms.Table["ceiling_lamp"].Mount);
         Assert.Equal(DeviceFormMount.BackWall, DeviceForms.Table["wall_lamp"].Mount);
+        Assert.Equal(DeviceFormMount.BackWall, DeviceForms.Table["neon_tube"].Mount); // #4586
+        Assert.Equal(DeviceFormMount.Ceiling, DeviceForms.Table["light_panel"].Mount);
+        Assert.Equal(DeviceFormMount.Ceiling, DeviceForms.Table["ring_lamp"].Mount);
 
         // The ceiling lamp hangs from the top of its cell and leaves its floor free.
         var ceiling = DeviceForms.Table["ceiling_lamp"];
@@ -56,37 +59,40 @@ public sealed class FurnitureLampFormTests
     }
 
     [Theory]
-    [InlineData("table_lamp")]
-    [InlineData("floor_lamp")]
-    [InlineData("ceiling_lamp")]
-    [InlineData("wall_lamp")]
-    public void TheUnlitTwin_IsTheSameForm_WithAnUnlitShade(string key)
+    [InlineData("table_lamp", DeviceForms.LampShade, DeviceForms.LampShadeOff)]
+    [InlineData("floor_lamp", DeviceForms.LampShade, DeviceForms.LampShadeOff)]
+    [InlineData("ceiling_lamp", DeviceForms.LampShade, DeviceForms.LampShadeOff)]
+    [InlineData("wall_lamp", DeviceForms.LampShade, DeviceForms.LampShadeOff)]
+    [InlineData("neon_tube", DeviceForms.LampDiffuser, DeviceForms.LampDiffuserOff)]
+    [InlineData("light_panel", DeviceForms.LampDiffuser, DeviceForms.LampDiffuserOff)]
+    [InlineData("ring_lamp", DeviceForms.LampDiffuser, DeviceForms.LampDiffuserOff)]
+    public void TheUnlitTwin_IsTheSameForm_WithAnUnlitShade(string key, string litShade, string unlitShade)
     {
         var lit = DeviceForms.Table[key];
         var off = DeviceForms.Table[key + FurnitureLamps.OffSuffix];
         Assert.Equal(lit.Boxes, off.Boxes);
         Assert.Equal(lit.Mount, off.Mount);
-        Assert.Contains(DeviceForms.LampShade, lit.TileKeys());
-        Assert.DoesNotContain(DeviceForms.LampShade, off.TileKeys());
-        Assert.Contains(DeviceForms.LampShadeOff, off.TileKeys());
+        Assert.Contains(litShade, lit.TileKeys());
+        Assert.DoesNotContain(litShade, off.TileKeys());
+        Assert.Contains(unlitShade, off.TileKeys());
         Assert.Contains(lit.Slots, s => s.Glow);
         Assert.DoesNotContain(off.Slots, s => s.Glow);
     }
 
     [Theory]
     [MemberData(nameof(LampKeys))]
-    public void ADyedLamp_ColoursItsShade_ButNotItsBrass(string key)
+    public void ADyedLamp_ColoursItsShade_ButNotItsFitting(string key)
     {
         var form = DeviceForms.Table[key];
-        var brass = form.Slots.Single(s => s.Top.Key == DeviceForms.Brass);
-        var shade = form.Slots.Single(s => s.Top.Key != DeviceForms.Brass);
-        Assert.True(brass.Undyed);
+        var fitting = form.Slots.Single(s => s.Top.Key is DeviceForms.Brass or DeviceForms.Steel);
+        var shade = form.Slots.Single(s => s.Top.Key is not (DeviceForms.Brass or DeviceForms.Steel));
+        Assert.True(fitting.Undyed);
         Assert.False(shade.Undyed);
 
-        Assert.Equal(0f, DeviceForms.SlotTintMode(brass, DeviceForms.DyeTintMode));
+        Assert.Equal(0f, DeviceForms.SlotTintMode(fitting, DeviceForms.DyeTintMode));
         Assert.Equal(DeviceForms.DyeTintMode, DeviceForms.SlotTintMode(shade, DeviceForms.DyeTintMode));
-        Assert.Equal(0f, DeviceForms.SlotTintMode(brass, 0f));   // an undyed lamp: nothing to drop
-        Assert.Equal(2f, DeviceForms.SlotTintMode(brass, 2f));   // another mode (a painted cell) is not the dye's to drop
+        Assert.Equal(0f, DeviceForms.SlotTintMode(fitting, 0f));   // an undyed lamp: nothing to drop
+        Assert.Equal(2f, DeviceForms.SlotTintMode(fitting, 2f));   // another mode (a painted cell) is not the dye's to drop
         Assert.Equal(DeviceForms.DyeTintMode, DeviceForms.SlotTintMode(null, DeviceForms.DyeTintMode));
     }
 

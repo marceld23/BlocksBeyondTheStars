@@ -46,6 +46,10 @@ public sealed class DeviceFormFrontTests
     [InlineData("toilet")]           // the cistern at the back
     [InlineData("sink")]             // the tap at the back
     [InlineData("bathtub")]          // the tap at the back
+    [InlineData("holo_computer")]    // #4583: the screen and the keys at the front, whatever it shows
+    [InlineData("holo_computer_lava")]
+    [InlineData("holo_computer_paint")]
+    [InlineData("holo_computer_gpt")]
     public void TheDevicesWithADirection_TurnToThePlayerWhoPlacesThem(string key)
     {
         Assert.False(SameFromAllFourSides(DeviceForms.Table[key]));
@@ -72,6 +76,10 @@ public sealed class DeviceFormFrontTests
     [InlineData("floor_lamp_off")]
     [InlineData("ceiling_lamp")]
     [InlineData("ceiling_lamp_off")]
+    [InlineData("light_panel")]         // #4586: the modern ceiling lamps
+    [InlineData("light_panel_off")]
+    [InlineData("ring_lamp")]
+    [InlineData("ring_lamp_off")]
     public void TheDevicesAlikeOnAllSides_KeepNoFront(string key)
     {
         Assert.True(SameFromAllFourSides(DeviceForms.Table[key]));
@@ -83,6 +91,9 @@ public sealed class DeviceFormFrontTests
     [Theory]
     [InlineData("wall_lamp")]
     [InlineData("wall_lamp_off")]
+    [InlineData("neon_tube")]     // #4586
+    [InlineData("neon_tube_off")]
+    [InlineData("light_switch")]  // #4587
     public void TheWallLamp_HangsOnTheWallItWasPlacedAgainst(string key)
     {
         Assert.False(SameFromAllFourSides(DeviceForms.Table[key]));

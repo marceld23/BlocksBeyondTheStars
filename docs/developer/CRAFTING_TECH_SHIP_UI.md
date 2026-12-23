@@ -108,8 +108,36 @@ components, a category sidebar and blueprint state.
   (`HandleLandedShipEdit` → `HullFormDescriptor`, packed like a hand placement on the ground) and mines back as the shaped
   item (`HullCellDrops`); the server's seat check accepts a seat form in a placed hull (`HullSeatAt`) and the client's
   aim, seat frame and facing read the hull's shape (`PlayerController.KitchenBath.cs`, `SeatDescriptorAt`); the wardrobe
-  and the toilet resolve an aimed hull cell like a world cell. Not covered: the generic "use a block" path and containers
-  read the world grid only.
+  and the toilet resolve an aimed hull cell like a world cell. The holo computer and the light switch (below) do too: their
+  intents name the hull. Not covered: containers and every other use of a block (`UseBlockIntent` without a frame) read
+  the world grid only.
+- **The holo computer (#4583).** One block per display (`HoloComputer.Keys`, Shared: title, "The Floor Is Lava", painting
+  app, "Space GPT"), so the world itself keeps which one shows — everybody sees the same and a restart keeps it, without
+  any extra state. They are pictures, no programs. The use key sends `UseBlockIntent`; the server swaps the block for
+  `HoloComputer.NextKey` and keeps its form, front, dye and glow (`GameServerTwinSwap.cs`). Only the first block has an
+  item, and all four drop it. Aboard, `UseBlockIntent.Frame` names the parked ship by its structure id (`ship:<player>`)
+  and the cell is ship-local; an authored hull keeps the swap as a structure edit, a self-built one in `BuiltCells`.
+  Whoever is in reach may press it, like a door; only mining is protected. A fifth display is a block with the same
+  fields, an entry in `HoloComputer.Keys`, a `ui.holo_computer.display.<n>` text and a picture.
+- **The light switch (#4587).** `LightSwitchRules` (Shared) says what it switches: every light with an unlit `_off` twin, up
+  to 16 lamps within 16 blocks. `LightSwitchSystem` (GameServer, behind `ILightSwitchHost`) owns the links and works in
+  one *frame* at a time — the world, or a parked ship's hull with ship-local cells, the frame the ship's Crystal Net uses.
+  - *The lamps decide.* A switch stores no on/off state: when one of its lamps is lit a press turns them all off, else all
+    on. A lamp on two switches, or switched some other way, therefore never gets out of step.
+  - *Left alone:* a lamp on a Crystal Net (it follows its net and is not counted) and a lamp in an unloaded chunk (it keeps
+    its link and its light; a press loads nothing). A mined lamp drops out at once, one that went some other way at the
+    next press. A mined switch forgets its lamps.
+  - *Rights.* Anyone in reach may press. Connecting needs the right to build at the switch **and** at the lamp,
+    disconnecting only at the switch; aboard, only the ship's owner connects.
+  - *Wire.* `LightSwitchIntent` (flip, list, pick, drop) and the answer `LightSwitchLamps`: the lamps around the switch, the
+    picked ones first, at most 64. A press on a switch without lamps answers with the list. No protocol bump: an older
+    side drops the tags.
+  - *Save.* Table `light_switch`: scope (location id or the ship's store id), cell, and the lamps as `x,y,z;…`. When a
+    self-built hull grows toward −X/−Y/−Z its rows move with it.
+  - *Client.* `LightSwitchUi` shows the list; its words, directions and order come from `LightSwitchRows` (Client.Core,
+    tested headless). E flips the lamps; the second key is the one that packs up a vehicle (X), and pad and tablet find
+    "Connect lamps" in the Actions list. Right beside an own parked vehicle that key and E still mean the vehicle, as
+    everywhere.
 - **Hull looks: form, facing, dye and glow in every hull (#4344).** One value type, `HullCellLook(Shape, Tint, Glow)`
   (`GameServerHullLooks.cs`), is what a hull cell wears beyond its block — the values a world cell keeps. Where it is
   stored, all additive:

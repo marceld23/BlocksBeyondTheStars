@@ -413,6 +413,9 @@
   { "key": "floor_lamp", "nameKey": "item.floor_lamp.name", "category": "block", "maxStack": 64, "placesBlock": "floor_lamp", "descriptionKey": "item.floor_lamp.desc" },
   { "key": "ceiling_lamp", "nameKey": "item.ceiling_lamp.name", "category": "block", "maxStack": 64, "placesBlock": "ceiling_lamp", "descriptionKey": "item.ceiling_lamp.desc" },
   { "key": "wall_lamp", "nameKey": "item.wall_lamp.name", "category": "block", "maxStack": 64, "placesBlock": "wall_lamp", "descriptionKey": "item.wall_lamp.desc" },
+  { "key": "neon_tube", "nameKey": "item.neon_tube.name", "category": "block", "maxStack": 64, "placesBlock": "neon_tube", "descriptionKey": "item.neon_tube.desc" },
+  { "key": "light_panel", "nameKey": "item.light_panel.name", "category": "block", "maxStack": 64, "placesBlock": "light_panel", "descriptionKey": "item.light_panel.desc" },
+  { "key": "ring_lamp", "nameKey": "item.ring_lamp.name", "category": "block", "maxStack": 64, "placesBlock": "ring_lamp", "descriptionKey": "item.ring_lamp.desc" },
   { "key": "flower_pot",  "nameKey": "item.flower_pot.name",  "category": "block", "maxStack": 64,   "placesBlock": "flower_pot",  "descriptionKey": "item.flower_pot.desc" },
   { "key": "stove", "nameKey": "item.stove.name", "category": "block", "maxStack": 64, "placesBlock": "stove", "descriptionKey": "item.stove.desc" },
   { "key": "fridge", "nameKey": "item.fridge.name", "category": "block", "maxStack": 64, "placesBlock": "fridge", "descriptionKey": "item.fridge.desc" },
@@ -420,6 +423,8 @@
   { "key": "toilet", "nameKey": "item.toilet.name", "category": "block", "maxStack": 64, "placesBlock": "toilet", "descriptionKey": "item.toilet.desc" },
   { "key": "sink", "nameKey": "item.sink.name", "category": "block", "maxStack": 64, "placesBlock": "sink", "descriptionKey": "item.sink.desc" },
   { "key": "bathtub", "nameKey": "item.bathtub.name", "category": "block", "maxStack": 64, "placesBlock": "bathtub", "descriptionKey": "item.bathtub.desc" },
+  { "key": "holo_computer", "nameKey": "item.holo_computer.name", "category": "block", "maxStack": 64, "placesBlock": "holo_computer", "descriptionKey": "item.holo_computer.desc" },
+  { "key": "light_switch", "nameKey": "item.light_switch.name", "category": "block", "maxStack": 64, "placesBlock": "light_switch", "descriptionKey": "item.light_switch.desc" },
   { "key": "cooked_meat", "nameKey": "item.cooked_meat.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.cooked_meat.desc", "consumeHealth": 25, "consumeHunger": 60 },
   // #3597: the products of a grown village's pens (collected from the pen's crate) and what they cook into.
   { "key": "egg", "nameKey": "item.egg.name", "category": "material", "maxStack": 99, "descriptionKey": "item.egg.desc" },

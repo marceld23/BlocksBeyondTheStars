@@ -41,27 +41,29 @@ namespace BlocksBeyondTheStars.Client
         private const float BoatGrip = 2.5f;     // how fast the hull velocity follows the bow (lower = more drift)
 
         /// <summary>A parked speeder of ours is within stow range (StowVehicle applies).</summary>
-        public bool NearOwnParkedSpeeder
+        public bool NearOwnParkedSpeeder => OwnParkedWithin(SpeederStowRange);
+
+        /// <summary>A parked speeder of ours is close enough to board: E boards it and the prompt names it, whatever the
+        /// crosshair rests on.</summary>
+        internal bool OwnParkedInBoardReach => OwnParkedWithin(SpeederBoardRange);
+
+        private bool OwnParkedWithin(float range)
         {
-            get
+            if (Player.Game?.Speeders == null)
             {
-                if (Player.Game?.Speeders == null)
-                {
-                    return false;
-                }
-
-                float rangeSq = SpeederStowRange * SpeederStowRange;
-                foreach (var s in Player.Game.Speeders)
-                {
-                    if (s != null && s.OwnerId == Player.Game.LocalPlayerId && string.IsNullOrEmpty(s.DriverId)
-                        && (Player.Game.ScenePos(s.X, s.Y, s.Z) - transform.position).sqrMagnitude < rangeSq)
-                    {
-                        return true;
-                    }
-                }
-
                 return false;
             }
+
+            foreach (var s in Player.Game.Speeders)
+            {
+                if (s != null && s.OwnerId == Player.Game.LocalPlayerId && string.IsNullOrEmpty(s.DriverId)
+                    && (Player.Game.ScenePos(s.X, s.Y, s.Z) - transform.position).sqrMagnitude < range * range)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Standing at the own landed ship's cockpit or console with a deployed vehicle out on this world

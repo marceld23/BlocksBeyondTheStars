@@ -31,6 +31,7 @@ public sealed partial class GameServer : IServerHost
     private GuardianTrainSystem _guardianTrainSystem = null!;
     // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs) — no field.
     private JournalSystem _journalSystem = null!;
+    private LightSwitchSystem _lightSwitchSystem = null!;
     private MarkerSystem _markerSystem = null!;
     private MarketLedger _marketLedger = null!;
     private NpcWorkSystem _npcWorkSystem = null!;
@@ -62,6 +63,7 @@ public sealed partial class GameServer : IServerHost
         _guardianTrainSystem = new GuardianTrainSystem(this, _log);
         // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs).
         _journalSystem = new JournalSystem(this, _content);
+        _lightSwitchSystem = new LightSwitchSystem(this, _content, _repo);
         _markerSystem = new MarkerSystem(this, _repo, _log);
         _marketLedger = new MarketLedger(_repo, _content.Market, _log);
         _npcWorkSystem = new NpcWorkSystem(this);

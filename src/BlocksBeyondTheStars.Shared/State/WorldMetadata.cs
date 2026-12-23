@@ -77,9 +77,11 @@ public sealed class WorldMetadata
     /// <c>fridge</c>, <c>wardrobe</c>, <c>toilet</c>, <c>sink</c>, <c>bathtub</c> (#4340). 29 = the wreck signs (#4444, #4445,
     /// terrain generation 56): the five failing lamps <c>light_white_flicker</c>, <c>light_red_flicker</c>,
     /// <c>light_green_flicker</c>, <c>strip_light_warm_flicker</c>, <c>strip_light_cyan_flicker</c> and the
-    /// <c>alien_slime</c>.</para>
+    /// <c>alien_slime</c>. 30 = the furnishings from the players' wishes (#4583, #4586, #4587): the lamps <c>neon_tube</c>,
+    /// <c>light_panel</c>, <c>ring_lamp</c> with their <c>_off</c> twins, the holo computer's four displays
+    /// (<c>holo_computer</c>, <c>_lava</c>, <c>_paint</c>, <c>_gpt</c>) and the <c>light_switch</c>.</para>
     /// </summary>
-    public const int CurrentSaveVersion = 29;
+    public const int CurrentSaveVersion = 30;
 
     /// <summary>The save version of the build that last opened this world — see <see cref="CurrentSaveVersion"/>.
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>

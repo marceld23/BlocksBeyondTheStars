@@ -79,6 +79,11 @@ public sealed class ContentCategoriesTests
     [InlineData("floor_lamp", "deco", "furniture")]
     [InlineData("ceiling_lamp", "deco", "furniture")]
     [InlineData("wall_lamp", "deco", "furniture")]
+    [InlineData("neon_tube", "deco", "furniture")]        // #4586
+    [InlineData("light_panel", "deco", "furniture")]
+    [InlineData("ring_lamp", "deco", "furniture")]
+    [InlineData("light_switch", "deco", "furniture")]     // #4587
+    [InlineData("holo_computer", "deco", "furniture")]    // #4583
     [InlineData("stove", "deco", "furniture")]            // #4340
     [InlineData("fridge", "deco", "furniture")]
     [InlineData("wardrobe", "deco", "furniture")]

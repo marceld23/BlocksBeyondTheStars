@@ -57,6 +57,7 @@ public sealed partial class GameServer
         On<UnlockGameIntent>(map, (gs, s, m) => gs.HandleUnlockGame(s, m));
         On<MinigameResultIntent>(map, (gs, s, m) => gs.HandleMinigameResult(s, m));
         On<UseBlockIntent>(map, (gs, s, m) => gs.HandleUseBlock(s, m)); // #3345 rune stones, puzzle pillars, the Song Spindle
+        On<LightSwitchIntent>(map, (gs, s, m) => gs.HandleLightSwitch(s, m)); // #4587 flip a light switch, connect its lamps
         On<MelodyNoteIntent>(map, (gs, s, m) => gs.HandleMelodyNote(s, m)); // #3346 a tone of the melody bar
         On<StoryMinigameResultIntent>(map, (gs, s, m) => gs.HandleStoryMinigameResult(s, m)); // #3352 the note-key minigame of a Song Disc
         On<FallDamageIntent>(map, (gs, s, m) => gs.HandleFallDamage(s, m));

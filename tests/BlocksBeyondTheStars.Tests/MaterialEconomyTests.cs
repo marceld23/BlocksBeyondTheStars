@@ -34,6 +34,7 @@ public sealed class MaterialEconomyTests
         "factory_pipe", "machine_block",
         "cushion", "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp", // #4335 / #4339: the furnishings
         "stove", "fridge", "wardrobe", "toilet", "sink", "bathtub", // #4340: kitchen, bath and wardrobe
+        "neon_tube", "light_panel", "ring_lamp", "light_switch", "holo_computer", // #4583, #4586, #4587
     };
 
     /// <summary>Every place a material is consumed, tagged with the station that consumes it: recipe inputs

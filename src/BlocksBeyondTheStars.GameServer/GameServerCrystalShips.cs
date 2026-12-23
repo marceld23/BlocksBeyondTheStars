@@ -307,6 +307,7 @@ public sealed partial class GameServer
         if (shift != Vector3i.Zero)
         {
             ShiftCrystalShipRows(frame.StoreId, shift);
+            _lightSwitchSystem.Shift(frame.StoreId, shift); // #4587
             LoadCrystalShipNet(ownerId, rec);
             frame = OwnShipFrame(ownerId)!;
         }

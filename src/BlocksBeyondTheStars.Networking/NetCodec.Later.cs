@@ -171,15 +171,15 @@ public static partial class NetCodec
         RegisterVehicleDesignMessages();
         RegisterGuardianSpeederMessages();
         RegisterGuardianTrainMessages();
+        RegisterLightSwitchMessages();
         RegisterPinboardMessages();
     }
 
-    /// <summary>Pinboards (#4585, id 385): one change to a board's notes. The boards themselves travel in the poster lists (a
-    /// <c>NetPoster</c> of kind 4). No protocol bump: an older server drops the intent and has no pinboards to change. The ids
-    /// 381–384 are left to the other parts of the same package (epic #4595).</summary>
+    /// <summary>Pinboards (#4585, id 383): one change to a board's notes. The boards themselves travel in the poster lists (a
+    /// <c>NetPoster</c> of kind 4). No protocol bump: an older server drops the intent and has no pinboards to change.</summary>
     private static void RegisterPinboardMessages()
     {
-        Register(385, typeof(EditPinboardIntent));          // Client -> Server
+        Register(383, typeof(EditPinboardIntent));          // Client -> Server
     }
 
     /// <summary>The Guardian speeder (#4504, id 379): the armed vehicle's trigger. The shot itself rides the sentry tracer
@@ -194,6 +194,14 @@ public static partial class NetCodec
     private static void RegisterGuardianTrainMessages()
     {
         Register(380, typeof(GuardianTrainStatus));         // Server -> Client
+    }
+
+    /// <summary>The light switch (#4587, ids 381 and 382): working a switch and the list of lamps around it. No protocol bump:
+    /// an older server drops the intent (the switch then does nothing), an older client drops the list.</summary>
+    private static void RegisterLightSwitchMessages()
+    {
+        Register(381, typeof(LightSwitchIntent));           // Client -> Server
+        Register(382, typeof(LightSwitchLamps));            // Server -> Client
     }
 
     /// <summary>The package "random mini events" (epic #4169, ids 370 and up): its messages in the order they were taken.</summary>

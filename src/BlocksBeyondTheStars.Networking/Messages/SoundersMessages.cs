@@ -14,6 +14,10 @@ public sealed class UseBlockIntent
     public int X { get; set; }
     public int Y { get; set; }
     public int Z { get; set; }
+
+    /// <summary>#4583: empty for a cell of the world; for a block built into a parked ship the ship's structure id, the cell
+    /// then ship-local (additive — an older server reads the cell as a world cell and finds no such block there).</summary>
+    public string Frame { get; set; } = string.Empty;
 }
 
 /// <summary>

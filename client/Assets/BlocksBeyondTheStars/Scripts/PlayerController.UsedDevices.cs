@@ -1,0 +1,81 @@
+// Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
+
+namespace BlocksBeyondTheStars.Client
+{
+    /// <summary>
+    /// The holo computer (#4583) and the light switch (#4587) on foot. Both are found by the aim march that tests the world and
+    /// the parked ships alike (<c>AimTarget</c>), so they answer in the own cabin as in a house: the intent then carries the
+    /// ship's structure id and the ship-local cell. The server decides everything — which display comes next, which lamps
+    /// light up, who may connect them.
+    /// </summary>
+    public sealed partial class PlayerController
+    {
+        /// <summary>A light switch is under the crosshair and the second key connects its lamps (the Actions list offers it on a
+        /// pad and a tablet). Right beside an own parked vehicle that key packs the vehicle up, as the prompt there says.</summary>
+        public bool CanConnectLamps => Game != null && Game.Interaction == InteractKind.LightSwitch && !_vehicles.OwnParkedInBoardReach;
+
+        /// <summary>The holo computer or the light switch under the crosshair (world or hull cell).</summary>
+        private void GatherAimedUsedDeviceFacts()
+        {
+            if (!_targetAimed)
+            {
+                return;
+            }
+
+            string key = AimedTargetBlockKey();
+            _facts.LightSwitch = key == LightSwitchRules.BlockKey;
+            _facts.HoloComputer = HoloComputer.IsKey(key);
+            if (_facts.HoloComputer)
+            {
+                Game.AimedUseBlockKey = key; // the HUD names the display that is showing
+            }
+        }
+
+        /// <summary>E at the holo computer (its next display) or at the light switch (its lamps on or off).</summary>
+        private void UseAimedDevice(InteractKind kind)
+        {
+            var cell = AimedDeviceCell(out string frame);
+            if (kind == InteractKind.HoloComputer)
+            {
+                Game.Network?.SendUseBlock(cell.X, cell.Y, cell.Z, frame);
+            }
+            else
+            {
+                Game.Network?.SendLightSwitchFlip(cell.X, cell.Y, cell.Z, frame);
+            }
+        }
+
+        /// <summary>The second key at a light switch: asks for the lamps around it — the answer opens the list
+        /// (<see cref="LightSwitchUi"/>). True when a switch was under the crosshair.</summary>
+        private bool TryConnectLamps()
+        {
+            if (!CanConnectLamps)
+            {
+                return false;
+            }
+
+            var cell = AimedDeviceCell(out string frame);
+            Game.Network?.SendLightSwitchList(cell.X, cell.Y, cell.Z, frame);
+            return true;
+        }
+
+        /// <summary>The aimed cell as the server names it: a world cell with an empty frame, or the ship-local cell of the parked
+        /// ship with that structure id.</summary>
+        private Vector3i AimedDeviceCell(out string frame)
+        {
+            var hit = _targetHit;
+            frame = string.Empty;
+            if (_targetShip != null && !Game.LandedShipBlockAt(hit.x, hit.y, hit.z, out var ship, out var local).IsAir && ship != null)
+            {
+                frame = ship.StructureId;
+                return local;
+            }
+
+            return new Vector3i(hit.x, hit.y, hit.z);
+        }
+    }
+}

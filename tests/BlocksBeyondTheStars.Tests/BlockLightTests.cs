@@ -35,6 +35,9 @@ public sealed class BlockLightTests
     [InlineData("floor_lamp")]
     [InlineData("ceiling_lamp")]
     [InlineData("wall_lamp")]
+    [InlineData("neon_tube")]    // #4586
+    [InlineData("light_panel")]
+    [InlineData("ring_lamp")]
     public void TheNewFixtures_LightTheirSurroundings(string key)
     {
         Assert.NotEqual(0, LightOf(key));
