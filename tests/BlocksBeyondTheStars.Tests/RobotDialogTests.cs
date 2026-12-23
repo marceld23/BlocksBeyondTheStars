@@ -183,6 +183,44 @@ public sealed class RobotDialogTests : IDisposable
         Assert.Equal("the player has no robot", server.RobotTalkRefusalForTest(Ada));
     }
 
+    /// <summary>#4581: a robot that does not answer says why; a held key does not repeat it at once, and somebody else's robot
+    /// stays silent.</summary>
+    [Fact]
+    public void ARefusedTalk_TellsThePlayerWhy()
+    {
+        var (server, t, owner, robot) = Started("rd_why");
+        var tc = owner.State.TamedCreatures.Single();
+        List<string> Refusals() => t.Sent.Where(x => x.Conn == owner.ConnectionId).Select(x => x.Msg).OfType<ActionRejected>().Select(r => r.Reason).ToList();
+        void Press()
+        {
+            t.Sent.Clear();
+            server.AdvanceUptimeForTest(1.0);
+            Talk(server, owner);
+        }
+
+        robot.Position = new Vector3f(Centre.X + 30.5f, Centre.Y, Centre.Z + 0.5f);
+        Press();
+        Assert.Equal(new[] { "@srv.robot.talk_too_far:Robo" }, Refusals());
+        Talk(server, owner); // the key is still down
+        Assert.Single(Refusals());
+
+        tc.KnockedOut = true;
+        Press();
+        Assert.Equal(new[] { "@srv.robot.knocked_out:Robo" }, Refusals());
+
+        tc.KnockedOut = false;
+        owner.State.Health = 0f;
+        Press();
+        Assert.Equal(new[] { "@srv.robot.talk_not_now:Robo" }, Refusals());
+
+        owner.State.Health = 100f;
+        t.Sent.Clear();
+        server.AdvanceUptimeForTest(1.0);
+        server.HandlePayloadForTest(owner.ConnectionId, NetCodec.Encode(new TalkToCompanionIntent { CompanionId = "robot_of_somebody_else" }));
+        Assert.Empty(Refusals());
+        Assert.Empty(Panels(t, owner));
+    }
+
     [Fact]
     public void HowAreYou_AnswersToTheMoment()
     {

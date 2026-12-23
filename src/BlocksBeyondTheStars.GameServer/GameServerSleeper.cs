@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.State;
@@ -113,7 +114,7 @@ public sealed partial class GameServer
 
     // ---------------------------------------------------------------- the tank
 
-    /// <summary>The use handler of the block <c>capsule_tank</c> (either of the tank's two cells). A tank that belongs to no
+    /// <summary>The use handler of the block <c>capsule_tank</c> (any of the tank's cells). A tank that belongs to no
     /// guard post of a tower does nothing.</summary>
     private void UseCapsuleTank(PlayerSession session, Vector3i cell)
     {
@@ -153,6 +154,11 @@ public sealed partial class GameServer
             {
                 PutSleeperCell(tank, open);
                 PutSleeperCell(new Vector3i(tank.X, tank.Y + 1, tank.Z), open);
+                var top = new Vector3i(tank.X, tank.Y + 2, tank.Z);
+                if (_world.GetBlock(top).Value == _content.GetBlock(SpsTowerRules.TankBlock)?.NumericId.Value)
+                {
+                    PutSleeperCell(top, open); // #4588: an old tank under a block has no third cell
+                }
             }
 
             _repo.SaveMetadata(_meta);
@@ -181,7 +187,38 @@ public sealed partial class GameServer
         _sleepers[tower.SiteId] = new SleeperState(SpawnSleeper(tower, spot, leash: 0f), _world.LocationId, atPost: true);
     }
 
-    /// <summary>One cell of an opened tank: the block, told to the world.</summary>
+    /// <summary>#4588: a tank is three cells high. A tower stamped before that carries two in its stored overlay: the third one —
+    /// sealed or open like the cell below it — goes on top as soon as the tank's chunk is loaded, where the cell is free. A
+    /// block that stands there stays, and the tank then stays as it is.</summary>
+    private void RaiseOldCapsuleTanks()
+    {
+        ushort closed = _content.GetBlock(SpsTowerRules.TankBlock)?.NumericId.Value ?? 0;
+        ushort open = _content.GetBlock(SleeperTankOpenBlock)?.NumericId.Value ?? 0;
+        foreach (var tower in _meta.SpsTowers)
+        {
+            if (tower.LocationId != _world.LocationId || tower.Tank is not { } tank)
+            {
+                continue;
+            }
+
+            var top = new Vector3i(tank.X, tank.Y + SpsTowerRules.TankHeight - 1, tank.Z);
+            var below = new Vector3i(top.X, top.Y - 1, top.Z);
+            if (!_world.IsChunkLoaded(WorldConstants.WorldToChunk(top)) || !_world.IsChunkLoaded(WorldConstants.WorldToChunk(below))
+                || !_world.GetBlock(top).IsAir)
+            {
+                continue;
+            }
+
+            ushort cell = _world.GetBlock(below).Value;
+            if (cell != 0 && (cell == closed || cell == open))
+            {
+                PutSleeperCell(top, cell);
+                _log.Info($"The capsule tank of the guide tower '{tower.SiteId}' got its third cell.");
+            }
+        }
+    }
+
+    /// <summary>One cell of a tank: the block, told to the world.</summary>
     private void PutSleeperCell(Vector3i cell, ushort block)
     {
         var c = WorldConstants.CanonicalBlock(cell, _world.Circumference);
@@ -452,7 +489,7 @@ public sealed partial class GameServer
 
     // ---------------------------------------------------------------- test seams
 
-    /// <summary>Test seam: uses a tower's capsule tank (its upper cell when <paramref name="upper"/>) as the use key aimed at
+    /// <summary>Test seam: uses a tower's capsule tank (its middle cell when <paramref name="upper"/>) as the use key aimed at
     /// it would (reach is not checked). False when the tower has no tank or does not stand on the active world.</summary>
     internal bool UseCapsuleTankForTest(PlayerSession s, SpsTowerRecord tower, bool upper = false)
     {

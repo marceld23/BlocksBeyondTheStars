@@ -3998,7 +3998,7 @@ worlds created with a game version that has generation 43 have them; an older wo
   one chip, the tower's lamps turn **blue** from the bottom to the top, the console plays its last message, and the
   tower marks the places it still knows on your map (landmarks, wrecks, old sites, other towers). A tower stays blue for
   everybody.
-- Beside some towers stands a small wooden **guard post** with a sealed **capsule tank**. A chip opens it — and
+- Beside some towers stands a small wooden **guard post** with a sealed **capsule tank**, three blocks tall. A chip opens it — and
   somebody steps out. Talk to him; he has a gift for every player, once. Afterwards he lives in the nearest settlement.
 - VEGA's story sends you to these places: *The Sky-Light* (chapter 2), *The Sleeper* (chapter 5) and *ECHO's Call*
   (chapter 6). These three missions stay open when the story moves on — you can finish them whenever you like.
@@ -5881,7 +5881,8 @@ controls line at the bottom leaves out the quick-bar keys.
     Each answer ends the conversation; press **E** again for the next one. While you talk it stands still; walk away and
     the conversation closes. Now and then it also says something **by itself** in VEGA's panel — while it follows you on
     foot nearby and nobody is fighting, at most every 10–20 minutes, sometimes VEGA asks it a question and it answers. Those
-    lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner.
+    lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner. When your robot
+    does not answer, a short message says why: it is knocked out, you are too far away, or it is not listening right now.
   - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, sword, knife, club,
     spear, fight gloves or the energy bow) or a **jetpack** in your hand, look at your robot and press **E** ("Give Laser pistol to Robo").
     It carries **one weapon and one jetpack**; giving a second weapon swaps it, and the old one comes back into your

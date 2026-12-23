@@ -7024,6 +7024,8 @@
   "srv.robot.weapon_given": "{name} takes the weapon — from now on it uses it to protect you.",
   "srv.robot.jetpack_given": "{name} straps on the jetpack — now it can follow you up high!",
   "srv.robot.gear_back": "{name} hands it back to you.",
+  "srv.robot.talk_too_far": "{name} can't hear you from here — go a little closer.",
+  "srv.robot.talk_not_now": "{name} isn't listening right now. Try again in a moment.",
   "vega.reward.core_crate": "The Guardian core is silent — and I have something for you. There's a crate right in front of you with a robot core inside, and only you can open it. With some titanium ore the workshop turns it into a robot friend!",
   "vega.robot.parts_crate": "{0} was knocked out — but nothing is lost. Its core and parts are in the crate right here, and only you can open it. One visit to the workshop and it's back!",
   "robot.talk.1": "I am sorry. Long ago, the network I was part of hurt the SPS. I did not choose it, but I remember it. Now I want to help.",

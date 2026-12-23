@@ -7024,6 +7024,8 @@
   "srv.robot.weapon_given": "{name} nimmt die Waffe – ab jetzt beschützt er dich damit.",
   "srv.robot.jetpack_given": "{name} schnallt sich das Jetpack um – jetzt kann er dir auch nach oben folgen!",
   "srv.robot.gear_back": "{name} gibt es dir zurück.",
+  "srv.robot.talk_too_far": "{name} hört dich von hier nicht – geh etwas näher ran.",
+  "srv.robot.talk_not_now": "{name} hört gerade nicht zu. Versuch es gleich noch mal.",
   "vega.reward.core_crate": "Der Wächter-Kern schweigt – und ich habe etwas für dich. Direkt vor dir steht eine Kiste mit einem Roboterkern, und nur du kannst sie öffnen. Mit etwas Titanerz wird daraus an der Werkstatt ein Roboter-Freund!",
   "vega.robot.parts_crate": "{0} wurde ausgeknockt – aber nichts ist verloren. Kern und Teile liegen in der Kiste hier, und nur du kannst sie öffnen. Ein Besuch an der Werkstatt, und er ist wieder da!",
   "robot.talk.1": "Es tut mir leid. Vor langer Zeit hat das Netz, zu dem ich gehörte, der SPS wehgetan. Ich habe mir das nicht ausgesucht, aber ich erinnere mich. Jetzt will ich helfen.",

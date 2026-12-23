@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// left.</item>
 /// <item><b>The dress</b> (after the pass, which switches every light off and would eat a machine): the relay console
 /// (<see cref="SpsTowerRules.ConsoleBlock"/>) in its marker's cell, an emergency lamp (<see cref="SpsTowerRules.LampBlock"/>,
-/// burning) in every lamp marker's cell, the capsule tank (two <see cref="SpsTowerRules.TankBlock"/> cells stacked) on its
+/// burning) in every lamp marker's cell, the capsule tank (<see cref="SpsTowerRules.TankHeight"/> <see cref="SpsTowerRules.TankBlock"/> cells stacked) on its
 /// marker. The markers stay in the layout: <see cref="PartsOf"/> reads them back for the tower's record.</item>
 /// </list>
 /// </summary>
@@ -177,8 +177,11 @@ public static class SpsTowerGenerator
                         Place(grid, p.X, p.Y, p.Z, _lamp);
                         break;
                     case SpsTowerRules.TankMarker:
-                        Place(grid, p.X, p.Y, p.Z, _tank);
-                        Place(grid, p.X, p.Y + 1, p.Z, _tank);
+                        for (int i = 0; i < SpsTowerRules.TankHeight; i++)
+                        {
+                            Place(grid, p.X, p.Y + i, p.Z, _tank);
+                        }
+
                         break;
                 }
             }

@@ -939,6 +939,7 @@ namespace BlocksBeyondTheStars.Client
             // screen claimed, #2844): the upside-down browser HUD (#2512) could not be pinned down from a report without it.
             GraphicsInfo(Settings).WriteTo(reportJson);
             InputReportSampler.Last?.WriteTo(reportJson); // #4568: the pad and what moved the hotbar, as the form opened
+            CompanionReportInfo.WriteTo(reportJson, ShellMode || Game == null ? null : Game.Companions); // #4581
 
             var report = new FeedbackReport
             {

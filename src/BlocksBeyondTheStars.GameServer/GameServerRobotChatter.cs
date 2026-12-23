@@ -49,8 +49,16 @@ public sealed partial class GameServer
         string companionId = intent.CompanionId ?? string.Empty;
         if (TalkableRobot(session, companionId) is not { } tc)
         {
-            // #4503 (Justus: "you can't talk to it"): a refusal used to leave no trace at all — the log now says why.
-            _log.Info($"[robot-talk] '{session.State.Name}' pressed E at the robot ('{companionId}'): no answer — {RobotTalkRefusal(session, companionId)}.");
+            // #4503 (Justus: "you can't talk to it"): a refusal used to leave no trace at all — the log says why, and since
+            // #4581 the player is told as well.
+            var (reason, notice) = RobotTalkRefusal(session, companionId);
+            _log.Info($"[robot-talk] '{session.State.Name}' pressed E at the robot ('{companionId}'): no answer — {reason}.");
+            if (notice.Length > 0)
+            {
+                session.Vega.RobotTalkReadyAt = _uptime + RobotDialogCooldownSeconds; // holding E does not fill the screen
+                Reject(session, "companion", notice);
+            }
+
             return;
         }
 
@@ -69,40 +77,42 @@ public sealed partial class GameServer
 
     /// <summary>Test seam (#4503): the log's reason why E at the robot would get no answer now.</summary>
     internal string RobotTalkRefusalForTest(string playerId)
-        => FindSessionByPlayerId(playerId) is { } s ? RobotTalkRefusal(s, string.Empty) : string.Empty;
+        => FindSessionByPlayerId(playerId) is { } s ? RobotTalkRefusal(s, string.Empty).Reason : string.Empty;
 
-    /// <summary>#4503: why <see cref="TalkableRobot"/> found no robot to answer — for the log only.</summary>
-    private string RobotTalkRefusal(PlayerSession session, string companionId)
+    /// <summary>#4503/#4581: why <see cref="TalkableRobot"/> found no robot to answer — the reason for the log, and the line the
+    /// player reads. The line is empty when the sender has no such robot: another player's robot just shows its nameplate.</summary>
+    private (string Reason, string Notice) RobotTalkRefusal(PlayerSession session, string companionId)
     {
         var p = session.State;
+        var mine = p.TamedCreatures.FirstOrDefault(t => t.Kind == TamedCreature.RobotKind && (companionId.Length == 0 || t.Id == companionId));
+        string Say(string key) => mine is null ? string.Empty : RobotCompanion.Line(key) + ":" + CompanionDisplayName(mine);
         if (session.CurrentLocationId != _world.LocationId || InSpace(p.PlayerId) || p.Health <= 0f)
         {
-            return $"the player is not on foot on this world (at '{session.CurrentLocationId}', world '{_world.LocationId}', health {p.Health.ToString("0", System.Globalization.CultureInfo.InvariantCulture)})";
+            return ($"the player is not on foot on this world (at '{session.CurrentLocationId}', world '{_world.LocationId}', health {p.Health.ToString("0", System.Globalization.CultureInfo.InvariantCulture)})", Say("talk_not_now"));
         }
 
         var robots = p.TamedCreatures.Where(t => t.Kind == TamedCreature.RobotKind).ToList();
         if (robots.Count == 0)
         {
-            return "the player has no robot";
+            return ("the player has no robot", string.Empty);
         }
 
-        var tc = robots.FirstOrDefault(t => companionId.Length == 0 || t.Id == companionId);
-        if (tc is null)
+        if (mine is null)
         {
-            return $"no robot has that id (the player's: {string.Join(", ", robots.Select(t => t.Id))})";
+            return ($"no robot has that id (the player's: {string.Join(", ", robots.Select(t => t.Id))})", string.Empty);
         }
 
-        if (tc.KnockedOut)
+        if (mine.KnockedOut)
         {
-            return "the robot is knocked out";
+            return ("the robot is knocked out", Say("knocked_out"));
         }
 
-        if (LiveRobotOf(p.PlayerId, tc) is not { } robot)
+        if (LiveRobotOf(p.PlayerId, mine) is not { } robot)
         {
-            return $"the robot has no body on this world (following: {tc.Following})";
+            return ($"the robot has no body on this world (following: {mine.Following})", Say("talk_not_now"));
         }
 
-        return "the robot stands " + System.Math.Sqrt(WrapDistSq(robot.Position, p.Position)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " blocks away";
+        return ("the robot stands " + System.Math.Sqrt(WrapDistSq(robot.Position, p.Position)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " blocks away", Say("talk_too_far"));
     }
 
     /// <summary>The sender's robot record when its live body stands on the sender's world within talk reach (an empty id names

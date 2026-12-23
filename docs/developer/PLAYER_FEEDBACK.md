@@ -218,6 +218,13 @@ looks wrong" is no longer a statement about the game's own grass. Keys only, nev
 `GameTextures.ReportInfo` is an immutable snapshot rebuilt on every layer change — the crash reporter reads it
 on the log callback's thread, where the live layers must not be touched.
 
+## Companions in reports (#4581)
+
+**Every F1 report from inside a world** carries a `reportJson.companions` list (`CompanionReportInfo`, at most 16 entries):
+`{ name, species, bodyPlan, kind, travels, following, present, knockedOut, home }`, read from the roster the server sent. A
+robot whose record had lost its kind (#4580: `bodyPlan` "Robot" with an empty `kind`) gave no answer to E in three reports
+in a row, and nothing in them showed why. Without companions the key is missing.
+
 ## How the frame was drawn (#2844) and browser screenshots (#2845)
 
 **Every F1 report** carries a `reportJson.graphics` node (`GraphicsReportInfo`, filled by `FeedbackUi`):

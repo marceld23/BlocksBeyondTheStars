@@ -354,6 +354,7 @@ public sealed partial class GameServer
         _generatorTemplate.SetLavaCoreVolcanoes(_meta.Description.LavaCoreVolcanoes); // #1631: new worlds only, like continents
         _generatorTemplate.SetTerrainGeneration(_meta.Description.TerrainGeneration); // #1644: the wave this save was created with
         _generatorTemplate.SetBuildWorkers(BuildWorkers); // #3068: a new world's river grid on several threads
+        _generatorTemplate.SetColumnMemoBudget(TerrainMemory.ColumnMemoBytes()); // #4582: one budget for all generators
         _worlds = new WorldManager(_content, _generatorTemplate, _repo);
         if (_content.GetPlanet(_meta.DefaultPlanetType) is { Void: true })
         {

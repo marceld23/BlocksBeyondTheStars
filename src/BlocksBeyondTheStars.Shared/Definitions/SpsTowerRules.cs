@@ -70,8 +70,8 @@ public static class SpsTowerRules
     /// flags a lamp of the guard post's capsule tank; every other lamp is the tower's.</summary>
     public const string LampMarker = "sps_lamp";
 
-    /// <summary>The capsule tank of a guard post: the generator stacks two <see cref="TankBlock"/> cells, the marker's cell
-    /// and the one above it.</summary>
+    /// <summary>The capsule tank of a guard post: the generator stacks <see cref="TankHeight"/> <see cref="TankBlock"/>
+    /// cells, the marker's cell and the ones above it.</summary>
     public const string TankMarker = "sps_tank";
 
     /// <summary>The guard post's box: the marker sits in its low corner (template coordinates), its settings
@@ -94,8 +94,12 @@ public static class SpsTowerRules
     /// <summary>The block a lamp becomes when its tower (or its tank) is brought back: blue.</summary>
     public const string LitLampBlock = "light_blue";
 
-    /// <summary>The block of one cell of the sealed capsule tank (two stacked).</summary>
+    /// <summary>The block of one cell of the sealed capsule tank (<see cref="TankHeight"/> stacked).</summary>
     public const string TankBlock = "capsule_tank";
+
+    /// <summary>How many cells high a capsule tank is (#4588): a guard in his armour fits in. A tower stamped before that has two;
+    /// the server puts the third on top when the tower's world runs and the cell is free.</summary>
+    public const int TankHeight = 3;
 
     /// <summary>The markers a tower template may carry: its own four plus what a ruin keeps of a landmark's.</summary>
     public static readonly string[] Markers =

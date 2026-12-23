@@ -458,6 +458,23 @@ public static class StateMapper
         GearJetpack = t.GearJetpack ?? string.Empty, // #3399: its jetpack
     };
 
+    /// <summary>#4580: a robot saved by v2026.11.8 comes back as a robot. That release forgot <see cref="TamedCreature.Kind"/> and
+    /// <see cref="TamedCreature.Roams"/> when it saved a companion (#3314), and the later fix could not bring back what was gone:
+    /// such a robot stayed an animal of one world that gave no answer, and "release" deleted it without giving the item back.
+    /// Its species id is the robot's own, so the record says what it was. Name, gear and every choice stay; every other
+    /// record passes unchanged.</summary>
+    private static TamedCreature RepairRobotRecord(TamedCreature t)
+    {
+        if (t.Kind.Length == 0 && string.Equals(t.SpeciesId, TamedCreature.RobotSpeciesId, System.StringComparison.Ordinal))
+        {
+            t.Kind = TamedCreature.RobotKind;
+            t.Roams = true;
+            t.Bond = 100; // the robot's bond is fixed; as an animal it had been sinking
+        }
+
+        return t;
+    }
+
     private static MissionProgress CloneProgress(MissionProgress m) => new()
     {
         MissionId = m.MissionId,
@@ -674,7 +691,7 @@ public static class StateMapper
         KnownSystems = new HashSet<string>(s.KnownSystems ?? new List<string>()),
         ChartedSystems = new HashSet<string>(s.ChartedSystems ?? new List<string>()),
         ExploredCells = CloneExploredCells(s.ExploredCells),
-        TamedCreatures = (s.TamedCreatures ?? new List<TamedCreature>()).Select(CloneTamed).ToList(),
+        TamedCreatures = (s.TamedCreatures ?? new List<TamedCreature>()).Select(t => RepairRobotRecord(CloneTamed(t))).ToList(),
         TamedSpecies = new HashSet<string>(s.TamedSpecies ?? new List<string>()),
         ScannedCreatureSites = new HashSet<string>(s.ScannedCreatureSites ?? new List<string>()),
         SampleCase = RestoreInventory(BlocksBeyondTheStars.Shared.Bio.BioRules.SampleCaseSlots, s.SampleCase ?? new List<InventorySlotDto>()),

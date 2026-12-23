@@ -412,6 +412,7 @@ public sealed partial class GameServer
             return;
         }
 
+        RaiseOldCapsuleTanks(); // #4588
         EnsureSleepersPlaced();
         foreach (var s in JoinedInActiveWorld())
         {

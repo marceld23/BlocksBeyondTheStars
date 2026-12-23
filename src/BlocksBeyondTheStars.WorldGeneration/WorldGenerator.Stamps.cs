@@ -789,26 +789,14 @@ public sealed partial class WorldGenerator
     /// stacked chunk).</summary>
     private double ForestMaskAt(PlanetType planet, long seed, int wx, int wz)
     {
-        var key = (planet.Key, ColumnKey(wx, wz));
-        lock (_columnLock)
+        long column = ColumnKey(wx, wz);
+        if (_memos.Forest.TryGet(planet.Key, column, out double cached))
         {
-            if (_forestCache.TryGetValue(key, out double cached))
-            {
-                return cached;
-            }
+            return cached;
         }
 
         double forest = FbmT(seed + 0xF07E57, wx, wz, planet.TerrainScale * 2.0, octaves: 3);
-        lock (_columnLock)
-        {
-            if (_forestCache.Count >= SurfaceCacheCap)
-            {
-                _forestCache.Clear();
-            }
-
-            _forestCache[key] = forest;
-        }
-
+        _memos.Forest.Set(planet.Key, column, forest);
         return forest;
     }
 

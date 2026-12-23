@@ -63,6 +63,9 @@ public sealed class TamedCreature
     /// <summary>The <see cref="Kind"/> of the friendly hunter robot (#3295), built from the finale's robot core.</summary>
     public const string RobotKind = "robot";
 
+    /// <summary>The robot's fixed species id — not a roster species, so it never collides with "sp0".."sp8".</summary>
+    public const string RobotSpeciesId = "robot_hunter";
+
     /// <summary>The <see cref="Kind"/> of Rudolpho, the alien reindeer (#3322), called with the star bell.</summary>
     public const string ReindeerKind = "reindeer";
 

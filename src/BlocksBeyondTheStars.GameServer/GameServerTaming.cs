@@ -984,6 +984,7 @@ public sealed partial class GameServer
                 Kind = tc.Kind ?? string.Empty,
                 GearWeapon = tc.GearWeapon ?? string.Empty, // #3398: the robot's weapon and (#3399) jetpack — "Take back"
                 GearJetpack = tc.GearJetpack ?? string.Empty,
+                KnockedOut = tc.KnockedOut, // #4581
             };
             CreatureWireMapping.WriteCompanionSpecies(entry, tc.Species, tc.SizeScale); // #3971: the one species→wire mapping
             entry.SpeciesName = SpeciesDisplayName(tc.Species, session.Locale); // #3973: in the owner's language
