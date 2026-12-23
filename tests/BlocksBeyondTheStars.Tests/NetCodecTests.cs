@@ -425,6 +425,8 @@ public sealed class NetCodecTests
         [378] = typeof(VehicleDesignList),       // … the player's own designs
         [379] = typeof(VehicleFireIntent),       // #4504 the Guardian speeder's laser trigger
         [380] = typeof(GuardianTrainStatus),     // #4507 the Guardian train: its phase and the blackout of a turn
+        [384] = typeof(LightSwitchIntent),       // #4587 the light switch: flip, list, pick or drop a lamp
+        [385] = typeof(LightSwitchLamps),        // … the lamps around it
 
     };
 

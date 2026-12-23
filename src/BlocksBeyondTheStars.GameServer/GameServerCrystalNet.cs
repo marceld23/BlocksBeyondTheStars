@@ -196,6 +196,7 @@ public sealed partial class GameServer
     /// base's lamps stay ordinary lamps until a conduit is laid beside them.</summary>
     private void OnCrystalBlockPlaced(PlayerSession session, Vector3i pos, BlockDefinition def, string label, int intentYaw)
     {
+        OnLightSwitchCellChanged(pos); // #4587: a new block has no links of the one that stood here
         var kind = CrystalKindAt(pos, def);
         if (kind == CrystalDeviceKind.None)
         {
@@ -231,13 +232,7 @@ public sealed partial class GameServer
         // intent (the client's rotate key; #2267: or up / down) or, failing that, from the player's facing — and rides in
         // the config row.
         int yaw = CrystalNetRules.ClampYaw(intentYaw >= 0 ? intentYaw : (((int)Math.Round(session.State.Yaw / 90.0) % 4) + 4) % 4);
-        string config = CrystalNetRules.IsDirectional(kind) ? "yaw=" + yaw : string.Empty;
-        if (kind == CrystalDeviceKind.BridgeMotor)
-        {
-            config = CrystalConfigWith(config, "len", CrystalNetRules.BridgeDefaultLength.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
-
-        var cell = RegisterCrystalCell(pos, kind, def.Key, owner, mode: 0, config, clean, yaw, persist: true);
+        var cell = RegisterCrystalCell(pos, kind, def.Key, owner, mode: 0, NewCrystalConfig(kind, yaw), clean, yaw, persist: true);
         if (cell.Inert)
         {
             SendVegaLine(session, "vega.sys.crystal_cap", 3);
@@ -253,6 +248,15 @@ public sealed partial class GameServer
         {
             OnCrystalCircuitEvent(owner, Shared.Missions.CircuitEvents.GatePlaced); // #2258: "Logician"
         }
+    }
+
+    /// <summary>The config row a freshly placed device starts with: its quarter turn, and a bridge motor its length.</summary>
+    private static string NewCrystalConfig(CrystalDeviceKind kind, int yaw)
+    {
+        string config = CrystalNetRules.IsDirectional(kind) ? "yaw=" + yaw : string.Empty;
+        return kind == CrystalDeviceKind.BridgeMotor
+            ? CrystalConfigWith(config, "len", CrystalNetRules.BridgeDefaultLength.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            : config;
     }
 
     /// <summary>The kind a placed cell plays: by its block key (and its category, for lamps), or — #2261 — a seat by its
@@ -285,6 +289,7 @@ public sealed partial class GameServer
     /// field wall whose conduit was mined dissolves as a whole — go back to being ordinary blocks.</summary>
     private void OnCrystalBlockRemoved(Vector3i pos, BlockDefinition? def)
     {
+        OnLightSwitchCellChanged(pos); // #4587: a mined switch forgets its lamps, a mined lamp drops out of its switches
         if (!CrystalNet.Cells.TryGetValue(pos, out var cell))
         {
             return;

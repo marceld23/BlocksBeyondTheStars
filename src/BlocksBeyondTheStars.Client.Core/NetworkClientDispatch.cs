@@ -267,6 +267,7 @@ namespace BlocksBeyondTheStars.Client
             On<RailList>(map, (c, m) => c.RailsReceived?.Invoke(m)); // #2113
             On<TrainList>(map, (c, m) => c.TrainsReceived?.Invoke(m)); // #2113
             On<GuardianTrainStatus>(map, (c, m) => c.GuardianTrainStatusReceived?.Invoke(m)); // #4507
+            On<LightSwitchLamps>(map, (c, m) => c.LightSwitchLampsReceived?.Invoke(m)); // #4587
             On<CrewList>(map, (c, m) => c.CrewListReceived?.Invoke(m));
             On<CrewInviteNotice>(map, (c, m) => c.CrewInviteReceived?.Invoke(m));
             On<MarkerList>(map, (c, m) => c.MarkerListReceived?.Invoke(m));

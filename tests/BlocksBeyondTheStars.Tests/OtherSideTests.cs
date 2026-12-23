@@ -332,6 +332,7 @@ public sealed class OtherSideTests
             new PlacePosterIntent(), new RemovePosterIntent(), // #4141: nothing is hung over there
             new EditSignIntent(), // #4249: nor written on
             new BuildVehicleDesignIntent(), // #4260: no vehicle is built over there
+            new LightSwitchIntent(), // #4587: the lamps of the real side stay as they are
             new VehicleFireIntent(), // #4504: no vehicle is driven over there
         };
         foreach (object intent in refused)

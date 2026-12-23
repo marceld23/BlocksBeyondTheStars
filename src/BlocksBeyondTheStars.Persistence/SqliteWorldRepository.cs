@@ -200,6 +200,7 @@ public sealed partial class SqliteWorldRepository : SqlWorldRepository
                 planet TEXT NOT NULL, key TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (planet, key));");
             // (Landing pads are deterministic + live-occupancy now — no per-player landing_zone table; item 38.)
             EnsureSoundLayerSchema(); // #3907: the other side's sound blocks, a table of their own
+            EnsureLightSwitchSchema(); // #4587: the lamps of the light switches
             EnsurePosterSchema(); // #4141: posters, keyed by scope (a world or a ship) + id
 
             // Migrate older saves to carry per-voxel colour modifiers (dyed blocks / coloured lights). The

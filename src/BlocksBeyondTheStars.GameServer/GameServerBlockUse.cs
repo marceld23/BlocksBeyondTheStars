@@ -37,6 +37,11 @@ public sealed partial class GameServer
         // #3902 / #3896 the Service's console: a cruiser's bridge first, else the guide towers' hook (GameServerEscortCruiserBridge.cs)
         map[Shared.Definitions.GiantShipRules.ConsoleMarker] = UseSpsConsole;
         map[Shared.Definitions.SpsTowerRules.TankBlock] = UseCapsuleTank; // #3897 a guard post's sealed tank: a hacking chip opens it (GameServerSleeper.cs)
+        foreach (string display in Shared.Definitions.HoloComputer.Keys)
+        {
+            map[display] = UseHoloComputer; // #4583 the next display (GameServerTwinSwap.cs)
+        }
+
         return map;
     }
 
@@ -44,9 +49,20 @@ public sealed partial class GameServer
     internal bool BlockHasUse(string blockKey)
         => (_blockUseHandlers ??= BuildBlockUseHandlers()).ContainsKey(blockKey);
 
-    private void HandleUseBlock(PlayerSession session, UseBlockIntent intent)
+    internal void HandleUseBlock(PlayerSession session, UseBlockIntent intent)
     {
-        if (session.Spectating || InSpace(session.State.PlayerId))
+        if (session.Spectating)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(intent.Frame))
+        {
+            HandleUseHullBlock(session, intent); // #4583: a holo computer in a parked ship
+            return;
+        }
+
+        if (InSpace(session.State.PlayerId))
         {
             return;
         }

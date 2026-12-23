@@ -89,12 +89,14 @@ public sealed class BrowserSaveGapsTests : IDisposable
         used.SaveCrystalCell(new StoredCrystalCell { Planet = Planet, X = 1, Y = 64, Z = 1, Kind = "Conduit", OwnerId = "pilot" });
         used.SaveFluidCell(Planet, new Vector3i(2, 64, 2), 3, falling: false);
         used.SaveFireCell(Planet, new Vector3i(3, 64, 3), 1.0, 1);
+        used.SaveLightSwitch(new StoredLightSwitch { Planet = Planet, X = 4, Y = 64, Z = 4, Lamps = "5,64,4" });
 
         used.ImportSnapshotBlob(blob);
 
         Assert.Empty(used.ListCrystalCells(Planet));
         Assert.Empty(used.ListFluidCells(Planet));
         Assert.Empty(used.ListFireCells(Planet));
+        Assert.Empty(used.ListLightSwitches(Planet));
     }
 
     [Fact]

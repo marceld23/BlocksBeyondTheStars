@@ -171,6 +171,7 @@ public static partial class NetCodec
         RegisterVehicleDesignMessages();
         RegisterGuardianSpeederMessages();
         RegisterGuardianTrainMessages();
+        RegisterLightSwitchMessages();
     }
 
     /// <summary>The Guardian speeder (#4504, id 379): the armed vehicle's trigger. The shot itself rides the sentry tracer
@@ -185,6 +186,14 @@ public static partial class NetCodec
     private static void RegisterGuardianTrainMessages()
     {
         Register(380, typeof(GuardianTrainStatus));         // Server -> Client
+    }
+
+    /// <summary>The light switch (#4587, ids 384 and 385): working a switch and the list of lamps around it. No protocol bump:
+    /// an older server drops the intent (the switch then does nothing), an older client drops the list.</summary>
+    private static void RegisterLightSwitchMessages()
+    {
+        Register(384, typeof(LightSwitchIntent));           // Client -> Server
+        Register(385, typeof(LightSwitchLamps));            // Server -> Client
     }
 
     /// <summary>The package "random mini events" (epic #4169, ids 370 and up): its messages in the order they were taken.</summary>
