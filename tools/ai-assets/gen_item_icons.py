@@ -404,6 +404,8 @@ ITEMS = [
     ("echo_memory_core", "a heavy fist-sized sci-fi machine memory core, a chunky hexagonal housing of clean grey riveted metal panels, one round glass lens glowing soft calm blue on its front, thin faint blue circuit lines on its sides and two short cut cable stubs at the back, kid-friendly"),
     # #4504: the Guardian speeder (black, blue headlights, a blue laser at the bow) and its plan from an old SPS garage.
     ("guardian_speeder", "a sleek futuristic single-seat hover speeder vehicle seen at a three-quarter angle, a matte near-black armoured hull of angular robot plates, an open cockpit seat, two brightly glowing pure blue headlights at the front corners, a short dark laser cannon barrel with a glowing blue tip mounted at the nose, two small glowing cyan engine thrusters at the rear, hovering, kid-friendly"),
+    # #4583: the holo computer (its block tiles are its four displays, so it needs a picture of its own).
+    ("holo_computer", "a sleek futuristic desktop computer, a flat dark gunmetal console with a glowing cyan key deck and a thin upright transparent hologram screen between two glowing cyan projector bars, the screen shows a small ringed planet and stars, kid-friendly"),
     ("guardian_speeder_plan", "a rolled-out old technical blueprint sheet on blue paper with white line drawings of a small hover speeder vehicle seen from the side and from above, curled corners, slightly worn and dusty, a small round blue stamp in one corner, kid-friendly"),
 ]
 

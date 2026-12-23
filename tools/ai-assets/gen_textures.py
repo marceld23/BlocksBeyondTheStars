@@ -303,6 +303,12 @@ TEXTURES = [
     ("floor_lamp", "a tall floor lamp, a slim brass pole on a round brass foot with a softly glowing warm ivory fabric shade at the top, centred on a calm plain dark warm-grey wall, front view"),
     ("ceiling_lamp", "a ceiling pendant lamp hanging from a small brass canopy on a short brass rod, a wide softly glowing warm ivory fabric shade, centred on a calm plain dark warm-grey background, front view"),
     ("wall_lamp", "a wall sconce lamp, a small brass wall plate and a short brass arm holding a softly glowing warm ivory fabric shade, centred on a calm plain dark warm-grey wall, front view"),
+    # #4586 the modern lamps and #4587 the light switch: like the lamps above, the tile is the inventory picture (in the
+    # world they are device forms). The four holo_computer displays are drawn by make_computer_displays.py.
+    ("neon_tube", "a straight horizontal neon tube lamp glowing cool white between two brushed steel end caps on a slim steel rail, centred on a calm plain dark blue-grey wall, front view"),
+    ("light_panel", "a square flat ceiling light panel, an even cool white glowing field in a thin brushed steel frame, centred on a calm plain dark blue-grey background, front view"),
+    ("ring_lamp", "a modern ring-shaped pendant lamp, one glowing cool white ring hanging from a slim steel rod, centred on a calm plain dark blue-grey background, front view"),
+    ("light_switch", "a single modern light switch, a white square wall plate with rounded corners, one large brushed steel rocker and a tiny amber light above it, centred on a calm plain light warm-grey wall, front view"),
     # #4340 the kitchen, bath and wardrobe blocks: their block tile is their inventory picture. The stove, the fridge and
     # the wardrobe show it as their FRONT in the world (a front filling the tile, sliced onto the form's front faces); the
     # toilet, the sink and the bathtub are objects on a wall, drawn in the world from the devform_ceramic/devform_steel tiles.

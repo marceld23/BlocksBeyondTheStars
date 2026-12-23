@@ -160,7 +160,8 @@ Pillow, not AI-generated), and the symbols of the Body page — `bio_lungs`, `bi
 door sign, the supermarket's `place_sign_supermarket` (#4199, 2026-12-03, the same way with
 `gpt-image-2.6-sunburst`) — and the three door signs of the city buildings, `place_sign_pharmacy`,
 `place_sign_town_hall` and `place_sign_garage` (#4221, 2026-12-04, the same way, one take each) — the police
-station's `place_sign_police` (#4480, 2026-12-19, the same way, one take) — and the postbox
+station's `place_sign_police` (#4480, 2026-12-19, the same way, one take) and the restaurant's
+`place_sign_restaurant` (#4592, 2026-12-23, the same way, one take) — and the postbox
 tab's envelope `btn_postbox` and the admin cue's crossed-out eye `hud_invisible` (#4471/#4473, `gen_icons.py --only …`
 with `gpt-image-2.6-sunburst`, the model it uses since `gpt-image-1-mini` was retired, 2026-12-19, one take each;
 `btn_postbox` recoloured to the set's cyan, `hud_invisible` to white ink for runtime tinting like the other `hud_*`
@@ -191,7 +192,11 @@ crossing disc `item_song_disc_crossing`: the ninth colour variant of `item_song_
 same OpenAI usage terms. The food pair `item_bread` and `item_nutrient_paste` (#4121, 2026-12-01) came from the same
 script with `gpt-image-2.6-sunburst` (quality low, transparent), the model that replaced the retired `gpt-image-1-mini`; so did the six drinks `item_berry_juice`, `item_fruit_juice`, `item_milkshake`, `item_leaf_tea`, `item_hot_cocoa` and `item_iced_tea` (#4187, 2026-12-03, one take each) and the Blocks Restaurant's `item_fries` (#4221, 2026-12-04, `gen_item_icons.py --only fries`, one take) and the wooden sign's `item_sign` (#4249, 2026-12-05, `gen_item_icons.py --only sign`, one take) and the holo sign's `item_holo_sign` (#4258, 2026-12-05, `gen_item_icons.py --only holo_sign`, one take) and the
 screens' and the item frame's `item_flat_screen`, `item_holo_screen` and `item_item_frame` (#4337/#4338, 2026-12-11,
-`gen_item_icons.py --only <key>`, one take each). Block-backed materials reuse their in-game block atlas tile instead — except the energy
+`gen_item_icons.py --only <key>`, one take each) and the restaurant's thirteen dishes, sauces and drinks (#4589/#4590:
+`item_steak`, `item_ham`, `item_roast_beef`, `item_roast_poultry`, `item_berry_sauce`, `item_mushroom_sauce`,
+`item_fire_sauce`, `item_steak_plate`, `item_roast_plate`, `item_kids_punch`, `item_star_lemonade`, `item_comet_cola`,
+`item_nebula_smoothie`), the photo frame's `item_photo_frame` (#4584), the pinboard's `item_pinboard` (#4585) and the holo
+computer's `item_holo_computer` (#4583) (all 2026-12-23, the same way, one take each). Block-backed materials reuse their in-game block atlas tile instead — except the energy
 fence, whose former block tile (the AI-generated pylon picture of `gen_textures.py`, same OpenAI usage terms) stays its
 inventory icon as `client/Assets/Resources/icons/block_energy_fence.png` (#3085, 2026-11-01).
 
@@ -248,7 +253,10 @@ tiles they are drawn onto.
 The furnishings' material tiles (#4335, #4339, 2026-12-11) are **drawn by script, no model** (`make_raster_tiles.py`, on
 the 8 px micro-cube raster): the furniture lamps' device-form tiles `devform_lamp_shade`, `devform_lamp_shade_off` and
 `devform_brass`, the woven `cushion` block tile, and the kitchen and bath tiles (#4340): the white glazed
-`devform_ceramic`, the brushed `devform_steel` and the stove's top `devform_hob`.
+`devform_ceramic`, the brushed `devform_steel` and the stove's top `devform_hob`. The modern lamps' milky glass
+`devform_lamp_diffuser` and `devform_lamp_diffuser_off` (#4586, 2026-12-23) come from the same script, and the four
+displays of the holo computer — `holo_computer`, `holo_computer_lava`, `holo_computer_paint`, `holo_computer_gpt` (#4583,
+2026-12-23) — are drawn pixel by pixel by `tools/ai-assets/make_computer_displays.py`, no model either.
 The tiles under the flames (#4519, #4521, 2026-12-21) are **drawn by a script** (`make_fire_tiles.py`, no model call,
 fixed seeds), each from a tile of the set above: the charred block `fire_charred` (the `ash` tile darkened, with a
 wrapping net of glowing cracks), the ember bed `fire_embers` (a ragged patch of the same ash with coals, the rest cut
@@ -299,7 +307,8 @@ and the dead `core_pillar`), and the fronts of the city services' five machines 
 `tuning_console`), and the pictures of the four furniture lamps (#4339, 2026-12-11, the same model, one take each:
 `table_lamp`, `floor_lamp`, `ceiling_lamp`, `wall_lamp` — their unlit `*_off` twins have none, the atlas darkens the lit
 tile), and the pictures of the kitchen, bath and wardrobe blocks (#4340, 2026-12-11, the same model, one take each:
-`stove`, `fridge`, `wardrobe`, `toilet`, `sink`, `bathtub`), and the alien slime of the giant wrecks (#4445, 2026-12-18, the
+`stove`, `fridge`, `wardrobe`, `toilet`, `sink`, `bathtub`), and the pictures of the three modern lamps and the light switch
+(#4586/#4587, 2026-12-23, the same model, one take each: `neon_tube`, `light_panel`, `ring_lamp`, `light_switch`), and the alien slime of the giant wrecks (#4445, 2026-12-18, the
 same model, one take: `alien_slime` — the five failing wreck lamps `*_flicker` of #4444 have no picture, the atlas darkens
 the lit tile)) are
 **AI-generated** with the same **OpenAI** image API (`gpt-image-1-mini`, 64px pixel-art tiles — see
