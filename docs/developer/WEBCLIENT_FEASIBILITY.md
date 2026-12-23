@@ -115,10 +115,10 @@ never shrinks, and the garbage collector of a web build runs only **between** fr
   `File.ReadAllText` there; `ContentLoaderBytesTests` guards it.
 - **The menu backdrop follows right after it** and paints the block atlas. `BuildNormalAtlas` therefore works in the textures'
   own memory instead of two managed 16 MB copies, and `LoadContentForStartup` asks for a collection in between.
-- Measured with a browser that grants nothing beyond the first block (v2026.12.24 data, desktop machine, tablet settings): the
-  menu needs a little over 512 MiB without the two atlas copies' removal and runs in 640.
-- Still large in one frame: the world start of the in-tab server (about 320 MiB). A singleplayer world needs more than
-  768 MiB; online worlds have no server in the tab.
+- Measured with a browser that grants nothing beyond the first block (December 2026, a 64-bit desktop browser posing as the
+  tablet): the menu stays inside 512 MiB. One singleplayer world stayed inside 640, another grew to 739. Without a limit the
+  heap of a desktop browser peaks at 531 MiB in the menu (v2026.12.24: 637).
+- Still large in one frame: the world start of the in-tab server (about 320 MiB). Online worlds have no server in the tab.
 
 **Checking a build in a browser without clicking:** `scripts/webgl-browser-check.py` serves a local
 (uncompressed, `BBS_WEBGL_FAST_LOCAL=1`) build, opens it in Playwright's Chromium and keeps the console and a
