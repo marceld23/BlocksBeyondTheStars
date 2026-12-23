@@ -96,6 +96,30 @@ before it loads the engine and hides `navigator.gpu` on any failure, which makes
 The console says which path was taken (`[BBS] graphics: …`); `?bbsGpu=webgl2` on the URL forces WebGL 2 for
 an A/B check without a rebuild.
 
+## Memory at the start, and why tablets get a larger first block (2026-12, #4577, #4578)
+
+The build starts with 256 MiB of wasm memory (`webGLInitialMemorySize`) and grows in steps of 20 % up to 2048 MiB. It
+never shrinks, and the garbage collector of a web build runs only **between** frames: whatever one frame allocates adds up.
+
+- **Growing is the weak spot of a 32-bit browser** (Chrome on tablets with little memory). Chrome tries to reserve address
+  space up to the maximum and settles for less when that is not free in one piece. Without a reservation each step needs a
+  second, larger block next to the old one. On a Galaxy Tab A8 no step was granted at all: the page stopped with
+  `[BBS-Heap] peak=256MB`.
+- **Phones and tablets start with 640 MiB** (then 512, 384 and the built-in 256 when the browser refuses). The page template
+  raises the number in the module's memory section before the engine instantiates it (`bbsReserveHeap`); there is no second
+  build and desktop browsers are not touched. Unused memory of the block costs address space, not RAM.
+- `?bbsHeap=<MiB>` sets the start size by hand on any device, `?bbsHeap=0` keeps the built-in one. The console says
+  `[BBS-Heap] start=640MB`, and the "not enough free memory" panel shows start and peak on the device itself.
+- **The content load is one frame** (`ContentLoader.LoadFromDirectory`), so it parses the data files from their bytes. As
+  text it allocated 204 MiB in a 32-bit process, from the bytes 85 (v2026.12.24 data). Do not read a data file with
+  `File.ReadAllText` there; `ContentLoaderBytesTests` guards it.
+- **The menu backdrop follows right after it** and paints the block atlas. `BuildNormalAtlas` therefore works in the textures'
+  own memory instead of two managed 16 MB copies, and `LoadContentForStartup` asks for a collection in between.
+- Measured with a browser that grants nothing beyond the first block (December 2026, a 64-bit desktop browser posing as the
+  tablet): the menu stays inside 512 MiB. One singleplayer world stayed inside 640, another grew to 739. Without a limit the
+  heap of a desktop browser peaks at 531 MiB in the menu (v2026.12.24: 637).
+- Still large in one frame: the world start of the in-tab server (about 320 MiB). Online worlds have no server in the tab.
+
 **Checking a build in a browser without clicking:** `scripts/webgl-browser-check.py` serves a local
 (uncompressed, `BBS_WEBGL_FAST_LOCAL=1`) build, opens it in Playwright's Chromium and keeps the console and a
 screenshot every five seconds. Playwright's headless shell has no DXC libraries, so it exercises the WebGL 2

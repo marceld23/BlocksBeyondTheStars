@@ -475,6 +475,10 @@ namespace BlocksBeyondTheStars.Client
 
             LoadLocalizer();
             EnsureMenuBackground();
+
+            // The parse left tens of MB of garbage, and the backdrop paints the block atlas in its first frame. A web build
+            // collects between the two frames when asked to, so the atlas takes that room instead of growing the heap (#4578).
+            System.GC.Collect();
         }
 
         /// <summary>Builds a localizer from just the locale tables (active language + the English fallback),

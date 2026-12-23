@@ -179,25 +179,25 @@ public static partial class ContentLoader
         // The SPS relay upgrade (#1125) is optional the same way: no relay.json → no relay feature.
         string relayFile = Path.Combine(dataDir, "relay.json");
         content.SetRelay(File.Exists(relayFile)
-            ? JsonSerializer.Deserialize<RelayDefinition>(File.ReadAllText(relayFile), JsonOptions)
+            ? ReadJson<RelayDefinition>(relayFile)
             : null);
 
         // The wormhole tuning (#2242): no wormholes.json → the defaults (the world option still decides).
         string wormholeFile = Path.Combine(dataDir, "wormholes.json");
         content.SetWormholes(File.Exists(wormholeFile)
-            ? JsonSerializer.Deserialize<WormholeDefinition>(File.ReadAllText(wormholeFile), JsonOptions)
+            ? ReadJson<WormholeDefinition>(wormholeFile)
             : null);
 
         // The space salvage data (#2352): no space_salvage.json → the defaults (the numbers that shipped before it).
         string salvageFile = Path.Combine(dataDir, "space_salvage.json");
         content.SetSpaceSalvage(File.Exists(salvageFile)
-            ? JsonSerializer.Deserialize<SpaceSalvageDefinition>(File.ReadAllText(salvageFile), JsonOptions)
+            ? ReadJson<SpaceSalvageDefinition>(salvageFile)
             : null);
 
         // "The village lives" (#2589): no village_life.json → no friend presents, chatter or festival (each part optional).
         string villageFile = Path.Combine(dataDir, "village_life.json");
         content.SetVillageLife(File.Exists(villageFile)
-            ? JsonSerializer.Deserialize<VillageLifeDefinition>(File.ReadAllText(villageFile), JsonOptions)
+            ? ReadJson<VillageLifeDefinition>(villageFile)
             : null);
 
         // The villagers' personal wishes (#2601) are optional the same way: no wishes.json → nobody wishes anything.
@@ -230,7 +230,7 @@ public static partial class ContentLoader
         // The festivals of the real-world calendar (#3000) are optional the same way: no festivals.json → no festivals.
         string festivalsFile = Path.Combine(dataDir, "festivals.json");
         content.SetFestivals(File.Exists(festivalsFile)
-            ? JsonSerializer.Deserialize<Festivals.FestivalCatalog>(File.ReadAllText(festivalsFile), JsonOptions)
+            ? ReadJson<Festivals.FestivalCatalog>(festivalsFile)
             : null);
 
         // The festival day calendars (#3315) and the cosmetic templates their doors unlock (#3320, #3321) — optional too.
@@ -241,7 +241,7 @@ public static partial class ContentLoader
         // The build categories (#3102) are optional the same way: no categories.json → every list shows only "All".
         string categoriesFile = Path.Combine(dataDir, "categories.json");
         content.SetCategories(File.Exists(categoriesFile)
-            ? JsonSerializer.Deserialize<CategoryCatalog>(File.ReadAllText(categoriesFile), JsonOptions)
+            ? ReadJson<CategoryCatalog>(categoriesFile)
             : null);
 
         // The credit market (epic #4243) is optional the same way: no market.json → nothing has a value and no counter trades.
@@ -294,7 +294,7 @@ public static partial class ContentLoader
 
         foreach (var file in Directory.GetFiles(dir, "*.json"))
         {
-            var layout = JsonSerializer.Deserialize<ShipLayout>(File.ReadAllText(file), JsonOptions);
+            var layout = ReadJson<ShipLayout>(file);
             if (layout != null)
             {
                 layout.Key = Path.GetFileNameWithoutExtension(file);
@@ -321,7 +321,7 @@ public static partial class ContentLoader
         {
             try
             {
-                var t = JsonSerializer.Deserialize<StructureTemplate>(File.ReadAllText(file), JsonOptions);
+                var t = ReadJson<StructureTemplate>(file);
                 if (t == null || (t.Cells.Count == 0 && !t.IsSource))
                 {
                     continue;
@@ -407,7 +407,7 @@ public static partial class ContentLoader
         {
             try
             {
-                var c = JsonSerializer.Deserialize<CivilizationDefinition>(File.ReadAllText(file), JsonOptions);
+                var c = ReadJson<CivilizationDefinition>(file);
                 if (c is null)
                 {
                     continue;
@@ -458,7 +458,7 @@ public static partial class ContentLoader
         {
             try
             {
-                var t = JsonSerializer.Deserialize<StructureTemplate>(File.ReadAllText(file), JsonOptions);
+                var t = ReadJson<StructureTemplate>(file);
                 if (t == null)
                 {
                     continue;
@@ -497,7 +497,7 @@ public static partial class ContentLoader
         {
             try
             {
-                var k = JsonSerializer.Deserialize<StructureKit>(File.ReadAllText(file), JsonOptions);
+                var k = ReadJson<StructureKit>(file);
                 if (k == null)
                 {
                     continue;
@@ -537,7 +537,7 @@ public static partial class ContentLoader
         {
             try
             {
-                var ship = JsonSerializer.Deserialize<UserShipFile>(File.ReadAllText(file), JsonOptions);
+                var ship = ReadJson<UserShipFile>(file);
                 if (ship == null)
                 {
                     warn?.Invoke($"Skipping empty user ship '{file}'.");
@@ -563,7 +563,7 @@ public static partial class ContentLoader
     /// <summary>An optional object file: null when it is absent.</summary>
     private static T? LoadOptional<T>(string path)
         where T : class
-        => File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), JsonOptions) : null;
+        => File.Exists(path) ? ReadJson<T>(path) : null;
 
     private static List<T> LoadArray<T>(string path)
     {
@@ -572,16 +572,15 @@ public static partial class ContentLoader
             return new List<T>();
         }
 
-        var json = File.ReadAllText(path);
-        return JsonSerializer.Deserialize<List<T>>(json, JsonOptions) ?? new List<T>();
+        return ReadJson<List<T>>(path) ?? new List<T>();
     }
 
     /// <summary>A log set's fragments (#2633 derelict, #3341 G.D.S.), or null when the file is absent.</summary>
     private static DerelictLogDefinition? LoadLogFragments(string path)
-        => File.Exists(path) ? JsonSerializer.Deserialize<DerelictLogDefinition>(File.ReadAllText(path), JsonOptions) : null;
+        => File.Exists(path) ? ReadJson<DerelictLogDefinition>(path) : null;
 
     private static Dictionary<string, string> LoadObject(string path)
-        => ParseLocaleTable(File.ReadAllText(path));
+        => FinishLocaleTable(ReadJson<Dictionary<string, string>>(path));
 
     /// <summary>Parses one locale's files in order (base table, then each story pack's table in ordinal folder order)
     /// into one merged map — later files win on duplicate keys, exactly as the eager loader merged them. With
@@ -651,7 +650,7 @@ public static partial class ContentLoader
             return result;
         }
 
-        var raw = JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(path), JsonOptions);
+        var raw = ReadJson<Dictionary<string, double>>(path);
         if (raw == null)
         {
             return result;
@@ -674,9 +673,11 @@ public static partial class ContentLoader
     /// exact same parser/options as the filesystem path. The range tokens (<c>{range_base_pad}</c>, #3206) are filled
     /// here, once per table, so every text shown from it carries the number the code uses (<see cref="RangeTokens"/>).</summary>
     public static Dictionary<string, string> ParseLocaleTable(string json)
+        => FinishLocaleTable(JsonSerializer.Deserialize<Dictionary<string, string>>(json, JsonOptions));
+
+    private static Dictionary<string, string> FinishLocaleTable(Dictionary<string, string>? parsed)
     {
-        var table = JsonSerializer.Deserialize<Dictionary<string, string>>(json, JsonOptions)
-                    ?? new Dictionary<string, string>();
+        var table = parsed ?? new Dictionary<string, string>();
         RangeTokens.FillTable(table);
         return table;
     }
@@ -747,7 +748,7 @@ public static partial class ContentLoader
 
             try
             {
-                def = JsonSerializer.Deserialize<StoryDefinition>(File.ReadAllText(storyFile), JsonOptions);
+                def = ReadJson<StoryDefinition>(storyFile);
                 if (def is null || string.IsNullOrEmpty(def.Id))
                 {
                     continue;
@@ -763,7 +764,7 @@ public static partial class ContentLoader
                 // the (larger, contributor-friendly) site-text table. Absent file → whatever story.json holds.
                 reading = Path.Combine(dir, "lore_sites.json");
                 if (File.Exists(reading)
-                    && JsonSerializer.Deserialize<List<Story.LoreSite>>(File.ReadAllText(reading), JsonOptions) is { } sites)
+                    && ReadJson<List<Story.LoreSite>>(reading) is { } sites)
                 {
                     def.LoreSites.AddRange(sites);
                 }

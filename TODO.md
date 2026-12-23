@@ -27,6 +27,20 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📱 The browser on small tablets: data files parsed from their bytes, one larger memory block at the start (#4577, #4578) — ✅ 2026-12-23 (Shared + browser page + tests + docs; no text, protocol, save-version or world-generation change)
+
+- **Why:** on a Galaxy Tab A8 (32-bit Chrome) the page stopped with "not enough free memory" while it read the game data; the
+  heap was still at its start size of 256 MiB, so the browser had refused the first growth step.
+- ✅ **Data files from their bytes (#4577):** `ContentLoader` no longer makes a text copy first. In a 32-bit process the load
+  allocates 85 instead of 204 MiB, and 54 instead of 92 MiB stay. Files with a byte order mark or in another encoding still load.
+- ✅ **A larger first block on phones and tablets (#4578):** the page asks for 640 MiB, then 512, 384 and the built-in 256.
+  Desktop browsers keep 256. `?bbsHeap=<MiB>` sets it by hand; the memory panel shows start and peak.
+- ✅ **A lower memory peak at the menu (#4578):** the normal atlas is written straight into its texture (two 16 MB copies less), and
+  the garbage of the content load is collected before the backdrop. The menu now stays inside 512 MiB.
+- ⚠ Open: the run on the real tablet (menu, then an online world for ten minutes). Whether 640 or 512 MiB in one piece is there can
+  only be seen on the device. Singleplayer took between 640 and 739 MiB on a desktop, depending on the world, so it may still
+  fail there.
+
 ### 🎮 Controller fixes, beds, pots and energy cells from Justus' reports (#4564–#4574) — ✅ 2026-12-23 (client + Client.Core + Shared + server + data + font + tests + docs; 2 new locale keys and 2 changed item texts in 14 languages; one additive message field; no protocol number, save-version or world-generation change)
 
 - ✅ **A menu keeps its button press (#4564)**: A or B that closes a window no longer jumps or ducks; the same for mine and place.

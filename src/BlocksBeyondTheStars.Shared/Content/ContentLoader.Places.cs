@@ -23,7 +23,7 @@ public static partial class ContentLoader
         Array.Sort(files, StringComparer.Ordinal);
         foreach (var file in files)
         {
-            var list = JsonSerializer.Deserialize<PlaceListDefinition>(File.ReadAllText(file), JsonOptions)
+            var list = ReadJson<PlaceListDefinition>(file)
                        ?? throw new InvalidDataException($"The place list '{Path.GetFileName(file)}' is empty.");
             list.PlanetType = Path.GetFileNameWithoutExtension(file);
             result.Add(list);

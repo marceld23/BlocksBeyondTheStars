@@ -220,8 +220,10 @@
       }
       function bbsShowOutOfMemory(msg) {
         console.error("[BBS] Out of memory: " + msg);
-        var peak = window.bbsHeapPeakMB ? "[BBS-Heap] peak=" + window.bbsHeapPeakMB + "MB" : "";
-        bbsShowMemPanel(BBS_T[4], BBS_T[5], function () { location.reload(); }, peak);
+        // #4578: the start size next to the peak says whether the device gave the larger block or fell back.
+        var sizes = (window.bbsHeapStartMB ? " start=" + window.bbsHeapStartMB + "MB" : "")
+          + (window.bbsHeapPeakMB ? " peak=" + window.bbsHeapPeakMB + "MB" : "");
+        bbsShowMemPanel(BBS_T[4], BBS_T[5], function () { location.reload(); }, sizes ? "[BBS-Heap]" + sizes : "");
       }
 
       var bbsNativeAlert = window.alert.bind(window);
@@ -287,6 +289,91 @@
         }, 2000);
       }
 
+      // One larger memory block at the start (#4578). The module starts with the 256 MiB it was built with and grows
+      // from there. A 32-bit browser (Chrome on tablets with little memory) often cannot: without reserved address space
+      // each step needs a second, larger block in one piece next to the old one, and by then the page also holds the
+      // unpacked data file and the code. So phones and tablets ask for one large block first, before anything else has
+      // cut the address space up. The start size is a number in the module's memory section; it is raised in place in
+      // the bytes the engine hands to WebAssembly.instantiate. No second build, no copy of the 84 MB module. A refused
+      // size falls back to the next one and in the end to the built-in size: then the page starts as it always did.
+      var BBS_PAGES_PER_MB = 16;                 // a wasm page is 64 KiB
+
+      // Reads one LEB128 number: { value, next } — next is the offset behind it.
+      function bbsReadLeb(bytes, at) {
+        var value = 0, scale = 1, b;
+        do {
+          b = bytes[at++];
+          value += (b & 127) * scale;
+          scale *= 128;
+        } while (b & 128);
+        return { value: value, next: at };
+      }
+
+      // Writes a number over an existing LEB128 field without changing its length.
+      function bbsWriteLeb(bytes, at, length, value) {
+        for (var i = 0; i < length; i++) {
+          bytes[at + i] = (value & 127) | (i < length - 1 ? 128 : 0);
+          value >>>= 7;
+        }
+      }
+
+      // Finds the start size in the module's own memory section: { at, length, pages, maxPages }, or null when the bytes
+      // are no module or have a memory section of another shape (several, shared or 64-bit memories): hands off then.
+      function bbsFindWasmMemory(bytes) {
+        if (bytes.length < 8 || bytes[0] !== 0 || bytes[1] !== 0x61 || bytes[2] !== 0x73 || bytes[3] !== 0x6d) { return null; }
+        var at = 8;
+        while (at < bytes.length) {
+          var id = bytes[at];
+          var size = bbsReadLeb(bytes, at + 1);
+          if (id === 5) {
+            var count = bbsReadLeb(bytes, size.next);
+            var flags = bytes[count.next];
+            if (count.value !== 1 || flags > 1) { return null; }
+            var initial = bbsReadLeb(bytes, count.next + 1);
+            return {
+              at: count.next + 1,
+              length: initial.next - count.next - 1,
+              pages: initial.value,
+              maxPages: flags === 1 ? bbsReadLeb(bytes, initial.next).value : 65536
+            };
+          }
+          if (id === 10) { return null; }        // the code section comes after the memory section: there is none
+          at = size.next + size.value;
+        }
+        return null;
+      }
+
+      // Makes the engine's module start with the first of these sizes (MiB) that the browser grants.
+      function bbsReserveHeap(sizesMB) {
+        var instantiate = WebAssembly.instantiate;
+        WebAssembly.instantiate = function (source, imports) {
+          var memory = source instanceof Uint8Array ? bbsFindWasmMemory(source) : null;
+          if (!memory) { return instantiate.call(WebAssembly, source, imports); }
+          WebAssembly.instantiate = instantiate; // the engine's module is the only one this is for
+          var sizes = sizesMB.map(function (mb) { return mb * BBS_PAGES_PER_MB; }).filter(function (pages) {
+            return pages > memory.pages && pages <= memory.maxPages && pages < Math.pow(128, memory.length);
+          });
+          sizes.push(memory.pages);
+
+          function attempt(i) {
+            var mb = Math.round(sizes[i] / BBS_PAGES_PER_MB);
+            bbsWriteLeb(source, memory.at, memory.length, sizes[i]);
+            window.bbsHeapStartMB = mb;
+            var started = instantiate.call(WebAssembly, source, imports);
+            if (i === sizes.length - 1) { return started; }
+            return started.catch(function (err) {
+              console.warn("[BBS-Heap] a start with " + mb + "MB was refused (" + err + ")");
+              return attempt(i + 1);
+            });
+          }
+
+          return attempt(0).then(function (result) {
+            console.log("[BBS-Heap] start=" + window.bbsHeapStartMB + "MB");
+            return result;
+          });
+        };
+      }
+
       var buildUrl = "Build";
       // Unity emits STABLE file names (WebGL.data.unityweb, …), so URLs alone can't distinguish builds.
       // The server rewrites this stamp to "?v=<build timestamp>" when serving the page — every build gets
@@ -317,6 +404,7 @@
       // keep a fine primary pointer (mouse/trackpad) and stay on the crisp native-DPR desktop path.
       var bbsCoarseTouch = navigator.maxTouchPoints > 1
         && window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      var bbsHeapSizes = [];                     // desktop browsers keep the built-in start size
       if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || bbsCoarseTouch) {
         // Mobile: lock the visual viewport so the canvas maps 1:1 to CSS pixels (no pinch zoom).
         var meta = document.createElement('meta');
@@ -326,7 +414,12 @@
         // Phone/tablet GPUs can't afford the native devicePixelRatio (2-3 → 4-9× the pixels of a laptop
         // for the same CSS size): render at 1:1 CSS pixels. Desktop keeps native DPR so text stays crisp.
         config.devicePixelRatio = 1;
+        bbsHeapSizes = [640, 512, 384];
       }
+      // ?bbsHeap=<MiB> sets the start size by hand on any device, ?bbsHeap=0 keeps the built-in one (#4578).
+      var bbsHeapAsked = parseInt(new URLSearchParams(location.search).get("bbsHeap"), 10);
+      if (bbsHeapAsked >= 0) { bbsHeapSizes = bbsHeapAsked > 0 ? [bbsHeapAsked] : []; }
+      if (bbsHeapSizes.length && window.WebAssembly) { bbsReserveHeap(bbsHeapSizes); }
       // Desktop and mobile alike fill the whole browser client area (the CSS pins the canvas to the
       // viewport); Unity keeps the render target matched to the DOM size, so no manual resize handling.
 
