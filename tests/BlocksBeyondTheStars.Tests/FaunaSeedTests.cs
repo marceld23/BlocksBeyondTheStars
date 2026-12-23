@@ -101,8 +101,10 @@ public sealed class FaunaSeedTests : IDisposable
         using var host = StartAndJoin();
         host.Tick(0.1);
         var server = host.Server;
-        var at = server.Sessions.Values.Single().State.Position;
         var world = server.World;
+        var (cx, cz) = DryGround.Find(server, FloorRadius); // the rolled arrival spot may lie on a shore: hardly any ground to pave
+        var at = new Vector3f(cx + 0.5f, world.Generator.SurfaceHeight(world.Planet, cx, cz) + 1, cz + 0.5f);
+        server.Sessions.Values.Single().State.Position = at; // saved below: the reload arrives here
         var sandstone = _content.GetBlock("sandstone")!.NumericId;
         int px = (int)Math.Floor(at.X), pz = (int)Math.Floor(at.Z);
         for (int dx = -FloorRadius; dx <= FloorRadius; dx++)
@@ -148,7 +150,9 @@ public sealed class FaunaSeedTests : IDisposable
             host.Tick(0.05);
             if (i == 0)
             {
-                server.Sessions.Values.Single().State.AboardShip = false; // on foot: the running spawner fills in too
+                var player = server.Sessions.Values.Single().State;
+                player.AboardShip = false; // on foot: the running spawner fills in too
+                Assert.Contains(floor.Keys, f => Math.Abs(f.X - player.Position.X) < 8 && Math.Abs(f.Z - player.Position.Z) < 8);
             }
 
             foreach (var c in server.Creatures)

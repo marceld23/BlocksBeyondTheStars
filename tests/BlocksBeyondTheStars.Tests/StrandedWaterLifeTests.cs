@@ -104,14 +104,15 @@ public sealed class StrandedWaterLifeTests : IDisposable
     private sealed record Lake(int X, int Z, int Top, int Bed);
 
     /// <summary>A generated lake column whose 7×7 neighbourhood is the same water body, searched from the generator alone so
-    /// the test follows any change to terrain generation.</summary>
-    private static Lake FindLake(SvGameServer server)
+    /// the test follows any change to terrain generation. With <paramref name="shallowReach"/>, no water within that many
+    /// blocks is deeper than <paramref name="maxDepth"/>.</summary>
+    private static Lake FindLake(SvGameServer server, int maxDepth = MaxDepth, int shallowReach = 0)
     {
         for (int x = -1536; x <= 1536; x += 24)
         {
             for (int z = -1536; z <= 1536; z += 24)
             {
-                if (server.WaterSurfaceForTest(x, z) is not { } w || w.Top - w.Bed < MinDepth || w.Top - w.Bed > MaxDepth)
+                if (server.WaterSurfaceForTest(x, z) is not { } w || w.Top - w.Bed < MinDepth || w.Top - w.Bed > maxDepth)
                 {
                     continue;
                 }
@@ -122,6 +123,14 @@ public sealed class StrandedWaterLifeTests : IDisposable
                     for (int dz = -3; dz <= 3 && wide; dz++)
                     {
                         wide = server.WaterSurfaceForTest(x + dx, z + dz) is { } n && n.Top == w.Top && n.Top - n.Bed >= MinDepth;
+                    }
+                }
+
+                for (int dx = -shallowReach; dx <= shallowReach && wide; dx++)
+                {
+                    for (int dz = -shallowReach; dz <= shallowReach && wide; dz++)
+                    {
+                        wide = server.WaterSurfaceForTest(x + dx, z + dz) is not { } n || n.Top - n.Bed <= maxDepth;
                     }
                 }
 
@@ -380,7 +389,7 @@ public sealed class StrandedWaterLifeTests : IDisposable
         {
             var sp = Fish(server);
             sp.Size = 1.71f; // four cells tall, as reported
-            var lake = FindLake(server);
+            var lake = FindLake(server, maxDepth: 4, shallowReach: 9); // in deeper water the fish would fit under the deck
             ClearWater(server, lake);
             float swimY = (lake.Bed + 1 + lake.Top) * 0.5f;
             string id = server.SpawnCreatureAtForTest(new Vector3f(lake.X + 0.5f, swimY, lake.Z + 0.5f), sp.Id);

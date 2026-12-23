@@ -252,6 +252,7 @@ public sealed class ArachnidServerTests : IDisposable
             // A second summon reuses the roster's species instead of adding another. A tick first: the summon's spots are seeded
             // by the uptime, and in the same instant it would try the first one's spot again — inside its body (#2753).
             server.TickForTest(0.1);
+            species.Size = 1f; // the jungle has room for a second small one; one of the rolled size hardly fits between the trees
             server.SummonArachnidForTest("Admin");
             Assert.Equal(before + 1, server.SpeciesRoster.Count);
             Assert.Equal(2, server.Creatures.Count(c => c.SpeciesId == species.Id));
