@@ -18,6 +18,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <list type="bullet">
 /// <item><b>A vendor</b> must stand within <see cref="MarketStock.VendorReach"/> (<see cref="VendorsInReach"/>); a shop-only
 /// keeper (the grocer, a landmark keeper that sells inside) only serves a customer in its closed room.</item>
+/// <item><b>An innkeeper</b> (#4591) is no vendor: within the same reach, it serves the tavern's counter while it stands
+/// behind it (GameServerTavernCounter.cs).</item>
 /// <item><b>A trade machine</b> of the theme must stand in the machine box around a player off the ship
 /// (<see cref="TradeMachineCellNear"/>).</item>
 /// <item><b>The console</b> trades exactly where the old themeless barter did (<see cref="MarketAvailable"/>): aboard, or
@@ -66,6 +68,11 @@ public sealed partial class GameServer
         if (vendorId != 0)
         {
             var vendor = VendorsInReach(p).FirstOrDefault(n => n.Id == vendorId);
+            if (vendor is null && InnkeeperInReach(p, vendorId) is { } innkeeper)
+            {
+                return TavernPlace(innkeeper, out refusal); // #4591 (GameServerTavernCounter.cs)
+            }
+
             if (vendor is null)
             {
                 refusal = NoCounterRefusal(p);
@@ -151,7 +158,7 @@ public sealed partial class GameServer
     /// <summary>The place of a vendor on a planet's ground that is neither a visitor, a base's nor a station's.</summary>
     private MarketPlace GroundVendorPlace(MarketPlace place, ServerNpc npc)
     {
-        string theme = npc.Theme;
+        string theme = place.Theme; // the vendor's own, or the tavern's (#4591)
         string world = _world.LocationId;
         if (npc.LodgeKey.Length > 0)
         {

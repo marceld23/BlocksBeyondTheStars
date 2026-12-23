@@ -280,8 +280,18 @@ public sealed class WorldDescription
     /// metropolises, #4504/#4505 the Guardian lines and the SPS garages: about every second planet with air has a Guardian
     /// rail line with two Guardian stations, and the old SPS garage — holding the Guardian speeder's plan — joins the
     /// landmarks, #4548 the landscape character: calm, average and exciting worlds — how large a world's regions are, whether one
-    /// biome dominates, where it is flat and where it is wild).</summary>
-    public const int CurrentTerrainGeneration = LandscapeCharacterGeneration;
+    /// biome dominates, where it is flat and where it is wild, #4592 the restaurant: about every second city — never a village — has
+    /// one, served by a waiter, and so may Earth's metropolises).</summary>
+    public const int CurrentTerrainGeneration = RestaurantGeneration;
+
+    /// <summary>The generation of the restaurant (#4592, docs/developer/CITY_BUILDINGS.md §11, docs/developer/WORLD_GENERATION.md
+    /// "Generation 60"): a city stamped for the first time in a world of this generation or later draws the sixth city kits
+    /// (<c>city_grown_6</c> / <c>city_grid_6</c>, <c>StructureKit.MinTerrainGeneration</c>; the fifth ones end at 59), which may
+    /// hold a restaurant with its waiter, and Earth's metropolises take the kit that holds a restaurant district
+    /// (<c>city_earth_4</c>). Towns, villages and hamlets keep their kits. Server-side stamps only: every chunk of every older
+    /// generation stays bit-identical, and every settlement that already stands replays exactly as before (its plan is
+    /// pinned).</summary>
+    public const int RestaurantGeneration = 60;
 
     /// <summary>The generation of the landscape character (#4548, docs/developer/WORLD_GENERATION.md "Generation 59"): a rolled world of
     /// this generation or later draws one of nine compositions (<see cref="LandscapeKind"/>) — its biome shares, the size of its regions,

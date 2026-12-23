@@ -121,6 +121,7 @@ namespace BlocksBeyondTheStars.Client
 
             _state = m;
             _missionsOnClose = m.Action == NpcDialogState.ActionMissions; // #3089: a later line or talk cancels it
+            _tradeOnClose = m.Action == NpcDialogState.ActionTrade ? m.NpcId : 0; // #4591: likewise
             ClientAudio.Instance?.Cue("ui_open", 0.6f);
             // #3405: the robot is no NPC — it speaks in the panel only (no person to show a bubble over).
             if (!string.IsNullOrEmpty(m.Text) && Game?.Views.Npcs != null && !RobotTalkPanel.IsRobot(m.NpcId))
@@ -143,17 +144,25 @@ namespace BlocksBeyondTheStars.Client
             }
             else if (m.Action == NpcDialogState.ActionMissions)
             {
-                StartCoroutine(MissionsAfterLine()); // #3089: the quartermaster shows the jobs
+                StartCoroutine(CloseAfterLine()); // #3089: the quartermaster shows the jobs
+            }
+            else if (m.Action == NpcDialogState.ActionTrade)
+            {
+                StartCoroutine(CloseAfterLine()); // #4591: the innkeeper shows what the tavern sells
             }
         }
 
         /// <summary>#3089: the quartermaster's "Show me the jobs" was answered — the Missions tab opens as the panel closes,
-        /// whether the player closes it or <see cref="MissionsAfterLine"/> does.</summary>
+        /// whether the player closes it or <see cref="CloseAfterLine"/> does.</summary>
         private bool _missionsOnClose;
 
+        /// <summary>#4591: the innkeeper whose counter opens as the panel closes (0 = none).</summary>
+        private int _tradeOnClose;
+
         /// <summary>#3089: after the quartermaster's "Here you go" the panel goes by itself and the Missions tab opens on the
-        /// jobs on offer (the server lists the board the player is at); closing it sooner opens the tab at once.</summary>
-        private System.Collections.IEnumerator MissionsAfterLine()
+        /// jobs on offer (the server lists the board the player is at); closing it sooner opens the tab at once. #4591: the
+        /// innkeeper's counter opens the same way.</summary>
+        private System.Collections.IEnumerator CloseAfterLine()
         {
             var line = _state;
             yield return new WaitForSecondsRealtime(1.4f); // long enough to read the short line
@@ -220,10 +229,15 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool missions = _missionsOnClose;
+            int tradeWith = _tradeOnClose;
             Hide();
             if (missions)
             {
                 Menu?.OpenMissionBoard(); // #3089: the jobs the quartermaster offered
+            }
+            else if (tradeWith != 0)
+            {
+                Menu?.OpenMarket(tradeWith); // #4591: the tavern's counter
             }
         }
 
@@ -232,6 +246,7 @@ namespace BlocksBeyondTheStars.Client
         {
             _state = null;
             _missionsOnClose = false;
+            _tradeOnClose = 0;
             _panel?.SetActive(false);
         }
 

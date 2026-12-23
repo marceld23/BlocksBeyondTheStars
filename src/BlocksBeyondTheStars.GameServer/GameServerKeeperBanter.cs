@@ -60,6 +60,15 @@ internal static class KeeperBanter
         int line = (((turn % LineCount) + LineCount) % LineCount) + 1;
         return "npc.police_officer.line." + line.ToString(CultureInfo.InvariantCulture);
     }
+
+    /// <summary>The locale key of the line the waiter of a restaurant (#4593) says on its <paramref name="turn"/>-th talk —
+    /// five lines about the food, <c>npc.waiter.line.1</c> … <c>.5</c>, coming round again after
+    /// <see cref="LineCount"/>.</summary>
+    public static string WaiterKeyFor(int turn)
+    {
+        int line = (((turn % LineCount) + LineCount) % LineCount) + 1;
+        return "npc.waiter.line." + line.ToString(CultureInfo.InvariantCulture);
+    }
 }
 
 /// <summary>
@@ -71,6 +80,7 @@ internal static class KeeperBanter
 /// beside the panel. The turn is kept per keeper, so every player hears the lines go round; it is not saved (a reload starts
 /// at the first line again). The trade itself is untouched. A Blocks King keeper of an existing world banters too — on purpose.
 /// The police officer (#4480) takes the same path with lines of its own: who they are, said with a nod.
+/// So does the waiter of a restaurant (#4593): what is good today, said with a nod.
 /// </summary>
 public sealed partial class GameServer
 {
@@ -78,12 +88,16 @@ public sealed partial class GameServer
     private readonly Dictionary<string, int> _keeperBanterTurns = new(StringComparer.Ordinal);
 
     /// <summary>Whether the NPC is a landmark keeper whose theme banters (the Blocks Restaurant's or Blocks King's) — or the
-    /// police officer (#4480), whose lines say who they are.</summary>
+    /// police officer (#4480), whose lines say who they are, or a restaurant's waiter (#4593), who talks about the food.</summary>
     private static bool IsBanterKeeper(ServerNpc npc)
-        => (npc.LandmarkKey.Length > 0 && npc.Role == "vendor" && KeeperBanter.SideOf(npc.Theme) is not null) || IsPoliceOfficer(npc);
+        => (npc.LandmarkKey.Length > 0 && npc.Role == "vendor" && KeeperBanter.SideOf(npc.Theme) is not null)
+           || IsPoliceOfficer(npc) || IsWaiter(npc);
 
     /// <summary>Whether the NPC is the police officer of a police station (#4480).</summary>
     private static bool IsPoliceOfficer(ServerNpc npc) => npc.Job == CityPosts.PoliceOfficer;
+
+    /// <summary>Whether the NPC is the waiter of a city's restaurant (#4593).</summary>
+    private static bool IsWaiter(ServerNpc npc) => npc.Job == CityPosts.Waiter;
 
     /// <summary>A bantering keeper says its next line (true); nothing for everybody else (false) — the caller then says the
     /// ordinary plain greeting.</summary>
@@ -109,19 +123,26 @@ public sealed partial class GameServer
         string keeper = BanterKeeperKey(npc);
         _keeperBanterTurns.TryGetValue(keeper, out int turn);
         _keeperBanterTurns[keeper] = turn == int.MaxValue ? 0 : turn + 1;
-        bool officer = IsPoliceOfficer(npc);
+        bool cityPost = IsPoliceOfficer(npc) || IsWaiter(npc);
         Send(session, new NpcGreeting
         {
             NpcId = npc.Id,
             Name = npc.Name,
             Role = npc.Role,
-            Text = Localize(session.Locale, officer ? OfficerBanterKey(session, npc, turn) : KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn)), // #4501: the poster
+            Text = Localize(session.Locale, BanterLineKey(session, npc, turn)),
             GreetingId = NextGreetingId(),
-            Gesture = officer ? NpcGestures.Nod : NpcGestures.HeadShake, // the officer greets; a keeper shakes its head at the rival's food
+            Gesture = cityPost ? NpcGestures.Nod : NpcGestures.HeadShake, // the officer and the waiter greet; a keeper shakes its head at the rival's food
         });
         npc.AttendUntil = _uptime + PassingAttendSeconds;
         npc.AttendPos = session.State.Position;
     }
+
+    /// <summary>The locale key of the keeper's <paramref name="turn"/>-th line: the officer's own (#4480, or the poster's,
+    /// #4501), the waiter's own (#4593), else the line of the keeper's side.</summary>
+    private string BanterLineKey(PlayerSession session, ServerNpc npc, int turn)
+        => IsPoliceOfficer(npc) ? OfficerBanterKey(session, npc, turn)
+            : IsWaiter(npc) ? KeeperBanter.WaiterKeyFor(turn)
+            : KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn);
 
     private static string BanterKeeperKey(ServerNpc npc)
         => npc.PersonKey.Length > 0 ? npc.PersonKey : "npc#" + npc.Id.ToString(CultureInfo.InvariantCulture);

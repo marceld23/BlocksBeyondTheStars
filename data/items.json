@@ -425,7 +425,7 @@
   { "key": "wool", "nameKey": "item.wool.name", "category": "material", "maxStack": 1024, "descriptionKey": "item.wool.desc" },
   { "key": "fried_egg", "nameKey": "item.fried_egg.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.fried_egg.desc", "consumeHealth": 8, "consumeHunger": 30 },
   { "key": "pancake", "nameKey": "item.pancake.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.pancake.desc", "consumeHealth": 10, "consumeHunger": 45 },
-  // #1203 campfire meals (field_kitchen): the three best foods in the game — cooked, not foraged.
+  // #1203 campfire meals (field_kitchen): three very filling foods — cooked, not foraged.
   { "key": "hearty_stew", "nameKey": "item.hearty_stew.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.hearty_stew.desc", "consumeHealth": 30, "consumeHunger": 80 },
   { "key": "algae_soup", "nameKey": "item.algae_soup.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.algae_soup.desc", "consumeHealth": 10, "consumeHunger": 60 },
   { "key": "mushroom_skewer", "nameKey": "item.mushroom_skewer.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.mushroom_skewer.desc", "consumeHealth": 15, "consumeHunger": 45 },
@@ -436,6 +436,17 @@
   // you make, and travel food the suit's ration dispenser takes.
   { "key": "bread", "nameKey": "item.bread.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.bread.desc", "consumeHealth": 5, "consumeHunger": 40 },
   { "key": "nutrient_paste", "nameKey": "item.nutrient_paste.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.nutrient_paste.desc", "consumeHunger": 30 },
+  // #4589: the restaurant's dishes and their sauces, cooked without a blueprint. The two plates (meat, sauce and bread) are the
+  // most filling meals in the game; every sauce is an ingredient of a dish and a small bite on its own.
+  { "key": "steak", "nameKey": "item.steak.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.steak.desc", "consumeHealth": 30, "consumeHunger": 75 },
+  { "key": "ham", "nameKey": "item.ham.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.ham.desc", "consumeHealth": 15, "consumeHunger": 50 },
+  { "key": "roast_beef", "nameKey": "item.roast_beef.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.roast_beef.desc", "consumeHealth": 25, "consumeHunger": 70 },
+  { "key": "roast_poultry", "nameKey": "item.roast_poultry.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.roast_poultry.desc", "consumeHealth": 28, "consumeHunger": 72 },
+  { "key": "berry_sauce", "nameKey": "item.berry_sauce.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.berry_sauce.desc", "consumeHealth": 2, "consumeHunger": 12 },
+  { "key": "mushroom_sauce", "nameKey": "item.mushroom_sauce.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.mushroom_sauce.desc", "consumeHealth": 2, "consumeHunger": 12 },
+  { "key": "fire_sauce", "nameKey": "item.fire_sauce.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.fire_sauce.desc", "consumeHealth": 1, "consumeHunger": 10 },
+  { "key": "steak_plate", "nameKey": "item.steak_plate.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.steak_plate.desc", "consumeHealth": 40, "consumeHunger": 100 },
+  { "key": "roast_plate", "nameKey": "item.roast_plate.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.roast_plate.desc", "consumeHealth": 40, "consumeHunger": 95 },
   // #4187: drinks. "drink" picks the drinking sound and VEGA's wording (milk above carries it too); a drink fills the food bar
   // like any food, so the ration dispenser takes it and a begging animal accepts it. #4188: a warm drink starts a short, weak
   // cold ward and iced tea a heat ward (consumeEffect + a level 1..15 + seconds) — a first taste of the status effects, far
@@ -446,6 +457,11 @@
   { "key": "leaf_tea", "nameKey": "item.leaf_tea.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.leaf_tea.desc", "consumeHealth": 6, "consumeHunger": 10, "drink": true, "consumeEffect": "coldWard", "consumeEffectLevel": 3, "consumeEffectSeconds": 120 },
   { "key": "hot_cocoa", "nameKey": "item.hot_cocoa.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.hot_cocoa.desc", "consumeHealth": 10, "consumeHunger": 30, "drink": true, "consumeEffect": "coldWard", "consumeEffectLevel": 4, "consumeEffectSeconds": 180 },
   { "key": "iced_tea", "nameKey": "item.iced_tea.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.iced_tea.desc", "consumeHealth": 6, "consumeHunger": 10, "drink": true, "consumeEffect": "heatWard", "consumeEffectLevel": 3, "consumeEffectSeconds": 120 },
+  // #4590: the restaurant's drinks: a warm punch, a cold lemonade, cola and a smoothie (the most filling drink).
+  { "key": "kids_punch", "nameKey": "item.kids_punch.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.kids_punch.desc", "consumeHealth": 8, "consumeHunger": 28, "drink": true, "consumeEffect": "coldWard", "consumeEffectLevel": 3, "consumeEffectSeconds": 150 },
+  { "key": "star_lemonade", "nameKey": "item.star_lemonade.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.star_lemonade.desc", "consumeHealth": 6, "consumeHunger": 24, "drink": true, "consumeEffect": "heatWard", "consumeEffectLevel": 3, "consumeEffectSeconds": 120 },
+  { "key": "comet_cola", "nameKey": "item.comet_cola.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.comet_cola.desc", "consumeHealth": 5, "consumeHunger": 26, "drink": true },
+  { "key": "nebula_smoothie", "nameKey": "item.nebula_smoothie.name", "category": "consumable", "maxStack": 99, "descriptionKey": "item.nebula_smoothie.desc", "consumeHealth": 10, "consumeHunger": 42, "drink": true },
   { "key": "moss_stone", "nameKey": "item.moss_stone.name", "category": "material", "maxStack": 1024, "placesBlock": "moss_stone" },
   { "key": "tar",        "nameKey": "item.tar.name",        "category": "material", "maxStack": 1024, "placesBlock": "tar" },
   { "key": "bone",       "nameKey": "item.bone.name",       "category": "material", "maxStack": 1024, "placesBlock": "bone" },

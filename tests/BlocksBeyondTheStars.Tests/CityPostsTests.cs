@@ -102,10 +102,11 @@ public sealed class CityPostsTests : IDisposable
     // ---- the table -----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void TheTable_NamesFourPosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
+    public void TheTable_NamesFivePosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
     {
-        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer }, CityPosts.All.Select(p => p.Marker));
-        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey, CityPosts.PoliceOfficerNameKey },
+        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter },
+            CityPosts.All.Select(p => p.Marker));
+        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey, CityPosts.PoliceOfficerNameKey, CityPosts.WaiterNameKey },
             CityPosts.All.Select(p => p.NameKey));
         Assert.Equal("npc.role.mayor", CityPosts.MayorNameKey); // the client's contract
         Assert.Equal("clock", CityPosts.Clock);
@@ -274,6 +275,42 @@ public sealed class CityPostsTests : IDisposable
             server.RespawnSettlementNpcsForTest(991);
             var again = Assert.Single(server.CityPostResidentsForTest);
             Assert.Equal((officer.Name, officer.Held, officer.Bed, officer.PersonKey), (again.Name, again.Held, again.Bed, again.PersonKey));
+        }
+        finally
+        {
+            server.Stop();
+            repo.Dispose();
+        }
+    }
+
+    /// <summary>#4593: a <c>waiter</c> marker is one resident more — a vendor of the restaurant's menu in the waiter's look,
+    /// empty-handed, with a bed set aside — the same person after a restart, and nobody else changes.</summary>
+    [Fact]
+    public void ASettlementWithAWaiterMarker_GetsItsWaiter_AndEverybodyElseStaysWhoTheyWere()
+    {
+        var server = Start("waiter", "meadowlands", 12, WorldDescription.CityServicesGeneration, out var repo);
+        try
+        {
+            string target = RoomySettlement(server);
+            var spot = PostSpots(server, target)[0];
+            server.RespawnSettlementNpcsForTest(7);
+            var before = server.NpcFingerprintForTest();
+            server.AddSettlementMarkerForTest(target, CityPosts.Waiter, spot);
+            server.RespawnSettlementNpcsForTest(7);
+
+            var waiter = Assert.Single(server.CityPostResidentsForTest);
+            Assert.Equal((CityPosts.Waiter, "vendor", CityPosts.RestaurantTheme, CityPosts.WaiterNameKey, target, string.Empty),
+                (waiter.Job, waiter.Role, waiter.Theme, waiter.NameKey, waiter.Settlement, waiter.Held));
+            Assert.NotNull(waiter.Bed);
+            Assert.Equal((spot.X, spot.Z), (waiter.Work.X, waiter.Work.Z));
+            string id = waiter.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|";
+            var after = server.NpcFingerprintForTest();
+            Assert.Equal(CityPosts.WaiterLook, Assert.Single(after, l => l.StartsWith(id, StringComparison.Ordinal)).Split('|')[12]);
+            Assert.Equal(before.Select(WhoOf), after.Where(l => !l.StartsWith(id, StringComparison.Ordinal)).Select(WhoOf));
+
+            server.RespawnSettlementNpcsForTest(991);
+            var again = Assert.Single(server.CityPostResidentsForTest);
+            Assert.Equal((waiter.Name, waiter.Bed, waiter.PersonKey), (again.Name, again.Bed, again.PersonKey));
         }
         finally
         {

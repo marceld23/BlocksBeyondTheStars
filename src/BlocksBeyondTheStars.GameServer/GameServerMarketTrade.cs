@@ -246,7 +246,11 @@ public sealed partial class GameServer
 
         if (!place.Machine)
         {
-            RecordVendorTrade(session.State);
+            if (!RecordTavernTrade(session, place)) // #4591: the innkeeper remembers a purchase at the tavern
+            {
+                RecordVendorTrade(session.State);
+            }
+
             SendNpcStandings(session); // #1118: the vendor's nameplate stage may just have risen
         }
 

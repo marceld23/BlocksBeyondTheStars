@@ -472,12 +472,27 @@
   { "key": "pancake", "station": "campfire", "inputs": [ { "item": "egg", "count": 1 }, { "item": "milk", "count": 1 }, { "item": "grain", "count": 2 } ], "outputs": [ { "item": "pancake", "count": 2 } ] },
   // #4121: bread over the fire — three grains that feed 30 raw bake into two loaves that feed 80.
   { "key": "bread", "station": "campfire", "inputs": [ { "item": "grain", "count": 3 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "bread", "count": 2 } ] },
+  // #4589: steak, ham and roasts over the fire, the sauces beside them, and the two plates made of meat, sauce and bread.
+  { "key": "steak", "station": "campfire", "inputs": [ { "item": "creature_meat", "count": 2 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "steak", "count": 1 } ] },
+  { "key": "ham", "station": "campfire", "inputs": [ { "item": "creature_meat", "count": 2 }, { "item": "salt", "count": 2 } ], "outputs": [ { "item": "ham", "count": 2 } ] },
+  { "key": "roast_beef", "station": "campfire", "inputs": [ { "item": "creature_meat", "count": 3 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "roast_beef", "count": 2 } ] },
+  { "key": "roast_poultry", "station": "campfire", "inputs": [ { "item": "creature_meat", "count": 2 }, { "item": "fire_sauce", "count": 1 } ], "outputs": [ { "item": "roast_poultry", "count": 1 } ] },
+  { "key": "berry_sauce", "station": "hand", "inputs": [ { "item": "berries", "count": 3 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "berry_sauce", "count": 2 } ] },
+  { "key": "mushroom_sauce", "station": "campfire", "inputs": [ { "item": "mushroom_cap", "count": 1 }, { "item": "milk", "count": 1 } ], "outputs": [ { "item": "mushroom_sauce", "count": 2 } ] },
+  { "key": "fire_sauce", "station": "hand", "inputs": [ { "item": "pumpkin", "count": 1 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "fire_sauce", "count": 2 } ] },
+  { "key": "steak_plate", "station": "campfire", "inputs": [ { "item": "steak", "count": 1 }, { "item": "mushroom_sauce", "count": 1 }, { "item": "bread", "count": 1 } ], "outputs": [ { "item": "steak_plate", "count": 1 } ] },
+  { "key": "roast_plate", "station": "campfire", "inputs": [ { "item": "roast_beef", "count": 1 }, { "item": "berry_sauce", "count": 1 }, { "item": "bread", "count": 1 } ], "outputs": [ { "item": "roast_plate", "count": 1 } ] },
   // #4187/#4188: drinks. Juice is pressed by hand — two berries (36) or one fruit of any kind (20-26) and a water give two
   // glasses (44 / 52); leaf tea is brewed over the fire from any two leaves and a water, and an ice cube turns it into iced tea.
   { "key": "berry_juice", "station": "hand", "inputs": [ { "item": "berries", "count": 2 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "berry_juice", "count": 2 } ] },
   { "key": "fruit_juice", "station": "hand", "inputs": [ { "item": "fruit_round", "group": "fruit", "count": 1 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "fruit_juice", "count": 2 } ] },
   { "key": "leaf_tea", "station": "campfire", "inputs": [ { "item": "tree_leaves", "group": "leaves", "count": 2 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "leaf_tea", "count": 2 } ] },
   { "key": "iced_tea", "station": "hand", "inputs": [ { "item": "leaf_tea", "count": 1 }, { "item": "ice", "count": 1 } ], "outputs": [ { "item": "iced_tea", "count": 1 } ] },
+  // #4590: the restaurant's drinks — punch over the fire, lemonade by hand, cola and the smoothie at the workbench.
+  { "key": "kids_punch", "station": "campfire", "inputs": [ { "item": "fruit_round", "group": "fruit", "count": 1 }, { "item": "berries", "count": 2 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "kids_punch", "count": 2 } ] },
+  { "key": "star_lemonade", "station": "hand", "inputs": [ { "item": "fruit_round", "group": "fruit", "count": 1 }, { "item": "ice", "count": 1 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "star_lemonade", "count": 2 } ] },
+  { "key": "comet_cola", "station": "workshop", "inputs": [ { "item": "berries", "count": 2 }, { "item": "tree_leaves", "group": "leaves", "count": 1 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "comet_cola", "count": 2 } ] },
+  { "key": "nebula_smoothie", "station": "workshop", "inputs": [ { "item": "fruit_round", "group": "fruit", "count": 1 }, { "item": "berries", "count": 2 }, { "item": "milk", "count": 1 } ], "outputs": [ { "item": "nebula_smoothie", "count": 2 } ] },
   { "key": "rug_wool", "station": "hand", "inputs": [ { "item": "wool", "count": 3 } ], "outputs": [ { "item": "rug", "count": 2 } ] },
   // #4335: the cushion — wool, or plant fibre for a player without sheep.
   { "key": "cushion", "station": "hand", "inputs": [ { "item": "wool", "count": 2 } ], "outputs": [ { "item": "cushion", "count": 2 } ] },

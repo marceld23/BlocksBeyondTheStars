@@ -30,6 +30,11 @@ namespace BlocksBeyondTheStars.Client
         /// travelling merchant).</summary>
         public const string VendorRole = "vendor";
 
+        /// <summary>#4591: the NPC role of an innkeeper — a resident, no vendor. Nothing offers "Trade" at such a person; the
+        /// trade screen is only ever bound to one by the server's answer in the talk
+        /// (<see cref="NpcDialogState.ActionTrade"/>), and the server alone knows whether the tavern's counter is open.</summary>
+        public const string InnkeeperRole = "settler";
+
         /// <summary>The vendor the player can start trading with from (<paramref name="x"/>, <paramref name="y"/>,
         /// <paramref name="z"/>): the nearest vendor within <see cref="MarketStock.TradeReach"/>, or null.</summary>
         public static NetNpc? NearestVendor(IReadOnlyList<NetNpc>? npcs, float x, float y, float z, int circumference)
@@ -80,9 +85,10 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Whether the vendor bound to an open trade screen still serves the player at (<paramref name="x"/>,
-        /// <paramref name="y"/>, <paramref name="z"/>): it is a vendor and stands within <see cref="MarketStock.VendorReach"/>.</summary>
+        /// <paramref name="y"/>, <paramref name="z"/>): it is a vendor (or an innkeeper, bound through the talk — #4591) and
+        /// stands within <see cref="MarketStock.VendorReach"/>.</summary>
         public static bool StillServes(NetNpc? vendor, float x, float y, float z, int circumference)
-            => vendor != null && vendor.Role == VendorRole
+            => vendor != null && (vendor.Role == VendorRole || vendor.Role == InnkeeperRole)
                && InteractReach.SeamDistanceSquared(x, y, z, vendor.X, vendor.Y, vendor.Z, circumference)
                   <= MarketStock.VendorReach * (double)MarketStock.VendorReach;
 
