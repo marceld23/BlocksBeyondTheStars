@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Este servidor ainda não reconhece pôsteres.",
   "ui.poster.not_allowed": "Você não pode pendurar pôsteres neste mundo.",
   "ui.poster.own_ship_only": "Em naves, pôsteres só podem ser colocados na sua própria.",
-  "ui.poster.take_down": "Tirar pôster",
+  "ui.poster.take_down": "Tirar a imagem",
   "ui.photo_frame.title": "Pendurar um porta-retrato",
   "ui.photo_frame.hint": "Escolha uma foto, um tamanho e uma moldura. A imagem cresce pela parede a partir de onde você apontou.",
   "ui.photo_frame.style.wood": "Madeira",

@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "이 서버는 아직 포스터를 지원하지 않아요.",
   "ui.poster.not_allowed": "이 월드에서는 포스터를 걸 수 없어요.",
   "ui.poster.own_ship_only": "함선에서는 자신의 함선에만 포스터를 걸 수 있어요.",
-  "ui.poster.take_down": "포스터 내리기",
+  "ui.poster.take_down": "그림 내리기",
   "ui.photo_frame.title": "사진 액자 걸기",
   "ui.photo_frame.hint": "사진과 크기, 액자를 골라요. 사진은 겨냥한 곳에서 벽 위쪽으로 커져요.",
   "ui.photo_frame.style.wood": "나무",

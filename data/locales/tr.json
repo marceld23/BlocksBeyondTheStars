@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Bu sunucu henüz posterleri desteklemiyor.",
   "ui.poster.not_allowed": "Bu dünyada poster asamazsın.",
   "ui.poster.own_ship_only": "Gemilerde posterler yalnızca kendi geminde asılabilir.",
-  "ui.poster.take_down": "Posteri indir",
+  "ui.poster.take_down": "Resmi indir",
   "ui.photo_frame.title": "Fotoğraf çerçevesi as",
   "ui.photo_frame.hint": "Bir fotoğraf, bir boyut ve bir çerçeve seç. Resim, nişan aldığın yerden duvarda yukarı doğru büyür.",
   "ui.photo_frame.style.wood": "Ahşap",

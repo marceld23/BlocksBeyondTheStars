@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Цей сервер ще не підтримує плакати.",
   "ui.poster.not_allowed": "Ти не можеш вішати плакати в цьому світі.",
   "ui.poster.own_ship_only": "На кораблях плакати можна вішати лише у своєму.",
-  "ui.poster.take_down": "Зняти плакат",
+  "ui.poster.take_down": "Зняти картинку",
   "ui.photo_frame.title": "Повісити фоторамку",
   "ui.photo_frame.hint": "Вибери фото, розмір і рамку. Зображення росте вгору по стіні від місця, куди ти цілишся.",
   "ui.photo_frame.style.wood": "Дерево",

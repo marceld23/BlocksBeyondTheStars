@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Questo server non conosce ancora i poster.",
   "ui.poster.not_allowed": "Non puoi appendere poster in questo mondo.",
   "ui.poster.own_ship_only": "Sulle navi, i poster vanno solo nella tua.",
-  "ui.poster.take_down": "Togli poster",
+  "ui.poster.take_down": "Togli l'immagine",
   "ui.photo_frame.title": "Appendi una cornice per foto",
   "ui.photo_frame.hint": "Scegli una foto, una dimensione e una cornice. L'immagine cresce sul muro da dove hai puntato.",
   "ui.photo_frame.style.wood": "Legno",

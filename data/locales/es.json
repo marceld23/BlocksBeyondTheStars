@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Este servidor aún no reconoce pósters.",
   "ui.poster.not_allowed": "No puedes colgar pósters en este mundo.",
   "ui.poster.own_ship_only": "En las naves, los pósters solo van en la tuya.",
-  "ui.poster.take_down": "Quitar póster",
+  "ui.poster.take_down": "Quitar la imagen",
   "ui.photo_frame.title": "Colgar un marco de fotos",
   "ui.photo_frame.hint": "Elige una foto, un tamaño y un marco. La imagen crece por la pared desde donde apuntaste.",
   "ui.photo_frame.style.wood": "Madera",

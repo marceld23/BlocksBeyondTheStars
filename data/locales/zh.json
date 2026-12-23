@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "这个服务器还不支持海报。",
   "ui.poster.not_allowed": "你不能在这个世界挂海报。",
   "ui.poster.own_ship_only": "在飞船上，海报只能挂在你自己的飞船里。",
-  "ui.poster.take_down": "取下海报",
+  "ui.poster.take_down": "取下图片",
   "ui.photo_frame.title": "挂上相框",
   "ui.photo_frame.hint": "选一张照片、一个尺寸和一个边框。图片会从你瞄准的地方沿墙向上展开。",
   "ui.photo_frame.style.wood": "木头",

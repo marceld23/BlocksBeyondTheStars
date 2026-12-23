@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Dieser Server kennt noch keine Poster.",
   "ui.poster.not_allowed": "In dieser Welt darfst du keine Poster aufhängen.",
   "ui.poster.own_ship_only": "In Schiffen hängst du Poster nur in dein eigenes.",
-  "ui.poster.take_down": "Poster abnehmen",
+  "ui.poster.take_down": "Bild abnehmen",
   "ui.photo_frame.title": "Fotorahmen aufhängen",
   "ui.photo_frame.hint": "Wähl ein Foto, eine Größe und einen Rahmen. Das Bild wächst von der Stelle, auf die du zielst, die Wand hinauf.",
   "ui.photo_frame.style.wood": "Holz",

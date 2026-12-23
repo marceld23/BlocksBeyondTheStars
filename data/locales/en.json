@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "This server doesn't know posters yet.",
   "ui.poster.not_allowed": "You can't hang posters in this world.",
   "ui.poster.own_ship_only": "On ships, posters only go in your own.",
-  "ui.poster.take_down": "Take down poster",
+  "ui.poster.take_down": "Take down picture",
   "ui.photo_frame.title": "Hang a photo frame",
   "ui.photo_frame.hint": "Pick a photo, a size and a frame. The picture grows up the wall from where you aimed.",
   "ui.photo_frame.style.wood": "Wood",

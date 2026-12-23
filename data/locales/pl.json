@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Ten serwer jeszcze nie rozumie plakatów.",
   "ui.poster.not_allowed": "Nie możesz wieszać plakatów w tym świecie.",
   "ui.poster.own_ship_only": "Na statkach plakaty można wieszać tylko w swoim.",
-  "ui.poster.take_down": "Zdejmij plakat",
+  "ui.poster.take_down": "Zdejmij obraz",
   "ui.photo_frame.title": "Powieś ramkę na zdjęcie",
   "ui.photo_frame.hint": "Wybierz zdjęcie, rozmiar i ramkę. Obraz rośnie po ścianie od miejsca, w które celujesz.",
   "ui.photo_frame.style.wood": "Drewno",

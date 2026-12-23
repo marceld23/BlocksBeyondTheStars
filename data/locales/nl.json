@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Deze server ondersteunt posters nog niet.",
   "ui.poster.not_allowed": "Je mag hier geen posters ophangen.",
   "ui.poster.own_ship_only": "Op schepen mogen posters alleen in je eigen schip.",
-  "ui.poster.take_down": "Poster weghalen",
+  "ui.poster.take_down": "Afbeelding weghalen",
   "ui.photo_frame.title": "Hang een fotolijst op",
   "ui.photo_frame.hint": "Kies een foto, een formaat en een lijst. De afbeelding groeit vanaf de plek waar je mikte de muur op.",
   "ui.photo_frame.style.wood": "Hout",

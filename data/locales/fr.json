@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "Ce serveur ne gère pas encore les affiches.",
   "ui.poster.not_allowed": "Tu ne peux pas accrocher d'affiches dans ce monde.",
   "ui.poster.own_ship_only": "Dans les vaisseaux, les affiches vont seulement dans le tien.",
-  "ui.poster.take_down": "Décrocher l'affiche",
+  "ui.poster.take_down": "Décrocher l'image",
   "ui.photo_frame.title": "Accrocher un cadre photo",
   "ui.photo_frame.hint": "Choisis une photo, une taille et un cadre. L'image s'étend sur le mur à partir de l'endroit visé.",
   "ui.photo_frame.style.wood": "Bois",

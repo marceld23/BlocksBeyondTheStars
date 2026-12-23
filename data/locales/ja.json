@@ -1085,7 +1085,7 @@
   "ui.poster.unsupported": "このサーバーはまだポスターに対応していません。",
   "ui.poster.not_allowed": "このワールドではポスターを貼れません。",
   "ui.poster.own_ship_only": "船内では自分の船にしかポスターを貼れません。",
-  "ui.poster.take_down": "ポスターをはがす",
+  "ui.poster.take_down": "絵や写真をはずす",
   "ui.photo_frame.title": "フォトフレームを掛ける",
   "ui.photo_frame.hint": "写真、サイズ、フレームを選びます。写真は、狙った場所から壁の上に向かって広がります。",
   "ui.photo_frame.style.wood": "木",
