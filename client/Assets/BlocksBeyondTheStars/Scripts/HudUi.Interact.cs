@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Localization;
 using UnityEngine;
 
@@ -128,7 +129,7 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.Toilet:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get(BlockUsePromptKey(kind))}";
                 default:
-                    return string.Empty;
+                    return UsedDevicePrompt(loc, kind); // #4583, #4587; empty for everything else
             }
         }
 
@@ -141,6 +142,21 @@ namespace BlocksBeyondTheStars.Client
             InteractKind.Wardrobe => "ui.wardrobe.interact",
             _ => "ui.toilet.interact",
         };
+
+        /// <summary>"Next display – now: Space GPT" at a holo computer (#4583); "Switch the lights · Connect lamps (X)" at a light
+        /// switch (#4587); empty for anything else.</summary>
+        private string UsedDevicePrompt(Localizer loc, InteractKind kind)
+        {
+            string use = ExpandKeyTokens(loc, loc.Get("ui.hud.use"));
+            return kind switch
+            {
+                InteractKind.HoloComputer => use + ": "
+                    + string.Format(loc.Get("ui.holo_computer.next"), loc.Get(HoloComputer.DisplayNameKey(Game.AimedUseBlockKey))),
+                InteractKind.LightSwitch => $"{use}: {loc.Get("ui.light_switch.interact")}  ·  {loc.Get("ui.light_switch.connect")} "
+                    + InParentheses(PromptGlyph(loc, InputAction.StowVehicle)),
+                _ => string.Empty,
+            };
+        }
 
         /// <summary>What E does at a thing on the poster board: take a poster down (#4143), open a sign (#4249), a screen
         /// (#4337) or an item frame (#4338).</summary>

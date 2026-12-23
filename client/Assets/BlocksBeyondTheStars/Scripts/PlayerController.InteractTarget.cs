@@ -136,6 +136,7 @@ namespace BlocksBeyondTheStars.Client
             GatherAimedPosterFact(); // #4143 (PlayerController.Posters.cs)
             GatherAimedSignFact(); // #4249 (PlayerController.Signs.cs)
             GatherAimedKitchenBathFacts(); // #4340/#4343 (PlayerController.KitchenBath.cs)
+            GatherAimedUsedDeviceFacts(); // #4583, #4587 (PlayerController.UsedDevices.cs)
         }
 
         /// <summary>#3171: the lift platform the player stands on — E there opens the floor picker (the platform is no block, so
@@ -160,7 +161,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (_targetAimed && LiftRiding.HidesCell(_aim.Lift, _targetHit.x, _targetHit.y, _targetHit.z, Game.Circumference))
             {
-                _facts.CrystalDevice = _facts.MissionBoard = false;
+                _facts.CrystalDevice = _facts.MissionBoard = _facts.HoloComputer = _facts.LightSwitch = false;
             }
         }
 
@@ -373,6 +374,10 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.LookedStation:
                 case InteractKind.NearStation:
                     UseShipStation(Game.NearbyStation);
+                    break;
+                case InteractKind.HoloComputer:
+                case InteractKind.LightSwitch:
+                    UseAimedDevice(kind); // #4583, #4587 (PlayerController.UsedDevices.cs)
                     break;
                 default:
                     RunNearbyInteraction(kind);

@@ -705,7 +705,7 @@ namespace BlocksBeyondTheStars.Client
 
             _train.StepAboardTrain(); // #2129: walking or jumping into a wagon boards it too
 
-            if (InputMap.Down(InputAction.StowVehicle) && _vehicles.TryStowNearbySpeeder())
+            if (InputMap.Down(InputAction.StowVehicle) && (TryConnectLamps() || _vehicles.TryStowNearbySpeeder())) // #4587: at a light switch
             {
                 return true;
             }

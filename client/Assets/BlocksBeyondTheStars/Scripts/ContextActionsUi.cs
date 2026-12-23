@@ -70,7 +70,8 @@ namespace BlocksBeyondTheStars.Client
                 && (u.Player.CanFeedCreature || u.Player.CanLiftBlock || u.Player.CarryingBlock)),
             new Entry(InputAction.DepositToCrate, u => u.OnFoot && u.Player != null && (u.Player.NearCrate || u.Player.CanStowToCargo)),
             new Entry(InputAction.RepairWreck, u => u.OnFoot && u.Player != null && (u.Player.NearWreck || u.Player.CanRepairOwnShip)), // own ship at its cockpit/console too (#1561 gave R that meaning; pads had no way in)
-            new Entry(InputAction.StowVehicle, u => u.OnFoot && u.Player != null && u.Player.NearOwnParkedSpeeder),
+            new Entry(InputAction.StowVehicle, u => u.OnFoot && u.Player != null && u.Player.CanConnectLamps, "ui.light_switch.connect"), // #4587
+            new Entry(InputAction.StowVehicle, u => u.OnFoot && u.Player != null && u.Player.NearOwnParkedSpeeder && !u.Player.CanConnectLamps),
             new Entry(InputAction.RecallVehicle, u => u.OnFoot && u.Player != null && u.Player.CanRecallVehicle), // at the cockpit (#1661)
             // #4565: below what lies in front of the player. It led the list, so the pad's first A in it answered VEGA — a line is
             // up most of the time — while the player wanted the loot. The stock pad has its own button for it anyway.
