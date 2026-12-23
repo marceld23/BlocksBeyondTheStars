@@ -3668,7 +3668,7 @@ two town houses behind it.
   warm lamps keep their warm light.
 - **Where furniture turns up.** The crafting list and the inventory have a **Furniture** category (under **Building &
   Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the four lamps, the two screens,
-  the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
+  the item frame, the photo frame, the pinboard, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
   a blueprint. Villagers sometimes **wish** for furniture (cushions for a soft armchair, a table lamp to read by, new
   rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now
   and then a table lamp, the decoration chests of a **liner wreck** may hold cushions and lamps, and two achievements
@@ -5218,6 +5218,11 @@ controls line at the bottom leaves out the quick-bar keys.
 - `/reportposter` flags the poster next to you for the admins of the world; admins remove posters with
   `/posterwipe` (see §Commands).
 
+- **Photo frame** (`photo_frame`, **workshop**, no blueprint: 2 wooden planks + 1 glass + 1 poster): your photo in a
+  real frame. It works like a poster — the same picker, the same six sizes, the same rules and limits — and you also
+  choose one of **four frames**: wood, brass, dark metal or white. Taken down or knocked off, it comes back as a photo
+  frame.
+
 ### Signs
 - A **sign** is a small wooden board with **your own text**: "Shop", "Welcome to my base!", "Danger — lava!".
 - Craft a **Sign** (`sign`, **by hand**, no blueprint: 1 wooden planks make **two**). It stacks to 16.
@@ -5239,7 +5244,7 @@ controls line at the bottom leaves out the quick-bar keys.
 - **Who may put up signs** is a world rule (*Tab → Character → world rules → Signs*): **Auto**, **Off**, **Admins**
   or **Everyone**. Auto means everyone, on official hosted worlds too. With Off, signs that stand stay and can still
   be taken down, but nobody can write new ones.
-- `/reportsign` flags the sign next to you (with its text) for the admins of the world; admins remove signs with
+- `/reportsign` flags the sign or pinboard next to you (with its text) for the admins of the world; admins remove signs with
   `/signwipe` (see §Commands).
 - **Holo sign** (#4258): the same sign made of light — a dark plate with a glowing frame and glowing text; standing,
   it floats over a small projector instead of a post. Craft a **Holo Sign** (`holo_sign`, **workshop**, no blueprint:
@@ -5294,6 +5299,30 @@ controls line at the bottom leaves out the quick-bar keys.
   the frame and its item go **back to whoever put it up**: into their inventory, or at their next login if they are
   away. The same happens if the frame's wall inside a ship is gone some other way. It works on planets, in bases and
   inside your own ship, and it goes up even where posters are off.
+
+### Pinboards
+- A **pinboard** is a cork board for **notes you write yourself**: plans, a shopping list, messages for your friends. It
+  is three blocks wide and two high.
+- Craft a **Pinboard** (`pinboard`, **workshop**, no blueprint: 4 wooden planks + 2 plant fibre + 1 iron plate). It
+  stacks to 16.
+- **Hang:** hold it, aim at a **wall** and press **Place** (right-click). It needs a flat, solid wall of whole blocks and
+  free space in front.
+- **Open:** aim at it and press **Interact** (E). On the left you see the board, on the right the selected note.
+  - **New note:** pick an empty spot, write up to **60 characters**, pick one of **five colours** and press *Pin it on*.
+  - **Change a note:** pick it, change the words or the colour and press *Save*. *Take note off* removes it.
+  - **Move:** pick a note, press *Move*, then pick the new spot. If a note hangs there, the two swap places.
+  - **Connect:** pick a note, press *Connect*, then pick another note: a red **string** joins them. Do the same again to
+    take the string off.
+- There is room for **12 notes** and **16 strings**. Texts go through the same filter as signs.
+- **Write together:** everybody who may put up a sign at that spot may write on the board, not only whoever hung it. Each
+  note shows who wrote it. Everybody else can read it. Inside a ship only its owner writes. Between two changes there are
+  two seconds; a click that comes sooner goes out by itself a moment later.
+- **Mouse, controller and tablet** work the same: nothing has to be dragged. Esc or B leaves *Move* or *Connect* first
+  and then closes the board. The world keeps running while the board is open.
+- *Take down the board* gives the pinboard back, but **the notes are lost** — so the button asks once more. The same
+  happens when a block of the wall behind it is removed: the pinboard drops as an item, without its notes.
+- Pinboards follow the **sign rule** of the world. Up to 24 hang in one world and 6 in one ship. `/reportsign` flags the
+  pinboard next to you too, and `/signwipe` removes pinboards as well as signs.
 
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
@@ -7333,7 +7362,7 @@ and that option is off by default on hosted worlds.
 | `/shapewipe Player` (or `#formId`) | The same for player-designed block shapes (reachable from chat since #3389) |
 | `/texturewipe Key\|Player\|all` | Takes published world textures back — one texture, everything a player published, or all |
 | `/posterwipe Player\|#Id\|all` | Takes posters down in this world and in the ships standing in it — everything a player hung, one poster by its id (from the report), or all. No blank poster comes back |
-| `/signwipe Player\|#Id\|all` | Takes signs down in this world and in the ships standing in it — everything a player put up, one sign by its id (from the report), or all. No sign comes back. `/posterwipe` leaves signs alone |
+| `/signwipe Player\|#Id\|all` | Takes signs and pinboards down in this world and in the ships standing in it — everything a player put up, one by its id (from the report), or all. Nothing comes back. `/posterwipe` leaves signs alone |
 | `/festival` · `/festival Key` · `/festival calendar` · `/festival on\|off` | What festival is on · switch one on for the whole world (e.g. `christmas` — it brings the Advent calendar —, `halloween`, `hanami`) · back to the date · festivals on or off. Saved with the world and announced to everyone; see *Festivals* in §5 (reachable from chat since #3389) |
 | `/incident` · `/incident start Key` · `/incident stop` | Lists the open mini events and every key · starts one where you stand, without waiting for its turn (the place must fit: a flight, a planet, a village, a base, a station) · ends the one at your place. See *Mini events (incidents)* in §5 |
 | `/announce Message` · `/restart Minutes [Message]` · `/cancelrestart` | A notice to everyone online · a restart countdown with warnings · call the countdown off |
