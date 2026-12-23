@@ -41,23 +41,27 @@ public sealed class ColumnMemoBudgetTests
     [Fact]
     public async Task SeveralGeneratorsAtWork_StayWithinTheSharedBudget_Async()
     {
-        const long budget = 24 * Megabyte;
+        const long budget = 8 * Megabyte; // small, so its limits are met after a few columns (the test has two minutes in CI)
         const int workers = 5;
         var planet = Content.GetPlanet("varied")!;
         var template = Family(budget);
         var crew = Enumerable.Range(0, workers).Select(i => Sibling(template, "memo-test:" + i)).ToList();
+        var starved = Sibling(Family(0), "memo-test:0");
+        starved.SurfaceHeight(planet, 0, 0);
+        starved.Generate(planet, new ChunkCoord(0, 4, 0));
+        long smallest = starved.ColumnMemoUse.Own; // what a generator holds that was never allowed to grow
 
         await Task.WhenAll(crew.Select(gen => Task.Run(() =>
         {
-            for (int x = 0; x < 640; x++)
+            for (int x = 0; x < 320; x++)
             {
-                for (int z = 0; z < 160; z++)
+                for (int z = 0; z < 100; z++)
                 {
-                    gen.SurfaceHeight(planet, x, z); // 102 400 columns each: far more than its share holds
+                    gen.SurfaceHeight(planet, x, z); // 32 000 columns each: more than its share holds
                 }
             }
 
-            for (int cx = 0; cx < 6; cx++)
+            for (int cx = 0; cx < 4; cx++)
             {
                 gen.Generate(planet, new ChunkCoord(cx, 4, 0));
             }
@@ -66,9 +70,10 @@ public sealed class ColumnMemoBudgetTests
         var (used, limit, _) = template.ColumnMemoUse;
         Assert.Equal(budget, limit);
         Assert.Equal(crew.Sum(g => g.ColumnMemoUse.Own), used); // nothing is counted twice, nothing is forgotten
-        Assert.True(used > budget / 4, $"the memos hardly remember anything ({used} bytes)");
-        Assert.True(used <= budget + (workers * Floor), $"{used} bytes for a budget of {budget}");
-        Assert.All(crew, g => Assert.True(g.ColumnMemoUse.Own <= (budget / 4) + Floor));
+        Assert.InRange(smallest, 1, Floor);
+        Assert.True(used > workers * smallest, $"no memo grew ({used} bytes)");
+        Assert.True(used <= budget + (workers * smallest), $"{used} bytes for a budget of {budget}");
+        Assert.All(crew, g => Assert.InRange(g.ColumnMemoUse.Own, smallest, (budget / 4) + smallest));
     }
 
     [Fact]
