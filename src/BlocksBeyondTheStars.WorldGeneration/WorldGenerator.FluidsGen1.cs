@@ -121,7 +121,7 @@ public sealed partial class WorldGenerator
             return true;
         }
 
-        if (w.GlacialTroughs && TryGetTarn(planet, seed, worldX, worldZ, surfaceY, out int tarnTop))
+        if (w.GlacialTroughs && TryGetTarn(planet, w, worldX, worldZ, surfaceY, out int tarnTop))
         {
             top = tarnTop;
             bed = surfaceY;
@@ -393,10 +393,11 @@ public sealed partial class WorldGenerator
     }
 
     // --- tarn: the glacial trough's deep end holds a lake ---
-    private bool TryGetTarn(PlanetType planet, long seed, int worldX, int worldZ, int surfaceY, out int tarnTop)
+    private bool TryGetTarn(PlanetType planet, WonderProfile w, int worldX, int worldZ, int surfaceY, out int tarnTop)
     {
+        long seed = w.Seed;
         tarnTop = 0;
-        if (!TryGetHotspot(seed ^ 0x61AC1A1, TroughCellSize, TroughChance, TroughMaxHalfLen + TroughMaxHalfWidth + 16.0,
+        if (!TryGetHotspot(seed ^ 0x61AC1A1, TroughCellSize, LandformChance(w, TroughChance), TroughMaxHalfLen + TroughMaxHalfWidth + 16.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return false;

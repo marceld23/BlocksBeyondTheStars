@@ -5352,6 +5352,16 @@ controls line at the bottom leaves out the quick-bar keys.
   Hyperspace tab, with the same zoom (mouse wheel, drag, **− / + / Centre / All**). Click a star and its system is
   picked, just as in the list: its worlds, their details, your own names and the hyperjump all work from there. The
   view stays as you left it while the menu is open.
+- **Landscape** (worlds created since version 2026.12.24): under a planet's type the map says how its land is laid out, so
+  you can choose before you fly there. The **landing map** and the scanner's **overview card** name it too.
+  - *Calm worlds* (about 3 of 10): **Wide plain** — almost everything flat, one kind of ground, some hills on the horizon.
+    **Lone mountains** — a great plain with a single mountain range. **Gentle hills** — long, low hills and few, large regions.
+  - *Average worlds* (about half): **Colourful mix** — many regions side by side. **Broad regions** — the same, but every region
+    is several times larger. **Scattered patches** — one kind of ground with small patches of others in it.
+  - *Exciting worlds* (about 2 of 10): **Two halves** — one half flat, the other wild. **Great mountains** — about half of the
+    planet is high mountains. **Torn country** — plains and deep gorges in quick change, with many cliffs and rock arches.
+  - Your **start planet** is always an average one. A kind of planet keeps its nature: a highland never becomes a plain, a
+    salt flat never a mountain world. Planets of older worlds stay exactly as they are and show no landscape.
 - **Set as destination** (a world, station or wreck of the system you are in, but not the one you stand on): plan the
   flight while still in your landed ship. After the launch the radar already shows the way there, and the autopilot
   (**P**, needs an `ai_core_mk2`+) flies you over. Press it again (**✓ Destination — clear**) to drop it.

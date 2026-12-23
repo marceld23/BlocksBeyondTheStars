@@ -633,6 +633,7 @@ public sealed partial class GameServer
         {
             _meta.ActiveLocationId = start.Id;
             _startBodyId = start.Id; // #3993: the start planet always has four seasons
+            _generatorTemplate.SetStartBody(start.Id); // #4549: and always an average landscape
             // #596: the start planet always carries rings — the sky band is the feature's shop window.
             // Deterministic from the body id, so every restart re-derives the same ring; cosmetic only.
             UniverseGenerator.EnsureStartPlanetRings(start);
@@ -762,9 +763,7 @@ public sealed partial class GameServer
         world.SizeClass = sizeClass; // remembered for the per-world gravity band seeded in InitWeather
         // Airless MOONS get cratered regolith too (item 33) — even when their planet type normally has air on a
         // full planet. The asteroid type carries Cratered in data, so it's handled by the planet type itself.
-        bool airlessMoon = worldBody?.Kind == CelestialKind.Moon
-            && string.Equals(planet.Atmosphere, "none", System.StringComparison.OrdinalIgnoreCase);
-        world.World.Cratered = airlessMoon; // stamped on the world so chunk gen re-configures fully (#424 S13)
+        world.World.Cratered = IsAirlessMoon(worldBody, planet); // stamped on the world so chunk gen re-configures fully (#424 S13)
         // Frontier scaling (#1122): outer systems generate richer rare-tier veins. Stamped like Cratered,
         // so every chunk generation re-configures the shared generator with it.
         world.World.FrontierOreBoost = FrontierOreBoostFor(FrontierTierForBody(locationId));
@@ -4380,6 +4379,7 @@ public sealed partial class GameServer
             TerrainContinents = _meta.Description.TerrainContinents,
             TerrainGeneration = _meta.Description.TerrainGeneration, // #1644
             TerrainLavaCoreVolcanoes = _meta.Description.LavaCoreVolcanoes, // #2172: the planet map previews need it too
+            TerrainStartBody = _startBodyId, // #4550: its landscape rolls differently
             ContentFingerprint = _content.BlockFingerprint, // #2222: the client checks it against its own
             AdminCallSupported = !SinglePlayerServer, // #3508: the client offers "Call an admin" only then — never in singleplayer (#3638)
             LocationId = state.CurrentLocationId, // generation 48: the client builds the world's colour harmony from the body's id
@@ -7134,6 +7134,7 @@ public sealed partial class GameServer
             SizeBias = b.SizeBias, // #549: the archetype size bias (already part of Circumference; an older client reads it)
             Circumference = WorldCircumferenceOf(b), // #2691: the client sizes every view of this body from THIS value
             VisibleDiameter = b.Fixed?.VisibleDiameter ?? 0f, // #3970: a fixed drawn size (Sol's giants), else 0 = from Circumference
+            Landscape = (int)LandscapeOfBody(b), // #4556: the map names it before landing
             RingSeed = b.RingSeed, // #596: 0 = no rings; the client renders the ring system from this
             PadsTotal = total,
             PadsFree = total > 0 ? FreePadCount(b.Id, total, receiver.State.PlayerId) : 0,

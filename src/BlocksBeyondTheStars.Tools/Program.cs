@@ -38,7 +38,7 @@ try
             return ImportPack(args[1], args[2], args[3], args.Length > 4 ? args[4] : "data");
 
         case "layers":
-            RequireArgs(args, 3, "layers <seed> <planetType> [--circumference N] [--generation N] [--body id] [--step N] [--out dir] [--data dir]");
+            RequireArgs(args, 3, "layers <seed> <planetType> [--circumference N] [--generation N] [--body id] [--start] [--step N] [--out dir] [--data dir]");
             return ExportLayers(args);
 
         case "giantship":
@@ -64,7 +64,7 @@ static void PrintUsage()
     Console.WriteLine("  BlocksBeyondTheStars.Tools backup <savesRoot> <world>  Create a consistent world backup");
     Console.WriteLine("  BlocksBeyondTheStars.Tools export-pack <savesRoot> <world> <outFile>          Export admin content pack");
     Console.WriteLine("  BlocksBeyondTheStars.Tools import-pack <savesRoot> <world> <inFile> [dataDir]  Import & validate a content pack");
-    Console.WriteLine("  BlocksBeyondTheStars.Tools layers <seed> <planetType> [--circumference N] [--generation N] [--body id] [--step N] [--out dir] [--data dir]");
+    Console.WriteLine("  BlocksBeyondTheStars.Tools layers <seed> <planetType> [--circumference N] [--generation N] [--body id] [--start] [--step N] [--out dir] [--data dir]");
     Console.WriteLine("                                                         Write a body's terrain layers as PNG images (developer view)");
     Console.WriteLine("  BlocksBeyondTheStars.Tools giantship <key|file.json> [--data dir] [--check] [--setting intact|planet|space] [--seed N] [--airless] [--turns N] [--out file.json]");
     Console.WriteLine("                                                         Check a giant ship; write it intact or as a wreck (a template preview.py renders)");
@@ -102,7 +102,10 @@ static int ExportLayers(string[] args)
     generator.SetContinentsEnabled(true);
     generator.SetLavaCoreVolcanoes(true);
     generator.SetTerrainGeneration(generation);
-    generator.SetWorldMode(circumference, planet.Cratered, landingPads: null, Option("--body", "sys0-p1"));
+    string body = Option("--body", "sys0-p1");
+    generator.SetStartBody(args.Contains("--start") ? body : null); // #4549: a start planet's landscape is always an average one
+    generator.SetWorldMode(circumference, planet.Cratered, landingPads: null, body);
+    Console.WriteLine($"  landscape: {generator.LandscapeOf(planet)}");
     Directory.CreateDirectory(outDir);
     foreach (var (layer, png) in BlocksBeyondTheStars.WorldGeneration.TerrainLayerExport.Render(generator, planet, circumference, step))
     {

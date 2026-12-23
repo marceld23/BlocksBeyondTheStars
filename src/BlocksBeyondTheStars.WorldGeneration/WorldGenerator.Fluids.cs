@@ -255,7 +255,7 @@ public sealed partial class WorldGenerator
     /// get no rivers (no water sea, or WaterAbundance below the river threshold).</summary>
     public RiverField RiverFieldFor(PlanetType planet)
     {
-        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, _terrainGeneration);
+        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, WorldVariant);
         if (_riverSlot is { } fast && fast.Key == key)
         {
             return fast.Value;
@@ -325,7 +325,7 @@ public sealed partial class WorldGenerator
         if (seaFluid == waterId && !waterId.IsAir && pondAbundance >= 0.4)
         {
             double wetness = System.Math.Min(1.0, System.Math.Max(0.0, (pondAbundance - 0.4) / 0.6));
-            int sources = System.Math.Max(8, (int)System.Math.Round((40 + 80 * wetness) * areaScale));
+            int sources = System.Math.Max(8, (int)System.Math.Round((40 + 80 * wetness) * areaScale * (WonderFor(planet).Landscape?.RiverSources ?? 1.0)));
             var net = RiverNetwork.Build(PlanetSeed(planet), _circumference, period, seaLevel, Height, cellSize: 16, sourceCount: sources,
                 sampledHeights: SampleRiverGrid(planet, period, 16)); // #3068
             // Underground reaches (generation 3): on a wet karst world the reaches crossing a soluble-rock belt

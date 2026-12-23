@@ -367,9 +367,7 @@ namespace BlocksBeyondTheStars.Client
                 spec.Kind = current.Kind;
                 spec.Circumference = BodySize.CircumferenceOf(current, current.Id ?? string.Empty, current.Kind, current.PlanetType,
                     _game.Circumference);
-                spec.Continents = _game.TerrainContinents;
-                spec.Generation = _game.TerrainGeneration;
-                spec.LavaCoreVolcanoes = _game.TerrainLavaCoreVolcanoes;
+                spec.Terrain = _game.Terrain;
                 spec.RingSeed = current.RingSeed;
                 return spec;
             }
@@ -380,8 +378,7 @@ namespace BlocksBeyondTheStars.Client
             spec.PlanetType = ShowcaseMotif.PlanetType;
             spec.Kind = "Planet";
             spec.Circumference = ShowcaseMotif.Circumference;
-            spec.Continents = ShowcaseMotif.Continents;
-            spec.Generation = ShowcaseMotif.Generation;
+            spec.Terrain = ShowcaseMotif.Terrain;
             return spec;
         }
 

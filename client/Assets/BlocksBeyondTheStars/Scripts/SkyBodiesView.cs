@@ -455,7 +455,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 bool cratered = body.Kind == "Moon" && planet.IsAirless; // the server's rule for airless moons
                 var request = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locationKey, body.PlanetType,
-                    bodyCirc, 96, 48, body.Id, Game.TerrainContinents, Game.TerrainGeneration, cratered, Game.TerrainLavaCoreVolcanoes);
+                    bodyCirc, 96, 48, body.Id, Game.Terrain, cratered);
                 WorldMinimap.RequestGlobe(request, (tex, _) => // #3128: the map with polar caps, as in orbit
                 {
                     if (mat == null)

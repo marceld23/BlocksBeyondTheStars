@@ -33,6 +33,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The save's lava-core volcano option (#1631) — part of the server's terrain like the continents.</summary>
         public bool LavaCoreVolcanoes;
 
+        /// <summary>Whether the body is the world's start planet (#4550): its landscape always rolls an average character.</summary>
+        public bool StartBody;
+
         /// <summary>Airless moons carry craters (the server's rule, mirrored by the caller).</summary>
         public bool Cratered;
 
@@ -41,7 +44,7 @@ namespace BlocksBeyondTheStars.Client
         public IReadOnlyDictionary<ushort, int> GroundColors = new Dictionary<ushort, int>();
 
         /// <summary>The cache key of this bake (every input that changes a pixel).</summary>
-        public string Key => $"{WorldSeed}|{FloraKey}|{BodyId}|{PlanetTypeKey}|{Circumference}|{Width}x{Height}|{Continents}|{Generation}|{Cratered}|{LavaCoreVolcanoes}";
+        public string Key => $"{WorldSeed}|{FloraKey}|{BodyId}|{PlanetTypeKey}|{Circumference}|{Width}x{Height}|{Continents}|{Generation}|{Cratered}|{LavaCoreVolcanoes}|{StartBody}";
     }
 
     /// <summary>A baked planet map: the colour texture plus the per-pixel terrain facts the weather layers project
@@ -196,6 +199,7 @@ namespace BlocksBeyondTheStars.Client
             gen.SetContinentsEnabled(_req.Continents); // #704: same creation-time gate as the server
             gen.SetLavaCoreVolcanoes(_req.LavaCoreVolcanoes); // #1631: same volcanoes as the server
             gen.SetTerrainGeneration(_req.Generation); // #1644: same landform generation as the server
+            gen.SetStartBody(_req.StartBody ? _req.BodyId : null); // #4550
             _gen = gen;
 
             _sea = gen.SeaLevel(planet); // the first terrain query: pays the world calibration

@@ -68,7 +68,7 @@ public sealed partial class WorldGenerator
     /// cap's own swell (the classic cap is the column's raw ground plus the table height).</summary>
     private int AppendTableVariantBands(PlanetType planet, WonderProfile w, int worldX, int worldZ, System.Span<ColumnBand> bands, int n)
     {
-        if (!TryGetHotspot(w.Seed ^ 0x7AB1E0, ButteCellSize, ButteChance, ButteMaxRadius + 20.0, worldX, worldZ, out ulong h, out double dx, out double dz))
+        if (!TryGetHotspot(w.Seed ^ 0x7AB1E0, ButteCellSize, LandformChance(w, ButteChance), ButteMaxRadius + 20.0, worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return n;
         }
@@ -145,7 +145,7 @@ public sealed partial class WorldGenerator
         out MesaCluster cluster, out double dx, out double dz)
     {
         cluster = null!;
-        var (cell, chance) = SpectacleCell(planet, MesaCellSize, MesaChance);
+        var (cell, chance) = LandformCell(w, planet, MesaCellSize, MesaChance);
         if (!TryGetHotspot(w.Seed ^ MesaSalt, cell, chance, MesaMargin, worldX, worldZ, out ulong h, out dx, out dz))
         {
             return false;
@@ -369,7 +369,7 @@ public sealed partial class WorldGenerator
             return list;
         }
 
-        var (cell, chance) = SpectacleCell(planet, MesaCellSize, MesaChance);
+        var (cell, chance) = LandformCell(w, planet, MesaCellSize, MesaChance);
         int period = LatPeriod;
         int nx = System.Math.Max(1, (int)System.Math.Round(_circumference / cell));
         int nz = System.Math.Max(1, (int)System.Math.Round(period / cell));
@@ -415,7 +415,7 @@ public sealed partial class WorldGenerator
     internal string TableVariantForTest(PlanetType planet, int worldX, int worldZ)
     {
         var w = WonderFor(planet);
-        if (!w.TableVariants || !TryGetHotspot(w.Seed ^ 0x7AB1E0, ButteCellSize, ButteChance, ButteMaxRadius + 20.0, worldX, worldZ, out ulong h, out _, out _))
+        if (!w.TableVariants || !TryGetHotspot(w.Seed ^ 0x7AB1E0, ButteCellSize, LandformChance(w, ButteChance), ButteMaxRadius + 20.0, worldX, worldZ, out ulong h, out _, out _))
         {
             return TableVariant.Plain.ToString();
         }
@@ -443,7 +443,7 @@ public sealed partial class WorldGenerator
             {
                 int x = (int)(cxI * cw + cw * 0.5);
                 int z = (int)(czI * ch + ch * 0.5) - period / 2;
-                if (!TryGetHotspot(w.Seed ^ 0x7AB1E0, ButteCellSize, ButteChance, ButteMaxRadius + 20.0, x, z, out ulong h, out double dx, out double dz))
+                if (!TryGetHotspot(w.Seed ^ 0x7AB1E0, ButteCellSize, LandformChance(w, ButteChance), ButteMaxRadius + 20.0, x, z, out ulong h, out double dx, out double dz))
                 {
                     continue;
                 }

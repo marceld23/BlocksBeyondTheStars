@@ -17,6 +17,10 @@ public sealed class FarTerrainWorldInfo
     public bool LavaCoreVolcanoes { get; set; }
     public int TerrainGeneration { get; set; }
 
+    /// <summary>Whether this is the world's start planet (#4550): from terrain generation 59 its landscape always rolls an average
+    /// character. Additive: an older server leaves it false.</summary>
+    public bool StartBody { get; set; }
+
     /// <summary>A void world (station, ship interior) has no terrain: the far view switches off.</summary>
     public bool Void { get; set; }
 

@@ -111,6 +111,10 @@ public sealed class NetBody
     /// <see cref="Circumference"/> as always (<c>SystemBodyLayout.OrbitDiameter</c>). Additive contractless field: an older
     /// client ignores it and draws the body from its circumference.</summary>
     public float VisibleDiameter { get; set; }
+
+    /// <summary>#4556: the body's landscape character (<c>LandscapeKind</c>), shown beside its type before you land. 0 = none: an older
+    /// world or server, a cratered or gas body, a station. Additive contractless field.</summary>
+    public int Landscape { get; set; }
 }
 
 public sealed class NetStarSystem

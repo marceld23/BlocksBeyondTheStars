@@ -348,7 +348,7 @@ public sealed partial class WorldGenerator
     private double TableMountainOffset(WonderProfile w, int worldX, int worldZ)
     {
         long seed = w.Seed;
-        if (!TryGetHotspot(seed ^ 0x7AB1E0, ButteCellSize, ButteChance, ButteMaxRadius + 20.0,
+        if (!TryGetHotspot(seed ^ 0x7AB1E0, ButteCellSize, LandformChance(w, ButteChance), ButteMaxRadius + 20.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return 0.0;
@@ -423,9 +423,10 @@ public sealed partial class WorldGenerator
     /// with ridged flanks (spurs + gullies from a mid-frequency field); the summit is capped at the rolled
     /// height so flank noise sculpts the sides, never the peak — and the roll itself is clamped so the
     /// summit stays under <see cref="MaxNaturalSurfaceY"/> with margin for the underlying swell.</summary>
-    private double MassifOffset(PlanetType planet, long seed, int worldX, int worldZ)
+    private double MassifOffset(PlanetType planet, WonderProfile w, int worldX, int worldZ)
     {
-        if (!TryGetHotspot(seed ^ 0x3A551F, MassifCellSize, MassifChance, MassifMaxRadius + 20.0,
+        long seed = w.Seed;
+        if (!TryGetHotspot(seed ^ 0x3A551F, MassifCellSize, LandformChance(w, MassifChance), MassifMaxRadius + 20.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return 0.0;
@@ -459,9 +460,9 @@ public sealed partial class WorldGenerator
     /// <summary>The rift's (negative) height contribution at a column, or 0 if none covers it (#578): a
     /// straight gorge segment with steep walls dropping to a broad floor, tapered toward both ends so the
     /// chasm closes naturally instead of ending in a cliff face.</summary>
-    private double RiftOffset(long seed, int worldX, int worldZ)
+    private double RiftOffset(WonderProfile w, int worldX, int worldZ)
     {
-        if (!TryGetHotspot(seed ^ 0x21F7A9, RiftCellSize, RiftChance,
+        if (!TryGetHotspot(w.Seed ^ 0x21F7A9, RiftCellSize, LandformChance(w, RiftChance),
                 RiftMaxHalfLen + RiftMaxHalfWidth + 16.0, worldX, worldZ,
                 out ulong h, out double dx, out double dz))
         {
@@ -486,8 +487,8 @@ public sealed partial class WorldGenerator
         double depth = 50.0 + ((h2 >> 20) & 0x3FF) / 1023.0 * 80.0; // 50..130
 
         double Smooth(double v) => v * v * (3.0 - 2.0 * v);
-        double w = 1.0 - System.Math.Abs(across) / halfWidth;         // 0 rim .. 1 axis
-        double wall = w >= 0.45 ? 1.0 : Smooth(w / 0.45);             // walls in the outer 45 %, flat floor within
+        double inward = 1.0 - System.Math.Abs(across) / halfWidth;    // 0 rim .. 1 axis
+        double wall = inward >= 0.45 ? 1.0 : Smooth(inward / 0.45);   // walls in the outer 45 %, flat floor within
         double endT = 1.0 - System.Math.Abs(along) / halfLen;
         double taper = endT >= 0.15 ? 1.0 : Smooth(endT / 0.15);
         return -depth * wall * taper;

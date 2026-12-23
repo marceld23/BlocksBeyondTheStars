@@ -175,7 +175,9 @@ public sealed class ArchiveGuardTests : IDisposable
         p.State.Position = lab.Center;
         server.TickArchiveGuardForTest();
 
-        var guard = Assert.Single(Sentries(server), g => Flat(g.Position, lab.Center) <= 12f);
+        var guard = Assert.Single(Sentries(server), g => // the short way round: a lab's centre may lie across the world's seam
+            Math.Abs(WorldConstants.WrapDeltaX((double)(g.Position.X - lab.Center.X), server.World.Circumference)) <= 12
+            && Math.Abs(g.Position.Z - lab.Center.Z) <= 12f);
         Assert.Contains(server.ArchiveSitesForTest(), s => s.Key.StartsWith("lab:", StringComparison.Ordinal));
         Assert.InRange((int)Math.Floor(guard.Position.Z), lab.Min.Z, lab.Max.Z);
         Assert.InRange(guard.Position.Y, (float)lab.Min.Y, lab.Min.Y + 4f);

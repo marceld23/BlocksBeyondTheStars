@@ -157,6 +157,11 @@ public sealed class WorldGenerationGoldenTests
         new("river_lowlands-gen40", 20260903, "river_lowlands", 0, false, null, 40),
         new("highland-gen40", 20260903, "highland", 0, false, null, 40),
         new("jungle-gen40", 20260903, "jungle", 0, false, null, 40),
+        // Generation 59 (2026-12-23, #4548): the landscape character, one group per level — a wide plain, broad regions and great
+        // mountains. Every older group above stays as it was.
+        new("savanna-plain-gen59", 4, "savanna", 5472, false, "sys1-p1", 59),
+        new("tundra-regions-gen59", 19, "tundra", 5472, false, "sys1-p1", 59),
+        new("rocky-mountains-gen59", 5, "rocky", 5472, false, "sys1-p1", 59),
     };
 
     /// <summary>Sample columns: the spawn column (pad 0 sits at (0,0) on every world), one ordinary inland
@@ -273,6 +278,10 @@ public sealed class WorldGenerationGoldenTests
             ["river_lowlands-gen40"] = 0x4e2fb2addddd1142UL,
             ["highland-gen40"] = 0x6618be7212975e14UL,
             ["jungle-gen40"] = 0x1a0ecc00c7b839e6UL, // re-pinned 2026-12-15: props rest on their ground (#4415, every generation)
+            // Pinned 2026-12-23 (the landscape characters, generation 59, #4548; Windows 11, .NET 10).
+            ["savanna-plain-gen59"] = 0x7ff2b72f8236471dUL,
+            ["tundra-regions-gen59"] = 0xdecd1c428d3323abUL,
+            ["rocky-mountains-gen59"] = 0xa1ac5b2f78a8cfefUL,
         },
         // Linux (ubuntu CI runners): filled in from the first CI run of this test; a group absent here falls
         // back to the Windows value above and fails with the value to pin if the libm differs.

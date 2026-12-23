@@ -145,6 +145,11 @@ public sealed class JoinAccepted
     /// contractless field: an older server leaves it false.</summary>
     public bool TerrainLavaCoreVolcanoes { get; set; }
 
+    /// <summary>The id of the world's start planet (#4550, terrain generation 59): its landscape always rolls an average character, so
+    /// the client's preview generators must know which body it is. Appended contractless field: an older server leaves it empty (its
+    /// worlds have no characters).</summary>
+    public string TerrainStartBody { get; set; } = string.Empty;
+
     /// <summary>The fingerprint of the server's block palette (#2222, v9) — the client compares it with its own and
     /// leaves when it is missing or different, the mirror of the server's check on <see cref="JoinRequest"/>.</summary>
     public string ContentFingerprint { get; set; } = string.Empty;

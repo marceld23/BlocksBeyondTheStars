@@ -58,6 +58,10 @@ namespace BlocksBeyondTheStars.Client.Showcase
         /// <summary>The terrain generation the planet is generated with — always today's.</summary>
         public static int Generation => WorldDescription.CurrentTerrainGeneration;
 
+        /// <summary>What the planet's ground is generated with. The motif stands for a start planet, so its landscape rolls the
+        /// average character every start planet has (#4550) and keeps its mix of green, sand and stone.</summary>
+        public static TerrainSettings Terrain => new TerrainSettings(Continents, Generation, startBodyId: BodyId);
+
         /// <summary>The planet's walkable circumference, sized like any start planet of today's generation.</summary>
         public static int Circumference
             => WorldConstants.CircumferenceFor(BodyId, WorldConstants.WorldSizeClass.Planet, 0f, WorldSeed, Generation);

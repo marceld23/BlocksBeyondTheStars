@@ -312,10 +312,11 @@ public sealed class FarTerrainTests
                 }
             }
 
-        // The land, wherever the continents rise on the world.
+        // The land, wherever the continents rise on the world — enough columns that one bog (peat under the snow line, which
+        // the far land does not know) cannot decide the share.
         int land = 0, landMatching = 0;
-        for (int x = 0; x < 9712 && land < 30; x += 97)
-            for (int z = -2000; z < 2000 && land < 30; z += 89)
+        for (int x = 0; x < 9712 && land < 250; x += 97)
+            for (int z = -2000; z < 2000 && land < 250; z += 89)
             {
                 int ground = generator.SurfaceHeight(planet, x, z);
                 if (ground <= source.SeaLevel || generator.SurfacePondDepth(planet, x, z) > 0 || generator.SurfaceRiverDepth(planet, x, z) > 0

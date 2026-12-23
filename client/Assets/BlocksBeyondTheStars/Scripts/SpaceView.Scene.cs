@@ -417,9 +417,7 @@ namespace BlocksBeyondTheStars.Client
                 PlanetType = planetType,
                 Kind = kind,
                 Circumference = circumference,
-                Continents = Game?.TerrainContinents ?? false,
-                Generation = Game?.TerrainGeneration ?? 0, // #2692: the save's generation
-                LavaCoreVolcanoes = Game?.TerrainLavaCoreVolcanoes ?? false,
+                Terrain = Game != null ? Game.Terrain : default, // #2692: the save's generation
                 RingSeed = ringSeed,
                 SunHue = sunHue,
                 MapPriority = name == "HomePlanet" ? 10 : 1,

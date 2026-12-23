@@ -99,6 +99,19 @@ public sealed class PlanetType
     /// generation-1 styles ("archipelago", "fjordlands", "downs", "shattered", "terraces", "drumlins", "glacial").</summary>
     public List<string> TerrainStyles { get; set; } = new();
 
+    /// <summary>The landscape compositions a world of this type may roll (#4548, terrain generation 59; keys of
+    /// <see cref="LandscapeKinds"/>): "wide_plain", "lone_mountains", "gentle_country", "colourful_mix", "broad_regions",
+    /// "scattered_patches", "two_halves", "great_mountains", "torn_country". The list is the type's identity: a highland names no
+    /// plain, a salt flat no high mountains. Empty = no character, the classic ground (the authored worlds). Frozen for the
+    /// generation it shipped with: a change moves the ground of existing worlds.</summary>
+    public List<string> Landscapes { get; set; } = new();
+
+    /// <summary>The calmest a rolled character may make this type's own relief (#4555, a factor; 1 = the type's relief).</summary>
+    public double LandscapeReliefMin { get; set; } = 0.3;
+
+    /// <summary>The wildest a rolled character may make this type's own relief (#4555, a factor).</summary>
+    public double LandscapeReliefMax { get; set; } = 2.2;
+
     /// <summary>The first terrain generation whose galaxies may roll this type (#1649). 0 = every galaxy; the
     /// eight data-only types of the landscape-variety package carry 1, so a classic-generation galaxy (every
     /// existing save, every test world pinned to generation 0) keeps its exact planet roll — "new worlds only"

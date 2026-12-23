@@ -62,7 +62,7 @@ public sealed partial class WorldGenerator
         // #4052: remembered per world. The per-column queries (BiomeIndexAt, BiomeSurfaceKeyAt, IsEarthySurface) call
         // this, and it built the list — and the shuffle's scratch — afresh on every one of them. The result is a pure
         // function of the world key and the planet's biome pool; callers only read it.
-        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, _terrainGeneration);
+        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, WorldVariant);
         if (_biomeSlot is { } fast && ReferenceEquals(fast.Planet, planet) && fast.PoolSize == planet.Biomes.Count && fast.Key == key)
         {
             return fast.Biomes;
@@ -257,8 +257,13 @@ public sealed partial class WorldGenerator
 
     private int ClassicBiomeIndex(WorldCalibration calib, long seed, int worldX, int worldZ, int count, int surfaceY)
     {
+        if (calib.BiomeCuts is { } cuts && calib.Landscape is { } land)
+        {
+            return PartOf(cuts, BiomeMix(calib, land, seed, worldX, worldZ, surfaceY)); // #4551: the rolled shares
+        }
+
         double n = Noise.FbmTorus(seed ^ 0x0B10E, worldX, worldZ, _circumference,
-            WorldConstants.LatitudePeriodFor(_circumference), 360.0, octaves: 3);
+            WorldConstants.LatitudePeriodFor(_circumference), calib.Landscape?.BiomeWavelength ?? ClassicBiomeWavelength, octaves: 3);
         double spread = System.Math.Clamp((n - 0.5) * 2.4 + 0.5, 0.0, 1.0);
         // Normalise against the 2–98 % height band, not the absolute extremes: a lone massif summit or
         // rift floor (#578) would otherwise stretch the span and compress every ordinary column into the

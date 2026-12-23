@@ -6,6 +6,7 @@ using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -80,7 +81,7 @@ public sealed class WreckRepairTests : IDisposable
 
             // Every repair cell the server offers is inside the pinned hull, so the mask and the blocks agree.
             var cell = server.WreckRepairCells().First().Pos;
-            Assert.InRange(cell.X - origin.X, 0, 64);
+            Assert.InRange(WorldConstants.WrapDeltaX(cell.X - origin.X, server.World.Circumference), 0, 64); // the hull may lie across the seam
             Assert.InRange(cell.Z - origin.Z, 0, 64);
         }
     }

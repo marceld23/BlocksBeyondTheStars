@@ -121,7 +121,7 @@ public sealed partial class WorldGenerator
             bands[n++] = new ColumnBand { Bottom = biLo, Top = biHi, Kind = BandKind.Afloat };
         }
 
-        if (n < bands.Length && w.Arches && TryGetArchBar(planet, seed, worldX, worldZ, out int arcLo, out int arcHi))
+        if (n < bands.Length && w.Arches && TryGetArchBar(planet, w, worldX, worldZ, out int arcLo, out int arcHi))
         {
             bands[n++] = new ColumnBand { Bottom = arcLo, Top = arcHi, Kind = BandKind.Cap };
         }
@@ -143,7 +143,7 @@ public sealed partial class WorldGenerator
 
         // Generation-1 bands (#1646): natural bridges over rifts, wave-cut coastal ledges, ice cornices,
         // mushroom-rock caps. Every gate is false on a generation-0 world.
-        if (n < bands.Length && w.NaturalBridges && TryGetNaturalBridge(planet, seed, worldX, worldZ, out int nbLo, out int nbHi))
+        if (n < bands.Length && w.NaturalBridges && TryGetNaturalBridge(planet, w, worldX, worldZ, out int nbLo, out int nbHi))
         {
             bands[n++] = new ColumnBand { Bottom = nbLo, Top = nbHi, Kind = BandKind.Cap };
         }
@@ -395,12 +395,12 @@ public sealed partial class WorldGenerator
 
     private bool HasArches(PlanetType planet) => HasTableMountains(planet);
 
-    private bool TryGetArchGeometry(long seed, int worldX, int worldZ,
+    private bool TryGetArchGeometry(WonderProfile w, int worldX, int worldZ,
         out double along, out double across, out double halfSpan, out double abutR, out double height,
         out double barHalfW, out double barThick, out ulong hash, out double dx, out double dz)
     {
         along = across = halfSpan = abutR = height = barHalfW = barThick = 0.0;
-        if (!TryGetHotspot(seed ^ 0xA2C4B0, ArchCellSize, ArchChance, ArchMargin,
+        if (!TryGetHotspot(w.Seed ^ 0xA2C4B0, ArchCellSize, LandformChance(w, ArchChance), ArchMargin,
                 worldX, worldZ, out hash, out dx, out dz))
         {
             return false;
@@ -420,9 +420,9 @@ public sealed partial class WorldGenerator
     }
 
     /// <summary>The arch abutments' steep ground rise at a column (#706), 0 elsewhere.</summary>
-    private double ArchGroundOffset(long seed, int worldX, int worldZ)
+    private double ArchGroundOffset(WonderProfile w, int worldX, int worldZ)
     {
-        if (!TryGetArchGeometry(seed, worldX, worldZ, out double along, out double across,
+        if (!TryGetArchGeometry(w, worldX, worldZ, out double along, out double across,
                 out double halfSpan, out double abutR, out double height, out _, out _, out _, out _, out _))
         {
             return 0.0;
@@ -441,11 +441,11 @@ public sealed partial class WorldGenerator
 
     /// <summary>The arch's bridging bar band at a column (#706): a solid rock beam spanning the two
     /// abutments at their top height, anchored to the pre-landmark ground under the feature centre.</summary>
-    private bool TryGetArchBar(PlanetType planet, long seed, int worldX, int worldZ, out int bottom, out int top)
+    private bool TryGetArchBar(PlanetType planet, WonderProfile w, int worldX, int worldZ, out int bottom, out int top)
     {
         bottom = 0;
         top = -1;
-        if (!TryGetArchGeometry(seed, worldX, worldZ, out double along, out double across,
+        if (!TryGetArchGeometry(w, worldX, worldZ, out double along, out double across,
                 out double halfSpan, out _, out double height, out double barHalfW, out double barThick, out _,
                 out double dx, out double dz))
         {
@@ -622,7 +622,7 @@ public sealed partial class WorldGenerator
     /// stems, then hoodoo stems — first hit wins (they share the one-landmark-per-column rule).</summary>
     private double OverhangGroundOffset(PlanetType planet, WonderProfile w, int worldX, int worldZ)
     {
-        double o = w.Arches ? ArchGroundOffset(w.Seed, worldX, worldZ) : 0.0;
+        double o = w.Arches ? ArchGroundOffset(w, worldX, worldZ) : 0.0;
         if (o == 0.0 && w.SeaStacks)
         {
             o = SeaStackGroundOffset(planet, w.Seed, worldX, worldZ);

@@ -37,7 +37,7 @@ public sealed partial class GameServer
     /// pad-count floor of a full-size planet.</summary>
     internal readonly record struct PadSearchKey(long WorldSeed, string LocationId, string PlanetKey, string PlanetDefinition,
         CelestialKind Kind, int Circumference, bool Cratered, int MaxPlayers,
-        (long Seed, double FloraFactor, double OreFactor, bool Continents, bool LavaCoreVolcanoes, int TerrainGeneration) Generator);
+        (long Seed, double FloraFactor, double OreFactor, bool Continents, bool LavaCoreVolcanoes, int TerrainGeneration, string StartBody) Generator);
 
     /// <summary>A body's searched pads: another server's result for the same key when there is one, else the search's own
     /// (stored for the next server). Fresh instances either way.</summary>

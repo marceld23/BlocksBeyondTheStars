@@ -162,6 +162,11 @@ namespace BlocksBeyondTheStars.Client
 
             string title = loc != null ? loc.Get("ui.space.pad_choose") : "Choose a landing pad";
             string bodyName = string.IsNullOrEmpty(_landTargetName) ? string.Empty : $" — {_landTargetName}";
+            if (loc != null && LandscapeKinds.NameKeyOf((LandscapeKind)(FindStarMapBody(_choosePadBody, out _)?.Landscape ?? 0)) is { } landscape)
+            {
+                bodyName += $" · {loc.Get(landscape)}"; // #4556: calm plain or wild mountains, before you pick a pad
+            }
+
             UiKit.AddText(panel.transform, 24, 18, pw - 48, 30, title + bodyName, 22, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
             return panel;
         }
@@ -222,7 +227,7 @@ namespace BlocksBeyondTheStars.Client
             _landWeather = lw;
             bool cratered = body?.Kind == "Moon" && padPlanet is { IsAirless: true };
             var mapRequest = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locName, typeKey, circ, 256, 128,
-                padBodyId, Game.TerrainContinents, Game.TerrainGeneration, cratered, Game.TerrainLavaCoreVolcanoes);
+                padBodyId, Game.Terrain, cratered);
             RequestLandMapTextures(raw, mapLoading, lw, mapRequest, locName, typeKey, circ, padBodyId, cratered);
             return mapGo;
         }
@@ -277,7 +282,7 @@ namespace BlocksBeyondTheStars.Client
             if (!WorldMinimap.TryGet(mapRequest, out _, out _))
             {
                 var coarseRequest = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locName, typeKey, circ, 96, 48,
-                    padBodyId, Game.TerrainContinents, Game.TerrainGeneration, cratered, Game.TerrainLavaCoreVolcanoes);
+                    padBodyId, Game.Terrain, cratered);
                 WorldMinimap.Request(coarseRequest, (tex, data) => ShowMap(tex, data, sharp: false),
                     priority: PlanetMapSchedule.InteractivePriority + 1);
             }

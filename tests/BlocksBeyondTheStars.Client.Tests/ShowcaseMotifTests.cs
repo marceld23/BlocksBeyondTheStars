@@ -86,6 +86,7 @@ public sealed class ShowcaseMotifTests
         Assert.True(look.HasClouds);
         Assert.True(look.Breathable);
         Assert.Equal(WorldDescription.CurrentTerrainGeneration, ShowcaseMotif.Generation);
+        Assert.True(ShowcaseMotif.Terrain.IsStartBody(ShowcaseMotif.BodyId)); // an average landscape, like every start planet (#4550)
         Assert.InRange(ShowcaseMotif.Circumference, 4000, 16000);
     }
 
@@ -122,6 +123,7 @@ public sealed class ShowcaseMotifTests
             Height = 48,
             Continents = ShowcaseMotif.Continents,
             Generation = ShowcaseMotif.Generation,
+            StartBody = ShowcaseMotif.Terrain.IsStartBody(ShowcaseMotif.BodyId),
             GroundColors = colors,
         }).Run();
 
