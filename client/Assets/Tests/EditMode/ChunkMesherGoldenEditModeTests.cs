@@ -112,10 +112,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-18 (the wreck signs, #4444 and #4445): six more blocks (the five failing lamps and the alien
         // slime) shifted the block ids and atlas slots. Geometry did not change (19330 / 15423 verts, 8744 + 306 /
         // 6997 + 140 tris, 3316 / 2886 collider tris); sky unchanged.
+        // Re-pinned 2026-12-23 (the restaurant and furnishings, #4594): eleven more blocks (four holo computer displays, three
+        // lamps with their unlit twins, the light switch) shifted the block ids and atlas slots. Geometry did not change
+        // (19330 / 15423 verts, 8744 + 306 / 6997 + 140 tris, 3316 / 2886 collider tris); sky unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0xd925ebf2b828ad25UL,
-            ["surface (5,2,7)"] = 0x303d9f8af5cb938eUL,
+            ["deep (5,1,7)"] = 0x655ebd5c61ce6d39UL,
+            ["surface (5,2,7)"] = 0x1df2c6a02e5a7942UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 
