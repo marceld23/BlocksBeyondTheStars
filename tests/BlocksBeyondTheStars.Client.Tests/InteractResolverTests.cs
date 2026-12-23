@@ -52,6 +52,23 @@ public sealed class InteractResolverTests
         Assert.Equal(InteractKind.Crate, InteractResolver.Resolve(f));
     }
 
+    /// <summary>#4565: the pad has no loot button — its use button loots a container in reach when nothing else is there.</summary>
+    [Fact]
+    public void Looting_IsTheLastPick_AndEverythingElseComesFirst()
+    {
+        var f = new InteractFacts { LootNear = true };
+        Assert.Equal(InteractKind.Loot, InteractResolver.Resolve(f));
+
+        f.TalkNear = true;
+        Assert.Equal(InteractKind.Talk, InteractResolver.Resolve(f));
+        f.TalkNear = false;
+        f.NearDoor = true;
+        Assert.Equal(InteractKind.NearDoor, InteractResolver.Resolve(f));
+
+        f.Clear();
+        Assert.False(f.LootNear);
+    }
+
     [Fact]
     public void TheAimedTier_KeepsTheOrderEAlwaysHad()
     {
@@ -228,7 +245,8 @@ public sealed class InteractResolverTests
         Assert.Equal((int)InteractKind.AimedScreen + 1, (int)InteractKind.AimedItemFrame); // #4338
         Assert.Equal((int)InteractKind.AimedItemFrame + 1, (int)InteractKind.Wardrobe); // #4340
         Assert.Equal((int)InteractKind.Wardrobe + 1, (int)InteractKind.Toilet); // #4340
-        Assert.Equal(InteractKind.Toilet, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.Equal((int)InteractKind.Toilet + 1, (int)InteractKind.Loot); // #4565
+        Assert.Equal(InteractKind.Loot, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
     }
 
     /// <summary>#4340: the wardrobe (opens the outfit screen) and the toilet (flushes) are aimed things — E on the block under

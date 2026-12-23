@@ -130,6 +130,11 @@ public sealed class SetSeatedIntent
     public int X { get; set; }
     public int Y { get; set; }
     public int Z { get; set; }
+
+    /// <summary>#4573: the player lies down in the bed at <see cref="X"/>/<see cref="Y"/>/<see cref="Z"/> instead of sitting
+    /// down. Sent with <see cref="Active"/> false, so an older server reads it as "stands up", which changes nothing there.
+    /// The next message without this flag gets the player up again.</summary>
+    public bool Lying { get; set; }
 }
 
 public sealed class PlayerStateUpdate
@@ -315,7 +320,9 @@ public sealed class PlayerPresence
     /// <summary>Equipped-gear bitmask shown on the avatar — the bits of <c>Shared.State.GearLook</c>: 1=helmet, 2=chest,
     /// 4=legs, 8=jetpack, 16=lamp, 32=boots, 64=tank, 128=climbing gloves, 256=climbing claws, and the tier-2 looks on top
     /// (#2294–#2297): 512=titanium helmet, 1024=titanium chest, 2048=titanium legs, 4096=spring boots, 8192=glider,
-    /// 16384=suit battery; and 32768 = the suit lamp is switched on (#3234 — a state, set only by the server).</summary>
+    /// 16384=suit battery; and 32768 = the suit lamp is switched on (#3234 — a state, set only by the server). The sign bit
+    /// (<c>GearLook.LyingInBed</c>, #4573) says that the player lies in a bed: X/Y/Z are then the middle of the bed and
+    /// <see cref="Yaw"/> points from the foot to the head.</summary>
     public int Gear { get; set; }
 
     /// <summary>Item key currently held (selected hotbar slot), shown in the avatar's hand; empty if none.</summary>

@@ -462,6 +462,7 @@ namespace BlocksBeyondTheStars.Client
             touch.Chat = chat;
             touch.Player = pc;   // contextual ROTATE / ATTACK probes (#1042)
             touch.Vega = vega;   // NEXT while a line is up (#1041)
+            root.AddComponent<MenuPressGuard>().Game = boot; // #4564: a menu's button press never reaches the player
 
             // Render other players (multiplayer presence).
             var remotes = root.AddComponent<RemotePlayers>();

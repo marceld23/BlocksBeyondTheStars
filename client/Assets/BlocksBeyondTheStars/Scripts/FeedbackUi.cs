@@ -298,9 +298,9 @@ namespace BlocksBeyondTheStars.Client
                 Open();
             }
 
-            if (_open && !_sending && Input.GetKeyDown(KeyCode.Escape))
+            if (_open && !_sending && CancelPressed())
             {
-                Game.MarkMenuInputHandled(); // this Esc is consumed — don't also pop the quit prompt (#413 N1)
+                Game.MarkMenuInputHandled(); // this press is consumed — don't also pop the quit prompt (#413 N1)
                 CloseOrBack(); // #4471: from a report in My reports back to the list first
             }
 
@@ -360,9 +360,29 @@ namespace BlocksBeyondTheStars.Client
             TickReplyInbox(canLaunch);
         }
 
-        /// <summary>The key that closes the dialog and the reply window: Escape in a world (pad B is crouch there),
-        /// the menu's cancel — Escape or pad B — in the shell.</summary>
-        private bool CancelPressed() => ShellMode ? InputMap.Down(InputAction.UiCancel) : Input.GetKeyDown(KeyCode.Escape);
+        /// <summary>The press that closes the dialog and the reply window: Escape or the pad's B. In a world B is crouch too,
+        /// but a press that began in a menu never gets there (#4564).</summary>
+        private static bool CancelPressed() => InputMap.Down(InputAction.UiCancel);
+
+        /// <summary>Opens the form a moment later (#4567, the pause menu's Feedback row): once that menu is gone and the HUD is
+        /// back, so the screenshot shows the game. Gives up quietly when something else takes the screen meanwhile.</summary>
+        public void OpenSoon() => StartCoroutine(OpenSoonRoutine());
+
+        private IEnumerator OpenSoonRoutine()
+        {
+            const float hudBack = 0.3f, giveUpAfter = 2f;
+            float free = 0f;
+            for (float waited = 0f; waited < giveUpAfter && free < hudBack; waited += Time.unscaledDeltaTime)
+            {
+                yield return null;
+                free = CanLaunchInWorld ? free + Time.unscaledDeltaTime : 0f;
+            }
+
+            if (free >= hudBack)
+            {
+                Open();
+            }
+        }
 
         /// <summary>Marshals the background upload result back onto the main thread.</summary>
         private void PumpUploadResult()
@@ -408,6 +428,7 @@ namespace BlocksBeyondTheStars.Client
             // The shell instance (#2523) has no world and no menu-owner arbiter: its modality is the dialog's own scrim,
             // ShellOwnsCancel for AppShell's cancel key and ShellModalOpen for the menu's pad focus.
             Game?.SetHudMenuOwner(this, true);
+            InputReportSampler.Sample(); // #4568: the pad as it is now — a stuck d-pad is let go of to type
             StartCoroutine(OpenRoutine());
         }
 
@@ -917,6 +938,7 @@ namespace BlocksBeyondTheStars.Client
             // How the frame was drawn (preset, visor HUD pipeline and which way its texture lay, render scale, the size the
             // screen claimed, #2844): the upside-down browser HUD (#2512) could not be pinned down from a report without it.
             GraphicsInfo(Settings).WriteTo(reportJson);
+            InputReportSampler.Last?.WriteTo(reportJson); // #4568: the pad and what moved the hotbar, as the form opened
 
             var report = new FeedbackReport
             {

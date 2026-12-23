@@ -22,6 +22,28 @@ public sealed class InteractReachTests
     private static NetContainer Crate(string id, float x, float y, float z, string kind = "crate")
         => new() { Id = id, Kind = kind, X = x, Y = y, Z = z };
 
+    /// <summary>#4565: what the use control may loot — a capsule or a cache, the own reward crate; never a storage crate (E
+    /// opens those), nothing that belongs to a village and nothing locked for somebody else.</summary>
+    [Fact]
+    public void TheUseControl_LootsWhatIsMeantToBeTaken_AndNothingElse()
+    {
+        Assert.True(InteractReach.UseLoots(Crate("salvage", 0f, 0f, 0f, "salvage"), "me"));
+        Assert.False(InteractReach.UseLoots(null, "me"));
+        Assert.False(InteractReach.UseLoots(Crate("store", 0f, 0f, 0f), "me"));
+
+        var village = Crate("cache", 0f, 0f, 0f, "cache");
+        village.OwnedBy = "Millbrook";
+        Assert.False(InteractReach.UseLoots(village, "me"));
+
+        var reward = Crate("reward", 0f, 0f, 0f);
+        reward.OwnerId = "me";
+        reward.ItemCount = 3;
+        Assert.True(InteractReach.UseLoots(reward, "me"));
+        Assert.False(InteractReach.UseLoots(reward, "somebody else"));
+        reward.ItemCount = 0; // emptied: a storage crate like any other
+        Assert.False(InteractReach.UseLoots(reward, "me"));
+    }
+
     [Fact]
     public void ASettlerAcrossTheSeam_IsTalkable_FromBothSides()
     {

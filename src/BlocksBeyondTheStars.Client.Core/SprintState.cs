@@ -30,6 +30,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Summed stick/key input above which the body counts as moving (the controller's own walking test).</summary>
         public const float MoveMinimum = 0.1f;
 
+        /// <summary>Summed stick input from which a click of the stick means "run" (#4565). Pressing a stick straight down tilts
+        /// it a little, and with <see cref="MoveMinimum"/> that tilt already turned the Actions list into a run.</summary>
+        public const float StickClickRunMinimum = 0.5f;
+
         /// <summary>Running this frame.</summary>
         public bool Active { get; private set; }
 
@@ -44,10 +48,14 @@ namespace BlocksBeyondTheStars.Client
         /// context-actions list (while standing). True when this frame's press of the context-actions control belongs to the
         /// sprint instead: both actions sit on the same pad button, the press came from the pad (not from a key or the touch
         /// ACT button), running is possible here (<paramref name="runPossible"/> — not in a speeder, in flight or an EVA,
-        /// swimming, crouched, on a ladder or a wall, where the same stick steers but nothing would run), and the body is moving.
+        /// swimming, crouched, on a ladder or a wall, where the same stick steers but nothing would run), and the stick is pushed
+        /// on purpose (<see cref="StickClickIsRun"/>).
         /// </summary>
         public static bool PadPressIsSprint(bool sameButton, bool padPressed, bool otherSourcePressed, bool runPossible, float strafe, float forward)
-            => sameButton && padPressed && !otherSourcePressed && runPossible && IsMoving(strafe, forward);
+            => sameButton && padPressed && !otherSourcePressed && runPossible && StickClickIsRun(strafe, forward);
+
+        /// <summary>The stick is pushed far enough that its click means "run" and not "open the list".</summary>
+        public static bool StickClickIsRun(float strafe, float forward) => Math.Abs(strafe) + Math.Abs(forward) >= StickClickRunMinimum;
 
         /// <summary>
         /// One frame: <paramref name="keyHeld"/> is the held keyboard key, <paramref name="togglePressed"/> a press of the

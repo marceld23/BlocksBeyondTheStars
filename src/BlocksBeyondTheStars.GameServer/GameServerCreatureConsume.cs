@@ -24,8 +24,8 @@ public sealed partial class GameServer
         }
 
         // #2202: a preparation from the bio lab starts its effect instead of being eaten like food; #4504: a plan (the
-        // Guardian speeder plan) teaches its blueprint.
-        if (TryTakePreparation(session, itemKey) || TryUsePlan(session, itemKey))
+        // Guardian speeder plan) teaches its blueprint; #4574: an energy cell recharges the suit.
+        if (TryTakePreparation(session, itemKey) || TryUsePlan(session, itemKey) || TryUseEnergyCell(session, itemKey))
         {
             return;
         }
@@ -45,6 +45,24 @@ public sealed partial class GameServer
         }
 
         p.Inventory.Remove(itemKey, 1);
+        ApplyConsumeValues(p, item);
+        if (item.ConsumeHunger > 0f)
+        {
+            RaiseGameEvent(session, GameEventKeys.EatAny, itemKey); // #2465
+        }
+
+        StartConsumeEffect(session, item); // #4188: a warm drink warms, an iced one cools
+        SendInventory(session);
+        SendPlayerState(session);
+        if (p.Health <= 0f)
+        {
+            RespawnPlayer(session, "@srv.death.poison");
+        }
+    }
+
+    /// <summary>What an item does to the body that uses it up: health (or poison), hunger and the suit's energy.</summary>
+    private void ApplyConsumeValues(PlayerState p, ItemDefinition item)
+    {
         if (item.ConsumeHealth > 0f)
         {
             p.Health = System.Math.Min(100f, p.Health + item.ConsumeHealth);
@@ -59,18 +77,54 @@ public sealed partial class GameServer
             p.Hunger = System.Math.Min(100f, System.Math.Max(0f, p.Hunger + item.ConsumeHunger));
         }
 
-        if (item.ConsumeHunger > 0f)
+        if (item.ConsumeEnergy > 0f)
         {
-            RaiseGameEvent(session, GameEventKeys.EatAny, itemKey); // #2465
+            p.SuitEnergy = System.Math.Min(MaxSuitEnergy(p), p.SuitEnergy + item.ConsumeEnergy); // #4574
+        }
+    }
+
+    /// <summary>#4574: an energy cell is used up and fills the suit by its energy, up to what the suit holds (a worn battery
+    /// counts). A suit that is full keeps the cell in the pack. True when <paramref name="itemKey"/> is a cell at all.</summary>
+    private bool TryUseEnergyCell(PlayerSession session, string itemKey)
+    {
+        var item = _content.GetItem(itemKey);
+        if (!ConsumableRules.IsEnergyCell(item))
+        {
+            return false;
         }
 
-        StartConsumeEffect(session, item); // #4188: a warm drink warms, an iced one cools
-        SendInventory(session);
-        SendPlayerState(session);
-        if (p.Health <= 0f)
+        var p = session.State;
+        if (!p.Inventory.Has(itemKey, 1))
         {
-            RespawnPlayer(session, "@srv.death.poison");
+            Reject(session, "consume", "@srv.misc.no_item");
         }
+        else if (!ConsumableRules.SuitTakesEnergy(p.SuitEnergy, MaxSuitEnergy(p)))
+        {
+            Reject(session, "consume", "@srv.misc.energy_full");
+        }
+        else
+        {
+            p.Inventory.Remove(itemKey, 1);
+            ApplyConsumeValues(p, item!);
+            SendInventory(session);
+            SendPlayerState(session);
+        }
+
+        return true;
+    }
+
+    /// <summary>#4574: the localized name of the first energy cell in the pockets, or empty — VEGA's low-energy line names it.</summary>
+    private string EnergyCellName(PlayerSession session)
+    {
+        foreach (var slot in session.State.Inventory.Slots)
+        {
+            if (slot is not null && ConsumableRules.IsEnergyCell(_content.GetItem(slot.Item)))
+            {
+                return ItemDisplayName(session, slot.Item);
+            }
+        }
+
+        return string.Empty;
     }
 
     /// <summary>#4188: starts the status effect a food or a drink carries (<see cref="ConsumableRules.EffectOf"/>) — leaf

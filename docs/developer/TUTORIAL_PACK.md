@@ -333,6 +333,12 @@ the closing line itself.
 
 ### The first-start question and the offer buttons (#2499)
 
+**In time or not at all (#4569).** VEGA's festival greetings of a join normally go out before the packs start. For a player
+who is about to be asked the question they come after it (`GreetAndStartPacksOnJoin`): in December the Christmas greeting
+stood in front, and the question appeared when three lessons were already done. As a second line of defence the client
+drops a question that is still **waiting** once the player has finished two lessons or a whole part
+(`VegaLineQueue.DropLateStartQuestion`); the training simply runs on, which is what not answering means anyway.
+
 A VEGA line can carry **buttons** (`ShipAiLine.Choices`, see STORY_IMPLEMENTATION) for a client that announces
 `choices1` — the Unity client does, a headless client or an older build does not and gets the plain lines.
 

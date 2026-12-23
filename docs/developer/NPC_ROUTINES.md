@@ -280,6 +280,22 @@ One assignment for every NPC with a routine (Marcel 2026-10, epic #2649):
 - Test seams: `NpcFurnitureForTest`, `SetAirRoomIdForTest` (a stand-in for the air engine's room ids),
   `SpawnVillagerForTest(…, looksForFurniture: true)`, `StationBedQueriesForTest`, `FurnitureLedgerForTest`.
 
+**A player in a bed (#4573, `GameServerBedRest.cs`).** Resting is the client's (#2823: the pillow view, the dim, getting up);
+the server learns only the bed. `SetSeatedIntent { Lying, HasCell, X, Y, Z }` with `Active = false` — an older server reads
+"stands up" — sets `PlayerState.RestPlace` (RAM) when a bed or bunk stands there (in the world or in a landed ship's hull),
+is within `SeatReach` and nobody lies in it; every other message of that kind clears it. A refusal is silent.
+
+- `PresenceOf` then reports the **middle of the bed**, the heading **foot → head** and empty hands, with the sign bit of the
+  gear mask (`GearLook.LyingInBed`) — no new field. The player's own position never changes, so `LyingIn` ends the pose by
+  itself once the player is no longer beside the bed (a respawn, a teleport, a vehicle, space).
+- `BedPlace` (Shared) is the one answer to "where in the bed", for a sleeping NPC, for other players and for the own figure
+  in the third-person view. On a one-cell bed or bunk the body lies back by 0.4, so the head stays inside the cell.
+- An NPC that arrives at its bed while a player lies in it rests beside it (`SeatWait`, like beside a taken seat) and lies
+  down at a later routine check (`TakeFurnitureNowFree`).
+- Client: `PlayerAvatar.LayInBed` places all three figures. `RemotePlayers.ShowLying` drops the interpolation buffer on lying
+  down and on getting up, so the figure does not slide across the room; `AnyLyingOn` feeds the "Someone is already sleeping
+  here" check.
+
 **Keepers hold the counter (#2627).** A trading keeper (role `vendor` — the classic vendor, every trading profession,
 a visiting pilot, the travelling merchant — or the `quartermaster`) at work stops strolling while a player stands within
 `KeeperHoldRange` (4.5) of its spot: it walks back to the spot (`KeeperHoldSlack` 0.35) and stands there facing the

@@ -28,6 +28,10 @@ public sealed class WeatherGlyphFontTests
     /// the Missions tab's "☎ Recent radio calls" — it replaced the 📻 emoji, which no bundled font has.</summary>
     private const string RadioCall = "☎";
 
+    /// <summary>#4566: the symbols printed on an Xbox pad's Menu and View buttons, as the hints name them — drawn into the
+    /// subset by <c>tools/add_pad_glyphs.py</c>.</summary>
+    private const string PadSymbols = PadGlyphTable.MenuSymbol + PadGlyphTable.ViewSymbol;
+
     /// <summary>The fonts both text paths fall back through, in order (UiText.Font and Rajdhani's importer list).</summary>
     private static readonly string[] FallbackChain =
     {
@@ -74,9 +78,12 @@ public sealed class WeatherGlyphFontTests
         }
 
         // A glyph in no bundled UI font renders as □.
-        var missing = (AllowedGlyphs + Arrows + RadioCall).EnumerateRunes().Where(r => !covered.Contains(r.Value))
+        var missing = (AllowedGlyphs + Arrows + RadioCall + PadSymbols).EnumerateRunes().Where(r => !covered.Contains(r.Value))
             .Select(r => $"{r} (U+{r.Value:X4})").ToList();
         Assert.Empty(missing);
+
+        // #4566: a rebuilt subset (pyftsubset) loses the two pad symbols until tools/add_pad_glyphs.py ran again.
+        Assert.Superset(PadSymbols.Select(c => (int)c).ToHashSet(), CodePoints(Path.Combine(FontDir, "NotoSansSymbols2-Subset.ttf")));
 
         // The point of the subset: Rajdhani alone lacks these (if it ever gains them, the subset may go).
         var rajdhani = CodePoints(Path.Combine(FontDir, "Rajdhani-Medium.ttf"));

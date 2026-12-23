@@ -1085,6 +1085,9 @@ namespace BlocksBeyondTheStars.Client
         /// free, and answers a refusal with an <c>ActionRejected</c> whose action is <c>"seat"</c>.</summary>
         public void SendSitDown(int x, int y, int z) => Send(new SetSeatedIntent { Active = true, HasCell = true, X = x, Y = y, Z = z });
 
+        /// <summary>#4573: lies down in the bed at a cell, so the others see it; <see cref="SendSetSeated"/> (false) gets up.</summary>
+        public void SendLieDown(int x, int y, int z) => Send(new SetSeatedIntent { Lying = true, HasCell = true, X = x, Y = y, Z = z });
+
         public void SendSetEva(bool active) => Send(new SetEvaIntent { Active = active });
 
         public void SendDisassemble(string itemKey) => Send(new DisassembleIntent { ItemKey = itemKey });

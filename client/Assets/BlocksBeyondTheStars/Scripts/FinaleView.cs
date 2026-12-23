@@ -116,8 +116,9 @@ namespace BlocksBeyondTheStars.Client
             // Breach channel: hold the control on the Guardian Core to send hack ticks (the server gates them by
             // location + state, so over-sending off-core simply does nothing). The control is the PrimaryFire
             // action — its default key IS the historical F, and going through InputMap gives the pad binding
-            // and the touch ATTACK hold button the same channel (#1042/#1043).
-            if (BreachAvailable && InputMap.Held(InputAction.PrimaryFire))
+            // and the touch ATTACK hold button the same channel (#1042/#1043). #4570: a stock pad has no button on that
+            // action, so nobody without a keyboard could finish the story — its mine / attack control breaches too.
+            if (BreachAvailable && (InputMap.Held(InputAction.PrimaryFire) || PadBreaches))
             {
                 _hackTickTimer += Time.deltaTime;
                 if (_hackTickTimer >= HackTickInterval)
@@ -138,6 +139,11 @@ namespace BlocksBeyondTheStars.Client
                 Game.Views.Director.ResumeDuel();
             }
         }
+
+        private bool PadBreaches => InputMap.PadPrimaryHeld() && !Game.MenuOpen;
+
+        /// <summary>The pad's mine control is breaching the core right now, so it does not dig as well (#4570).</summary>
+        public bool PadHoldsBreach => Hacking && PadBreaches;
 
         private void OnHackProgress(CoreHackProgress m)
         {
@@ -213,7 +219,7 @@ namespace BlocksBeyondTheStars.Client
                 // (bound key / pad glyph / the touch ATTACK button) so the hint never names a dead key.
                 string control = InputMap.ActiveDevice == InputDeviceKind.Touch
                     ? L("ui.touch.attack", "ATTACK")
-                    : InputMap.Glyph(InputAction.PrimaryFire);
+                    : HudUi.ActionGlyph(Game?.Localizer, InputAction.PrimaryFire); // #4570: RB on a pad
                 DrawHint(L("ui.finale.hack_hint", "Hold [F] to breach the Guardian core").Replace("[F]", "[" + control + "]"));
             }
         }

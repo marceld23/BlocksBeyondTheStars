@@ -68,7 +68,7 @@ namespace BlocksBeyondTheStars.Client
                 string line = pad ? PadLine(loc, "ui.hud.hint_short_pad") : ExpandKeyTokens(loc, loc.Get("ui.hud.hint_short"));
                 if (overThere && Game.BareHandSoundAimed)
                 {
-                    return WithContextSlot(line, OtherSideBareHandHint(loc, device)); // #3914: bare hands on a sound block
+                    return AddContextHint(line, OtherSideBareHandHint(loc, device), pad); // #3914: bare hands on a sound block
                 }
 
                 return shortHint ? WithContextHints(loc, line, shortHint: true) : line;
@@ -81,6 +81,7 @@ namespace BlocksBeyondTheStars.Client
         /// Adds the hints that only apply in the moment to the controls line: the full line appends all of them, the short
         /// one lets the first that applies take its last slot (the menu key, which the pause menu's Esc needs no line for)
         /// — so the short line stays at four keys and still names the control the player cannot find otherwise (#3668).
+        /// On a pad it is added behind the menu button instead (#4566): that is the only way in, and nothing else names it.
         /// While swimming the swim keys come first: appended to the full line, the middle of the short one (#3924).
         /// </summary>
         private string WithContextHints(BlocksBeyondTheStars.Shared.Localization.Localizer loc, string hint, bool shortHint)
@@ -128,7 +129,8 @@ namespace BlocksBeyondTheStars.Client
             if (shortHint)
             {
                 // #3924: swimming, the short line trades its middle (jump, use) for the swim keys — still four of them.
-                return WithContextSlot(SwimRules.SwimControlsLine(hint, swim), fly ?? FirstHintPart(rotate) ?? slot);
+                return AddContextHint(SwimRules.SwimControlsLine(hint, swim), fly ?? FirstHintPart(rotate) ?? slot,
+                    InputMap.ActiveDevice == InputDeviceKind.Gamepad);
             }
 
             foreach (string extra in new[] { swim, fly, rotate, slot })
@@ -141,6 +143,12 @@ namespace BlocksBeyondTheStars.Client
 
             return hint;
         }
+
+        /// <summary>The hint of the moment in the short line: behind it on a pad, in its last slot elsewhere (#4566).</summary>
+        internal static string AddContextHint(string shortLine, string context, bool pad)
+            => pad && !string.IsNullOrEmpty(context) && !string.IsNullOrEmpty(shortLine)
+                ? shortLine + " · " + context
+                : WithContextSlot(shortLine, context);
 
         /// <summary>The short controls line with its last " · " part replaced by <paramref name="context"/> (unchanged when
         /// there is none) — every language writes the short lines as " · "-separated parts.</summary>

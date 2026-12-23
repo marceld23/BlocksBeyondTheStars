@@ -133,6 +133,12 @@ public static class GearLook
     /// of their own (the titanium look is the classic style plus that bit). Bit 30, the last one below the sign.</summary>
     public const int TitanBoots = 1 << 30;
 
+    /// <summary>#4573: the player lies in a bed — the presence's position is then the middle of the bed and its yaw the
+    /// heading from the foot to the head. Like <see cref="LampLit"/> and <see cref="CarryingOverhead"/> a state only the
+    /// server's presence sets. It is the sign bit, the mask's last one: a mask that carries it is negative, so test it with
+    /// <see cref="Has"/>, never with "greater than 0". An older client ignores it and draws the player standing there.</summary>
+    public const int LyingInBed = 1 << 31;
+
     /// <summary>The style of the head piece in <paramref name="mask"/> (0 = classic).</summary>
     public static int HeadStyle(int mask) => (mask >> HeadStyleShift) & StyleBits;
 

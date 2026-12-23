@@ -319,6 +319,8 @@ namespace BlocksBeyondTheStars.Client
             _facts.NearStation = _nearStation;
             _facts.Vendor = Game.NearVendor;
             _facts.TalkNear = Game.NearestTalkableNpc() != null;
+            _facts.LootNear = InteractReach.UseLoots( // #4565: a pad has no loot button — X loots where it has nothing else to do
+                InteractReach.NearestContainer(Game.Containers, pos.x, pos.y, pos.z, Game.Circumference, crateOnly: false), Game.LocalPlayerId);
         }
 
         /// <summary>E: does what <see cref="GameBootstrap.Interaction"/> names — the very thing the HUD's prompt says.</summary>
@@ -385,13 +387,14 @@ namespace BlocksBeyondTheStars.Client
             switch (kind)
             {
                 case InteractKind.AimedCompanion:
-                    TalkToAimedCompanion();
-                    break;
                 case InteractKind.GiveCompanion:
-                    GiveToAimedCompanion(); // #3398/#3399
+                    UseAimedCompanion(kind);
                     break;
                 case InteractKind.UseBlock:
                     Game.Network?.SendUseBlock(_aim.Cell.x, _aim.Cell.y, _aim.Cell.z);
+                    break;
+                case InteractKind.Loot:
+                    LootNearestContainer(); // #4565
                     break;
                 case InteractKind.TakeDownPoster:
                     TakeDownAimedPoster(); // #4143
@@ -435,9 +438,26 @@ namespace BlocksBeyondTheStars.Client
                     ClaimFactory();
                     break;
                 case InteractKind.NetFragment:
-                    Game.Network?.SendNetFragmentFound(_aim.Fragment);
-                    ClientAudio.Instance?.At("data_cube_download", transform.position, 1f, 1f);
+                    TakeNetFragment();
                     break;
+            }
+        }
+
+        private void TakeNetFragment()
+        {
+            Game.Network?.SendNetFragmentFound(_aim.Fragment);
+            ClientAudio.Instance?.At("data_cube_download", transform.position, 1f, 1f);
+        }
+
+        private void UseAimedCompanion(InteractKind kind)
+        {
+            if (kind == InteractKind.GiveCompanion)
+            {
+                GiveToAimedCompanion(); // #3398/#3399
+            }
+            else
+            {
+                TalkToAimedCompanion();
             }
         }
     }

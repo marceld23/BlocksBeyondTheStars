@@ -32,10 +32,25 @@ Replace the raw call with the `InputMap` verb, e.g. `Input.GetAxis("Horizontal")
 `Input.GetMouseButtonDown(0)` → `InputMap.PrimaryDown()`, `Input.GetButton("Jump")` → `InputMap.JumpHeld()`.
 The migrated gameplay surface is `PlayerController` (on-foot; the speeder in its `PlayerVehicleDrive` component),
 `SpaceView` (flight + EVA + turret), `PlayerInteractions` (trade / dock / undock), `WorldMap` (`PlanetMap`),
-`VegaPanel` (`VegaContinue`) and `FinaleView` (the breach hold is `PrimaryFire` held). Number-key picks keep a
+`VegaPanel` (`VegaContinue`) and `FinaleView` (the breach hold is `PrimaryFire` held — or, on a pad, the mine control:
+the stock layout has no button for `PrimaryFire`, so without RB nobody could finish the story on a pad, #4570;
+while the core is being breached RB does not dig). Number-key picks keep a
 device-neutral fallback: the on-foot / EVA hotbar and the ship-systems quick-bar all also step on
 `InputMap.HotbarScroll()` (wheel, d-pad ◄►, touch ◄►). Escape stays keyboard; every panel that a pad can reach
 also closes on **B** (`KeyCode.JoystickButton1`).
+
+### A menu keeps its button press (#4564)
+
+A menu acts on the **press** of A or B and closes at once; the button is still down in the next frame, where A means jump
+and B means crouch. So the held gameplay verbs ask whom their current press belongs to: `MenuPressLatch` (Client.Core) —
+a press that **begins** while a menu owns the input stays the menu's until the button comes up, a control held before the
+menu opened keeps its meaning. `InputMap.MenuPresses.cs` holds one latch each for jump, down/crouch, mine and place, and
+`JumpHeld/JumpDown/DescendHeld/CrouchHeld/PrimaryDown/PrimaryHeld/SecondaryDown/SecondaryHeld` (and the two trigger
+getters) read "not pressed" while theirs is owned. `MenuPressGuard` (on the world root) ticks them once a frame at
+execution order −90 — after the touch controls (−100), before everything that reads a control — with "a menu owns the
+input" asked as the last frame ended **and** as this one begins: `ControlFreeze.Frozen` (menu, chat, cutscene, on-screen
+keyboard) or the respawn prompt. The crouch **switch** (`CrouchToggle`) is a state, no press, and is left alone. A new
+held verb needs a latch too; `PadInputWiringTests` lists the ones that have it.
 
 ### Context-actions list + injected edges (#1042/#1043)
 
@@ -55,7 +70,17 @@ unchanged; the list is a second *front-end*, not a second rule set. Probes live 
 mirror (`PlayerController.HeldRotatable / NearContainer / NearCrate / NearWreck / NearOwnParkedSpeeder /
 HoldsWeapon / BinocularsRaised`, `PlayerInteractions.CanRequestTrade / CanRequestDock / CanDisembark`,
 `VegaPanel.LineShowing`); add a probe + a `Table` row when a new verb lands, or it stays keyboard-only.
-`InputMap.LabelKey(action)` (`ui.key.*`) names entries and the settings rows from one table.
+`InputMap.LabelKey(action)` (`ui.key.*`) names entries and the settings rows from one table. The table's order is the
+list's order, and the pad starts on the first entry: what lies in front of the player comes first, VEGA's "continue" after
+it (#4565 — a VEGA line is up most of the time, so the first A in the list used to answer her instead of looting).
+
+### Looting on the use control (#4565)
+
+Looting is **G** on the keyboard and had no pad button: the line read "LS: loot", but LS only opens the list. Now the
+**use** control loots where it has nothing else to do: `InteractKind.Loot` is the last pick of `InteractResolver`'s nearby
+tier, and `InteractReach.UseLoots` keeps it to what is meant to be taken — a capsule, a cache, the own reward crate; never a
+storage crate (E opens that one), a village's cache or somebody else's crate. It is the same on every device. The line names
+the control that works (`LootPrompt`): the key; on a pad and a tablet the use button where it loots, else "LS → Actions".
 
 ### The Crystal Net rides Interact (#2049)
 
@@ -81,7 +106,13 @@ cluster.
   set follows the connected pad — `PadGlyphTable.Detect(joystickName)` reads Unity's joystick name ("DualSense",
   "Wireless Controller", "Pro Controller", "Xbox", "XInput" …) and returns a `PadGlyphSet`, or `null` for a name that
   says nothing; `InputMap.DetectedPadGlyphs` caches it and the settings row shows "Automatic: Xbox". Picking a fixed
-  set in the row switches the automatic off. The glyphs are still TEXT ("(A)", "RT"); pictures are open.
+  set in the row switches the automatic off. The glyphs are still TEXT ("(A)", "RT"); pictures are open — except the two
+  small buttons in the middle of an Xbox pad, which carry no letters: **☰** (Menu) and **⧉** (View) since #4566. The two
+  symbols are drawn into `NotoSansSymbols2-Subset.ttf` by `tools/add_pad_glyphs.py`, so the HUD (TMP) and the menus
+  (legacy Text) both have them; run it again after rebuilding the subset (NOTICES.md).
+- **The short controls line on a pad (#4566):** the hint of the moment ("RS slot actions", "D-pad ▼ rotate") is added
+  behind the line there instead of taking its last part (`HudUi.AddContextHint`) — that part names the menu button, and on
+  a pad nothing else does.
 - **Raw move axes, keys that switch (same pass):** the on-foot walk reads `InputMap.MoveXRaw/MoveYRaw` (Unity's
   `GetAxisRaw`) and eases them itself (`WalkInertia`, [GAME_FEEL.md](GAME_FEEL.md) §1) — the smoothed axes stay for
   everything else. `InputMap.SprintToggle` / `CrouchToggle` (Settings → Accessibility → Keys) turn the keyboard's run
@@ -159,8 +190,14 @@ cluster.
   `ToggleThirdPerson` (Y) is also polled during flight, so sharing Y would fire both on one press.
 - **Stock pad layout (Xbox):** A jump · B crouch / close · X Interact · Y ToggleThirdPerson · LB place ·
   RB mine · d-pad ◄► hotbar / ship system · **d-pad ▲ = OpenChat** · **d-pad ▼ = RotateShape** ·
-  **LS = ContextActions** (the list above) while standing, **`Sprint` while moving** (#3376, see below) · **RS = HotbarAction** (slot pie) · **View = VegaContinue** (`PadButton.Back`, JoystickButton6 — shown as "View", the Xbox One/Series name; Unity's "Back" is the 360 name nobody finds on a modern pad) ·
-  **Menu = UiMenu** (`PadButton.Start`, JoystickButton7 — shown as "Menu", the One/Series name; the Xbox-logo button belongs to the Windows Game Bar and never reaches the game). Every other action reaches the pad through the context-actions list or a rebind.
+  **LS = ContextActions** (the list above) while standing, **`Sprint` while moving** (#3376, see below) · **RS = HotbarAction** (slot pie) · **View = VegaContinue** (`PadButton.Back`, JoystickButton6 — shown as ⧉, the symbol printed on it; Unity's "Back" is the 360 name nobody finds on a modern pad) ·
+  **Menu = UiMenu** (`PadButton.Start`, JoystickButton7 — shown as ☰, the symbol printed on it; the Xbox-logo button belongs to the Windows Game Bar and never reaches the game). Every other action reaches the pad through the context-actions list or a rebind.
+- **Menu: tap or hold (#4567).** A short press opens and closes the console, half a second opens the **pause menu**
+  (Settings, Feedback, Back to my ship, Leave), which only Esc and a button inside the console reached before
+  (`TapOrHold` in Client.Core, `GameMenu.MenuButton.cs`). The short press therefore acts on the **release** — on the pad
+  only; Tab and the tablet's ≡ act on the press as ever. The console's own pause button names the shortcut while a pad is
+  in hand. The pause menu's **Feedback** row opens the F1 form (`FeedbackUi.OpenSoon`: once the menu is gone and the HUD is
+  back, so the screenshot shows the game), and pad **B** closes the form in a world too.
 - **VEGA's buttons: tap or hold `VegaContinue` (#2499).** A VEGA line with two buttons (the first-start question
   "Let's go / I know the game — skip", a course offer "Later / Start now") puts the primary on the continue pill and
   the secondary where the prologue's skip pill is. No stock pad button is free for the secondary (the layout above is
@@ -184,7 +221,9 @@ cluster.
   `ContextActions`. `SprintState.PadPressIsSprint` splits the two by context — a pad press of the shared button while
   the movement input is deflected belongs to the run, a press while standing opens the list
   (`InputMap.ContextPressIsSprint`, read by `ContextActionsUi`). A key or the touch ACT button always opens the list,
-  and a player who gives `Sprint` its own pad button ends the sharing. The run switch (`SprintState.Latched`) goes off
+  and a player who gives `Sprint` its own pad button ends the sharing. "Deflected" is half of the stick's way
+  (`SprintState.StickClickIsRun`, #4565): a click tilts the stick a little, and that used to start a run instead of opening
+  the list. The same rule gates the run and the boost themselves, so one press never does both. The run switch (`SprintState.Latched`) goes off
   when the player stops, the stamina runs out, the place forbids running, or the control is pressed again. Touch has
   its own RUN button above the stick (lit while on).
 - **The two d-pad verbs are fixed (#1220).** An axis cannot be written as a `KeyCode`, so `OpenChat` and
@@ -193,10 +232,22 @@ cluster.
   reachable at all; down went to `RotateShape` because it is the frequent verb with no stock pad button,
   while the context list keeps LS.
 - **Triggers (opt-in).** `Settings → Controller → mine and place on the triggers` adds RT = mine and
-  LT = place on top of RB/LB. Shipped **off**: the combined trigger axis is the one reading that genuinely
+  LT = place on top of RB/LB. On Windows (and the Windows build under Proton) the two are read **apart** through
+  XInput (`XInputTriggers`, #4571: known pads every frame, all four slots every two seconds — asking an empty slot is
+  slow); the combined axis, where only the sign tells left from right, is the fallback for the browser, native Linux and a
+  pad XInput does not know (`PadTriggers` in Client.Core). A wrong sign there swaps mine and place — the likely cause of
+  the report that LT drilled. Shipped **off**: the combined trigger axis is the one reading that genuinely
   differs between XInput, Proton and the browser Gamepad API, and a pad that idles at full deflection would
   otherwise mine on its own. `HadActivityThisFrame` ignores the axis while the option is off for the same
   reason.
+- **A d-pad that never lets go (#4568).** A held d-pad steps the hotbar at a steady rate, but only once round: after nine
+  steps in one direction without a release `StuckDpadGuard` (Client.Core) ignores that direction until the d-pad was in the
+  middle or points the other way, and it no longer counts as "the pad is in use". Menus that step a list
+  (`InputMap.PadDpadStep`) are not guarded.
+- **What a report says about the input (#4568).** The feedback form's data carries an `input` node (`InputReportInfo`,
+  sampled by `InputReportSampler` as the form opens): the device in hand, the pads' names, buttons that are down, the raw
+  axes, both triggers, whether the d-pad is stuck — and what moved the hotbar in the last 30 seconds, by source. Wheel steps
+  from a player who holds a pad mean a second program is turning the pad into a mouse (Steam's desktop layout does).
 - **Precision look.** While LB or RB is held, pad look runs at half speed — those buttons *are* place and
   mine, so "holding one" and "aiming carefully" are the same moment. Mouse look is untouched.
 

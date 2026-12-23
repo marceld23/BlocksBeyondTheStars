@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Missions;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.Shared.State;
 
@@ -258,6 +259,11 @@ public sealed class PlayerState
     /// <summary>The seat cell (canonical) this player sits on (#2122), so no NPC and no second player sits down into
     /// them. Null while standing, on a train seat, and for a seated older client that sent no cell. Not persisted.</summary>
     public Vector3i? SeatCell { get; set; }
+
+    /// <summary>#4573: where this player lies in a bed, or null while up — pure pose state for the others (the body itself
+    /// stays where it stood, beside the bed). Set by the lie-down intent, cleared by getting up or sitting down; the presence
+    /// shows it only while the player is still beside that bed, on foot and alive. Not persisted.</summary>
+    public BedPlace? RestPlace { get; set; }
 
     // Session cheat toggles (admin only, server-authoritative; not persisted).
     public bool GodMode { get; set; }

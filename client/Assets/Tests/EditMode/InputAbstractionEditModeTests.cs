@@ -200,9 +200,9 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.AreEqual(KeyCode.JoystickButton8, GamepadInputSource.ButtonFor(InputAction.ContextActions));
             Assert.AreEqual(KeyCode.JoystickButton6, GamepadInputSource.ButtonFor(InputAction.VegaContinue));
             // …and the two stick clicks / View have glyphs, so the VEGA hint and the settings rows can name them.
-            // "View" (the Xbox One/Series name), not Unity's 360-era "Back" — nobody found "Back" on a modern pad.
+            // #4566: the symbol printed on the View button, not its name (and never Unity's 360-era "Back").
             Assert.AreEqual("LS", InputMap.PadGlyph(KeyCode.JoystickButton8));
-            Assert.AreEqual("View", InputMap.PadGlyph(KeyCode.JoystickButton6));
+            Assert.AreEqual("⧉", InputMap.PadGlyph(KeyCode.JoystickButton6));
         }
 
         [Test]
@@ -355,7 +355,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             InputMap.Use(settings);
 
             Assert.AreEqual("(A)", InputMap.PadGlyph(KeyCode.JoystickButton0), "Xbox is the default");
-            Assert.AreEqual("Menu", InputMap.PadGlyph(KeyCode.JoystickButton7), "the One/Series name, not the 360's Start");
+            Assert.AreEqual("☰", InputMap.PadGlyph(KeyCode.JoystickButton7), "the symbol printed on the Menu button, not the 360's Start");
 
             settings.PadGlyphs = PadGlyphSet.PlayStation;
             Assert.AreEqual("(Cross)", InputMap.PadGlyph(KeyCode.JoystickButton0));

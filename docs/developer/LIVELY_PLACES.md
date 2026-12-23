@@ -69,6 +69,8 @@ land), crates,
 barrels and flower pots at the facades, an awning in the place's colour over the door of every building that offers
 something. Roof and accent tokens are dyed with the colour (`ModuleMaterials.ForLivelySettlement`); a village's wall
 material follows the seed (surface block, planks or stone). Nothing stands in a door lane or on a customer's spot.
+A place stamped before v2026.12.20 stored its pots without a form and showed them as cubes; `PropShapes.StoredShape` gives
+such a pot its form when the chunk is loaded (#4572), and the save stays as it is.
 
 Every piece leaves a **marker** the server and the client read:
 

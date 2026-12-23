@@ -204,6 +204,11 @@ public sealed class ItemDefinition
     /// "Food" (#4186); the field keeps its name because saves, story packs and content packs read it.</summary>
     public float ConsumeHunger { get; set; }
 
+    /// <summary>#4574: suit energy this item gives when it is used, up to what the suit holds; 0 = none. Unlike the two values
+    /// above it does not need <see cref="ItemCategory.Consumable"/>: an energy cell stays the crafting part it is
+    /// (<see cref="ConsumableRules.IsEnergyCell"/>).</summary>
+    public float ConsumeEnergy { get; set; }
+
     /// <summary>#4187: this consumable is drunk, not eaten — the client plays the drinking sound for it and VEGA says
     /// "drink it". Nothing else differs: a drink fills the food bar like any food (<see cref="ConsumableRules"/>).</summary>
     public bool Drink { get; set; }

@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
@@ -205,9 +206,10 @@ namespace BlocksBeyondTheStars.Client
             // Close always works. Positive z-rotation is counter-clockwise: +90° = left, -90° = right.
             var top = AddWedge(t, 0f, L("ui.hotbar_action.swap"), true, () => Rebuild(BuildSwap));
             // #2202: a preparation is taken, never dyed — its left wedge is "Take" (the right-click, for a pad or a
-            // tablet too). The full key goes out: the compound rides in it and the server finds the stack by it.
-            var left = TakesAsPreparation(_item)
-                ? AddWedge(t, 90f, L("ui.bio.use"), true, TakePreparation)
+            // tablet too). The full key goes out: the compound rides in it and the server finds the stack by it. #4574: an
+            // energy cell is used up the same way.
+            var left = TakesAsPreparation(_item) || ConsumableRules.IsEnergyCell(HeldItemDef())
+                ? AddWedge(t, 90f, L("ui.bio.use"), true, UseItUp)
                 : AddWedge(t, 90f, L("ui.hotbar_action.colour"), tintable, () => Rebuild(BuildColour));
             var right = AddWedge(t, -90f, L("ui.hotbar_action.form"), shapeable, () => Rebuild(BuildForm));
             var bottom = AddWedge(t, 180f, L("ui.hotbar_action.close"), true, Close);
@@ -642,10 +644,9 @@ namespace BlocksBeyondTheStars.Client
                && BlocksBeyondTheStars.Shared.Bio.BioItems.FormOf(ItemKey.Base(item)) is { } form
                && form != BlocksBeyondTheStars.Shared.Bio.BioForm.Coating;
 
-        private void TakePreparation()
+        private void UseItUp()
         {
-            Game.Network?.SendConsume(_item);
-            ClientAudio.Instance?.Cue("eat");
+            PlayerController.UseUp(Game, _item, HeldItemDef());
             Close();
         }
 

@@ -70,8 +70,8 @@ namespace BlocksBeyondTheStars.Client
             Game.Network?.SendCarryBlock(true);
             ShowCarry(true);
             ClientAudio.Instance?.Voice("breath_effort", 0.3f); // a "hup" in the player's own voice (#3767)
-            Game.ShowMessage(HudUi.ExpandKeyTokens(Game.Localizer, Game.Localizer?.Get("ui.hud.carry_lifted")
-                ?? "Lifted! {key:PrimaryFire} throws it, {key:FeedCreature} puts it back."));
+            Game.ShowMessage(HudUi.ExpandKeyTokens(Game.Localizer, HudUi.ThrowControl(Game.Localizer?.Get("ui.hud.carry_lifted")
+                ?? "Lifted! {key:PrimaryFire} throws it, {key:FeedCreature} puts it back.")));
         }
 
         /// <summary>Once a frame from the on-foot input: keeps the carry honest and throws on the attack press. Returns true

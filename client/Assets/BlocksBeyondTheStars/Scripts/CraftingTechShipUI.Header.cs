@@ -176,12 +176,21 @@ namespace BlocksBeyondTheStars.Client
             float closeX = W - 40f - closeW;
             UiKit.AddTierButton(p, closeX, TitleY, closeW, TitleH, L("ui.action.close"), () => Menu?.CloseFromUi(),
                 ButtonTier.Quiet, "btn_close");
-            UiKit.AddTierButton(p, closeX - 12f - pauseW, TitleY, pauseW, TitleH, L("ui.tab.pause"), () =>
+            UiKit.AddTierButton(p, closeX - 12f - pauseW, TitleY, pauseW, TitleH, PauseLabel(), () =>
             {
                 Menu?.CloseFromUi();
                 FindAnyObjectByType<AppShell>()?.OpenPauseMenu();
             }, ButtonTier.Quiet, "btn_pause");
             AddCreditsBalance(p, closeX - 12f - pauseW); // #4236: the wallet on every tab (CraftingTechShipUI.Credits.cs)
+        }
+
+        /// <summary>"Pause menu" — on a pad with the shortcut to it (#4567): "Hold ☰: Pause menu".</summary>
+        private string PauseLabel()
+        {
+            string button = InputMap.ActiveDevice == InputDeviceKind.Gamepad
+                ? InputMap.PadGlyph(GamepadInputSource.ButtonFor(InputAction.UiMenu))
+                : null;
+            return button == null ? L("ui.tab.pause") : string.Format(L("ui.vega.choice.hold"), button, L("ui.tab.pause"));
         }
 
         /// <summary>The eight main tabs: the selected one primary, the rest quiet. A tab whose station is out of reach is

@@ -117,6 +117,8 @@ public sealed class SprintStateTests
     [InlineData(false, true, false, true, 0f, 1f, false)]  // the player gave sprint its own button
     [InlineData(true, true, true, true, 0f, 1f, false)]    // a key or the touch ACT button opened it
     [InlineData(true, false, false, true, 0f, 1f, false)]  // no pad press at all
+    [InlineData(true, true, false, true, 0.2f, 0.25f, false)] // #4565: the stick tilts a little under the click — the list
+    [InlineData(true, true, false, true, 0.6f, 0f, true)]     // a real push to the side is still a run
     public void ThePadsStickClick_RunsWhileMoving_AndOpensTheListWhileStanding(
         bool sameButton, bool padPressed, bool otherSourcePressed, bool runPossible, float strafe, float forward, bool expected)
         => Assert.Equal(expected, SprintState.PadPressIsSprint(sameButton, padPressed, otherSourcePressed, runPossible, strafe, forward));

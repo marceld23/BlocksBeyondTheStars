@@ -27,6 +27,22 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🎮 Controller fixes, beds, pots and energy cells from Justus' reports (#4564–#4574) — ✅ 2026-12-23 (client + Client.Core + Shared + server + data + font + tests + docs; 2 new locale keys and 2 changed item texts in 14 languages; one additive message field; no protocol number, save-version or world-generation change)
+
+- ✅ **A menu keeps its button press (#4564)**: A or B that closes a window no longer jumps or ducks; the same for mine and place.
+- ✅ **Looting without a keyboard (#4565)**: the use control (pad X, tablet USE, E) loots a capsule or cache when nothing else is
+  in reach; the line names a control that works; VEGA no longer leads the Actions list; a slightly tilted stick click opens it.
+- ✅ **☰ and ⧉ (#4566)** instead of "Menu" and "View" in the hints, drawn into the symbol font; the short line keeps its menu button.
+- ✅ **Hold Menu = pause menu (#4567)**, a Feedback row in it, and B closes the feedback form.
+- ✅ **Hotbar guard (#4568)**: a stuck d-pad stops after one round; reports carry the pad's state and what moved the hotbar.
+- ✅ **VEGA's first question comes first (#4569)**, before a festival greeting, or not at all once two lessons are done.
+- ✅ **The Guardian core can be breached on a pad (#4570)** by holding RB; before, no stock button did it.
+- ✅ **Triggers read apart through XInput (#4571)**: RT mines, LT places.
+- ✅ **Flower pots in older cities are pots (#4572)**: a pot stored without its form gets it when the chunk is loaded.
+- ✅ **Lying in a bed is visible (#4573)** to other players and in the own third-person view; one bed takes one sleeper.
+- ✅ **Energy cells recharge the suit (#4574)**: Energy Cell I +50, Power Cell full; a full suit keeps the cell; VEGA names it.
+- ⏳ Open: a test with a real Xbox pad (#1227); what cycles Justus' hotbar (his next report says it); the maintainer's look at the symbols.
+
 ### 🏜️ Calm, average and exciting landscapes (#4548: #4549–#4558) — ✅ merged 2026-12-23, released in v2026.12.24, PR #4560 (`cb644343`) (data + Shared + world generation 59 + server + client + tests + docs; new worlds only; no block, save-version or protocol-version change)
 
 - ✅ **Nine compositions, rolled per planet (#4549, #4554).** 30 % calm (wide plain, lone mountains, gentle hills), 50 % average

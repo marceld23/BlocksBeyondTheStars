@@ -809,7 +809,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #2551: a lesson the client raised for a moment that has passed — it waited unseen behind other lines (or a folded
             // tab, or a scene) for 30 s — goes; its once-flag stays unspent, so it comes again when the situation does.
-            int expired = _queue.Expire(Now);
+            int expired = _queue.Expire(Now) + _queue.DropLateStartQuestion(Game != null ? Game.StoryPackStates : null); // #4569
             if (expired > 0)
             {
                 Debug.Log($"[VEGA] {expired} waiting lesson(s) expired unseen (queued={_queue.Count}).");

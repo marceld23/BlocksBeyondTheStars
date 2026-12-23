@@ -23,8 +23,28 @@ public static class ConsumableRules
     /// <summary>The sound of drinking.</summary>
     public const string DrinkCue = "drink";
 
+    /// <summary>#4574: the sound of an energy cell filling the suit.</summary>
+    public const string RechargeCue = "shield_recharge";
+
+    /// <summary>#4574: a suit this close to full takes no cell — it would be wasted on a rounding error.</summary>
+    public const float FullSuitSlack = 0.5f;
+
     /// <summary>The sound the client plays when the player consumes <paramref name="item"/>.</summary>
-    public static string CueFor(ItemDefinition? item) => item is { Drink: true } ? DrinkCue : EatCue;
+    public static string CueFor(ItemDefinition? item)
+        => IsEnergyCell(item) ? RechargeCue : item is { Drink: true } ? DrinkCue : EatCue;
+
+    /// <summary>#4574: a cell that recharges the suit — a crafting part with a <see cref="ItemDefinition.ConsumeEnergy"/>. Food
+    /// that also gives energy stays food.</summary>
+    public static bool IsEnergyCell(ItemDefinition? item)
+        => item is { ConsumeEnergy: > 0f } && item.Category != ItemCategory.Consumable;
+
+    /// <summary>Whether the held item is used up by the place / use control: food, drink, medicine, a preparation, a plan — or
+    /// an energy cell (#4574).</summary>
+    public static bool IsUsedFromTheHand(ItemDefinition? item)
+        => item is { Category: ItemCategory.Consumable } || IsEnergyCell(item);
+
+    /// <summary>#4574: whether a suit at <paramref name="energy"/> of <paramref name="max"/> has room for a cell.</summary>
+    public static bool SuitTakesEnergy(float energy, float max) => energy < max - FullSuitSlack;
 
     /// <summary>The status effect consuming <paramref name="item"/> starts, fresh and at full time — or null for an item
     /// without one. It carries no catch and does not take the weather.</summary>
@@ -37,6 +57,15 @@ public static class ConsumableRules
     /// names a known kind, a level and a time inside the bounds every status effect keeps.</summary>
     public static void Validate(ItemDefinition item, List<string> problems)
     {
+        if (item.ConsumeEnergy < 0f || float.IsNaN(item.ConsumeEnergy) || float.IsInfinity(item.ConsumeEnergy))
+        {
+            problems.Add($"Item '{item.Key}': consumeEnergy must be 0 or more.");
+        }
+        else if (IsEnergyCell(item) && (!string.IsNullOrEmpty(item.PlacesBlock) || item.Tool is not null))
+        {
+            problems.Add($"Item '{item.Key}' has consumeEnergy but places a block or is a tool: the use control can only do one of them.");
+        }
+
         bool hasEffectValues = item.ConsumeEffectLevel != 0 || item.ConsumeEffectSeconds != 0f;
         if (!item.Drink && item.ConsumeEffect == BioEffect.None && !hasEffectValues)
         {

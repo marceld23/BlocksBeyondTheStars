@@ -34,6 +34,7 @@ public sealed partial class GameServer
     private void HandleSetSeated(PlayerSession session, SetSeatedIntent intent)
     {
         var p = session.State;
+        p.RestPlace = intent.Lying ? BedPlaceFor(p, intent) : null; // #4573: every other message of this kind gets the player up
         if (!intent.Active || InSpace(p.PlayerId))
         {
             p.Seated = false;

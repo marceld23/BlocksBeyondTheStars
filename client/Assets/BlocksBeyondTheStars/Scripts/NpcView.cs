@@ -252,11 +252,8 @@ namespace BlocksBeyondTheStars.Client
                 else if (n.Pose == 2)
                 {
                     // Asleep in bed (#1869): the server's position is the middle of the bed and its facing points from
-                    // the foot to the head. The avatar's pivot is its feet, so they go half a body toward the foot;
-                    // the root lies on its back (pitched up) with the head toward the headboard, on the mattress.
-                    var headward = Quaternion.Euler(0f, n.Yaw, 0f) * Vector3.forward;
-                    n.Go.transform.position = scene - headward * (0.9f * n.Go.transform.localScale.y) + Vector3.up * 0.62f;
-                    n.Go.transform.rotation = Quaternion.Euler(-90f, n.Yaw + 180f, 0f);
+                    // the foot to the head.
+                    n.Avatar.LayInBed(scene, n.Yaw);
                 }
                 else
                 {

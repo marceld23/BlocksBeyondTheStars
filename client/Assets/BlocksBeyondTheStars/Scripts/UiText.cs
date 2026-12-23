@@ -50,7 +50,7 @@ namespace BlocksBeyondTheStars.Client
                 // faces. Dynamic atlases cost one Alpha8 texture each (1024² = 1 MB) and only fill when a locale
                 // actually needs them. #2571: the symbol subset (NotoSansSymbols2-Subset, ~4 KB, OFL) carries exactly
                 // the weather glyphs Rajdhani lacks (☀ ☁ ☂ ⚡ ❄ ☣ ★ ▲ ❋ — WeatherLook.Glyph) plus the small arrows
-                // ◀ ▶ ▼ ► ◄ and the radio-call ☎ — without it the HUD weather chip showed a □. Its 15 glyphs fit a
+                // ◀ ▶ ▼ ► ◄ and the radio-call ☎ — without it the HUD weather chip showed a □. #4566: and the pad symbols ☰ ⧉ (tools/add_pad_glyphs.py). Its 18 glyphs fit a
                 // 512² atlas. The legacy Text menus/maps get the same font through Rajdhani's importer fallback list
                 // (Rajdhani-Medium.ttf.meta).
                 foreach (var (name, atlas) in new[]

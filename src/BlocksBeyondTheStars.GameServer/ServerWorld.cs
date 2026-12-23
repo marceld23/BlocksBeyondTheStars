@@ -168,8 +168,10 @@ public sealed partial class ServerWorld
             overlaid = true;
         }
 
+        ushort pot = (_content.GetBlock("flower_pot")?.NumericId ?? BlockId.Air).Value; // the one key StoredShape heals
         foreach (var edit in _repo.LoadChunkEdits(LocationId, coord))
         {
+            int shape = edit.Shape == 0 && edit.Block == pot ? PropShapes.StoredShape("flower_pot", 0) : edit.Shape; // #4572
             var local = WorldConstants.WorldToLocal(edit.WorldPosition);
             var natural = chunk.Get(local.X, local.Y, local.Z);
             chunk.Set(local.X, local.Y, local.Z, new BlockId(edit.Block));
@@ -185,9 +187,9 @@ public sealed partial class ServerWorld
                 chunk.SetModifier(local.X, local.Y, local.Z, edit.Tint, edit.Glow); // dyed block / coloured light
             }
 
-            if (overlaid || edit.Shape != 0)
+            if (overlaid || shape != 0)
             {
-                chunk.SetShape(local.X, local.Y, local.Z, edit.Shape); // non-cube building form (sphere/ramp/…)
+                chunk.SetShape(local.X, local.Y, local.Z, shape); // non-cube building form (sphere/ramp/…)
             }
 
             chunk.MarkEditedLocal(WorldConstants.LocalIndex(local.X, local.Y, local.Z)); // #3118: built, not natural (air is never marked)

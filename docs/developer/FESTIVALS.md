@@ -103,7 +103,8 @@ server's default clock to a quiet day (`TestFestivalClock.QuietDay`, 1 May 2031,
 so the suite never depends on the real date, and the client harness passes `FestivalsOverride = "off"` for the same reason.
 
 **VEGA's greeting** is once per player and festival-year (milestone `festival:<key>:<year>`), kind 3 (system) so the hints
-mute never swallows it; the line key is `festival.<key>.vega`. **Story predicates** `world:festival_any` and
+mute never swallows it; the line key is `festival.<key>.vega`. At a join it comes before the player packs' lines — except for a
+newcomer who is asked the first-start question, who hears that first (#4569, [TUTORIAL_PACK.md](TUTORIAL_PACK.md)). **Story predicates** `world:festival_any` and
 `world:festival_<theme>` let a pack start while a festival of its theme is on; `world:festival_halloween` and
 `world:festival_christmas` (#3023) start those two festivals' own packs, and a festival with its own pack no longer counts
 for its theme's predicate.

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 
+using BlocksBeyondTheStars.Client.Feedback;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -117,7 +118,7 @@ namespace BlocksBeyondTheStars.Client
     /// Call <see cref="Use"/> once at startup with the loaded settings; an unbound action falls back to
     /// <see cref="DefaultKey"/> (the key it had before remapping existed).
     /// </summary>
-    public static class InputMap
+    public static partial class InputMap
     {
         private static ClientSettings _settings;
 
@@ -437,7 +438,8 @@ namespace BlocksBeyondTheStars.Client
         // Discrete rebindable actions — combined across all backends so a pad button, the touch USE button, or
         // the bound key all fire the action. The keyboard resolution is unchanged (DesktopInputSource calls Key).
         // Typing into any text field (#1858) swallows them all except UiCancel / UiMenu — see Passes.
-        public static bool Down(InputAction action) => Passes(action) && (_desktop.ActionDown(action) || PadActionDown(action) || _touch.ActionDown(action) || Injected(action));
+        public static bool Down(InputAction action) => Passes(action) && !(action == InputAction.FlightRoll && MenuPresses.Jump.Owned) // #4564: the A that closed a menu is no roll
+            && (_desktop.ActionDown(action) || PadActionDown(action) || _touch.ActionDown(action) || Injected(action));
         public static bool Held(InputAction action) => Passes(action) && (_desktop.ActionHeld(action) || _pad.ActionHeld(action) || _touch.ActionHeld(action));
         public static bool Up(InputAction action) => Passes(action) && (_desktop.ActionUp(action) || _pad.ActionUp(action) || _touch.ActionUp(action));
 
@@ -483,7 +485,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3376: the run as the pad and the tablet do it — a press of the left-stick click / the RUN button switches
         /// it on while moving (<see cref="SprintState"/>). With <see cref="SprintToggle"/> the keyboard's key does the same.</summary>
         public static bool SprintToggleDown()
-            => Passes(InputAction.Sprint) && (_pad.ActionDown(InputAction.Sprint) || _touch.ActionDown(InputAction.Sprint)
+            => Passes(InputAction.Sprint) && (PadStickClickIsFor(InputAction.Sprint) || _touch.ActionDown(InputAction.Sprint)
                 || (SprintToggle && _desktop.ActionDown(InputAction.Sprint)));
 
         /// <summary>#3755: the boost as the keyboard does it — the bound key held.</summary>
@@ -492,7 +494,15 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3755: the boost as the pad and the tablet do it — a press of the left-stick click / the BOOST button
         /// switches it on (and off again); it then runs until the charge is empty or the thrust ends.</summary>
         public static bool BoostToggleDown()
-            => Passes(InputAction.FlightBoost) && (_pad.ActionDown(InputAction.FlightBoost) || _touch.ActionDown(InputAction.FlightBoost));
+            => Passes(InputAction.FlightBoost) && (PadStickClickIsFor(InputAction.FlightBoost) || _touch.ActionDown(InputAction.FlightBoost));
+
+        /// <summary>#4565: the pad's press of <paramref name="run"/> (the run, the boost) — and where it shares its button with
+        /// the Actions list, only while the stick is really pushed (<see cref="SprintState.StickClickIsRun"/>). A click tilts
+        /// the stick a little: one press must not open the list AND start to run.</summary>
+        private static bool PadStickClickIsFor(InputAction run)
+            => _pad.ActionDown(run)
+               && (GamepadInputSource.ButtonFor(run) != GamepadInputSource.ButtonFor(InputAction.ContextActions)
+                   || SprintState.StickClickIsRun(MoveX(), MoveY()));
 
         /// <summary>#3755: this frame's press of the context-actions control belongs to the boost — at the helm the stock
         /// pad layout puts both on the left-stick click, which boosts while thrusting and opens the list while the stick
@@ -564,11 +574,22 @@ namespace BlocksBeyondTheStars.Client
             float d = _desktop.HotbarScroll();
             if (Mathf.Abs(d) > 0.0001f)
             {
-                return d;
+                return Stepped(HotbarStepSource.Wheel, d);
             }
 
             float p = MelodyBarCapture ? 0f : _pad.HotbarScroll(); // #3346: the open melody bar plays tones on the d-pad
-            return Mathf.Abs(p) > 0.0001f ? p : _touch.HotbarScroll();
+            return Mathf.Abs(p) > 0.0001f ? Stepped(HotbarStepSource.Dpad, p) : Stepped(HotbarStepSource.Touch, _touch.HotbarScroll());
+        }
+
+        // #4568: a report says what moved the hotbar lately.
+        private static float Stepped(HotbarStepSource source, float step)
+        {
+            if (Mathf.Abs(step) > 0.0001f)
+            {
+                InputReportSampler.Steps.Add(source, Time.unscaledTime);
+            }
+
+            return step;
         }
 
         // ---- Named pad buttons + raw sticks ---------------------------------------------------------------
@@ -611,30 +632,39 @@ namespace BlocksBeyondTheStars.Client
         /// &lt;0 = right/next, 0 while the d-pad rests or its repeat is on cooldown. Same sign convention and
         /// the same cooldown as the hotbar cycle (<see cref="HotbarScroll"/>), minus the mouse wheel — a
         /// screen that steps a list on the d-pad wants the gating without the wheel.</summary>
-        public static float PadDpadStep() => _pad.HotbarScroll();
+        public static float PadDpadStep() => _pad.DpadStep();
 
-        public static bool JumpHeld() => _desktop.JumpHeld() || _pad.JumpHeld() || _touch.JumpHeld();
-        public static bool JumpDown() => _desktop.JumpDown() || _pad.JumpDown() || _touch.JumpDown();
-        public static bool CrouchHeld() => _desktop.CrouchHeld() || _pad.CrouchHeld() || _touch.CrouchHeld();
+        // #4564: a press that began in a menu stays the menu's (InputMap.MenuPresses.cs) — jump, down, mine and place.
+        public static bool JumpHeld() => !MenuPresses.Jump.Owned && (_desktop.JumpHeld() || _pad.JumpHeld() || _touch.JumpHeld());
+        public static bool JumpDown() => !MenuPresses.Jump.Owned && (_desktop.JumpDown() || _pad.JumpDown() || _touch.JumpDown());
+
+        /// <summary>The crouch control on the ground. The keyboard's switch (<see cref="CrouchToggle"/>) is a state, no press:
+        /// it stays as the player set it while a menu's press is still down (#4564).</summary>
+        public static bool CrouchHeld()
+        {
+            bool keyboard = _desktop.CrouchHeld(); // always asked: it keeps the switch
+            return (CrouchToggle && keyboard)
+                || (!MenuPresses.Descend.Owned && (keyboard || _pad.CrouchHeld() || _touch.CrouchHeld()));
+        }
 
         /// <summary>The crouch control read as a plain hold, for everything it does besides sneaking: diving in water (#3860), sinking in flight and
         /// in zero-g, climbing down, letting go of a wall or the rope, standing up from a seat or a bed. Never the
         /// <see cref="CrouchToggle"/> switch — that one is for sneaking on the ground (<see cref="CrouchHeld"/>) alone.</summary>
-        public static bool DescendHeld() => _desktop.DescendHeld() || _pad.DescendHeld() || _touch.DescendHeld();
+        public static bool DescendHeld() => !MenuPresses.Descend.Owned && (_desktop.DescendHeld() || _pad.DescendHeld() || _touch.DescendHeld());
 
         // #3346: while the melody bar is open the pad's shoulders are its "tones 5–8" modifier — they neither mine nor place.
-        public static bool PrimaryDown() => _desktop.PrimaryDown() || (!MelodyBarCapture && _pad.PrimaryDown()) || _touch.PrimaryDown();
-        public static bool PrimaryHeld() => _desktop.PrimaryHeld() || (!MelodyBarCapture && _pad.PrimaryHeld()) || _touch.PrimaryHeld();
-        public static bool SecondaryDown() => _desktop.SecondaryDown() || (!MelodyBarCapture && _pad.SecondaryDown()) || _touch.SecondaryDown();
-        public static bool SecondaryHeld() => _desktop.SecondaryHeld() || (!MelodyBarCapture && _pad.SecondaryHeld()) || _touch.SecondaryHeld();
+        public static bool PrimaryDown() => !MenuPresses.Primary.Owned && (_desktop.PrimaryDown() || (!MelodyBarCapture && _pad.PrimaryDown()) || _touch.PrimaryDown());
+        public static bool PrimaryHeld() => !MenuPresses.Primary.Owned && (_desktop.PrimaryHeld() || (!MelodyBarCapture && _pad.PrimaryHeld()) || _touch.PrimaryHeld());
+        public static bool SecondaryDown() => !MenuPresses.Secondary.Owned && (_desktop.SecondaryDown() || (!MelodyBarCapture && _pad.SecondaryDown()) || _touch.SecondaryDown());
+        public static bool SecondaryHeld() => !MenuPresses.Secondary.Owned && (_desktop.SecondaryHeld() || (!MelodyBarCapture && _pad.SecondaryHeld()) || _touch.SecondaryHeld());
 
         /// <summary>The pad's mine trigger (RT) on its own — true only while the player switched the triggers on. The other
         /// side's palette reads the triggers and the shoulder buttons apart (<see cref="PalettePadHands"/>): a trigger is
         /// never the melody bar's modifier, so it shapes and dissolves while the bar holds the shoulders.</summary>
-        public static bool PadTriggerMineHeld() => _pad.TriggerMineHeld();
+        public static bool PadTriggerMineHeld() => !MenuPresses.Primary.Owned && _pad.TriggerMineHeld();
 
         /// <summary>The pad's place trigger (LT) on its own — see <see cref="PadTriggerMineHeld"/>.</summary>
-        public static bool PadTriggerPlaceHeld() => _pad.TriggerPlaceHeld();
+        public static bool PadTriggerPlaceHeld() => !MenuPresses.Secondary.Owned && _pad.TriggerPlaceHeld();
 
         /// <summary>Hotbar slot 0..8 picked directly this frame (number keys), or −1. Pad + touch have no
         /// direct pick (they cycle via <see cref="HotbarScroll"/>), so this is the keyboard's answer. #3346: none while the

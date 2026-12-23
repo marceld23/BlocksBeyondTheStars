@@ -598,7 +598,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (InteractReach.IsOwnerLocked(nearest))
             {
-                return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.loot"))} ({nearest.ItemCount})  ·  {loc.Get("ui.hud.reward_crate")}";
+                return $"{LootLine(loc)} ({nearest.ItemCount})  ·  {loc.Get("ui.hud.reward_crate")}";
             }
 
             // A storage crate (Task 5 Stage 3b) shows the take/store keys; salvage capsules just say "loot".
@@ -616,7 +616,7 @@ namespace BlocksBeyondTheStars.Client
                 return $"{label}  ·  {ExpandKeyTokens(loc, loc.Get("ui.hud.stash_keys"))}{open}";
             }
 
-            return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.loot"))} ({nearest.ItemCount})";
+            return $"{LootLine(loc)} ({nearest.ItemCount})";
         }
 
         private bool HoldingScanner()

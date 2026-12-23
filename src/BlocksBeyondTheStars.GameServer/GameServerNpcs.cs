@@ -151,7 +151,7 @@ public sealed partial class GameServer
         public Vector3f Rest;             // where the NPC idles when not at work (its spawn home)
         public Vector3i? Bed;             // head cell of the bed this NPC sleeps in
         public Vector3i? Seat;            // chair / bench cell for the evening
-        public bool SeatWait;             // #2122: somebody sat on the seat — resting beside it, looking again each check
+        public bool SeatWait;             // #2122: somebody sat on the seat (#4573: lies in the bed) — resting beside it, looking again each check
         public long FurnitureGen;         // #2655: the world's furniture generation of this NPC's last look around (0 = never looked)
         public double BedlessSince;       // #2655: uptime since which it has had no bed — the fair queue: the longest-bedless picks first
         public bool CabinBed;             // #2655: a kit station resident — bed and chair are its own cabin's (CabinFurnitureReach of Rest)

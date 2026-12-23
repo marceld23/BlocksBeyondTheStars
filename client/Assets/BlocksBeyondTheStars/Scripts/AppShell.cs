@@ -2184,7 +2184,7 @@ namespace BlocksBeyondTheStars.Client
             bool returnShip = boot != null && boot.ReturnToShipOffered;
             const float ReasonH = 48f;
             // #3509: the Admin row (players the server lets into the admin view) and "Call an admin" (everyone in a world).
-            int extraRows = (returnShip ? 1 : 0) + PauseAdminRowCount(boot) + PauseTestPilotRowCount;
+            int extraRows = (returnShip ? 1 : 0) + PauseAdminRowCount(boot) + PauseTestPilotRowCount + PauseFeedbackRowCount(boot);
             float panelH = 340f + PauseQuitGap + (extraRows * PauseRow) + (returnShip ? ReasonH : 0f);
             var (pauseOverlay, panel) = UiKit.AddModalOverlay(canvas.transform, 720f, (1080f - panelH) / 2f, 480f, panelH);
             _pauseOverlay = pauseOverlay;
@@ -2196,6 +2196,7 @@ namespace BlocksBeyondTheStars.Client
             y += PauseRow;
             UiKit.AddTierButton(panel.transform, PauseRowX, y, PauseRowW, 56f, L("ui.menu.settings"), OpenSettings, ButtonTier.Secondary, "btn_settings");
             y += PauseRow;
+            y = AddPauseFeedbackRow(panel.transform, y, boot); // #4567
             y = AddPauseTestPilotRow(panel.transform, y);
             y = AddPauseAdminRows(panel.transform, y, boot);
             y = AddReturnShipRow(panel.transform, y, returnShip);
