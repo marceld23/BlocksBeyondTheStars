@@ -41,6 +41,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ **Flower pots in older cities are pots (#4572)**: a pot stored without its form gets it when the chunk is loaded.
 - ✅ **Lying in a bed is visible (#4573)** to other players and in the own third-person view; one bed takes one sleeper.
 - ✅ **Energy cells recharge the suit (#4574)**: Energy Cell I +50, Power Cell full; a full suit keeps the cell; VEGA names it.
+  Its button says "Use" (Benutzen), not the medicine's "Take" (Einnehmen).
 - ⏳ Open: a test with a real Xbox pad (#1227); what cycles Justus' hotbar (his next report says it); the maintainer's look at the symbols.
 
 ### 🏜️ Calm, average and exciting landscapes (#4548: #4549–#4558) — ✅ merged 2026-12-23, released in v2026.12.24, PR #4560 (`cb644343`) (data + Shared + world generation 59 + server + client + tests + docs; new worlds only; no block, save-version or protocol-version change)

@@ -74,4 +74,24 @@ public sealed class RestAndCellWiringTests
         Assert.Contains("ConsumableRules.IsEnergyCell(HeldItemDef())", Script("HotbarActionUi.cs"));
         Assert.Contains("PlayerController.UseUp(Game, _item, HeldItemDef())", Script("HotbarActionUi.cs"));
     }
+
+    /// <summary>The button borrowed the medicine's word at first: "Einnehmen" on a battery. Both buttons ask one rule now, and
+    /// its word for a cell is there in every language.</summary>
+    [Fact]
+    public void AnEnergyCell_IsUsed_NotTaken()
+    {
+        Assert.Contains("ConsumableRules.IsEnergyCell(def) ? \"ui.use.block\" : \"ui.bio.use\";", Script("PlayerController.Interact.cs"));
+        Assert.Contains("L(PlayerController.UseUpLabelKey(def))", Script("CraftingTechShipUI.Inventory.cs"));
+        Assert.Contains("L(PlayerController.UseUpLabelKey(HeldItemDef()))", Script("HotbarActionUi.cs"));
+        Assert.DoesNotContain("\"ui.bio.use\"", Script("CraftingTechShipUI.Inventory.cs"));
+        Assert.DoesNotContain("\"ui.bio.use\"", Script("HotbarActionUi.cs"));
+
+        string locales = Path.Combine(ClientTestPaths.RepoRoot(), "data", "locales");
+        foreach (string file in Directory.GetFiles(locales, "*.json"))
+        {
+            Assert.Matches("\"ui\\.use\\.block\": \"[^\"]+\"", File.ReadAllText(file));
+        }
+
+        Assert.Contains("\"ui.use.block\": \"Benutzen\"", File.ReadAllText(Path.Combine(locales, "de.json")));
+    }
 }

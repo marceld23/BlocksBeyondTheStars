@@ -207,9 +207,9 @@ namespace BlocksBeyondTheStars.Client
             var top = AddWedge(t, 0f, L("ui.hotbar_action.swap"), true, () => Rebuild(BuildSwap));
             // #2202: a preparation is taken, never dyed — its left wedge is "Take" (the right-click, for a pad or a
             // tablet too). The full key goes out: the compound rides in it and the server finds the stack by it. #4574: an
-            // energy cell is used up the same way.
+            // energy cell is used up the same way, and its wedge says "Use".
             var left = TakesAsPreparation(_item) || ConsumableRules.IsEnergyCell(HeldItemDef())
-                ? AddWedge(t, 90f, L("ui.bio.use"), true, UseItUp)
+                ? AddWedge(t, 90f, L(PlayerController.UseUpLabelKey(HeldItemDef())), true, UseItUp)
                 : AddWedge(t, 90f, L("ui.hotbar_action.colour"), tintable, () => Rebuild(BuildColour));
             var right = AddWedge(t, -90f, L("ui.hotbar_action.form"), shapeable, () => Rebuild(BuildForm));
             var bottom = AddWedge(t, 180f, L("ui.hotbar_action.close"), true, Close);
