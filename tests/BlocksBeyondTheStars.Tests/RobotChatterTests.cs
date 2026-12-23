@@ -214,7 +214,7 @@ public sealed class RobotChatterTests : IDisposable
     }
 
     [Fact]
-    public void AForeignRobot_NoRobot_OrOneTooFarAway_StaysSilent()
+    public void AForeignRobot_OrNoRobot_StaysSilent_AndOneTooFarAway_OnlySaysSo()
     {
         var (server, transport, owner, robot) = Started("talk_refused");
         var ben = server.AddLocalPlayer("Ben");
@@ -225,11 +225,12 @@ public sealed class RobotChatterTests : IDisposable
         Talk(server, ben, string.Empty);   // Ben has none
         Assert.Empty(ChatterTo(transport, ben));
         Assert.Empty(ChatterTo(transport, owner));
+        Assert.Empty(transport.To<ActionRejected>(ben)); // another player's robot just shows its nameplate
 
         robot.Position = new Vector3f(Centre.X + 10.5f, Centre.Y, Centre.Z + 0.5f); // across the yard
         Talk(server, owner, RobotId(owner));
         Assert.Empty(ChatterTo(transport, owner));
-        Assert.Empty(transport.To<ActionRejected>(owner)); // ignored silently — no toast
+        Assert.Equal("@srv.robot.talk_too_far:Robo", Assert.Single(transport.To<ActionRejected>(owner)).Reason); // #4581: the player reads why
     }
 
     // ---------------- by itself (#3396) ----------------
