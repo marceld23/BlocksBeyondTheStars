@@ -11,7 +11,8 @@ the school club, and Jafar's restaurant in the shape of a bag of fries.
 - the landmark **Blocks Restaurant** with fries, order kiosks, and keepers who tease Blocks King's food (and are
   teased back);
 - since generation 57 a **police station** whose officer — a settler who still believes in the SPS — sells police
-  gear (§10, #4480).
+  gear (§10, #4480);
+- since generation 60 a **restaurant** whose waiter serves plates, roasts and house drinks (§11, #4592, #4593).
 
 The world-generation side is **terrain generation 52** (`WorldDescription.CityBuildingsGeneration`; see
 [WORLD_GENERATION.md](WORLD_GENERATION.md) §67): only a body stamped for the first time in a world of that generation
@@ -363,6 +364,7 @@ four buildings. An older world's metropolises compose exactly as before, and the
 | the fries' icon | `client/Assets/Resources/icons/item_fries.png` | `tools/ai-assets/gen_item_icons.py` |
 | three door signs | `client/Assets/Resources/icons/place_sign_{town_hall,pharmacy,garage}.png` | see [NOTICES.md](../../NOTICES.md) |
 | the police station's door sign (§10) | `client/Assets/Resources/icons/place_sign_police.png` | see [NOTICES.md](../../NOTICES.md) |
+| the restaurant's door sign (§11) | `client/Assets/Resources/icons/place_sign_restaurant.png` | see [NOTICES.md](../../NOTICES.md) |
 
 The buildings themselves are plain blocks, and the dials are drawn by the client — no texture. No new sound.
 
@@ -473,3 +475,83 @@ module pool would otherwise hold the new metropolis district, draws exactly what
   the world — talk, trade, never a sleeper), `CityBuildingsPlanTests` (the fifth kits beside the fourth),
   `EarthCityBuildingsTests` (the kit by generation, a generation-57 Earth with its officers), `CityPostsTests` (the
   officer in a marked settlement; the older casts unchanged), `EscortGuardLookTests` (client).
+
+## 11. The restaurant (generation 60, #4592, #4593)
+
+A sixth city building with its keeper: a **restaurant** with a small terrace and a **waiter** in a white shirt, a dark
+waistcoat and a bow tie. It serves the dishes and drinks of #4589 and #4590. It stands in about every second city of a new
+world, never in a town, a village or a hamlet.
+
+- **The gate.** Terrain generation **60** (`WorldDescription.RestaurantGeneration`, see
+  [WORLD_GENERATION.md](WORLD_GENERATION.md) §77). The building uses no new block; no new message or field, so the
+  **protocol is unchanged**.
+- **The sixth city kits** `city_grown_6` / `city_grid_6` (`minTerrainGeneration` 60) are the fifth kits as
+  `tools/gen_city_police_modules.py` writes them plus `city_restaurant_1` and `city_restaurant_1_alien` (`min` 0,
+  `max` 1, weight **2**); the fifth kits carry `maxTerrainGeneration` 59 (the older script keeps that cap when it is
+  rerun). Measured over 160 seeds per kit: **47 % (`city_grown_6`), 50 % (`city_grid_6`)**. One more draw
+  leaves a little less room for the others: the police station stands in 43 % and 45 % of the sixth kits' cities (48 % and
+  51 % in the fifth), the first four buildings stay between 55 % and 68 %.
+- **The function** `StructureRoles.Restaurant` = `"restaurant"` is a city building (`StructureRoles.CityBuildings`): at
+  most one per city, ring 1 like the pharmacy, a door sign `fn=restaurant` (icon `place_sign_restaurant`, banner text
+  `ui.role_short.restaurant`), and no extra resident marker — the waiter is the building's one resident. It has nothing
+  to do with the landmark *Blocks Restaurant* (§6), which stands in open country.
+
+| Function | Module | Size W × H × L | Ring | Keeper marker | Weight |
+|---|---|---|---|---|---|
+| `restaurant` | `city_restaurant_1[_alien]` | 15 × 9 × 13 | 1 | `waiter` | 2 |
+
+### The module
+
+Family `settlement_city_restaurant`, tier `city`. `tools/gen_city_restaurant_modules.py` writes the two modules, the sixth
+kits, the Earth district and the kit `city_earth_4` (upsert by key, idempotent) and caps the fifth city kits; run it with
+`uv run --no-project python tools/gen_city_restaurant_modules.py` **after** the police script. Never edit its output by hand.
+
+A one-storey house behind a paved **terrace** two blocks deep: a table with two chairs and a lantern post on either side of
+the path, plants at the ends, and a striped **awning** over it. The front has wide display windows either side of a two-wide
+door at x 6..7, and its raised part (rows 6..8) shows a lit **white plate between a fork and a knife**. That sets it apart
+from the pharmacy's green cross and the station's blue lights.
+
+Inside, the **dining room** (z 3..7) has five tables with a lamp or a plant and nine chairs — real seats
+(`GameServerSeats`). Behind it a counter of mahogany planks (z 8, x 1..6) with the **`waiter` marker at (4, 1, 9)** and
+the way round it at x 7; along the back wall the **open kitchen**: a fridge, a sink, a dark hob under a hood, herbs and
+crates. The kitchen is **scenery only** — no `stove`, no campfire, nothing a player could cook at. On the right a partition
+parts off the waiter's **back room** with the bed, a table and a crate. Only plain blocks, lamps, tables, chairs and the bed;
+the alien variant has the same shape with the city's crystal at the corners and in the parapet.
+
+### The waiter
+
+`CityPosts` gains a fifth post: marker (= job) `waiter`, role `vendor`, market theme `restaurant`, building function
+`restaurant`, nameplate `npc.role.waiter`, look `waiter` (`CityPosts.WaiterLook`), nothing in the hands. Like the
+pharmacist the waiter lives in the building, stands behind the counter by day and comes on top of the resident cap.
+
+- **The look.** The client (`WaiterLook`, `Client.Core`; `PlayerAvatar.Waiter.cs`) builds the ordinary person — own skin,
+  hair, beard, size and face — in the waiter's colours (white sleeves, dark waistcoat, dark trousers) and puts nine plain
+  boxes on the chest: the shirt front, the bow tie, three buttons and a pocket cloth. No texture, nothing per frame. An older
+  client shows the plain person.
+- **The talk.** One of five lines about the food (`npc.waiter.line.1..5`), in turn, with a nod — the keeper-banter path
+  (`GameServerKeeperBanter.cs`), like the police officer.
+- **The counter** `restaurant` (`data/market.json`): steak plate, roast plate, steak, roast beef, roast poultry, ham,
+  children's punch, star lemonade, comet cola and nebula smoothie. All `exclusive` (the travelling merchant never carries
+  one of these lots), and it buys nothing. The innkeeper's counter `tavern` is described in
+  [ECONOMY.md](ECONOMY.md).
+
+### Earth's metropolises
+
+`city_earth_4` (from generation 60; `city_earth_3` stays for 57..59) is `city_earth_3` plus the district
+`earth_restaurant_1` (role `city_housing`, `min` 0, `max` 1, weight 2). The district draws read a lane keyed by the kit, so
+a generation-60 Earth draws all its districts afresh. Measured over 200 world seeds × nine cities: **53 %** of the
+cities. The district carries `minTerrainGeneration` 60, so an older world's procedural city never draws it (§10).
+
+| District | Role | What stands there | Keeper marker |
+|---|---|---|---|
+| `earth_restaurant_1` | `city_housing` | the restaurant at the street, two town houses behind it | `waiter` |
+
+### Assets, texts, tests
+
+- **Door sign** `client/Assets/Resources/icons/place_sign_restaurant.png`. No new texture, no new sound.
+- **Texts** (English and German): `npc.role.waiter`, `ui.role_short.restaurant`, `ui.vendor.theme.restaurant`,
+  `npc.waiter.line.1..5`; the activity reuses `npc.activity.trading`.
+- **Tests:** `RestaurantTests` (the modules by numbers, door lanes, every seat, the counter and the bed reachable on foot, no
+  block that works, the sixth kits and the share, no other tier, the post, the counter, the texts, the waiter in a real
+  generation-60 city), `RestaurantGenerationPinTests` (generation-59 city plans, cast and Earth bit for bit as before),
+  `CityBuildingsPlanTests`, `EarthCityBuildingsTests`, `CityPostsTests`, `WaiterLookTests` (client).

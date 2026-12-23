@@ -50,7 +50,7 @@ scanned tower among the landmarks with its own text and no client change was nee
 |---|---|---|
 | `sps_console` | — | the relay console: exactly one, in the relay room at the foot |
 | `sps_lamp` | `of=tank` for one of the capsule tank's two | an emergency lamp. It needs a block under it and a free cell above it |
-| `sps_tank` | — | the capsule tank of the guard post (two cells high: the marker's cell and the one above) |
+| `sps_tank` | — | the capsule tank of the guard post (three cells high: the marker's cell and the two above, #4588) |
 | `sps_guard_post` | `w`, `h`, `l` | the low corner of the guard post's box and its size (template coordinates) |
 | `chest`, `sound`, `loot`, `data_terminal`, `relic_cache` | as for landmarks | what a ruin keeps |
 
@@ -77,7 +77,7 @@ with three steps of its own:
    the deck round the spine, the relay room's roof, what a lamp stands on) hold the way up to the highest platform.
 3. **The dress** (a `LayoutDress`, after the pass and the marker filter). The pass may switch any authored light off, and
    a console in the body would be eroded like any block — so the tower's own blocks are placed afterwards: `sps_console`
-   in the console marker's cell, a burning `light_red` in every lamp marker's cell, two stacked `capsule_tank` cells on the
+   in the console marker's cell, a burning `light_red` in every lamp marker's cell, three stacked `capsule_tank` cells on the
    tank marker. The markers stay in the layout; `SpsTowerGenerator.PartsOf(layout)` reads them back.
 
 The build is pure and deterministic: the same template, seed, turn, guard post and revision give the same ruin, on the
@@ -140,7 +140,7 @@ Every cell is a canonical world cell (`SpsTowerCell` — a JSON-friendly triple 
 
 **Accessors** (GameServerSpsTowers.cs): `SpsTowersPossible` (generation ≥ 47 and every switch on), `AnySpsTowerInSave()`,
 `SpsTowersOnWorld()` / `SpsTowersOnWorld(location)`, `NearestSpsTower(from)` (and an overload with a location that also
-returns the gap to the footprint), `FindSpsTowerByConsole(cell)`, `FindSpsTowerByTank(cell)` (either tank cell),
+returns the gap to the footprint), `FindSpsTowerByConsole(cell)`, `FindSpsTowerByTank(cell)` (any tank cell),
 `FindSpsTower(location, index)`, `SpsTowerCentre(record)`, `SaveSpsTowers()`, `RevealSpsTower(record)` /
 `SpsTowerRevealed(record)`.
 
@@ -282,12 +282,15 @@ while a tower of the world is unlit and `sps_tower_blue` once one is lit; the VE
 > Status: **implemented** (#3897, 2026-11-21). `GameServerSleeper.cs`, `GameServerSleeperStory.cs`. Canon C20 (the escort
 > wing and its armour), C21 (the sleeper) in [LORE_STRUCTURE.md](LORE_STRUCTURE.md).
 
-**The tank.** `capsule_tank` is usable (`usable` in `data/blocks.json`, handler `UseCapsuleTank`); either of its two cells
+**The tank.** `capsule_tank` is usable (`usable` in `data/blocks.json`, handler `UseCapsuleTank`); any of its three cells
 answers. A tank that belongs to no guard post of a tower record does nothing. Without a chip: `srv.capsule.sealed`. With
-one the use takes **one** chip and, in one transaction, turns the two `TankLamps` blue, makes both tank cells
+one the use takes **one** chip and, in one transaction, turns the two `TankLamps` blue, makes the tank cells
 `capsule_tank_open` (walk-in), sets `SpsTowerRecord.TankOpened`; the cue `tank_opens` plays; **everybody on foot within
 24 blocks** gets `capsule:opened` (argument: the tower's site id), the line `srv.capsule.opened` and the VEGA pack's
 cutscene `tank.opens` (anchored at the tank) — or VEGA's line `story.vega.tank.opens` while the pack has no such scene.
+**Old tanks grow (#4588):** a tower stamped before the tank was three cells high holds two in its stored overlay;
+`RaiseOldCapsuleTanks` (1 Hz on a world with a tower) puts the third on top once the tank's chunk is loaded — sealed or
+open like the cell below it, and only into a free cell. A block that stands there stays.
 The tower's own lamps stay as they are: the console and the tank are two locks. **Once per tank**: an opened tank is
 another block with no use, so a second chip can never be spent on it.
 

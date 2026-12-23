@@ -163,6 +163,9 @@ public sealed class NetCompanion
 
     /// <summary>#3399: the jetpack the robot wears (an item key; empty = none). Additive.</summary>
     public string GearJetpack { get; set; } = string.Empty;
+
+    /// <summary>#4581: the robot was knocked out and its crate is on the way — a bug report says so. Additive.</summary>
+    public bool KnockedOut { get; set; }
     public string Temperament { get; set; } = "Passive";
     public string Habitat { get; set; } = "Land";
 

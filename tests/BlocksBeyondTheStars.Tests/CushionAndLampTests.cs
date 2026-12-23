@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
 /// The furnishings of #4335 and #4339: the cushion — a dyeable building material whose bench is a seat by its form —
-/// and the four furniture lamps the Crystal Net switches to their unlit twins and back, walked through like the lantern.
+/// and the furniture lamps (four, and the three modern ones of #4586) the Crystal Net switches to their unlit twins and back, walked through like the lantern.
 /// </summary>
 public sealed class CushionAndLampTests : IDisposable
 {
@@ -116,7 +116,8 @@ public sealed class CushionAndLampTests : IDisposable
     [Fact]
     public void TheLamps_AreDyeableLights_WithUnlitTwinsThatDropTheLitItem()
     {
-        var radius = new[] { ("table_lamp", 4), ("floor_lamp", 6), ("ceiling_lamp", 7), ("wall_lamp", 4) };
+        var radius = new[] { ("table_lamp", 4), ("floor_lamp", 6), ("ceiling_lamp", 7), ("wall_lamp", 4),
+            ("neon_tube", 5), ("light_panel", 7), ("ring_lamp", 7) }; // #4586: the modern three
         Assert.Equal(FurnitureLamps.LitKeys, radius.Select(r => r.Item1).ToArray());
         foreach (var (key, r) in radius)
         {
@@ -140,6 +141,7 @@ public sealed class CushionAndLampTests : IDisposable
         }
 
         Assert.Equal(CubeFacing.Wall, _content.GetBlock("wall_lamp")!.Facing);
+        Assert.Equal(CubeFacing.Wall, _content.GetBlock("neon_tube")!.Facing);
     }
 
     /// <summary>Collision, water and air as for the lantern: no collider, walked and shot through by players and NPCs
@@ -162,7 +164,7 @@ public sealed class CushionAndLampTests : IDisposable
             Assert.Equal(lantern.RequiredTool, def.RequiredTool);
         }
 
-        Assert.Equal(8, _content.Blocks.Values.Count(b => FurnitureLamps.IsKey(b.Key)));
+        Assert.Equal(14, _content.Blocks.Values.Count(b => FurnitureLamps.IsKey(b.Key)));
     }
 
     [Fact]
@@ -175,16 +177,23 @@ public sealed class CushionAndLampTests : IDisposable
             var p = Builder(server, new[] { "crystal_switch", "crystal_conduit" }.Concat(dyed).ToArray());
             server.PlaceBlock("Builder", 1, 200, 0, "crystal_switch");
             server.PlaceBlock("Builder", 2, 200, 0, "crystal_conduit");
-            var cells = new[] { new Vector3i(3, 200, 0), new Vector3i(2, 199, 0), new Vector3i(2, 201, 0), new Vector3i(2, 200, 1) };
+            server.PlaceBlock("Builder", 2, 200, -1, "crystal_conduit");
+            var cells = new[]
+            {
+                new Vector3i(3, 200, 0), new Vector3i(2, 199, 0), new Vector3i(2, 201, 0), new Vector3i(2, 200, 1),
+                new Vector3i(2, 200, -2), new Vector3i(2, 201, -1), new Vector3i(3, 200, -1),
+            };
             for (int i = 0; i < cells.Length; i++)
             {
-                // Each beside the conduit, so it joins the net; the wall lamp hangs on the conduit's +Z face.
-                server.PlaceBlock("Builder", cells[i].X, cells[i].Y, cells[i].Z, dyed[i], upFace: i == 3 ? 4 : -1);
+                // Each beside a conduit, so it joins the net; the wall lamp hangs on the conduit's +Z face, the neon tube on
+                // the other end's −Z face.
+                server.PlaceBlock("Builder", cells[i].X, cells[i].Y, cells[i].Z, dyed[i], upFace: i == 3 ? 4 : i == 4 ? 5 : -1);
             }
 
             int wallShape = server.World.GetShape(cells[3]);
             Assert.Equal(4, CubeFacing.FrontOf(wallShape));
-            Assert.Equal(6, server.CrystalCellCount);
+            Assert.Equal(5, CubeFacing.FrontOf(server.World.GetShape(cells[4])));
+            Assert.Equal(10, server.CrystalCellCount);
 
             Ticks(server, 0.7); // the switch is off: every lamp goes dark
             AssertLamps(server, cells, lit: false);

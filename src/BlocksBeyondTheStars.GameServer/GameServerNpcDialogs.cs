@@ -786,6 +786,10 @@ public sealed partial class GameServer
                 ApplyTreatConsequence(session); // #2628: the doctor heals you, once per in-game day
                 break;
 
+            case TradeConsequence:
+                ApplyTradeConsequence(session, npc); // #4591: the innkeeper's counter
+                break;
+
             case "news":
                 _dialogExtraText = "\n\n" + NewsDigest(session, npc);
                 break;

@@ -236,6 +236,56 @@ public sealed class FurnishingShipTests : IDisposable
         Assert.Equal(1, new FurnishingReturnSystem(repo, new NullGameLogger()).CountFor("p2", "iron_ingot"));
     }
 
+    /// <summary>#4584/#4585: a photo frame and a pinboard aboard: hung in ship cells, changed there by the owner only, and
+    /// handed back as their own items when their wall is mined on foot.</summary>
+    [Fact]
+    public void APinboardAndAPhotoFrameAboard_ComeBackAsTheirOwnItems_AndOnlyTheOwnerWrites()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("shippins", t);
+        var (pilot, wall) = Aboard(server, t);
+        pilot.State.Inventory.Add(SvGameServer.PhotoFrameItem, 1, 16);
+        var photo = Photo(wall, North);
+        photo.Style = PhotoFrameStyles.Brass;
+        Assert.Null(Put(server, t, pilot, photo));
+        Assert.Equal(PhotoFrameStyles.Brass, Assert.Single(server.ShipPostersForTest("Pilot")).Style);
+        Mine(server, wall);
+        Assert.Empty(server.ShipPostersForTest("Pilot"));
+        Assert.Equal((1, 0), (pilot.State.Inventory.CountOf(SvGameServer.PhotoFrameItem), pilot.State.Inventory.CountOf("poster")));
+
+        // A pinboard needs a wall of 3 × 2: wherever the starter ship has one.
+        pilot.State.Inventory.Add(SvGameServer.PinboardItem, 1, 16);
+        foreach (var (cell, face, front) in server.ShipPosterSpotsForTest("Pilot"))
+        {
+            pilot.State.Position = new Vector3f(front.X + 0.5f, front.Y, front.Z + 0.5f);
+            var intent = Board(cell, face);
+            (intent.Kind, intent.W, intent.H) = (PosterKinds.Pinboard, PinboardFormat.Width, PinboardFormat.Height);
+            if (Put(server, t, pilot, intent) == null)
+            {
+                break;
+            }
+        }
+
+        var board = Assert.Single(server.ShipPostersForTest("Pilot"));
+        Assert.Equal((PosterKinds.Pinboard, 0), (board.Kind, pilot.State.Inventory.CountOf(SvGameServer.PinboardItem)));
+        pilot.Throttles.NextPosterAt = 0;
+        var add = new EditPinboardIntent { Frame = Frame, Id = board.Id, Op = PinboardOps.Add, Colour = 2, Text = "Refuel" };
+        server.EditPinboardForTest(pilot, add);
+        var guest = server.AddLocalPlayer("Guest");
+        guest.State.Position = pilot.State.Position;
+        int before = t.Sent.Count;
+        server.EditPinboardForTest(guest, add);
+        Assert.Equal("@srv.furnish.not_your_ship", Refusal(t, guest, before));
+        Assert.True(PinboardFormat.TryParse(server.ShipPostersForTest("Pilot").Single().Text, out var notes));
+        Assert.Equal(new[] { "Refuel" }, notes.Notes.Select(n => n.Text));
+
+        pilot.State.InstantBuild = false;
+        server.RemovePosterForTest(pilot, new RemovePosterIntent { Frame = Frame, Id = board.Id });
+        Assert.Equal(1, pilot.State.Inventory.CountOf(SvGameServer.PinboardItem));
+        Assert.Empty(server.ShipPostersForTest("Pilot"));
+        server.Stop();
+    }
+
     [Fact]
     public void AShip_HoldsSixteenFurnishings_ApartFromItsPictures()
     {

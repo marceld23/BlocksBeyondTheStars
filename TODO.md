@@ -27,6 +27,27 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🍽️ A restaurant for the cities, food, furnishings, and two fixes from Justus' reports (#4580–#4595) — ✅ 2026-12-23 (Shared + world generation + server + client + data + assets + tests + docs; new texts in 14 languages; terrain generation 60; save version 30; protocol additive only)
+
+- ✅ **The robot answers E again (#4580)**: a robot tamed in v2026.11.8 was stored without its kind; it is repaired when the save is
+  loaded. A refused talk now says why (#4581), and the bug report lists the player's companions.
+- ✅ **One memory budget for the terrain memos (#4582)**: all generators of a server share it (an eighth of the memory, 24–64 MB). A
+  hosted world with a 422 MB heap stays at 263 MB after 40 s of flight; before, the same flight took 308–384 MB.
+- ✅ **Capsule tanks three blocks tall (#4588)**, in old worlds too where there is room above.
+- ✅ **Food and drinks (#4589, #4590)**: steak, ham, roast beef, roast chicken, three sauces, two plates; children's punch, star
+  lemonade, comet cola, nebula smoothie.
+- ✅ **The innkeeper sells food and drinks (#4591)** in every tavern, old worlds included, by day and in the evening.
+- ✅ **The restaurant and its waiter (#4592, #4593)**: about every second new city (47–50 % measured) and Earth's new metropolises
+  (53 %), never a village; a city that already stands keeps its plan.
+- ✅ **Holo computer (#4583)**: a desk with a hologram screen; the use key steps through four pictures (the game's title, "The Floor
+  Is Lava", a painting app, "Space GPT"), in the world and aboard a parked ship.
+- ✅ **Photo frame (#4584)**: a camera photo in wood, brass, dark metal or white, in all six poster sizes.
+- ✅ **Pinboard (#4585)**: up to 12 notes in five colours and 16 strings between them; the sign rule and the sign filter apply.
+- ✅ **Neon tube, light panel, ring lamp (#4586)** and a **light switch (#4587)** that works up to 16 picked lamps within 16 blocks,
+  in the world and aboard, without a conduit.
+- ⏳ Open: the maintainer's look at everything new in the game (no picture was checked by eye); Justus' test of the robot after the
+  release; the memory limit of the hosted worlds is unchanged.
+
 ### 📱 The browser on small tablets: data files parsed from their bytes, one larger memory block at the start (#4577, #4578) — ✅ 2026-12-23 (Shared + browser page + tests + docs; no text, protocol, save-version or world-generation change)
 
 - **Why:** on a Galaxy Tab A8 (32-bit Chrome) the page stopped with "not enough free memory" while it read the game data; the

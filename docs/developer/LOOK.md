@@ -502,8 +502,8 @@ the placement ghost are the cube's. A device with a front keeps the direction it
   cell — for raster tiles and flat front pictures) or *whole picture* (the tile fills the face — for a picture of a whole
   thing). `DeviceForms.FromVoxels` reads a form drawn in the game's form editor (the cell value is the slot), so a
   device form can later be drawn in the editor instead of in code.
-- **The form table** (`DeviceFormTable.cs`): forms for 25 devices and 3 crates, and since #4339 the four furniture lamps
-  with their unlit twins (`DeviceFormLamps.cs`, below). The workbench has no back wall: it is the
+- **The form table** (`DeviceFormTable.cs`): forms for 25 devices and 3 crates, since #4339 the furniture lamps with
+  their unlit twins (`DeviceFormLamps.cs`), and the furniture of #4340, #4583 and #4587 (below). The workbench has no back wall: it is the
   workshop station's marker, and a marker block keeps its full top, because the station decor (§14) stands on it.
   Devices without a sensible form stay cubes — the Crystal Net parts, stalls, station and ship core blocks, drills, the
   matter sender. `data_cache` and the cockpit marker `ship_helm` get a plinth with a glowing band.
@@ -550,6 +550,10 @@ the placement ghost are the cube's. A device with a front keeps the direction it
   lantern: no collider (`WalkThroughBlocks.CubeHasCollider`), and a neighbour beside one keeps its own collider face
   (`FormOnlyOpens` only skips it toward a device that has a collider), so nobody falls into the floor under a table
   lamp. Each lamp is an ordinary block light of its own radius (4, 6, 7, 4).
+- **The modern lamps (#4586)** (also `DeviceFormLamps.cs`): the neon tube (a long tube on a rail, back wall), the light
+  panel (a flat field of light in a thin frame, ceiling) and the ring lamp (a glowing ring on a cross, ceiling), radius
+  5, 7 and 7. They follow every rule of the four lamps above, in other materials: the fitting is `devform_steel` (undyed),
+  the light one milky glass tile without a motif, `devform_lamp_diffuser`, and unlit `devform_lamp_diffuser_off`.
 - **Kitchen, bath and wardrobe (#4340)** (`DeviceFormKitchenBath.cs`): stove, fridge, wardrobe, toilet, sink and bathtub,
   each on the floor of its cell with `"facing": "toward"`. The three cabinets (stove, fridge, wardrobe) wear their own
   AI-made picture as their FRONT, sliced by position onto the front faces a little behind their handles; the stove's top
@@ -561,6 +565,13 @@ the placement ghost are the cube's. A device with a front keeps the direction it
   full height somewhere (the stove's control panel, the toilet's cistern, the sink's splashback, the bathtub's tap) — a
   player who stands on one stands on the cube's top, not in the air over a low part. No slot is undyed and the blocks are
   not tintable. The bathtub's water is the teal tank liquid without a glow.
+- **Holo computer and light switch (#4583, #4587)** (`DeviceFormUsedDevices.cs`). The computer stands on the floor with
+  `"facing": "toward"`: a dark console (`devform_metal_dark`) with a lit key deck (`devform_deck`), a slim stand and a thin
+  upright screen at full height between two glowing projector bars (`devform_screen`). Its four displays are four blocks
+  with the same boxes; the block's own picture IS the display and fills the screen's front as a whole picture. The screen
+  glows with the block's emission but the block lights no room. A floating hologram like the cockpit's would need a view
+  per block — `StationDecorView` hangs it on ship station markers only — so the glowing screen carries the look alone. The
+  light switch hangs on the back wall (`"facing": "wall"`): a ceramic plate, a steel rocker and a small amber light.
 
 **Tiers.** The forms are chunk geometry: every tier and the browser (never run there). Soft edges: desktop class on
 Medium and High (`BlockShapeGeometry.SoftTierAllows`); Low, Potato and the browser keep hard edges. The lamps' forms, the

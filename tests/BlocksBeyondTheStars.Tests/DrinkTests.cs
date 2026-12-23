@@ -23,7 +23,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class DrinkTests : IDisposable
 {
-    private static readonly string[] Drinks = { "berry_juice", "fruit_juice", "milkshake", "leaf_tea", "hot_cocoa", "iced_tea", "honey_milk" };
+    private static readonly string[] Drinks = { "berry_juice", "fruit_juice", "milkshake", "leaf_tea", "hot_cocoa", "iced_tea", "honey_milk",
+        "kids_punch", "star_lemonade", "comet_cola", "nebula_smoothie" }; // #4590: the restaurant's
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_drinks_" + Guid.NewGuid().ToString("N"));
     private readonly GameContent _content = TestContent.Shared;
@@ -143,7 +144,7 @@ public sealed class DrinkTests : IDisposable
         Assert.Equal(new[] { ("milk", 1), ("berries", 2) }, shake.Inputs.Select(i => (i.Item, i.Count)));
         var shakeOut = Assert.Single(shake.Outputs);
         Assert.True(shakeOut.Count * Food("milkshake") > Food("milk") + (2 * Food("berries")));
-        Assert.Equal(Drinks.Max(Food), Food("milkshake")); // the most filling drink
+        Assert.Equal(Food("milkshake"), Drinks.Where(d => d != "nebula_smoothie").Max(Food)); // only the smoothie (#4590) fills more
 
         var tea = _content.Recipes["leaf_tea"];
         Assert.Equal(CraftingStation.Campfire, tea.Station);
@@ -172,6 +173,8 @@ public sealed class DrinkTests : IDisposable
     [InlineData("hot_cocoa", BioEffect.ColdWard, 4, 180f)]
     [InlineData("iced_tea", BioEffect.HeatWard, 3, 120f)]
     [InlineData("honey_milk", BioEffect.ColdWard, 3, 150f)]
+    [InlineData("kids_punch", BioEffect.ColdWard, 3, 150f)]
+    [InlineData("star_lemonade", BioEffect.HeatWard, 3, 120f)]
     public void AWarmDrinkCarriesAColdWard_IcedTeaAHeatWard(string item, BioEffect effect, int level, float seconds)
     {
         var started = ConsumableRules.EffectOf(_content.GetItem(item));
@@ -193,7 +196,9 @@ public sealed class DrinkTests : IDisposable
         Assert.Null(ConsumableRules.EffectOf(_content.GetItem("fruit_juice")));
         Assert.Null(ConsumableRules.EffectOf(_content.GetItem("milkshake")));
         Assert.Null(ConsumableRules.EffectOf(null));
-        Assert.Equal(new[] { "honey_milk", "hot_cocoa", "iced_tea", "leaf_tea" },
+        Assert.Null(ConsumableRules.EffectOf(_content.GetItem("comet_cola")));
+        Assert.Null(ConsumableRules.EffectOf(_content.GetItem("nebula_smoothie")));
+        Assert.Equal(new[] { "honey_milk", "hot_cocoa", "iced_tea", "kids_punch", "leaf_tea", "star_lemonade" },
             _content.Items.Values.Where(i => ConsumableRules.EffectOf(i) is not null).Select(i => i.Key).OrderBy(k => k, StringComparer.Ordinal));
     }
 

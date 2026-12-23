@@ -37,6 +37,8 @@ public sealed class SleeperTests : IDisposable
 
     private static Vector3i Upper(SpsTowerCell tank) => new(tank.X, tank.Y + 1, tank.Z);
 
+    private static Vector3i Top(SpsTowerCell tank) => new(tank.X, tank.Y + 2, tank.Z);
+
     /// <summary>Stands the player a step beside the guard.</summary>
     private static void StandBy(SvGameServer server, PlayerSession p, SpsTowerRecord tower)
     {
@@ -94,6 +96,7 @@ public sealed class SleeperTests : IDisposable
         Assert.True(tower.TankOpened);
         Assert.Equal(Id(SvGameServer.SleeperTankOpenBlock), server.World.GetBlock(tank.ToVector()).Value);
         Assert.Equal(Id(SvGameServer.SleeperTankOpenBlock), server.World.GetBlock(Upper(tank)).Value);
+        Assert.Equal(Id(SvGameServer.SleeperTankOpenBlock), server.World.GetBlock(Top(tank)).Value); // #4588: three cells
         Assert.Equal(2, tower.TankLamps.Count);
         Assert.All(tower.TankLamps, l => Assert.Equal(Id(SpsTowerRules.LitLampBlock), server.World.GetBlock(l.ToVector()).Value));
         Assert.All(tower.TowerLamps, l => Assert.Equal(Id(SpsTowerRules.LampBlock), server.World.GetBlock(l.ToVector()).Value)); // the tower's own stay red
@@ -179,6 +182,7 @@ public sealed class SleeperTests : IDisposable
         ushort open = Id(SvGameServer.SleeperTankOpenBlock), blue = Id(SpsTowerRules.LitLampBlock);
         Assert.Equal(open, again.World.GetBlock(back.Tank!.ToVector()).Value);
         Assert.Equal(open, again.World.GetBlock(Upper(back.Tank!)).Value);
+        Assert.Equal(open, again.World.GetBlock(Top(back.Tank!)).Value);
         Assert.All(back.TankLamps, l => Assert.Equal(blue, again.World.GetBlock(l.ToVector()).Value));
         Assert.All(back.TowerLamps, l => Assert.Equal(blue, again.World.GetBlock(l.ToVector()).Value));
     }
@@ -238,6 +242,46 @@ public sealed class SleeperTests : IDisposable
         var q = SpsTowerLifeWorlds.Join(server, 2, "Second");
         TalkThrough(server, q, opened[2]);
         Assert.Equal(1, q.State.Inventory.CountOf(Gift));
+    }
+
+    /// <summary>#4588: a tower stamped before the tanks grew has two cells. The third one comes on top when its world runs —
+    /// sealed on a sealed tank, open on an opened one — and never in place of a block that stands there.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOldTankOfTwoCells_GetsItsThird_WhereThereIsRoom(bool opened)
+    {
+        var (server, t) = _worlds.Start("sleeper_old_" + opened);
+        var p = SpsTowerLifeWorlds.Join(server, 1, "Pilot");
+        var tower = SpsTowerLifeWorlds.Stamp(server, p, "sps_tower_stump post");
+        var tank = tower.Tank!;
+        ushort stone = Id("stone"), sealedTank = Id(SpsTowerRules.TankBlock), openTank = Id(SvGameServer.SleeperTankOpenBlock);
+        server.World.SetBlock(Top(tank), new Shared.Primitives.BlockId(stone)); // an old tank with a block on it
+        p.State.Inventory.Add(Chip, 1, 16);
+        if (opened)
+        {
+            Assert.True(server.UseCapsuleTankForTest(p, tower, upper: true)); // opens its two cells and leaves the block alone
+            Assert.True(tower.TankOpened);
+        }
+
+        server.AdvanceUptimeForTest(2.0);
+        server.TickSpsTowerLifeForTest();
+        Assert.Equal(stone, server.World.GetBlock(Top(tank)).Value);
+
+        server.World.SetBlock(Top(tank), Shared.Primitives.BlockId.Air); // the block is gone: there is room now
+        t.Sent.Clear();
+        server.AdvanceUptimeForTest(2.0);
+        server.TickSpsTowerLifeForTest();
+        Assert.Equal(opened ? openTank : sealedTank, server.World.GetBlock(Top(tank)).Value);
+        Assert.Contains(t.To<BlockChanged>(p), b => (b.X, b.Y, b.Z) == (tank.X, tank.Y + 2, tank.Z));
+
+        if (!opened)
+        {
+            SpsTowerLifeWorlds.StandAt(p, tank.ToVector()); // the new cell answers E like the others
+            server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new UseBlockIntent { X = tank.X, Y = tank.Y + 2, Z = tank.Z }));
+            Assert.True(tower.TankOpened);
+            Assert.Equal(openTank, server.World.GetBlock(Top(tank)).Value);
+        }
     }
 
     [Fact]

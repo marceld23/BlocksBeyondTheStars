@@ -91,7 +91,7 @@ namespace BlocksBeyondTheStars.Client
             _facts.AimedPoster = false; // a poster's E (take down) never stands in for the dialog
         }
 
-        /// <summary>E at a screen or an item frame: its dialog.</summary>
+        /// <summary>E at a screen, an item frame or a pinboard (#4585): its dialog.</summary>
         private void OpenAimedFurnishing()
         {
             if (!_aim.PosterAimed || Game.Posters == null || !Game.Posters.TryGet(_aim.PosterFrame, _aim.PosterId, out var entry))
@@ -106,6 +106,10 @@ namespace BlocksBeyondTheStars.Client
             else if (entry.Kind == PosterKinds.ItemFrame)
             {
                 Game.Context.Panel<ItemFrameDialog>()?.OpenExisting(_aim.PosterFrame, entry);
+            }
+            else if (entry.Kind == PosterKinds.Pinboard)
+            {
+                Game.Context.Panel<PinboardDialog>()?.Open(_aim.PosterFrame, entry);
             }
         }
     }

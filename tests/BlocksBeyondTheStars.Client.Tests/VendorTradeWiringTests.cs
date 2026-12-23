@@ -1,6 +1,8 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Networking.Messages;
+
 namespace BlocksBeyondTheStars.Client.Tests;
 
 /// <summary>
@@ -162,6 +164,18 @@ public sealed class VendorTradeWiringTests
         string menu = ClientTestPaths.ScriptPartsText("CraftingTechShipUI");
         Assert.DoesNotContain("CraftingStation.Market", menu);
         Assert.DoesNotContain("TraderDiscount", menu);
+    }
+
+    /// <summary>#4591: the innkeeper's talk answers with the trade action: the panel goes by itself after the line (or when the
+    /// player closes it) and the trade screen opens bound to that person.</summary>
+    [Fact]
+    public void TheInnkeepersTalk_OpensTheTradeScreen_BoundToTheInnkeeper()
+    {
+        string dialog = Script("NpcDialogUi.cs");
+        Assert.Contains("_tradeOnClose = m.Action == NpcDialogState.ActionTrade ? m.NpcId : 0;", dialog);
+        Assert.Contains("Menu?.OpenMarket(tradeWith);", Body(dialog, "private void Close()"));
+        Assert.Contains("_tradeOnClose = 0;", Body(dialog, "private void Hide()"));
+        Assert.Equal("trade", NpcDialogState.ActionTrade);
     }
 
     [Fact]

@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client
     public static class CompanionAim
     {
         /// <summary>The robot's species id (<c>GameServer.RobotSpeciesId</c>).</summary>
-        public const string RobotSpeciesId = "robot_hunter";
+        public const string RobotSpeciesId = TamedCreature.RobotSpeciesId;
 
         /// <summary>The radius of the body the crosshair hits (a little wider than the drawn robot).</summary>
         public const float BodyRadius = 0.55f;

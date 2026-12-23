@@ -79,6 +79,16 @@ ITEMS = [
     ("burger", "a big juicy hamburger: golden sesame bun, a dark grilled patty, a slice of melted yellow cheese and a green lettuce leaf"),
     # #4217: the Blocks Restaurant's fries — the bag is teal with a white band, never a real chain's red and yellow.
     ("fries", "a small teal-blue paper bag with a white band, filled with crispy golden-yellow french fries standing up out of the open top, no logo and no letters"),
+    # #4589: the restaurant's dishes and sauces — a dish on a plate or board, a sauce in a small bowl or bottle.
+    ("steak", "a thick seared beef steak with dark grill marks and a pinch of salt flakes on a small dark slate board"),
+    ("ham", "a whole pink cured ham with a brown rind and a white bone end, two thin slices cut off in front of it"),
+    ("roast_beef", "a tied roast beef joint, brown crust outside, three slices cut off showing the rosy pink inside"),
+    ("roast_poultry", "a whole golden-brown crispy roast chicken with two drumsticks, glazed with a little orange-red sauce"),
+    ("berry_sauce", "a small white porcelain sauce boat filled with glossy deep red berry sauce, one red berry beside it"),
+    ("mushroom_sauce", "a small round brown clay bowl of creamy beige mushroom sauce with two mushroom slices on top"),
+    ("fire_sauce", "a small slim glass bottle of bright orange-red hot sauce with a cork stopper and a tiny flame-shaped mark on a blank label, no letters"),
+    ("steak_plate", "a round white dinner plate with a seared steak under creamy mushroom sauce and a thick slice of bread beside it"),
+    ("roast_plate", "a round white dinner plate with three pink roast beef slices under deep red berry sauce and a thick slice of bread beside it"),
     # #4187: drinks — every one a glass or a mug, so a drink reads apart from a meal at a glance.
     ("berry_juice", "a small clear drinking glass filled with deep red-purple berry juice, two red berries and a green leaf resting at its base"),
     ("fruit_juice", "a small clear drinking glass of bright orange-yellow fruit juice with a slice of round fruit on the rim and a short straw"),
@@ -90,6 +100,11 @@ ITEMS = [
     ("toxic_honey", "a small round glass jar full of thick honey with a wooden honey dipper resting in it, a drop running down the side"),
     ("honey_bread", "a thick slice of rustic bread spread with glistening golden honey, one drop running over the crust"),
     ("honey_milk", "a round white enamel mug of warm creamy milk with a golden swirl of honey on top and rising wisps of steam"),
+    # #4590: the restaurant's drinks.
+    ("kids_punch", "a clear glass mug with a handle full of warm ruby-red fruit punch, small fruit pieces and red berries floating in it, thin wisps of steam"),
+    ("star_lemonade", "a tall clear glass of pale yellow sparkling lemonade with ice cubes, a star-shaped slice of fruit on the rim and a straw"),
+    ("comet_cola", "a tall clear glass of dark brown sparkling cola with ice cubes and rising bubbles, a small comet-shaped swizzle stick, no logo and no letters"),
+    ("nebula_smoothie", "a round-bellied clear glass of thick smoothie swirling purple, pink and blue like a nebula, with tiny white sparkles and a wide straw"),
     ("iced_tea", "a tall clear glass of amber iced tea with clear ice cubes and a green leaf, drops of condensation on the glass"),
     ("algae_soup", "a steaming bowl of smooth bright green algae soup with a sprinkle of salt flakes"),
     ("mushroom_skewer", "three grilled tan mushroom caps on a wooden skewer stick, lightly charred"),
@@ -144,6 +159,8 @@ ITEMS = [
     ("flat_screen", "a thin flat wall television screen in a slim dark grey frame, its glowing face showing a simple bright picture of a tiny planet with a ring circling a yellow sun"),  # #4337
     ("holo_screen", "a sci-fi holographic screen: a translucent glowing cyan rectangle of light with faint scan lines and a small orbiting planet picture inside it, floating just above a low dark metal projector base with a thin glowing cyan light strip"),  # #4337
     ("item_frame", "a small square wooden display frame with a glass front and a light wooden border, an empty dark velvet backing inside, standing slightly turned"),  # #4338
+    ("photo_frame", "a wooden picture frame with a brass inner edge and a glass front, holding a small colourful photo of a planet landscape under a starry sky, standing slightly turned"),  # #4584
+    ("pinboard", "a wide cork pinboard in a wooden frame with four small blank paper notes in yellow, pink, blue and green held by red pins, two of them joined by a red string"),  # #4585
     ("storage_bag", "a sturdy sci-fi storage bag of woven green plant-fibre cloth with a drawstring top, a metal clasp and a small glowing cyan capacity light on its front"),  # #3099
     ("oxygen_tank_1", "a small cyan compressed oxygen gas canister"),
     # Suit / wearable components
@@ -404,6 +421,8 @@ ITEMS = [
     ("echo_memory_core", "a heavy fist-sized sci-fi machine memory core, a chunky hexagonal housing of clean grey riveted metal panels, one round glass lens glowing soft calm blue on its front, thin faint blue circuit lines on its sides and two short cut cable stubs at the back, kid-friendly"),
     # #4504: the Guardian speeder (black, blue headlights, a blue laser at the bow) and its plan from an old SPS garage.
     ("guardian_speeder", "a sleek futuristic single-seat hover speeder vehicle seen at a three-quarter angle, a matte near-black armoured hull of angular robot plates, an open cockpit seat, two brightly glowing pure blue headlights at the front corners, a short dark laser cannon barrel with a glowing blue tip mounted at the nose, two small glowing cyan engine thrusters at the rear, hovering, kid-friendly"),
+    # #4583: the holo computer (its block tiles are its four displays, so it needs a picture of its own).
+    ("holo_computer", "a sleek futuristic desktop computer, a flat dark gunmetal console with a glowing cyan key deck and a thin upright transparent hologram screen between two glowing cyan projector bars, the screen shows a small ringed planet and stars, kid-friendly"),
     ("guardian_speeder_plan", "a rolled-out old technical blueprint sheet on blue paper with white line drawings of a small hover speeder vehicle seen from the side and from above, curled corners, slightly worn and dusty, a small round blue stamp in one corner, kid-friendly"),
 ]
 

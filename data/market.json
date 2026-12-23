@@ -47,7 +47,7 @@
     "wool": 7, "bone": 3, "mushroom_cap": 4, "mushroom_stem": 3, "fruit_round": 4, "fruit_long": 4,
     "fruit_grape": 4, "fruit_banana": 4, "pumpkin": 8, "blue_blossom": 6, "leaf_tea": 4, "honey": 12,
     "marigold_seed": 4, "flower_seed": 3, "bush_cutting": 8, "sapling_bush": 10,
-    "burger": 16, "fries": 8, "hot_cocoa": 10,
+    "burger": 16, "fries": 8, "hot_cocoa": 10, "comet_cola": 3,
     "stone": 0.6, "sand": 0.6, "dirt": 0.6, "basalt": 1.7,
     "scrap_pile": 7, "scrap_metal": 12, "rusted_panel": 12, "broken_machine": 22, "robber_cloth": 15
   },
@@ -251,6 +251,33 @@
         { "item": "berry_juice", "price": 15, "exclusive": true }
       ],
       "buys": ["creature_meat"]
+    },
+    "tavern": {
+      "sells": [
+        { "item": "hearty_stew", "exclusive": true },
+        { "item": "bread", "count": 2, "exclusive": true },
+        { "item": "ham", "count": 2, "exclusive": true },
+        { "item": "steak", "exclusive": true },
+        { "item": "kids_punch", "count": 2, "price": 12, "exclusive": true },
+        { "item": "berry_juice", "count": 2, "price": 20, "exclusive": true },
+        { "item": "leaf_tea", "count": 2, "price": 12, "exclusive": true }
+      ],
+      "buys": []
+    },
+    "restaurant": {
+      "sells": [
+        { "item": "steak_plate", "exclusive": true },
+        { "item": "roast_plate", "exclusive": true },
+        { "item": "steak", "exclusive": true },
+        { "item": "roast_beef", "exclusive": true },
+        { "item": "roast_poultry", "exclusive": true },
+        { "item": "ham", "count": 2, "exclusive": true },
+        { "item": "kids_punch", "count": 2, "price": 12, "exclusive": true },
+        { "item": "star_lemonade", "count": 2, "price": 12, "exclusive": true },
+        { "item": "comet_cola", "count": 2, "price": 12, "exclusive": true },
+        { "item": "nebula_smoothie", "count": 2, "price": 30, "exclusive": true }
+      ],
+      "buys": []
     },
     "fries": {
       "sells": [

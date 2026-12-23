@@ -32,17 +32,18 @@ public sealed class StoredPoster
 
     public long CreatedUnix { get; set; }
 
-    /// <summary>#4249: 0 a picture, 1 a sign (<c>PosterKinds</c>). Rows written before signs read 0.</summary>
+    /// <summary>#4249: 0 a picture, 1 a sign, … 4 a pinboard (<c>PosterKinds</c>). Rows written before signs read 0.</summary>
     public int Kind { get; set; }
 
-    /// <summary>#4249: a sign's text (<c>SignFormat.Normalize</c>d); empty for a picture.</summary>
+    /// <summary>#4249: a sign's text (<c>SignFormat.Normalize</c>d); empty for a picture. #4585: a pinboard's whole content
+    /// (<c>PinboardFormat</c>).</summary>
     public string Text { get; set; } = string.Empty;
 
     /// <summary>#4249: the way a standing sign's text looks (a wall face number, 2..5); 0 otherwise.</summary>
     public int Dir { get; set; }
 
-    /// <summary>#4258: a sign's look (<c>SignStyles</c>): 0 the wooden board, 1..5 a holo colour; 0 for a picture. Rows
-    /// written before holo signs read 0.</summary>
+    /// <summary>#4258: a sign's look (<c>SignStyles</c>): 0 the wooden board, 1..5 a holo colour. #4584: a picture's
+    /// frame (<c>PhotoFrameStyles</c>): 0 the bare poster. Rows written before holo signs read 0.</summary>
     public int Style { get; set; }
 
     /// <summary>A copy, so no caller aliases a repository's state.</summary>

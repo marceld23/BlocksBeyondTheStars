@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// ships standing in it, for everyone at once. No item comes back.</item>
 /// </list>
 /// Signs (#4249) have the same two with their own names, <c>/reportsign</c> and <c>/signwipe</c> (<c>GameServerSigns.cs</c>);
-/// each pair touches its own kind only.
+/// each pair touches its own kind only — a pinboard (#4585) counts as a sign.
 /// </summary>
 public sealed partial class GameServer
 {
@@ -148,9 +148,11 @@ public sealed partial class GameServer
 
     /// <summary>Whether a report or a wipe of <paramref name="kind"/> means this thing. "Pictures" are what a player supplied:
     /// posters and screens showing an own photo (#4337) — a screen on a channel and an item frame (#4338) carry no player
-    /// content and are neither reported nor wiped as pictures. Signs are signs.</summary>
+    /// content and are neither reported nor wiped as pictures. "Signs" are what players wrote: signs and pinboards (#4585).</summary>
     private static bool IsOfModerationKind(StoredPoster poster, int kind)
-        => kind == PosterKinds.Picture ? PosterKinds.CarriesPlayerPicture(poster.Kind, poster.Text) : poster.Kind == kind;
+        => kind == PosterKinds.Picture
+            ? PosterKinds.CarriesPlayerPicture(poster.Kind, poster.Text)
+            : poster.Kind == kind || (kind == PosterKinds.Sign && poster.Kind == PosterKinds.Pinboard);
 
     /// <summary>What a wipe target matches: "all"; "#id" (a world poster — ship ids repeat from ship to ship); otherwise a
     /// player, by the name of someone online, the name the poster was hung under, or a player id.</summary>

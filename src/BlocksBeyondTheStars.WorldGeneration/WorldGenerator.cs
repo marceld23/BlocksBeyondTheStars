@@ -26,9 +26,17 @@ public sealed partial class WorldGenerator
     private int _circumference = WorldConstants.Circumference;
 
     public WorldGenerator(long worldSeed, GameContent content)
+        : this(worldSeed, content, new ColumnMemoBudget())
+    {
+    }
+
+    /// <summary>A sibling's constructor: its column memos count against the family's budget (#4582).</summary>
+    private WorldGenerator(long worldSeed, GameContent content, ColumnMemoBudget memoBudget)
     {
         _worldSeed = worldSeed;
         _content = content;
+        _memoBudget = memoBudget;
+        _memos = new ColumnMemos<ColumnProfile>(memoBudget);
     }
 
     /// <summary>The circumference this generator is currently producing terrain for.</summary>
@@ -124,7 +132,7 @@ public sealed partial class WorldGenerator
     /// instance generates exactly what a warm one does.</summary>
     public WorldGenerator CreateSibling()
     {
-        var sibling = new WorldGenerator(_worldSeed, _content);
+        var sibling = new WorldGenerator(_worldSeed, _content, _memoBudget);
         sibling._floraFactor = _floraFactor;
         sibling._oreFactor = _oreFactor;
         sibling._continentsEnabled = _continentsEnabled;
@@ -949,13 +957,17 @@ public sealed partial class WorldGenerator
     // of (world mode, planet, x, z) — the ~6 stacked chunks of a column, the tree/prop margins, the pond/river
     // probes and the server's far-column band all asked for the same columns again and again. Keyed on the
     // planet key + the raw (unwrapped) column; cleared by the world-mode setters and at the cap. Locked because
-    // the client's minimap bakes on its own thread while a server instance may be shared.
-    private readonly System.Collections.Generic.Dictionary<(string, long), int> _surfaceCache = new();
-    private readonly System.Collections.Generic.Dictionary<(string, long), double> _forestCache = new();
-    private readonly System.Collections.Generic.Dictionary<(string, long), ColumnProfile> _columnProfiles = new();
-    private readonly object _columnLock = new object();
-    private const int SurfaceCacheCap = 262_144;   // ~6 MB of entries at most
-    private const int ColumnProfileCap = 100_000;  // ~12 MB: a VD-8 view is ~74k columns
+    // the client's minimap bakes on its own thread while a server instance may be shared. #4582: the caps used to
+    // count per instance; the memos of a generator and all its siblings now share one budget (ColumnMemoBudget).
+    private readonly ColumnMemoBudget _memoBudget;
+    private readonly ColumnMemos<ColumnProfile> _memos;
+
+    /// <summary>#4582: how many bytes the column memos of this generator and all its siblings may hold together. The
+    /// server derives it from the memory its process may use; the client keeps the default. It changes no terrain.</summary>
+    public void SetColumnMemoBudget(long bytes) => _memoBudget.Limit = System.Math.Max(0L, bytes);
+
+    /// <summary>The bytes the column memos of this generator and its siblings hold now, and their budget (tests).</summary>
+    internal (long Used, long Limit, long Own) ColumnMemoUse => (_memoBudget.Used, _memoBudget.Limit, _memos.Held);
 
     // #1724: keyed on the WRAPPED column — the noise underneath wraps on the torus, so a column and its seam
     // twin (x ± circumference, z ± latitude period) are one column and share one entry; the minimap bake, the
@@ -969,15 +981,7 @@ public sealed partial class WorldGenerator
     /// option factors) staying put in between.</summary>
     private void InvalidateColumnCaches()
     {
-        lock (_columnLock)
-        {
-            _surfaceCache.Clear();
-            _stagedCache.Clear(); // generation 40 (#3556): the valley and site-grade stages over it
-            _forestCache.Clear();
-            _columnProfiles.Clear();
-        }
-
-        InvalidatePondLevels(); // #2516: a pond's level reads the same columns
+        _memos.Clear();
 
         lock (_volcanoLock)
         {
@@ -994,16 +998,7 @@ public sealed partial class WorldGenerator
     }
 
     /// <summary>How many column profiles are memoised right now (tests).</summary>
-    internal int CachedColumnProfiles
-    {
-        get
-        {
-            lock (_columnLock)
-            {
-                return _columnProfiles.Count;
-            }
-        }
-    }
+    internal int CachedColumnProfiles => _memos.Profiles.Count;
 
     private WonderProfile WonderFor(PlanetType planet)
     {
@@ -1257,26 +1252,14 @@ public sealed partial class WorldGenerator
     /// river routing and the planet-map previews read this stage on every generation.</summary>
     public int NaturalSurfaceHeight(PlanetType planet, int worldX, int worldZ)
     {
-        var key = (planet.Key, ColumnKey(worldX, worldZ));
-        lock (_columnLock)
+        long column = ColumnKey(worldX, worldZ);
+        if (_memos.Surface.TryGet(planet.Key, column, out int cached))
         {
-            if (_surfaceCache.TryGetValue(key, out int cached))
-            {
-                return cached; // #1526
-            }
+            return cached; // #1526
         }
 
         int h = NaturalSurfaceHeightUncached(planet, worldX, worldZ);
-        lock (_columnLock)
-        {
-            if (_surfaceCache.Count >= SurfaceCacheCap)
-            {
-                _surfaceCache.Clear();
-            }
-
-            _surfaceCache[key] = h;
-        }
-
+        _memos.Surface.Set(planet.Key, column, h);
         return h;
     }
 

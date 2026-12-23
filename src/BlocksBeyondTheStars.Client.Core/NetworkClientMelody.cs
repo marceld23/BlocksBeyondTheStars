@@ -16,8 +16,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The melody bar's state: a puzzle opened it, a note was judged, a prompt plays, the puzzle ended.</summary>
         public event Action<MelodyPuzzleState>? MelodyPuzzleStateReceived;
 
-        /// <summary>The use key on the usable block at the cell (a rune stone, a Song Spindle, a melody-site pillar).</summary>
-        public void SendUseBlock(int x, int y, int z) => Send(new UseBlockIntent { X = x, Y = y, Z = z });
+        /// <summary>The use key on the usable block at the cell (a rune stone, a Song Spindle, a melody-site pillar). #4583: with
+        /// <paramref name="frame"/> the cell is one of the parked ship of that structure id, ship-local.</summary>
+        public void SendUseBlock(int x, int y, int z, string frame = "")
+            => Send(new UseBlockIntent { X = x, Y = y, Z = z, Frame = frame ?? string.Empty });
 
         /// <summary>A tone (0–7) of the melody bar for the running puzzle <paramref name="puzzleId"/> (empty: free play,
         /// sounded with <paramref name="instrument"/> for the players nearby); -1 leaves the puzzle.</summary>

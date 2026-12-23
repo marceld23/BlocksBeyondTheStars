@@ -154,26 +154,14 @@ public sealed partial class WorldGenerator
     private ColumnProfile ColumnProfileFor(ColumnContext c, int worldX, int worldZ,
         System.Span<ColumnBand> bands, System.Span<(int Lo, int Hi)> tunnelSpans)
     {
-        var key = (c.Planet.Key, ColumnKey(worldX, worldZ));
-        lock (_columnLock)
+        long column = ColumnKey(worldX, worldZ);
+        if (_memos.Profiles.TryGet(c.Planet.Key, column, out var hit))
         {
-            if (_columnProfiles.TryGetValue(key, out var hit))
-            {
-                return hit;
-            }
+            return hit;
         }
 
         var profile = ComputeColumn(c, worldX, worldZ, bands, tunnelSpans);
-        lock (_columnLock)
-        {
-            if (_columnProfiles.Count >= ColumnProfileCap)
-            {
-                _columnProfiles.Clear();
-            }
-
-            _columnProfiles[key] = profile;
-        }
-
+        _memos.Profiles.Set(c.Planet.Key, column, profile);
         return profile;
     }
 

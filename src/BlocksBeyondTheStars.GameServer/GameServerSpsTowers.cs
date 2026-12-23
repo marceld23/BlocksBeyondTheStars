@@ -93,13 +93,13 @@ public sealed partial class GameServer
         return _meta.SpsTowers.FirstOrDefault(t => t.LocationId == _world.LocationId && t.Console is { } c && c.Is(at));
     }
 
-    /// <summary>The guide tower of the active world whose capsule tank holds <paramref name="cell"/> — either of the tank's
-    /// two cells (<see cref="SpsTowerRecord.Tank"/> is the lower one) — or null.</summary>
+    /// <summary>The guide tower of the active world whose capsule tank holds <paramref name="cell"/> — any of the tank's
+    /// cells (<see cref="SpsTowerRecord.Tank"/> is the lowest one) — or null.</summary>
     internal SpsTowerRecord? FindSpsTowerByTank(Vector3i cell)
     {
         var at = WorldConstants.CanonicalBlock(cell, _world.Circumference);
         return _meta.SpsTowers.FirstOrDefault(t => t.LocationId == _world.LocationId && t.Tank is { } tank
-                                                   && tank.X == at.X && tank.Z == at.Z && (at.Y == tank.Y || at.Y == tank.Y + 1));
+                                                   && tank.X == at.X && tank.Z == at.Z && at.Y >= tank.Y && at.Y < tank.Y + SpsTowerRules.TankHeight);
     }
 
     /// <summary>The record of tower <paramref name="index"/> of body <paramref name="locationId"/>, or null.</summary>

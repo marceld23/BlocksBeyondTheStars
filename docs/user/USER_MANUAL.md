@@ -1353,14 +1353,31 @@ round.
   pockets, craft **cooked meat** at the fire (far more filling than raw, and it heals). The flame also does
   the slow jobs better than your hands: char logs to carbon, melt ice to water one-for-one, boil water down
   to salt, split one log into six torches. Research the **Field Kitchen** blueprint (cheap, no prerequisite)
-  and the fire cooks real **meals** — **hearty stew** (cooked meat + grain + berries + water; the most filling
-  food in the game), **algae soup** (rations + water + salt) and **mushroom skewers** (giant-mushroom caps on
+  and the fire cooks real **meals** — **hearty stew** (cooked meat + grain + berries + water; one of the most
+  filling foods in the game), **algae soup** (rations + water + salt) and **mushroom skewers** (giant-mushroom caps on
   a stem). Meals heal too.
 - **Bread and nutrient paste** — food you make yourself. Bake **bread** at the **campfire** (no blueprint): 3 grain +
   1 water → 2 loaves; a loaf fills 40 of your food bar and heals a little (the three grains eaten raw fill only 30).
   The grocer at a market sells bread too. Press **nutrient paste** at the **workbench** — aboard your ship at the
   workshop module, so you can make travel food before a trip: 2 berries + 1 water → 2 tubes, each filling 30. Both go
   into your suit's **ration dispenser**, which feeds you automatically before you starve.
+- **Steak, roasts and plates** — a proper dinner from the campfire, no blueprint needed. Stir or simmer a sauce, roast the
+  meat, and put meat, sauce and bread together on a **plate**: the two plates are the most filling meals in the game.
+
+  | Food | How you get it | Fills | Heals |
+  |---|---|---|---|
+  | **Steak** | campfire: 2 creature meat + 1 salt | 75 | 30 |
+  | **Ham** | campfire: 2 creature meat + 2 salt → 2 | 50 | 15 |
+  | **Roast beef** | campfire: 3 creature meat + 1 salt → 2 | 70 | 25 |
+  | **Roast chicken** | campfire: 2 creature meat + 1 fire sauce | 72 | 28 |
+  | **Berry sauce** | by hand: 3 berries + 1 water → 2 | 12 | 2 |
+  | **Mushroom sauce** | campfire: 1 giant-mushroom cap + 1 milk → 2 | 12 | 2 |
+  | **Fire sauce** | by hand: 1 pumpkin + 1 salt → 2 | 10 | 1 |
+  | **Steak plate** | campfire: 1 steak + 1 mushroom sauce + 1 bread | 100 | 40 |
+  | **Roast plate** | campfire: 1 roast beef + 1 berry sauce + 1 bread | 95 | 40 |
+
+  All of them go into the ration dispenser. If you would rather be served: the waiter of a city **restaurant** sells the
+  dishes and the plates, and the innkeeper of a tavern has steak and ham.
 - **Drinks** fill the food bar like any food, and you drink the one in your hand the way you eat (right-click) —
   with a drinking sound of its own. None needs a blueprint, and every drink goes into the ration dispenser:
 
@@ -1373,6 +1390,10 @@ round.
   | **Hot cocoa** | bought from the shopkeeper at a market, for credits | 30 | **keeps you warm**: a slightly stronger *Cold Ward* for 3 minutes |
   | **Iced tea** | by hand: 1 leaf tea + 1 ice — or buy it at the Blocks King | 10 | **cools you**: *Heat Ward* for 2 minutes |
   | **Honey milk** | campfire: 1 milk + 1 honey — or buy it from a village beekeeper | 25 | heals; **keeps you warm**: *Cold Ward* for 2½ minutes |
+  | **Children's punch** | campfire: 1 fruit of any kind + 2 berries + 1 water → 2 — or buy it in a tavern or a restaurant | 28 | heals; **keeps you warm**: *Cold Ward* for 2½ minutes |
+  | **Star lemonade** | by hand: 1 fruit of any kind + 1 ice + 1 water → 2 — or buy it in a restaurant | 24 | heals a little; **cools you**: *Heat Ward* for 2 minutes |
+  | **Comet cola** | workbench: 2 berries + 1 leaf of any kind + 1 water → 2 — or buy it in a restaurant | 26 | heals a little |
+  | **Nebula smoothie** | workbench: 1 fruit of any kind + 2 berries + 1 milk → 2 — or buy it in a restaurant | 42 | heals; the most filling drink |
 
   Milk counts as a drink too. The ward of a drink is a weak one — about 15–19 % less strain on the suit, where a
   bio-lab preparation reaches 40 % — and it follows the rules of every status effect: it is listed under your vitals,
@@ -3021,6 +3042,18 @@ two town houses behind it.
   gloves, **shock cuffs** (only here) and light weapons (a gauss pistol, now and then a laser pistol). The officer
   buys weapons and armour.
 
+### Cities: the restaurant (worlds created since generation 60)
+About **every second city** of a new world has a **restaurant** — never a village, town or hamlet, and cities in worlds that
+already exist stay as they are. **Earth's big cities** can have one too.
+- **What it looks like** — a house with a **striped awning** over a small terrace, big windows, and a lit **white plate
+  between a fork and a knife** above the door. Inside are tables with chairs, a long counter and an open kitchen. You can
+  **sit down** on every chair, inside and on the terrace. The kitchen belongs to the house — you cannot cook there.
+- **The waiter** — wears a white shirt, a dark waistcoat and a bow tie, lives in the back room and stands behind the counter
+  by day. Talk to the waiter (**E**) and you hear what is good today.
+- **The menu** — steak plate, roast plate, steak, roast beef, roast poultry, ham, children's punch, star lemonade, comet
+  cola and nebula smoothie, for credits. The waiter buys nothing.
+- No restaurant nearby? The **innkeeper** of every tavern has a smaller menu.
+
 ### Bases (Grundstein): your own home on a world
 - Craft a **Base Core** at a workshop (`stone` ×6 + `iron_plate` ×2 — available from the start) and **place**
   it on a planet, moon or asteroid to **found a base**. It's the surface counterpart to a space station: the
@@ -3404,8 +3437,8 @@ two town houses behind it.
   set to a **0.5-second delay** into melody block B, through a **1-second delay** into C, and so on — each
   melody block on a network of its own.
 - **Things that already react** the moment a conduit lies beside them (no new blocks needed) — they only
-  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again — the table, floor, ceiling and
-  wall lamps included), every **door** (ON = held open,
+  listen: every **lamp** (OFF = dark; mine the conduit and it lights up again — the furniture
+  lamps and the modern lamps included), every **door** (ON = held open,
   OFF = locked — it will not open by hand; no conduit = a normal door), a **beam block** (a pulse beams whoever
   stands on it to the partner pad chosen in its menu, free of suit energy; whoever just arrived stays put for a
   few seconds, so two wired pads never throw you back and forth), a **radio beacon** (ON turns its map marker
@@ -3647,6 +3680,21 @@ two town houses behind it.
   and unlike torches and lanterns they never fall: dig away the wall or the ceiling and the lamp stays where it is.
   A **conduit** beside a lamp lets the **Crystal Net** switch it off and on (see § Crystal Net); mining a switched-off
   lamp gives you the lamp back, dye and all.
+- **Modern lamps.** From glass, a crystal and aluminium or steel the **workshop** also makes a **neon tube** for the wall, a
+  flat **light panel** for the ceiling and a **ring lamp** that hangs from the ceiling. They work just like the other
+  furniture lamps: the dye colours the light, you walk through them, and the Crystal Net or a light switch turns them
+  off and on.
+- **Light switch.** Made at the **workshop** (no blueprint) and placed on a wall. It needs no conduit: you pick its lamps
+  from a list. The first **E** opens that list; later **X** ("Connect lamps") opens it again — with a gamepad or on a
+  tablet you find "Connect lamps" in the **Actions** list. The list shows every lamp within 16 blocks with its distance and
+  direction, and you connect up to **16** of them: furniture lamps, modern lamps, light blocks, strip lights, lanterns and
+  torches. From then on **E** turns them all off, or all on when none is lit. One lamp may hang on several switches. A
+  lamp with a crystal conduit beside it keeps following the Crystal Net. Anybody may press your switch, but only
+  somebody who may build there can connect lamps — in your ship that is only you.
+- **Holo computer.** A computer with a glowing hologram screen, made at the **workshop** (no blueprint). It turns its screen
+  to you when you place it. Press **E** and it shows the next of four displays: **Blocks Beyond the Stars**, **The Floor Is
+  Lava**, a **painting app** and **Space GPT**. They are pictures for decoration, not games you can play. Everybody sees
+  the display you chose. Computer, switch and lamps work in a base, a house and built into your ship alike.
 - **Kitchen, bath and wardrobe.** At the **workshop** (no blueprint) you make a **stove**, a **fridge**, a
   **wardrobe**, a **toilet**, a **sink** and a **bathtub**. Each stands on the floor and turns its front to you when
   you place it, and mining one by hand gives it back. The **stove** is a cooking place: it cooks every campfire recipe,
@@ -3667,8 +3715,9 @@ two town houses behind it.
   **Crystal Net** (see § Crystal Net): a **switch** built into the ship beside it turns it off and on — the cabin's
   warm lamps keep their warm light.
 - **Where furniture turns up.** The crafting list and the inventory have a **Furniture** category (under **Building &
-  Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the four lamps, the two screens,
-  the item frame, the kitchen, the bath and the wardrobe — each stays in its other categories too. None of them needs
+  Base**) with everything to furnish a home: the bed, rugs, flower pots, cushions, the seven lamps, the light
+  switch, the holo computer, the two screens, the item frame, the photo frame, the pinboard, the kitchen, the bath and
+  the wardrobe — each stays in its other categories too. None of them needs
   a blueprint. Villagers sometimes **wish** for furniture (cushions for a soft armchair, a table lamp to read by, new
   rugs — see **Wishes** in § People you know & NPC radio calls), the **settlers' shop** sells cushions, rugs and now
   and then a table lamp, the decoration chests of a **liner wreck** may hold cushions and lamps, and two achievements
@@ -3998,7 +4047,7 @@ worlds created with a game version that has generation 43 have them; an older wo
   one chip, the tower's lamps turn **blue** from the bottom to the top, the console plays its last message, and the
   tower marks the places it still knows on your map (landmarks, wrecks, old sites, other towers). A tower stays blue for
   everybody.
-- Beside some towers stands a small wooden **guard post** with a sealed **capsule tank**. A chip opens it — and
+- Beside some towers stands a small wooden **guard post** with a sealed **capsule tank**, three blocks tall. A chip opens it — and
   somebody steps out. Talk to him; he has a gift for every player, once. Afterwards he lives in the nearest settlement.
 - VEGA's story sends you to these places: *The Sky-Light* (chapter 2), *The Sleeper* (chapter 5) and *ECHO's Call*
   (chapter 6). These three missions stay open when the story moves on — you can finish them whenever you like.
@@ -4341,7 +4390,9 @@ worlds created with a game version that has generation 43 have them; an older wo
   Riverford!"* — a bandit camp cleared, a giant or the Sreekmakra defeated, someone landing on the world for the first
   time, a village helped with everything and the festival it threw. The newest four stories come first.
 - **Innkeeper:** every tavern's innkeeper knows the same news — ask *"What's the news?"*, even in a village without a
-  newsroom.
+  newsroom. The innkeeper also **sells food and drinks**, in every world: pick *"What is there to eat and drink?"* and the
+  trade screen opens (hearty stew, bread, ham, steak, children's punch, berry juice, leaf tea). The counter is open by day and
+  in the evening while the innkeeper stands behind it; the innkeeper buys nothing.
 - **Beekeeper** (worlds created since generation 53): about every second village, town or city on a world with air to
   breathe, plant life and good honey keeps bees — **two or three beehives in a row beside a field**, and a beekeeper who
   works there by day. The beekeeper has no building and no post: you cannot hire one at your base (your own hives are
@@ -5218,6 +5269,11 @@ controls line at the bottom leaves out the quick-bar keys.
 - `/reportposter` flags the poster next to you for the admins of the world; admins remove posters with
   `/posterwipe` (see §Commands).
 
+- **Photo frame** (`photo_frame`, **workshop**, no blueprint: 2 wooden planks + 1 glass + 1 poster): your photo in a
+  real frame. It works like a poster — the same picker, the same six sizes, the same rules and limits — and you also
+  choose one of **four frames**: wood, brass, dark metal or white. Taken down or knocked off, it comes back as a photo
+  frame.
+
 ### Signs
 - A **sign** is a small wooden board with **your own text**: "Shop", "Welcome to my base!", "Danger — lava!".
 - Craft a **Sign** (`sign`, **by hand**, no blueprint: 1 wooden planks make **two**). It stacks to 16.
@@ -5239,7 +5295,7 @@ controls line at the bottom leaves out the quick-bar keys.
 - **Who may put up signs** is a world rule (*Tab → Character → world rules → Signs*): **Auto**, **Off**, **Admins**
   or **Everyone**. Auto means everyone, on official hosted worlds too. With Off, signs that stand stay and can still
   be taken down, but nobody can write new ones.
-- `/reportsign` flags the sign next to you (with its text) for the admins of the world; admins remove signs with
+- `/reportsign` flags the sign or pinboard next to you (with its text) for the admins of the world; admins remove signs with
   `/signwipe` (see §Commands).
 - **Holo sign** (#4258): the same sign made of light — a dark plate with a glowing frame and glowing text; standing,
   it floats over a small projector instead of a post. Craft a **Holo Sign** (`holo_sign`, **workshop**, no blueprint:
@@ -5294,6 +5350,30 @@ controls line at the bottom leaves out the quick-bar keys.
   the frame and its item go **back to whoever put it up**: into their inventory, or at their next login if they are
   away. The same happens if the frame's wall inside a ship is gone some other way. It works on planets, in bases and
   inside your own ship, and it goes up even where posters are off.
+
+### Pinboards
+- A **pinboard** is a cork board for **notes you write yourself**: plans, a shopping list, messages for your friends. It
+  is three blocks wide and two high.
+- Craft a **Pinboard** (`pinboard`, **workshop**, no blueprint: 4 wooden planks + 2 plant fibre + 1 iron plate). It
+  stacks to 16.
+- **Hang:** hold it, aim at a **wall** and press **Place** (right-click). It needs a flat, solid wall of whole blocks and
+  free space in front.
+- **Open:** aim at it and press **Interact** (E). On the left you see the board, on the right the selected note.
+  - **New note:** pick an empty spot, write up to **60 characters**, pick one of **five colours** and press *Pin it on*.
+  - **Change a note:** pick it, change the words or the colour and press *Save*. *Take note off* removes it.
+  - **Move:** pick a note, press *Move*, then pick the new spot. If a note hangs there, the two swap places.
+  - **Connect:** pick a note, press *Connect*, then pick another note: a red **string** joins them. Do the same again to
+    take the string off.
+- There is room for **12 notes** and **16 strings**. Texts go through the same filter as signs.
+- **Write together:** everybody who may put up a sign at that spot may write on the board, not only whoever hung it. Each
+  note shows who wrote it. Everybody else can read it. Inside a ship only its owner writes. Between two changes there are
+  two seconds; a click that comes sooner goes out by itself a moment later.
+- **Mouse, controller and tablet** work the same: nothing has to be dragged. Esc or B leaves *Move* or *Connect* first
+  and then closes the board. The world keeps running while the board is open.
+- *Take down the board* gives the pinboard back, but **the notes are lost** — so the button asks once more. The same
+  happens when a block of the wall behind it is removed: the pinboard drops as an item, without its notes.
+- Pinboards follow the **sign rule** of the world. Up to 24 hang in one world and 6 in one ship. `/reportsign` flags the
+  pinboard next to you too, and `/signwipe` removes pinboards as well as signs.
 
 ### Paint tool & block designs
 - Craft a **Paint Tool** (`paint_tool`, workshop recipe + the cheap `paint_tool` blueprint). Select it and
@@ -5881,7 +5961,8 @@ controls line at the bottom leaves out the quick-bar keys.
     Each answer ends the conversation; press **E** again for the next one. While you talk it stands still; walk away and
     the conversation closes. Now and then it also says something **by itself** in VEGA's panel — while it follows you on
     foot nearby and nobody is fighting, at most every 10–20 minutes, sometimes VEGA asks it a question and it answers. Those
-    lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner.
+    lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner. When your robot
+    does not answer, a short message says why: it is knocked out, you are too far away, or it is not listening right now.
   - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, sword, knife, club,
     spear, fight gloves or the energy bow) or a **jetpack** in your hand, look at your robot and press **E** ("Give Laser pistol to Robo").
     It carries **one weapon and one jetpack**; giving a second weapon swaps it, and the old one comes back into your
@@ -7333,7 +7414,7 @@ and that option is off by default on hosted worlds.
 | `/shapewipe Player` (or `#formId`) | The same for player-designed block shapes (reachable from chat since #3389) |
 | `/texturewipe Key\|Player\|all` | Takes published world textures back — one texture, everything a player published, or all |
 | `/posterwipe Player\|#Id\|all` | Takes posters down in this world and in the ships standing in it — everything a player hung, one poster by its id (from the report), or all. No blank poster comes back |
-| `/signwipe Player\|#Id\|all` | Takes signs down in this world and in the ships standing in it — everything a player put up, one sign by its id (from the report), or all. No sign comes back. `/posterwipe` leaves signs alone |
+| `/signwipe Player\|#Id\|all` | Takes signs and pinboards down in this world and in the ships standing in it — everything a player put up, one by its id (from the report), or all. Nothing comes back. `/posterwipe` leaves signs alone |
 | `/festival` · `/festival Key` · `/festival calendar` · `/festival on\|off` | What festival is on · switch one on for the whole world (e.g. `christmas` — it brings the Advent calendar —, `halloween`, `hanami`) · back to the date · festivals on or off. Saved with the world and announced to everyone; see *Festivals* in §5 (reachable from chat since #3389) |
 | `/incident` · `/incident start Key` · `/incident stop` | Lists the open mini events and every key · starts one where you stand, without waiting for its turn (the place must fit: a flight, a planet, a village, a base, a station) · ends the one at your place. See *Mini events (incidents)* in §5 |
 | `/announce Message` · `/restart Minutes [Message]` · `/cancelrestart` | A notice to everyone online · a restart countdown with warnings · call the countdown off |

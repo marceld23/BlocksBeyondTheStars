@@ -61,13 +61,20 @@ public sealed partial class GameServer
     /// (tools/gen_city_police_modules.py).</summary>
     internal const string EarthCityPoliceKit = "city_earth_3";
 
+    /// <summary>The kit a metropolis of a world of the restaurant composes from when its place names none (#4592):
+    /// <see cref="EarthCityPoliceKit"/>'s districts plus the restaurant district, a random draw
+    /// (tools/gen_city_restaurant_modules.py).</summary>
+    internal const string EarthCityRestaurantKit = "city_earth_4";
+
     /// <summary>The kit a metropolis composes from when its place names none (#4220): a world of terrain generation
-    /// <see cref="WorldDescription.PoliceStationGeneration"/> or later takes <see cref="EarthCityPoliceKit"/> (#4480), one of
+    /// <see cref="WorldDescription.RestaurantGeneration"/> or later takes <see cref="EarthCityRestaurantKit"/> (#4592), one of
+    /// <see cref="WorldDescription.PoliceStationGeneration"/> or later <see cref="EarthCityPoliceKit"/> (#4480), one of
     /// <see cref="WorldDescription.CityBuildingsGeneration"/> or later <see cref="EarthCityBuildingsKit"/>, an older world
     /// <see cref="EarthCityKit"/>. The save's generation decides, so a city of an older world that is stamped only now (Sol
     /// revealed late) is the city it would have been. A stamped city never asks: it replays the kit in its record.</summary>
     internal static string EarthCityKitFor(int terrainGeneration)
-        => terrainGeneration >= WorldDescription.PoliceStationGeneration ? EarthCityPoliceKit
+        => terrainGeneration >= WorldDescription.RestaurantGeneration ? EarthCityRestaurantKit
+            : terrainGeneration >= WorldDescription.PoliceStationGeneration ? EarthCityPoliceKit
             : terrainGeneration >= WorldDescription.CityBuildingsGeneration ? EarthCityBuildingsKit : EarthCityKit;
 
     /// <summary>A planned metropolis with what is stamped after it.</summary>

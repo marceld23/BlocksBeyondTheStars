@@ -228,6 +228,10 @@ def main():
         if kit.get("key") in ("city_grown_4", "city_grid_4"):
             kit["maxTerrainGeneration"] = GENERATION - 1
     for kit in new + [earth_police_kit()]:
+        # The generation a later tool ended this kit at (gen_city_restaurant_modules.py: the fifth kits at 59) survives a rerun.
+        ended = next((k.get("maxTerrainGeneration") for k in all_kits if k.get("key") == kit["key"]), None)
+        if ended is not None:
+            kit["maxTerrainGeneration"] = ended
         upsert(all_kits, kit)
         print(f"{kit['key']}: {kit['kind']} {kit['tier']}, {len(kit['entries'])} entries")
     dump_lf(KITS, all_kits)

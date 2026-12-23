@@ -297,6 +297,7 @@ public sealed class PostgreSqlRepositoryTests
             repo.AddPlayerReport(new StoredPlayerReport { Kind = "help", ReporterId = "pilot", ReporterName = "Pilot", Note = "stuck", CreatedUnix = 1_790_000_000 }); // #3508
             repo.SaveSoundCell("ice", new Vector3i(1, 1, 8), 5, "pilot"); // #3907
             repo.SavePoster(new StoredPoster { Scope = "ice", Id = 1, X = 1, Y = 1, Z = 9, W = 1, H = 1, Palette = "000000", Pixels = "0", OwnerId = "pilot" }); // #4141
+            repo.SaveLightSwitch(new StoredLightSwitch { Planet = "ice", X = 1, Y = 1, Z = 10, Lamps = "2,1,10" }); // #4587
 
             string backup = repo.CreateBackup("backup_pg");
 

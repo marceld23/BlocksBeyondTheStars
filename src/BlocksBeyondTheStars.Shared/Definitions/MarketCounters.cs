@@ -28,6 +28,9 @@ public static class MarketCounters
     /// <summary>The theme of the ship's own trade console (aboard, no vendor).</summary>
     public const string ConsoleTheme = "console";
 
+    /// <summary>#4591: the counter of a settlement's tavern — the innkeeper is no vendor, so the theme is the counter's alone.</summary>
+    public const string TavernTheme = "tavern";
+
     /// <summary>The counter of <paramref name="theme"/>, or null when the data has none (a vendor with nothing to sell).</summary>
     public static MarketCounter? Of(MarketDefinition market, string? theme)
         => !string.IsNullOrEmpty(theme) && market.Counters.TryGetValue(theme!, out var counter) ? counter : null;

@@ -172,13 +172,13 @@ public sealed class SpsTowerTemplateTests
                     Assert.All(parts.TowerLamps, l => Assert.True(s.Get(l.X, l.Y, l.Z) == lamp, at + $": lamp cell {l.X},{l.Y},{l.Z} holds {s.Get(l.X, l.Y, l.Z)}"));
                     Assert.Equal(0, Count(s, Id("strip_light_warm"))); // the room's own lights are dead (authored switched off)
 
-                    // The guard post: the tank two cells high between its two lamps — or nothing of the hut at all.
+                    // The guard post: the tank three cells high between its two lamps — or nothing of the hut at all.
                     Assert.Equal(post, parts.HasGuardPost);
                     if (post)
                     {
                         var k = parts.Tank!.Value;
-                        Assert.True(s.Get(k.X, k.Y, k.Z) == tank && s.Get(k.X, k.Y + 1, k.Z) == tank, at + ": the tank is not two cells high");
-                        Assert.Equal(2, Count(s, tank));
+                        Assert.True(Enumerable.Range(0, SpsTowerRules.TankHeight).All(i => s.Get(k.X, k.Y + i, k.Z) == tank), at + ": the tank is not three cells high");
+                        Assert.Equal(3, Count(s, tank));
                         Assert.Equal(2, parts.TankLamps.Count);
                         Assert.All(parts.TankLamps, l => Assert.True(s.Get(l.X, l.Y, l.Z) == lamp, at));
                         Assert.Equal(parts.TowerLamps.Count + 2, Count(s, lamp));

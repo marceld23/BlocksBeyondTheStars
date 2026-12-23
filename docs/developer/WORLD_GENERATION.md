@@ -4894,7 +4894,7 @@ chest always holds the Guardian speeder plan. Details: [LANDMARKS.md](LANDMARKS.
 none was half mountains. The character changes the **composition**, never the ingredients: no new blocks, landforms or
 biomes, and nothing about events, animals or density.
 
-**The gate.** `WorldDescription.LandscapeCharacterGeneration` = 59 = `CurrentTerrainGeneration`. Every chunk of every older
+**The gate.** `WorldDescription.LandscapeCharacterGeneration` = 59. Every chunk of every older
 generation stays bit-identical (compared over 76 types × 5 generations × 2 seeds while it was built, and pinned by the
 goldens). No new block: the save version stays where it was.
 
@@ -4948,3 +4948,25 @@ overview card shows it as its terrain row (`landscape.<key>.name`, all 14 langua
 seams, landform frequency, the caches), `LandscapeServerTests` (the running server, the overview card),
 `LandscapePreviewTests` (planet map and far view against the server's ground), `WorldGenerationGoldenTests` (three
 generation-59 groups), `CosyRoomsGenerationTests` (the generation pin).
+
+## 77. Generation 60 — the restaurant (#4592, 2026-12-23)
+
+**Why.** New dishes and drinks (#4589, #4590) get a place that serves them: a restaurant with a waiter (#4593). It stands in
+about half of the cities, never in a town, a village or a hamlet; new worlds only.
+
+**The gate.** `WorldDescription.RestaurantGeneration` = 60 = `CurrentTerrainGeneration`. Server-side stamps only: no chunk of
+any generation changes, and a settlement that already stands replays its pinned plan.
+
+**What is drawn.** The sixth city kits `city_grown_6` / `city_grid_6` (`minTerrainGeneration` 60; the fifth city kits:
+`maxTerrainGeneration` 59): the fifth kits with two more entries — `city_restaurant_1` and `city_restaurant_1_alien`,
+function `restaurant`, each `min` 0, `max` 1, weight 2. The planner keeps at most one (`OneOfEachCityBuilding`). Hamlets,
+villages and towns draw their third kits as before; the rare draw of an outgrown kit now also reaches the fifth city kits.
+
+**Earth's metropolises.** A metropolis of a generation-60 world composes from the kit `city_earth_4` — `city_earth_3` plus
+the restaurant district `earth_restaurant_1` as a random draw; generation 57..59 keeps `city_earth_3`
+(`GameServer.EarthCityKitFor`).
+
+The module, the waiter and the counter are in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §11.
+
+**Tests.** `RestaurantTests`, `RestaurantGenerationPinTests` (generation 59 bit for bit as before), `CityBuildingsPlanTests`,
+`EarthCityBuildingsTests`, `CityPostsTests`, `CosyRoomsGenerationTests` (the generation pin).

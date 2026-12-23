@@ -1027,6 +1027,7 @@ public sealed class SaveCompatibilityTests : IDisposable
         [27] = "462ce0760cf6de11", // the hives and gems (#4267): fan, beehive, beehive_full, quartz_ore, lapis_ore, quartz_block, lapis_block
         [28] = "8a57cdbe4cf27446", // the furnishings (#4332): the 8-bit form index (#4334) and 15 blocks — cushion, table/floor/ceiling/wall lamp + their _off twins, stove, fridge, wardrobe, toilet, sink, bathtub
         [29] = "49faab273a87a177", // the wreck signs (#4444, #4445): the five failing lamps (light_white/red/green_flicker, strip_light_warm/cyan_flicker) and alien_slime
+        [30] = "10b18f3d5cf390c2", // the furnishings from the wishes (#4583, #4586, #4587): neon_tube, light_panel, ring_lamp + their _off twins, holo_computer(_lava/_paint/_gpt), light_switch
     };
 
     [Fact]

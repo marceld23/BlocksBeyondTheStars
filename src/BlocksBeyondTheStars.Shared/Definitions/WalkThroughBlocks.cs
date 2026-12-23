@@ -33,6 +33,7 @@ public static class WalkThroughBlocks
            && (FloraCatalog.IsPlantKey(key)
                || key is "torch" or "lantern" or "torch_off" or "lantern_off" or "ladder" or "fire" or "energy_gate"
                || FurnitureLamps.IsKey(key)
+               || key == LightSwitchRules.BlockKey // #4587: a slim plate on the wall
                || IsOpenTwin(key));
 
     /// <summary>Everything the PLAYER walks through: <see cref="IsProp"/> plus the tree crowns (#2184). The player's
@@ -53,8 +54,9 @@ public static class WalkThroughBlocks
     /// torches and the ladder draw their own collider-less geometry before the cube path (<see cref="IsProp"/>). Every
     /// block without a collider here must be one the out-of-world guard never reads as "stuck in a block"
     /// (<c>WalkThroughColliderTests</c>, #3422). #4339: the furniture lamps (<see cref="FurnitureLamps"/>) are drawn as
-    /// device forms through the cube path, so they are named here — a lamp is walked through like the lantern.</summary>
+    /// device forms through the cube path, so they are named here — a lamp is walked through like the lantern; #4587: so is the
+    /// light switch on its wall.</summary>
     public static bool CubeHasCollider(string? key, bool liquid)
         => key is not ("water" or "fire" or "energy_gate") && !liquid && !TreeFoliage.IsKey(key) && !IsOpenTwin(key)
-           && !FurnitureLamps.IsKey(key);
+           && !FurnitureLamps.IsKey(key) && key != LightSwitchRules.BlockKey;
 }

@@ -64,6 +64,42 @@ public sealed class TamedCreatureSnapshotTests
         Assert.False(pet.HasHomeSpot);
     }
 
+    /// <summary>#4580: v2026.11.8 saved the robot without its kind (#3314). Such a record is a robot again after loading — with
+    /// its name, its gear and the player's choices — and it stays one from then on.</summary>
+    [Fact]
+    public void ARobotRecordThatLostItsKind_IsARobotAgain()
+    {
+        const string json = "{\"Id\":\"ada\",\"Name\":\"Ada\",\"TamedCreatures\":[{\"Id\":\"robot_1\",\"HomeBodyId\":\"sys0-p1\","
+            + "\"Name\":\"Blechfreund\",\"SpeciesId\":\"robot_hunter\",\"Bond\":41,\"Following\":false,\"GearWeapon\":\"laser_rifle\"}]}";
+
+        var state = StateMapper.PlayerFromJson(json, "ada", Json);
+        var robot = Assert.Single(state.TamedCreatures);
+
+        Assert.Equal(TamedCreature.RobotKind, robot.Kind);
+        Assert.True(robot.Roams);
+        Assert.Equal(100, robot.Bond);
+        Assert.Equal("Blechfreund", robot.Name);
+        Assert.Equal("sys0-p1", robot.HomeBodyId);
+        Assert.Equal("laser_rifle", robot.GearWeapon);
+        Assert.False(robot.Following); // left behind on purpose: it stays so
+        Assert.False(robot.KnockedOut);
+        Assert.Equal(TamedCreature.RobotKind, Assert.Single(SaveAndLoad(state).TamedCreatures).Kind);
+    }
+
+    /// <summary>#4580: only the robot's own species id is repaired; every kind a record does name stays.</summary>
+    [Theory]
+    [InlineData("sp3", "", "")]
+    [InlineData("reindeer_rudolpho", TamedCreature.ReindeerKind, TamedCreature.ReindeerKind)]
+    [InlineData("robot_hunter", TamedCreature.SoundiKind, TamedCreature.SoundiKind)]
+    public void EveryOtherRecord_PassesUnchanged(string species, string kind, string expected)
+    {
+        var back = Assert.Single(SaveAndLoad(With(new TamedCreature { Id = "pet", SpeciesId = species, Kind = kind, Bond = 41 })).TamedCreatures);
+
+        Assert.Equal(expected, back.Kind);
+        Assert.False(back.Roams);
+        Assert.Equal(41, back.Bond);
+    }
+
     /// <summary>#3344: the follow choice and the home spot survive save and load — a pet left at home stays home.</summary>
     [Fact]
     public void ThePetsFollowChoiceAndHomeSpot_SurviveSaveAndLoad()

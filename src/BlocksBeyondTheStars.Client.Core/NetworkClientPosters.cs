@@ -21,8 +21,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Hangs <paramref name="picture"/> with its bottom-left backing cell at the anchor, on the wall face
         /// <paramref name="face"/>. <paramref name="frame"/> is empty for the world, else the structure id of the player's
-        /// landed ship (the anchor then in ship-local cells). The server checks everything again.</summary>
-        public void SendPlacePoster(string frame, int x, int y, int z, int face, PosterPicture picture)
+        /// landed ship (the anchor then in ship-local cells). <paramref name="photoFrame"/> puts it in a frame (#4584,
+        /// <c>PhotoFrameStyles</c>; it then takes a photo frame, not a blank poster). The server checks everything again.</summary>
+        public void SendPlacePoster(string frame, int x, int y, int z, int face, PosterPicture picture, int photoFrame = 0)
         {
             if (picture == null)
             {
@@ -40,6 +41,7 @@ namespace BlocksBeyondTheStars.Client
                 H = picture.H,
                 Palette = picture.Palette,
                 Pixels = picture.Pixels,
+                Style = photoFrame,
             });
         }
 
@@ -118,6 +120,31 @@ namespace BlocksBeyondTheStars.Client
                 Dir = dir,
                 Style = style,
             });
+
+        /// <summary>#4585: hangs an empty pinboard (3 × 2) with its bottom-left backing cell at the anchor on wall face
+        /// <paramref name="face"/>. <paramref name="frame"/> as for a poster.</summary>
+        public void SendPlacePinboard(string frame, int x, int y, int z, int face)
+            => Send(new PlacePosterIntent
+            {
+                Frame = frame ?? string.Empty,
+                X = x,
+                Y = y,
+                Z = z,
+                Face = face,
+                W = BlocksBeyondTheStars.Shared.Posters.PinboardFormat.Width,
+                H = BlocksBeyondTheStars.Shared.Posters.PinboardFormat.Height,
+                Kind = BlocksBeyondTheStars.Shared.Posters.PosterKinds.Pinboard,
+            });
+
+        /// <summary>#4585: one change to a pinboard's notes (built by <see cref="PinboardDesk"/>). The server checks who may,
+        /// screens a text and answers with the whole board.</summary>
+        public void SendEditPinboard(EditPinboardIntent edit)
+        {
+            if (edit != null)
+            {
+                Send(edit);
+            }
+        }
 
         /// <summary>Takes poster <paramref name="id"/> of <paramref name="frame"/> down (the blank poster comes back).</summary>
         public void SendRemovePoster(string frame, int id)

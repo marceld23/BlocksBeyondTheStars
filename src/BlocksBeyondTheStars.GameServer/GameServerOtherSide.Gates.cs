@@ -89,7 +89,7 @@ public sealed partial class GameServer
     /// lives over there (leaving a talk always), a gadget only when it is the Resonance Blaster in the hand.</summary>
     private bool OtherSideConditionHolds(PlayerSession s, object message) => message switch
     {
-        UseBlockIntent use => IsRuneStoneCell(new Vector3i(use.X, use.Y, use.Z)),
+        UseBlockIntent use => string.IsNullOrEmpty(use.Frame) && IsRuneStoneCell(new Vector3i(use.X, use.Y, use.Z)),
         TalkToNpcIntent talk => OtherSideNpc(talk.NpcId) is not null,
         NpcDialogChoiceIntent reply => reply.ChoiceIndex < 0 || s.Npc.Conversation is { Npc.OtherSideOnly: true },
         UseGadgetIntent gadget => gadget.GadgetKey == SoundersIds.ResonanceBlaster && HoldsResonanceBlaster(s.State),

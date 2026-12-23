@@ -153,6 +153,50 @@ public sealed class PosterStoreTests : IDisposable
         Assert.Equal(1, reopened.ListPosters("sys0-p1").Single(p => p.Id == 2).Style);
     }
 
+    /// <summary>#4584/#4585: a photo frame's style and a pinboard's notes keep in both stores.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APhotoFrame_AndAPinboard_KeepTheirContent(bool sqlite)
+    {
+        var board = new Pinboard();
+        board.Add(1, 2, 3, "Größe: \"12\" 🚀", "Zoë");
+        board.Add(4, 0, 5, "it's here", "Kamo");
+        board.Connect(1, 2);
+        string notes = PinboardFormat.Write(board);
+        var framed = Row("sys0-p1", 1, 10, "Elora");
+        framed.Style = PhotoFrameStyles.White;
+        var pins = Row("sys0-p1", 2, 20, "Kamo");
+        (pins.Kind, pins.Text, pins.W, pins.H, pins.Palette, pins.Pixels) = (PosterKinds.Pinboard, notes, 3, 2, string.Empty, string.Empty);
+
+        var paths = new SaveGamePaths(_root, "poster_pins_" + sqlite);
+        IWorldRepository repo = sqlite ? new SqliteWorldRepository(paths) : new MemoryWorldRepository(paths);
+        using (repo as IDisposable)
+        {
+            repo.Initialize();
+            repo.SavePoster(framed);
+            repo.SavePoster(pins);
+            if (!sqlite)
+            {
+                CheckPins(repo, notes);
+                return;
+            }
+        }
+
+        using var reopened = new SqliteWorldRepository(paths);
+        reopened.Initialize();
+        CheckPins(reopened, notes);
+    }
+
+    private static void CheckPins(IWorldRepository repo, string notes)
+    {
+        var rows = repo.ListPosters("sys0-p1");
+        Assert.Equal((PosterKinds.Picture, PhotoFrameStyles.White), (rows[0].Kind, rows[0].Style));
+        Assert.Equal((PosterKinds.Pinboard, notes), (rows[1].Kind, rows[1].Text));
+        Assert.True(PinboardFormat.TryParse(rows[1].Text, out var back));
+        Assert.True(back.AreConnected(1, 2));
+    }
+
     [Fact]
     public void TheMemorySave_CarriesThePosters_InItsSnapshot_WithoutAliasing()
     {

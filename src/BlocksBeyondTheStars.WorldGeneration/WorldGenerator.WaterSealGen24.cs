@@ -20,9 +20,6 @@ public sealed partial class WorldGenerator
     /// verdict is the same from every column of the component (each search stops at the cap), so it is deterministic.</summary>
     private const int PondComponentCap = 4096;
 
-    /// <summary>The pond-level memo is dropped beyond this many columns.</summary>
-    private const int PondLevelCacheCap = 262_144;
-
     /// <summary>The memo's answer for a component too large to resolve: fill each column to its own ground, as before.</summary>
     private const int PondLevelClassic = int.MinValue;
 
@@ -30,8 +27,6 @@ public sealed partial class WorldGenerator
     /// highest bank a sealed pond cuts. Higher ground inside the pond mask stays dry land.</summary>
     private const int PondMaxBank = 2;
 
-    private readonly Dictionary<(string, long), int> _pondLevels = new();
-    private readonly object _pondLevelLock = new object();
     private int _pondLevelSearches;
     private long _pondLevelVisits;
 
@@ -104,19 +99,16 @@ public sealed partial class WorldGenerator
     /// component at once.</summary>
     private int PondLevelAt(PlanetType planet, long seed, int worldX, int worldZ, double threshold, int fluidLevel)
     {
-        var key = (planet.Key, ColumnKey(worldX, worldZ));
-        lock (_pondLevelLock)
+        long column = ColumnKey(worldX, worldZ);
+        if (_memos.Ponds.TryGet(planet.Key, column, out int cached))
         {
-            if (_pondLevels.TryGetValue(key, out int cached))
-            {
-                return cached;
-            }
+            return cached;
         }
 
         System.Threading.Interlocked.Increment(ref _pondLevelSearches);
         int cap = PondComponentCapOverride > 0 ? PondComponentCapOverride : PondComponentCap;
-        var seen = new HashSet<long> { key.Item2 };
-        var component = new List<long> { key.Item2 };
+        var seen = new HashSet<long> { column };
+        var component = new List<long> { column };
         var queue = new Queue<(int X, int Z)>();
         queue.Enqueue((worldX, worldZ));
         int rimMin = int.MaxValue;
@@ -141,13 +133,10 @@ public sealed partial class WorldGenerator
                     // A pond column is only ever reached through its own component, so a memoised one carries this
                     // component's verdict — above all "too big", which a search from the far side of a huge component
                     // would otherwise have to rediscover column by column.
-                    lock (_pondLevelLock)
+                    if (_memos.Ponds.TryGet(planet.Key, nk, out int theirs))
                     {
-                        if (_pondLevels.TryGetValue((planet.Key, nk), out int theirs))
-                        {
-                            known = theirs;
-                            break;
-                        }
+                        known = theirs;
+                        break;
                     }
 
                     component.Add(nk);
@@ -166,17 +155,9 @@ public sealed partial class WorldGenerator
         }
 
         int level = known ?? (rimMin == int.MaxValue ? PondLevelClassic : rimMin);
-        lock (_pondLevelLock)
+        foreach (long k in component)
         {
-            if (_pondLevels.Count + component.Count > PondLevelCacheCap)
-            {
-                _pondLevels.Clear();
-            }
-
-            foreach (long k in component)
-            {
-                _pondLevels[(planet.Key, k)] = level;
-            }
+            _memos.Ponds.Set(planet.Key, k, level);
         }
 
         return level;
@@ -195,14 +176,5 @@ public sealed partial class WorldGenerator
         }
 
         return false;
-    }
-
-    /// <summary>Drops the pond-level memo (with the other column memos — it depends on the same world mode).</summary>
-    private void InvalidatePondLevels()
-    {
-        lock (_pondLevelLock)
-        {
-            _pondLevels.Clear();
-        }
     }
 }

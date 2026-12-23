@@ -57,6 +57,7 @@ public sealed partial class GameServer
         On<UnlockGameIntent>(map, (gs, s, m) => gs.HandleUnlockGame(s, m));
         On<MinigameResultIntent>(map, (gs, s, m) => gs.HandleMinigameResult(s, m));
         On<UseBlockIntent>(map, (gs, s, m) => gs.HandleUseBlock(s, m)); // #3345 rune stones, puzzle pillars, the Song Spindle
+        On<LightSwitchIntent>(map, (gs, s, m) => gs.HandleLightSwitch(s, m)); // #4587 flip a light switch, connect its lamps
         On<MelodyNoteIntent>(map, (gs, s, m) => gs.HandleMelodyNote(s, m)); // #3346 a tone of the melody bar
         On<StoryMinigameResultIntent>(map, (gs, s, m) => gs.HandleStoryMinigameResult(s, m)); // #3352 the note-key minigame of a Song Disc
         On<FallDamageIntent>(map, (gs, s, m) => gs.HandleFallDamage(s, m));
@@ -95,6 +96,7 @@ public sealed partial class GameServer
         On<PlacePosterIntent>(map, (gs, s, m) => gs.HandlePlacePoster(s, m)); // #4141, #4142
         On<RemovePosterIntent>(map, (gs, s, m) => gs.HandleRemovePoster(s, m));
         On<EditSignIntent>(map, (gs, s, m) => gs.HandleEditSign(s, m)); // #4249
+        On<EditPinboardIntent>(map, (gs, s, m) => gs.HandleEditPinboard(s, m)); // #4585
         On<CustomShapeCraftIntent>(map, (gs, s, m) => gs.HandleCustomShapeCraft(s, m));
         On<PublishWorldTextureIntent>(map, (gs, s, m) => gs.HandlePublishWorldTexture(s, m));
         On<RemoveWorldTextureIntent>(map, (gs, s, m) => gs.HandleRemoveWorldTexture(s, m));

@@ -124,8 +124,11 @@ public sealed class StationPackTests : IDisposable
             Assert.Equal("field_kitchen", recipe.RequiredBlueprint);
         }
 
-        // The stew tops the whole food table; each meal beats the raw thing it is made of.
-        Assert.Equal(stew.ConsumeHunger, _content.Items.Values.Max(i => i.ConsumeHunger));
+        // The two plates (#4589) top the whole food table and the stew comes right behind them; each meal beats the raw
+        // thing it is made of.
+        var plates = new[] { "steak_plate", "roast_plate" };
+        Assert.All(plates, p => Assert.True(_content.GetItem(p)!.ConsumeHunger > stew.ConsumeHunger));
+        Assert.Equal(stew.ConsumeHunger, _content.Items.Values.Where(i => !plates.Contains(i.Key)).Max(i => i.ConsumeHunger));
         Assert.True(stew.ConsumeHunger > _content.GetItem("cooked_meat")!.ConsumeHunger);
         Assert.True(soup.ConsumeHunger > _content.GetItem("algae_ration")!.ConsumeHunger);
         Assert.True(skewer.ConsumeHunger > _content.GetItem("grain")!.ConsumeHunger);

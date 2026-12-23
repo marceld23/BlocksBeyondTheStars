@@ -26,9 +26,6 @@ public sealed partial class WorldGenerator
     /// <summary>The reserved sites of the current world mode (<see cref="SetWorldMode"/>), a detached copy.</summary>
     private SiteFlat[] _sites = System.Array.Empty<SiteFlat>();
 
-    /// <summary>The staged heights (generation 40), memoised like the natural ones and cleared with them.</summary>
-    private readonly Dictionary<(string, long), int> _stagedCache = new();
-
     /// <summary>While above zero on this thread, <see cref="SurfaceHeight"/> answers with the natural stage — set by the
     /// river field's build (which routes over the natural ground and must never ask for a valley, i.e. for itself) and by
     /// the planet-map summaries. Thread-static because a world's field is built by whichever thread asks first.</summary>
@@ -56,26 +53,14 @@ public sealed partial class WorldGenerator
             return NaturalSurfaceHeight(planet, worldX, worldZ);
         }
 
-        var key = (planet.Key, ColumnKey(worldX, worldZ));
-        lock (_columnLock)
+        long column = ColumnKey(worldX, worldZ);
+        if (_memos.Staged.TryGet(planet.Key, column, out int cached))
         {
-            if (_stagedCache.TryGetValue(key, out int cached))
-            {
-                return cached;
-            }
+            return cached; // memoised like the natural height, and cleared with it
         }
 
         int h = StagedHeight(planet, worldX, worldZ, NaturalSurfaceHeight(planet, worldX, worldZ));
-        lock (_columnLock)
-        {
-            if (_stagedCache.Count >= SurfaceCacheCap)
-            {
-                _stagedCache.Clear();
-            }
-
-            _stagedCache[key] = h;
-        }
-
+        _memos.Staged.Set(planet.Key, column, h);
         return h;
     }
 

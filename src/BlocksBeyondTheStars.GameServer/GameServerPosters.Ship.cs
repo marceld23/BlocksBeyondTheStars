@@ -195,7 +195,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!TryTakeBoardItem(session, PosterKinds.Picture, SignStyles.Wood))
+        if (!TryTakeBoardItem(session, PosterKinds.Picture, PhotoFrameStyles.Normalize(intent.Style)))
         {
             return;
         }

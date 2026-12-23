@@ -60,8 +60,8 @@ public sealed class SpsTowerRecord
     /// <summary>Whether a guard post (a ruined wooden hut with a capsule tank) stands beside the tower's foot.</summary>
     public bool HasGuardPost { get; set; }
 
-    /// <summary>The LOWER cell of the guard post's capsule tank (two <c>capsule_tank</c> cells stacked: this one and the one
-    /// above it); null without a guard post.</summary>
+    /// <summary>The LOWER cell of the guard post's capsule tank (three <c>capsule_tank</c> cells stacked: this one and those
+    /// above it — two in a tower from before #4588 that has a block over it); null without a guard post.</summary>
     public SpsTowerCell? Tank { get; set; }
 
     /// <summary>The cells of the two lamps that belong to the capsule tank; empty without a guard post.</summary>

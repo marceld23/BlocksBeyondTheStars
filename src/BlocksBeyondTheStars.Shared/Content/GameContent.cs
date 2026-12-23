@@ -753,6 +753,7 @@ public sealed partial class GameContent
         // Low-tech furniture (#803-#809): props with gaps (or an open flame) — never an airtight wall.
         // The wood crate is deliberately absent: a closed box seals like the iron crate does.
         "bed", "bed_abandoned", "campfire", "lantern", "rug", "flower_pot",
+        "light_switch", // #4587: a slim plate on the wall
     };
 
     /// <summary>

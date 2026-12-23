@@ -64,7 +64,7 @@ public sealed class CityBuildingsModuleTests
             [StructureRoles.Pharmacy] = (12, 11, 10),
             [StructureRoles.Garage] = (15, 7, 12),
         };
-        foreach (string function in StructureRoles.CityBuildings.Where(f => f != StructureRoles.Police)) // the police station: PoliceStationTests
+        foreach (string function in StructureRoles.CityBuildings.Where(sizes.ContainsKey)) // the police station: PoliceStationTests, the restaurant: RestaurantTests
         {
             foreach (bool alien in new[] { false, true })
             {

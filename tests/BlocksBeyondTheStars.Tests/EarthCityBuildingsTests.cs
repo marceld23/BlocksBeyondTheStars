@@ -32,7 +32,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// their posts with a bed each, the clock and the door signs reach the client, the pharmacist sells, the garage's console
 /// stands within the ship range of the landing field, and all of it comes back after a restart. The G.D.S. city composes as
 /// before (pinned). #4480: a world of generation 57 composes from <c>city_earth_3</c>, which adds the police district
-/// (tools/gen_city_police_modules.py) — the police officer in the old SPS armour behind its counter.
+/// (tools/gen_city_police_modules.py) — the police officer in the old SPS armour behind its counter. #4592: a world of
+/// generation 60 composes from <c>city_earth_4</c>, which adds the restaurant district (tools/gen_city_restaurant_modules.py).
 /// </summary>
 public sealed class EarthCityBuildingsTests : IDisposable
 {
@@ -42,6 +43,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
     private const string Garage = "earth_garage_1";
     private static readonly string[] BuildingDistricts = { CivicSquare, Pharmacy, Garage };
     private const string Police = "earth_police_1"; // #4480: only in city_earth_3
+    private const string Restaurant = "earth_restaurant_1"; // #4592: only in city_earth_4
     private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>Blocks that work for whoever stands beside them (StationPurposeKitTests' list, + the restaurant's kiosk).</summary>
@@ -83,6 +85,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
     [InlineData(Pharmacy, StructureRoles.CityHousing, CityPosts.Pharmacist, CityPosts.PharmacyFunction)]
     [InlineData(Garage, StructureRoles.CityTower, CityPosts.Mechanic, CityPosts.GarageFunction)]
     [InlineData(Police, StructureRoles.CityHousing, CityPosts.PoliceOfficer, CityPosts.PoliceFunction)]
+    [InlineData(Restaurant, StructureRoles.CityHousing, CityPosts.Waiter, CityPosts.RestaurantFunction)]
     public void EachDistrict_IsAnEarthDistrict_WithItsKeeper_ItsBed_AndADoorSign(string key, string function, string keeper, string signFn)
     {
         var t = District(key);
@@ -95,7 +98,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal(new[] { "sol_earth" }, t.PlanetTypes);
         Assert.Empty(t.Rows); // expanded at load
 
-        foreach (string post in new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer })
+        foreach (string post in new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter })
         {
             Assert.Equal(post == keeper ? 1 : 0, MarkersOf(t, post).Count);
         }
@@ -105,7 +108,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
 
         // The building furnishes itself (no room marker of its own) and brings the keeper's bed as blocks: one bed head per
         // building — the pharmacy district's town houses are furnished by the composer (their rooms lie behind z 21).
-        Assert.All(MarkersOf(t, "room"), r => Assert.True(key is Pharmacy or Police && r.Z >= 22, $"{key}: a room marker at ({r.X},{r.Y},{r.Z})"));
+        Assert.All(MarkersOf(t, "room"), r => Assert.True(key is Pharmacy or Police or Restaurant && r.Z >= 22, $"{key}: a room marker at ({r.X},{r.Y},{r.Z})"));
         int beds = BlocksOf(t, FurnitureShapes.BedKey).Count(c => ShapeCode.ShapeOf(c.Shape) == (int)BlockShape.BedHead);
         Assert.Equal(1, beds); // the keeper's (the clock tower has none)
 
@@ -119,7 +122,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
     [Fact]
     public void NoDistrict_UsesABlockThatWorks_ButTheGaragesOneConsole()
     {
-        foreach (string key in BuildingDistricts.Append(Police))
+        foreach (string key in BuildingDistricts.Append(Police).Append(Restaurant))
         {
             var t = District(key);
             Assert.True(t.Cells.Count(c => c.Kind == "block") > 500, $"{key}: expanded cells");
@@ -250,7 +253,9 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal("city_earth_2", SvGameServer.EarthCityKitFor(WorldDescription.CityBuildingsGeneration));
         Assert.Equal("city_earth_2", SvGameServer.EarthCityKitFor(WorldDescription.PoliceStationGeneration - 1));
         Assert.Equal("city_earth_3", SvGameServer.EarthCityKitFor(WorldDescription.PoliceStationGeneration)); // #4480
-        Assert.Equal("city_earth_3", SvGameServer.EarthCityKitFor(WorldDescription.CurrentTerrainGeneration));
+        Assert.Equal("city_earth_3", SvGameServer.EarthCityKitFor(WorldDescription.RestaurantGeneration - 1));
+        Assert.Equal("city_earth_4", SvGameServer.EarthCityKitFor(WorldDescription.RestaurantGeneration)); // #4592
+        Assert.Equal("city_earth_4", SvGameServer.EarthCityKitFor(WorldDescription.CurrentTerrainGeneration));
     }
 
     [Fact]
@@ -267,6 +272,22 @@ public sealed class EarthCityBuildingsTests : IDisposable
         var added = Assert.Single(kit.Entries.Skip(buildings.Entries.Count));
         Assert.Equal((Police, 0, 1, false), (added.Module, added.Min, added.Max, added.Required));
         Assert.DoesNotContain(buildings.Entries, e => e.Module == Police); // the buildings kit is as it was
+    }
+
+    [Fact]
+    public void TheRestaurantKit_IsThePoliceKit_PlusTheRestaurantDistrict_AsARandomDrawOfAtMostOne()
+    {
+        var police = Content.KitByKey(SvGameServer.EarthCityPoliceKit)!;
+        var kit = Content.KitByKey(SvGameServer.EarthCityRestaurantKit)!;
+        Assert.True(kit.PinOnly);
+        Assert.Equal(new[] { "sol_earth" }, kit.PlanetTypes);
+        Assert.Equal(WorldDescription.RestaurantGeneration, kit.MinTerrainGeneration);
+        Assert.Equal((police.Kind, police.Tier, police.Grid, police.DistrictSize, police.Street), (kit.Kind, kit.Tier, kit.Grid, kit.DistrictSize, kit.Street));
+        string Entry(KitEntry e) => $"{e.Module}|{e.Min}|{e.Max}|{e.Required}|{e.Weight}";
+        Assert.Equal(police.Entries.Select(Entry), kit.Entries.Take(police.Entries.Count).Select(Entry));
+        var added = Assert.Single(kit.Entries.Skip(police.Entries.Count));
+        Assert.Equal((Restaurant, 0, 1, false), (added.Module, added.Min, added.Max, added.Required));
+        Assert.DoesNotContain(police.Entries, e => e.Module == Restaurant); // the police kit is as it was
     }
 
     // ---- real worlds ---------------------------------------------------------------------------------------------------
@@ -446,23 +467,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal(9, MetroRecords(server).Count);
         Assert.All(MetroRecords(server), r => Assert.Equal(SvGameServer.EarthCityPoliceKit, r.Kit));
 
-        const int Seeds = 200;
-        var kit = Content.KitByKey(SvGameServer.EarthCityPoliceKit)!;
-        var pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
-        int cities = Content.PlacesFor("sol_earth")!.OfKind(PlaceListKinds.City).Count();
-        int hits = 0;
-        for (long seed = 1; seed <= Seeds; seed++)
-        {
-            for (int city = 0; city < cities; city++)
-            {
-                var (layout, placeSeed, _) = server.MetroLayoutForTest(city, seed);
-                hits += CityGenerator.AssignKitDistricts(layout, kit, pool, placeSeed).Contains(Police) ? 1 : 0;
-            }
-        }
-
-        double share = hits / (double)(cities * Seeds);
-        _output.WriteLine($"{Police}: {share * 100:F1} % of the cities");
-        Assert.InRange(share, 0.35, 0.78);
+        Assert.InRange(ShareOfCities(server, SvGameServer.EarthCityPoliceKit, Police), 0.35, 0.78);
 
         AssertBuildingsWork(server); // every post person at its post with a bed of its own building — the officers too
         var officers = server.CityPostResidentsForTest.Where(p => p.Job == CityPosts.PoliceOfficer).ToList();
@@ -474,6 +479,50 @@ public sealed class EarthCityBuildingsTests : IDisposable
             Assert.Contains(officer.Held, CityPosts.PoliceWeapons);
             Assert.Equal(CityPosts.PoliceTheme, officer.Theme);
         }
+    }
+
+    /// <summary>The share of the nine cities, over 200 world seeds, whose draw of <paramref name="kitKey"/> holds
+    /// <paramref name="district"/> — and never more than one of it.</summary>
+    private double ShareOfCities(SvGameServer server, string kitKey, string district)
+    {
+        const int Seeds = 200;
+        var kit = Content.KitByKey(kitKey)!;
+        var pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
+        int cities = Content.PlacesFor("sol_earth")!.OfKind(PlaceListKinds.City).Count();
+        int hits = 0;
+        for (long seed = 1; seed <= Seeds; seed++)
+        {
+            for (int city = 0; city < cities; city++)
+            {
+                var (layout, placeSeed, _) = server.MetroLayoutForTest(city, seed);
+                int n = CityGenerator.AssignKitDistricts(layout, kit, pool, placeSeed).Count(k => k == district);
+                Assert.True(n <= 1, $"seed {seed}, city {city}: {n} × {district}");
+                hits += n;
+            }
+        }
+
+        double share = hits / (double)(cities * Seeds);
+        _output.WriteLine($"{district}: {share * 100:F1} % of the cities");
+        return share;
+    }
+
+    /// <summary>#4592, #4593: a world of generation 60 composes its metropolises from <c>city_earth_4</c>; the restaurant
+    /// district stands in about half of the nine cities; and on this seed's Earth every waiter stands behind the counter in
+    /// the waiter's look, sells the menu and sleeps in the restaurant's back room.</summary>
+    [Fact]
+    public void AGeneration60Earth_DrawsTheRestaurantDistrict_AndStaffsItWithAWaiter()
+    {
+        var server = BootOnEarth("earth_60", WorldDescription.RestaurantGeneration);
+        Assert.Equal(9, MetroRecords(server).Count);
+        Assert.All(MetroRecords(server), r => Assert.Equal(SvGameServer.EarthCityRestaurantKit, r.Kit));
+        Assert.InRange(ShareOfCities(server, SvGameServer.EarthCityRestaurantKit, Restaurant), 0.35, 0.78);
+
+        AssertBuildingsWork(server); // every post person at its post with a bed of its own building — the waiters too
+        var waiters = server.CityPostResidentsForTest.Where(p => p.Job == CityPosts.Waiter).ToList();
+        Assert.NotEmpty(waiters); // this seed's nine cities hold the restaurant district
+        var looks = server.NpcFingerprintForTest().Select(l => l.Split('|')).ToDictionary(f => f[0], f => f[12]);
+        Assert.All(waiters, w => Assert.Equal((CityPosts.WaiterLook, CityPosts.RestaurantTheme),
+            (looks[w.Id.ToString(CultureInfo.InvariantCulture)], w.Theme)));
     }
 
     /// <summary>The tuning console's cell in the garage district (district-local).</summary>

@@ -173,7 +173,7 @@ public sealed class PoliceStationTests : IDisposable
         string[] Keys(string tier, int generation) => Content.KitsFor(StructureKit.KindSettlement, tier, null, "meadowlands", generation)
             .Select(k => k.Key).OrderByDescending(k => k, StringComparer.Ordinal).ToArray();
         Assert.Equal(new[] { "city_grown_5", "city_grid_5" }, Keys("city", now));
-        Assert.Equal(new[] { "city_grown_5", "city_grid_5" }, Keys("city", WorldDescription.CurrentTerrainGeneration));
+        Assert.Equal(new[] { "city_grown_5", "city_grid_5" }, Keys("city", WorldDescription.RestaurantGeneration - 1)); // #4592: the sixth kits follow
         Assert.Equal(new[] { "city_grown_4", "city_grid_4" }, Keys("city", now - 1));
         var before = Content.OutgrownKitsFor(StructureKit.KindSettlement, "city", null, "meadowlands", now).Select(k => k.Key).ToList();
         Assert.Contains("city_grown_4", before); // the rare draw from before still reaches them
@@ -185,7 +185,7 @@ public sealed class PoliceStationTests : IDisposable
             var fourth = Content.KitByKey($"city_{layout}_4")!;
             var fifth = Content.KitByKey($"city_{layout}_5")!;
             Assert.Equal(now, fifth.MinTerrainGeneration);
-            Assert.Equal(0, fifth.MaxTerrainGeneration);
+            Assert.Equal(WorldDescription.RestaurantGeneration - 1, fifth.MaxTerrainGeneration); // #4592: the sixth kits follow
             Assert.Equal(now - 1, fourth.MaxTerrainGeneration);
             Assert.Equal((fourth.Extent, fourth.ModulesMin, fourth.ModulesMax, fourth.Layout), (fifth.Extent, fifth.ModulesMin, fifth.ModulesMax, fifth.Layout));
             string Entry(KitEntry e) => $"{e.Module}|{e.Min}|{e.Max}|{e.Required}|{e.Weight}";

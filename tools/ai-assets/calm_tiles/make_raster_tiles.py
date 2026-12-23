@@ -189,6 +189,23 @@ def lamp_shade_off():
     return pleats((150, 140, 124), depth=0.10)
 
 
+def diffuser(base, glow):
+    """#4586: the milky glass of the modern lamps (neon tube, light panel, ring lamp): one soft facet per micro cell, no motif."""
+    r = np.hypot(X % 8 - 4, Y % 8 - 4) / 5.66
+    img = flat(base) * (1 - glow * r ** 2)[..., None]
+    return img * (1 + 0.012 * np.cos(2 * np.pi * Y / 64))[..., None]
+
+
+def lamp_diffuser():
+    """#4586: lit — a cool white, light enough for a dye to colour it."""
+    return diffuser((240, 247, 255), 0.07)
+
+
+def lamp_diffuser_off():
+    """#4586: switched off — the same glass in shadow."""
+    return diffuser((138, 145, 154), 0.05)
+
+
 def brass():
     """#4339: brushed brass for a lamp's foot, stem and fittings: fine horizontal brushing, one soft highlight band per
     micro cell (a turned rod reads round at any cut on the 8-grid)."""
@@ -244,6 +261,7 @@ def hob():
 
 MAKERS = {"devform_metal_dark": metal_dark, "devform_metal_light": metal_light, "devform_deck": deck, "devform_screen": screen, "devform_vent": vent,
           "devform_lamp_amber": lamp_amber, "devform_lamp_shade": lamp_shade, "devform_lamp_shade_off": lamp_shade_off,
+          "devform_lamp_diffuser": lamp_diffuser, "devform_lamp_diffuser_off": lamp_diffuser_off,
           "devform_brass": brass, "cushion": cushion,
           "devform_ceramic": ceramic, "devform_steel": steel, "devform_hob": hob}
 KEPT = ["devform_embers", "devform_liquid_teal", "devform_liquid_green"]      # generated: gen_device_tiles.py

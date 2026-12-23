@@ -155,6 +155,7 @@ public sealed class SpsTowerStampTests : IDisposable
             var tank = record.Tank!.ToVector();
             Assert.Equal(Id(SpsTowerRules.TankBlock), server.World.GetBlock(tank).Value);
             Assert.Equal(Id(SpsTowerRules.TankBlock), server.World.GetBlock(new Vector3i(tank.X, tank.Y + 1, tank.Z)).Value);
+            Assert.Equal(Id(SpsTowerRules.TankBlock), server.World.GetBlock(new Vector3i(tank.X, tank.Y + 2, tank.Z)).Value); // #4588
             Assert.Same(record, server.FindSpsTowerByTank(tank));
             Assert.Same(record, server.FindSpsTowerByTank(new Vector3i(tank.X, tank.Y + 1, tank.Z)));
             Assert.Equal(2, record.TankLamps.Count);

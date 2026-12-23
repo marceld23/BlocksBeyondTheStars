@@ -56,7 +56,10 @@ public sealed class VendorReachTests
         Assert.False(VendorReach.StillServes(doctor, 10f, 65f, 10f, C));
 
         Assert.False(VendorReach.StillServes(null, 10f, 65f, 10f, C));                  // gone from the NPC list
-        Assert.False(VendorReach.StillServes(Npc(8, 11f, 10f, role: "settler"), 10f, 65f, 10f, C)); // no longer a trader
+        Assert.False(VendorReach.StillServes(Npc(8, 11f, 10f, role: "guardian"), 10f, 65f, 10f, C)); // no trader
+        var innkeeper = Npc(9, 11f, 10f, role: VendorReach.InnkeeperRole); // #4591: bound through the talk, never offered "Trade"
+        Assert.True(VendorReach.StillServes(innkeeper, 10f, 65f, 10f, C));
+        Assert.Null(VendorReach.NearestVendor(new[] { innkeeper }, 10f, 65f, 10f, C));
         Assert.Same(doctor, VendorReach.ById(new[] { Npc(1, 0f, 0f), doctor }, 7));
         Assert.Null(VendorReach.ById(new[] { doctor }, 0));
         Assert.Null(VendorReach.ById(null, 7));

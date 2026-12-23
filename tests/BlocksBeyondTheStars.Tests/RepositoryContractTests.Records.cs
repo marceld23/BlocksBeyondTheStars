@@ -90,6 +90,34 @@ public sealed partial class RepositoryContractTests
 
     [Theory]
     [MemberData(nameof(Kinds))]
+    public void LightSwitches_RoundTrip_PerScope(string kind) // #4587
+    {
+        using var store = Store.Open(kind);
+        if (store is null)
+        {
+            return;
+        }
+
+        var lamps = new List<Vector3i> { new(4, 5, 6), new(-7, 8, -9) };
+        store.Repo.SaveLightSwitch(new StoredLightSwitch { Planet = "ice", X = 1, Y = 2, Z = 3, Lamps = "1,1,1" });
+        store.Repo.SaveLightSwitch(new StoredLightSwitch { Planet = "ice", X = 1, Y = 2, Z = 3, Lamps = StoredLightSwitch.Pack(lamps) });
+        store.Repo.SaveLightSwitch(new StoredLightSwitch { Planet = "ship:pilot", X = 1, Y = 2, Z = 3, Lamps = "2,2,2" });
+
+        var repo = store.Reopen();
+        var row = Assert.Single(repo.ListLightSwitches("ice"));
+        Assert.Equal((1, 2, 3), (row.X, row.Y, row.Z));
+        Assert.Equal(lamps, StoredLightSwitch.Unpack(row.Lamps));
+        Assert.Equal("2,2,2", Assert.Single(repo.ListLightSwitches("ship:pilot")).Lamps);
+        Assert.Empty(repo.ListLightSwitches("rock"));
+
+        repo.DeleteLightSwitch("ice", new Vector3i(1, 2, 3));
+        repo = store.Reopen();
+        Assert.Empty(repo.ListLightSwitches("ice"));
+        Assert.Single(repo.ListLightSwitches("ship:pilot"));
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
     public void BasesAndBasePads_RoundTrip(string kind)
     {
         using var store = Store.Open(kind);

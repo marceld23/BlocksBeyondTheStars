@@ -52,7 +52,7 @@ public sealed partial class GameServer
     internal const string HunterRobotItem = "hunter_robot";
 
     /// <summary>The robot's fixed species id — not a roster species, so it never collides with "sp0".."sp8".</summary>
-    internal const string RobotSpeciesId = "robot_hunter";
+    internal const string RobotSpeciesId = TamedCreature.RobotSpeciesId;
 
     /// <summary>The name a freshly built robot answers to (the player renames it like any companion).</summary>
     private const string RobotDefaultName = "Robo";
