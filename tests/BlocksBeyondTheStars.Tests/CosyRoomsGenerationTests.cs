@@ -109,7 +109,8 @@ public sealed partial class CosyRoomsGenerationTests
         Assert.Equal(58, WorldDescription.GuardianRailGeneration); // #4504/#4505: the Guardian lines and the SPS garages
         Assert.Equal(WorldDescription.GuardianRailGeneration, WorldDescription.SpsGarageGeneration);
         Assert.Equal(59, WorldDescription.LandscapeCharacterGeneration); // #4548: calm, average and exciting landscapes
-        Assert.Equal(WorldDescription.LandscapeCharacterGeneration, WorldDescription.CurrentTerrainGeneration);
+        Assert.Equal(60, WorldDescription.RestaurantGeneration); // #4592: the restaurant in the cities
+        Assert.Equal(WorldDescription.RestaurantGeneration, WorldDescription.CurrentTerrainGeneration);
         Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CurrentTerrainGeneration));
         Assert.Equal(RoomFurnisher.ClassicLevel, RoomFurnisher.LevelFor(WorldDescription.HivesAndGemsGeneration));
         Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CosyRoomsGeneration));

@@ -977,6 +977,13 @@ namespace BlocksBeyondTheStars.Client
                         avatar.Build(suit, suit, suit, suit, spacesuit: false, variantSeed: seed, hair: null, lowerFace: LowerFace.Bare);
                         avatar.SetDistruWorkerLook();
                     }
+                    else if (WaiterLook.Is(nd.Look))
+                    {
+                        // #4593: a restaurant's waiter — an ordinary person in a white shirt, a dark waistcoat and a bow tie.
+                        avatar.Build(skin, PlayerAvatar.WaiterWaistcoatColour, PlayerAvatar.WaiterShirtColour, PlayerAvatar.WaiterTrousersColour,
+                            spacesuit: false, variantSeed: nd.IsRobot ? 0 : seed, hair: hair, lowerFace: lowerFace);
+                        avatar.SetWaiterLook();
+                    }
                     else
                     {
                         // #3897: the sleeper alone wears the suit (under the escort wing's armour, as a player does) — and no hair in the helmet.

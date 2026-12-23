@@ -17,7 +17,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// The city buildings (terrain generation 52, #4223 — tools/gen_city_buildings_modules.py), the plan side: the fourth city
 /// kits, the shares of the four buildings, at most one of each, never a garage without a spaceport — and the proof that a
 /// world of generation 51 plans every settlement exactly as before. #4480: the fifth city kits (generation 57) are the fourth
-/// ones plus the police station (PoliceStationTests); the share and bake rules here run over both.
+/// ones plus the police station (PoliceStationTests), #4592: the sixth ones (generation 60) the fifth plus the restaurant
+/// (RestaurantTests); the share and bake rules here run over all of them.
 /// </summary>
 public sealed class CityBuildingsPlanTests
 {
@@ -84,20 +85,31 @@ public sealed class CityBuildingsPlanTests
         yield return new object[] { "city_grid_4" };
     }
 
-    /// <summary>The fourth and the fifth city kits (#4480: the fifth ones add the police station).</summary>
+    /// <summary>The fourth, the fifth and the sixth city kits (#4480: the fifth ones add the police station, #4592: the sixth
+    /// ones the restaurant).</summary>
     public static IEnumerable<object[]> CityBuildingKits()
     {
         yield return new object[] { "city_grown_4" };
         yield return new object[] { "city_grid_4" };
         yield return new object[] { "city_grown_5" };
         yield return new object[] { "city_grid_5" };
+        yield return new object[] { "city_grown_6" };
+        yield return new object[] { "city_grid_6" };
     }
 
-    /// <summary>The city buildings of the fourth kits: all but the police station (generation 57, the fifth kits).</summary>
-    private static readonly string[] FourthKitBuildings = StructureRoles.CityBuildings.Where(f => f != StructureRoles.Police).ToArray();
+    /// <summary>The city buildings of the fifth kits: all but the restaurant (generation 60, the sixth kits).</summary>
+    private static readonly string[] FifthKitBuildings = StructureRoles.CityBuildings.Where(f => f != StructureRoles.Restaurant).ToArray();
+
+    /// <summary>The city buildings of the fourth kits: also without the police station (generation 57, the fifth kits).</summary>
+    private static readonly string[] FourthKitBuildings = FifthKitBuildings.Where(f => f != StructureRoles.Police).ToArray();
 
     /// <summary>The city buildings a kit may draw.</summary>
-    private static string[] BuildingsOf(string kit) => kit.EndsWith("_5", StringComparison.Ordinal) ? StructureRoles.CityBuildings : FourthKitBuildings;
+    private static string[] BuildingsOf(string kit) => kit[^1] switch
+    {
+        '4' => FourthKitBuildings,
+        '5' => FifthKitBuildings,
+        _ => StructureRoles.CityBuildings,
+    };
 
     [Fact]
     public void TheFourthCityKits_AreDrawnFromGeneration52_AndOnlyACityGetsThem()
@@ -175,7 +187,10 @@ public sealed class CityBuildingsPlanTests
             _out.WriteLine($"{kit} {function}: {share:P1} ({ported} of {Seeds} cities with a spaceport)");
         }
 
-        Assert.All(shares, s => Assert.InRange(s.Value, 0.45, 0.75));
+        // The police station and the restaurant are drawn for "about every second city" (their own tests: 0.38 to 0.62) …
+        Assert.All(shares.Where(s => s.Key is StructureRoles.Police or StructureRoles.Restaurant), s => Assert.InRange(s.Value, 0.38, 0.62));
+        // … the first four for half to two thirds.
+        Assert.All(shares.Where(s => s.Key is not (StructureRoles.Police or StructureRoles.Restaurant)), s => Assert.InRange(s.Value, 0.45, 0.75));
     }
 
     [Fact]
@@ -230,6 +245,7 @@ public sealed class CityBuildingsPlanTests
                         StructureRoles.TownHall => "mayor",
                         StructureRoles.Pharmacy => "pharmacist",
                         StructureRoles.Police => CityPosts.PoliceOfficer,
+                        StructureRoles.Restaurant => CityPosts.Waiter,
                         _ => "mechanic",
                     };
                     Assert.Single(s.Markers, m => m.Type == keeper && Inside(m));
@@ -249,7 +265,7 @@ public sealed class CityBuildingsPlanTests
     [Fact]
     public void ACityPlanOfGeneration52_IsDeterministic_AndPinsLosslessly()
     {
-        foreach (string kit in new[] { "city_grown_4", "city_grid_4", "city_grown_5", "city_grid_5" })
+        foreach (string kit in new[] { "city_grown_4", "city_grid_4", "city_grown_5", "city_grid_5", "city_grown_6", "city_grid_6" })
         {
             for (long seed = 1; seed <= 3; seed++)
             {

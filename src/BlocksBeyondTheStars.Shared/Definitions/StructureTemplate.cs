@@ -339,8 +339,8 @@ public static class StructureRoles
     public static bool IsCityService(string? function) => function is Spaceport or Supermarket;
 
     // --- the city buildings (terrain generation 52, #4223): functions only — never a plot role of the classic grid. Each is a
-    // random draw of the fourth city kits (the police station, generation 57: of the fifth ones); a plan holds at most ONE
-    // building of each (the planner's rule). ---
+    // random draw of the fourth city kits (the police station, generation 57: of the fifth ones; the restaurant, generation
+    // 60: of the sixth ones); a plan holds at most ONE building of each (the planner's rule). ---
 
     /// <summary>A city's town hall (#4207, the "Bürgerhaus"): the mayor's desk in the hall, the mayor's flat upstairs.</summary>
     public const string TownHall = "town_hall";
@@ -360,11 +360,15 @@ public static class StructureRoles
     /// the counter of the police officer — a settler in the old SPS armour — a holding cell and the officer's back room.</summary>
     public const string Police = "police";
 
+    /// <summary>A city's restaurant (#4592, terrain generation 60 — a draw of the sixth city kits, never a village's): the
+    /// dining room and the terrace, the waiter's counter before the open kitchen and the waiter's back room.</summary>
+    public const string Restaurant = "restaurant";
+
     /// <summary>The city building functions.</summary>
-    public static readonly string[] CityBuildings = { TownHall, ClockTower, Pharmacy, Garage, Police };
+    public static readonly string[] CityBuildings = { TownHall, ClockTower, Pharmacy, Garage, Police, Restaurant };
 
     /// <summary>Whether a function names a city building (<see cref="CityBuildings"/>).</summary>
-    public static bool IsCityBuilding(string? function) => function is TownHall or ClockTower or Pharmacy or Garage or Police;
+    public static bool IsCityBuilding(string? function) => function is TownHall or ClockTower or Pharmacy or Garage or Police or Restaurant;
 
     public static readonly string[] PlotRoles = { House, Market, Board, Greenhouse, Tavern, Workshop, Clinic, Shop, Armory, Library, Stable, Quarry, Studio, Newsroom, Depot, Field, Garden, Pen };
     public static readonly string[] CityRoles = { CityHousing, CityMarket, CityHall, CityGarden, CityTower, CityPlaza, CityQuay };

@@ -88,6 +88,9 @@ public static class CityPosts
     /// wants to found the SPS again.</summary>
     public const string PoliceOfficer = "police_officer";
 
+    /// <summary>The waiter's post behind the restaurant's counter (#4593): white shirt, bow tie and dark waistcoat.</summary>
+    public const string Waiter = "waiter";
+
     /// <summary>The middle of a clock tower's head: the client draws a dial on the four faces around it.</summary>
     public const string Clock = "clock";
 
@@ -104,11 +107,15 @@ public static class CityPosts
     /// <summary>The police officer's nameplate key.</summary>
     public const string PoliceOfficerNameKey = "npc.role.police_officer";
 
+    /// <summary>The waiter's nameplate key.</summary>
+    public const string WaiterNameKey = "npc.role.waiter";
+
     /// <summary>The building functions of the posts (the city helper's <c>StructureRoles</c> names).</summary>
     public const string TownHallFunction = "town_hall";
     public const string PharmacyFunction = "pharmacy";
     public const string GarageFunction = "garage";
     public const string PoliceFunction = "police";
+    public const string RestaurantFunction = "restaurant";
 
     /// <summary>The market theme the pharmacist sells: the doctor's goods (no trade of its own).</summary>
     public const string PharmacyTheme = "medics";
@@ -116,10 +123,17 @@ public static class CityPosts
     /// <summary>The market theme the police officer sells (#4480): binoculars, shock gloves, light weapons, shock cuffs.</summary>
     public const string PoliceTheme = "police";
 
+    /// <summary>The market theme the waiter sells (#4593): the restaurant's menu — the plates, the meats and the four drinks.</summary>
+    public const string RestaurantTheme = "restaurant";
+
     /// <summary>The police officer's look (#4480): the escort wing's Guardian armour with blue lights, drawn by the client
     /// exactly like the story's sleeper (<c>EscortGuardLook</c>) — but a look key of its own, so nothing that finds the
     /// sleeper by his look (<c>sps_guard</c>) ever takes an officer for him.</summary>
     public const string PoliceOfficerLook = "sps_police";
+
+    /// <summary>The waiter's look (#4593): an ordinary person with the shirt, the bow tie and the waistcoat drawn over the
+    /// figure by the client (<c>WaiterLook</c>). An older client draws the plain person.</summary>
+    public const string WaiterLook = "waiter";
 
     /// <summary>The Guardian weapons an officer may carry (#4480): one of them per officer, picked once (a held item key the
     /// client draws with its lights turned blue).</summary>
@@ -138,6 +152,8 @@ public static class CityPosts
         // The police officer (#4480): a vendor of a little police gear behind the station's counter, in the old SPS armour,
         // with one Guardian weapon.
         new CityPost(PoliceOfficer, "vendor", PoliceTheme, PoliceFunction, string.Empty, "trading", PoliceOfficerLook, PoliceWeapons),
+        // The waiter (#4593): a vendor of the restaurant's menu behind its counter, in a white shirt with a bow tie.
+        new CityPost(Waiter, "vendor", RestaurantTheme, RestaurantFunction, string.Empty, "trading", WaiterLook),
     };
 
     private static readonly Dictionary<string, CityPost> ByMarkerMap = Build();

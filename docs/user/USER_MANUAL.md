@@ -3042,6 +3042,18 @@ two town houses behind it.
   gloves, **shock cuffs** (only here) and light weapons (a gauss pistol, now and then a laser pistol). The officer
   buys weapons and armour.
 
+### Cities: the restaurant (worlds created since generation 60)
+About **every second city** of a new world has a **restaurant** — never a village, town or hamlet, and cities in worlds that
+already exist stay as they are. **Earth's big cities** can have one too.
+- **What it looks like** — a house with a **striped awning** over a small terrace, big windows, and a lit **white plate
+  between a fork and a knife** above the door. Inside are tables with chairs, a long counter and an open kitchen. You can
+  **sit down** on every chair, inside and on the terrace. The kitchen belongs to the house — you cannot cook there.
+- **The waiter** — wears a white shirt, a dark waistcoat and a bow tie, lives in the back room and stands behind the counter
+  by day. Talk to the waiter (**E**) and you hear what is good today.
+- **The menu** — steak plate, roast plate, steak, roast beef, roast poultry, ham, children's punch, star lemonade, comet
+  cola and nebula smoothie, for credits. The waiter buys nothing.
+- No restaurant nearby? The **innkeeper** of every tavern has a smaller menu.
+
 ### Bases (Grundstein): your own home on a world
 - Craft a **Base Core** at a workshop (`stone` ×6 + `iron_plate` ×2 — available from the start) and **place**
   it on a planet, moon or asteroid to **found a base**. It's the surface counterpart to a space station: the
