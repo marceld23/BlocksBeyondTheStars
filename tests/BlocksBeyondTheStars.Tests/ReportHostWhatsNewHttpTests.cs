@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -46,6 +47,15 @@ internal sealed class WhatsNewTestHost : IAsyncDisposable
     public StartCountStore Starts => _app.Services.GetRequiredService<StartCountStore>();
 
     public WhatsNewStore Files => _app.Services.GetRequiredService<WhatsNewStore>();
+
+    /// <summary>Stops the start counts' clock at <paramref name="now"/>. A session is booked on the day it began, so a test
+    /// that reports several lengths in one instant splits them over two days when it runs shortly after midnight UTC.</summary>
+    public void PinStartCountClock(DateTimeOffset now)
+    {
+        var clock = typeof(StartCountStore).GetField("_clock", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(clock);
+        clock.SetValue(Starts, () => now);
+    }
 
     public static string BasicHeader => "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(AdminUser + ":" + AdminPassword));
 

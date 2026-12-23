@@ -175,6 +175,7 @@ public sealed class ReportHostPlaytimeHttpTests
     public async Task Post_WithR_CorrectsTheSameSession_InsteadOfCountingANewOneAsync()
     {
         await using var host = await WhatsNewTestHost.StartAsync();
+        host.PinStartCountClock(new DateTimeOffset(2026, 12, 19, 12, 0, 0, TimeSpan.Zero)); // red at 00:04:50 UTC on 2026-12-23
 
         Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=15"));
         Assert.Equal(HttpStatusCode.NoContent, await PostStatusAsync(host, "/api/playtime?v=2026.12.19&p=web&s=60&r=15"));
