@@ -49,6 +49,11 @@ public sealed class NpcDialogState
     /// after the line and opens the Missions tab on the jobs on offer. An older client ignores it (the line still reads).</summary>
     public const string ActionMissions = "missions";
 
+    /// <summary>#4591: the <see cref="Action"/> after the innkeeper's "What is there to eat and drink?" — the client closes the
+    /// panel after the line and opens the trade screen bound to <see cref="NpcId"/>. An older client ignores it (the line still
+    /// reads).</summary>
+    public const string ActionTrade = "trade";
+
     /// <summary>#3405: the <see cref="NpcId"/> of a conversation with the player's own robot companion — no NPC has a negative
     /// id, so the panel and the server tell the robot's talk apart by it (the choice comes back with it, too).</summary>
     public const int RobotNpcId = -7;

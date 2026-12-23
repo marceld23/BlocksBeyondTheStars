@@ -154,7 +154,8 @@ queue, a short hold, a soft chime); `PlaceSignView` hangs the signs; `PlaceAmbie
   neighbour, both nod. In rain, snow or a storm everybody goes home. After a morning round every other villager sweeps
   at home (`npc_broom`).
 - **Visible work** (`GameServerSettlementWork.cs`): the village gardener walks greenhouse → field edge → stall with the
-  harvest basket; gardener and craftsman hold their tool; the innkeeper serves through the evening.
+  harvest basket; gardener and craftsman hold their tool; the innkeeper serves through the evening
+  — and sells food and drinks at the counter for as long as they stand there (#4591, `GameServerTavernCounter.cs`).
 - **The animal keeper's round** (`GameServerAnimalKeeper.cs`): the tamer of a place with a pen within walking reach of
   its post walks to the fence, stands there 40–80 s (`npc.activity.watching_animals`; its own animal follows it anyway)
   and walks back for one to two minutes at the stall. It does not set out in bad weather or while a player stands

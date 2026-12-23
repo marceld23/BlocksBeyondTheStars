@@ -83,6 +83,20 @@ A **counter** is what one kind of vendor sells and buys, keyed by its trade them
 The travelling merchant has no counter of its own: every in-game day it carries one lot from each of four trades and
 buys like a general trader. The ship's console is the counter `console`.
 
+Two counters serve food and drinks (#4591, #4593). Both sell `exclusive` lots only and buy nothing:
+
+- `tavern` — the **innkeeper** of every settlement's tavern, in worlds of every generation: hearty stew, bread, ham, steak,
+  children's punch, berry juice, leaf tea.
+- `restaurant` — the **waiter** of a city's restaurant ([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §11): the two plates, the
+  meats and the four house drinks.
+
+The innkeeper is **not** a vendor: role `settler`, theme and cast draw stay as they always were. The counter is one more
+answer of the innkeeper's talk (`data/dialogs.json`, consequence `trade`); the closing line carries
+`NpcDialogState.ActionTrade`, and the client opens the trade screen bound to that person. The server
+(`GameServerTavernCounter.cs`) serves the counter only while the innkeeper is awake and stands at the post behind the bar.
+`RestaurantFoodTests.CookingForMoney_NeverPays` holds that cooking a dish or mixing a drink from bought ingredients and
+selling it never makes money.
+
 ## Rates
 
 The price of one unit is
@@ -155,8 +169,8 @@ it buys almost everything — so it needs no wire. While the trade screen is ope
 stock and purse. A trade is a `MarketTradeIntent`; the server answers with the inventory, a `MarketTradeResult` and a
 fresh quote. Nothing a client sends carries a price.
 
-- **Who serves whom** follows the rules the barter had: a vendor within reach (6 blocks; 4 of a trading post), a shop's
-  vendor only inside the shop, a machine within its reach, the console aboard the ship or beside any trader. A counter
+- **Who serves whom** follows the rules the barter had: a vendor within reach (6 blocks; 4 of a trading post), an innkeeper
+  within the same reach while at the tavern's counter (#4591), a shop's vendor only inside the shop, a machine within its reach, the console aboard the ship or beside any trader. A counter
   that does not serve the player answers with a refusal and empty lists.
 - **Buying** refuses, in this order: a good the counter does not sell (or not today), too little stock, no room in the
   inventory, too few credits. Nothing is taken on a refusal.

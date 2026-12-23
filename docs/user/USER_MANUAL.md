@@ -1353,14 +1353,31 @@ round.
   pockets, craft **cooked meat** at the fire (far more filling than raw, and it heals). The flame also does
   the slow jobs better than your hands: char logs to carbon, melt ice to water one-for-one, boil water down
   to salt, split one log into six torches. Research the **Field Kitchen** blueprint (cheap, no prerequisite)
-  and the fire cooks real **meals** — **hearty stew** (cooked meat + grain + berries + water; the most filling
-  food in the game), **algae soup** (rations + water + salt) and **mushroom skewers** (giant-mushroom caps on
+  and the fire cooks real **meals** — **hearty stew** (cooked meat + grain + berries + water; one of the most
+  filling foods in the game), **algae soup** (rations + water + salt) and **mushroom skewers** (giant-mushroom caps on
   a stem). Meals heal too.
 - **Bread and nutrient paste** — food you make yourself. Bake **bread** at the **campfire** (no blueprint): 3 grain +
   1 water → 2 loaves; a loaf fills 40 of your food bar and heals a little (the three grains eaten raw fill only 30).
   The grocer at a market sells bread too. Press **nutrient paste** at the **workbench** — aboard your ship at the
   workshop module, so you can make travel food before a trip: 2 berries + 1 water → 2 tubes, each filling 30. Both go
   into your suit's **ration dispenser**, which feeds you automatically before you starve.
+- **Steak, roasts and plates** — a proper dinner from the campfire, no blueprint needed. Stir or simmer a sauce, roast the
+  meat, and put meat, sauce and bread together on a **plate**: the two plates are the most filling meals in the game.
+
+  | Food | How you get it | Fills | Heals |
+  |---|---|---|---|
+  | **Steak** | campfire: 2 creature meat + 1 salt | 75 | 30 |
+  | **Ham** | campfire: 2 creature meat + 2 salt → 2 | 50 | 15 |
+  | **Roast beef** | campfire: 3 creature meat + 1 salt → 2 | 70 | 25 |
+  | **Roast chicken** | campfire: 2 creature meat + 1 fire sauce | 72 | 28 |
+  | **Berry sauce** | by hand: 3 berries + 1 water → 2 | 12 | 2 |
+  | **Mushroom sauce** | campfire: 1 giant-mushroom cap + 1 milk → 2 | 12 | 2 |
+  | **Fire sauce** | by hand: 1 pumpkin + 1 salt → 2 | 10 | 1 |
+  | **Steak plate** | campfire: 1 steak + 1 mushroom sauce + 1 bread | 100 | 40 |
+  | **Roast plate** | campfire: 1 roast beef + 1 berry sauce + 1 bread | 95 | 40 |
+
+  All of them go into the ration dispenser. If you would rather be served: the waiter of a city **restaurant** sells the
+  dishes and the plates, and the innkeeper of a tavern has steak and ham.
 - **Drinks** fill the food bar like any food, and you drink the one in your hand the way you eat (right-click) —
   with a drinking sound of its own. None needs a blueprint, and every drink goes into the ration dispenser:
 
@@ -1373,6 +1390,10 @@ round.
   | **Hot cocoa** | bought from the shopkeeper at a market, for credits | 30 | **keeps you warm**: a slightly stronger *Cold Ward* for 3 minutes |
   | **Iced tea** | by hand: 1 leaf tea + 1 ice — or buy it at the Blocks King | 10 | **cools you**: *Heat Ward* for 2 minutes |
   | **Honey milk** | campfire: 1 milk + 1 honey — or buy it from a village beekeeper | 25 | heals; **keeps you warm**: *Cold Ward* for 2½ minutes |
+  | **Children's punch** | campfire: 1 fruit of any kind + 2 berries + 1 water → 2 — or buy it in a tavern or a restaurant | 28 | heals; **keeps you warm**: *Cold Ward* for 2½ minutes |
+  | **Star lemonade** | by hand: 1 fruit of any kind + 1 ice + 1 water → 2 — or buy it in a restaurant | 24 | heals a little; **cools you**: *Heat Ward* for 2 minutes |
+  | **Comet cola** | workbench: 2 berries + 1 leaf of any kind + 1 water → 2 — or buy it in a restaurant | 26 | heals a little |
+  | **Nebula smoothie** | workbench: 1 fruit of any kind + 2 berries + 1 milk → 2 — or buy it in a restaurant | 42 | heals; the most filling drink |
 
   Milk counts as a drink too. The ward of a drink is a weak one — about 15–19 % less strain on the suit, where a
   bio-lab preparation reaches 40 % — and it follows the rules of every status effect: it is listed under your vitals,
@@ -4341,7 +4362,9 @@ worlds created with a game version that has generation 43 have them; an older wo
   Riverford!"* — a bandit camp cleared, a giant or the Sreekmakra defeated, someone landing on the world for the first
   time, a village helped with everything and the festival it threw. The newest four stories come first.
 - **Innkeeper:** every tavern's innkeeper knows the same news — ask *"What's the news?"*, even in a village without a
-  newsroom.
+  newsroom. The innkeeper also **sells food and drinks**, in every world: pick *"What is there to eat and drink?"* and the
+  trade screen opens (hearty stew, bread, ham, steak, children's punch, berry juice, leaf tea). The counter is open by day and
+  in the evening while the innkeeper stands behind it; the innkeeper buys nothing.
 - **Beekeeper** (worlds created since generation 53): about every second village, town or city on a world with air to
   breathe, plant life and good honey keeps bees — **two or three beehives in a row beside a field**, and a beekeeper who
   works there by day. The beekeeper has no building and no post: you cannot hire one at your base (your own hives are
