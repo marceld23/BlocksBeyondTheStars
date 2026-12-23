@@ -622,9 +622,15 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
-                if (held == PosterItem)
+                if (held == PosterItem || held == PhotoFrameItem)
                 {
-                    UsePoster(); // #4143: the photo picker for the aimed wall (PlayerController.Posters.cs)
+                    UsePoster(framed: held == PhotoFrameItem); // #4143, #4584: the photo picker for the aimed wall (PlayerController.Posters.cs)
+                    return;
+                }
+
+                if (held == PinboardItem)
+                {
+                    UsePinboard(); // #4585: an empty board on the aimed wall (PlayerController.Pinboards.cs)
                     return;
                 }
 

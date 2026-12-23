@@ -19,13 +19,17 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The blank poster's item key.</summary>
         private const string PosterItem = "poster";
 
+        /// <summary>#4584: the photo frame's item key — the same picker, with four frames to choose from.</summary>
+        private const string PhotoFrameItem = "photo_frame";
+
         /// <summary>The cell the aim ray came from before it hit <see cref="_targetHit"/> — the step between the two names the
         /// face under the crosshair (read by <see cref="PublishAimState"/> every on-foot frame).</summary>
         private Vector3Int _targetPlace;
 
-        /// <summary>Place with the blank poster in hand: on a wall face the player may hang on, the photo picker opens;
+        /// <summary>Place with the blank poster (or, <paramref name="framed"/>, a photo frame) in hand: on a wall face the
+        /// player may hang on, the photo picker opens;
         /// anywhere else one line says why not.</summary>
-        private void UsePoster()
+        private void UsePoster(bool framed)
         {
             if (!AimTarget(out var hit, out var place, out var ship))
             {
@@ -55,6 +59,12 @@ namespace BlocksBeyondTheStars.Client
             if (!PosterFrameOf(hit, ship, ownShipOnly: true, out string frame, out var backing, out _))
             {
                 PosterToast("ui.poster.own_ship_only");
+                return;
+            }
+
+            if (framed)
+            {
+                Game.Context.Panel<PosterPicker>()?.OpenFramed(frame, backing, face); // #4584
                 return;
             }
 
@@ -107,7 +117,9 @@ namespace BlocksBeyondTheStars.Client
             _aim.PosterAimed = true;
             _aim.PosterId = poster.Id;
             _aim.PosterFrame = frame;
-            _facts.AimedPoster = true;
+            bool pinboard = poster.Kind == PosterKinds.Pinboard; // #4585: E opens it (PlayerController.Furnishings.cs)
+            _facts.AimedPinboard = pinboard;
+            _facts.AimedPoster = !pinboard;
         }
 
         /// <summary>E at a poster: ask the server to take it down (the blank poster comes back into the inventory).</summary>

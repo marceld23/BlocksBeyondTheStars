@@ -115,6 +115,12 @@ namespace BlocksBeyondTheStars.Client
         /// ink as the mesh takes it: almost black on wood (converted by the caller), the glow colour on a holo sign (#4258;
         /// the world-text material is unlit, so it shines).</summary>
         private static void AddSignText(Transform parent, string text, Vector3 at, Color colour)
+            => AddBoardText(parent, SignFormat.Wrap(text), at, colour, new Vector2(TextW, TextH), MinCharSize, MaxCharSize);
+
+        /// <summary>Lines of world text centred at <paramref name="at"/>, scaled between the two character sizes so they fill
+        /// <paramref name="area"/> — a sign's board, or a pinboard's note (#4585).</summary>
+        private static void AddBoardText(Transform parent, System.Collections.Generic.List<string> lines, Vector3 at, Color colour,
+            Vector2 area, float minCharSize, float maxCharSize)
         {
             var go = new GameObject("Text");
             go.transform.SetParent(parent, false);
@@ -136,7 +142,6 @@ namespace BlocksBeyondTheStars.Client
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             tm.color = colour;
-            var lines = SignFormat.Wrap(text);
             tm.text = string.Join("\n", lines);
 
             float widest = 0f;
@@ -146,9 +151,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // At character size 1 a line is fontSize·0.1 units high and its width the advance·0.1 (TextMesh units).
-            float byWidth = widest > 0f ? TextW / (widest * 0.1f) : MaxCharSize;
-            float byHeight = TextH / (Mathf.Max(1, lines.Count) * SignFontSize * 0.1f * Mathf.Max(0.5f, tm.lineSpacing));
-            tm.characterSize = Mathf.Clamp(Mathf.Min(byWidth, byHeight), MinCharSize, MaxCharSize);
+            float byWidth = widest > 0f ? area.x / (widest * 0.1f) : maxCharSize;
+            float byHeight = area.y / (Mathf.Max(1, lines.Count) * SignFontSize * 0.1f * Mathf.Max(0.5f, tm.lineSpacing));
+            tm.characterSize = Mathf.Clamp(Mathf.Min(byWidth, byHeight), minCharSize, maxCharSize);
         }
 
         /// <summary>A line's advance at character size 1, from the font's own glyphs (a missing glyph counts as half an em).</summary>

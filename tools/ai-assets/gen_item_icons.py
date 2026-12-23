@@ -144,6 +144,8 @@ ITEMS = [
     ("flat_screen", "a thin flat wall television screen in a slim dark grey frame, its glowing face showing a simple bright picture of a tiny planet with a ring circling a yellow sun"),  # #4337
     ("holo_screen", "a sci-fi holographic screen: a translucent glowing cyan rectangle of light with faint scan lines and a small orbiting planet picture inside it, floating just above a low dark metal projector base with a thin glowing cyan light strip"),  # #4337
     ("item_frame", "a small square wooden display frame with a glass front and a light wooden border, an empty dark velvet backing inside, standing slightly turned"),  # #4338
+    ("photo_frame", "a wooden picture frame with a brass inner edge and a glass front, holding a small colourful photo of a planet landscape under a starry sky, standing slightly turned"),  # #4584
+    ("pinboard", "a wide cork pinboard in a wooden frame with four small blank paper notes in yellow, pink, blue and green held by red pins, two of them joined by a red string"),  # #4585
     ("storage_bag", "a sturdy sci-fi storage bag of woven green plant-fibre cloth with a drawstring top, a metal clasp and a small glowing cyan capacity light on its front"),  # #3099
     ("oxygen_tank_1", "a small cyan compressed oxygen gas canister"),
     # Suit / wearable components

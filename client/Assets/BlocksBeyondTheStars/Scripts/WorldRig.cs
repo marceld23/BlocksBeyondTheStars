@@ -289,6 +289,7 @@ namespace BlocksBeyondTheStars.Client
             root.AddComponent<PosterView>().Game = boot;
             root.AddComponent<SignDialog>().Game = boot; // #4249: the sign screen (signs are drawn by PosterView)
             root.AddComponent<ItemFrameDialog>().Game = boot; // #4338 (screens use the PosterPicker's screen mode, #4337)
+            root.AddComponent<PinboardDialog>().Game = boot; // #4585
 
             // Block-paint editor host (#818): opens when using the paint tool on a placed block.
             var paintTool = root.AddComponent<PaintToolUi>();

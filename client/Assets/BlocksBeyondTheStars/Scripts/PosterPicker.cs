@@ -22,7 +22,8 @@ namespace BlocksBeyondTheStars.Client
     /// milliseconds.
     /// </para>
     /// <para>With a flat or holo screen in hand the same panel is the screen dialog (#4337, <c>PosterPicker.Screens.cs</c>):
-    /// a channel tab beside the photo tab.</para>
+    /// a channel tab beside the photo tab. With a photo frame in hand it has a row of four frames more (#4584,
+    /// <c>PosterPicker.Frames.cs</c>).</para>
     /// </summary>
     public sealed partial class PosterPicker : UiPanel
     {
@@ -116,6 +117,7 @@ namespace BlocksBeyondTheStars.Client
             _store = null;
             ForgetWidgets();
             ResetScreenMode(); // #4337
+            _framing = false; // #4584: the next blank poster opens the plain picker
             _picture = null;
             _pictureKey = string.Empty;
         }
@@ -135,9 +137,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var panel = AddModal(DialogX, DialogY, DialogW, DialogH);
-            var head = UiKit.AddText(panel, 32f, 22f, DialogW - 64f, 44f, L("ui.poster.title"), 28, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var head = UiKit.AddText(panel, 32f, 22f, DialogW - 64f, 44f, L(_framing ? "ui.photo_frame.title" : "ui.poster.title"), 28, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             UiKit.AddOutline(head);
-            var hint = UiKit.AddText(panel, 32f, 68f, DialogW - 64f, 36f, L("ui.poster.hint"), 17, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            var hint = UiKit.AddText(panel, 32f, 68f, DialogW - 64f, 36f, L(_framing ? "ui.photo_frame.hint" : "ui.poster.hint"), 17, UiKit.CyanDim, TextAnchor.MiddleLeft);
             UiKit.FitLabel(hint, 12, 17);
 
             if (_store.Entries.Count == 0)
@@ -150,6 +152,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 BuildPhotoList(panel);
                 BuildSizes(panel);
+                BuildFrameStyles(panel); // #4584
                 BuildPreview(panel);
                 UiKit.AddTierButton(panel, PreviewX, ButtonsY, 320f, ButtonH, L("ui.poster.hang"), Hang, ButtonTier.Primary);
             }
@@ -203,10 +206,11 @@ namespace BlocksBeyondTheStars.Client
 
         private void BuildPreview(Transform panel)
         {
-            UiKit.AddPanel(panel, PreviewX, PreviewY, PreviewW, PreviewH, new Color(0f, 0f, 0f, 0.35f));
+            UiKit.AddPanel(panel, PreviewX, PreviewTop, PreviewW, PreviewRoom, new Color(0f, 0f, 0f, 0.35f));
+            BuildPreviewFrame(panel); // #4584
             var go = new GameObject("PosterPreview", typeof(RectTransform));
             go.transform.SetParent(panel, false);
-            UiKit.Place(go, PreviewX, PreviewY, PreviewW, PreviewH);
+            UiKit.Place(go, PreviewX, PreviewTop, PreviewW, PreviewRoom);
             _preview = go.AddComponent<RawImage>();
             _preview.raycastTarget = false;
             _status = UiKit.AddText(panel, ListX, ButtonsY - 44f, ListW, 36f, string.Empty, 18, UiKit.DangerCol, TextAnchor.MiddleLeft);
@@ -249,6 +253,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            MarkFrameStyle(); // #4584
             EncodeSelection();
             ShowPreview();
         }
@@ -299,9 +304,11 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var (w, h) = PosterFormat.Sizes[_size];
-            float scale = Mathf.Min(PreviewW / w, PreviewH / h);
+            float scale = Mathf.Min(PreviewW / w, PreviewRoom / h);
             float pw = w * scale, ph = h * scale;
-            UiKit.Place(_preview.gameObject, PreviewX + ((PreviewW - pw) * 0.5f), PreviewY + ((PreviewH - ph) * 0.5f), pw, ph);
+            float px = PreviewX + ((PreviewW - pw) * 0.5f), py = PreviewTop + ((PreviewRoom - ph) * 0.5f);
+            float rim = PlacePreviewFrame(px, py, pw, ph, scale); // #4584: 0 without a frame
+            UiKit.Place(_preview.gameObject, px + rim, py + rim, pw - (2f * rim), ph - (2f * rim));
             _preview.texture = _previewTexture;
             _preview.color = _previewTexture != null ? Color.white : new Color(0.1f, 0.16f, 0.24f, 1f);
         }
@@ -329,7 +336,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var a = anchor.Value;
-            Game.Network?.SendPlacePoster(_frame, a.X, a.Y, a.Z, _face, _picture);
+            Game.Network?.SendPlacePoster(_frame, a.X, a.Y, a.Z, _face, _picture, _framing ? _photoFrame : PhotoFrameStyles.None);
             Close();
         }
 

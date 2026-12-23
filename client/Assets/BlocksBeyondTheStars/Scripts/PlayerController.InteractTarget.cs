@@ -402,9 +402,8 @@ namespace BlocksBeyondTheStars.Client
                 case InteractKind.AimedSign:
                     OpenAimedSign(); // #4249
                     break;
-                case InteractKind.AimedScreen:
-                case InteractKind.AimedItemFrame:
-                    OpenAimedFurnishing(); // #4337/#4338 (PlayerController.Furnishings.cs)
+                case InteractKind.AimedScreen or InteractKind.AimedItemFrame or InteractKind.AimedPinboard:
+                    OpenAimedFurnishing(); // #4337/#4338, #4585 (PlayerController.Furnishings.cs)
                     break;
                 case InteractKind.TradeMachine:
                 case InteractKind.ArcadeMachine:
