@@ -368,6 +368,7 @@ internal sealed class FarTerrainSystem
             ContinentsEnabled = _host.Metadata.Description.TerrainContinents,
             LavaCoreVolcanoes = _host.Metadata.Description.LavaCoreVolcanoes,
             TerrainGeneration = _host.Metadata.Description.TerrainGeneration,
+            StartBody = world.Generator.OnStartBody, // #4550
             Void = world.Planet.Void,
             Pads = packed,
             Sites = BlocksBeyondTheStars.WorldGeneration.SiteFlat.Pack(world.SiteFlats), // generation 40 (#3570): the reserved ground

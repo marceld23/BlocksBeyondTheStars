@@ -59,7 +59,7 @@ namespace BlocksBeyondTheStars.Client
         /// the block atlas (a Unity texture — the worker must not touch it).</summary>
         public static PlanetMapRequest MakeRequest(GameContent content, BlockTextureAtlas atlas, long worldSeed,
             string floraKey, string planetTypeKey, int circumference, int texW, int texH,
-            string bodyId, bool continents, int generation, bool cratered, bool lavaCoreVolcanoes)
+            string bodyId, TerrainSettings terrain, bool cratered)
         {
             var colors = new Dictionary<ushort, int>();
             if (content != null && atlas != null)
@@ -83,10 +83,11 @@ namespace BlocksBeyondTheStars.Client
                 Circumference = circumference,
                 Width = texW,
                 Height = texH,
-                Continents = continents,
-                Generation = generation,
+                Continents = terrain.Continents,
+                Generation = terrain.Generation,
                 Cratered = cratered,
-                LavaCoreVolcanoes = lavaCoreVolcanoes,
+                LavaCoreVolcanoes = terrain.LavaCoreVolcanoes,
+                StartBody = terrain.IsStartBody(bodyId), // #4550
                 GroundColors = colors,
             };
         }

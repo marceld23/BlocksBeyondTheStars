@@ -203,10 +203,10 @@ public sealed partial class WorldGenerator
     private readonly struct TunnelFamily
     {
         public TunnelFamily(string name, long salt, double cellSize, double chance, double margin,
-            System.Func<WonderProfile, bool> active, TunnelSegmentsFn segments)
+            System.Func<WonderProfile, bool> active, TunnelSegmentsFn segments, bool landform = false)
         {
             Name = name; Salt = salt; CellSize = cellSize; Chance = chance; Margin = margin;
-            Active = active; Segments = segments;
+            Active = active; Segments = segments; Landform = landform;
         }
 
         public readonly string Name;
@@ -216,6 +216,9 @@ public sealed partial class WorldGenerator
         public readonly double Margin;
         public readonly System.Func<WonderProfile, bool> Active;
         public readonly TunnelSegmentsFn Segments;
+
+        /// <summary>Whether the family rides a large landform's cell, so its chance follows the world's landscape (#4553).</summary>
+        public readonly bool Landform;
     }
 
     /// <summary>Builds a cell's worm polyline in cell-local X/Z with absolute Y. <paramref name="centreX"/> /
@@ -231,9 +234,9 @@ public sealed partial class WorldGenerator
         // Terrain generation 3, part 2. Both ride their landform's OWN hotspot cell (the same salt, pitch and
         // chance), so a gate only ever cuts a table mountain that exists and a hall only hollows a real massif.
         new("rock-gates", 0x7AB1E0, ButteCellSize, ButteChance, ButteMaxRadius + 20.0, static w => w.RockGates,
-            static (g, p, w, h, cx, cz) => g.RockGateSegments(p, w, h, cx, cz)),
+            static (g, p, w, h, cx, cz) => g.RockGateSegments(p, w, h, cx, cz), landform: true),
         new("mountain-halls", 0x3A551F, MassifCellSize, MassifChance, MassifMaxRadius + 20.0, static w => w.MountainHalls,
-            static (g, p, w, h, cx, cz) => g.MountainHallSegments(p, w, h, cx, cz)),
+            static (g, p, w, h, cx, cz) => g.MountainHallSegments(p, w, h, cx, cz), landform: true),
         // Part 7. The gate and the ice caves ride the glacier's own cell; the sheet caves have a cell of their own
         // on ice-surface worlds, hanging under the raw ground instead of off BaseHeight.
         new("glacier-gates", GlacierSalt, GlacierCellSize, GlacierChance, GlacierMaxLen + GlacierMaxHalf + MoraineWidth + 8.0, static w => w.Glaciers,
@@ -246,9 +249,9 @@ public sealed partial class WorldGenerator
         // cell (along its wall foot), the hall's walk-in the daylight hall's own cell — every cell rolled, the builder
         // asks whether the hall exists. Every gate is false below generation 21.
         new("portals", 0x3A551F, MassifCellSize, MassifChance, MassifMaxRadius + 20.0, static w => w.Portals,
-            static (g, p, w, h, cx, cz) => g.PortalSegments(p, w, h, cx, cz)),
+            static (g, p, w, h, cx, cz) => g.PortalSegments(p, w, h, cx, cz), landform: true),
         new("abris", 0x7AB1E0, ButteCellSize, ButteChance, ButteMaxRadius + 20.0, static w => w.Abris,
-            static (g, p, w, h, cx, cz) => g.AbriSegments(p, w, h, cx, cz)),
+            static (g, p, w, h, cx, cz) => g.AbriSegments(p, w, h, cx, cz), landform: true),
         new("hall-portals", HallSalt, HallCellSize, 0.95, HallMargin, static w => w.DaylightHalls,
             static (g, p, w, h, cx, cz) => g.HallPortalSegments(p, w, h, cx, cz)),
     };
@@ -281,7 +284,7 @@ public sealed partial class WorldGenerator
                 continue;
             }
 
-            if (!TryGetHotspot(w.Seed ^ family.Salt, family.CellSize, family.Chance, family.Margin,
+            if (!TryGetHotspot(w.Seed ^ family.Salt, family.CellSize, family.Landform ? LandformChance(w, family.Chance) : family.Chance, family.Margin,
                     worldX, worldZ, out ulong h, out double dx, out double dz))
             {
                 continue;

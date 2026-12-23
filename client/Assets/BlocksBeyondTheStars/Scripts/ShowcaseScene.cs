@@ -127,8 +127,7 @@ namespace BlocksBeyondTheStars.Client
                 PlanetType = ShowcaseMotif.PlanetType,
                 Kind = "Planet",
                 Circumference = ShowcaseMotif.Circumference,
-                Continents = ShowcaseMotif.Continents,
-                Generation = ShowcaseMotif.Generation,
+                Terrain = ShowcaseMotif.Terrain,
                 MapPriority = 10,
                 Limb = _rich,
                 RingSeed = ShowcaseMotif.RingSeed,
@@ -173,7 +172,7 @@ namespace BlocksBeyondTheStars.Client
                 PlanetType = ShowcaseMotif.MoonPlanetType,
                 Kind = "Moon",
                 Circumference = ShowcaseMotif.MoonCircumference,
-                Generation = ShowcaseMotif.Generation,
+                Terrain = new TerrainSettings(false, ShowcaseMotif.Generation),
                 MapPriority = 9, // after the planet
             };
             _moon = OrbitBodyBuilder.Build(spec, _root, "ShowcaseMoon", MoonPosition(), _planetDiameter * MoonSize, sunDir, _owned);

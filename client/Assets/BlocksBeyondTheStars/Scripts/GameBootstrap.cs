@@ -145,17 +145,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The server's world name (from JoinAccepted, #4080) — the reports carry it beside the seed; empty from an older server.</summary>
         public string WorldName { get; private set; } = string.Empty;
 
-        /// <summary>Whether this save was created with continents (#704, from JoinAccepted) — the local
-        /// preview generators (minimap/orbit bakes) must apply the same gate as the server.</summary>
-        public bool TerrainContinents { get; private set; }
+        /// <summary>What the save's ground depends on beside the seed (from JoinAccepted): continents (#704), the terrain generation
+        /// (#1644), lava-core volcanoes (#2172) and the start planet (#4550). The local preview generators (planet map, orbit globe,
+        /// minimap) must apply the same settings as the server.</summary>
+        public TerrainSettings Terrain { get; private set; }
 
-        /// <summary>The terrain generation this save was created with (#1644, from JoinAccepted) — the local
-        /// preview generators apply it like <see cref="TerrainContinents"/>.</summary>
-        public int TerrainGeneration { get; private set; }
-
-        /// <summary>Whether this save has lava-core volcanoes (#1631, from JoinAccepted) — the planet map previews apply
-        /// it like <see cref="TerrainContinents"/> (#2172).</summary>
-        public bool TerrainLavaCoreVolcanoes { get; private set; }
+        /// <summary>The terrain generation this save was created with (#1644).</summary>
+        public int TerrainGeneration => Terrain.Generation;
 
         /// <summary>Total seconds this world has been played (from JoinAccepted, server-accumulated). The live
         /// in-game total adds <see cref="SessionSeconds"/> on top so the HUD readout ticks up in real time.</summary>
@@ -445,9 +441,7 @@ namespace BlocksBeyondTheStars.Client
                 WorldName = m.WorldName ?? string.Empty;
                 WorldReportInfo.Current = new WorldReportInfo(WorldName, m.WorldSeed); // #4080: a client crash report names the world
                 GameLook.TerrainFormsSalt = m.WorldSeed; // #3964: the terrain forms hash with the world seed
-                TerrainContinents = m.TerrainContinents; // #704: previews must match the server's gate
-                TerrainGeneration = m.TerrainGeneration; // #1644: same for the landform generation
-                TerrainLavaCoreVolcanoes = m.TerrainLavaCoreVolcanoes; // #2172: and the save's volcanoes
+                Terrain = new TerrainSettings(m.TerrainContinents, m.TerrainGeneration, m.TerrainLavaCoreVolcanoes, m.TerrainStartBody);
                 CumulativePlaytimeSeconds = m.CumulativePlaytimeSeconds; // saved world total; session ticks on top
                 if (_sessionStartRealtime < 0f)
                 {

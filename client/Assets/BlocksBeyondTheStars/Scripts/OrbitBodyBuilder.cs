@@ -29,9 +29,7 @@ namespace BlocksBeyondTheStars.Client
         public string Kind = string.Empty;
 
         public int Circumference;
-        public bool Continents;
-        public int Generation;
-        public bool LavaCoreVolcanoes;
+        public TerrainSettings Terrain;
 
         /// <summary>The planetary ring style (#596), 0 = none.</summary>
         public int RingSeed;
@@ -119,7 +117,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Atmosphere from DATA (#2170): no clouds on airless bodies, the type's cloud cover otherwise, the world's own cloud
             // and sky tints — the hard-coded table left 33 of 51 types cloudless from orbit.
-            body.Atmosphere = OrbitLook.For(body.Planet, spec.WorldSeed, spec.Key, spec.Generation); // #2692: the save's generation
+            body.Atmosphere = OrbitLook.For(body.Planet, spec.WorldSeed, spec.Key, spec.Terrain.Generation); // #2692: the save's generation
             if (spec.Clouds && body.Atmosphere.HasClouds)
             {
                 AddCloudShell(body, spec.SunHue, sunDir, CloudSeed(spec.Key), spec.Key, owned);
@@ -184,7 +182,7 @@ namespace BlocksBeyondTheStars.Client
         private static Material SurfaceMaterial(OrbitBodySpec spec, Body body, Vector3 sunDir, List<Object> owned,
             System.Action<Body> onMap)
         {
-            var look = FlatLook(spec.Content, spec.Atlas, spec.WorldSeed, spec.PlanetType, spec.FloraKey, spec.Key, spec.Generation); // generation 48: in the world's harmony
+            var look = FlatLook(spec.Content, spec.Atlas, spec.WorldSeed, spec.PlanetType, spec.FloraKey, spec.Key, spec.Terrain.Generation); // generation 48: in the world's harmony
             Color bodyTint = Color.Lerp(look.Tint, look.Tint * spec.SunHue, 0.35f);
             var flatTex = LoadTex(look.Tex);
             var mat = LitPhase(bodyTint, sunDir, flatTex, new Vector2(3f, 2f));
@@ -202,7 +200,7 @@ namespace BlocksBeyondTheStars.Client
             // Airless moons carry craters, as the server generates them (#2170).
             bool cratered = spec.Kind == "Moon" && body.Planet.IsAirless;
             var request = WorldMinimap.MakeRequest(spec.Content, spec.Atlas, spec.WorldSeed, spec.FloraKey, spec.PlanetType,
-                spec.Circumference, spec.MapWidth, spec.MapHeight, spec.Key, spec.Continents, spec.Generation, cratered, spec.LavaCoreVolcanoes);
+                spec.Circumference, spec.MapWidth, spec.MapHeight, spec.Key, spec.Terrain, cratered);
             Color washTint = Color.Lerp(Color.white, spec.SunHue, 0.35f);
             var sphere = body.Sphere;
             WorldMinimap.RequestGlobe(request, (tex, data) => // #3128: the map with polar caps; data stays the raw map

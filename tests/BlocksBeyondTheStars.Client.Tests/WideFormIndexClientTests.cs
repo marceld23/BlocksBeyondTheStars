@@ -143,6 +143,7 @@ public sealed class WideFormIndexClientTests : IDisposable
         // A cell in a chunk the client has NOT been sent yet: stamp it on the server, then walk the player there.
         var session = h.Server.Sessions[1];
         int x = (((int)Math.Floor(session.State.Position.X) + 160) & ~(WorldConstants.ChunkSize - 1)) + 4; // both cells in one chunk
+        x = WorldConstants.WrapX(x, h.Server.World.Circumference); // the spawn may lie just before the world's seam
         var target = new Vector3i(x, (int)Math.Floor(session.State.Position.Y) + 2, (int)Math.Floor(session.State.Position.Z));
         var coord = WorldConstants.WorldToChunk(target);
         Assert.False(h.Chunks.ContainsKey((coord.X, coord.Y, coord.Z)));

@@ -135,6 +135,12 @@ public sealed partial class WorldGenerator
         double drama = DramaFor(seed); // W-R1: per-world relief multiplier (gentle ↔ dramatic)
         double baseline = RolledBaseline(w, seed, worldX, worldZ);
         double relief = RolledRelief(planet, w, seed, h, worldX, worldZ);
+        if (w.Landscape is { } land)
+        {
+            relief = LandscapeRelief(planet, w, land, h, relief, worldX, worldZ); // #4552: where it is calm and where it is wild
+            drama = 1.0;
+        }
+
 
         // Generation 9 (#2000): inside the sand-sea region the land's relief eases into broad dunes.
         if (w.SandSea)
@@ -205,7 +211,7 @@ public sealed partial class WorldGenerator
             double styled = StyleOffset(planet, w, seed, h, worldX, worldZ);
             if (w.HybridEligible)
             {
-                double fade = FbmT(seed + 0x57FAD1, worldX, worldZ, w.Scale * 6.0, octaves: 2);
+                double fade = FbmT(seed + 0x57FAD1, worldX, worldZ, w.Scale * 6.0 * RegionMul(w), octaves: 2);
                 if (fade < w.HybridB)
                 {
                     double arch = BlendedArchetypeOffset(planet, w, seed, h, worldX, worldZ);
@@ -236,7 +242,7 @@ public sealed partial class WorldGenerator
         // altitude share of the biome pick — so relief cannot feed back into its own multiplier.
         if (w.ReliefMuls is { } muls)
         {
-            relief *= ReliefMulAt(muls, seed, worldX, worldZ);
+            relief *= ReliefMulOf(w, muls, worldX, worldZ);
         }
 
         return relief;
@@ -446,7 +452,7 @@ public sealed partial class WorldGenerator
             return StyledHeightOffset(styles[0], planet, w, seed, h, worldX, worldZ);
         }
 
-        double n = FbmT(seed + 0x57F1E5, worldX, worldZ, w.Scale * 8.0, octaves: 2);
+        double n = FbmT(seed + 0x57F1E5, worldX, worldZ, w.Scale * 8.0 * RegionMul(w), octaves: 2);
         double spread = System.Math.Clamp((n - 0.5) * 2.4 + 0.5, 0.0, 0.9999);
         double pos = spread * styles.Length;
         int i0 = (int)pos;
@@ -489,7 +495,7 @@ public sealed partial class WorldGenerator
             return w.Styles[0];
         }
 
-        double n = FbmT(w.Seed + 0x57F1E5, worldX, worldZ, w.Scale * 8.0, octaves: 2);
+        double n = FbmT(w.Seed + 0x57F1E5, worldX, worldZ, w.Scale * 8.0 * RegionMul(w), octaves: 2);
         double spread = System.Math.Clamp((n - 0.5) * 2.4 + 0.5, 0.0, 0.9999);
         return w.Styles[(int)(spread * w.Styles.Length)];
     }
@@ -498,9 +504,9 @@ public sealed partial class WorldGenerator
     /// <see cref="BiomeIndex"/> spreads, without its altitude share) picks the resolved biome whose
     /// <c>ReliefMul</c> applies; a ±10 % band around each region boundary lerps the two multipliers so relief
     /// never steps at a biome edge.</summary>
-    private double ReliefMulAt(double[] muls, long seed, int worldX, int worldZ)
+    private double ReliefMulAt(double[] muls, long seed, int worldX, int worldZ, double wavelength = ClassicBiomeWavelength)
     {
-        double n = FbmT(seed ^ 0x0B10E, worldX, worldZ, 360.0, octaves: 3);
+        double n = FbmT(seed ^ 0x0B10E, worldX, worldZ, wavelength, octaves: 3);
         double spread = System.Math.Clamp((n - 0.5) * 2.4 + 0.5, 0.0, 0.9999);
         double pos = spread * muls.Length;
         int i0 = (int)pos;
@@ -521,11 +527,21 @@ public sealed partial class WorldGenerator
         return muls[i0];
     }
 
+    /// <summary>The relief multiplier of this world (#4551): cut at the rolled shares where it has them, else the classic equal cut at
+    /// the world's biome wavelength.</summary>
+    private double ReliefMulOf(WonderProfile w, double[] muls, int worldX, int worldZ)
+        => w.Landscape is not { } land ? ReliefMulAt(muls, w.Seed, worldX, worldZ)
+            : land.Shares is null ? ReliefMulAt(muls, w.Seed, worldX, worldZ, land.BiomeWavelength)
+            : LandscapeReliefMul(land, muls, w.Seed, worldX, worldZ);
+
+    /// <summary>How much larger than classic this world's style and archetype regions are (#4551).</summary>
+    private static double RegionMul(WonderProfile w) => w.Landscape?.RegionMul ?? 1.0;
+
     /// <summary>The biome relief multiplier applied at a column (tests; 1.0 where the feature is off).</summary>
     internal double ReliefMulAtForTest(PlanetType planet, int worldX, int worldZ)
     {
         var w = WonderFor(planet);
-        return w.ReliefMuls is { } muls ? ReliefMulAt(muls, w.Seed, worldX, worldZ) : 1.0;
+        return w.ReliefMuls is { } muls ? ReliefMulOf(w, muls, worldX, worldZ) : 1.0;
     }
 
     /// <summary>One style's raw offset at a column (tests).</summary>
@@ -856,7 +872,7 @@ public sealed partial class WorldGenerator
         int rot = (int)((us >> 8) % (ulong)pool);       // …starting at a seed-rotated offset in the list
 
         // A broad field (much larger than the base terrain) picks a position across the subset + blends it.
-        double rug = FbmT(s, worldX, worldZ, w.Scale * 6.0, octaves: 3);
+        double rug = FbmT(s, worldX, worldZ, w.Scale * 6.0 * RegionMul(w), octaves: 3);
         double pos = (rug < 0 ? 0 : (rug > 0.9999 ? 0.9999 : rug)) * count; // [0, count)
         int i0 = (int)pos;
         int i1 = i0 + 1 < count ? i0 + 1 : count - 1;

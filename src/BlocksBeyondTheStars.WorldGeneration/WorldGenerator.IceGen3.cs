@@ -405,9 +405,9 @@ public sealed partial class WorldGenerator
     /// trough wall. Rides the trough's own hotspot cell and its rolled angle (the trough uses the libm angle
     /// too, so the two stay aligned); only ever outside the main trough's half-width, where the trough row has
     /// nothing.</summary>
-    private double HangingValleyOffset(long seed, int worldX, int worldZ)
+    private double HangingValleyOffset(WonderProfile w, int worldX, int worldZ)
     {
-        if (!TryGetHotspot(seed ^ 0x61AC1A1, TroughCellSize, TroughChance, TroughMaxHalfLen + TroughMaxHalfWidth + 16.0,
+        if (!TryGetHotspot(w.Seed ^ 0x61AC1A1, TroughCellSize, LandformChance(w, TroughChance), TroughMaxHalfLen + TroughMaxHalfWidth + 16.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return 0.0;
@@ -450,7 +450,7 @@ public sealed partial class WorldGenerator
         {
             "glacier" => w.Glaciers ? GlacierOffset(planet, w, worldX, worldZ) : 0.0,
             "ice-sheet" => w.IceSheets ? IceSheetOffset(w, worldX, worldZ) : 0.0,
-            "hanging-valley" => w.HangingValleys ? HangingValleyOffset(w.Seed, worldX, worldZ) : 0.0,
+            "hanging-valley" => w.HangingValleys ? HangingValleyOffset(w, worldX, worldZ) : 0.0,
             _ => throw new System.ArgumentException(name, nameof(name)),
         };
     }

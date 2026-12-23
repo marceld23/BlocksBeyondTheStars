@@ -300,6 +300,7 @@ public sealed class PlanetWeatherClientTests
             Continents = join.TerrainContinents,
             Generation = join.TerrainGeneration,
             LavaCoreVolcanoes = join.TerrainLavaCoreVolcanoes,
+            StartBody = join.TerrainStartBody == body.Id, // #4550: the start planet's landscape is always an average one
             Cratered = body.Kind == CelestialKind.Moon && planet.IsAirless,
         }).Run();
 

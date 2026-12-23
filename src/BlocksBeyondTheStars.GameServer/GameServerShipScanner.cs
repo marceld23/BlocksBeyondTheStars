@@ -205,8 +205,7 @@ public sealed partial class GameServer
     private (NetOverviewRow[] Rows, byte Danger) BuildBodyOverview(CelestialBody body, PlanetType planet, int tier)
     {
         var rows = new List<NetOverviewRow>();
-        bool airlessMoon = body.Kind == CelestialKind.Moon
-                           && string.Equals(planet.Atmosphere, "none", System.StringComparison.OrdinalIgnoreCase);
+        bool airlessMoon = IsAirlessMoon(body, planet);
 
         // Air.
         string atmosphere = planet.Atmosphere.ToLowerInvariant();
@@ -343,10 +342,12 @@ public sealed partial class GameServer
             : enemies < 1.0 ? Row("machines", "ui.overview.machines.few", 1)
             : Row("machines", "ui.overview.machines.many", 2));
 
-        // Terrain.
+        // Terrain: the landscape character where the body has one (#4556).
+        string? landscape = LandscapeKinds.NameKeyOf(LandscapeOfBody(body));
         rows.Add(planet.IsGasWorld ? Row("terrain", "ui.overview.terrain.no_ground", 2)
             : planet.FloatingIslands ? Row("terrain", "ui.overview.terrain.floating_islands", 3)
-            : planet.SandSeaShare > 0 ? Row("terrain", "ui.overview.terrain.sand_sea", 1)
+            : planet.SandSeaShare > 0 ? Row("terrain", "ui.overview.terrain.sand_sea", 1, landscape)
+            : landscape is not null ? Row("terrain", landscape, 3)
             : planet.Cratered || airlessMoon ? Row("terrain", "ui.overview.terrain.craters", 3)
             : planet.CalmTerrain ? Row("terrain", "ui.overview.terrain.flat", 3)
             : planet.Amplitude >= 20 ? Row("terrain", "ui.overview.terrain.mountains", 3)
@@ -395,8 +396,8 @@ public sealed partial class GameServer
         return (rows.ToArray(), danger);
     }
 
-    private static NetOverviewRow Row(string topic, string valueKey, byte level)
-        => new() { Topic = topic, ValueKey = valueKey, Level = level };
+    private static NetOverviewRow Row(string topic, string valueKey, byte level, string? detailKey = null)
+        => new() { Topic = topic, ValueKey = valueKey, Level = level, DetailKey = detailKey ?? string.Empty };
 
     // ---------------- Test hooks ----------------
 

@@ -279,8 +279,15 @@ public sealed class WorldDescription
     /// every second city — never a village — has one, staffed by a settler in the old SPS armour, and so may Earth's
     /// metropolises, #4504/#4505 the Guardian lines and the SPS garages: about every second planet with air has a Guardian
     /// rail line with two Guardian stations, and the old SPS garage — holding the Guardian speeder's plan — joins the
-    /// landmarks).</summary>
-    public const int CurrentTerrainGeneration = GuardianRailGeneration;
+    /// landmarks, #4548 the landscape character: calm, average and exciting worlds — how large a world's regions are, whether one
+    /// biome dominates, where it is flat and where it is wild).</summary>
+    public const int CurrentTerrainGeneration = LandscapeCharacterGeneration;
+
+    /// <summary>The generation of the landscape character (#4548, docs/developer/WORLD_GENERATION.md "Generation 59"): a rolled world of
+    /// this generation or later draws one of nine compositions (<see cref="LandscapeKind"/>) — its biome shares, the size of its regions,
+    /// its calm and its wild land and how often the large landforms appear. The start planet always draws an average one. Every chunk of
+    /// every older generation stays bit-identical.</summary>
+    public const int LandscapeCharacterGeneration = 59;
 
     /// <summary>The generation of the Guardian lines (#4505, docs/developer/GUARDIAN_TRAIN.md, docs/developer/WORLD_GENERATION.md
     /// "Generation 58"): a planet with air of a world of this generation or later may carry one Guardian rail line — two

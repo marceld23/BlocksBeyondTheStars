@@ -27,6 +27,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🏜️ Calm, average and exciting landscapes (#4548: #4549–#4558) — ✅ built 2026-12-23 (data + Shared + world generation 59 + server + client + tests + docs; new worlds only; no block, save-version or protocol-version change)
+
+- ✅ **Nine compositions, rolled per planet (#4549, #4554).** 30 % calm (wide plain, lone mountains, gentle hills), 50 % average
+  (colourful mix, broad regions, scattered patches), 20 % exciting (two halves, great mountains, torn country). The start
+  planet is always average.
+- ✅ **Real shares, real regions (#4551–#4553).** One biome can cover 90 % of a planet or share it evenly; regions are up to five
+  times larger; calm and wild land lie apart; table mountains, gorges and arches are rarer or more frequent.
+- ✅ **A planet type stays itself (#4555).** Every type lists the compositions it may roll.
+- ✅ **Shown before you land (#4556)**: on the map, on the landing map and on the scanner's overview card, in 14 languages.
+- ✅ **Older worlds are bit-identical**; the client's planet map and far view show the server's ground (#4550).
+- ⏳ Open: the maintainer's look at the new worlds in the game, and how the split feels while travelling.
+
 ### 🕛 A play-time test no longer depends on the time of day — ✅ built 2026-12-23 (test only)
 
 - ✅ `Post_WithR_CorrectsTheSameSession_InsteadOfCountingANewOneAsync` reported lengths up to 330 seconds in one instant. The

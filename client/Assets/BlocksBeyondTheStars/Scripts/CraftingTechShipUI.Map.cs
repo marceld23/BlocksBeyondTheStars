@@ -519,6 +519,12 @@ namespace BlocksBeyondTheStars.Client
                 y += 32f;
             }
 
+            if (LandscapeKinds.NameKeyOf((LandscapeKind)body.Landscape) is { } landscape) // #4556: calm plain or wild mountains, before you land
+            {
+                UiKit.AddText(_detail, 8, y, 620, 28, $"{L("ui.map.landscape")}: {L(landscape)}", 20, UiKit.CyanDim, TextAnchor.UpperLeft);
+                y += 32f;
+            }
+
             return y;
         }
 

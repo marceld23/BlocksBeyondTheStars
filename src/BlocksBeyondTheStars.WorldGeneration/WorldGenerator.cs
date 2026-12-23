@@ -130,6 +130,7 @@ public sealed partial class WorldGenerator
         sibling._continentsEnabled = _continentsEnabled;
         sibling._lavaCoreVolcanoes = _lavaCoreVolcanoes;
         sibling._terrainGeneration = _terrainGeneration;
+        sibling._startBodyId = _startBodyId; // #4549
         sibling._buildWorkers = _buildWorkers;
         return sibling;
     }
@@ -157,12 +158,12 @@ public sealed partial class WorldGenerator
     public bool SharesGlobalSettingsWith(WorldGenerator other)
         => _worldSeed == other._worldSeed && _floraFactor.Equals(other._floraFactor) && _oreFactor.Equals(other._oreFactor)
             && _continentsEnabled == other._continentsEnabled && _lavaCoreVolcanoes == other._lavaCoreVolcanoes
-            && _terrainGeneration == other._terrainGeneration;
+            && _terrainGeneration == other._terrainGeneration && _startBodyId == other._startBodyId;
 
     /// <summary>#4300: the galaxy-global settings <see cref="SharesGlobalSettingsWith"/> compares, as one value — the part of a
     /// cache key that says "a sibling of this generator answers every terrain query the same way".</summary>
-    public (long Seed, double FloraFactor, double OreFactor, bool Continents, bool LavaCoreVolcanoes, int TerrainGeneration) GlobalSettings
-        => (_worldSeed, _floraFactor, _oreFactor, _continentsEnabled, _lavaCoreVolcanoes, _terrainGeneration);
+    public (long Seed, double FloraFactor, double OreFactor, bool Continents, bool LavaCoreVolcanoes, int TerrainGeneration, string StartBody) GlobalSettings
+        => (_worldSeed, _floraFactor, _oreFactor, _continentsEnabled, _lavaCoreVolcanoes, _terrainGeneration, _startBodyId);
 
     /// <summary>Rare-vein multiplier for the CURRENT body (#1122), set per world via
     /// <see cref="SetWorldMode"/>. 1.0 = home/near systems and all legacy callers.</summary>
@@ -566,6 +567,9 @@ public sealed partial class WorldGenerator
         public double[]? ReliefMuls;
         public bool Tilted, Stepped, EquatorRidge;
 
+        /// <summary>#4548 (generation 59): the world's landscape character in numbers, or null (every older world).</summary>
+        public LandscapeLayout? Landscape;
+
         // #1646 (generation 1): landmark families, overhang bands and underground finds — all false on gen 0.
         public bool ShieldVolcanoes, ImpactBasins, GlacialTroughs, Yardangs, DrumlinFields, Inselbergs;
         public bool StarDunes, MudVolcanoes, SinkholeChains, Maars, MushroomRocks, GlacierTongues;
@@ -688,7 +692,7 @@ public sealed partial class WorldGenerator
     {
         new("volcano", w => w.Volcanoes, static (g, p, w, x, z) => g.VolcanoOffset(p, w.Seed, x, z)),
         new("caldera", w => w.Calderas, static (g, p, w, x, z) => g.CalderaOffset(w.Seed, x, z)),
-        new("massif", w => w.Massifs, static (g, p, w, x, z) => g.MassifOffset(p, w.Seed, x, z)),
+        new("massif", w => w.Massifs, static (g, p, w, x, z) => g.MassifOffset(p, w, x, z)),
         new("table-mountain", w => w.TableMountains, static (g, p, w, x, z) => g.TableMountainOffset(w, x, z)),
         new("overhang", w => w.OverhangLandmarks, static (g, p, w, x, z) => g.OverhangGroundOffset(p, w, x, z)),
         new("travertine", w => w.Travertine,
@@ -696,16 +700,16 @@ public sealed partial class WorldGenerator
         new("penitentes", w => w.Penitentes, static (g, p, w, x, z) => g.PenitenteRise(p, w.Seed, x, z)),
         new("cenote", w => w.Cenotes, static (g, p, w, x, z) => g.CenoteOffset(p, w.Seed, x, z)),
         new("crevasse", w => w.Crevasses, static (g, p, w, x, z) => g.CrevasseOffset(w.Seed, x, z)),
-        new("rift", w => w.Rifts, static (g, p, w, x, z) => g.RiftOffset(w.Seed, x, z)),
+        new("rift", w => w.Rifts, static (g, p, w, x, z) => g.RiftOffset(w, x, z)),
         new("mega-rift", w => w.MegaRift, static (g, p, w, x, z) => g.MegaRiftOffset(w.Seed, x, z)),
         // Generation-1 families (#1646), appended after the classic rows in footprint order (largest first);
         // their gates are false on every generation-0 world, so the classic precedence is untouched.
         new("shield-volcano", w => w.ShieldVolcanoes, static (g, p, w, x, z) => g.ShieldVolcanoOffset(p, w.Seed, x, z)),
-        new("impact-basin", w => w.ImpactBasins, static (g, p, w, x, z) => g.ImpactBasinOffset(w.Seed, x, z)),
-        new("glacial-trough", w => w.GlacialTroughs, static (g, p, w, x, z) => g.GlacialTroughOffset(w.Seed, x, z)),
+        new("impact-basin", w => w.ImpactBasins, static (g, p, w, x, z) => g.ImpactBasinOffset(w, x, z)),
+        new("glacial-trough", w => w.GlacialTroughs, static (g, p, w, x, z) => g.GlacialTroughOffset(w, x, z)),
         new("yardangs", w => w.Yardangs, static (g, p, w, x, z) => g.YardangOffset(w, x, z)),
         new("drumlin-field", w => w.DrumlinFields, static (g, p, w, x, z) => g.DrumlinFieldOffset(w, x, z)),
-        new("inselberg", w => w.Inselbergs, static (g, p, w, x, z) => g.InselbergOffset(p, w.Seed, x, z),
+        new("inselberg", w => w.Inselbergs, static (g, p, w, x, z) => g.InselbergOffset(p, w, x, z),
             static (WorldGenerator g, PlanetType p, WonderProfile w, int x, int z, int y, out int fill) => g.InselbergPaint(p, w, x, z, out fill)),
         new("star-dunes", w => w.StarDunes, static (g, p, w, x, z) => g.StarDuneOffset(w.Seed, x, z)),
         new("mud-volcanoes", w => w.MudVolcanoes, static (g, p, w, x, z) => g.MudVolcanoOffset(w.Seed, x, z)),
@@ -764,7 +768,7 @@ public sealed partial class WorldGenerator
         new("trench", w => w.Trenches, static (g, p, w, x, z) => g.TrenchOffset(p, w, x, z), seaRelative: true),
         // Part 7 — ice as a volume (land rows, appended after every earlier land row: a massif or a trough owns its
         // column first, which is what makes a nunatak poke through the ice sheet).
-        new("hanging-valley", w => w.HangingValleys, static (g, p, w, x, z) => g.HangingValleyOffset(w.Seed, x, z)),
+        new("hanging-valley", w => w.HangingValleys, static (g, p, w, x, z) => g.HangingValleyOffset(w, x, z)),
         new("glacier", w => w.Glaciers, static (g, p, w, x, z) => g.GlacierOffset(p, w, x, z),
             static (WorldGenerator g, PlanetType p, WonderProfile w, int x, int z, int y, out int fill) => g.GlacierPaint(p, w, x, z, y, out fill)),
         new("ice-sheet", w => w.IceSheets, static (g, p, w, x, z) => g.IceSheetOffset(w, x, z),
@@ -1003,7 +1007,7 @@ public sealed partial class WorldGenerator
 
     private WonderProfile WonderFor(PlanetType planet)
     {
-        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, _terrainGeneration);
+        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, WorldVariant);
         if (_wonderSlot is { } fast && fast.Key == key)
         {
             return fast.Profile;
@@ -1054,6 +1058,12 @@ public sealed partial class WorldGenerator
                     w.Scale = ScaleJitterFor(planet, seed);
                     w.Styles = PickStyles(planet, seed, w.Style, _terrainGeneration);
                     w.ReliefMuls = ReliefMulsFor(planet);
+                    if (LandscapeLayoutFor(planet, seed) is { } landscape)
+                    {
+                        w.Landscape = landscape; // #4548
+                        w.Scale *= landscape.ScaleMul;
+                    }
+
                     w.Tilted = HasTilt(planet, seed);
                     w.Stepped = HasStepped(planet, seed);
                     w.EquatorRidge = HasEquatorRidge(planet, seed);

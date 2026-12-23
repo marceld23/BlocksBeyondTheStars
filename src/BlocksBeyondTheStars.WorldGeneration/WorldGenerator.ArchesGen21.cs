@@ -56,7 +56,7 @@ public sealed partial class WorldGenerator
         out ArchCluster cluster, out double dx, out double dz)
     {
         cluster = null!;
-        var (cell, chance) = SpectacleCell(planet, ArchClusterCellSize, ArchClusterChance);
+        var (cell, chance) = LandformCell(w, planet, ArchClusterCellSize, ArchClusterChance);
         if (!TryGetHotspot(w.Seed ^ ArchClusterSalt, cell, chance, ArchClusterMargin, worldX, worldZ, out ulong h, out dx, out dz))
         {
             return false;
@@ -328,7 +328,7 @@ public sealed partial class WorldGenerator
             return list;
         }
 
-        var (cell, chance) = SpectacleCell(planet, ArchClusterCellSize, ArchClusterChance);
+        var (cell, chance) = LandformCell(w, planet, ArchClusterCellSize, ArchClusterChance);
         int period = LatPeriod;
         int nx = System.Math.Max(1, (int)System.Math.Round(_circumference / cell));
         int nz = System.Math.Max(1, (int)System.Math.Round(period / cell));

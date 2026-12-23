@@ -200,7 +200,8 @@ its *terrain base form*, chosen once per world — **rolled** (everything below)
 from a planet map, `terrainMap`, #3978). See [MAP_PLANETS.md](MAP_PLANETS.md). Landmark overlays, valleys, site grades
 and the caches sit on top of whichever form the world has.
 
-Variety stacks from five mechanisms:
+Variety stacks from five mechanisms; from generation 59 a sixth one, the **landscape character** (§76), decides how a
+world composes them — how much of it is calm or wild, how large its regions are, and whether one biome dominates:
 
 **a) Eight terrain archetypes** (`ArchetypeOffset`, explicit landform shapes since #576):
 
@@ -223,7 +224,8 @@ region reads flat, the next hilly, the next as terraced mesa country or a ridged
 
 **c) Per-world drama** (`DramaFor`) — a seeded **0.9–1.5×** multiplier on the whole relief, so the
 same planet type rolls gentle on one world and jagged on the next. A **~6 % tail rolls 1.9–2.6×**
-(#576): the rare outlier world whose relief reads genuinely extreme.
+(#576): the rare outlier world whose relief reads genuinely extreme. A world with a landscape character (§76) takes its
+calm and wild relief from the character instead.
 
 **d) Landmark landforms** (#477/#577/#578) — sparse discrete features on a deterministic hotspot-cell
 grid, at most **one per column** (precedence volcano > massif > table mountain > rift): volcano cones
@@ -284,7 +286,9 @@ Two steps, both in [`WorldGenerator.cs`](../../src/BlocksBeyondTheStars.WorldGen
 2. **Where** — a **low-frequency noise field** (`FbmTorus`, scale **360**, 3 octaves, seed `^ 0x0B10E`) blended with
    the column's normalised **altitude** (#476: 60 % field, 40 % altitude between the world's 2nd and 98th height
    percentile) maps each column to a biome index — so a planet's biome list reads bottom-to-top, entry 0 in the lowlands,
-   the last on the peaks. Hot zones (Titas) and the sand sea are region fields cut at a measured quantile on top.
+   the last on the peaks. Hot zones (Titas) and the sand sea are region fields cut at a measured quantile on top. From
+   generation 59 the scale, the altitude share and each biome's share of the world are rolled per world (§76); before that
+   the field is cut into equal parts, and the largest biome of a world covers about 50–67 % of it.
 
 > A **map world** (#3978, [MAP_PLANETS.md](MAP_PLANETS.md)) skips both steps: it keeps its whole biome list in order and
 > takes each column's biome from the map's class.
@@ -3909,7 +3913,7 @@ biome under the footprint's centre (`FoundationGround`) instead of the first poo
 landmarks keep the first pool biome: their material is part of the build that their replay re-derives from the record.
 
 **Developer view** (#3566). `dotnet run --project src/BlocksBeyondTheStars.Tools -- layers <seed> <planetType>
-[--circumference N] [--generation N] [--body id] [--step N] [--out dir]` writes the height, water, valley depth, fresh-water
+[--circumference N] [--generation N] [--body id] [--start] [--step N] [--out dir]` writes the height, water, valley depth, fresh-water
 and coast distance and biome layers of a body as PNG images (`TerrainLayerExport`, a minimal PNG writer, no dependency).
 
 **Tests.** `RiverValleyTests` (only lowers, the seal beside every river column, never into the sea, both seams and a fresh
@@ -4862,7 +4866,7 @@ The module, the officer and the counter are in [CITY_BUILDINGS.md](CITY_BUILDING
 (#4505–#4507), and old SPS garages hold the plan for a Guardian speeder (#4504). Both are new world features, so they
 appear in new worlds only.
 
-**The gate.** `WorldDescription.GuardianRailGeneration` = 58 = `CurrentTerrainGeneration`;
+**The gate.** `WorldDescription.GuardianRailGeneration` = 58;
 `WorldDescription.SpsGarageGeneration` is the same number. Server-side stamps only: no chunk of any generation changes,
 and no new block, so the save version stays where it was.
 
@@ -4882,3 +4886,65 @@ chest always holds the Guardian speeder plan. Details: [LANDMARKS.md](LANDMARKS.
 
 **Tests.** `GuardianTrainTests` (a generation-58 world rolls a line with two stations; an older one never does),
 `SpsGarageLandmarkTests`, `CosyRoomsGenerationTests` (the generation pin), `CurrentGenerationPlacementGoldenTests`.
+
+## 76. Generation 59 — the landscape character (#4548: #4549–#4558, 2026-12-23)
+
+**Why.** Every world of a type used to be composed the same way: about four biome regions per lap, the largest biome at
+50–67 %, the relief and the large landforms spread evenly. Measured over 112 worlds, no world was mostly one plain and
+none was half mountains. The character changes the **composition**, never the ingredients: no new blocks, landforms or
+biomes, and nothing about events, animals or density.
+
+**The gate.** `WorldDescription.LandscapeCharacterGeneration` = 59 = `CurrentTerrainGeneration`. Every chunk of every older
+generation stays bit-identical (compared over 76 types × 5 generations × 2 seeds while it was built, and pinned by the
+goldens). No new block: the save version stays where it was.
+
+**The roll** (`LandscapeCharacter.For`, #4549) is a pure function of world seed, body, type and generation, so the server,
+the client's generators and the star map agree without generating anything:
+
+| Level | Share | Compositions (`LandscapeKind`, data key) |
+|---|---|---|
+| Calm | 30 % | `wide_plain` · `lone_mountains` · `gentle_country` |
+| Average | 50 % | `colourful_mix` (the classic layout) · `broad_regions` · `scattered_patches` |
+| Exciting | 20 % | `two_halves` · `great_mountains` · `torn_country` |
+
+- The **start planet always rolls an average one**. It is therefore part of the ground: `WorldGenerator.SetStartBody` is a
+  galaxy-global setting like the terrain generation, every per-world cache key carries it (`WorldVariant`), and the client
+  gets it with the join (`JoinAccepted.TerrainStartBody`) and the world info (`FarTerrainWorldInfo.StartBody`, #4550). In
+  Unity, `GameBootstrap.Terrain` (`TerrainSettings`) hands all of these settings to the map and globe bakes.
+- **A type keeps its identity** (#4555). `landscapes` in `data/planets.json` lists the compositions a type may roll — a
+  highland names no plain, a salt flat no high mountains — and `landscapeReliefMin` / `landscapeReliefMax` limit the relief.
+  A type without an exciting composition rolls lone mountains there, or an average world. No list = no character: the gas
+  giant, the sky and rainbow-sea worlds, corrupted worlds (all with islands overhead or afloat), the authored worlds and the
+  solar system. Airless moons keep their craters.
+- **Frozen.** The shares, the order of the kinds and a type's list decide the ground of existing worlds. Changing any of
+  them needs a new terrain generation.
+
+**The layout** (`WorldGenerator.LandscapeGen59.cs`, `LandscapeLayout` on the wonder profile) resolves the roll into numbers:
+
+- **Biome shares** (#4551). Dominating compositions give one biome 70–90 %, the others roll uneven shares, none below 4 %.
+  The mix of region field and altitude is measured in the calibration (step 9) and cut at the quantiles of the shares, so a
+  rolled 80 % is 80 % on the ground, within a few percent. Only a biome with the type's own surface block may cover more than 60 %. Large regions
+  use a longer wavelength (up to 1900 blocks) **and** less altitude in the mix; with the classic 40 % every hill cuts them up.
+- **Calm and wild land** (#4552). The relief is `calm + (wild − calm) · weight`. The weight comes from the position alone:
+  the top share of a broad field, one warped ellipse (the lone range), or a wave once around the globe (the two halves) —
+  all torus-periodic, without trigonometry, so every platform computes the same bits. Wild land mixes the world's own relief with
+  the mountain or canyon shape at an amplitude of 18–30, so even a plain's range is a range.
+- **Large landforms** (#4553). `LandformChance` scales the per-cell chance of table mountains, massifs, rifts, inselbergs,
+  impact basins, glacial troughs and arches (0–0.6 calm, 0.7–1.4 average, 1.2–2.2 exciting). **Every query of a family must
+  use it** — a hanging valley, a rock gate or a mountain hall rides its landform's cell. Volcanoes and calderas keep theirs.
+- **Rivers.** Two halves and great mountains spring 50–60 % of the usual rivers: all of them would cross the plain.
+
+**Measured** (median, 128 worlds of 8 types): the largest connected plain is 50 % of a wide plain against 2 % of a colourful
+mix; rugged or steep ground is 3 % of a wide plain, 8 % with a lone range, 17 % of a colourful mix, 26 % of two halves,
+about 50 % of great mountains and torn country; a biome border comes every 900 blocks in broad regions instead of every 300.
+**Cost:** a column costs the same as before. Setting a world up takes 3–6 ms for the layout; on two halves and great mountains
+the longer rivers bring the whole set-up to about 1.1–1.8 s on a desktop (single-threaded), where generation-58 worlds take
+0.4–2.2 s.
+
+**Shown before landing** (#4556). `NetBody.Landscape` carries the kind; the map's detail pane and the landing map name it, the
+overview card shows it as its terrain row (`landscape.<key>.name`, all 14 languages). 0 = none: older worlds show nothing new.
+
+**Tests.** `LandscapeCharacterTests` (the split, the start planet, the lists, the shares on the ground, calm against wild,
+seams, landform frequency, the caches), `LandscapeServerTests` (the running server, the overview card),
+`LandscapePreviewTests` (planet map and far view against the server's ground), `WorldGenerationGoldenTests` (three
+generation-59 groups), `CosyRoomsGenerationTests` (the generation pin).

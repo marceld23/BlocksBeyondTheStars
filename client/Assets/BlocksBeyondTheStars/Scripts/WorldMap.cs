@@ -668,8 +668,7 @@ namespace BlocksBeyondTheStars.Client
                     int circ = BodySize.CircumferenceOf(body); // #2691: the server's size of the body
                     var request = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed,
                         PlanetOrbitLook.LocationKeyFor(sys.Name, body.Name), body.PlanetType, circ, 256, 128, body.Id,
-                        Game.TerrainContinents, Game.TerrainGeneration, body.Kind == "Moon" && planet.IsAirless,
-                        Game.TerrainLavaCoreVolcanoes);
+                        Game.Terrain, body.Kind == "Moon" && planet.IsAirless);
                     string id = body.Id;
                     _bodyId = id;
                     WorldMinimap.Request(request, (_, data) =>

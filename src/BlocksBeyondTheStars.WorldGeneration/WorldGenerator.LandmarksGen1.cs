@@ -124,9 +124,9 @@ public sealed partial class WorldGenerator
 
     /// <summary>A rare broad bowl (r 120–250, 20–35 deep) with a raised rim; wherever the floor dips under
     /// the sea percentile it floods into a round lake for free.</summary>
-    private double ImpactBasinOffset(long seed, int worldX, int worldZ)
+    private double ImpactBasinOffset(WonderProfile w, int worldX, int worldZ)
     {
-        if (!TryGetHotspot(seed ^ 0x1B0A51, BasinCellSize, BasinChance, BasinMaxRadius + 20.0,
+        if (!TryGetHotspot(w.Seed ^ 0x1B0A51, BasinCellSize, LandformChance(w, BasinChance), BasinMaxRadius + 20.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return 0.0;
@@ -154,9 +154,9 @@ public sealed partial class WorldGenerator
 
     /// <summary>A U-shaped valley (25–45 deep) whose floor slopes toward one end — the deep end takes the
     /// terminal tarn (part 4) or floods where it dips under the sea.</summary>
-    private double GlacialTroughOffset(long seed, int worldX, int worldZ)
+    private double GlacialTroughOffset(WonderProfile w, int worldX, int worldZ)
     {
-        if (!TryGetHotspot(seed ^ 0x61AC1A1, TroughCellSize, TroughChance, TroughMaxHalfLen + TroughMaxHalfWidth + 16.0,
+        if (!TryGetHotspot(w.Seed ^ 0x61AC1A1, TroughCellSize, LandformChance(w, TroughChance), TroughMaxHalfLen + TroughMaxHalfWidth + 16.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return 0.0;
@@ -245,10 +245,10 @@ public sealed partial class WorldGenerator
     private const double InselbergChance = 0.35;
     private const double InselbergMaxRadius = 150.0;
 
-    private bool TryGetInselberg(PlanetType planet, long seed, int worldX, int worldZ, out double rise, out double radius, out double dist)
+    private bool TryGetInselberg(PlanetType planet, WonderProfile w, int worldX, int worldZ, out double rise, out double radius, out double dist)
     {
         rise = radius = dist = 0.0;
-        if (!TryGetHotspot(seed ^ 0x1A5E1B, InselbergCellSize, InselbergChance, InselbergMaxRadius + 16.0,
+        if (!TryGetHotspot(w.Seed ^ 0x1A5E1B, InselbergCellSize, LandformChance(w, InselbergChance), InselbergMaxRadius + 16.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return false;
@@ -269,14 +269,14 @@ public sealed partial class WorldGenerator
     }
 
     /// <summary>A lone smooth granite dome rising from flat ground (r 60–150, h 40–90).</summary>
-    private double InselbergOffset(PlanetType planet, long seed, int worldX, int worldZ)
-        => TryGetInselberg(planet, seed, worldX, worldZ, out double rise, out _, out _) ? rise : 0.0;
+    private double InselbergOffset(PlanetType planet, WonderProfile w, int worldX, int worldZ)
+        => TryGetInselberg(planet, w, worldX, worldZ, out double rise, out _, out _) ? rise : 0.0;
 
     /// <summary>The dome's bare granite skin (the paint delegate of the inselberg row) — topsoil only.</summary>
     private BlockId? InselbergPaint(PlanetType planet, WonderProfile w, int worldX, int worldZ, out int fillToY)
     {
         fillToY = int.MinValue;
-        if (!TryGetInselberg(planet, w.Seed, worldX, worldZ, out double rise, out _, out _) || rise < 2.5)
+        if (!TryGetInselberg(planet, w, worldX, worldZ, out double rise, out _, out _) || rise < 2.5)
         {
             return null;
         }
@@ -491,7 +491,7 @@ public sealed partial class WorldGenerator
     private BlockId? GlacierTonguePaint(WonderProfile w, int worldX, int worldZ, int surfaceY, out int fillToY)
     {
         fillToY = int.MinValue;
-        if (!TryGetHotspot(w.Seed ^ 0x3A551F, MassifCellSize, MassifChance, MassifMaxRadius + 20.0,
+        if (!TryGetHotspot(w.Seed ^ 0x3A551F, MassifCellSize, LandformChance(w, MassifChance), MassifMaxRadius + 20.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return null;
@@ -531,11 +531,11 @@ public sealed partial class WorldGenerator
 
     /// <summary>The rift's straight-gorge geometry, the same rolls <see cref="RiftOffset"/> makes (kept
     /// separate so the classic offset stays byte-identical).</summary>
-    private bool TryGetRiftGeometry(long seed, int worldX, int worldZ,
+    private bool TryGetRiftGeometry(WonderProfile w, int worldX, int worldZ,
         out double along, out double across, out double halfLen, out double halfWidth, out ulong hash)
     {
         along = across = halfLen = halfWidth = 0.0;
-        if (!TryGetHotspot(seed ^ 0x21F7A9, RiftCellSize, RiftChance,
+        if (!TryGetHotspot(w.Seed ^ 0x21F7A9, RiftCellSize, LandformChance(w, RiftChance),
                 RiftMaxHalfLen + RiftMaxHalfWidth + 16.0, worldX, worldZ,
                 out hash, out double dx, out double dz))
         {
@@ -553,11 +553,11 @@ public sealed partial class WorldGenerator
     }
 
     /// <summary>A rock bridge spanning the gorge at 1–2 rolled points: a 3-thick deck at the rim ground, 7 wide.</summary>
-    private bool TryGetNaturalBridge(PlanetType planet, long seed, int worldX, int worldZ, out int bottom, out int top)
+    private bool TryGetNaturalBridge(PlanetType planet, WonderProfile w, int worldX, int worldZ, out int bottom, out int top)
     {
         bottom = 0;
         top = -1;
-        if (!TryGetRiftGeometry(seed, worldX, worldZ, out double along, out double across, out double halfLen, out double halfWidth, out ulong h)
+        if (!TryGetRiftGeometry(w, worldX, worldZ, out double along, out double across, out double halfLen, out double halfWidth, out ulong h)
             || System.Math.Abs(across) > halfWidth + 1.0 || System.Math.Abs(along) > halfLen * 0.8)
         {
             return false;

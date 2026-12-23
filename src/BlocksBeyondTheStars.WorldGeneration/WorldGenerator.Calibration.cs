@@ -50,6 +50,12 @@ public sealed partial class WorldGenerator
         public int[] DryBiomes = System.Array.Empty<int>(); // the resolved indices the classic mix spreads over
         public double SandThreshold = double.MaxValue; // the sea field's quantile (from the wonder profile)
         public int SandCeiling = int.MinValue; // the highest surface still sea — higher is a rock island
+
+        // Generation 59 (#4551, the landscape character) — at their no-op on every other world.
+        public LandscapeLayout? Landscape;    // the world's composition
+        public double[]? BiomeCuts;           // the mix values that part the biomes at their rolled shares
+        public int[] SampledHeights = System.Array.Empty<int>(); // the height sample in grid order, until the cuts are measured
+        public int SampleStepX, SampleStepZ;
     }
 
     // STATIC cache: the calibration is a pure function of (world seed, planet, circumference, cratered,
@@ -62,7 +68,7 @@ public sealed partial class WorldGenerator
 
     private WorldCalibration CalibFor(PlanetType planet)
     {
-        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, _terrainGeneration);
+        var key = (_worldSeed, planet.Key, _circumference, _crateredWorld, _locationSalt, _continentsEnabled, _lavaCoreVolcanoes, WorldVariant);
         if (_calibSlot is { } fast && fast.Key == key)
         {
             return fast.Value;
@@ -127,8 +133,9 @@ public sealed partial class WorldGenerator
     private WorldCalibration BuildCalibration(PlanetType planet)
     {
         long seed = PlanetSeed(planet);
-        var form = WonderFor(planet).BaseForm; // #3977: the world's base form answers the sea (and later the biomes)
-        var c = new WorldCalibration { Planet = planet, BaseForm = form };
+        var profile = WonderFor(planet);
+        var form = profile.BaseForm; // #3977: the world's base form answers the sea (and later the biomes)
+        var c = new WorldCalibration { Planet = planet, BaseForm = form, Landscape = profile.Landscape };
         double R01(long salt) => CalibrationRoll(seed, salt);
 
         // 1) Whole-world height sample (coarse but torus-complete) — the basis for the percentile sea level
@@ -143,6 +150,11 @@ public sealed partial class WorldGenerator
         for (int z = -period / 2; z < period / 2; z += stepZ)
             for (int x = 0; x < _circumference; x += stepX)
                 hs.Add(NaturalSurfaceHeight(planet, x, z)); // #3556: the sea is a percentile of the natural ground
+        if (c.Landscape is not null)
+        {
+            (c.SampledHeights, c.SampleStepX, c.SampleStepZ) = (hs.ToArray(), stepX, stepZ); // #4551: step 9 needs the places too
+        }
+
         hs.Sort();
         c.SortedHeights = hs.ToArray();
         c.MinHeight = c.SortedHeights[0];
@@ -249,6 +261,7 @@ public sealed partial class WorldGenerator
             }
         }
 
+        CalibrateBiomeShares(planet, c, c.Landscape); // 9) Generation 59 (#4551): the biomes' rolled shares
         return c;
     }
 
