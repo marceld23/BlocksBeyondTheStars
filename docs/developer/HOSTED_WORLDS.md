@@ -358,7 +358,7 @@ the host; wake requests beyond it get the friendly `no_capacity` error the clien
 **The terrain memory follows that cap (#4582).** A terrain generator remembers the columns it computed (heights, forest mask,
 ponds, column profiles), and a server runs four to seven generators: the template, one per loaded world, one per chunk
 worker. They share one budget, `TerrainMemory.ColumnMemoBytes()`: an eighth of what the garbage collector may use, at least
-24 MB and at most 160 MB — about 53 MB in a world container. One generator holds at most a quarter of it. When the budget is
+24 MB and at most 64 MB — about 53 MB in a world container. One generator holds at most a quarter of it. When the budget is
 used up, a table keeps its size and overwrites older columns (`ColumnMemos`); a generator that moves to another world gives
 its grown tables back. Only the speed depends on it, never a block.
 

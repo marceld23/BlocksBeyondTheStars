@@ -146,7 +146,7 @@ public sealed class ColumnMemoBudgetTests
     [Theory]
     [InlineData(422 * Megabyte, 422 * Megabyte / 8)] // a hosted world's heap
     [InlineData(100 * Megabyte, 24 * Megabyte)]
-    [InlineData(32_000 * Megabyte, 160 * Megabyte)]
+    [InlineData(32_000 * Megabyte, 64 * Megabyte)]
     [InlineData(0, 48 * Megabyte)]
     public void TheServersBudget_FollowsTheMemoryItMayUse(long available, long expected)
         => Assert.Equal(expected, TerrainMemory.BytesFor(available));
