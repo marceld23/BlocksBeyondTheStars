@@ -550,7 +550,7 @@ namespace BlocksBeyondTheStars.Client
             return NeededForSection(item, y); // #3112
         }
 
-        /// <summary>#2202: "Use" for a preparation in the backpack (not the coating), #4574: and for an energy cell. Returns the
+        /// <summary>#2202: "Take" for a preparation in the backpack (not the coating), #4574: "Use" for an energy cell. Returns the
         /// y below.</summary>
         private float AddPreparationUseButton(string item, float y)
         {
@@ -563,7 +563,7 @@ namespace BlocksBeyondTheStars.Client
                     && preparation.Form != BlocksBeyondTheStars.Shared.Bio.BioForm.Coating);
             if (_category != "cargo" && usable && SlotOfItem(item, false) >= 0)
             {
-                UiKit.AddButton(_detail, 8, y, 320, 46, L("ui.bio.use"), () => PlayerController.UseUp(Game, item, def));
+                UiKit.AddButton(_detail, 8, y, 320, 46, L(PlayerController.UseUpLabelKey(def)), () => PlayerController.UseUp(Game, item, def));
                 y += 54f;
             }
 

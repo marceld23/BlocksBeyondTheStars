@@ -825,6 +825,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>What the button for <see cref="UseUp"/> says: a preparation is taken ("Take"), an energy cell is used
+        /// ("Use") — nobody swallows a battery.</summary>
+        internal static string UseUpLabelKey(ItemDefinition def)
+            => ConsumableRules.IsEnergyCell(def) ? "ui.use.block" : "ui.bio.use";
+
         /// <summary>A world cell mapped into a parked ship's structure-local grid (wrap-aware on X).</summary>
         private Vector3Int ShipLocal(LandedShipModel ship, Vector3Int worldCell)
             => new Vector3Int(
