@@ -23,6 +23,7 @@ public sealed class FurnitureLoopsContentTests
     {
         "bed", "rug", "flower_pot", "cushion", "table_lamp", "floor_lamp", "ceiling_lamp", "wall_lamp", "flat_screen",
         "holo_screen", "item_frame", "stove", "fridge", "wardrobe", "toilet", "sink", "bathtub",
+        "neon_tube", "light_panel", "ring_lamp", "light_switch", "holo_computer",
     };
 
     [Theory]

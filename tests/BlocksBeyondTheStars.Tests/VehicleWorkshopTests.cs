@@ -281,6 +281,9 @@ public sealed class VehicleWorkshopTests
     [InlineData("lantern")]
     [InlineData("floor_lamp")] // #4339
     [InlineData("stove")]      // #4340: furniture with a front
+    [InlineData("holo_computer_lava")] // #4583
+    [InlineData("light_switch")]       // #4587
+    [InlineData("ring_lamp")]          // #4586
     [InlineData("wood_crate")]
     [InlineData("crystal_conduit")]
     public void AMachineALampOrACrate_IsNoVehicleMaterial(string key)

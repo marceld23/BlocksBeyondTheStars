@@ -34,6 +34,7 @@ namespace BlocksBeyondTheStars.Client
         {
             MetalDark, Deck, Screen, Embers, LiquidTeal, LiquidGreen, Vent, LampAmber, LampShade, LampShadeOff, Brass,
             Ceramic, Steel, Hob, // #4340 (DeviceFormKitchenBath.cs)
+            LampDiffuser, LampDiffuserOff, // #4586 (DeviceFormLamps.cs)
         };
 
         public const string MetalDark = "devform_metal_dark";
@@ -53,6 +54,12 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#4339: the brass of a lamp's foot, stem and fittings (kept undyed).</summary>
         public const string Brass = "devform_brass";
+
+        /// <summary>#4586: the lit milky glass of the modern lamps (cool white, no motif — the dye tints it).</summary>
+        public const string LampDiffuser = "devform_lamp_diffuser";
+
+        /// <summary>#4586: the same glass switched off (the <c>_off</c> twins).</summary>
+        public const string LampDiffuserOff = "devform_lamp_diffuser_off";
 
         private static DeviceFormBox B(int x0, int y0, int z0, int x1, int y1, int z1, int slot)
             => new DeviceFormBox(x0, y0, z0, x1, y1, z1, slot);
@@ -102,9 +109,13 @@ namespace BlocksBeyondTheStars.Client
                 Add(FloorLamp(lit));
                 Add(CeilingLamp(lit));
                 Add(WallLamp(lit));
+                Add(NeonTube(lit));
+                Add(LightPanel(lit));
+                Add(RingLamp(lit));
             }
 
             AddKitchenBath(Add); // #4340 (DeviceFormKitchenBath.cs)
+            AddUsedDevices(Add); // #4583, #4587 (DeviceFormUsedDevices.cs)
             return t;
         }
 

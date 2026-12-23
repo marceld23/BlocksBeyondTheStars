@@ -70,6 +70,11 @@ public static class NpcFootings
             keys.Add(key);
         }
 
+        foreach (var key in Definitions.HoloComputer.Keys) // #4583
+        {
+            keys.Add(key);
+        }
+
         return keys;
     }
 

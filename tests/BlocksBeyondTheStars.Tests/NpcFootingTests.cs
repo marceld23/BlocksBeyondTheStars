@@ -58,6 +58,8 @@ public sealed class NpcFootingTests
     [InlineData("toilet")]
     [InlineData("sink")]
     [InlineData("bathtub")]
+    [InlineData("holo_computer")]     // #4583: whatever it shows
+    [InlineData("holo_computer_gpt")]
     public void FurnitureAndDeviceBlocks_AreNoFloor_WhateverTheirForm(string key)
     {
         Assert.Equal(NpcFooting.NoFloor, NpcFootings.Of(key, 0));

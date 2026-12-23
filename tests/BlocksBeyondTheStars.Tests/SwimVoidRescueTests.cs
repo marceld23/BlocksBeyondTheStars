@@ -68,6 +68,9 @@ public sealed class SwimVoidRescueTests : IDisposable
     [InlineData("table_lamp")]       // #4339: the furniture lamps, lit and off
     [InlineData("ceiling_lamp_off")]
     [InlineData("wall_lamp")]
+    [InlineData("neon_tube")]        // #4586
+    [InlineData("light_panel_off")]
+    [InlineData("light_switch")]     // #4587
     public void PassableBlocks_AreNotSolidInTheData(string key)
     {
         Assert.False(_content.GetBlock(key)!.Solid, $"'{key}' has no client collider and must not be Solid");
