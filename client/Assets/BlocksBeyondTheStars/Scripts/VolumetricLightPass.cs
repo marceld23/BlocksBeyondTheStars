@@ -46,7 +46,7 @@ namespace BlocksBeyondTheStars.Client
         public Vector4 Lamp;
 
         /// <summary>_Sc_VolLampOwn: the share of the dust the own lamp's beam scatters in and the metres over which its share
-        /// of the air fades in from the visor (#4330 cave report).</summary>
+        /// of the air fades in from the visor (#4330 cave report); z = 1 where no sea may end the beams (a room, a shaft).</summary>
         public Vector4 LampOwn;
 
         public VolumetricLightPass(Material mat, RenderPassEvent passEvent)

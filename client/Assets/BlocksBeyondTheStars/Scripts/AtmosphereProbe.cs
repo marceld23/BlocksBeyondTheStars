@@ -155,7 +155,7 @@ namespace BlocksBeyondTheStars.Client
         private void Probe(bool force)
         {
             var world = Game.World;
-            Vector3 p = Game.PlayerPosition;
+            Vector3 p = Game.CaptureLens ?? Game.PlayerPosition;
             int px = Mathf.FloorToInt(p.x), py = Mathf.FloorToInt(p.y), pz = Mathf.FloorToInt(p.z);
 
             // --- Fog floor: the low ground around the player --------------------------------------------------

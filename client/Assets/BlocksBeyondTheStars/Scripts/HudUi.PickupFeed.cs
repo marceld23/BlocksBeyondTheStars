@@ -27,6 +27,7 @@ namespace BlocksBeyondTheStars.Client
             public GameObject Go;
             public CanvasGroup Fade;
             public TMP_Text Label;
+            public float Y = float.NaN; // where it was put last
         }
 
         private readonly System.Collections.Generic.List<PickupRow> _pickupRows = new System.Collections.Generic.List<PickupRow>();
@@ -175,13 +176,33 @@ namespace BlocksBeyondTheStars.Client
                 row.Fade.alpha = UiKit.ReducedMotion ? 1f : Mathf.Clamp01(row.Ttl / PickupFadeTime);
             }
 
-            if (changed)
+            if (changed || _pickupRows.Count > 1)
             {
-                // Stack upward from the backplate: newest row sits closest to the hotbar.
-                for (int i = 0; i < _pickupRows.Count; i++)
+                PlacePickupRows(); // from the second row on every frame: the held item's name beside them changes with the slot
+            }
+        }
+
+        /// <summary>Stacks the rows upward from the backplate: the newest sits closest to the hotbar, and a row whose words
+        /// would run into the held item's name stands above that name, with the rows over it.</summary>
+        private void PlacePickupRows()
+        {
+            const float iconW = 30f, gap = 12f; // the words end left of the icon (MakePickupRow) and run on to the left
+            var name = _quiet.HeldNamePlace;
+            float y = _pickupAnchorY;
+            for (int i = _pickupRows.Count - 1; i >= 0; i--)
+            {
+                var row = _pickupRows[i];
+                y -= PickupRowH;
+                float left = _pickupRightX - iconW - row.Label.preferredWidth - gap;
+                if (name.W > 0f && new HudRect(left, y + 3f, _pickupRightX - left, 20f).Overlaps(name))
                 {
-                    float y = _pickupAnchorY - (_pickupRows.Count - i) * PickupRowH;
-                    UiKit.Place(_pickupRows[i].Go, _pickupRightX - PickupRowW, y, PickupRowW, PickupRowH);
+                    y = name.Y - PickupRowH;
+                }
+
+                if (!Mathf.Approximately(row.Y, y))
+                {
+                    row.Y = y;
+                    UiKit.Place(row.Go, _pickupRightX - PickupRowW, y, PickupRowW, PickupRowH);
                 }
             }
         }

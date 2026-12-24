@@ -64,6 +64,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Vector4 HomeShadows = new Vector4(1.03f, 1.0f, 0.95f, 0f);
         private static readonly Vector4 NeutralTone = new Vector4(1f, 1f, 1f, 0f);
         private static readonly int CozyLightId = Shader.PropertyToID("_Sc_CozyLight");
+        private static readonly int LookDayId = Shader.PropertyToID("_Sc_LookDay");
         private ColorLookup _lut;
         private DepthOfField _menuBlur;
         private Vignette _vignette;
@@ -150,8 +151,9 @@ namespace BlocksBeyondTheStars.Client
             // The cozy grade (#2820) eases the cool shadows toward neutral, and at home toward a warm lean.
             var smh = profile.Add<ShadowsMidtonesHighlights>(true);
             smh.shadows.Override(CoolShadows);                             // shadows lean cool/blue
+            smh.shadowsEnd.Override(0.16f); // the dark tones only: the middle of the picture keeps its light
             smh.midtones.Override(NeutralTone);
-            smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.93f, 0f));  // highlights lean warm
+            smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.95f, 0f));  // highlights lean warm
             _smh = smh;
 
             // Cozy grade (#2820/#2813): warmth and a shadow lift, both at zero until the slider and the place ask for
@@ -242,12 +244,12 @@ namespace BlocksBeyondTheStars.Client
                 return false;
             }
 
-            // The blur's near edge: well behind what is looked at (two and a half times the focus distance and eight
+            // The blur's near edge: well behind what is looked at (two and a half times the focus distance and twenty
             // metres more — while mining or building the player looks at a block at arm's length all the time, and the
             // middle distance must stay sharp then); as the look goes far it walks away altogether.
-            float start = Mathf.Lerp(160f, (_focusDistance * 2.5f) + 8f, strength);
+            float start = Mathf.Lerp(160f, (_focusDistance * 2.5f) + 20f, strength);
             _menuBlur.gaussianStart.Override(start);
-            _menuBlur.gaussianEnd.Override(start + Mathf.Max(20f, _focusDistance * 4f));
+            _menuBlur.gaussianEnd.Override(start + Mathf.Max(45f, _focusDistance * 4f));
             _menuBlur.gaussianMaxRadius.Override(Mathf.Clamp(0.8f * GameLook.Dof, 0.3f, 1.5f));
             return true;
         }
@@ -468,6 +470,10 @@ namespace BlocksBeyondTheStars.Client
             float warm = Smooth01((k - 0.15f) / 0.6f);    // from 15 %: warmth
             float glow = Smooth01((k - 0.5f) / 0.5f);     // from 50 %: a little more glow
             float evening = _evening * h;
+            // Outdoors the sunlight itself is golden and the shade cool (Sky.GoldenLight): a warm balance or a grey lift over the whole
+            // frame would take that apart again, so only a third of the cosiness reaches the open.
+            float room = Mathf.Lerp(0.35f, 1f, h);
+            float homeWarmth = 1f - 0.5f * h * (1f - _evening); // a cabin by day keeps half: grey steel, warm where the lamps are
 
             // At home the planet's own grade fades out — the cabin does not take the lava world's tint or the ice
             // world's chill; the biome comes back as the hatch opens.
@@ -481,25 +487,27 @@ namespace BlocksBeyondTheStars.Client
             // A little extra saturation at home keeps the cabin's colours rich under the warmer white balance (without
             // it, a blue hatch washed to grey in the first capture). #3906: the other side ends in greyscale, whatever
             // the biome, the flashback or the cabin asked for — and reads a little harder (OtherSideLook).
-            _grade.saturation.Override(OtherSideLook.Saturation(Mathf.Clamp((sat - 1f) * 100f + 6f + 8f * h - 10f * _rest, -100f, 100f), _otherSide));
-            _grade.contrast.Override(OtherSideLook.Contrast(Mathf.Clamp((baseContrast - 1f) * 100f + ContrastOffset - 6f * soft - 3f * h, -100f, 100f), _otherSide));
+            _grade.saturation.Override(OtherSideLook.Saturation(Mathf.Clamp((sat - 1f) * 100f + 6f + 8f * h - 10f * _rest + StyleShare * (GameLook.GradeSaturation + 6f), -100f, 100f), _otherSide));
+            _grade.contrast.Override(OtherSideLook.Contrast(Mathf.Clamp((baseContrast - 1f) * 100f + ContrastOffset - 6f * soft * room - 3f * h + StyleShare * (GameLook.GradeContrast + 6f), -100f, 100f), _otherSide));
 
             if (_whiteBalance != null)
             {
-                _whiteBalance.temperature.Override(Mathf.Clamp(10f * warm + 5f * h + 12f * evening + 14f * _rest, -100f, 100f) * (1f - _otherSide));
+                _whiteBalance.temperature.Override(Mathf.Clamp((10f * warm * room + 5f * h) * homeWarmth + 12f * evening + 14f * _rest, -100f, 100f) * (1f - _otherSide));
                 _whiteBalance.tint.Override(0f);
             }
 
             if (_liftGammaGain != null)
             {
                 // A small lift only: more turned the dark colours grey instead of soft.
-                _liftGammaGain.lift.Override(new Vector4(1f, 1f, 1f, 0.02f * soft + 0.01f * h));
+                _liftGammaGain.lift.Override(new Vector4(1f, 1f, 1f, 0.02f * soft * room + 0.01f * h));
             }
 
             if (_smh != null)
             {
                 Vector4 shadows = Vector4.Lerp(CoolShadows, NeutralTone, Mathf.Max(Smooth01((k - 0.2f) / 0.5f), h));
-                _smh.shadows.Override(Vector4.Lerp(Vector4.Lerp(shadows, HomeShadows, h * 0.6f), NeutralTone, _otherSide));
+                // Outdoors the dark tones are held up a little, more by day than at night, so shaded ground stays readable.
+                shadows.w = StyleShare * (1f - h) * Mathf.Lerp(0.08f, 0.18f, Mathf.Clamp01(Shader.GetGlobalVector(LookDayId).x));
+                _smh.shadows.Override(Vector4.Lerp(Vector4.Lerp(shadows, HomeShadows, h * 0.6f * homeWarmth), NeutralTone, _otherSide));
             }
 
             if (_bloom != null && !ShellMode)
@@ -522,6 +530,16 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalFloat(CozyLightId, ShellMode ? 1f : 1f + 0.2f * glow + 0.1f * h);
             LookCabinLight.Publish(); // strong emitters under cover keep their tile
             ApplyExposure();
+        }
+
+        /// <summary>The look slider reaches the world, not the menu around it.</summary>
+        private float StyleShare => ShellMode ? 0f : 1f;
+
+        /// <summary>The look slider, live from the settings (realistic … candy, <see cref="GameLook.Style"/>).</summary>
+        public void SetLookStyle(float style01)
+        {
+            GameLook.Style = style01;
+            ApplyGradeNow();
         }
 
         /// <summary>The cosiness slider, live from the settings (#2820).</summary>
@@ -594,7 +612,7 @@ namespace BlocksBeyondTheStars.Client
         {
             if (_grade != null)
             {
-                _grade.postExposure.Override(ExposureFor(Brightness) + _adaptationEv + CozyExposure());
+                _grade.postExposure.Override(ExposureFor(Brightness) + _adaptationEv + CozyExposure() + (StyleShare * (1f - HomeAmount) * 0.08f));
             }
         }
 

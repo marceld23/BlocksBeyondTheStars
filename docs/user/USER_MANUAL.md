@@ -597,12 +597,16 @@ separate unlock; admins can still disable it through server world rules.
 ## 4. Menus & HUD
 
 - **Where things are on screen (#3668):** your **status** (location, health, oxygen, energy, food — aboard also hull
-  and shield, in flight too) is at the top left; **messages** pop up at the top centre; the **compass and clock** (in
+  and shield, in flight too) is at the top left; **messages** pop up at the top centre, and while none is up a narrow
+  **compass strip** there shows which way you look (*Settings → Display & HUD → Compass strip* switches it off; it does
+  not show by touch); the round **compass and clock** (in
   space the **radar**) are at the top right, your **objectives** right under them and a **scan result**, the **planet
   card** or a **wreck to repair** under those. **VEGA** speaks from the bottom left, and the **chat** shows (and opens)
-  right above her. The **hotbar** is at the bottom centre (in flight with the speed line above the systems bar), and a
+  right above her. The **hotbar** is at the bottom centre (in flight with the speed line above the systems bar) with the
+  name of the thing in your hand above it, and a
   short line at the bottom right names **four keys** for what you are doing — when something only works right now
-  (flying in a Creative world, turning a held block, the slot actions), it takes the last of the four places.
+  (flying in a Creative world, turning a held block, the slot actions), it takes the last of the four places. The plain
+  short line fades out after about a quarter of a minute and comes back when what you are doing changes.
   *Settings → Display & HUD → Controls line* switches it to the old full line of every key, or off. The centre of the
   screen stays free.
 - **On-board console (Tab)** — eight tabs along the top: **Inventory**, **Crafting**, **Blueprints** (research),
@@ -956,11 +960,16 @@ The **Far view** row gains its **2048** step on High too (see *View distance and
 
 ### The look of the world (what each quality preset shows)
 
-The game's look has no switch of its own; the **quality preset** decides how much of it you get.
+The **quality preset** decides how much of the look you get, and the **Look** slider (Settings → Graphics) how stylised
+it is: from **Realistic** (calmer colours, more detail on the surfaces, little glow) over **Standard** to **Candy** (strong
+colours, round soft blocks, more shine and glow). It applies at once, works on every preset and in the browser, costs no
+frame rate and never changes a world's own colours or how the game plays.
 
-- **On every preset and in the browser:** the sun stands lower at noon, so the sides of blocks get sun all day; shadows
-  take the colour of the sky, the sky is a gradient with a soft glow around the sun, evenings are golden for longer, and
-  the sun and moons in the sky are larger. Animals, players and NPCs stand in the world's real sunlight. The textures are
+- **On every preset and in the browser:** the sun stands lower at noon, so the sides of blocks get sun all day; sunlight
+  is golden and the shade cool and clearly darker, the sky is a bright gradient with a soft glow around the sun,
+  evenings are golden for longer, clear nights are moonlit and blue, a glowing mist lies in the canyons of lava worlds
+  (it goes with the ground mist switch), and the sun and moons in the sky are larger. Ice and snow worlds have
+  blue-white light instead of golden. Animals, players and NPCs stand in the world's real sunlight. The textures are
   calmer, and every block face has softly rounded borders with a fine joint, so a floor reads as stone slabs instead of
   a grid. Grass blocks show earth on their sides with the grass hanging over the edge. Clouds are heaps of round billows
   lit by the sun. Lava, crystals and glowing plants tint the haze near them.
@@ -982,6 +991,12 @@ The game's look has no switch of its own; the **quality preset** decides how muc
   The view focuses on what is in the middle of the picture, and the background well behind it goes soft (a look into
   the distance stays sharp; off with **Reduced effects**). **High** reaches farther than Medium and adds ten more low
   clouds.
+- **Also on Medium and High:** clouds are solid heaps with bright edges toward the sun; behind the last land stand soft
+  mountain ranges (a picture, not a place — over open sea there are none); water has a colour of its own that deepens
+  with depth and mirrors the sky softly; far hills rise in steps like the blocks near you, with trees on them; crystals
+  and glowing plants wear a soft halo at night; in space every star system has a coloured nebula, engines burn with a
+  white core and ships carry navigation lights. **High** also draws the furniture aboard your ship sharply and lights it
+  from the room around it.
 - **On Low:** tree crowns are closed blocks with a painted cube pattern, conifers and palms keep a simple form of their
   outline, small plants are pictures — on the desktop with the outline of their bodies — and animals keep their plain
   boxes. Players, NPCs and held tools have rounded edges; barrels and handles are flattened, drill bits are cones.

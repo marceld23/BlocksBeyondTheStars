@@ -5,7 +5,9 @@
 // the sky colour, driven by per-frame GLOBALS that Sky.cs sets (Shader.SetGlobal*; outside every UnityPerMaterial
 // cbuffer — the SRP Batcher rule of #573). Before this file the blend lived in BlockAtlas and FarTerrain only, so
 // creatures, ships, particles and clouds stood razor-sharp in front of a hazed landscape. Three terms:
-//   * distance haze — linear from _Sc_Fog.x to _Sc_Fog.y metres, the chunk-ring veil the game always had;
+//   * distance haze — linear from _Sc_Fog.x to _Sc_Fog.y metres, the chunk-ring veil the game always had. With far land behind
+//                     the chunks and clear air it is a veil that thickens slowly over the whole far view instead
+//                     (_Sc_AirFar), so ridge stands behind ridge up to the horizon;
 //   * height fog    — mist that lies in the low places: density exp(-k·(y − floor)) above a floor height, integrated
 //                     along the view ray (3-point Simpson, cheap and good enough), masked by the fragment's skylight
 //                     (caves stay clear) and by the camera's own exposure (underground nothing mists up). #3271 tears
@@ -13,8 +15,9 @@
 //   * cloud band    — #3272: the clouds at altitude between the world's band base and top, integrated analytically
 //                     along the ray, with holes from the cloud-shadow sheet; the nearest metres always stay readable.
 // The haze colour is the sky colour warmed toward the sun when looking at it (in-scatter), so a low sun reads
-// golden through the mist and the opposite side stays cool; the mist and the band blend in their own lit colours
-// (BbtsHaze returns amount and colour from one evaluation — prefer it over BbtsHazeAmount + BbtsHazeColor).
+// golden through the mist and the opposite side stays cool, and far out it ends in what the sky dome shows there (BbtsHorizon);
+// the mist and the band blend in their own lit colours (BbtsHaze returns amount and colour from one evaluation — prefer it over
+// BbtsHazeAmount + BbtsHazeColor).
 //
 // Globals:
 //   _Sc_Fog         x = start, y = end (metres), z = max haze (0 indoors / switched off), w = on
@@ -54,6 +57,14 @@
 //                     block atlas's mip with one texel per tile (6 for the 64-px tiles, less under a global mip limit)
 //   _Sc_DistSoftRange #3481: the world's CLEAR-WEATHER haze range the softness runs on (weather no longer pulls it in):
 //                     x = the texture ramp's start, y = its end (metres), z = the blur band's end (full there), w unused
+// Clear air (Sky.Mist.cs, PublishAir). All zero = off: the linear haze alone, in the sky's plain colour (the menu, the previews):
+//   _Sc_AirFar        x = how far the far land reaches (metres), y = the metres in front of the eye the veil leaves free, z = its
+//                     thickness over the whole reach, w = how much of the linear haze it replaces 0..1 (0 = no far land, bad
+//                     weather, thick mist, the murk under water)
+//   _Sc_AirSky        x = how far the haze ends in the light the sky dome shows over the horizon (1 above the water, 0 in the
+//                     murk), y = how clear the air is 0..1, z = the most the ground mist hides in clear air, w = how much the
+//                     star's side of the sky gains (0 = none: a sky painted in the data, the menu)
+//   _Sc_AirCool       rgb = the sky's second, cooler hue (linear, luminance 1), a = its share across from the sun
 #ifndef BBTS_ATMOSPHERE_COMMON_INCLUDED
 #define BBTS_ATMOSPHERE_COMMON_INCLUDED
 
@@ -95,8 +106,13 @@ float4 _Sc_DistSoftRange;  // #3481: see the header
 //   _Sc_AmbSky      rgb = the ambient light from above (linear: the sun light's luminance in the sky's hue)
 //   _Sc_AmbGround   rgb = the ambient light from below (the ground's bounce)
 //   _Sc_LookSunHue  rgb = the sun light's hue (luminance 1), a = its luminance
-//   _Sc_LookSunDir  xyz = world-space direction TO the sun (for shaders that do not declare _Sc_SunDir)
-//   _Sc_LookModel   the amount for models (LitColor): 1 in the world, 0 in the menu, previews and the space view
+//   _Sc_LookSunDir  xyz = world-space direction TO the sun (for shaders that do not declare _Sc_SunDir), w = how far the
+//                   ground's light is evened out under this star: 1 white to yellow, 0 orange, red, blue and low suns
+//   _Sc_LookDay     x = how far the day's look has taken over (0 at night, in a station and in the flight view), y = 1
+//                   where a low sun is an evening's (0 in a station and in the flight view, whose sun has no horizon),
+//                   z = the metres around the eye in which the ground mist does not count (0 = all of them do), w = the
+//                   largest share of the soft veil that parts the ridges behind them into layers (0 = none)
+//   _Sc_LookModel   the amount for models (LitColor): 1 in the world and the flight view, 0 in the menu
 //   _Sc_Look3       x = soft blocks: the rounded edge's width in tile units (0 = off), y = the joint's darkness,
 //                   z = fine grain 0..1, w = rim light 0..1
 float4 _Sc_Look;
@@ -107,17 +123,45 @@ float4 _Sc_LookEye;
 float4 _Sc_LookLeaf;  // the leaf picture on the small cubes of a staged crown (BlockAtlas.shader, the instanced variant): x = its share (0 = one colour per cube), y = where it starts to fade (m from the eye), z = where it is gone, w = how much darker the gaps between the leaves are drawn
 float4 _Sc_LookGrass; // grass clumps (GrassClump.shader): x = their range (m, 0 = none), y = the width over which they grow out of the ground, z = height factor, w = how much the carpet under them is calmed
 float  _Sc_LookGrassShadow; // > 0: grass takes the softened sun shadow of the ground beneath it (MeadowLight.hlsl)
-float4 _Sc_LookPlant; // plant bodies (PlantBody.shader): x = their range (m, 0 = none), y = the cross-fade's width, z = how far the bodies cast their own shadows, w unused
+float4 _Sc_LookPlant; // plant bodies (PlantBody.shader): x = their range (m, 0 = none), y = the metres at the end of the range over which the cells change over one by one, z = how far the bodies cast their own shadows, w unused
 float _Sc_LookGem;        // 1 = a crystal's facets are lit as a cut stone (PlantBody.shader); 0 = like any plant part
 float4 _Sc_LookWater;     // clear shallows (BlockAtlasTransparent.shader): x = on 0..1, y = the caustics on the bed, z = the sun's glitter
 float4 _Sc_LookGlowHaze;  // glowing haze (Sky.GlowHaze.cs): rgb = the colour of the natural lights around the player, a = how much of the haze takes it (0 = none)
-float4 _Sc_LookGlowHaze2; // x = the mean height of those lights, y = 1 / the band above them over which the glow fades
+float4 _Sc_LookGlowHaze2; // x = the mean height of those lights, y = 1 / the band above them over which the glow fades, z = how far from the eye the haze still takes it (m), w = the share it takes there (a few crystals little, a lava field all)
+float4 _Sc_LookMelt;      // the hot mist over a lava lake (Sky.GlowHaze.cs, MeltAir): rgb = its colour, a = its amount (0 = no lava around)
+float4 _Sc_LookMelt2;     // x = the lake's height, y = 1 / the band above it over which the mist ends, z = how far black stone shows its charcoal (BlockAtlas.shader), w = how fast the mist closes in per metre (0 = ground mist off)
+float4 _Sc_AirFar;        // clear air: see the header
+float4 _Sc_AirSky;        // clear air: see the header
+float4 _Sc_AirCool;       // clear air: see the header
 float4 _Sc_AmbSky;
 float4 _Sc_AmbGround;
 float4 _Sc_LookSunHue;
 float4 _Sc_LookSunDir;
+float4 _Sc_LookDay;
 float  _Sc_LookModel;
+float4 _Sc_LookStyle;     // the player's look slider (GameLook.Style.cs), all 0 = neutral: x = how firmly the strongest colours are held back, y = the change of the tiles' relief, z = of the gloss, w = how far light wraps around a body
+// The cabin of the nearest parked ship (RoomReflections.cs), its box in the world: min.w = how much it counts (0 = no ship
+// near), max.w = 1 while the eye is inside it.
+float4 _Sc_CabinMin;
+float4 _Sc_CabinMax;
 TEXTURE2D(_Sc_CloudNoise); SAMPLER(sampler_Sc_CloudNoise);
+
+// 1 inside a parked ship's cabin, 0 outside, over half a metre across its hull. A surface asks a little in front of its
+// face, so the inner side of a wall belongs to the cabin and the outer side of the same wall to the world.
+float BbtsCabin(float3 p)
+{
+    float3 d = max(_Sc_CabinMin.xyz - p, p - _Sc_CabinMax.xyz);
+    return _Sc_CabinMin.w * saturate(0.5 - 2.0 * max(max(d.x, d.y), d.z));
+}
+
+// The light of a cabin's lamps, `bl` the light on the face and `raw` the baked light it comes from. A cabin is so small that
+// the baked light is nearly even in it; here it falls off as from a real lamp, so there are pools under the lamps and dark
+// corners between them, and it is a touch warm.
+float3 BbtsCabinLamp(float3 bl, float3 raw)
+{
+    float near = saturate((max(raw.r, max(raw.g, raw.b)) - 0.35) / 0.65);
+    return bl * float3(1.06, 0.98, 0.86) * (0.36 + 1.42 * near * near);
+}
 
 // #2814: the colour the interior fill lights the cabin in — white where nothing set it (a station, the menu, a preview).
 float3 BbtsIndoorColor()
@@ -283,6 +327,24 @@ float3 BbtsWorldLight(float3 light, float amb, float direct, float3 N)
     return lerp(classic, lab, _Sc_Look.x);
 }
 
+// How much sun a surface catches at N·L = `ndl`. Under a low sun the flat ground gets next to nothing by the plain cosine and
+// the long shadows of an evening drown in the ambient light; the eye adapts to that light, so the curve lifts it. A high
+// sun keeps the plain cosine — the tops stay the brightest faces — and so do a sun under the horizon and the star out in space.
+float BbtsSunFacing(float ndl)
+{
+    float low = _Sc_Look.x * _Sc_LookDay.y * (1.0 - smoothstep(0.30, 0.75, _Sc_LookSunDir.y)) * saturate(_Sc_LookSunDir.y * 12.0);
+    return lerp(ndl, ndl * 1.28 / (ndl + 0.28), low);
+}
+
+// Water under a white to yellow star keeps its own colour: the light gives it brightness and only a part of its hue. Under an
+// orange, red or blue star and in the evening it takes the light's full colour, like the ground (_Sc_LookSunDir.w). `own`
+// is the water's own colour, `lit` the plain product. For the classic water (_Sc_WaterMode <= 0.5).
+float3 BbtsWaterBody(float3 lit, float3 own)
+{
+    float3 w = float3(0.2126, 0.7152, 0.0722);
+    return lerp(lit, own * (dot(lit, w) / max(dot(own, w), 1e-3)), 0.78 * _Sc_Look.x * saturate(_Sc_LookSunDir.w));
+}
+
 // How far a block face's texels fade toward their tile's average colour (0 = untouched). Natural, unpainted
 // faces only — plain (tint mode 0), flora (1) and bark (4) — and never a glowing, metal or glossy one; plants keep half,
 // their blossoms and berries carry the accents. `mat` = the face's material (r gloss, g metal, a emission).
@@ -290,6 +352,29 @@ float BbtsLookNatural(float mode, float4 mat)
 {
     float natural = (mode < 1.5 || (mode > 3.5 && mode < 4.5)) ? 1.0 : 0.0;
     return natural * saturate(1.0 - mat.g * 5.0) * saturate(1.0 - (mat.r - 0.35) * 4.0) * (mat.a > 0.01 ? 0.0 : 1.0);
+}
+
+// Holds back only the strongest colours: a surface may stay vivid, but a whole plain at full saturation leaves nothing
+// for an accent to stand out from. The hue and the brightness stay, so every world keeps its own colour.
+float3 BbtsHoldChroma(float3 albedo, float amount)
+{
+    float hi = max(albedo.r, max(albedo.g, albedo.b));
+    float lo = min(albedo.r, min(albedo.g, albedo.b));
+    float sat = (hi - lo) / max(hi, 1e-4);
+    float held = sat - max(sat - 0.55, 0.0) * amount;
+    float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+    return max(lerp(lum.xxx, albedo, held / max(sat, 1e-4)), 0.0);
+}
+
+// Pale ground by day: white sand, yellow sand and snow give back so much of the sun that the picture runs out of brightness and
+// their colour, the sun's gold and every small step in them go white. They keep a little of it to themselves; dark ground is
+// untouched. The near blocks and the far land ask the same function.
+float3 BbtsPaleGround(float3 albedo, float amount)
+{
+    float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+    // Under a high sun only: in the evening the light is weaker, and pale sand should glow in it.
+    float high = lerp(0.35, 1.0, smoothstep(0.15, 0.55, _Sc_LookSunDir.y));
+    return albedo * (1.0 - 0.30 * saturate(amount) * high * _Sc_LookDay.x * _Sc_Look.x * smoothstep(0.28, 0.72, lum));
 }
 
 float BbtsLookCalm(float mode, float cut, float4 mat)
@@ -491,11 +576,29 @@ bool BbtsStagedPlant(float leafCode)
     return kind && (tenths - round(tenths)) > 0.2;
 }
 
-// The share of the body at a world position: 1 inside the range, falling to 0 over the cross-fade at its end (the same
-// screen-door as the staged crowns: the body where the pixel's noise is below the share, the picture where it is not).
+// Whether a plant shows its body (1) or its far picture (0): asked for the cell it stands in, so a plant changes as a
+// whole. Dissolving one into the other pixel by pixel left a coarse raster of dots over every field of plants at that
+// distance, since nothing smooths the noise over time. Each cell has its own distance within the last
+// _Sc_LookPlant.y metres of the range, so a field does not change along one ring around the player.
 float BbtsPlantNearShare(float3 wp, float3 eye)
 {
-    return saturate((_Sc_LookPlant.x - distance(wp, eye)) / max(_Sc_LookPlant.y, 0.01));
+    float3 cell = floor(wp) + 0.5;
+    return step(distance(cell, eye), _Sc_LookPlant.x - _Sc_LookPlant.y * BbtsIgn(cell.xz));
+}
+
+// The point a plant's far picture asks from, for a point `wp` on it. A picture that leans or sways over the border of its cell must
+// not take the decision of the cell beyond, or a strip of it stands beside the body: it asks from near its middle line. `u` = the
+// place along the tile; the two sides of a plane run along it the opposite way round, and the normal tells them apart. The plain
+// forms of the solid plants are round, so inward along the normal is toward the middle.
+float3 BbtsPlantAsksAt(float3 wp, float leafCode, float3 N, float4 T, float u)
+{
+    if (leafCode < 0.5)
+    {
+        return wp - float3(N.x, 0.0, N.z) * 0.3;
+    }
+
+    float side = (frac(u * 32.0) * 2.0 - 1.0) * (cross(N, T.xyz).y * T.w > 0.0 ? 1.0 : -1.0);
+    return wp - T.xyz * (0.36 * side);
 }
 
 // Mist density at height y: 1 at and below the floor, falling off exponentially above it.
@@ -594,6 +697,30 @@ float BbtsBandAmount(float3 wp, float3 cam, float camDist, bool noise)
     return (1.0 - exp(-depth * (BBTS_BAND_K0 + BBTS_BAND_K1 * cover))) * _Sc_MistCam.w;
 }
 
+// How far `wp` lies in the air a lava lake heats: 1 at the lake's height, 0 from the rims of its canyon up and far out, where
+// the land has the sky's haze.
+float BbtsMeltLow(float3 wp, float camDist)
+{
+    return smoothstep(0.0, 1.0, 1.0 - (wp.y - _Sc_LookMelt2.x) * _Sc_LookMelt2.y) * (1.0 - smoothstep(110.0, 260.0, camDist));
+}
+
+// The hot mist over a lava lake, 0..1. It is no part of the ground mist: neither the clear air around the eye nor a clear day
+// thins it, and it lies on the lava instead of the lowest ground. Only what stands in it is veiled — looking over it from
+// one plateau to the next, the air stays clear. It never closes altogether, so the far wall of a canyon shows from inside it.
+// `banks` = the wisps halfway and at `wp`.
+float BbtsMeltMist(float3 wp, float3 cam, float camDist, float2 banks)
+{
+    float low = BbtsMeltLow(wp, camDist);
+    if (low <= 0.0)
+    {
+        return 0.0;
+    }
+
+    float3 dense = exp(-0.07 * max(float3(cam.y, (cam.y + wp.y) * 0.5, wp.y) - _Sc_LookMelt2.x, 0.0));
+    float depth = max(camDist - 8.0, 0.0) * (dense.x + 4.0 * dense.y * banks.x + dense.z * banks.y) / 6.0;
+    return min(0.65 * _Sc_LookMelt.a, 0.8) * low * (1.0 - exp(-depth * _Sc_LookMelt2.w));
+}
+
 // The three haze terms at `wp`, each 0..1: x = the distance veil, y = the height fog (masked by the fragment's skylight,
 // the camera's exposure and `heightScale`), z = the cloud band. `noise` = with the wisps and the band's holes (the real
 // haze); without them the smooth averages, ALU only (BbtsHazeColor's estimate). Wisps off = the #2406 formula exactly.
@@ -603,7 +730,23 @@ float3 BbtsHazeTerms(float3 wp, float skylight, float heightScale, bool noise)
     float camDist = distance(wp, cam);
     float dist = saturate((camDist - _Sc_Fog.x) / max(1.0, _Sc_Fog.y - _Sc_Fog.x));
 
+    // The air itself: a thin veil that sets in behind the clear metres, so one ridge stands out from the next long before the
+    // linear haze begins.
+    dist = max(dist, _Sc_LookDay.w * (1.0 - exp(-2.4 * max(camDist - (_Sc_LookDay.z * 0.4), 0.0) / max(_Sc_Fog.y, 1.0))));
+
+    // Far land in clear air: a linear haze is full halfway out, and every ridge behind that is one flat tone. The veil grows by
+    // the same share of what is left with every metre, so each ridge keeps a step to the one behind it; it lies thicker over
+    // low ground, and only the last stretch of the land melts into the sky, so its cut edge never shows.
+    if (_Sc_AirFar.w > 0.0)
+    {
+        float low = saturate(1.0 - (wp.y - _Sc_FogHeight.x) / 60.0);
+        float path = max(camDist - _Sc_AirFar.y, 0.0) / max(_Sc_AirFar.x - _Sc_AirFar.y, 1.0);
+        float veil = 1.0 - exp(-_Sc_AirFar.z * path * lerp(0.62, 1.2, low));
+        dist = lerp(dist, max(veil, smoothstep(0.92, 1.0, camDist / max(_Sc_AirFar.x, 1.0))), _Sc_AirFar.w);
+    }
+
     float height = 0.0;
+    float2 banks = float2(1.0, 1.0);
     if (_Sc_FogHeight.z > 0.001)
     {
         float3 mid = (cam + wp) * 0.5;
@@ -616,19 +759,29 @@ float3 BbtsHazeTerms(float3 wp, float skylight, float heightScale, bool noise)
             dc *= _Sc_MistCam.x;
             if (dm > 0.002)
             {
-                dm *= BbtsWispAt(mid);
+                banks.x = BbtsWispAt(mid);
+                dm *= banks.x;
             }
 
             if (dw > 0.002)
             {
-                dw *= BbtsWispAt(wp);
+                banks.y = BbtsWispAt(wp);
+                dw *= banks.y;
             }
         }
 
         float depth = camDist * (dc + 4.0 * dm + dw) / 6.0;
+        depth *= _Sc_LookDay.z > 0.0 ? smoothstep(_Sc_LookDay.z * 0.2, _Sc_LookDay.z, camDist) : 1.0; // what stands close stays clear
         // 0.035 per metre at full strength: ~40 m through dense mist leaves a quarter of the scene.
         height = 1.0 - exp(-depth * 0.035 * _Sc_FogHeight.z);
         height *= saturate(skylight) * _Sc_FogHeight.w * heightScale;
+        height *= lerp(1.0, _Sc_AirSky.z, _Sc_AirSky.y); // on a clear day the mist lies in the valleys, it does not bury them
+    }
+
+    if (_Sc_LookMelt.a > 0.001 && _Sc_LookMelt2.w > 0.0)
+    {
+        float hot = BbtsMeltMist(wp, cam, camDist, banks) * saturate(skylight) * _Sc_FogHeight.w * heightScale;
+        height = 1.0 - (1.0 - height) * (1.0 - hot);
     }
 
     return float3(dist, height, BbtsBandAmount(wp, cam, camDist, noise));
@@ -681,11 +834,10 @@ float BbtsDistSoftTexture(float3 wp)
     return _Sc_DistSoft.x * saturate((camDist - _Sc_DistSoftRange.x) / max(1.0, _Sc_DistSoftRange.y - _Sc_DistSoftRange.x));
 }
 
-// The haze colour for the terms: the distance veil takes the sky warmed toward the sun when looking at it (in-scatter),
-// the mist its own lit colour (#3271; the veil's while _Sc_MistColor.a is 0), the band the lit cloud colour (#3272) — both
-// catch some of the sun's warmth too — mixed by the terms' weights.
 // The haze near lava and crystals takes their light's colour — fully at and below the lights' height, a
-// quarter of it high above them. Zero globals (no lights around): the colour passes through.
+// quarter of it high above them, and only as far out as the light carries: the far land's haze is the sky's (a few crystals beside
+// the player must not dye the horizon). Zero globals (no lights around): the colour passes through. Low over a lava lake
+// nearly all of the haze is the hot mist's colour, however many crystals stand on the plateaus around it.
 float3 BbtsGlowHaze(float3 colour, float3 wp)
 {
     if (_Sc_LookGlowHaze.a <= 0.001)
@@ -694,21 +846,156 @@ float3 BbtsGlowHaze(float3 colour, float3 wp)
     }
 
     float low = saturate(1.0 - (wp.y - _Sc_LookGlowHaze2.x) * _Sc_LookGlowHaze2.y);
-    return lerp(colour, _Sc_LookGlowHaze.rgb, saturate(_Sc_LookGlowHaze.a) * (0.25 + 0.75 * low));
+    float camDist = distance(wp, _WorldSpaceCameraPos);
+    float carries = 1.0 - smoothstep(40.0, max(_Sc_LookGlowHaze2.z, 60.0), camDist);
+    colour = lerp(colour, _Sc_LookGlowHaze.rgb, saturate(_Sc_LookGlowHaze.a) * (0.25 + 0.75 * low) * carries * _Sc_LookGlowHaze2.w);
+    if (_Sc_LookMelt.a > 0.001)
+    {
+        colour = lerp(colour, _Sc_LookMelt.rgb, 0.85 * saturate(_Sc_LookMelt.a) * BbtsMeltLow(wp, camDist));
+    }
+
+    return colour;
 }
 
+// The parts of the sky low over the horizon. The sky dome, the end of the haze and the mirrored sky are built from the same
+// functions, so far land, water and sky meet without a seam. `d` = a direction (unit length), `sky` = the sky's own colour.
+
+// How far `d` lies on the sun's side of the sky: 1 toward it, -1 across from it, 0 overhead (and everywhere under a sun that
+// stands overhead itself, which has no side).
+float BbtsSunAzimuth(float3 d)
+{
+    float2 sun = _Sc_FogSunDir.xz / max(length(_Sc_FogSunDir.xz), 0.33);
+    return clamp(dot(d.xz, sun), -1.0, 1.0);
+}
+
+// The star's side of the sky: brighter and warmer, widest low over the horizon, fading upward and around it — the glow zone
+// every other direction is cooler than. What the sky gains there. Nothing at night, under water, in heavy weather or without
+// air (_Sc_FogSun.a), and nothing in a sky painted in the data (_Sc_AirSky.w). Under a high sun a second band joins it, narrow
+// and low over the horizon where the sky is pale: higher up a warm light added to a blue sky only greys it. The band is a deeper
+// shade of the star's own hue. A sky that is bright already takes less of it, and one yellower than its warm star keeps its yellow.
+float3 BbtsSkyWarm(float3 d, float3 sky)
+{
+    float3 w = float3(0.2126, 0.7152, 0.0722);
+    float up = max(d.y, 0.0);
+    float skyLum = dot(sky, w);
+    float toward = max(0.5 + 0.5 * BbtsSunAzimuth(d), 1e-4);
+    float noon = lerp(1.0, 0.62, saturate(_Sc_FogSunDir.y));
+    float side = pow(toward, 2.6) * exp(-3.4 * up) * noon;
+    float direct = saturate(dot(d, normalize(_Sc_FogSunDir.xyz + float3(0.0, 1e-4, 0.0))));
+    // The lower the sun, the more green and blue its light has lost on the way: amber to orange, never a pale cream.
+    float low = saturate(1.0 - 1.6 * abs(_Sc_FogSunDir.y));
+    low *= smoothstep(1.3, 2.5, _Sc_FogSun.r / max(_Sc_FogSun.b, 1e-3)); // a blue star's evening stays cool
+    float3 warm = _Sc_FogSun.rgb * lerp(float3(1.0, 1.0, 1.0), float3(1.0, 0.64, 0.33), low);
+    warm /= max(dot(warm, w), 1e-3);
+    float gain = (0.95 + 0.45 * low) * side + 0.8 * direct * direct * exp(-3.0 * up);
+    float3 glow = lerp(sky, warm * skyLum, lerp(0.62, 0.85, low)) * gain;
+
+    float3 deep = warm * sqrt(max(warm, 0.0));
+    deep.b = lerp(deep.b, min(deep.b, sky.b / max(skyLum, 1e-3)), saturate(2.0 * (deep.r - deep.b)));
+    float band = smoothstep(0.28, 0.55, _Sc_FogSunDir.y) * toward * toward * toward * toward * exp(-13.0 * up) * noon;
+    glow += deep * (1.3 * band * skyLum / (max(dot(deep, w), 1e-3) * (1.0 + 0.5 * max(skyLum - 0.45, 0.0))));
+    return glow * (saturate(_Sc_FogSun.a * 2.0) * _Sc_AirSky.w);
+}
+
+// Across from the sun the sky turns toward its second, cooler hue: rgb = that colour, a = how much of the sky it covers.
+float4 BbtsSkyCool(float3 d, float3 sky)
+{
+    float share = pow(max(0.5 - 0.5 * BbtsSunAzimuth(d), 1e-4), 1.2) * exp(-1.2 * max(d.y, 0.0));
+    float window = saturate(dot(d, normalize(_Sc_FogSunDir.xyz + float3(0.0, 1e-4, 0.0)))); // nothing lies over the sun itself
+    share *= (1.0 - pow(window, 12.0)) * saturate(_Sc_FogSun.a * 2.0) * _Sc_AirCool.a;
+    return float4(_Sc_AirCool.rgb * (dot(sky, float3(0.2126, 0.7152, 0.0722)) * 1.12), saturate(share));
+}
+
+// The colour the light takes on its long way through the air at a low sun.
+float3 BbtsLowSunTint(float sunY)
+{
+    return lerp(float3(1.0, 1.0, 1.0), float3(1.0, 0.55, 0.25), saturate(1.0 - abs(sunY) * 2.0));
+}
+
+// The bright band along the horizon and, at a low sun, its glow on the sun's side. `light` = the sun's light.
+float3 BbtsHorizonBand(float3 d, float3 sky, float3 light)
+{
+    float fall = 1.0 - saturate(d.y);
+    fall *= fall * fall;
+    float toward = saturate(BbtsSunAzimuth(d));
+    float low = saturate(1.0 - abs(_Sc_FogSunDir.y) * 2.0);
+    float3 band = sky * (fall * lerp(0.5, 0.28, saturate(_Sc_FogSun.a * 2.0) * _Sc_Look.x));
+    // Over a whole field of lava the horizon burns in its light; a few crystals (Sky.GlowHaze.cs, FewLightsShare) do not reach it.
+    float field = saturate((_Sc_LookGlowHaze2.w - 0.35) / 0.65) * saturate(_Sc_LookGlowHaze.a);
+    band += _Sc_LookGlowHaze.rgb * float3(1.0, 3.2, 1.0) * (0.85 * field * exp(-9.0 * max(d.y, 0.0))); // amber where it is brightest
+    return band + light * BbtsLowSunTint(_Sc_FogSunDir.y) * (fall * toward * toward * toward * low * lerp(1.1, 0.7, saturate(_Sc_AirSky.w)));
+}
+
+// The night sky's own faint light in the direction `d`: a veil over the horizon, almost nothing overhead, so ridges, trees and
+// roofs stand as dark shapes before it. It is added to sky and far haze only — the ground gets no brighter — and laid over
+// nothing: the stars keep their sky.
+float3 BbtsNightGlow(float3 d)
+{
+    float3 w = float3(0.2126, 0.7152, 0.0722);
+    float3 own = _Sc_FogSky.rgb / max(dot(_Sc_FogSky.rgb, w), 1e-4);
+    float night = 1.0 - smoothstep(0.12, 0.35, _Sc_LookSunHue.a);
+    return lerp(float3(0.62, 0.98, 1.75), own, 0.12) * (night * _Sc_Look.x * (0.006 + 0.068 * exp(-4.5 * max(d.y, 0.0))));
+}
+
+// What the sky dome shows where the view `V` leaves the land: the colour the haze ends in.
+float3 BbtsHorizon(float3 V, float3 sky)
+{
+    if (_Sc_AirSky.x <= 0.0)
+    {
+        return sky;
+    }
+
+    float3 d = normalize(float3(V.x, max(V.y, 0.0), V.z) + float3(1e-4, 0.0, 1e-4));
+    float3 light = _Sc_LookSunHue.rgb * _Sc_LookSunHue.a;
+    float halo = saturate(dot(d, normalize(_Sc_FogSunDir.xyz + float3(0.0, 1e-4, 0.0))));
+    halo *= halo;
+    halo *= halo;
+    float3 seen = sky + BbtsHorizonBand(d, sky, light) + BbtsSkyWarm(d, sky) + light * BbtsLowSunTint(_Sc_FogSunDir.y) * (halo * halo * 0.5);
+    if (_Sc_LookSunHue.a < 0.35)
+    {
+        seen += BbtsNightGlow(d);
+    }
+
+    float4 cool = BbtsSkyCool(d, sky);
+    return lerp(sky, lerp(seen, cool.rgb, cool.a), _Sc_AirSky.x);
+}
+
+// The haze colour for the terms: the distance veil, the mist in its own lit colour (#3271; the veil's while _Sc_MistColor.a is 0)
+// and the band in the lit cloud colour (#3272) — each catches some of the sun's warmth — mixed by the terms' weights.
 float3 BbtsHazeMix(float3 wp, float3 terms)
 {
     float3 sky = (_Sc_FogSky.a < 0.5) ? float3(1.0, 1.0, 1.0) : _Sc_FogSky.rgb;
-    float3 V = normalize(wp - _WorldSpaceCameraPos);
-    float toSun = pow(saturate(dot(V, normalize(_Sc_FogSunDir.xyz))), 8.0) * _Sc_FogSun.a;
-    float3 veil = lerp(sky, _Sc_FogSun.rgb, toSun);
+    float camDist = distance(wp, _WorldSpaceCameraPos);
+    float3 V = (wp - _WorldSpaceCameraPos) / max(camDist, 1e-4);
+    float sunward = dot(V, normalize(_Sc_FogSunDir.xyz + float3(0.0, 1e-4, 0.0)));
+
+    // The air in front of a hill is darker than the sky behind it and leans to the sky's cool hue, the more the nearer the hill:
+    // so every ridge stands out, paler than the one before it and still a step from the sky; toward the sun it keeps more of the
+    // glow. Only at the very end of the view the haze is exactly the sky's colour there. At night the air is darker than the
+    // sky as well, never a pale band.
+    float along = camDist / max(lerp(_Sc_Fog.y, _Sc_AirFar.x, _Sc_AirFar.w), 1.0);
+    float ending = smoothstep(0.92, 1.0, along);
+    float farther = smoothstep(0.15, 0.92, along);
+    float day = saturate(_Sc_FogSun.a * 2.0);
+    float3 horizon = BbtsHorizon(V, sky);
+    float share = saturate(_Sc_AirCool.a * 2.0) * day * (lerp(0.62, 0.18, farther)) * saturate(0.85 - 0.35 * sunward) * saturate(camDist / 80.0);
+    float depth = lerp(lerp(0.85, 0.60, day), lerp(0.97, 0.90, day), farther);
+    float3 cool = _Sc_AirCool.rgb * dot(horizon, float3(0.2126, 0.7152, 0.0722));
+    float3 air = lerp(horizon, cool, saturate(share) * _Sc_AirSky.y) * lerp(1.0, depth, _Sc_AirSky.y);
+    air = lerp(air, horizon, ending);
+
+    float toSun = pow(saturate(sunward), 8.0) * _Sc_FogSun.a * (1.0 - ending * _Sc_AirSky.x);
+    float3 veil = lerp(air, _Sc_FogSun.rgb, toSun);
     if (_Sc_MistColor.a < 0.001 && _Sc_CloudBand.z < 0.001)
     {
-        return BbtsGlowHaze(veil, wp); // no mist colour of its own and no band: the look before #3271, exactly
+        return BbtsGlowHaze(veil, wp); // no mist colour of its own and no band: one colour for all of it
     }
 
-    float3 mist = lerp(veil, lerp(_Sc_MistColor.rgb, _Sc_FogSun.rgb, toSun * 0.6), saturate(_Sc_MistColor.a));
+    // The mist's own colour belongs to the valley it lies in; far out it is one more veil of the air.
+    float3 own = lerp(_Sc_MistColor.rgb, _Sc_FogSun.rgb, toSun * 0.6);
+    float3 valley = lerp(max(own, air), air * 1.1, 0.35);
+    own = lerp(own, lerp(valley, horizon, smoothstep(0.4, 0.92, along)), _Sc_AirSky.y);
+    float3 mist = lerp(veil, own, saturate(_Sc_MistColor.a));
     float3 cloud = lerp(_Sc_CloudBandColor.rgb, _Sc_FogSun.rgb, toSun * 0.3);
     float w = terms.x + terms.y + terms.z;
     return BbtsGlowHaze(w > 1e-4 ? (veil * terms.x + mist * terms.y + cloud * terms.z) / max(w, 1e-4) : veil, wp);
@@ -736,7 +1023,13 @@ float4 BbtsHaze(float3 wp, float skylight, float heightScale)
     }
 
     float3 terms = BbtsHazeTerms(wp, skylight, heightScale, BBTS_HAZE_NOISE);
-    return float4(BbtsHazeMix(wp, terms), BbtsHazeCombine(terms, skylight));
+    float amount = BbtsHazeCombine(terms, skylight);
+    if (amount < 0.002 && distance(wp, _WorldSpaceCameraPos) < 60.0)
+    {
+        return float4(_Sc_FogSky.rgb, amount); // clear air right in front of the eye: no colour to work out for most of the picture
+    }
+
+    return float4(BbtsHazeMix(wp, terms), amount);
 }
 
 // Opaque surfaces: blend the lit colour toward the haze.
@@ -796,6 +1089,110 @@ float3 BbtsBlockLightFlicker(float3 bl, float3 wp)
     float t = _Time.y;
     float f = 0.6 * sin(t * 2.3 + seed) + 0.4 * sin(t * 5.1 + seed * 1.7);
     return bl * (1.0 + 0.12 * f * warmth * _Sc_FlickerScale);
+}
+
+// The colour a warm lamp was made with, at any distance from it. The flood that carries block light through the world takes the
+// same step off red, green and blue in every cell, so a golden lamp loses its blue first, then its green, and ends in a deep red
+// that leaves an orange wall without any colour but red. The distance between red and green does not change on the way, and it
+// names the lamp: the light gets back the green it set out with, and the little blue that belongs to it. Only a golden lamp is
+// named so (a torch, a lantern, a warm strip); a red lamp, embers and melt have little green from the start and stay as they
+// are, white, yellow and cold lamps too. A light that already has its lamp's colour comes out as it went in.
+// rgb = the light, a = how surely it is a golden lamp's.
+float4 BbtsLampHue(float3 bl)
+{
+    const float3 w = float3(0.2126, 0.7152, 0.0722);
+    float top = max(bl.r, max(bl.g, bl.b));
+    if (top < 0.002)
+    {
+        return float4(bl, 0.0); // most of the world lies in no lamp's light
+    }
+
+    float3 hue = saturate(bl / top);
+    float3 shown = pow(hue + 1e-5, 1.0 / 2.2);                                      // as the flood counts: display values
+    float level = saturate(top / clamp(dot(shown, w) / dot(hue + 1e-5, w), 1.0, 1.5)); // what is left of the brightest channel
+    float green = 1.0 - level * (1.0 - shown.g);
+    float blue = min(1.0 - level * (1.0 - shown.b), max(2.35 * (green - 0.60), 0.0)); // gone long before the green: taken from the golden lamps' own row
+    float golden = smoothstep(0.90, 1.0, hue.r) * smoothstep(0.0005, 0.01, hue.g) * saturate(3.0 * (hue.g - hue.b) / max(hue.g, 1e-3))
+                 * smoothstep(0.58, 0.70, green) * (1.0 - smoothstep(0.95, 1.0, green));
+    // A shade deeper than at the lamp itself: the rim of a pool of lamp light is orange, never red.
+    float3 own = top * float3(1.0, max(0.78 * pow(green, 2.2), hue.g), max(0.60 * pow(blue + 1e-5, 2.2), hue.b));
+    return float4(lerp(bl, own, golden), golden);
+}
+
+// How far the day outshines the lamps outdoors: in full until the sun has set, however low it stands, and gone with the last of the
+// dusk. Nothing in a station.
+float BbtsLampDay()
+{
+    return max(_Sc_LookDay.x, smoothstep(-0.22, 0.02, _Sc_LookSunDir.y)) * _Sc_LookDay.y;
+}
+
+// How surely a light is the outermost rim of a golden lamp's pool: its last cells hold nothing but a weak red and cannot be told
+// from a red lamp's. Around a lava field that same red is the melt's own light and stays, and beside a field of fire plants too.
+// Crystals and glowing plants of any other colour have no red to give: at night a lamp among them ends as softly as elsewhere.
+float BbtsLampRim(float3 bl)
+{
+    float top = max(bl.r, max(bl.g, bl.b));
+    float3 glow = _Sc_LookGlowHaze.rgb;
+    float red = max(_Sc_LookMelt2.z, saturate((glow.r - 2.2 * max(glow.g, glow.b)) * 2.5 / max(glow.r, 1e-4)));
+    float melt = _Sc_LookGlowHaze.a * lerp(1.0, saturate(red), _Sc_LookDay.y * (1.0 - BbtsLampDay()));
+    return saturate(1.0 - 12.0 * max(bl.g, bl.b) / max(top, 1e-4)) * (1.0 - smoothstep(0.24, 0.40, top)) * saturate(1.0 - 2.0 * melt);
+}
+
+// The skylight a lamp's light on wild ground goes by. Under an awning, a roof's edge or a crown the ground has only the shade's
+// share of the sky, but it lies outdoors all the same: at night the rim of a golden lamp's pool runs out there as it does beside it
+// and leaves no red square. `wild` = how surely this is natural ground (0 for all that is built: rooms keep their light).
+float BbtsLampSky(float3 bl, float skylight, float wild)
+{
+    float outdoors = smoothstep(0.30, 0.54, skylight) * _Sc_LookDay.y * (1.0 - BbtsLampDay());
+    return lerp(skylight, 1.0, saturate(wild) * outdoors * BbtsLampRim(bl));
+}
+
+// The light of placed lamps as every surface gets it — blocks, meadow and plants alike, so nothing outshines the ground it
+// stands on: a golden lamp keeps its colour to the end of its reach, flames breathe, the cosiness slider lifts it, and right
+// beside a lamp it runs into a shoulder, where a wall keeps its colour and its pattern instead of burning out. The weaker rest
+// of the light stays as it is. Under the open sky (`skylight` 1) the shoulder is half as strong: a lamp in the night may
+// dazzle, and its pool runs out softly instead of ending with its last cell.
+float3 BbtsLampLight(float3 bl, float3 wp, float skylight)
+{
+    float4 own = BbtsLampHue(bl);
+    float top = max(bl.r, max(bl.g, bl.b));
+    float open = _Sc_Look.x * smoothstep(0.40, 0.95, skylight);
+    float rim = BbtsLampRim(bl) * open; // the rim turns orange and fades out
+    own.g += 0.30 * top * rim;
+    own.rgb *= lerp(1.0, smoothstep(0.08, 0.36, top), rim);
+    // At night the pool is bright under its lamp and falls off toward its rim, where the plain light would lie evenly to its end.
+    float night = max(open * own.a, rim) * _Sc_LookDay.y * (1.0 - BbtsLampDay());
+    float close = smoothstep(0.15, 1.0, top);
+    own.rgb *= lerp(float3(1.0, 1.0, 1.0), lerp(0.40, 3.00, close * close) * float3(1.0, 0.77, 0.66), night);
+
+    float3 lamp = BbtsBlockLightFlicker(own.rgb, wp) * BbtsCozyLightGain(); // #2396: warm fixtures breathe, cold ones stay steady
+    float over = max(max(lamp.r, max(lamp.g, lamp.b)) - 0.3, 0.0);
+    return lamp / (1.0 + _Sc_Look.x * lerp(0.7, 0.35, saturate(skylight)) * over);
+}
+
+// Under the open sky the day outshines a lamp, a crystal and a glowing plant; melt stays strong at any hour (the block shader's
+// rule, for the meadow and the plants beside the blocks).
+float BbtsOpenDayGlow(float3 lamp, float skylight)
+{
+    float molten = saturate((lamp.r - 2.2 * max(lamp.g, lamp.b)) * 2.5 / max(lamp.r, 1e-4));
+    return lerp(1.0, lerp(0.32, 1.0, molten), BbtsLampDay() * _Sc_Look.x * smoothstep(0.40, 0.95, skylight));
+}
+
+// The night's faint cool fill on open-sky surfaces: strongest while the world light is weak, gone by day. A top takes up to
+// 55 % more of it than a wall, so `N` must be the surface's own world normal, normalised.
+float3 BbtsNightFill(float3 light, float3 N, float skylight)
+{
+    float weak = saturate(0.6 - dot(light, float3(0.299, 0.587, 0.114)));
+    // Moonlight from above: roofs, snow and crowns lie in it, walls keep the plain fill, so the land has form in the dark.
+    float form = 1.0 + 0.55 * saturate(N.y) * _Sc_Look.x;
+    return lerp(float3(0.10, 0.13, 0.20), float3(0.225, 0.290, 0.440), _Sc_Look.x) * (saturate(skylight) * weak * form);
+}
+
+// The blue-grey light black stone of brightness `lum` takes in a lava world (_Sc_LookMelt2.z), by its own pattern, tops a little
+// more than walls. The blocks and the far land ask the same function, or the last chunks would end in a step.
+float3 BbtsCharcoal(float lum, float up)
+{
+    return float3(0.42, 0.66, 1.00) * (0.75 * lum * (0.80 + 0.20 * up));
 }
 
 // Capture diagnostics (#2405): replaces the lit colour with the atmosphere inputs a surface sees, so a look-check

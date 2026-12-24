@@ -421,10 +421,12 @@ namespace BlocksBeyondTheStars.Client
                 RingSeed = ringSeed,
                 SunHue = sunHue,
                 MapPriority = name == "HomePlanet" ? 10 : 1,
+                MapWidth = name == "HomePlanet" ? OrbitBodyBuilder.NearMapWidth : OrbitBodyBuilder.MapWidth,
+                MapHeight = (name == "HomePlanet" ? OrbitBodyBuilder.NearMapWidth : OrbitBodyBuilder.MapWidth) / 2,
             };
             var body = OrbitBodyBuilder.Build(spec, _root.transform, name, pos, diameter, sunDir, _orbitOwned, b =>
             {
-                ob.Map = b.Map;
+                ob.Map = OrbitBodyBuilder.WeatherMap(b.Map);
                 ob.SeenVersion = -1; // project the weather onto the fresh map
             });
             if (!string.IsNullOrEmpty(bodyId))
@@ -632,9 +634,10 @@ namespace BlocksBeyondTheStars.Client
             go.transform.SetParent(_root.transform, false);
             _sun = go.transform;
 
-            _sunMat = MakeSunLayer(_sun, _sunColor, 320f);                          // outer corona (star colour)
+            _sunMat = MakeSunLayer(_sun, _sunColor, SunCorona);                     // outer corona (star colour)
             _sunCoreMat = MakeSunLayer(_sun, SunCoreColor(_sunColor), 150f);        // hot core, still in the star's colour (#3077)
             MakeSunLayer(_sun, Color.white, SunCentreSize);                         // blazing white centre
+            FollowPreset();
         }
 
         private Material MakeSunLayer(Transform parent, Color color, float size)
@@ -709,6 +712,7 @@ namespace BlocksBeyondTheStars.Client
                     nearest = ob;
                 }
 
+                LightBody(ob, cam, radius);
                 bool hasWeather = PlanetWeatherVisuals.TryBodyWeather(Game, ob.BodyId, out var bw);
 
                 // #2177: the lit side is the day side — the noon meridian faces the star. A running clock turns the
@@ -768,6 +772,43 @@ namespace BlocksBeyondTheStars.Client
                 StormFx(nearest);
             }
         }
+
+        /// <summary>Lights a body for where the ship is now (<see cref="StarLight.OnGlobe"/>): globe, clouds, rim and ring from the
+        /// same side. The plain tiers keep the true direction.</summary>
+        private void LightBody(OrbitBody ob, Vector3 cam, float radius)
+        {
+            bool turned = HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
+            Vector3 toStar = _root.transform.TransformDirection(turned ? StarLight.OnGlobe(ob.SunLocal, cam - ob.Pos, radius) : ob.SunLocal);
+            if (toStar.sqrMagnitude < 1e-6f)
+            {
+                return;
+            }
+
+            if (ob.Sphere.TryGetComponent<Renderer>(out var globe))
+            {
+                globe.sharedMaterial.SetVector(GlobeSunId, toStar);
+                OrbitBodyBuilder.FollowPreset(globe.sharedMaterial, ob.Planet);
+            }
+
+            if (ob.ShellMat != null)
+            {
+                ob.ShellMat.SetVector(CloudSunId, toStar);
+            }
+
+            if (ob.HazeMat != null)
+            {
+                ob.HazeMat.SetVector(RimSunId, toStar);
+            }
+
+            if (ob.Ring != null && ob.Ring.TryGetComponent<Renderer>(out var ring))
+            {
+                PlanetRings.LightFrom(ring.sharedMaterial, toStar, radius);
+            }
+        }
+
+        private static readonly int GlobeSunId = Shader.PropertyToID("_PhaseSunDir");
+        private static readonly int CloudSunId = Shader.PropertyToID("_CloudSunDir");
+        private static readonly int RimSunId = Shader.PropertyToID("_SunDir");
 
         /// <summary>The haze rim under the body's world-level weather: fog thickens it, a heatwave warms it.</summary>
         private static void UpdateHaze(OrbitBody ob)

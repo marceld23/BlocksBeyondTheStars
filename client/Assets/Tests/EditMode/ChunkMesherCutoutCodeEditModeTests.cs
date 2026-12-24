@@ -174,6 +174,61 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             });
         }
 
+        /// <summary>The waves only ever sink the surface, so blades that reached it looked out of the open sea as a row of dashes: in
+        /// water one block deep they end well under it. On dry land they grow to their full height.</summary>
+        [TestCase("flora_seagrass")]
+        [TestCase("flora_kelp")]
+        public void BladesInShallowWater_EndUnderTheSurface(string key)
+        {
+            WithAtlas((content, atlas) =>
+            {
+                float surface = 1f - ChunkMesher.WaterSurfaceInset;
+                Assert.That(TallestOfAField(content, atlas, key, inWater: true), Is.LessThan(surface - 0.15f), $"'{key}' in shallow water");
+                Assert.That(TallestOfAField(content, atlas, key, inWater: false), Is.GreaterThan(surface), $"Control: '{key}' on dry land grows taller");
+            });
+        }
+
+        /// <summary>How far the tallest of sixteen plants reaches above its cell's floor; the water around them is one block deep.</summary>
+        private static float TallestOfAField(GameContent content, BlockTextureAtlas atlas, string key, bool inWater)
+        {
+            var plant = Id(content, key);
+            var water = Id(content, "water");
+            var chunk = new ChunkData(new ChunkCoord(0, 0, 0));
+            for (int x = 1; x < WorldConstants.ChunkSize - 1; x++)
+            {
+                for (int z = 1; z < WorldConstants.ChunkSize - 1; z++)
+                {
+                    bool plantHere = x % 3 == 0 && z % 3 == 0;
+                    if (plantHere || inWater)
+                    {
+                        chunk.Set(x, C, z, plantHere ? plant : water);
+                    }
+                }
+            }
+
+            BlockId World(int x, int y, int z) =>
+                x >= 0 && y >= 0 && z >= 0 &&
+                x < WorldConstants.ChunkSize && y < WorldConstants.ChunkSize && z < WorldConstants.ChunkSize
+                    ? chunk.Get(x, y, z)
+                    : BlockId.Air;
+
+            var data = ChunkMesher.BuildGeometry(chunk, content, World, atlas);
+            try
+            {
+                float tallest = 0f;
+                foreach (int i in data.OpaqueTris)
+                {
+                    tallest = Mathf.Max(tallest, data.Verts[i].y - C);
+                }
+
+                return tallest;
+            }
+            finally
+            {
+                data.Release();
+            }
+        }
+
         [Test]
         public void ATorchUnderWater_StaysRigid()
         {

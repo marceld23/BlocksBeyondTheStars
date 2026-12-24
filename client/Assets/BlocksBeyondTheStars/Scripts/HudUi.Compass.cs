@@ -31,7 +31,8 @@ namespace BlocksBeyondTheStars.Client
         private int _lastCompassStoryDist = int.MinValue;
         private RectTransform _compassTrader; // a landed trader ship on this world (#1904) — blip only, no caption row left
         private RectTransform _compassHunterCamp; // #3097: a hunter shuttle's robot camp on this world — blip only, like the trader's
-        private RectTransform _compassShip, _compassWp, _compassNorth, _compassShipArrow;
+        private RectTransform _compassShip, _compassWp, _compassShipArrow;
+        private TMP_Text _compassNorth;
         private Transform _compassParent; // parent for pooled beacon blips (item 37)
         private readonly System.Collections.Generic.List<RectTransform> _compassBeacons = new();
         private readonly System.Collections.Generic.List<RectTransform> _compassMarkers = new(); // named markers + pings (#1217)
@@ -52,6 +53,11 @@ namespace BlocksBeyondTheStars.Client
 
         private int _lastCompassDist = int.MinValue;
         private int _lastCompassWpDist = int.MinValue;
+
+        /// <summary>True while the heading strip has its place at the top of the screen: switched on, no message up (the status
+        /// line, the celebration banner), and nobody plays by touch, whose buttons stand up there.</summary>
+        private bool HeadingStripFree => (Settings == null || Settings.CompassStrip) && _toastAge < 0f && _researchAge < 0f
+                                         && InputMap.ActiveDevice != InputDeviceKind.Touch;
 
         private GameObject BuildCompass(Transform root)
         {
@@ -76,10 +82,10 @@ namespace BlocksBeyondTheStars.Client
             // #1597: a rotating N marker says where north is — the fixed ▲ that sat here read as a north needle
             // and disagreed with the north-up planet map. Created before the blips so they draw over it; it
             // orbits inside the blip radius so it never lands on the captions under the dial.
-            var north = UiText.Add(comp.transform, 0, 0, 16, 16, "N", 12, new Color(UiKit.Cyan.r, UiKit.Cyan.g, UiKit.Cyan.b, 0.85f), TextAnchor.MiddleCenter, FontStyle.Bold);
-            _compassNorth = north.rectTransform;
-            _compassNorth.anchorMin = _compassNorth.anchorMax = new Vector2(0.5f, 0.5f);
-            _compassNorth.pivot = new Vector2(0.5f, 0.5f);
+            _compassNorth = UiText.Add(comp.transform, 0, 0, 24, 16, string.Empty, 12, new Color(UiKit.Cyan.r, UiKit.Cyan.g, UiKit.Cyan.b, 0.85f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            var north = _compassNorth.rectTransform;
+            north.anchorMin = north.anchorMax = new Vector2(0.5f, 0.5f);
+            north.pivot = new Vector2(0.5f, 0.5f);
             // #1682: the ship pointer. The blip alone is an 8 px square among the waypoint's and the beacons'
             // squares, and a player who had used the old ▲ to find his ship reported the ship as simply gone.
             // This rides the rim at a CONSTANT radius and points at the ship, so the direction stays readable
@@ -185,7 +191,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 const float northRadius = 37f;
                 float northAng = -Game.PlayerYaw * Mathf.Deg2Rad;
-                _compassNorth.anchoredPosition = new Vector2(Mathf.Sin(northAng) * northRadius, Mathf.Cos(northAng) * northRadius);
+                _compassNorth.text = CompassLabel("ui.compass.n", "N"); // the same letter as on the strip (HudCompassStrip)
+                _compassNorth.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(northAng) * northRadius, Mathf.Cos(northAng) * northRadius);
             }
 
             // This runs per frame, so only rebuild the distance strings when the rounded value changed.

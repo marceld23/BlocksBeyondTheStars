@@ -93,6 +93,12 @@ namespace BlocksBeyondTheStars.Client
         // a fixed seed. Use camera "static" (the capture follows the director's camera) and hud true (the captions and the
         // letterbox are UI); lengthSeconds should cover the scene. "" = no cutscene (the default).
         public string cutscene = "";
+
+        // An effect fired in front of the camera while recording (ClipDirector.Cues.cs): scan, terrain_scan, stasis, heal,
+        // blast, teleport, explosion, ship_explosion — or the key of an item, which fires its own shot (laser_pistol). Any other
+        // name shows nothing and logs a warning. cueSeconds = when.
+        public string fxCue = "";
+        public float cueSeconds = 0.1f;
     }
 
     /// <summary>

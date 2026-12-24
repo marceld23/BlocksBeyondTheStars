@@ -14,9 +14,51 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class Viewmodel
     {
+        /// <summary>How much higher a drill rests than the other items (metres): its body clears the right end of the quick bar.
+        /// The hand hangs under it at the pistol grip, so it needs more room over the lower edge of the screen than any other.</summary>
+        private const float DrillLift = 0.06f;
+
+        /// <summary>The name a hand's material carries once it shows the suit's own colour (<see cref="ShowSuitColour"/>).</summary>
+        private const string SuitCloth = "SuitCloth";
+
+        /// <summary>How much lighter the sleeve's cuff gets beside a painted hand: it is built at 0.7 of the painting's colour, and
+        /// so close to that colour it reads as the same sleeve, with the painted trim between it and the glove.</summary>
+        private const float CuffLift = 1.35f;
+
         private HeldStance _stance;
         private Vector3 _stanceTurn;  // added to RestEuler
         private Vector3 _stanceShift; // added to RestPos
+
+        /// <summary>Gives the parts of a first-person hand that wear no painting — the cuff, a plain suit's whole hand — the
+        /// colour the player chose. Their colour is stored in linear and the engine turns a material's colour linear once more, so
+        /// a green sleeve was a black box beside the painted glove, whose texture is converted once. The materials are shared by
+        /// every hand of that colour: each is put right once.</summary>
+        private static void ShowSuitColour(GameObject model)
+        {
+            if (model == null || QualitySettings.activeColorSpace != ColorSpace.Linear)
+            {
+                return;
+            }
+
+            var parts = model.GetComponentsInChildren<MeshRenderer>(true);
+            bool painted = System.Array.Exists(parts, r => r.name == "HandPart" && r.sharedMaterial != null && r.sharedMaterial.mainTexture != null);
+            foreach (var part in parts)
+            {
+                var cloth = part.name == "HandPart" ? part.sharedMaterial : null;
+                string done = painted ? SuitCloth + "Lifted" : SuitCloth;
+                if (cloth == null || cloth.mainTexture != null || cloth.name == done)
+                {
+                    continue;
+                }
+
+                // Already put right for the other case (the painting came or went): only the lift changes.
+                bool again = cloth.name.StartsWith(SuitCloth, System.StringComparison.Ordinal);
+                var chosen = again ? cloth.color : cloth.color.gamma;
+                float lift = painted ? CuffLift : again ? 1f / CuffLift : 1f;
+                cloth.color = new Color(Mathf.Min(1f, chosen.r * lift), Mathf.Min(1f, chosen.g * lift), Mathf.Min(1f, chosen.b * lift), 1f);
+                cloth.name = done;
+            }
+        }
 
         /// <summary>The kind of the item in the hand, and with it its stance (from <see cref="BuildHeld"/>);
         /// <paramref name="itemStance"/> is the stance the item's data names (#4113: "upright" for a sword).</summary>
@@ -27,7 +69,7 @@ namespace BlocksBeyondTheStars.Client
             var turn = HeldStances.RestTurn(_stance);
             var shift = HeldStances.RestShift(_stance);
             _stanceTurn = new Vector3(turn.X, turn.Y, turn.Z);
-            _stanceShift = new Vector3(shift.X, shift.Y, shift.Z);
+            _stanceShift = new Vector3(shift.X, shift.Y + (kind == HeldItem.Kind.Drill ? DrillLift : 0f), shift.Z);
         }
 
         /// <summary>#4113 (Marcel's acceptance: "the hand on the sword does not look like on the drill"): the hand is built

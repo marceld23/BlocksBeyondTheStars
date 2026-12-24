@@ -146,6 +146,17 @@ namespace BlocksBeyondTheStars.Client
             AddHeaderActions(_header);
         }
 
+        /// <summary>Full-screen backdrop, opaque (#3671): the console hides the game view behind it. It used to be a 60 % dim, so
+        /// the world and the HUD's own text showed through and fought with the console's text. It covers the whole canvas, which
+        /// is taller than <see cref="H"/> on a 16:10 screen and wider than <see cref="W"/> past 16:9.</summary>
+        private static void AddBackdrop(Transform root)
+        {
+            var rect = UiKit.AddImage(root, 0, 0, W, H, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.96f)).rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
         /// <summary>Two panes or three: the Inventory's list takes the sidebar's place (#3671), every other page keeps
         /// sidebar · list · detail. The detail pane never moves.</summary>
         private void ApplyPaneLayout()

@@ -62,11 +62,10 @@ float3 BbtsMeadowShadeAt(float3 albedo, float3 wp, float3 shadowPos, float softe
 
     float amb = BbtsSkyAmbient(sky); // #3265: the block shader's ramp and dark floor (AtmosphereCommon)
     float sunOpen = saturate(sky * 2.0);
-    float3 col = albedo * (BbtsWorldLight(light, amb, ndl * sunOpen * shadow, float3(0.0, 1.0, 0.0)) + BbtsDarkFloor()); // The block shader's world light
+    float3 col = albedo * (BbtsWorldLight(light, amb, BbtsSunFacing(ndl) * sunOpen * shadow, float3(0.0, 1.0, 0.0)) + BbtsDarkFloor()); // The block shader's world light
 
     // The night floor: a faint cool fill on open-sky surfaces while the sun light is weak.
-    float nightFloor = saturate(0.6 - dot(light, float3(0.299, 0.587, 0.114)));
-    col += albedo * float3(0.10, 0.13, 0.20) * (sky * nightFloor);
+    col += albedo * BbtsNightFill(light, float3(0.0, 1.0, 0.0), sky);
 
     // Thin things let the sun through when it stands behind them (the plants' #2403 term).
     float3 V = normalize(_WorldSpaceCameraPos - wp);
@@ -74,7 +73,9 @@ float3 BbtsMeadowShadeAt(float3 albedo, float3 wp, float3 shadowPos, float softe
     col += albedo * light * (back * 0.45 * translucency) * sunOpen * shadow * sky;
 
     // Placed lights and the headlamp light the meadow like the ground under it.
-    col += albedo * BbtsBlockLightFlicker(bl, wp) * (BbtsCozyLightGain() * 1.6);
+    // Without a direction the light counts as falling at a slant, which is what the ground beside the blades gets from it.
+    float3 lamp = BbtsLampLight(bl, wp, BbtsLampSky(bl, sky, 1.0));
+    col += albedo * lamp * (1.4 * BbtsOpenDayGlow(lamp, sky));
     // #3229: blades stand up, so they catch a lamp better than the flat ground — the normal leans toward the viewer.
     col += BbtsHeadlamps(wp, normalize(float3(0.0, 1.0, 0.0) + 0.5 * V), V, albedo, float3(0.04, 0.04, 0.04), 0.8);
 

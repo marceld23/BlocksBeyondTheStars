@@ -7,8 +7,8 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// A seamless (tileable) fractal value noise for the mist cards (#3273) and the sea of clouds (#3272). Both scroll their
-    /// noise with the wind and let it evolve, so it must repeat without a seam — <c>Clouds.GenerateCloudTexture</c> paints
-    /// single clamped puffs and cannot be scrolled. The lattice wraps every octave at the tile edge, and the result is
+    /// noise with the wind and let it evolve, so it must repeat without a seam — the surface clouds' textures
+    /// (<c>Clouds</c>) are single clamped pictures and cannot be scrolled. The lattice wraps every octave at the tile edge, and the result is
     /// stretched to the full 0..1 range so the shaders' thresholds mean the same on every seed. Unity-free so the headless
     /// tests can pin the seam; the client uploads it once as a mip-mapped repeat texture.
     /// </summary>

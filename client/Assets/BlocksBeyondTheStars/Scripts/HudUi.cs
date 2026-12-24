@@ -33,7 +33,8 @@ namespace BlocksBeyondTheStars.Client
 
         private Canvas _canvas;
         private GameObject _locationPanel;
-        private TMP_Text _locTitle, _locPlace, _inSpace, _prompt, _loot, _hint;
+        private HudQuietLines _quiet; // the lines that speak up and leave again, and the heading at the top
+        private TMP_Text _locTitle, _locPlace, _prompt, _loot, _hint;
 
         // Perf: the text-heavy HUD refresh runs at ~10 Hz, not every frame — rebuilding dozens of strings
         // per frame is pure GC churn and the readouts (vitals, clock, prompts) don't change faster than
@@ -105,6 +106,7 @@ namespace BlocksBeyondTheStars.Client
                 UpdateCrosshairState(Time.deltaTime); // per frame: aim tint must not lag the reticle
                 UpdateStaminaBar(Time.deltaTime); // #3375: per frame: the fill follows the run and the climb
                 RefreshCompass(); // per frame: blips counter-rotate with the camera, throttling would judder
+                _quiet.Turn(_hint, HeadingStripFree, _veil != null && _veil.VeilActive ? 0f : Time.deltaTime); // …and so do the heading and the line that fades (HudQuietLines.cs)
                 AnimateVitals(Time.deltaTime); // per frame: eased fills, ghost trail, rolling numbers
                 UpdateLowVitalWarnings(Time.deltaTime); // per frame: the below-10 % blink (#753) must not step
 
@@ -194,11 +196,13 @@ namespace BlocksBeyondTheStars.Client
 
             // Location (top-left).
             _locationPanel = Panel(root, 10, 10, 280, 46).gameObject;
-            _locTitle = UiText.Add(_locationPanel.transform, 10, 3, 260, 18, string.Empty, 15, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _locTitle = UiText.Add(_locationPanel.transform, 10, 3, 260, 18, string.Empty, 16, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiText.Fit(_locTitle, 10f);
             _locPlace = UiText.Add(_locationPanel.transform, 10, 22, 260, 18, string.Empty, 14, UiKit.TextCol, TextAnchor.MiddleLeft);
 
             BuildVitals(root);
             BuildCreditsTile(root); // #4236: the opt-in balance under the vitals (HudUi.Credits.cs)
+            _quiet = new HudQuietLines(root, Game, W); // before the hotbar: the held item's name stands over it
             BuildHotbar(root);
             var compassGo = BuildCompass(root);
             BuildTimeOfDay(root);
@@ -206,10 +210,9 @@ namespace BlocksBeyondTheStars.Client
 
             // Toast / indicators / prompts / hint.
             BuildToast(root);
-            _inSpace = UiText.Add(root, W / 2f - 100, 8, 200, 22, string.Empty, 16, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
 
             // The admin-mode badge (#487/#3509) moved to its own canvas with a screen frame: AdminModeCue (#4473).
-            _prompt = UiText.Add(root, W / 2f - 400, H / 2f + 24, 800, 22, string.Empty, 16, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _prompt = UiText.Add(root, W / 2f - 400, H / 2f + 24, 800, 22, string.Empty, 16, UiKit.TextCol, TextAnchor.MiddleCenter, FontStyle.Bold);
             _loot = UiText.Add(root, W / 2f - 160, H / 2f + 48, 320, 22, string.Empty, 16, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
             // #3431: the controls line spans the screen less a small margin and shrinks to fit — a long language with the fly
             // and slot-action parts ran past BOTH edges at 14 pt ("D bewegen" … "Slot-Akti"), losing the walk keys first.
@@ -229,17 +232,21 @@ namespace BlocksBeyondTheStars.Client
             BuildOtherSideChip(root); // #3906
 
             // Typography: headline labels glow like the hologram, the rest keep the readable underlay.
-            foreach (var glow in new TMP_Text[] { _locTitle, _inSpace, _prompt, _scanSubject, _tameName, _speederTitle, _shipRepairTitle })
+            foreach (var glow in new TMP_Text[] { _locTitle, _scanSubject, _tameName, _speederTitle, _shipRepairTitle })
             {
                 UiText.Style(glow, UiText.Look.Glow);
             }
 
-            foreach (var outline in new TMP_Text[] { _locPlace, _loot, _hint, _todText, _compassDist, _compassWpDist, _compassCoreDist, _compassFragDist, _compassStoryDist, _dmgCause, _playtimeText,
+            // The prompt too: it stands right over what it names, often a bright hologram in the HUD's own blue.
+            foreach (var outline in new TMP_Text[] { _locPlace, _prompt, _loot, _hint, _todText, _compassDist, _compassWpDist, _compassCoreDist, _compassFragDist, _compassStoryDist, _dmgCause, _playtimeText,
                          _wreckName, _wreckProg, _wreckHint, _shipRepairProg, _shipRepairHint, _tameMood, _tameNeed, _tameTrust,
                          _speederSpeed, _speederHullLabel, _speederFuelLabel, _speederHint })
             {
                 UiText.Style(outline, UiText.Look.Outline);
             }
+
+            _quiet.Back(0.78f, _prompt, _loot);
+            _quiet.Back(0.5f, _compassDist, _compassWpDist, _compassCoreDist, _compassFragDist, _compassStoryDist);
 
             // Per-frame movers get their own nested canvases, so their vertex updates re-batch a handful of
             // graphics instead of the whole HUD (perf analysis 2026-09-03, item 24).
@@ -299,8 +306,10 @@ namespace BlocksBeyondTheStars.Client
                 if (Game.Aboard) place += $"  ({loc.Get("ui.hud.aboard")})";
                 else if (Game.OnFootAbovePlanet) place += $"  ·  {loc.Get("ui.hud.station_zero_g")}"; // #2276: floating above the planet's air
             }
-            _locTitle.text = loc.Get("ui.hud.location").ToUpperInvariant();
-            _locPlace.text = place;
+            // The place is the headline; under it what the air there is like.
+            _locTitle.text = place;
+            var air = Game.Environment;
+            _locPlace.text = air == null || Game.SpaceViewActive ? loc.Get("ui.hud.location") : _quiet.Air(air.Temperature, air.Breathable, loc);
 
             RefreshVitals(loc);
 
@@ -320,7 +329,7 @@ namespace BlocksBeyondTheStars.Client
                 _lastToastMsg = toastMsg;
                 ShowToast(toastMsg);
             }
-            _inSpace.text = Game.InSpace ? loc.Get("ui.hud.in_space") : string.Empty;
+            _quiet.SaySpace(Game.InSpace ? loc.Get("ui.hud.in_space") : string.Empty);
             // #1516: compose the hint in a local and assign ONCE — assigning the base line first and then
             // appending with `+=` dirtied the Text (mesh regeneration) on every refresh even when the final
             // string was identical; the setter only early-outs on an equal string.

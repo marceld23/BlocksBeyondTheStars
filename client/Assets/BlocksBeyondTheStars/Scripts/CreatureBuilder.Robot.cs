@@ -48,9 +48,9 @@ namespace BlocksBeyondTheStars.Client
             float k = BipedRules.HeightFor(s, headRatio) / HunterModelHeight; // hunter units → blocks
             var plateTex = RobotPlateTexture();
             bool tiled = plateTex != null;
-            var plate = Lit(tiled ? new Color(0.95f, 0.95f, 0.97f) : new Color(0.55f, 0.58f, 0.64f), plateTex);
-            var dark = Lit(tiled ? new Color(0.55f, 0.55f, 0.58f) : new Color(0.24f, 0.25f, 0.29f), plateTex);
-            var trim = Lit(new Color(0.62f, 0.66f, 0.72f), null);
+            var plate = Lit(tiled ? new Color(0.95f, 0.95f, 0.97f) : new Color(0.55f, 0.58f, 0.64f), plateTex, gloss: ModelGloss.PaintedMetal);
+            var dark = Lit(tiled ? new Color(0.55f, 0.55f, 0.58f) : new Color(0.24f, 0.25f, 0.29f), plateTex, gloss: ModelGloss.PaintedMetal);
+            var trim = Lit(new Color(0.62f, 0.66f, 0.72f), null, gloss: ModelGloss.PolishedMetal);
             var light = Unlit(RobotLight);
             _bodyMat = plate;
 

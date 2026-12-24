@@ -20,6 +20,10 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         public float MinY;
         public float MaxY;
 
+        /// <summary>How far slabs, caps, stems and trees stand out over the patch square, in blocks: the mesh's bounds need it, or they
+        /// vanish at the edge of the picture as soon as the square has left it.</summary>
+        public float Overhang;
+
         /// <summary>#3958: the vertex count of the height field and its skirts; the floating slabs and waterfalls follow.</summary>
         public int GridVertexCount;
 
@@ -28,14 +32,20 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// overlap: a coarse 32-block slab standing beside the near level's 8-block ones in the overlap ring would show as
         /// a second, bigger island around the true one. The near level always covers its whole reach, so nothing is lost.</summary>
         public float FloatInnerRadius;
+
+        /// <summary>The height field is built in steps (flat tops and upright sides) instead of as a smooth grid.</summary>
+        public bool Stepped;
+
+        /// <summary>The first vertex of the trees, which come last (= <see cref="VertexCount"/> without any).</summary>
+        public int TreeVertexStart;
     }
 
     /// <summary>
-    /// Samples one far-terrain patch a row at a time (#1820) and turns the samples into a grid mesh with skirts, plus a
-    /// block slab for every shape that floats over a column (#3958: sky islands, arch bars, cap overhangs) and a slim
-    /// curtain for every waterfall (#3959). The terrain sampling (<see cref="SampleRow"/>) touches only the
+    /// Samples one far-terrain patch point by point (#1820) and turns the samples into a grid mesh with skirts, plus a
+    /// block slab for every shape that floats over a column (#3958: sky islands, arch bars, crowns), the rock caps and
+    /// stems at their own size (<see cref="FarCap"/>) and a slim curtain for every waterfall (#3959). The terrain sampling (<see cref="SamplePoint"/>) touches only the
     /// <see cref="FarTerrainSource"/>, so the desktop client runs it on a background thread; the browser build runs it on
-    /// the render thread, a row at a time within the frame budget. <see cref="BuildGeometry"/> merges the builds from
+    /// the render thread, a point at a time within the frame budget. <see cref="BuildGeometry"/> merges the builds from
     /// <see cref="FarTerrainOverlay"/> — persisted structures raise a vertex (or the slab they stand on, #3960) where they
     /// stand taller than the terrain — and must run on the thread that owns the overlay.
     /// </summary>
@@ -51,8 +61,9 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         private readonly FarEditTop[] _edits;
         private readonly FarFloat[] _floats;     // #3958: FarTerrainSource.MaxFloats per sampled point
         private readonly byte[] _floatCount;
+        private readonly System.Collections.Generic.List<FarCap> _caps = new System.Collections.Generic.List<FarCap>(); // caps and crowns with their stems
         private readonly sbyte[] _builtFloat;    // #3960: the slab a build stands on (-1 = none), its top in _edits
-        private int _row;
+        private int _next;                       // the next point to sample
 
         public FarPatchKey Key { get; }
         public int Range { get; }
@@ -60,7 +71,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// <summary>The far-terrain epoch this build belongs to (a world change discards older builds).</summary>
         public int Epoch { get; }
 
-        public bool Sampled => _row >= _side;
+        public bool Sampled => _next >= _samples.Length;
 
         public FarPatchBuilder(FarPatchKey key, int range, FarTerrainSource source, int epoch = 0)
         {
@@ -80,48 +91,54 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             _builtFloat = new sbyte[_side * _side];
         }
 
-        /// <summary>Samples one row of terrain points. Call until <see cref="Sampled"/>.</summary>
-        public void SampleRow()
+        /// <summary>Samples one terrain point. Call until <see cref="Sampled"/>. A caller with a frame budget asks the clock after
+        /// every point: one that finds a rock cap looks for its stem and costs many times a plain one.</summary>
+        public void SamplePoint()
         {
             if (Sampled)
             {
                 return;
             }
 
-            bool detail = Key.Level == 0;
-            int j = _row;
-            int z = Key.OriginZ + (j - 1) * _cell;
-            for (int i = 0; i < _side; i++)
-            {
-                int x = Key.OriginX + (i - 1) * _cell;
-                int idx = j * _side + i;
-                var floats = new Span<FarFloat>(_floats, idx * FarTerrainSource.MaxFloats, FarTerrainSource.MaxFloats);
-                _samples[idx] = _source.Sample(x, z, detail, floats, out int count);
-                _floatCount[idx] = (byte)count;
-            }
-
-            _row++;
+            int idx = _next, i = idx % _side, j = idx / _side;
+            int x = Key.OriginX + (i - 1) * _cell, z = Key.OriginZ + (j - 1) * _cell;
+            var floats = new Span<FarFloat>(_floats, idx * FarTerrainSource.MaxFloats, FarTerrainSource.MaxFloats);
+            bool owned = i > 0 && i <= _n && j > 0 && j <= _n;
+            _samples[idx] = _source.Sample(x, z, Key.Level == 0, floats, out int count, _caps, _cell, owned);
+            _floatCount[idx] = (byte)count;
+            _next++;
         }
 
         /// <summary>Builds the mesh arrays. <paramref name="colorOf"/> maps a column (and its build, if one stands
-        /// there) to a vertex colour.</summary>
-        public FarPatchGeometry BuildGeometry(FarTerrainOverlay overlay, Func<FarSample, bool, FarEditTop, uint> colorOf)
+        /// there) to a vertex colour; <paramref name="trees"/> adds the world's tree silhouettes; <paramref name="stepped"/>
+        /// builds the hills in block-like steps and gives the floating islands a belly.</summary>
+        public FarPatchGeometry BuildGeometry(FarTerrainOverlay overlay, Func<FarSample, bool, FarEditTop, uint> colorOf, FarTreePlan? trees = null,
+            bool stepped = false)
         {
+            _stepped = stepped;
             while (!Sampled)
             {
-                SampleRow();
+                SamplePoint();
             }
 
             ApplyBuilds(overlay);
-            var geo = BuildGrid(colorOf);
+            var geo = stepped ? BuildTerraces(colorOf) : BuildGrid(colorOf);
             AppendFloats(geo, colorOf);
+            AppendCaps(geo, colorOf);
+            geo.TreeVertexStart = geo.VertexCount;
+            if (trees != null && trees.Any)
+            {
+                AppendTrees(geo, trees);
+            }
+
             return geo;
         }
 
         /// <summary>Sets every point's height-field top from its sample and the builds on it: a build over a floating slab
-        /// raises that slab (#3960), any other build raises the height field where it stands taller.</summary>
+        /// raises that slab, one on a cap stands on the cap (#3960), any other build raises the height field where it stands taller.</summary>
         private void ApplyBuilds(FarTerrainOverlay overlay)
         {
+            _capBuilds.Clear();
             for (int j = 0; j < _side; j++)
                 for (int i = 0; i < _side; i++)
                 {
@@ -142,6 +159,13 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
                     {
                         _builtFloat[idx] = (sbyte)slab; // on an island: the island rises, not a pillar from the ground
                         _edits[idx] = build;
+                    }
+                    else if (TryCapUnder(x, z, build.Top, out var cap))
+                    {
+                        if (i > 0 && i <= _n && j > 0 && j <= _n) // the neighbour patch draws what stands on its own points
+                        {
+                            _capBuilds.Add((cap, x, z, build));
+                        }
                     }
                     else if (build.Top > s.Top)
                     {

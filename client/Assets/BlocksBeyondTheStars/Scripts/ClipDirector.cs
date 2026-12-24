@@ -52,6 +52,8 @@ namespace BlocksBeyondTheStars.Client
         private float _cosiness = -1f;           // -cosiness 0..1: capture at that cosiness (#2820); -1 = the player's own
         private float _cosinessBefore;           // … restored before quitting
         private bool _cosinessApplied;
+        private float _lookStyle = -1f;          // -lookStyle 0..1: capture at that look (0 realistic … 1 candy); -1 = the player's own
+        private float _lookStyleBefore = -1f;    // … restored before quitting
         private bool _readbackCheck;             // -clipReadbackCheck: one extra frame through GpuReadback's async path
         private GameBootstrap _boot;             // the run's world (the still cameras read the player and the creatures)
         private PlayerController _pc;
@@ -79,6 +81,7 @@ namespace BlocksBeyondTheStars.Client
             d._atmosphere = cfg.atmosphere;
             d._highDetails = cfg.highDetails;
             d._cosiness = cfg.cosiness;
+            d._lookStyle = cfg.lookStyle;
             d._readbackCheck = cfg.readbackCheck;
         }
 
@@ -94,12 +97,13 @@ namespace BlocksBeyondTheStars.Client
             public string atmosphere;
             public string highDetails;
             public float cosiness;
+            public float lookStyle;
             public bool readbackCheck;
         }
 
         private static bool ClipRequested(out Config cfg)
         {
-            cfg = new Config { lang = "en", seed = DefaultSeed, cosiness = -1f };
+            cfg = new Config { lang = "en", seed = DefaultSeed, cosiness = -1f, lookStyle = -1f };
 
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
@@ -141,6 +145,11 @@ namespace BlocksBeyondTheStars.Client
                          && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var cozy))
                 {
                     cfg.cosiness = Mathf.Clamp01(cozy); // #2820: 0 against 0.5/1 on the same build is the cozy before/after pair
+                }
+                else if (string.Equals(a, "-lookStyle", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length
+                         && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var look))
+                {
+                    cfg.lookStyle = Mathf.Clamp01(look);
                 }
                 else if (string.Equals(a, "-atmoDebug", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length
                          && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var dbg))
@@ -261,6 +270,13 @@ namespace BlocksBeyondTheStars.Client
                 Debug.Log($"[Clip] cosiness={_cosiness:F2} (restored on exit)");
             }
 
+            if (_lookStyle >= 0f)
+            {
+                _lookStyleBefore = shell.Settings.LookStyle;
+                shell.Settings.LookStyle = _lookStyle; // WorldRig hands it to the look when the world builds
+                Debug.Log($"[Clip] lookStyle={_lookStyle:F2} (restored on exit)");
+            }
+
             ClipSpec clip = ResolveClip();
             if (clip == null)
             {
@@ -309,6 +325,7 @@ namespace BlocksBeyondTheStars.Client
             _boot = boot;
             // A HUD-free clip films the world: no first-person hand, no block selection frame in front of it (#2765).
             boot.CaptureCleanView = !clip.hud;
+            boot.CaptureLens = null; // the last clip's camera no longer decides where the air is probed
 
             // A fresh world queues VEGA's prologue at the join, and its staged cinematic (#760) takes the camera over
             // the moment the veil drops — every "surface" clip then films the orbit around the ship instead of the
@@ -396,6 +413,13 @@ namespace BlocksBeyondTheStars.Client
 
             boot.ShowMessage(string.Empty); // the admin answers ("time set", "teleported") would linger in a HUD clip's toast
             DismissVegaForCapture();
+            if (string.Equals(clip.camera, "rig", StringComparison.OrdinalIgnoreCase))
+            {
+                _pc = FindAnyObjectByType<PlayerController>();
+                ComputeRigPose(clip, out _, out _); // the air and the eye settle where the camera will hang
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+
             boot.RequestCaptureSnap();
             yield return null;
 
@@ -563,6 +587,7 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                     ApplyDiegeticMotion(clip, cam, space, pc, u);
+                    FireCue(clip, viewCam, f, fps); // ClipDirector.Cues.cs
 
                     Vector3 cpos = default;
                     Quaternion crot = Quaternion.identity;
@@ -912,6 +937,24 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        private AtmosphereProbe _lensProbe;
+
+        /// <summary>A camera away from the player's eye does not focus on what the player looks at, nor adapt to the shade the
+        /// player stands in: both would blur and brighten a picture taken from above a roof.</summary>
+        private void FreeLens()
+        {
+            LookProbe.FocusBlurOff = true;
+            if (_lensProbe == null)
+            {
+                _lensProbe = FindAnyObjectByType<AtmosphereProbe>();
+            }
+
+            if (_lensProbe != null)
+            {
+                _lensProbe.AdaptationEnabled = false;
+            }
+        }
+
         /// <summary>The "rig" still camera (#2765): camHeight above the player's eye, camBack behind and camSide to the right
         /// of it, looking along the player's heading and camPitch below the horizon. A spot inside a block is pulled back
         /// toward the eye until it is open.</summary>
@@ -924,6 +967,7 @@ namespace BlocksBeyondTheStars.Client
                 return false;
             }
 
+            FreeLens();
             Vector3 eye = _pc.Capture.CaptureEyePosition;
             float yaw = _pc.transform.eulerAngles.y;
             var heading = Quaternion.Euler(0f, yaw, 0f);
@@ -935,6 +979,11 @@ namespace BlocksBeyondTheStars.Client
             }
 
             rot = Quaternion.Euler(clip.camPitch, yaw, 0f);
+            if (_boot != null)
+            {
+                _boot.CaptureLens = pos;
+            }
+
             return true;
         }
 
@@ -1328,6 +1377,12 @@ namespace BlocksBeyondTheStars.Client
             Time.captureFramerate = 0;
             var shell = FindAnyObjectByType<AppShell>();
             RestoreHighDetailsCapture(shell != null ? shell.Settings : null);
+            if (_lookStyleBefore >= 0f && shell != null && shell.Settings != null)
+            {
+                shell.Settings.LookStyle = _lookStyleBefore;
+                _lookStyleBefore = -1f;
+            }
+
             if ((_presetApplied || _atmoApplied || _cosinessApplied) && shell != null && shell.Settings != null)
             {
                 if (_presetApplied)

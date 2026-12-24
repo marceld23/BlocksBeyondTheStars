@@ -19,6 +19,10 @@ namespace BlocksBeyondTheStars.Client
     /// glossy faces. Two cubes take turns: the probe renders into the back one (time-sliced, a face per frame) while the
     /// shader samples the front one, so a face never reads the texture it is being drawn into. Unity's probe does the
     /// cube-face orientation; the probe's own influence on other renderers is unused (our shaders read the globals).
+    /// Furniture (the model shader's <c>_Room</c>) is lit by the picture as a whole, so there a new one takes over from the
+    /// last (<c>_Sc_RoomCubeLast</c>) within a second instead of at once (<c>_Sc_RoomFresh</c>).
+    /// On every tier it also publishes the box of the nearest parked ship (<c>_Sc_CabinMin/_Sc_CabinMax</c>): inside it the
+    /// shaders let the ship's lamps do the lighting, keep its panes clear and end the sunbeams' dust at its windows.
     /// </summary>
     public sealed class RoomReflections : MonoBehaviour
     {
@@ -29,12 +33,19 @@ namespace BlocksBeyondTheStars.Client
         private const float ScanSeconds = 0.5f;  // how often the room is re-measured
         private const float RefreshSeconds = 4f; // the slow background re-render (lamps, day and night)
         private const float FadePerSecond = 2f;  // the reflection fades in and out over ~0.5 s
+        private const float FreshSeconds = 1f;   // how long a new picture takes to replace the last one on furniture
         private const int NearRadius = 12;       // a base room with its door open: the open space this far around
+        private const float CabinRange = 28f;    // a parked ship's cabin counts from this far away …
+        private const float CabinFade = 8f;      // … and in full once the eye is this much closer (seen through its windows)
 
         private static readonly int CubeId = Shader.PropertyToID("_Sc_RoomCube");
+        private static readonly int LastCubeId = Shader.PropertyToID("_Sc_RoomCubeLast");
+        private static readonly int FreshId = Shader.PropertyToID("_Sc_RoomFresh");
         private static readonly int ProbeId = Shader.PropertyToID("_Sc_RoomProbe");
         private static readonly int MinId = Shader.PropertyToID("_Sc_RoomMin");
         private static readonly int MaxId = Shader.PropertyToID("_Sc_RoomMax");
+        private static readonly int CabinMinId = Shader.PropertyToID("_Sc_CabinMin");
+        private static readonly int CabinMaxId = Shader.PropertyToID("_Sc_CabinMax");
 
         private ReflectionProbe _probe;
         private RenderTexture _front, _back;
@@ -45,6 +56,7 @@ namespace BlocksBeyondTheStars.Client
         private RoomBox _rendering;  // the box the back cube is being rendered for
         private RoomBox _shown;      // the box the front cube shows
         private float _weight;
+        private float _fresh = 1f;   // the front cube's share against the back one, on furniture
         private float _scanTimer;
         private float _refreshTimer;
         private bool _dirty;
@@ -75,6 +87,8 @@ namespace BlocksBeyondTheStars.Client
         {
             Unsubscribe();
             Shader.SetGlobalVector(ProbeId, Vector4.zero);
+            Shader.SetGlobalVector(CabinMinId, Vector4.zero);
+            Shader.SetGlobalVector(CabinMaxId, Vector4.zero);
             Release(ref _front);
             Release(ref _back);
         }
@@ -82,6 +96,7 @@ namespace BlocksBeyondTheStars.Client
         private void LateUpdate()
         {
             Subscribe();
+            PushCabin();
             bool want = HighDetails.RoomReflections && Game != null && Game.World != null && !Game.SpaceViewActive
                         && (Game.Aboard || Game.AtHome || !Game.ExposedToSky);
             _scanTimer -= Time.unscaledDeltaTime;
@@ -96,6 +111,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             DriveProbe();
+            _fresh = Mathf.MoveTowards(_fresh, 1f, Time.unscaledDeltaTime / FreshSeconds);
+            Shader.SetGlobalFloat(FreshId, _fresh);
             float target = _hasRoom && _frontValid && _shown == _room ? 1f : 0f;
             _weight = Mathf.MoveTowards(_weight, target, FadePerSecond * Time.unscaledDeltaTime);
             PushGlobals();
@@ -183,6 +200,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 (_front, _back) = (_back, _front);
+                _fresh = _frontValid ? 0f : 1f; // the first picture has none before it
                 if (!_frontValid || _shown != _rendering)
                 {
                     Debug.Log("[RoomReflections] cube ready for the room");
@@ -192,6 +210,7 @@ namespace BlocksBeyondTheStars.Client
                 _frontValid = true;
                 _renderId = -1;
                 Shader.SetGlobalTexture(CubeId, _front);
+                Shader.SetGlobalTexture(LastCubeId, _back);
             }
 
             _refreshTimer -= Time.unscaledDeltaTime;
@@ -204,6 +223,8 @@ namespace BlocksBeyondTheStars.Client
             _refreshTimer = RefreshSeconds;
             EnsureTextures();
             _rendering = _room;
+            _fresh = 1f; // the back cube is drawn into from here on: nothing may read it
+            Shader.SetGlobalTexture(LastCubeId, _front);
             _probe.transform.position = Center(_room);
             _renderId = _probe.RenderProbe(_back);
         }
@@ -221,6 +242,34 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(MinId, new Vector4(_shown.MinX, _shown.MinY, _shown.MinZ, 0f));
             float mips = Mathf.Log(Resolution, 2f);
             Shader.SetGlobalVector(MaxId, new Vector4(_shown.MaxX + 1, _shown.MaxY + 1, _shown.MaxZ + 1, mips));
+        }
+
+        /// <summary>The nearest parked ship's box, for the shaders: min.w = its weight, max.w = 1 with the eye inside it. The
+        /// box is taken relative to the eye's cell, so it stands right across the world's wrap seam too.</summary>
+        private void PushCabin()
+        {
+            var cam = Camera.main;
+            Vector4 min = Vector4.zero, max = Vector4.zero;
+            float nearest = CabinRange;
+            if (cam != null && Game != null && Game.World != null && !Game.SpaceViewActive)
+            {
+                Vector3 eye = cam.transform.position;
+                foreach (var ship in Game.LandedShips.Values)
+                {
+                    var lo = new Vector3(Game.SceneX(ship.Origin.X), ship.Origin.Y, Game.SceneZ(ship.Origin.Z)); // the same copy LandedShipView draws
+                    Vector3 hi = lo + new Vector3(ship.Width, ship.Height, ship.Length);
+                    float away = Vector3.Distance(eye, Vector3.Max(lo, Vector3.Min(eye, hi)));
+                    if (away < nearest)
+                    {
+                        nearest = away;
+                        min = new Vector4(lo.x, lo.y, lo.z, Mathf.Clamp01((CabinRange - away) / CabinFade));
+                        max = new Vector4(hi.x, hi.y, hi.z, Mathf.Clamp01(1f - (2f * away)));
+                    }
+                }
+            }
+
+            Shader.SetGlobalVector(CabinMinId, min);
+            Shader.SetGlobalVector(CabinMaxId, max);
         }
 
         private static Vector3 Center(RoomBox b)

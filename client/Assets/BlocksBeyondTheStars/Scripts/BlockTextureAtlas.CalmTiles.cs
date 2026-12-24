@@ -11,7 +11,8 @@ namespace BlocksBeyondTheStars.Client
     // decided in TryPaintFromAsset). Two things follow:
     //   - the block shader's texture calm (the fade toward a tile's mean colour) must leave them alone. The atlas notes
     //     per slot whether it holds such a tile and publishes that as a Cols x Rows mask the shader reads at the tile's
-    //     cell: 0 = keep the pattern, 1 = calm. Tiles painted in code and the classic data tiles stay calmed;
+    //     cell: 0 = a player painted it, next to 0 = drawn calm (both keep their pattern), 1 = calmed: tiles painted in
+    //     code and the classic data tiles;
     //   - a ground block's two variant tiles must not get the classic cracks and speckles — single dark and light texels
     //     on a soft tile are exactly the grit the tile was drawn without. A calm tile's variants are the same form
     //     mirrored, a small step darker and lighter (CalmVariantTone): on a calm tile the classic 4 % and 6 % read as a
@@ -29,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
         private const float CalmVariantTone = 0.02f;
 
         /// <summary>[slot] → the slot shows a calm tile, a tile a player painted, or a variant derived from one. Such a
-        /// slot is exempt from the texture calm (mask texel 0).</summary>
+        /// slot is exempt from the texture calm (mask texel 0 or next to it).</summary>
         private readonly bool[] _calmSlot = new bool[Cols * Rows];
 
         /// <summary>[slot] → of the exempt slots, the ones whose pixels a player painted (the local pack or the world layer,
@@ -117,7 +118,8 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        /// <summary>Publishes the mask of the calm slots. Called after the build and after every repaint batch.</summary>
+        /// <summary>Publishes the mask: 0 = a player painted the tile (the look leaves its pattern and its colours alone), 1 of 255
+        /// = a calm tile (only the calm leaves it alone), 255 = any other. Called after the build and after every repaint batch.</summary>
         private void PublishCalmMask()
         {
             if (_calmMask == null)
@@ -133,7 +135,7 @@ namespace BlocksBeyondTheStars.Client
             var raw = new byte[Cols * Rows];
             for (int i = 0; i < raw.Length; i++)
             {
-                raw[i] = _calmSlot[i] ? (byte)0 : (byte)255;
+                raw[i] = _playerSlot[i] ? (byte)0 : _calmSlot[i] ? (byte)1 : (byte)255;
             }
 
             _calmMask.SetPixelData(raw, 0);

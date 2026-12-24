@@ -141,7 +141,6 @@ namespace BlocksBeyondTheStars.Client
                 _planet.Ring.localScale = Vector3.one * RingScale;
                 _planet.RingBase = RingPose;
                 var ringMat = _planet.Ring.GetComponent<Renderer>().sharedMaterial;
-                _owned.Add(ringMat); // PlanetRings made it for this ring: freed with the scene
                 var tint = ringMat.color;
                 tint.a = RingAlpha;
                 ringMat.color = tint;

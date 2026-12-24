@@ -27,6 +27,8 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
         // true crescent/phase is preserved at night/twilight where it looks right. Default 0 → space view unchanged.
         _DayLight ("Daytime front-lit blend", Range(0, 1)) = 0
         _SkyDepth ("Sky depth (0 off, 1 by distance)", Float) = 0
+        _Atmo ("Air over the disc (orbit view), a = density", Color) = (0, 0, 0, 0)
+        _Detail ("Fine structure (orbit view)", Range(0, 1)) = 0
     }
 
     // ---------------- URP ----------------
@@ -70,6 +72,9 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 float _LimbDark;
                 float _DayLight;
                 float _SkyDepth;
+                float4 _Atmo;
+                float4 _MainTex_TexelSize;
+                float _Detail;
             CBUFFER_END
 
             float4 _Sc_Sky; // global: current sky colour (linear, set by Sky.cs) — daytime atmosphere wash
@@ -79,6 +84,18 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
             float4 _Sc_BodyScanP;     // x band height (+1 north pole → -1 south pole), y sweep strength, z resource-dot strength, w seed
             float4 _Sc_BodyScanCol;   // rgb sweep colour
             float4 _Sc_BodyScanOre[4]; // rgb colours of the found resources, a = 1 when the slot is used
+
+            float BodyNoise(float3 p)
+            {
+                float3 c = floor(p);
+                float3 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float2 a = c.xy + c.z * 37.17;
+                float2 b = a + 37.17;
+                float lo = lerp(lerp(BbtsHash21(a), BbtsHash21(a + float2(1, 0)), f.x), lerp(BbtsHash21(a + float2(0, 1)), BbtsHash21(a + float2(1, 1)), f.x), f.y);
+                float hi = lerp(lerp(BbtsHash21(b), BbtsHash21(b + float2(1, 0)), f.x), lerp(BbtsHash21(b + float2(0, 1)), BbtsHash21(b + float2(1, 1)), f.x), f.y);
+                return lerp(lo, hi, f.z);
+            }
 
             float BodyScanHash(float3 c) { return BbtsHash21(c.xy + c.z * 7.13); }
 
@@ -119,7 +136,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
             }
 
             struct Attributes { float4 positionOS : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 wn : TEXCOORD0; float2 uv : TEXCOORD1; float3 wp : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 wn : TEXCOORD0; float2 uv : TEXCOORD1; float3 wp : TEXCOORD2; float3 on : TEXCOORD3; };
 
             Varyings vert(Attributes v)
             {
@@ -128,6 +145,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 o.positionCS = BbtsSkyDepth(TransformWorldToHClip(wp), wp, _WorldSpaceCameraPos, _SkyDepth);
                 o.wn = TransformObjectToWorldNormal(v.normal);
                 o.wp = wp; // world position → world-space view dir for limb darkening
+                o.on = v.normal; // object space: the fine structure turns with the globe
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 return o;
             }
@@ -136,6 +154,32 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
             {
                 float3 N = normalize(i.wn);
                 float3 L = normalize(_PhaseSunDir.xyz);
+                float3 tex;
+                if (_Detail > 0.0)
+                {
+                    // The map is a few dozen texels across the disc. Bending the lookup by up to a texel turns its straight
+                    // steps into coasts, and a fine grain and an uneven edge of night give the ground a scale.
+                    float3 on = normalize(i.on);
+                    float3 w = float3(BodyNoise(on * 13.0), BodyNoise(on * 13.0 + 19.1), BodyNoise(on * 31.0 + 7.7)) - 0.5;
+                    float2 uvDx = ddx(i.uv);
+                    float2 uvDy = ddy(i.uv);
+                    float2 t = i.uv * _MainTex_TexelSize.zw + w.xy * (1.8 * _Detail);
+
+                    // Crisp coasts: the blend between two texels is squeezed to about a screen pixel around their common edge
+                    // (never below a third of a texel). Half detail — a gas world's bands — keeps the soft blend.
+                    float2 blend = clamp((abs(uvDx) + abs(uvDy)) * _MainTex_TexelSize.zw * 1.5, 0.35, 1.0);
+                    blend = lerp(float2(1.0, 1.0), blend, saturate(_Detail * 2.0 - 1.0));
+                    float2 seam = floor(t + 0.5);
+                    float2 uv = (seam + clamp((t - seam) / blend, -0.5, 0.5)) * _MainTex_TexelSize.xy;
+                    float grain = (w.z + (BodyNoise(on * 6.0 + 3.3) - 0.5)) * _Detail;
+                    tex = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, uvDx, uvDy).rgb * (1.0 + grain * 0.24);
+                    N = normalize(N + (w - dot(w, N) * N) * (0.22 * _Detail));
+                }
+                else
+                {
+                    tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
+                }
+
                 float ndl = dot(N, L);
                 // Crisp terminator (the lit fraction of the visible disc IS the phase) over a soft wrap floor so
                 // the night side / day-time bodies read as a faint disc instead of a pure-black silhouette.
@@ -145,13 +189,22 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 // Daytime: lift the sun-lit phase toward a fully front-lit disc so a back-lit body is a visible
                 // lit disc (limb darkening still gives it round depth) instead of a black silhouette. At night
                 // (_DayLight → 0) the crisp phase is untouched.
+                float3 night = float3(1.0, 1.0, 1.0);
+                if (_Detail > 0.0)
+                {
+                    // Seen from orbit a world is round: brightest where the star stands overhead and falling off toward the
+                    // evening, and its night side lies in the faint cool light of the gas clouds: well below the day, but basalt and
+                    // other black ground keep enough of it to stand out from the void.
+                    shade = max(shade * saturate(0.42 + 0.95 * ndl) * 1.12, wrap * wrap * 0.14);
+                    night = float3(0.80, 0.94, 1.35) * lerp(1.0, 0.65, _Detail);
+                }
+
                 shade = lerp(shade, 1.0, _DayLight);
-                float3 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
-                float3 col = _Color.rgb * tex * (_Earthshine + (1.0 - _Earthshine) * shade);
+                float3 col = _Color.rgb * ((tex + 0.06 * _Detail) * _Earthshine * night + tex * ((1.0 - _Earthshine) * shade));
                 // Limb darkening via the world-space view direction: bright at the disc centre (normal toward the
                 // camera), dimmer at the rim — a rounder read. (The old view-space-z form was inverted.)
                 float3 Vw = normalize(_WorldSpaceCameraPos - i.wp);
-                float facing = saturate(dot(N, Vw)); // ~1 at centre, ~0 at the rim
+                float facing = saturate(dot(normalize(i.wn), Vw)); // ~1 at centre, ~0 at the rim
                 col *= lerp(1.0 - _LimbDark, 1.0, facing);
                 // Daytime atmosphere wash (#585): the disc's albedo tops out at a fraction of the daytime sky's
                 // brightness, so even front-lit it read as a dark silhouette. The air in front of the body
@@ -160,6 +213,17 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 // the night sky get no wash, and gated by _DayLight so the space view (0) is untouched.
                 float skyLum = dot(_Sc_Sky.rgb, float3(0.299, 0.587, 0.114));
                 col = lerp(col, _Sc_Sky.rgb * 1.05, _DayLight * 0.55 * saturate(skyLum * 4.0));
+                if (_Atmo.a > 0.0)
+                {
+                    // The air in front of the ground: thin over the middle of the disc, thick toward the edge, warm at dusk. Unlit
+                    // air covers nothing: the night side stays as bright as _Earthshine makes it.
+                    float soft = dot(normalize(i.wn), L);
+                    float day = smoothstep(-0.20, 0.38, soft);
+                    float dusk = saturate(1.0 - abs(soft - 0.07) * 5.0); // on the lit side of the evening line: beyond it, it made the night red
+                    float3 air = _Atmo.rgb * day + float3(1.0, 0.46, 0.20) * (dusk * 0.22);
+                    col = lerp(col, air, saturate(_Atmo.a * (0.07 + 0.63 * pow(1.0 - facing, 2.2))) * max(day, dusk));
+                }
+
                 col += BodyScan(i.wp);
                 return half4(col, 1);
             }

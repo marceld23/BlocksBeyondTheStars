@@ -88,6 +88,21 @@ namespace BlocksBeyondTheStars.Client
             return go;
         }
 
+        /// <summary>Lights a ring from its star and gives it the planet's shadow, on the desktop presets from Medium up also the
+        /// strands too fine for the band picture (the orbit view; the rings in a planet's own sky are not lit this way).</summary>
+        public static void LightFrom(Material ring, Vector3 toStar, float planetRadius)
+        {
+            if (ring != null && ring.HasProperty(RingSunId) && toStar.sqrMagnitude > 1e-6f)
+            {
+                var d = toStar.normalized;
+                ring.SetVector(RingSunId, new Vector4(d.x, d.y, d.z, planetRadius));
+                ring.SetFloat(FineId, HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? 1f : 0f);
+            }
+        }
+
+        private static readonly int RingSunId = Shader.PropertyToID("_RingSun");
+        private static readonly int FineId = Shader.PropertyToID("_Fine");
+
         /// <summary>The shared flat unit annulus in the XZ plane; u runs radially across the ring (the
         /// band texture's axis), v around it. Single-sided geometry — the shader culls off.</summary>
         public static Mesh AnnulusMesh()
@@ -121,9 +136,15 @@ namespace BlocksBeyondTheStars.Client
             return _annulus;
         }
 
-        /// <summary>The seeded concentric band pattern: 3..6 bright bands separated by Cassini-style
-        /// gaps, soft edge fades, slight per-sample brightness grain. u = radial position; cached per
-        /// seed (the same texture serves every view of that planet).</summary>
+        private const int BandTexels = 1024;
+
+        /// <summary>The widths of the strands (how many fit across the ring) and how strongly each shows.</summary>
+        private static readonly int[] StrandCells = { 9, 31, 103, 377 };
+        private static readonly float[] StrandWeights = { 0.40f, 0.42f, 0.34f, 0.26f };
+
+        /// <summary>The seeded concentric band pattern: one broad ring of countless uneven strands with a crisp outer edge, parted
+        /// by its one or two widest gaps (Cassini-style); the narrower ones are only thin faint divisions. u = radial position;
+        /// cached per seed (the same texture serves every view of that planet).</summary>
         public static Texture2D BandTexture(int ringSeed)
         {
             if (_bandCache.TryGetValue(ringSeed, out var cached) && cached != null)
@@ -131,9 +152,9 @@ namespace BlocksBeyondTheStars.Client
                 return cached;
             }
 
-            const int n = 256;
+            const int n = BandTexels;
             var rng = new System.Random(ringSeed);
-            int gaps = 2 + rng.Next(4); // 3..6 bands
+            int gaps = 2 + rng.Next(4);
             var gapCenter = new float[gaps];
             var gapWidth = new float[gaps];
             for (int g = 0; g < gaps; g++)
@@ -142,22 +163,22 @@ namespace BlocksBeyondTheStars.Client
                 gapWidth[g] = 0.018f + (float)rng.NextDouble() * 0.06f;
             }
 
-            float phase = (float)rng.NextDouble() * 20f;
+            var strands = Strands(rng);
             var px = new Color[n * 2];
             for (int x = 0; x < n; x++)
             {
                 float u = x / (float)(n - 1);
-                // Base density with a gentle large-scale ripple, then carve the gaps and fade both edges.
-                float a = 0.78f + 0.14f * Mathf.Sin(u * 9f + phase) * Mathf.Sin(u * 23f + phase * 1.7f);
+                // Dense strands are bright and solid, sparse ones dim and thin; the ring thins out toward the planet.
+                float a = (0.80f + 0.42f * strands[x]) * Mathf.SmoothStep(0.55f, 1f, u / 0.22f);
                 for (int g = 0; g < gaps; g++)
                 {
-                    float d = Mathf.Abs(u - gapCenter[g]);
-                    a *= Mathf.SmoothStep(0.12f, 1f, Mathf.Clamp01(d / gapWidth[g]));
+                    float d = Mathf.Abs(u - gapCenter[g]) / gapWidth[g];
+                    a *= WiderGaps(gapWidth, g) < 2 ? Mathf.SmoothStep(0.05f, 1f, (d - 0.55f) / 0.45f) : Mathf.SmoothStep(0.55f, 1f, d / 0.3f);
                 }
 
-                a *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.07f));
-                a *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - u) / 0.09f));
-                float v = 0.9f + 0.1f * Mathf.Sin(u * 47f + phase * 2.3f);
+                a *= Mathf.SmoothStep(0f, 1f, u / 0.04f);
+                a *= Mathf.SmoothStep(0f, 1f, (1f - u) / 0.010f);
+                float v = Mathf.Clamp(0.86f + 0.42f * strands[x], 0.55f, 1f);
                 var c = new Color(v, v, v, Mathf.Clamp01(a));
                 px[x] = c;
                 px[n + x] = c;
@@ -166,12 +187,48 @@ namespace BlocksBeyondTheStars.Client
             var tex = new Texture2D(n, 2, TextureFormat.RGBA32, true)
             {
                 wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Trilinear,
             };
             tex.SetPixels(px);
             tex.Apply(true);
             _bandCache[ringSeed] = tex;
             return tex;
+        }
+
+        /// <summary>How many of the gaps are wider than gap <paramref name="g"/>.</summary>
+        private static int WiderGaps(float[] widths, int g)
+        {
+            int wider = 0;
+            for (int i = 0; i < widths.Length; i++)
+            {
+                wider += widths[i] > widths[g] ? 1 : 0;
+            }
+
+            return wider;
+        }
+
+        /// <summary>How dense the ring is at every radius, around 0: smooth random steps in four widths, so no two strands are
+        /// alike and none repeats.</summary>
+        private static float[] Strands(System.Random rng)
+        {
+            var density = new float[BandTexels];
+            for (int w = 0; w < StrandCells.Length; w++)
+            {
+                var steps = new float[StrandCells[w] + 2];
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    steps[i] = ((float)rng.NextDouble() - 0.5f) * StrandWeights[w];
+                }
+
+                for (int x = 0; x < BandTexels; x++)
+                {
+                    float at = x / (float)(BandTexels - 1) * StrandCells[w];
+                    int cell = (int)at;
+                    density[x] += Mathf.SmoothStep(steps[cell], steps[cell + 1], at - cell);
+                }
+            }
+
+            return density;
         }
     }
 }

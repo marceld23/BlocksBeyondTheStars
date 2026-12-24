@@ -503,6 +503,10 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
+        /// <summary>Capture tools: where a camera hangs that has left the player's eye. The air, the light shafts and the eye's
+        /// adaptation then follow the place the picture is taken from, not the roof the player happens to stand under.</summary>
+        internal Vector3? CaptureLens { get; set; }
+
         /// <summary>Scans straight up from the player's head for a roof/ceiling — false = covered (cave/indoors).</summary>
         private bool ComputeExposedToSky()
         {
@@ -511,14 +515,15 @@ namespace BlocksBeyondTheStars.Client
                 return true;
             }
 
-            if (Aboard)
+            if (Aboard && !CaptureLens.HasValue)
             {
                 return false; // inside the ship (server-authoritative) — the hull object roofs the player
             }
 
-            int px = Mathf.FloorToInt(PlayerPosition.x);
-            int py = Mathf.FloorToInt(PlayerPosition.y);
-            int pz = Mathf.FloorToInt(PlayerPosition.z);
+            Vector3 at = CaptureLens ?? PlayerPosition;
+            int px = Mathf.FloorToInt(at.x);
+            int py = Mathf.FloorToInt(at.y);
+            int pz = Mathf.FloorToInt(at.z);
             for (int y = py + 2; y <= py + 50; y++)
             {
                 if (!World.GetBlock(px, y, pz).IsAir)

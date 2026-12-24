@@ -20,8 +20,32 @@ public sealed class IndirectLightShadeTests
     public void TheFillsKeepAShare_AndTheTracedLightStaysTheMainLight()
     {
         Assert.InRange(IndirectLightRules.ClassicFillShare, 0.15f, 0.5f);
+        Assert.InRange(IndirectLightRules.OpenDayFillShare, IndirectLightRules.ClassicFillShare, 0.5f);
         Assert.InRange(IndirectLightRules.EdgeShadeSpare, 0.25f, 0.75f);
     }
+
+    [Fact]
+    public void TheShadeIsLighter_OnlyByDayUnderTheOpenSky()
+    {
+        Assert.Equal(IndirectLightRules.OpenDayFillShare, Share(sunHeight: 1f), 4);
+        Assert.Equal(IndirectLightRules.OpenDayFillShare, Share(sunHeight: 0.6f), 4);
+
+        // The night and the evening keep the deep shade.
+        Assert.Equal(IndirectLightRules.ClassicFillShare, Share(sunHeight: -1f), 4);
+        Assert.Equal(IndirectLightRules.ClassicFillShare, Share(sunHeight: 0f), 4);
+        Assert.Equal(IndirectLightRules.ClassicFillShare, Share(sunHeight: 0.2f), 4);
+
+        // So do rooms with a fill of their own and caves, at noon too.
+        Assert.Equal(IndirectLightRules.ClassicFillShare, Share(sunHeight: 1f, interiorFill: 1f), 4);
+        Assert.Equal(IndirectLightRules.ClassicFillShare, Share(sunHeight: 1f, underground: 1f), 4);
+
+        static float Share(float sunHeight, float interiorFill = 0f, float underground = 0f)
+            => IndirectLightRules.FillShare(IndirectLightRules.OpenDay(sunHeight, interiorFill, underground));
+    }
+
+    [Fact]
+    public void TheShadesDay_ReachesTheLight()
+        => Assert.Contains("IndirectLight.SetOpenDay(spaceSky ? 0f : IndirectLightRules.OpenDay(", Read("Scripts", "Sky.cs"));
 
     [Fact]
     public void TheInteriorFill_CountsInFullWithoutTheTracedLight_AndByItsShareWithIt()
@@ -36,7 +60,7 @@ public sealed class IndirectLightShadeTests
     public void TheShares_ReachTheBlockShader()
     {
         Assert.Contains(
-            "new Vector4(1f, BakedBlockLightShare, IndirectLightRules.ClassicFillShare, IndirectLightRules.EdgeShadeSpare)",
+            "new Vector4(1f, BakedBlockLightShare, IndirectLightRules.FillShare(_openDay), IndirectLightRules.EdgeShadeSpare)",
             Read("Scripts", "IndirectLight.cs"));
 
         string shader = Read("Shaders", "BlockAtlas.shader");

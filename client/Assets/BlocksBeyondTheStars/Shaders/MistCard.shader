@@ -39,6 +39,7 @@ Shader "BlocksBeyondTheStars/MistCard"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float _Sc_ScreenFx;      // 1 when the depth texture exists (Medium+)
             float _Sc_SoftParticles; // the player's switch (0/1)
+            float _Sc_MistFloor;     // the world Y of the low ground and the water the banks stand on (Sky.Mist.cs)
 
             // SRP Batcher (#573): per-material properties in UnityPerMaterial (the texture handle stays outside).
             CBUFFER_START(UnityPerMaterial)
@@ -63,8 +64,25 @@ Shader "BlocksBeyondTheStars/MistCard"
                 float4 haze : TEXCOORD2;
                 float4 screenPos : TEXCOORD3;
                 float3 wp : TEXCOORD4;
-                float3 mist : TEXCOORD5;
+                float4 mist : TEXCOORD5; // the card's own colour; a = how much of it stays toward the sun
             };
+
+            // The height fog's own mist (#3271, _Sc_MistColor; the haze colour on a world without one). Toward a low sun it warms
+            // like the haze, but by hardly more than a tenth: a full in-scatter share made a bank over water an orange blob, and the
+            // light that comes through it thins it as well.
+            float4 CardMist(float3 wp)
+            {
+                float3 col = BbtsHazeMix(wp, float3(0.0, 1.0, 0.0));
+                float3 sunDir = normalize(_Sc_FogSunDir.xyz + float3(0.0, 1e-4, 0.0));
+                float sunward = pow(saturate(dot(normalize(wp - _WorldSpaceCameraPos), sunDir)), 8.0) * saturate(_Sc_FogSun.a);
+                float own = saturate(_Sc_MistColor.a);
+                float share = sunward * lerp(1.0, 0.6, own); // the sun's share in BbtsHazeMix
+                float3 plain = BbtsGlowHaze(lerp((_Sc_FogSky.a < 0.5) ? float3(1.0, 1.0, 1.0) : _Sc_FogSky.rgb, _Sc_MistColor.rgb, own), wp);
+                col = lerp(col, plain, 1.0 - min(share, 0.12) / max(share, 0.12));
+                // Far out the air itself is the mist: a single bank there is a smudge on the horizon.
+                float out01 = saturate(_Sc_AirFar.w * 2.0) * smoothstep(0.05, 0.14, distance(wp, _WorldSpaceCameraPos) / max(_Sc_AirFar.x, 1.0));
+                return float4(col, (1.0 - 0.6 * sunward) * (1.0 - out01));
+            }
 
             Varyings vert(Attributes v)
             {
@@ -75,9 +93,7 @@ Shader "BlocksBeyondTheStars/MistCard"
                 o.offsets = v.offsets;
                 o.color = v.color;
                 o.haze = BbtsHaze(wp, 1.0, 1.0); // per vertex: a soft card, a flat haze (amount + colour in one evaluation)
-                // The card is made of the height fog's own mist: its lit colour (#3271, _Sc_MistColor), warmed toward the sun
-                // like the haze — or the haze colour on a world without a mist colour of its own. Same include, same colour.
-                o.mist = BbtsHazeMix(wp, float3(0.0, 1.0, 0.0));
+                o.mist = CardMist(wp);
                 o.screenPos = ComputeScreenPos(o.positionCS);
                 o.wp = wp;
                 return o;
@@ -96,7 +112,10 @@ Shader "BlocksBeyondTheStars/MistCard"
                 float body = saturate(1.0 - dot(p, p));
                 float dens = saturate(body * (0.6 + 0.9 * n) - _Params.w * (1.0 - n) * 0.35);
                 dens = dens * dens * (3.0 - 2.0 * dens);
-                float alpha = dens * i.color.a;
+                float alpha = dens * i.color.a * i.mist.a;
+
+                // It thins out over the last metre above the low ground instead of standing on the water with a hard foot.
+                alpha *= saturate(i.wp.y - _Sc_MistFloor);
 
                 // Never in your face: nothing within _Params.x metres, fully there _Params.y metres further out.
                 float camDist = distance(i.wp, _WorldSpaceCameraPos);
@@ -115,7 +134,7 @@ Shader "BlocksBeyondTheStars/MistCard"
                     return half4(1, 0, 1, 1); // capture diagnostics: every alpha particle (and card) solid magenta
                 }
 
-                float3 col = i.mist * i.color.rgb * (0.9 + 0.2 * n); // the thicker billows a touch brighter
+                float3 col = i.mist.rgb * i.color.rgb * (0.9 + 0.2 * n); // the thicker billows a touch brighter
                 col = lerp(col, i.haze.rgb, i.haze.a);
                 return half4(col, saturate(alpha));
             }

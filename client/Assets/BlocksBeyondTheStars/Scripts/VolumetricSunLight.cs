@@ -212,7 +212,8 @@ namespace BlocksBeyondTheStars.Client
             _pass.Dust = new Vector4(_dust, _dustReach, PhaseG, PhaseShare);
             _pass.Light = new Vector4(Intensity * _strength, HazeTint, MaxAdd, 0f);
             _pass.Lamp = new Vector4(LampIntensity * _lampStrength, LampPhaseG, lampReach, _water);
-            _pass.LampOwn = new Vector4(_ownLampDust, HeadlampRules.OwnBeamNearFade, 0f, 0f);
+            float dry = indoors ? 1f : Sky.Probe != null ? Sky.Probe.UndergroundFactor : 0f; // in a room or a dry shaft no sea ends the beams
+            _pass.LampOwn = new Vector4(_ownLampDust, HeadlampRules.OwnBeamNearFade, dry, 0f);
         }
 
         private string _logged;

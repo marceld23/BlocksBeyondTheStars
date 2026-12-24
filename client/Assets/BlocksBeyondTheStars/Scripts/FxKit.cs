@@ -372,6 +372,7 @@ namespace BlocksBeyondTheStars.Client
             Kind.Dust => SoftAlphaMaterial(),
             Kind.Spray => StreakMaterial(),
             Kind.Glow => GlowMaterial(),
+            Kind.Sparks => SparkStreakMaterial(),
             Kind.Firework or Kind.FireworkTrail => FireworkMaterial(),
             _ => SparkMaterial(),
         };
@@ -464,8 +465,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Additive soft-dot particle material at a moderate HDR boost (sparks, motes).</summary>
         public static Material SparkMaterial() => _sparkMat != null ? _sparkMat : (_sparkMat = ParticleMat("BlocksBeyondTheStars/Particle", Dot, 2.2f));
 
+        /// <summary>Additive streaks for flying sparks: a firm glowing line — a round dot pulled long only reads as a smear.</summary>
+        public static Material SparkStreakMaterial() => _sparkStreakMat != null ? _sparkStreakMat : (_sparkStreakMat = ParticleMat("BlocksBeyondTheStars/Particle", Streak, 2.8f));
+
+        private static Material _sparkStreakMat;
+
         /// <summary>Additive glow-card material with a strong HDR boost so flashes bloom.</summary>
-        public static Material GlowMaterial() => _glowMat != null ? _glowMat : (_glowMat = ParticleMat("BlocksBeyondTheStars/Particle", SoftDot, 3.2f));
+        public static Material GlowMaterial() => _glowMat != null ? _glowMat : (_glowMat = ParticleMat("BlocksBeyondTheStars/Particle", GlowDot, 3.2f));
 
         /// <summary>Alpha-blended soft-dot material (dust, smoke).</summary>
         public static Material SoftAlphaMaterial() => _softAlphaMat != null ? _softAlphaMat : (_softAlphaMat = ParticleMat("BlocksBeyondTheStars/ParticleAlpha", SoftDot, 1f));
@@ -537,10 +543,15 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A soft round dot with a bright core (sparks, motes).</summary>
-        public static Texture2D Dot => _dot != null ? _dot : (_dot = MakeDot(32, 1.8f));
+        public static Texture2D Dot => _dot != null ? _dot : (_dot = MakeDot(48, 1.8f));
 
         /// <summary>A wider, softer dot (glow cards, smoke, dust).</summary>
-        public static Texture2D SoftDot => _softDot != null ? _softDot : (_softDot = MakeDot(32, 2.6f));
+        public static Texture2D SoftDot => _softDot != null ? _softDot : (_softDot = MakeDot(48, 2.6f));
+
+        /// <summary>A light source seen by the eye: a small hot core in a wide faint halo (flashes, glow cards, lamps).</summary>
+        public static Texture2D GlowDot => _glowDot != null ? _glowDot : (_glowDot = MakeDot(64, 0f));
+
+        private static Texture2D _glowDot;
 
         /// <summary>A streak for stretched particles (#2399: rain, sleet, grit): a firm core across its width and soft
         /// ends along it — a soft dot stretched eight times is a faint line with faint ends, which read as no rain.</summary>
@@ -584,7 +595,9 @@ namespace BlocksBeyondTheStars.Client
                 for (int x = 0; x < n; x++)
                 {
                     float d = Mathf.Clamp01(Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c);
-                    float a = Mathf.Pow(Mathf.Clamp01(1f - d), power);
+                    float a = power > 0f
+                        ? Mathf.Pow(Mathf.Clamp01(1f - d), power)
+                        : Mathf.Clamp01((0.8f * Mathf.Exp(-26f * d * d)) + (0.42f * Mathf.Pow(Mathf.Clamp01(1f - d), 2.6f))); // 0 = the glow's own profile
                     px[y * n + x] = new Color(1f, 1f, 1f, a);
                 }
             }
@@ -832,6 +845,14 @@ namespace BlocksBeyondTheStars.Client
             }, () => kit.ReleaseBeam(lr), lr);
         }
 
+        /// <summary>The beam styles that are raw energy: filaments wind around their core and they sink softly into what they hit
+        /// (desktop, Medium and up). Scan fans, ropes, gates and aiming lines keep the plain beam.</summary>
+        private static readonly HashSet<string> StrandedBeams = new HashSet<string>
+        {
+            "laser", "rail", "arc", "mining_beam", "held_beam", "giant_laser", "energy_arrow", "engine_core",
+            "heavy_beam", "drill_beam", "ion_arc", "hostile_heavy", "hostile_mega", "wormholearc",
+        };
+
         /// <summary>The FxBeam material for a beam look; one per style key.</summary>
         public static Material BeamMaterial(string style, Color core, float coreWidth = 0.3f, float noiseScale = 1.2f, float noiseSpeed = 9f,
             float pulse = 0f, float intensity = 2.5f)
@@ -845,6 +866,7 @@ namespace BlocksBeyondTheStars.Client
                 m.SetFloat("_NoiseSpeed", noiseSpeed);
                 m.SetFloat("_Pulse", pulse);
                 m.SetFloat("_Intensity", intensity);
+                m.SetFloat("_Strands", HighDetails.DesktopClass && StrandedBeams.Contains(style) ? 1f : 0f);
             });
         }
 

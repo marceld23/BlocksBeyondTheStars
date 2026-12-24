@@ -20,13 +20,21 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public static partial class GameLook
     {
-        public static readonly float AmbShare = 1.0f;
-        public static readonly float SunShare = 1.1f;
-        public static readonly float AmbSat = 0.7f;
+        /// <summary>The light by day under the standard look: the ambient's and the sun's share, how much of the sky's hue the
+        /// ambient takes, and how much sun a shadow keeps out. The sun carries the picture: open shade lies at about a quarter of
+        /// the sunlit ground, deep enough to give every block a body and light enough to show what it is made of.</summary>
+        public static readonly float AmbShare = 0.78f;
+        public static readonly float SunShare = 1.95f;
+        public static readonly float AmbSat = 0.95f;
+        public static readonly float ShadowStrength = 0.90f;
+
+        /// <summary>The plain light: at night, before sunrise and in a station every slider position gives exactly this.</summary>
+        public const float PlainAmbShare = 1f, PlainSunShare = 1.1f, PlainAmbSat = 0.7f, PlainShadowStrength = 0.7f;
+
         public static readonly float GroundLevel = 0.85f;
         public static readonly float Calm = 0.85f;
         public static readonly float ZenithAmount = 0.95f;
-        public static readonly float ZenithDark = 0.5f;
+        public static readonly float ZenithDark = 0.62f;
         public static readonly float ZenithSat = 1.5f;
 
         /// <summary>The crown mode the shaders read (<c>_Sc_Look2.y</c>): 3 = staged — micro-block clusters near the camera
@@ -38,7 +46,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Staged crowns: the width of the cross-fade at the end of the clusters' range, and the distance from the
         /// eye at which a cube starts to shrink away (it is gone at 0.4 × that).</summary>
-        public static readonly float CrownFade = 8f;
+        public static readonly float CrownFade = 3f;
         public static readonly float CrownNear = 1.8f;
 
         /// <summary>Staged crowns: how many clusters a frame may submit before the range shrinks — a dense forest holds six
@@ -48,8 +56,8 @@ namespace BlocksBeyondTheStars.Client
         public static readonly float CrownShadow = 28f;
 
         /// <summary>Soft blocks: the rounded border's width in tile units and the joint's darkness.</summary>
-        public static readonly float SoftEdge = 0.11f;
-        public static readonly float Joint = 0.45f;
+        public static readonly float SoftEdge = 0.13f;
+        public static readonly float Joint = 0.55f;
 
         /// <summary>Fine grain on natural faces and the rim light on models and closed crowns.</summary>
         public static readonly float Grain = 1f;
@@ -64,8 +72,8 @@ namespace BlocksBeyondTheStars.Client
         /// its fine strands flickered.</summary>
         public static readonly float GrassCalm = 1f;
 
-        /// <summary>Plant bodies (<see cref="PlantBodies"/>): the width of the cross-fade to the crossed picture at the end
-        /// of their range.</summary>
+        /// <summary>Plant bodies (<see cref="PlantBodies"/>): the metres at the end of their range over which they change to the
+        /// crossed picture, one plant after the other.</summary>
         public static readonly float PlantFade = 6f;
 
         /// <summary>How many plant bodies a frame may submit before their range shrinks.</summary>
@@ -145,8 +153,8 @@ namespace BlocksBeyondTheStars.Client
         private static readonly float Tilt = 32f;
         private static readonly float Twilight = 0.45f;
         private static readonly float Bodies = 2.2f;
-        private static readonly float BloomGain = 1.6f;
-        private static readonly float BloomThreshold = 0.75f;
+        private static readonly float BloomGain = 1.3f;
+        private static readonly float BloomThreshold = 1.15f;
         private static readonly float Reach = 2f;
 
         private static bool _carpetAoApplied;
@@ -270,9 +278,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The factor on the distance at which a rounded part shows its plain cube (0 = never).</summary>
         public static float RoundFarScale => Mathf.Clamp(RoundFar, 0f, 8f);
 
-        /// <summary>True: the surface clouds are heaps of billows (<c>Clouds.cs</c>, <c>Cloud.shader</c>).</summary>
-        public static bool BillowClouds => true;
-
         /// <summary>True: grass, alien grass and mycelium show earth on their sides with the grass hanging over the upper
         /// edge, and earth below (<c>LookSod.cs</c>; the side tile is composed from the calm tiles).</summary>
         public static bool GrassSod => true;
@@ -346,7 +351,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Keeps the plant bodies inside <see cref="PlantBudget"/>: called once a frame with the bodies the last
         /// frame submitted. Over the budget (a kelp forest, a dense jungle floor) the range shrinks by 3 % a frame, down
-        /// to a third; well under it it grows back by 1 % — slow steps the cross-fade hides.</summary>
+        /// to a third; well under it it grows back by 1 % — slow steps, a few plants at a time.</summary>
         public static void AdaptPlantRange(int submitted)
         {
             if (PlantBudget <= 0f)
@@ -395,9 +400,6 @@ namespace BlocksBeyondTheStars.Client
         /// vertices a figure): on every tier but Potato, which keeps plain boxes. Fixed for the run
         /// (<see cref="PlainFigures"/>), so a figure never mixes round and sharp parts.</summary>
         public static float AvatarRoundShare => PlainFigures ? 0f : Mathf.Min(AvatarRound, 0.45f);
-
-        /// <summary>How much the haze takes the colour of the natural lights around right now.</summary>
-        public static float GlowHazeNow => Mathf.Clamp01(GlowHaze);
 
         /// <summary>True when the play's depth of field may run: a desktop-class device on Medium or High.</summary>
         public static bool FocusBlur => Dof > 0.01f && HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
@@ -461,25 +463,26 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How far away a coat still trails the animal's movement.</summary>
         public static float CoatMotionRange => FxKit.Preset == QualityPreset.High ? 45f : 25f;
 
-        /// <summary>The cross-fade's width right now (never wider than the range).</summary>
+        /// <summary><see cref="PlantFade"/> right now (never wider than the range).</summary>
         public static float PlantFadeNow => Mathf.Clamp(PlantFade, 0.5f, Mathf.Max(0.5f, PlantRangeNow));
 
-        /// <summary>How far the bodies cast their own shadows right now: to the middle of the cross-fade — beyond it the
+        /// <summary>How far the bodies cast their own shadows right now: to the middle of the changeover — beyond it the
         /// crossed picture casts.</summary>
         public static float PlantShadowNow => LookProbe.NearShadowsOff ? 0f : Mathf.Max(0f, PlantRangeNow - (0.5f * PlantFadeNow));
 
-        /// <summary>The play bloom: a lower threshold and a stronger, wider glow outdoors.</summary>
+        /// <summary>The play bloom outdoors: a higher threshold, so sunlit sand and snow do not glow, and a stronger, wider glow of what
+        /// lies above it.</summary>
         public static void Bloom(ref float threshold, ref float intensity, float home = 0f)
         {
             // Aboard the ship (home = 1) the plain bloom stays: the cabin is full of lamps and lit panels, and the
             // stronger glow washed it out.
             float outdoors = 1f - Mathf.Clamp01(home);
-            threshold = Mathf.Lerp(threshold, Mathf.Min(threshold, BloomThreshold), outdoors);
-            intensity *= Mathf.Lerp(1f, Mathf.Max(0f, BloomGain), outdoors);
+            threshold = Mathf.Lerp(threshold, BloomThresholdNow, outdoors);
+            intensity *= Mathf.Lerp(1f, Mathf.Max(0f, BloomGainNow), outdoors);
         }
 
         /// <summary>The bloom's scatter: wider outdoors, <paramref name="aboard"/> at home.</summary>
-        public static float BloomScatter(float aboard, float home) => Mathf.Lerp(0.74f, aboard, Mathf.Clamp01(home));
+        public static float BloomScatter(float aboard, float home) => Mathf.Lerp(0.66f, aboard, Mathf.Clamp01(home));
 
         /// <summary>A packed block light (<c>BlockLight.Pack</c>: colour in bits 0–23, reach in bits 24–27 with 0 = the
         /// full reach, surface-only in bit 28) with a longer reach for the quiet natural emitters — lava and crystals

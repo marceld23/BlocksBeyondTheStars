@@ -209,7 +209,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var box = FurBox(p, kind, zone, first, last, skip, styles, seed, speciesUnit, unit, out string key);
-                var uv = new Vector4(du, p.Pinned ? 0f : dv, mirror ? 1f : 0f, 0f);
+                var uv = new Vector4(du, p.Pinned ? 0f : dv, mirror ? 1f : 0f, 1f); // w: the shade by height of the box it grows on
                 var material = CoatMaterial(p.Mat, accent);
                 var boxCopy = box;
                 AddCoatObject(p.Go.transform, Vector3.zero, 1f, CoatMesh(key + "|felt", () => CoatForms.Fur(boxCopy, true, false)), material, entries, uv, true);

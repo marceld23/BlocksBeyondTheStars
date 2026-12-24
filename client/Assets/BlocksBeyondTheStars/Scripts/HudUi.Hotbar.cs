@@ -72,7 +72,7 @@ namespace BlocksBeyondTheStars.Client
             UiKit.QuickBackplate(hbParent, x0 - 12f, hy - 10f, total + 24f, sw + 20f);
             for (int i = 0; i < Slots; i++)
             {
-                _hotbar[i] = UiKit.MakeQuickSlot(hbParent, x0 + i * pitch, hy, sw);
+                _hotbar[i] = UiKit.MakeQuickSlot(hbParent, x0 + i * pitch, hy, sw, named: false);
             }
 
             // Slot-action badge (#935): the HotbarAction key's short name floating just above the SELECTED
@@ -88,6 +88,26 @@ namespace BlocksBeyondTheStars.Client
             _pickupRightX = x0 + total + 12f;
             _pickupAnchorY = hy - 14f;
             _hotbarY = hy;
+            _quiet.PlaceHeldName(hbParent, W, hy);
+        }
+
+        /// <summary>The top of the held item's name: over the bar and its slot-action badge, above the melody bar while that is
+        /// up, and by touch clear of the thumb controls and the gear strip.</summary>
+        private float HeldNameY()
+        {
+            float y = MelodyBarShown ? MelodyBarTop - 28f : _hotbarY - HudQuietLines.HeldNameLift;
+            if (InputMap.ActiveDevice != InputDeviceKind.Touch)
+            {
+                return y;
+            }
+
+            var place = HudZones.Touch.LiftClear(_quiet.HeldNameAt(y), HudZones.Gap);
+            if (_gearCanvas != null && _gearCanvas.enabled && _gearCells.Count > 0 && _gearRect.Overlaps(place))
+            {
+                place = HudZones.Touch.LiftClear(_quiet.HeldNameAt(_gearRect.Y - HudZones.Gap - place.H), HudZones.Gap);
+            }
+
+            return place.Y;
         }
 
         /// <summary>Small-integer strings for the hotbar (slot numbers, stack counts) without a ToString per refresh.</summary>
@@ -150,7 +170,6 @@ namespace BlocksBeyondTheStars.Client
                 {
                     s.Icon.enabled = false;
                     BioIcons.SyncBadge(s.Icon, null);
-                    s.Name.text = string.Empty;
                     s.Count.text = string.Empty;
                     continue;
                 }
@@ -216,15 +235,23 @@ namespace BlocksBeyondTheStars.Client
                 s.Icon.color = IconResolver.Tint(item, Game); // toxic consumables read green
                 BioIcons.SyncBadge(s.Icon, item);             // a preparation carries its effect's icon (#3719)
                 s.Icon.enabled = true;
-                // The held slot shows its full name (brighter); the rest stay short so the row reads at a
-                // glance. Resolved through the shared helper — a dyed/shaped/painted stack carries its
-                // modifier in the key, and a raw item.{key}.name lookup renders as the bracketed key (#927).
-                string name = BlocksBeyondTheStars.Shared.Localization.ItemNames.Display(loc, item,
-                    _customFormName ??= idx => Game.CustomShapes?.NameOf(idx),
-                    _speciesName ??= seed => Game.Bio.SpeciesName(seed)); // #2201: a seedling names its species
-                s.Name.text = sel ? name : (name.Length > 10 ? name.Substring(0, 9) + "…" : name);
-                s.Name.color = sel ? UiKit.Cyan : UiKit.TextCol;
+                // The cells show pictures only; the held item's full name stands over the bar (HudQuietLines.cs).
+                // Resolved through the shared helper — a dyed/shaped/painted stack carries its modifier in the key, and a raw
+                // item.{key}.name lookup renders as the bracketed key (#927).
+                if (sel)
+                {
+                    _quiet.SayHeld(BlocksBeyondTheStars.Shared.Localization.ItemNames.Display(loc, item,
+                        _customFormName ??= idx => Game.CustomShapes?.NameOf(idx),
+                        _speciesName ??= seed => Game.Bio.SpeciesName(seed))); // #2201: a seedling names its species
+                }
             }
+
+            if (selNow < 0 || selNow >= Slots || string.IsNullOrEmpty(Game.ItemInSlot(selNow)))
+            {
+                _quiet.SayHeld(string.Empty);
+            }
+
+            _quiet.MoveHeldName(HeldNameY());
 
             // Slot-action badge (#935): shown while the selected slot holds anything to act on (the ring
             // also opens on an empty slot, but advertising that is noise). Bright while Colour/Form apply

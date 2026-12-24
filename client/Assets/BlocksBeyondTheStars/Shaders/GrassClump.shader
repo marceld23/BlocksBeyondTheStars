@@ -28,6 +28,7 @@ Shader "BlocksBeyondTheStars/GrassClump"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "AtmosphereCommon.hlsl" // wind, weather traces, haze and the look's globals
+        #include "LookSurface.hlsl"      // which tiles a player painted
 
         // Per instance (MaterialPropertyBlock arrays):
         //   _GcTile   xy = the centre of the ground block's top tile (atlas UV), z = skylight of the air above,
@@ -71,6 +72,7 @@ Shader "BlocksBeyondTheStars/GrassClump"
             float4 accent : TEXCOORD3; // rgb = the accent colour, a = in bloom
             float3 bl : TEXCOORD4;     // placed block light
             float3 ground : TEXCOORD5; // the point on the ground under this vertex at rest (the shadow is looked up there)
+            float hold : TEXCOORD6;    // how firmly the strongest colours are held back: 0 over a ground tile a player painted
         };
 
         ClumpVaryings BbtsClumpVert(ClumpAttributes v)
@@ -98,7 +100,16 @@ Shader "BlocksBeyondTheStars/GrassClump"
             // clump is one calm shade instead of sparkling pixels.
             float far = smoothstep(6.0, 18.0, dist);
             float3 p = v.positionOS.xyz;
-            p.xz = v.axis + (p.xz - v.axis) * (1.0 + dist * 0.16);
+            // The mesh ends in a blunt tip a third as wide as the root: a real point is thinner than a pixel and flickers in
+            // the wind. Up close that tip is a sawn-off plank, so there it draws together to a point — never below
+            // about a pixel and a half, so it stays as calm as the blunt one. (Only a blade's tip is this light
+            // and no seed head: GrassClumps.AddBlade.)
+            float wide = 1.0 + dist * 0.16;
+            float tip = step(0.935, v.color.r) * (1.0 - v.color.b);
+            float metre = _ScreenParams.y * 0.5 * abs(UNITY_MATRIX_P._m11) / max(dist, 0.2); // pixels to a metre at this distance
+            float blunt = length(p.xz - v.axis) * 1.414 * wide * metre; // the blunt tip's width in pixels
+            wide *= lerp(1.0, clamp(1.5 / max(blunt, 0.01), 0.12, 1.0), tip);
+            p.xz = v.axis + (p.xz - v.axis) * wide;
             p.y *= grow * _Sc_LookGrass.z;
             float3 wp = TransformObjectToWorld(p);
 
@@ -123,6 +134,7 @@ Shader "BlocksBeyondTheStars/GrassClump"
             o.main = float4(SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, tile.xy, _Sc_Look2.x).rgb, tile.z);
             o.accent = float4(accent.rgb, tile.w);
             o.bl = light.rgb;
+            o.hold = _Sc_LookStyle.x * BbtsTileHeld(BbtsTileMask(tile.xy));
             return o;
         }
         ENDHLSL
@@ -149,6 +161,11 @@ Shader "BlocksBeyondTheStars/GrassClump"
                 const float3 lumW = float3(0.299, 0.587, 0.114);
                 float3 main = i.main.rgb;
 
+                // The face this pixel lies on (the mesh has no normals), turned toward the eye like every face one sees.
+                float3 face = cross(ddy(i.wp), ddx(i.wp));
+                face /= max(length(face), 1e-8);
+                face *= dot(face, _WorldSpaceCameraPos - i.wp) < 0.0 ? -1.0 : 1.0;
+
                 // The second colour: the world's tuft hue at the ground's brightness (a little lighter).
                 float3 tuft = _Sc_GrassTint.a > 0.5 ? BbtsSeasonTint(_Sc_GrassTint.rgb) : main;
                 float3 second = tuft * (dot(main, lumW) * 1.2 / max(dot(tuft, lumW), 1e-3));
@@ -160,6 +177,16 @@ Shader "BlocksBeyondTheStars/GrassClump"
 
                 // The slot's ramp: the dark end cooler, the light end warmer — not grey times one colour.
                 albedo *= lerp(float3(0.50, 0.57, 0.68), float3(1.12, 1.06, 0.93), saturate(i.tone.r));
+                albedo = BbtsHoldChroma(albedo, i.hold); // like the ground they stand on
+                // The tips stand in the light, the roots in each other's shade.
+                albedo *= lerp(0.70, 1.34, smoothstep(0.0, 0.9, saturate(i.tone.a)));
+                // By day a blade is a body: the side toward the sun is bright, the other one in its own shade. Lit like the flat
+                // ground alone, a clump up close is a set of paper strips. Further off a face is a pixel or two and the two
+                // sides would only sparkle, so there both draw together.
+                float3 toSun = normalize(_Sc_SunDir.xyz);
+                float side = dot(face.xz, toSun.xz) / max(length(toSun.xz), 1e-3) * saturate(length(toSun.xz) * 4.0);
+                side *= _Sc_LookDay.x * _Sc_Look.x * (1.0 - smoothstep(8.0, 16.0, distance(i.wp, _WorldSpaceCameraPos)));
+                albedo *= 1.0 + (side > 0.0 ? 0.45 : 0.30) * side;
 
                 float gloss = 0.0;
                 float snowCap = BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.main.a); // wet darkens, snow whitens

@@ -9,95 +9,11 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The body plans beyond the standard quadruped: the medusa, the titan, the arachnid (with its eye cluster), the biped,
+    /// The body plans beyond the standard quadruped: the titan, the arachnid (with its eye cluster), the biped,
     /// the worm and the ray. Each is picked by <see cref="Build"/> from the species' body plan and rigs its own parts.
     /// </summary>
     public sealed partial class CreatureBuilder
     {
-        /// <summary>The medusa plan (#637): a translucent pulsing bell (Cloud shader — alpha-blended and
-        /// always included) over an opaque nucleus, with long tapering tentacles hanging from the bell rim
-        /// in a circle. No head, no legs — the drift and the pulse do the talking.</summary>
-        private void BuildMedusa(GameObject root, NetCreature c)
-        {
-            float unit = 0.5f * Mathf.Clamp(c.Size, 0.4f, 3f);
-            var mood = MoodOf(c, 0f, true, true); // no red cast: a medusa's bell carries no mood
-            Color baseColor = mood.Tint(Rgb(c.ColorRgb)) * mood.Dim;
-            NewCoat(c, mood, 1.6f, 1.4f);
-            _bodyMat = _coat.Mat(CoatPart.Torso);
-            var bellyMat = _coat.Mat(CoatPart.Ornament); // the rim tentacles: the accent colour
-
-            var body = new GameObject("BodyRig");
-            body.transform.SetParent(root.transform, false);
-
-            float bellR = unit * 1.5f;
-            float bellY = unit * 1.7f; // rides high — the tentacles need room to trail below
-
-            // The bell pivot is what the animator pulses (scale), so the dome + nucleus breathe together.
-            var bell = new GameObject("Bell");
-            bell.transform.SetParent(body.transform, false);
-            bell.transform.localPosition = new Vector3(0f, bellY, 0f);
-
-            var bellShader = Shader.Find("BlocksBeyondTheStars/Cloud") ?? Shader.Find("Unlit/Color");
-            var bellMat = new Material(bellShader);
-            var bellTint = Color.Lerp(baseColor, Color.white, 0.35f);
-            bellTint.a = 0.45f;
-            bellMat.color = bellTint;
-            AddPartTo(bell.transform, "BellDome", Vector3.zero,
-                new Vector3(bellR * 2f, bellR * 1.5f, bellR * 2f), bellMat, PrimitiveType.Sphere);
-
-            // An opaque nucleus inside the bell so the creature reads solid through the translucency.
-            AddPartTo(bell.transform, "Nucleus", new Vector3(0f, -bellR * 0.15f, 0f),
-                Vector3.one * (bellR * 0.7f), _bodyMat, PrimitiveType.Sphere);
-
-            // Eyes (usually none, at most two) sit on the nucleus front.
-            int eyes = Mathf.Clamp(c.Eyes, 0, 2);
-            if (eyes > 0)
-            {
-                var eyeMat = EyeFaceMaterial(c);
-                float eyeSize = bellR * 0.22f;
-                for (int e = 0; e < eyes; e++)
-                {
-                    float fx = eyes == 1 ? 0f : (e == 0 ? -bellR * 0.18f : bellR * 0.18f);
-                    var pos = new Vector3(fx, -bellR * 0.15f, bellR * 0.32f);
-                    AddEye(bell.transform, "Eye" + e, pos, eyeSize, Vector3.forward, eyeMat);
-                }
-            }
-
-            // Tentacles: long tapering chains hanging from the bell RIM in a circle (not two chin rows) —
-            // each on its own pivot so the animator can sway them out of phase.
-            // Every segment is its own pivot, so the sway propagates down the arm as a travelling wave. As one
-            // rigid rod per arm they swung like antennae rather than trailing behind the bell.
-            int tentacles = Mathf.Clamp(c.Tentacles, 3, 10);
-            float tentLen = unit * 2.2f;
-            for (int tn = 0; tn < tentacles; tn++)
-            {
-                float a = tn / (float)tentacles * Mathf.PI * 2f;
-                _tentacleChains.Add(AddChain(bell.transform, $"Tent{tn}_",
-                    new Vector3(Mathf.Cos(a) * bellR * 0.75f, -bellR * 0.45f, Mathf.Sin(a) * bellR * 0.75f), 0f,
-                    5, unit * 0.15f, tentLen * 0.26f, 0.14f, bellyMat));
-            }
-
-            if (c.Glows)
-            {
-                var go = new GameObject("Glow");
-                go.transform.SetParent(bell.transform, false);
-                _glow = go.AddComponent<Light>();
-                FxLightBridge.Mirror(_glow); // #2151: a glowing creature lights its surroundings
-                _glow.type = LightType.Point;
-                _glow.range = unit * 6f;
-                _glow.intensity = 1.1f;
-                _glow.color = Rgb(c.ColorRgb);
-                _glow.shadows = LightShadows.None;
-            }
-
-            // No fish-weave and no gait — the bell pulse carries all of this body's motion.
-            var rig = Describe(c, body.transform, unit, unit, CreatureCoat.ProportionHash(c.SpeciesId, c.VoiceSeed));
-            rig.Aquatic = false;
-            rig.Bell = bell.transform;
-            var anim = root.AddComponent<CreatureAnimator>();
-            anim.Init(rig);
-        }
-
         /// <summary>The titan plan (#638): elephant/giraffe-scale megafauna — a heavy multi-segment torso on
         /// four pillar legs, an optional stacked neck (≥2 reads giraffe) or hanging trunk (elephant), ears,
         /// and the species' horns worn as forward tusks. Size runs to 6 here (the standard path stays at 3).</summary>

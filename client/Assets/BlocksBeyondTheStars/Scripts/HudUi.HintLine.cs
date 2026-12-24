@@ -49,6 +49,7 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         private string ControlsLine(BlocksBeyondTheStars.Shared.Localization.Localizer loc, int hintMode, bool shortHint)
         {
+            _quiet.HintStays = !shortHint || Game.OtherSide.Over; // the plain short line leaves again (HudQuietLines.cs)
             var device = InputMap.ActiveDevice;
             if (Game.SpaceViewActive || hintMode == ClientSettings.ControlsHintOff || device == InputDeviceKind.Touch)
             {
@@ -125,6 +126,7 @@ namespace BlocksBeyondTheStars.Client
             string slot = _hotbarRoot != null && _hotbarRoot.activeSelf && !string.IsNullOrEmpty(Game.ItemInSlot(Game.SelectedHotbarSlot))
                 ? loc.Get("ui.hud.hint_slot_actions").Replace("{key}", GlyphText(loc, InputAction.HotbarAction))
                 : null;
+            _quiet.HintStays |= swim != null || fly != null || rotate != null; // a line with a hint of the moment stays; the slot's badge shows its own key
 
             if (shortHint)
             {

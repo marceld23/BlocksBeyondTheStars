@@ -254,6 +254,10 @@ namespace BlocksBeyondTheStars.Client
         /// home, gentle outside, nothing where danger is. Colour work only (no gameplay, no cost). 0.5 = the default look;
         /// 0 = the plain grade. Driven into <see cref="UrpScenePost"/>.</summary>
         public float Cosiness = 0.5f;
+        /// <summary>The look slider, 0..1: 0 = realistic (calmer colours, the tiles' own pattern and relief, little glow),
+        /// 0.5 = the standard look, 1 = candy (strong colours, round soft blocks, more shine and glow). Never a hue of its
+        /// own: every world keeps its colours. Driven into <see cref="GameLook.Style"/>.</summary>
+        public float LookStyle = GameLook.StandardStyle;
         /// <summary>"Visibility in the dark" (#3265), 0..1: caves, dug tunnels and moonless nights are dark on purpose — this
         /// lifts the dark floor every surface keeps (0.045 → 0.15), the eye adaptation underground (+0.35 → +0.7 EV) and the
         /// creatures' light in the dark, for players who find it too dark. 0 = the intended look. Driven into
@@ -1269,6 +1273,7 @@ namespace BlocksBeyondTheStars.Client
             FxKit.Configure(Preset, ReducedEffects, ScreenShake, ReduceFlashes, CameraMotion); // #2152: effect density + comfort
             HighDetails.Configure(this); // #3066: the desktop-class extras of the High preset
             GameLook.ConfigureTier(Preset); // what of the look this preset meshes and builds (GameLook.Tiers.cs)
+            ModelGloss.Publish(Preset, LookStyle); // the shine of tools and armour, and the look slider
             GroundScatter.Enabled = GroundDetails; // #3121: the grass tufts, live
 
             int levels = QualitySettings.names != null ? QualitySettings.names.Length : 0;

@@ -11,9 +11,10 @@ namespace BlocksBeyondTheStars.Client
     /// does not reach (the Potato preset has none; a cave, a room, a station and the night have no sun), a figure used
     /// to stand on the ground without touching it. The blob is one small alpha-blended quad on the ground under the
     /// figure: it fades as the figure rises above the ground and is gone a few metres up, and it stays away wherever
-    /// the real sun shadow already grounds the figure (out in the daylight on a preset with shadows), so the two never
-    /// stack. Cheap by rule: the ground is probed a few times a second, only near the camera, and nothing is allocated
-    /// per frame.
+    /// the real sun shadow already grounds the figure (out in the daylight on a preset with shadows). On the desktop from
+    /// Medium up a faint patch stays right under every figure there, a flying or sitting animal too
+    /// (<see cref="ContactShadowFade.GroundDayStrength"/>).
+    /// Cheap by rule: the ground is probed a few times a second, only near the camera, and nothing is allocated per frame.
     /// <para>Flying animals (player report 2026-11-27, <see cref="ContactShadowFade"/>): a drop shadow straight under the
     /// animal that reaches 18 m down and thins with height, so an air fish ten blocks over a slope reads as flying, not
     /// as climbing it. It shows by day too (fainter) — a low sun throws the real shadow far to the side.</para>
@@ -106,6 +107,11 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float strength = Strength(_game);
+            if (HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium && (_game == null || !_game.SpaceViewActive))
+            {
+                strength = Mathf.Max(strength, ContactShadowFade.GroundDayStrength);
+            }
+
             // A flier's drop shadow shows by day too (see the summary) — let it past the gate; Place weighs it by height.
             float gate = _flier && (_game == null || !_game.SpaceViewActive)
                 ? Mathf.Max(strength, ContactShadowFade.FlierDayStrength)

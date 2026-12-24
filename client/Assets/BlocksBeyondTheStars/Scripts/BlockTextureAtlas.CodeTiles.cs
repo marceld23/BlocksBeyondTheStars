@@ -235,6 +235,7 @@ namespace BlocksBeyondTheStars.Client
         private void LightLens(int ox, int oy, Color color)
         {
             Color rim = color * 0.45f;
+            rim.a = 1f; // darker, not see-through: the passes that cut by alpha made holes of it
             float c = (Tile - 1) * 0.5f;
             for (int y = 0; y < Tile; y++)
             {

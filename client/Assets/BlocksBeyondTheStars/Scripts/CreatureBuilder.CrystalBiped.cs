@@ -42,7 +42,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 Light = _coat.Mat(CoatPart.Torso),
                 Dark = _coat.Mat(CoatPart.Belly),
-                Bright = Lit(Color.Lerp(light, Color.white, 0.35f), HideOr("crystalline")),
+                Bright = LitHide(Color.Lerp(light, Color.white, 0.35f), "crystalline"),
                 Eye = Lit(CrystalEyeColor, null),
             };
             _bodyMat = m.Light;

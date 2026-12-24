@@ -30,14 +30,18 @@ namespace BlocksBeyondTheStars.Client
             {
                 S.Preset = ClientSettings.AllowedPreset((QualityPreset)Wrap((int)S.Preset + dir, ClientSettings.PresetCount));
                 S.PresetAuto = false;
-                S.Apply();
-                ApplyLiveWorld();
+                ApplyPreset();
                 Rebuild();
             }, L("ui.settings.preset_info"));
             // Brightness sits right under the preset (#1457): "the world is too dark" is the first thing a player looks for.
             Stepper(ref y, L("ui.settings.brightness"), (S.Brightness - 0.7f) / 0.8f,
                 () => SetBrightness(S.Brightness - 0.05f), () => SetBrightness(S.Brightness + 0.05f),
                 Mathf.RoundToInt(S.Brightness * 100f) + "%", L("ui.settings.brightness_info"));
+            // The look, from realistic to candy: steps of 10, applied live. The words at the ends and in the middle say what
+            // the bar means; between them the share stands.
+            Stepper(ref y, L("ui.settings.look_style"), S.LookStyle,
+                () => SetLookStyle(S.LookStyle - 0.1f), () => SetLookStyle(S.LookStyle + 0.1f),
+                LookStyleName(S.LookStyle), L("ui.settings.look_style_hint"));
             // Cosiness (#2820): 0–100 % in steps of 10, applied live like the brightness above.
             Stepper(ref y, L("ui.settings.cosiness"), S.Cosiness,
                 () => SetCosiness(S.Cosiness - 0.1f), () => SetCosiness(S.Cosiness + 0.1f),
@@ -49,11 +53,45 @@ namespace BlocksBeyondTheStars.Client
                 Mathf.RoundToInt(S.DarkVisibility * 100f) + "%", L("ui.settings.dark_visibility_hint"));
         }
 
+        /// <summary>Applies the settings after the preset may have moved; the tool in hand is built again where the new preset
+        /// shows another model of it.</summary>
+        private void ApplyPreset()
+        {
+            bool detailed = HeldItemMerge.DetailedDrills;
+            S.Apply();
+            ApplyLiveWorld();
+            var game = HeldItemMerge.DetailedDrills != detailed ? FindAnyObjectByType<GameBootstrap>() : null;
+            if (game != null)
+            {
+                game.HeldItemDirty = true;
+            }
+        }
+
         private void SetBrightness(float value)
         {
             S.Brightness = Mathf.Clamp(value, 0.7f, 1.5f);
             UrpScenePost.Instance?.SetBrightness(S.Brightness);
             Rebuild();
+        }
+
+        private void SetLookStyle(float value)
+        {
+            S.LookStyle = Mathf.Clamp01(Mathf.Round(value * 10f) / 10f);
+            ModelGloss.Publish(S.Preset, S.LookStyle); // where no world runs: the settings menu's own previews
+            UrpScenePost.Instance?.SetLookStyle(S.LookStyle);
+            Rebuild();
+        }
+
+        private string LookStyleName(float value)
+        {
+            int percent = Mathf.RoundToInt(value * 100f);
+            return percent switch
+            {
+                0 => L("ui.settings.look_style.realistic"),
+                50 => L("ui.settings.look_style.standard"),
+                100 => L("ui.settings.look_style.candy"),
+                _ => percent + "%",
+            };
         }
 
         private void SetCosiness(float value)

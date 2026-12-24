@@ -112,6 +112,7 @@ namespace BlocksBeyondTheStars.Client
                     main.startSpeed = 6f * size;
                     main.startSize = new ParticleSystem.MinMaxCurve(0.15f * size, 0.36f * size);
                     main.startColor = FxKit.Lin(EscortPlumeHot);
+                    EngineFlameCore.Resize(plume, size * 0.8f); // the share SpaceFx.EnginePlume gives its flame
                 }
 
                 return true;

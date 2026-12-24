@@ -255,7 +255,7 @@ namespace BlocksBeyondTheStars.Client
             // independent of the sun + flora tint. Cost is proportional to the lit volume — chunks with no light nearby pay
             // nothing. The skylight of the air cell a face looks into: ChunkMesher.Skylight.cs.
             b.Light.Begin(BuildBlockLight(chunk, content, worldBlock, origin, WorldConstants.ChunkSize, lights),
-                BeginSkylight(worldBlock, traits, origin));
+                BeginSkylight(worldBlock, traits, origin), origin);
 
             var wetWaterDef = content.GetBlock("water");
             b.WetWaterId = wetWaterDef != null ? wetWaterDef.NumericId : BlockId.Air;
@@ -271,16 +271,26 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         private sealed class MeshLight
         {
+            private const int DirWidth = WorldConstants.ChunkSize + 2;
+
+            private readonly Vector3[] _dirs = new Vector3[DirWidth * DirWidth * DirWidth];
+            private readonly bool[] _dirKnown = new bool[DirWidth * DirWidth * DirWidth];
             private LightField _field;
             private SkylightField _sky;
+            private Vector3i _origin;
 
             /// <summary>The build's block-light field; null when no light reaches the chunk.</summary>
             public LightField Field => _field;
 
-            public void Begin(LightField field, SkylightField sky)
+            public void Begin(LightField field, SkylightField sky, Vector3i origin)
             {
                 _field = field;
                 _sky = sky;
+                _origin = origin;
+                if (field != null)
+                {
+                    System.Array.Clear(_dirKnown, 0, _dirKnown.Length);
+                }
             }
 
             public void End()
@@ -292,17 +302,53 @@ namespace BlocksBeyondTheStars.Client
 
             public Vector3 BlockLightAt(int wx, int wy, int wz) => _field != null ? _field.At(wx, wy, wz) : Vector3.zero;
 
-            /// <summary>Dominant direction TOWARD the block-light source at a cell: the gradient of the light field's luminance
-            /// (brighter neighbours pull the vector their way). Lets the shader shade placed lights with N·L + a glint +
-            /// normal-map relief instead of a flat wash. Zero where there's no light (or a perfectly uniform field) → the
-            /// shader falls back to the old flat additive look.</summary>
-            public Vector3 BlockLightDirAt(int wx, int wy, int wz)
+            /// <summary>Whether a face looking into this cell can see light at its corners (<see cref="LightField.NearLit"/>).</summary>
+            public bool NearLit(int wx, int wy, int wz) => _field != null && _field.NearLit(wx, wy, wz);
+
+            /// <summary>The lamp light a pane shows on the face toward <paramref name="dir"/>: that of the room behind it — but
+            /// only on the darker side, and never on the side that looks from the open into a covered room. Seen from inside
+            /// the room a window stays plain glass. Only BlockAtlasTransparent reads it.</summary>
+            public Vector3 LampBehindPane(int wx, int wy, int wz, Vector3i dir)
             {
-                if (_field == null)
+                if (_field == null || Skylight(wx + dir.X, wy + dir.Y, wz + dir.Z) + 0.05f < Skylight(wx - dir.X, wy - dir.Y, wz - dir.Z))
                 {
                     return Vector3.zero;
                 }
 
+                Vector3 behind = BlockLightAt(wx - dir.X, wy - dir.Y, wz - dir.Z);
+                return behind.sqrMagnitude > BlockLightAt(wx + dir.X, wy + dir.Y, wz + dir.Z).sqrMagnitude ? behind : Vector3.zero;
+            }
+
+            /// <summary>Dominant direction TOWARD the block-light source at a cell: the gradient of the light field's luminance
+            /// (brighter neighbours pull the vector their way). Lets the shader shade placed lights with N·L + a glint +
+            /// normal-map relief instead of a flat wash. Zero where there's no light (or a perfectly uniform field) → the
+            /// shader falls back to the old flat additive look. Worked out once per cell and build: the corners of the
+            /// formed ground ask for the same cells again and again.</summary>
+            public Vector3 BlockLightDirAt(int wx, int wy, int wz)
+            {
+                if (!NearLit(wx, wy, wz))
+                {
+                    return Vector3.zero; // no cell beside this one holds light either
+                }
+
+                int ix = wx - _origin.X + 1, iy = wy - _origin.Y + 1, iz = wz - _origin.Z + 1;
+                if ((uint)ix >= DirWidth || (uint)iy >= DirWidth || (uint)iz >= DirWidth)
+                {
+                    return LightGradient(wx, wy, wz);
+                }
+
+                int i = (((iy * DirWidth) + iz) * DirWidth) + ix;
+                if (!_dirKnown[i])
+                {
+                    _dirs[i] = LightGradient(wx, wy, wz);
+                    _dirKnown[i] = true;
+                }
+
+                return _dirs[i];
+            }
+
+            private Vector3 LightGradient(int wx, int wy, int wz)
+            {
                 Vector3 grad = Vector3.zero;
                 for (int f = 0; f < Faces.Length; f++)
                 {
@@ -397,36 +443,69 @@ namespace BlocksBeyondTheStars.Client
             /// </summary>
             public void AddFaceCornerBlockLight(List<Vector3> blOut, int bx, int by, int bz, int f, Vector3 faceBl)
             {
-                var dir = Faces[f];
-                int cx = bx + dir.X, cy = by + dir.Y, cz = bz + dir.Z; // the outward (air) layer
                 for (int i = 0; i < 4; i++)
                 {
-                    ref readonly var p = ref FaceCorners.Probe(f, i);
-                    Vector3 sum = faceBl;
-                    int count = 1;
-                    bool s1 = _window.IsOccluder(cx + p.E1X, cy + p.E1Y, cz + p.E1Z);
-                    bool s2 = _window.IsOccluder(cx + p.E2X, cy + p.E2Y, cz + p.E2Z);
-                    if (!s1)
-                    {
-                        sum += _light.BlockLightAt(cx + p.E1X, cy + p.E1Y, cz + p.E1Z);
-                        count++;
-                    }
-
-                    if (!s2)
-                    {
-                        sum += _light.BlockLightAt(cx + p.E2X, cy + p.E2Y, cz + p.E2Z);
-                        count++;
-                    }
-
-                    if (!(s1 && s2) && !_window.IsOccluder(cx + p.E1X + p.E2X, cy + p.E1Y + p.E2Y, cz + p.E1Z + p.E2Z))
-                    {
-                        sum += _light.BlockLightAt(cx + p.E1X + p.E2X, cy + p.E1Y + p.E2Y, cz + p.E1Z + p.E2Z);
-                        count++;
-                    }
-
-                    blOut.Add(sum / count);
+                    blOut.Add(CornerMean(bx, by, bz, f, i, faceBl, false));
                 }
             }
+
+            /// <summary>
+            /// The same corner lights for side <paramref name="f"/> of a formed cell (a device, natural ground), so it agrees
+            /// with the cubes beside it, and the directions they come from as the mean of the same cells; both into the
+            /// side's four slots. False when the side lies in the dark and its one value says it all.
+            /// </summary>
+            public bool FaceCornerBlockLight(Vector3[] light, Vector3[] dirs, int bx, int by, int bz, int f, Vector3 faceBl, Vector3 faceDir)
+            {
+                bool lit = false;
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 corner = CornerMean(bx, by, bz, f, i, faceBl, false);
+                    light[(f * 4) + i] = corner;
+                    lit |= corner.x > 0f || corner.y > 0f || corner.z > 0f;
+                }
+
+                for (int i = 0; lit && i < 4; i++)
+                {
+                    dirs[(f * 4) + i] = CornerMean(bx, by, bz, f, i, faceDir, true);
+                }
+
+                return lit;
+            }
+
+            /// <summary>The mean over the open cells that meet at a corner of a face, in front of it: of the block light, or of
+            /// the direction it comes from. <paramref name="own"/> = the value of the cell the face looks into.</summary>
+            private Vector3 CornerMean(int bx, int by, int bz, int f, int corner, Vector3 own, bool direction)
+            {
+                var dir = Faces[f];
+                int cx = bx + dir.X, cy = by + dir.Y, cz = bz + dir.Z; // the outward (air) layer
+                ref readonly var p = ref FaceCorners.Probe(f, corner);
+                Vector3 sum = own;
+                int count = 1;
+                bool s1 = _window.IsOccluder(cx + p.E1X, cy + p.E1Y, cz + p.E1Z);
+                bool s2 = _window.IsOccluder(cx + p.E2X, cy + p.E2Y, cz + p.E2Z);
+                if (!s1)
+                {
+                    sum += LightAt(cx + p.E1X, cy + p.E1Y, cz + p.E1Z, direction);
+                    count++;
+                }
+
+                if (!s2)
+                {
+                    sum += LightAt(cx + p.E2X, cy + p.E2Y, cz + p.E2Z, direction);
+                    count++;
+                }
+
+                if (!(s1 && s2) && !_window.IsOccluder(cx + p.E1X + p.E2X, cy + p.E1Y + p.E2Y, cz + p.E1Z + p.E2Z))
+                {
+                    sum += LightAt(cx + p.E1X + p.E2X, cy + p.E1Y + p.E2Y, cz + p.E1Z + p.E2Z, direction);
+                    count++;
+                }
+
+                return sum / count;
+            }
+
+            private Vector3 LightAt(int wx, int wy, int wz, bool direction)
+                => direction ? _light.BlockLightDirAt(wx, wy, wz) : _light.BlockLightAt(wx, wy, wz);
         }
 
         private sealed partial class BlockTraits

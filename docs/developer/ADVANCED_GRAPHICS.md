@@ -1,6 +1,7 @@
 # Advanced graphics — how it works + roadmap
 
-Status: implemented (foundation + several phases) — see TODO.md for live Done/Open status. Date: 2026-06-19, updated 2026-07-04 (organic look pass, PR #192).
+Status: implemented (foundation + several phases) — see TODO.md for live Done/Open status. How the game's look itself
+is built — light, materials, water, sky, space — is in [LOOK.md](LOOK.md).
 
 This doc covers the renderer's advanced-look features: what has shipped, how it works, and the research
 roadmap for the polish milestones still ahead. The historical "Built-in RP, no URP" framing of the
@@ -28,9 +29,10 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
 - **Depth + opaque textures** on (the gate for fog / water-depth / SSR-class effects), per-preset.
 - **Cinematic post polish:** screen-space lens flare (Medium+), a teal-orange `ShadowsMidtonesHighlights`
   baseline grade, flight-only motion blur (High+), and AlphaToMask MSAA edge AA on grass/leaves.
-- **Depth-aware water + refraction** (Phase 3, URP path): `BlockAtlasTransparent.shader` reads scene
-  depth for a shallow→deep colour gradient + shoreline/object foam, and composites the bed from the
-  opaque texture at a wave-distorted screen UV so the surface refracts what's beneath.
+- **Depth-aware water + refraction** (Phase 3, URP path): on Medium and High `BlockAtlasTransparent.shader` reads the
+  scene's depth and colour: the bed is bent by the ripples and swallowed with every metre of water, a thin line of foam
+  marks the shore and whatever breaks the surface, and the surface mirrors sky, clouds and shore. How the water looks
+  and which function holds what: [LOOK.md](LOOK.md) §11.
 - **Linear colour space** (2026-06-12, see `PROFESSIONAL_LOOK_IMPLEMENTATION.md`).
 - **Organic look pass** (2026-07-01, PR #192): per-vertex ambient occlusion + texture-scale cavity AO +
   beveled convex edges (chunk mesher + `BlockAtlas`; where a chamfer strip ends against a covering neighbour a cap
@@ -39,26 +41,29 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   **3D mesh flora** (leafy flora as leaning 3-plane
   rosettes, solid flora like cactus/crystal/mushroom as real shapes); sparse **ship-hull greeble** plating on
   exposed hull faces. All client presentation only — server data unchanged.
-- **Atmosphere package** (2026-10, #2408, Unity 6.6 + WebGPU first — ADR 0015): one shared haze for every
-  world-space shader (`AtmosphereCommon.hlsl`: distance veil + **height fog** that lies in the low ground, warmed
-  toward the sun; creatures, ships, particles and clouds no longer cut out of the fog); **cloud shadows** on the
-  direct-sun term (wind-scrolled baked noise); **eye adaptation** driving the post exposure from a chunk-data light
-  probe (`AtmosphereProbe`); **breathing torch light**; **wind sway** of leaves, grass and flora (no mesher change —
-  the foliage flag and the tint mode decide, the shadow and depth passes follow); **wet ground and snow caps** from
-  the weather (`_Sc_Surface`); weather drops as one **particle system** driven by `SetParticles` with ground
-  splashes; **shooting stars** and the **planet limb** (`PlanetLimb.shader`) from orbit; **underwater** haze,
-  caustics and bubbles; **light-shaft cards** at cave mouths and canopy gaps; **lava, crystals and glowing flora
-  light their surroundings** quietly (ADR 0016); fake **SSS** for foliage and **soft particles**. Everything is
-  preset-gated and has its own switch under *Atmosphere effects* (#2404); nothing flashes faster than 3/s.
+- **Atmosphere package** (2026-10, #2408, Unity 6.6 + WebGPU first — ADR 0015): one shared haze for every world-space
+  shader (`AtmosphereCommon.hlsl`: distance veil + **height fog** that lies in the low ground, warmed toward the sun;
+  creatures, ships, particles and clouds no longer cut out of the fog; in clear air over far land the veil thickens
+  evenly up to the horizon and ends in the colour the sky dome has there, `Sky.PublishAir` and `BbtsHorizon`); **cloud
+  shadows** on the direct-sun term (wind-scrolled baked noise); **eye adaptation** driving the post exposure from a
+  chunk-data light probe (`AtmosphereProbe`); **breathing torch light**; **wind sway** of leaves, grass and flora (no
+  mesher change — the foliage flag and the tint mode decide, the shadow and depth passes follow); **wet ground and snow
+  caps** from the weather (`_Sc_Surface`); weather drops as one **particle system** driven by `SetParticles` with ground
+  splashes; **shooting stars** and the **planet limb** (`PlanetLimb.shader`) from orbit; **underwater** haze, caustics
+  and bubbles; **light-shaft cards** at cave mouths and canopy gaps; **lava, crystals and glowing flora light their
+  surroundings** quietly (ADR 0016); fake **SSS** for foliage and **soft particles**. Everything is preset-gated and has
+  its own switch under *Atmosphere effects* (#2404); nothing flashes faster than 3/s.
 - **Water after the atmosphere package** (2026-10-09, #2410): the screen-space water hazes its *own* colour before it
   composites the refracted bed — the bed and every SSR hit arrive hazed already, so the old final pass veiled the
   shallows twice (#2411); the height fog counts half on a water surface, because the probe's mist floor *is* the water
-  (`BbtsHazeAmountScaled`, #2412); the sky sheen caps at 30 % of the sky at a grazing angle instead of 16 % (#2413);
-  `_Sc_SeaLevel` (from the far-terrain world info) keeps wet ground and snow caps off the seabed (#2414); the weather
-  surface measures its exposure past the mesher's shade floor (`BBTS_SHADE_FLOOR` = `SkylightRules.ShadeFloor` 0.55), so
-  a roofed floor gets no snow cap and no wet gloss (#3164 — it got 55 % of both); the far-terrain
-  sea takes the world's water tint and the rainbow bands from the same globals as the near water — vertex alpha 0.5
-  marks it (#2415); the IMGUI underwater wash thins to ~15 % while the shader-side underwater haze is active (#2416).
+  (`BbtsHazeAmountScaled`, #2412); how much of the sky the surface mirrors goes by the angle, from about 3 % looking straight
+  down to 80 % at the flattest view (up to 95 % far out) (`BbtsWaterMirror`; the tiers without scene depth take their sheen by the same
+  rule); `_Sc_SeaLevel` (from the far-terrain world info) keeps wet ground and snow caps off the seabed (#2414); the
+  weather surface measures its exposure past the mesher's shade floor (`BBTS_SHADE_FLOOR` = `SkylightRules.ShadeFloor`
+  0.55), so a roofed floor gets no snow cap and no wet gloss (#3164 — it got 55 % of both); the far-terrain sea takes
+  the world's water tint and the rainbow bands from the same globals and its body, light and mirror from the same
+  functions as the near water (`LookSurface.hlsl`) — vertex alpha 0.5 marks it (#2415); the IMGUI underwater wash thins
+  to ~15 % while the shader-side underwater haze is active (#2416).
 - **The snow cap, calmer** (2026-12-11, #4348): the cap used to paint one flat, nearly white colour over every material and
   took the whole light on it — under an orange star a snowed roof reached 2.7 times white in the sun and more than 1 in the
   shade, so it glared, shadows vanished and concrete, stone and mud looked the same. Now it covers at most 70 % of a face,
@@ -105,7 +110,8 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   - *Mist amount:* the height fog's strength is the world's `WorldEnvironment.MistAmount` (the server's per-world mist
     profile, #3269 — the air density is already in it) × the time of day × the weather; the client's hardcoded biome
     switch `Sky.MistFor` and its own air-density factor are gone. Floor and falloff are unchanged (`MistLook.FogFloor`,
-    `MistLook.Falloff`).
+    `MistLook.Falloff`). In clear air the mist hides at most 55–90 % of what lies in it, the mistiest worlds most
+    (`_Sc_AirSky.z`), and on Medium and High the metres around the eye stay free of it (`Sky.PublishClearAir`).
   - *Wisps (#3271):* `BbtsHazeTerms` multiplies the mist density at the Simpson mid and end points by a wisp factor
     (`BbtsWispAt`, 0 in a gap … 2 in a bank, ~1 on average) from the noise texture's green and blue channels — two
     rank-equalised, independent sheets (`CloudNoiseSheet.BakeEven`; red stays the #2394 cloud-shadow sheet), drifting
@@ -173,24 +179,28 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   (`ChunkMesher.CubeCutoutCode`). The old pylon picture lives on as the block's own inventory icon
   (`Resources/icons/block_<key>.png`, `BlockCubeIcon.OwnIcon`), which wins over the tile and the cube icon everywhere.
 - **Cozy package** (2026-10, epic #2802; rules in [ART_BIBLE.md](ART_BIBLE.md) §6a):
-  - *Fixes first:* the world's ColorAdjustments contrast sits at +3 over the biome contrast (#2803; a leftover +6 had
-    kept it at 9–20, so #1457's softening only reached the menu). Placed-light colours go sRGB → linear at the
-    per-vertex bake: `ChunkMesher.DisplayLight` splits a lit cell into hue and level, linearises the hue through a
-    256-entry table and scales it back to the luminance the shader got before (≤ 1.5×), so the flood's per-channel
-    reach — what the lamps were tuned with — is untouched and a torch lights amber instead of pale yellow (#2804).
+  - *Fixes first:* the menu's ColorAdjustments contrast sits at +3 (#2803); in the world the game look adds 6 to
+    contrast and saturation over the biome's grade, and the look slider its own share (`UrpScenePost.ApplyGradeNow`).
+    Placed-light colours go sRGB → linear at the per-vertex bake: `ChunkMesher.DisplayLight` splits a lit cell into hue
+    and level, linearises the hue through a 256-entry table and scales it back to the luminance the shader got before (≤
+    1.5×), so the flood's per-channel reach — what the lamps were tuned with — is untouched and a torch lights amber
+    instead of pale yellow (#2804).
   - *Home grade:* `GameBootstrap.AtHome` (aboard and not on a spacewalk, or under a roof inside your own base's air)
-    drives `Sky._homeBlend` (~1.5 s), which `UrpScenePost.SetCozyContext` folds into the one global volume: the
-    biome tint/saturation/contrast fade out, `WhiteBalance` warms, `LiftGammaGain` lifts the shadows, the
-    `ShadowsMidtonesHighlights` cool lean turns warm, the mood LUT drops to a quarter (#2813). The cabin fill gets a
-    colour, `_Sc_IndoorColor` — warm white by day, amber in the evening (`Sky.CabinEvening`: the planet's sun when
-    landed, the real clock in the space ship-interior world), and the evening fill is a fifth brighter so the cabin
-    does not sink with the outdoor night (#2814/#2815). Since #3265 the transparent shader reads the skylight too and
-    adds the fill only where the sky does not reach, so the lake outside the window stays untouched.
-  - *Cosiness slider* (`ClientSettings.Cosiness`, default 0.5, #2820): multiplied by `Sky.CozyPlaceTarget` (home 1,
-    lit camp 0.8, gentle worlds 0.6, harsh 0.3–0.4, storms half, a hostile within 24 m or Valuma's unease 0); softens
-    contrast and lifts shadows from 0 %, warms from 15 %, and from 50 % lowers the bloom threshold a little and lifts the
-    block light (`_Sc_CozyLight`, ≤ 1.3). Exposure-compensated — never darker. All of it is grading baked into URP's
-    LUT, so it costs nothing on WebGL/Potato.
+    drives `Sky._homeBlend` (~1.5 s), which `UrpScenePost.SetCozyContext` folds into the one global volume: the biome
+    tint/saturation/contrast fade out, `WhiteBalance` warms, `LiftGammaGain` lifts the shadows, the
+    `ShadowsMidtonesHighlights` cool lean turns warm (both warm shifts at half strength by day, in full in the evening),
+    the mood LUT drops to a quarter (#2813). The cabin fill gets a colour, `_Sc_IndoorColor` — barely warm white by day,
+    amber in the evening (`Sky.CabinEvening`: the planet's sun when landed, the real clock in the space ship-interior
+    world), and the evening fill is a fifth brighter so the cabin does not sink with the outdoor night (#2814/#2815). In
+    a parked ship's cabin the fill keeps about two fifths and the sky's light under the roof a quarter, so the lamps do
+    the lighting ([LOOK.md](LOOK.md) §15). Since #3265 the transparent shader reads the skylight too and adds the fill
+    only where the sky does not reach, so the lake outside the window stays untouched.
+  - *Cosiness slider* (`ClientSettings.Cosiness`, default 0.5, #2820): multiplied by `Sky.CozyPlaceTarget` (home 1, lit
+    camp 0.8, gentle worlds 0.6, harsh 0.3–0.4, storms half, a hostile within 24 m or Valuma's unease 0); softens
+    contrast and lifts shadows from 0 %, warms from 15 %, and from 50 % lowers the bloom threshold a little and lifts
+    the block light (`_Sc_CozyLight`, ≤ 1.3). Under the open sky only 35 % of the softness and the warmth reach the
+    picture: the sunlight itself is golden there and the shade cool. Exposure-compensated — never darker. All of it is
+    grading baked into URP's LUT, so it costs nothing on WebGL/Potato.
   - *Motion:* glowing flora breathes (`BbtsGlowBreath`, ~6 s, a smooth spatial phase so a forest breathes as a slow
     wave; off with Reduce flashes, #2822); sheltered plants get a ~1 cm indoor draught instead of standing frozen
     (`BbtsDraught`, #2819).
@@ -219,31 +229,31 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
     the normal atlas wraps its neighbour lookups inside each tile (#3065 — it used to take every tile's border relief
     from the neighbouring texture).
   - *Grass carpet and flowers* (#3056): the mesher records every open-topped plain-cube `grass`/`alien_grass`/`mycelium`
-    top (`ChunkMeshData.GrassTops` + `GrassLight`, on every preset, so switching needs no remesh); `GrassShells`
-    draws an instanced stack of 10 shells (0–0.22 m) per top within 16 m — strands cut from a hash (14 per block edge),
-    colour from the very atlas texel the strand grows out of (variant tile and turn mirrored by `MeadowField`, so texture
-    packs work), the block shader's lighting for an upward face (sun + shadow map, skylight, placed block light,
-    headlamp, haze, wind, wet/snow — snow presses the carpet down), flattening and thinning over the last 8 m.
-    *Flat per-cell values* (#4367): what is the same across a cell's layer (tile, skylight, turn, seed, block light, fade)
-    reaches the fragment with `nointerpolation`. The seed is multiplied by 613 and hashed per pixel; interpolated, its
-    last bits differed from pixel to pixel and frame to frame, so every strand was drawn anew and the carpet flickered
-    under a standing camera. Any shader that hashes a per-instance value in the fragment needs the same.
-    *Against the crawl* (#3078 — the first playtest called the carpet "wuselig"): no strand gets thinner than about a
-    pixel (the minimum radius comes from `fwidth` of the cell UV — the cut itself jumps at each strand cell's border);
-    with MSAA (High: 4×) the forward pass turns a one-pixel ramp across the strand edge into alpha-to-coverage, and
-    without MSAA it keeps the hard cut (URP raises `_AlphaToMaskAvailable` only for MSAA targets; alpha-to-coverage on
-    a single-sample target differs between GPUs); the depth pass always cuts at the coverage's 50 % line; and the shells
-    sway only with the plants' slow wave at 0.15 of their reach (`BbtsShellSway` — the 2.9 rad/s flutter term made a
-    22 cm carpet jitter). Flowers:
-    one plain-grass top in nine (a hash of the canonical cell), out to 28 m, in the world's floral palette
-    (`FloraTints.For` of four floral species), denser in spring, few in autumn, none in winter, growing in and sinking
-    out instead of popping; the sprite is painted at runtime (`FlowerSprite`). Never shadow casters. #3063 alongside:
-    the T0 tufts (`ScatterLit`, Medium+) now receive the sun shadow and have a DepthOnly pass. **Instancing variants:**
-    every instanced shader here (`ScatterLit`, `GrassShell`, `MeadowFlower`) is drawn with a material made at runtime,
-    so with *Instancing Variants: Strip Unused* the build dropped their `INSTANCING_ON` variants and
-    `Graphics.DrawMeshInstanced` drew nothing — the T0 tufts and pebbles had been invisible in player builds, and the
-    first carpet capture showed 1661 instances and no blade. `GraphicsSettings.asset` keeps them now
-    (`m_InstancingStripping: 2`, pinned by `RuntimeShaderInclusionTests`).
+    top (`ChunkMeshData.GrassTops` + `GrassLight`, on every preset, so switching needs no remesh); `GrassShells` draws
+    an instanced stack of 10 shells (0–0.22 m) per top within 16 m — strands cut from a hash (14 per block edge), colour
+    from the very atlas texel the strand grows out of (variant tile and turn mirrored by `MeadowField`, so texture packs
+    work), the block shader's lighting for an upward face (sun + shadow map, skylight, placed block light, headlamp,
+    haze, wind, wet/snow — snow presses the carpet down), flattening and thinning over the last 8 m. *Flat per-cell
+    values* (#4367): what is the same across a cell's layer (tile, skylight, turn, seed, block light, fade) reaches the
+    fragment with `nointerpolation`. The seed is multiplied by 613 and hashed per pixel; interpolated, its last bits
+    differed from pixel to pixel and frame to frame, so every strand was drawn anew and the carpet flickered under a
+    standing camera. Any shader that hashes a per-instance value in the fragment needs the same. *Against the crawl*
+    (#3078 — the first playtest called the carpet "wuselig"): no strand gets thinner than about a pixel (the minimum
+    radius comes from `fwidth` of the cell UV — the cut itself jumps at each strand cell's border); with MSAA (High: 4×)
+    the forward pass turns a one-pixel ramp across the strand edge into alpha-to-coverage, and without MSAA it keeps the
+    hard cut (URP raises `_AlphaToMaskAvailable` only for MSAA targets; alpha-to-coverage on a single-sample target
+    differs between GPUs); the depth pass always cuts at the coverage's 50 % line; and the shells sway only with the
+    plants' slow wave at 0.15 of their reach (`BbtsShellSway` — the 2.9 rad/s flutter term made a 22 cm carpet jitter).
+    Where one looks along the carpet instead of down on it the stack lies flat (`BBTS_SHELL_STAND`), because its level
+    layers show as rows of dashes from the side. Flowers: one plain-grass top in nine (a hash of the canonical cell),
+    out to 28 m, in the world's floral palette (`FloraTints.For` of four floral species), denser in spring, few in
+    autumn, none in winter, growing in and sinking out instead of popping; the sprite is painted at runtime
+    (`FlowerSprite`). Never shadow casters. #3063 alongside: the T0 tufts (`ScatterLit`, Medium+) now receive the sun
+    shadow and have a DepthOnly pass. **Instancing variants:** every instanced shader here (`ScatterLit`, `GrassShell`,
+    `MeadowFlower`) is drawn with a material made at runtime, so with *Instancing Variants: Strip Unused* the build
+    dropped their `INSTANCING_ON` variants and `Graphics.DrawMeshInstanced` drew nothing — the T0 tufts and pebbles had
+    been invisible in player builds, and the first carpet capture showed 1661 instances and no blade.
+    `GraphicsSettings.asset` keeps them now (`m_InstancingStripping: 2`, pinned by `RuntimeShaderInclusionTests`).
   - *T0 ground-detail rules* (#3118–#3121, after a tester's six reports on v2026.11.2, the first build that drew the
     layer): `GroundScatterRules` (Client.Core) — tufts only on `grass`/`dirt`/`mud` (the pebbles on sand, snow, stone
     and basalt read as untextured boxes and are gone), only where the cell above sees the sky straight up (mesher
@@ -256,13 +266,17 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
     meadow's `BbtsMeadowShade` (night floor, torches, headlamp), so it no longer goes black beside a lit block at night.
     The tuft mesh is five tapered blades. *Settings → Graphics → Ground details* (`ClientSettings.GroundDetails`) drives
     `GroundScatter.Enabled`.
-  - *Room reflections* (#3057): `RoomBounds` (Client.Core) flood-fills the open cells from the camera (≤ 4096 cells,
-    ≤ 40 per axis, a parked ship's hull counts as wall) — a closed cabin or base room yields its box, an open door
-    yields nothing. `RoomReflections` renders the room with a realtime `ReflectionProbe` (128² HDR, a face per frame,
-    into the back of two cubes, so a face never samples the texture it is drawn into) on entering, after block edits
-    and every 4 s, and publishes `_Sc_RoomCube/_Sc_RoomProbe/_Sc_RoomMin/_Sc_RoomMax`. `BlockAtlas` box-projects it
-    (roughness → mip) and blends it in as the environment colour inside the room without the skylight gate. #3064:
-    `steel_wall`, `steel_floor`, `metal_panel`, `iron_block` and the module panels got gloss/metal in `blocks.json`.
+  - *Room reflections* (#3057): `RoomBounds` (Client.Core) flood-fills the open cells from the camera (≤ 4096 cells, ≤
+    40 per axis, a parked ship's hull counts as wall) — a closed cabin or base room yields its box, an open door yields
+    nothing. `RoomReflections` renders the room with a realtime `ReflectionProbe` (128² HDR, a face per frame, into the
+    back of two cubes, so a face never samples the texture it is drawn into) on entering, after block edits and every 4
+    s, and publishes `_Sc_RoomCube/_Sc_RoomProbe/_Sc_RoomMin/_Sc_RoomMax`. `BlockAtlas` box-projects it (roughness →
+    mip) and blends it in as the environment colour inside the room without the skylight gate; the ship's furniture
+    (`LitColor`, `_Room`) is lit by it and takes a new picture over from the last within a second (`_Sc_RoomCubeLast`,
+    `_Sc_RoomFresh`), and the panes mirror it. On every tier the same script publishes the box of the nearest parked
+    ship (`_Sc_CabinMin/_Sc_CabinMax`, `BbtsCabin`), which the cabin's light, its clear panes and the sunbeams' dust go
+    by. #3064: `steel_wall`, `steel_floor`, `metal_panel`, `iron_block` and the module panels got gloss/metal in
+    `blocks.json`.
   - *Decals* (#3058): voxel-face scorch marks and craters — see [VFX.md](VFX.md) § Decals.
   - *Far view "Maximum"* (#3059): a 2048-block step (`FarViewRange.Effective` caps it at 1024 below desktop High, the
     stored choice stays); the server serves far build tiles out to 2368 m and tells the client its range in
@@ -270,12 +284,15 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   - *Volumetric sun light* (#3060): a fragment raymarch, no compute — `VolumetricSunLight` enqueues
     `VolumetricLightPass` (Render Graph, after transparents, so water and glass do not wipe a beam) on the world
     cameras. At half resolution 24 fixed steps march to min(scene depth, shadow distance), sampling the raw sun shadow
-    map × cloud shade; the density is the haze's own (`_Sc_Fog` base + `BbtsMistDensity` height fog) plus a little dust
-    aboard, at home and under a roof or canopy (`VolumetricLightPolicy`); Henyey-Greenstein phase toward the sun; a
-    depth-aware blur and an **additive** upsample (`Blend One One`) — it can only add light, never darken (the June
-    attempt's colour round-trip darkened the frame). Off at night, in space or on airless worlds, under water, with a menu
-    open; the light-shaft cards stand down while it runs. The suit headlamps ride the same march (#3232, see below);
-    torches, lanterns and lava are the baked flood-fill light (ADR 0003) and cast no beams.
+    map × cloud shade, outdoors two taps 0.4 m apart from the ray across the light, so a narrow gap between leaves gives
+    a soft glow instead of a scratch of light; the density is the haze's own (`_Sc_Fog` base + `BbtsMistDensity` height
+    fog) plus a little dust aboard, at home and under a roof or canopy (`VolumetricLightPolicy`), which ends at the
+    walls and windows of the room or cabin the eye is in. A beam ends at the sea's surface; before the open sky and on
+    the sea the haze scatters only 35 % of its light, so no stripes lie over the clouds; Henyey-Greenstein phase toward
+    the sun; a depth-aware blur and an **additive** upsample (`Blend One One`) — it can only add light, never darken
+    (the June attempt's colour round-trip darkened the frame). Off at night, in space or on airless worlds, under water,
+    with a menu open; the light-shaft cards stand down while it runs. The suit headlamps ride the same march (#3232, see
+    below); torches, lanterns and lava are the baked flood-fill light (ADR 0003) and cast no beams.
   - *Headlamp shadows* (#3233): no shadow map — `LampVolume` keeps a 64³ R8 3D texture of the blocks around the camera
     (`LampOccupancy` in Client.Core: wrap-addressed by world cell, the window snaps in 8-cell steps and refills only the
     slab that came in, one 16³ brick re-read per frame; the opacity per block id comes from the mesher's trait table,
@@ -285,15 +302,17 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
     sky light through openings, the sun's bounce and the glow of blocks. The only High detail that needs compute
     shaders and a renderer of its own, and for now the Windows client's alone — see
     *Real-time indirect light* below and [ADR 0023](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md).
-- **The game look** (2026-11-22, one package, no switch): a tilted sun arc, sky-coloured ambient with a ground bounce, a
-  sky gradient, models in the real sun, a stronger outdoor bloom, glowing haze and depth of field in play; the calm tile
-  set and soft block edges; grass clumps, plants as bodies with a baked far picture, micro-block crowns with crown forms;
-  fur, feathers and rounded boxes on creatures, rounded and chamfered avatars and tools; textured debris, billowy clouds,
-  clear shallows; devices as forms inside their cube, ship station decor, the cabin light limit; previews in the
-  editors that show what the world shows; and, with world generation 48, the colour harmony, grouped flora and the
-  promised red and blue suns. How each part works, its files and its tiers: [LOOK.md](LOOK.md); the tier rule:
-  [ADR 0021](adr/0021-graphics-tiers-desktop-high-potato-browser.md). **Not measured on any preset and never run in a
-  browser build yet** (#3947, open in TODO.md). The browser offers only Potato and Low since #3946.
+- **The game look** (#3927–#3942, epic #4612): golden sunlight against cool, deep shade, moonlit nights, a sky gradient
+  with a warm and a cool side, a tilted sun arc, models in the real sun, a stronger outdoor bloom, glowing haze and
+  depth of field in play; the calm tile set, soft block edges, joints and materials; grass clumps, plants as bodies with
+  a baked far picture, micro-block crowns with crown forms; fur, feathers and gloss on creatures, rounded avatars and
+  tools; textured debris, clouds as lit heaps, water with a depth and a mirror; devices as forms inside their cube, ship
+  cabins lit by their lamps; stepped far terrain with trees and mountain ranges behind it; a nebula per star system;
+  previews in the editors that show what the world shows; and, from world generation 48 on, the colour harmony, grouped
+  flora and the promised red and blue suns. The player moves its style from realistic to candy with the look slider
+  (`GameLook.Style`). How each part works, its files, its tiers and what a frame costs: [LOOK.md](LOOK.md); the
+  decisions: [ADR 0024](adr/0024-look-package-and-look-slider.md); the tier rule:
+  [ADR 0021](adr/0021-graphics-tiers-desktop-high-potato-browser.md). The browser offers only Potato and Low since #3946.
 
 ### The suit headlamp (#3229–#3234)
 
@@ -348,11 +367,12 @@ volumetric march); `Headlamp.cs` sets its globals, `HeadlampRules` (Client.Core)
 
 ### Caves, tunnels and nights are dark (#3265)
 
-A dug tunnel lit like tree shade along its whole length, and the eye adaptation brightening every dark scene ×1.78, made a
-cave about as bright as noon. Caves and moonless nights are now dark — never pitch black (silhouettes stay readable) —
+A dug tunnel lit like tree shade along its whole length, and the eye adaptation brightening every dark scene ×1.78, made
+a cave about as bright as noon. Caves and moonless nights are now dark — never pitch black (silhouettes stay readable) —
 and the suit lamp, torches and glowing cave flora are what lights them. Expected (scene-linear vs. noon on open ground,
-top face, sun-like star): a cave without light ≈ 6–7 % by day and ≈ 5 % at night (was ~100 % / 21 %), an open
-moonless night ≈ 18 % (was 28 %).
+top face, sun-like star): a cave without light ≈ 6–7 % by day and ≈ 5 % at night (was ~100 % / 21 %), an open moonless
+night ≈ 18 % (was 28 %). The shares are calculated for the plain light; the game look makes sunlit ground brighter by
+day and gives the open night a cool fill of its own ([LOOK.md](LOOK.md) §1), and leaves the terms below as they are.
 
 - **Mesher skylight** (`ChunkMesher.Skylight.cs` → `SkylightField` / `SkylightRules` in Client.Core, tested headless in
   `SkylightFieldTests`): open overhead → 1, except at the bottom of a one-block-wide well (≥ 6 of the 8 neighbours are
@@ -373,8 +393,9 @@ moonless night ≈ 18 % (was 28 %).
   `+ 0.05` is the global `_Sc_DarkFloor` (`BbtsDarkFloor`, default 0.045; unset reads as the default).
 - **Water and glass** (`BlockAtlasTransparent`) get the mesher skylight (`TEXCOORD5`): their light is
   `sun × BbtsSkyLightScale(sky)` (the ramp normalised to the open sky: 1 / 0.73 / 0.03) plus the interior fill on
-  sky-occluded panes; the night fill is gated by the skylight, the dark floor added below it, the sky reflection and the
-  sun glint darkened by it, and the haze gets the real value. Open water is unchanged.
+  sky-occluded panes; the night fill (`BbtsNightFill`) is gated by the skylight, the dark floor added below it, the sky
+  reflection and the sun glint darkened by it, and the haze gets the real value. The body of open water has a light rule
+  of its own (`BbtsWaterLit`, [LOOK.md](LOOK.md) §11).
 - **Haze underground:** `BbtsHazeAmountScaled` × `lerp(saturate(sky·2), 1, camera exposure)` (not under water) — a long
   tunnel's far end no longer sinks into a bright sky-coloured veil.
 - **Eye adaptation** (`EyeAdaptationRules`, Client.Core): the dark's boost (up to +0.9 EV) is capped at +0.35 EV
@@ -399,7 +420,9 @@ moonless night ≈ 18 % (was 28 %).
   slider and the eye-adaptation switch stay as they were.
 - **VEGA** (server): the lamp and torch hints count a player as underground from 3 light-stopping blocks overhead
   (was 6 blocks of anything; leaves, plants, water and glass no longer count — `GameServer.CoversFromSky`).
-- Night itself is untouched (`Sky` night floor 0.35): measure the open night with the clip recorder before lowering it.
+- The open night keeps `Sky`'s floor of 0.35; its colour is the moon's (`Sky.MoonLight`), and ground under the open sky
+  gets the cool fill `BbtsNightFill` on top, gated by the skylight, so caves and tunnels do not see it. Measure the open
+  night with the clip recorder before changing either.
 - **Night sight** (#3414: the bio lab's preparation, a lit Ressaw lamp worn) lifts the dark again for its wearer only:
   `BioSenses.NightSight` (eased 0..1) is a `Sky` input like the lightning flash, and `NightSightRules` (Client.Core,
   `NightSightRulesTests`) give the raised light level (`LightDay` → 0.74 brightness, so the world light, the models'
@@ -467,19 +490,23 @@ a few ground-mist planes).
 
 - **Placement:** a pool of cards 6–20 m wide (height 32–50 % of the width) in a ring 15–70 m around the camera, at
   `AtmosphereProbe.FogFloor` + 1–4 m. A spot holds mist only where the highest ground under the card's footprint (five
-  column scans) lies at most 3 m above the fog floor — never on a hill, a ridge or a tree crown, never inside the ground or
-  a parked hull (`LandedShipCovers`). Cards drift with the smoothed wind (0.25 + 2.2 × wind m/s), live 45–100 s, fade in
-  and out over 6 s, breathe a little in width, and their two noise offsets evolve; a card that leaves the ring, outlives
-  its life or is walked into dissolves and comes back elsewhere.
+  column scans) lies at most 3 m above the fog floor — never on a hill, a ridge or a tree crown, never inside the ground
+  or a parked hull (`LandedShipCovers`). Over open water a card keeps only 12 % of its opacity (`MistCards.OverWater`),
+  where a single bank would stand out as a blot. Cards drift with the smoothed wind (0.25 + 2.2 × wind m/s), live
+  45–100 s, fade in and out over 6 s, breathe a little in width, and their two noise offsets evolve; a card that leaves
+  the ring, outlives its life or is walked into dissolves and comes back elsewhere.
 - **Fades:** per card toward the far edge of the ring (the last 15 m) and while the camera would stand in it; per pixel
   in the shader nothing within 2 m of the camera, fully there from 10 m (`MistCardRules.PixelNearFade`) — never "in your
-  face". Soft particles from Medium (`_Sc_ScreenFx` × `_Sc_SoftParticles`, 2 m).
+  face" —, thinning out over the last metre above the low ground (`_Sc_MistFloor`) and gone in clear air beyond 5–14 %
+  of the far view, where the air itself is the mist. Soft particles from Medium (`_Sc_ScreenFx` × `_Sc_SoftParticles`, 2
+  m).
 - **Look:** count and opacity from `Sky.MistStrength01` (the world's mist × time of day × weather — dawn, dusk and fog
   weather strongest): nothing below 0.1, the whole budget from 0.55, a card's peak alpha 0.15–0.55. The colour is the
-  height fog's own lit mist colour, read in the shader from the shared include (`BbtsHazeMix(wp, (0,1,0))`), so a card is
-  exactly the mist the land behind it sinks into; the card itself sits inside the haze (`BbtsHaze`). The shape is not
-  baked: a soft ellipse whose rim the tileable noise bites into (`MistNoise` in Client.Core → `MistNoiseTexture`, 128²
-  RG, mip-mapped; the fine octave is sampled at twice the tiling, so the wrapped offsets never show a seam).
+  height fog's own lit mist colour, read in the shader from the shared include (`BbtsHazeMix(wp, (0,1,0))`), so a card
+  is the mist the land behind it sinks into; toward a low sun it takes at most 12 % of the sun's warmth and grows
+  thinner (`CardMist`). The card itself sits inside the haze (`BbtsHaze`). The shape is not baked: a soft ellipse whose
+  rim the tileable noise bites into (`MistNoise` in Client.Core → `MistNoiseTexture`, 128² RG, mip-mapped; the fine
+  octave is sampled at twice the tiling, so the wrapped offsets never show a seam).
 - **Gate:** only under the open sky — the probe's eased camera exposure × (1 − underground); never aboard, on a station,
   on a spacewalk, above the atmosphere line, in the flight view or under water.
 - **Budget:** Potato 0 · Low 4 · Medium 10 · High 20, the browser (and other light devices) none
@@ -594,6 +621,11 @@ whatever lay beyond such a mesh was painted over by it. Two cures, one rule — 
   (`SkyBodyPhase`, `PlanetRing`; 0 = real depth for the space view and the cockpit hologram), set every frame like
   `_DayLight` (a set-once material switch did not reach WebGPU, #2843). The ring band and the bodies' ring discs draw at
   queue 2500 (after the domes, before water and clouds, inside the opaque copy, so they also show in water reflections).
+- **The dome clouds** (`Clouds`, `Cloud.shader`) sit in the band's nearest layer too (`_SkyDepth` 2), in the transparent
+  queue: the far land reaches further out than their cards stand, and no cloud may hang before a far hill.
+- **The mountain ranges at the horizon** (`FarRanges`, [LOOK.md](LOOK.md) §20) stand a hair before that layer
+  (`8.8e-6`): behind all land, in front of every cloud and moon. They draw at queue 2498, after the land and before the
+  stars and the dome, and write depth.
 - The **sun disc** needs neither: it draws before all opaque geometry (`Background+10`, ZTest Always). The sun rays,
   shooting stars (20–70° up) and the aurora (really 130 m+ up in the air) keep real depth on purpose.
 
@@ -650,21 +682,26 @@ holds the decision and the tier rule.
   light is on (ambient occlusion, light shafts, soft distance and water depth read it): the fur shells
   (`CreatureCoat`, a few centimetres over a body that is in it) and the sky bodies have none on purpose; a new opaque
   world shader needs one.
-- **The shade (#4371).** The traced light alone left shaded places far darker than the fills it replaced. It counts
-  how much sky a spot really sees (a wall half at most, a forest floor under closed crowns about a tenth — leaves are
-  solid for the rays), its sky is `RenderSettings.ambientLight` (about 0.61 at noon, against the fill's 0.69 on every
-  open face), the dark block textures bounce little of the sun (hit colours 0.05–0.14), and the mesher's edge shade
-  darkened a corner that the traced light had already darkened. Calculated at noon against the classic picture: a wall
-  in open shade 54 %, the foot of a cliff 32 %, a forest floor 23 %, a room in a base by day 36 %; sunlit ground 95 %.
-  So the two fills keep a share under the traced light (`IndirectLightRules.ClassicFillShare` 0.3 →
-  `_Sc_IndirectLight.z`; the fill follows the baked skylight, so caves and tunnels stay dark), and the traced light
-  gets only part of the edge shade (`EdgeShadeSpare` 0.5 → `.w`: `lerp(faceAo, 1, 0.5)` in place of `faceAo`). With
-  both: wall 82 %, cliff foot 60 %, forest floor 50 %, room 60 %. The eye adaptation works from block data, not from
-  the picture; aboard a ship or a station it counts the indoor fill only by the share that is left
+- **The shade (#4371).** The traced light alone left shaded places far darker than the fills it replaced. It counts how
+  much sky a spot really sees (a wall half at most, a forest floor under closed crowns about a tenth — leaves are solid
+  for the rays), its sky is `RenderSettings.ambientLight` (about 0.61 at noon, against the fill's 0.69 on every open
+  face), the dark block textures bounce little of the sun (hit colours 0.05–0.14), and the mesher's edge shade darkened
+  a corner that the traced light had already darkened. Calculated at noon against the classic picture: a wall in open
+  shade 54 %, the foot of a cliff 32 %, a forest floor 23 %, a room in a base by day 36 %; sunlit ground 95 %. So the
+  two fills keep a share under the traced light (`IndirectLightRules.ClassicFillShare` 0.3 → `_Sc_IndirectLight.z`; the
+  fill follows the baked skylight, so caves and tunnels stay dark), and the traced light gets only part of the edge
+  shade (`EdgeShadeSpare` 0.5 → `.w`: `lerp(faceAo, 1, 0.5)` in place of `faceAo`). With both: wall 82 %, cliff foot
+  60 %, forest floor 50 %, room 60 %. Under the open sky the share rises with the sun to 0.45 (`OpenDayFillShare`;
+  `IndirectLightRules.OpenDay`, handed over by `Sky` every frame through `IndirectLight.SetOpenDay`), because the game
+  look's sun is stronger there too; at night, in the evening, underground and where an indoor fill lights the room it
+  stays at 0.3. Unity's own light keeps its strength. The eye adaptation works from block data, not from the picture;
+  aboard a ship or a station it counts the indoor fill only by the share that is left
   (`IndirectLightRules.InteriorFillShare`, `AtmosphereProbe`). The maintainer chose the values in a test build that
   switched between both states.
-- **Fixed values** (the approved test builds): reach 96 m, light volume 128 m with 4 cascades at Unity's *High*
-  quality, baked block light share 0.35, classic fill share 0.3, edge shade spare 0.5.
+- **A parked ship's cabin** gets none of the traced light (`BbtsCabin` in `BlockAtlas.shader`): the rays do not know the
+  hull and would light the cabin like open ground.
+- **Fixed values:** reach 96 m, light volume 128 m with 4 cascades at Unity's *High* quality, baked block light share
+  0.35, classic fill share 0.3 (0.45 on an open day), edge shade spare 0.5.
 - **Limits.** Only block faces (the chunk meshes) read the traced light. Plant bodies, grass, creatures, players and
   particles keep their classic light and neither shade nor bounce the rays; water and glass let the rays through;
   terrain beyond 96 m does neither; rainbow, palette and bred plants, dyed blocks and painted hulls show the rays
@@ -688,16 +725,18 @@ holds the decision and the tier rule.
 - **Procedural-first asset rule.** Derive normal/height/variant maps from the existing colour tiles
   (e.g. Sobel height→normal) before reaching for AI-gen or hand-authored maps. The voxel world's simple
   silhouettes mean surface-detail fakes (normal/parallax/shells) buy a lot of look for little cost.
-- **No real URP lights for placed lights.** Real lights would leak through walls and cap the count;
-  coloured block light stays a baked voxel flood-fill (TEXCOORD3) with directional shading on top. It is baked
-  **per corner**, not per face: each vertex averages the open cells meeting at that corner (fluid tops since #1701,
-  opaque faces since #2881), so neighbouring faces agree along their shared edge and a lit floor or wall reads as one
-  surface instead of a grid of block-sized tiles.
-  Because a lamp lights up to eight cells into the neighbouring chunks, a block edit re-meshes every chunk its light can
-  reach (#2951): a lamp placed, mined or recoloured, or a cell turned from light-stopping to open (or back) inside a
-  lamp's reach, dirties the chunks around it by `ClientWorld.LightReachThrough` (the steps the light can still travel
-  from that cell) via `LightReach.ChunksTouched`; a stored chunk with lamps also refreshes its edge and corner
-  neighbours. Before, only the edited chunk rebuilt and a pool of light stopped dead at the next chunk border.
+- **No real URP lights for placed lights.** Real lights would leak through walls and cap the count; coloured block light
+  stays a baked voxel flood-fill (TEXCOORD3) with directional shading on top. It is baked **per corner**, not per face:
+  each vertex averages the open cells meeting at that corner (fluid tops since #1701, opaque faces since #2881, devices,
+  terrain forms and the bevelled edges as well), so neighbouring faces agree along their shared edge and a lit floor or
+  wall reads as one surface instead of a grid of block-sized tiles. In the shaders every world surface sends the baked
+  light through one function, `BbtsLampLight` (`AtmosphereCommon.hlsl`): the lamp's own colour to the end of its reach,
+  a fall-off at night under the open sky, a shoulder close to the lamp ([LOOK.md](LOOK.md) §21). Because a lamp lights
+  up to eight cells into the neighbouring chunks, a block edit re-meshes every chunk its light can reach (#2951): a lamp
+  placed, mined or recoloured, or a cell turned from light-stopping to open (or back) inside a lamp's reach, dirties the
+  chunks around it by `ClientWorld.LightReachThrough` (the steps the light can still travel from that cell) via
+  `LightReach.ChunksTouched`; a stored chunk with lamps also refreshes its edge and corner neighbours. Before, only the
+  edited chunk rebuilt and a pool of light stopped dead at the next chunk border.
 
 ## Roadmap (research, not yet implemented)
 
@@ -707,12 +746,10 @@ Ordered by impact ÷ effort. These are the next polish milestones; each is prese
   shipped as geometry with the game look ([LOOK.md](LOOK.md) §7); short turf on mossy rocks / flora is still open.
 - **Parallax on shaped blocks:** POM shipped for cube faces (#3055); ramps, domes and cones need UVs that follow
   their tangents first.
-- **Sky / atmosphere:** denser per-system nebula skybox, Rayleigh-ish atmospheric scattering (horizon glow +
-  sunrise/sunset tints). (Height fog, sun-warmed haze and light-shaft cards shipped with the atmosphere package; the
-  volumetric sun light shipped with the High details as a fragment raymarch, #3060, the suit lamps' beams with
-  #3232 — beams from torches and lava would need the FX lights as point sources in the march.)
-- **Translucency / fake SSS:** shipped for leaves and plants (atmosphere package); still open for thin fauna
-  membranes, ice and crystal blocks.
+- **Beams from torches and lava:** the volumetric march carries the sun (#3060) and the suit lamps (#3232); placed light
+  would need the FX lights as point sources in it.
+- **Translucency / fake SSS:** shipped for leaves and plants (atmosphere package) and, on Medium and High, for ice and
+  crystal blocks as a drawn depth ([LOOK.md](LOOK.md) §4); still open for thin fauna membranes.
 - **Reflections:** room probes shipped (#3057); SSR for wet floors / hull is deferred (risky full-screen pass, low ROI).
 - **Decals:** scorch marks and craters shipped (#3058); scanner pings are still open.
 - **Triplanar mapping** for sloped/carved faces — unblocked now that non-axis geometry exists (shaped
@@ -720,15 +757,25 @@ Ordered by impact ÷ effort. These are the next polish milestones; each is prese
 
 ## Key files
 
+- `client/Assets/BlocksBeyondTheStars/Shaders/AtmosphereCommon.hlsl` — what every world shader shares: the light rules
+  (sun, shade, night, lamps), the haze, the horizon's colours, sway, wetness and snow.
 - `client/Assets/BlocksBeyondTheStars/Shaders/BlockAtlas.shader` — lit block shader (normals, sun, lamps,
   emission, foliage AlphaToMask).
-- `client/Assets/BlocksBeyondTheStars/Shaders/BlockAtlasTransparent.shader` — depth-aware water +
-  refraction + glass + falling-water streaks.
+- `client/Assets/BlocksBeyondTheStars/Shaders/BlockAtlasTransparent.shader` — depth-aware water + refraction +
+  glass + falling-water streaks; the surfaces themselves (water, mirrored sky, lava, frost, the tile mask) in
+  `Shaders/LookSurface.hlsl`, shared with `FarTerrain.shader` and `BlockAtlas.shader`.
 - `client/Assets/BlocksBeyondTheStars/Scripts/UrpScenePost.cs` — bloom / tonemap / vignette / grade /
   lens-flare / SMH / motion blur.
-- `client/Assets/BlocksBeyondTheStars/Scripts/Sky.cs` — sun, sky colour, per-system grade.
+- `client/Assets/BlocksBeyondTheStars/Scripts/Sky.cs` — sun, sky colour, per-system grade; its parts: `Sky.Look.cs`
+  (shade and clear air), `Sky.StarLight.cs` (gold, moon, cold worlds), `Sky.Mist.cs` (haze and mist), `Sky.GlowHaze.cs`
+  (glowing haze, lava mist), `Sky.Space.cs`, `Sky.Windows.cs`, `Sky.Dark.cs`.
+- The game look ([LOOK.md](LOOK.md) names the files of each part): `GameLook.cs` (the fixed values), `GameLook.Style.cs`
+  (the look slider), `GameLook.Tiers.cs`; `Clouds.Heap.cs`, `FarRanges.cs`, `GlowHalos.cs`, `ModelGloss.cs`,
+  `CreatureShade.cs`, `HeldItemMerge.cs`, `NebulaField.cs`, `EngineFlameCore.cs`, `ShipNavLights.cs`; in Client.Core
+  `FarTerrain/FarPatchBuilder.Terraces.cs`, `.Trees.cs`, `.Caps.cs`, `FarCap.cs`, `FarTerrainSource.Stems.cs`.
 - `client/Assets/BlocksBeyondTheStars/Scripts/BlockTextureAtlas.cs` — procedural colour + normal atlas (the
-  code-painted tiles' base colours and per-block looks in `BlockTextureAtlas.CodeTiles.cs`).
+  code-painted tiles' base colours and per-block looks in `BlockTextureAtlas.CodeTiles.cs`, the tops of natural ground
+  in `BlockTextureAtlas.GroundTops.cs`).
 - `client/Assets/BlocksBeyondTheStars/Scripts/ClientSettings.cs` — preset gating of every effect.
 - High details (#3066): `HighDetails.cs` (the gate), `ClientSettings.HighDetails.cs`, `BlockTextureAtlas.Height.cs`,
   `ChunkMesher.HighDetails.cs`, `GrassShells*.cs` + `MeadowAssets.cs` + `GrassShell`/`MeadowFlower` shaders,
@@ -754,6 +801,8 @@ Ordered by impact ÷ effort. These are the next polish milestones; each is prese
 - Distance softness (#3461/#3462): `Sky.Mist.cs` (`ApplyDistanceSoft`), `AtmosphereCommon.hlsl` (`_Sc_DistSoft`,
   `BbtsDistSoftTexture`), `BlockAtlas.shader`, `DistanceSoftView.cs` + `DistanceSoftPass.cs` + `DistanceSoft.shader`, the
   stencil bit in `SkyBodyPhase.shader`; Client.Core `DistanceSoftLook`.
+- The sky's depth behind the land: `Shaders/SkyDepth.hlsl` (moons, rings, dome clouds), `Atmosphere.shader` (the domes,
+  the ranges).
 
 ## Open questions
 

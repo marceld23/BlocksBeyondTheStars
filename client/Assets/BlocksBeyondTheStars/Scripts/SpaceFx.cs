@@ -220,6 +220,11 @@ namespace BlocksBeyondTheStars.Client
             var parts = new List<Transform>();
             foreach (var r in model.GetComponentsInChildren<MeshRenderer>(false))
             {
+                if (ShipNavLights.IsGlowCard(r))
+                {
+                    continue;
+                }
+
                 parts.Add(r.transform);
                 if (parts.Count >= 24)
                 {
@@ -311,6 +316,7 @@ namespace BlocksBeyondTheStars.Client
             r.renderMode = ParticleSystemRenderMode.Billboard;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
+            EngineFlameCore.Attach(ps, size * 0.8f, em.rateOverTime.constant);
             ps.Play();
             return ps;
         }

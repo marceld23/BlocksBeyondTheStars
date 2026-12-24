@@ -3,8 +3,9 @@
 //
 // GrassShells.cs draws one instance per open carpet top (grass, alien grass, mycelium): a stack of BBTS_SHELL_LAYERS
 // horizontal 1×1 quads whose object-space y is the layer (0 … 1). The vertex stage lifts each layer to its height, lets the
-// wind lean it more the higher it sits, and flattens the carpet toward the ground over the last metres of its range and
-// under snow. A layer that would sit on the ground collapses to one point (no fragments), so the far carpet costs nothing.
+// wind lean it more the higher it sits, and flattens the carpet toward the ground over the last metres of its range, where
+// one looks along it instead of down on it, and under snow. A layer that would sit on the ground collapses to one point (no
+// fragments), so the far carpet costs nothing.
 // The fragment stage cuts the strands: a BBTS_SHELL_STRANDS² strand grid per block, every strand with a hashed height, root
 // offset and lean, a little thinner toward its tip — but never thinner than about a pixel, and with 4× MSAA (High) its
 // edge becomes sample coverage instead of a hard cut (#3078: thin tips popped in and out as the camera moved, the carpet
@@ -24,6 +25,8 @@
 #define BBTS_SHELL_MIN_LIFT 0.012  // metres: a layer lower than this is dropped (no z-fight with the ground)
 #define BBTS_SHELL_SWAY 0.15       // share of the plants' slow wind wave at the top layer (#3078: was 0.4 with the flutter)
 #define BBTS_SHELL_MIN_WIDTH 0.6   // the thinnest strand radius, in pixels (a strand never falls below about a pixel)
+#define BBTS_SHELL_STAND 0.9       // how steeply one must look down on the carpet for it to stand at full height: 1 / this = the
+                                   // steepness (height over distance along the ground) at which nothing is taken off any more
 
 UNITY_INSTANCING_BUFFER_START(BbtsGrassShellProps)
     UNITY_DEFINE_INSTANCED_PROP(float4, _ShellTile)
@@ -60,7 +63,7 @@ struct ShellVaryings
     nointerpolation float4 info : TEXCOORD2;  // x skylight, y UV turns, z strand seed, w layer 0 … 1
     float3 wp : TEXCOORD3;
     nointerpolation float3 bl : TEXCOORD4;    // placed block light
-    nointerpolation float fade : TEXCOORD5;   // 1 near … 0 where the carpet lies flat
+    nointerpolation float fade : TEXCOORD5;   // 1 near and seen from above … 0 where the carpet lies flat
 };
 
 // A cheap, sine-free 2D hash (stable across GPUs): 0 … 1.
@@ -103,6 +106,13 @@ ShellVaryings BbtsShellVert(ShellAttributes v)
     float layer = v.positionOS.y;
     float3 root = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
     float fade = saturate((BBTS_SHELL_FADE_END - distance(root, _WorldSpaceCameraPos)) / BBTS_SHELL_FADE_WIDTH);
+    // Seen from the side, a stack of level layers is no grass: the eye looks between them, and every layer shows as its own row
+    // of short dashes, a comb over the ground and in front of every plant. The layers read as strands only while the gap
+    // between two of them is hidden behind the strand width, which depends on how steeply one looks down. So the stack
+    // moves together as the view gets flat and lies on the ground at eye level; there the blades of the clumps carry the
+    // outline of the meadow. Per cell like the fade, so a layer never tears.
+    float3 eyeward = _WorldSpaceCameraPos - root;
+    fade *= saturate(eyeward.y / max(length(eyeward.xz), 0.05) * BBTS_SHELL_STAND);
     float snow = _Sc_Surface.z > 0.5 ? saturate(_Sc_Surface.y) : 0.0; // snowfall presses the carpet down (#2398)
     float lift = layer * BBTS_SHELL_HEIGHT * fade * (1.0 - 0.85 * snow);
     if (lift < BBTS_SHELL_MIN_LIFT)

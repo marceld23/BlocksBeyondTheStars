@@ -69,6 +69,17 @@ public sealed class PlanetWeatherClientTests
     }
 
     [Theory]
+    [InlineData("clear", 1f)]
+    [InlineData("heatwave", 1f)]
+    [InlineData("clouds", 0.5f)]
+    [InlineData("rain", 0f)]
+    [InlineData("storm", 0f)]
+    [InlineData("fog", 0f)]
+    [InlineData("gale", 0f)]
+    public void WeatherLook_CallsOnlyBrightWeatherFair(string state, float fair)
+        => Assert.Equal(fair, WeatherLook.Fair(state));
+
+    [Theory]
     [InlineData(0.0, 30.0, 0.0, 1.0)]
     [InlineData(0.35, -120.0, 90.0, 1.0)]
     [InlineData(0.8, 200.0, -45.0, -1.0)]

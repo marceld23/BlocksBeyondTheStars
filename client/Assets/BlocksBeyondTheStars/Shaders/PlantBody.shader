@@ -32,6 +32,7 @@ Shader "BlocksBeyondTheStars/PlantBody"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "AtmosphereCommon.hlsl" // wind, weather traces, haze and the look's globals
+        #include "LookSurface.hlsl"      // the smooth noise inside a crystal and the sky its facets mirror
         #include "FloraAccent.hlsl"      // the season's turn of a plant tint and the accent colours' hue maths
 
         // Per instance (MaterialPropertyBlock arrays):
@@ -82,11 +83,12 @@ Shader "BlocksBeyondTheStars/PlantBody"
             float3 wp : TEXCOORD0;
             float3 rest : TEXCOORD1;   // the world position at rest (the sun shadow is looked up there: the wind does not move it through the pattern)
             float3 wn : TEXCOORD2;
-            float4 tone : TEXCOORD3;   // the vertex colour as above
+            float4 tone : TEXCOORD3;   // rgb = the vertex colour as above, a = the height over the plant's foot (m)
             float4 main : TEXCOORD4;   // rgb = the main colour, a = skylight
             float4 accent : TEXCOORD5; // rgb = the accent colour, a = thin
             float4 bl : TEXCOORD6;     // rgb = placed block light, a = dark weight
-            float glow : TEXCOORD7;    // the plant's own glow
+            float4 inner : TEXCOORD7;  // xyz = from the foot of its own part (a cluster's single crystal) to here (m), a = the plant's own glow
+            float hold : TEXCOORD8;    // how firmly the strongest colours are held back: 0 for a plant in colours of its own (a dyed flower)
         };
 
         // The species' accent colour: the hue of its tint turned by a species-dependent amount, three related picks
@@ -143,6 +145,19 @@ Shader "BlocksBeyondTheStars/PlantBody"
             return true;
         }
 
+        // Whether this plant is drawn as a body, or as the picture in the chunk mesh. Decided once for the whole plant, at the
+        // middle of its cell, where the picture asks as well: exactly one of the two stands there. Dissolved into each
+        // other pixel by pixel, a field of plants at the end of the range showed as a coarse raster of dots — nothing smooths
+        // the noise over time here. A hanging plant is turned over and has its root at the cell's ceiling, so its own
+        // upward axis leads into the cell either way.
+        bool BbtsBodyIsNear(float3 eye)
+        {
+            float3 root = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
+            float3 up = TransformObjectToWorld(float3(0.0, 1.0, 0.0)) - root;
+            float3 cell = floor(root + up * (0.3 / max(length(up), 1e-3))) + 0.5;
+            return BbtsPlantNearShare(cell, eye) >= 0.5;
+        }
+
         BodyVaryings BbtsBodyVert(BodyAttributes v)
         {
             BodyVaryings o = (BodyVaryings)0;
@@ -152,7 +167,8 @@ Shader "BlocksBeyondTheStars/PlantBody"
             float4 light = UNITY_ACCESS_INSTANCED_PROP(BbtsPlantBodyProps, _PbLight);
 
             float3 wp, rest;
-            if (!BbtsBodyPosition(v, tile, tint, _WorldSpaceCameraPos, _Sc_LookPlant.x + 1.0, wp, rest))
+            if (!BbtsBodyPosition(v, tile, tint, _WorldSpaceCameraPos, _Sc_LookPlant.x + 1.0, wp, rest)
+                || !BbtsBodyIsNear(_WorldSpaceCameraPos))
             {
                 o.positionCS = float4(2.0, 2.0, 2.0, 1.0); // collapsed to one point outside the view: no fragments
                 return o;
@@ -162,7 +178,10 @@ Shader "BlocksBeyondTheStars/PlantBody"
             o.wp = wp;
             o.rest = rest;
             o.wn = TransformObjectToWorldNormal(v.normalOS);
-            o.tone = v.color;
+            // The last weight, how far the wind moves the part, has done its work; the fragment needs the height over the plant's
+            // foot instead (metres). A strand in water or from a ceiling runs on through several cells and has no foot in each.
+            bool hangs = TransformObjectToWorld(float3(0.0, 1.0, 0.0)).y < TransformObjectToWorld(float3(0.0, 0.0, 0.0)).y;
+            o.tone = float4(v.color.rgb, hangs || tint.a > 1.5 ? 0.3 : rest.y - TransformObjectToWorld(float3(0.0, 0.0, 0.0)).y);
 
             // The main colour: the crossed picture's own recipe (luminance x species tint x 1.6, at 85 %), with the
             // colour of the tile's LEAVES in place of its texels (PlantBodies reads it from the tile: the brighter half
@@ -181,7 +200,8 @@ Shader "BlocksBeyondTheStars/PlantBody"
 
             o.accent = float4(accent, v.part.z);
             o.bl = float4(light.rgb, v.part.y);
-            o.glow = light.a;
+            o.inner = float4(rest - TransformObjectToWorld(v.pivot), light.a);
+            o.hold = tile.w > 7.5 ? 0.0 : _Sc_LookStyle.x;
             return o;
         }
 
@@ -202,6 +222,44 @@ Shader "BlocksBeyondTheStars/PlantBody"
             albedo = lerp(albedo, dark, saturate(i.bl.a));
             return albedo * lerp(float3(0.50, 0.57, 0.68), float3(1.12, 1.06, 0.93), saturate(i.tone.r));
         }
+
+        // The colour of a crystal's inner light: the stone's hue, deepened, for light that has gone a long way through a coloured
+        // stone keeps only its own colour. A blue stone leans to violet, like an amethyst (its glow does too, GlowHalos.cs); a
+        // violet, green or cyan one stays as it is.
+        float3 BbtsGemHue(float3 stone)
+        {
+            float3 hue = stone / max(max(stone.r, stone.g), max(stone.b, 0.02));
+            hue.r += saturate(hue.b - hue.g) * saturate(hue.b - hue.r) * max(0.55 - hue.r, 0.0);
+            return pow(max(hue, 1e-4), 1.35);
+        }
+
+        // How light a facet is cut: its own tone, by the way it looks. Neighbours differ strongly also where the light on them is
+        // the same (in the shade, at night) — without that a crystal is a smooth cone.
+        float BbtsGemCut(float3 N)
+        {
+            float cut = 0.5 + 0.5 * sin(dot(N, float3(7.3, 4.7, 9.1)) + 1.3);
+            return 0.30 + 1.25 * cut * cut;
+        }
+
+        // The light in a crystal: a bright point in its foot and a wide shine around it, seen through the facet. The look bends at
+        // every facet, so each one shows the light in another place, as a cut stone does. `foot` = from the crystal's foot to the
+        // surface, `into` = the look inside the stone, `cloudy` = 0..1 the clouds in it, `cut` = the facet's tone,
+        // `straight` = 0..1 how straight one looks into the facet.
+        float3 BbtsGemLight(float3 hue, float3 foot, float3 into, float cloudy, float cut, float straight)
+        {
+            float3 from = foot - float3(0.0, 0.12, 0.0);
+            float3 off = from + into * max(-dot(from, into), 0.0);
+            float d2 = dot(off, off);
+            float wide = 1.0 / (1.0 + d2 / 0.022);
+            float3 light = hue * ((0.22 + wide * (0.5 + 1.1 * cloudy)) * 1.7 * cut * (0.35 + 0.65 * straight));
+            light += (hue * 0.45 + 0.55) * (1.7 * exp(-d2 / 0.0007));
+
+            // Small bright flaws deeper in the stone: they wander behind the facet as one walks past.
+            float3 cell = (foot + into * 0.12) * 18.0;
+            float3 at = frac(cell) - 0.5;
+            float pick = frac(sin(dot(floor(cell), float3(127.1, 311.7, 74.7))) * 43758.5453);
+            return light + (hue * 0.5 + 0.5) * (step(0.86, pick) * 0.8 * exp(-30.0 * dot(at, at)));
+        }
         ENDHLSL
 
         Pass
@@ -220,9 +278,6 @@ Shader "BlocksBeyondTheStars/PlantBody"
 
             half4 frag(BodyVaryings i) : SV_Target
             {
-                // The screen-door cross-fade at the end of the range: a pixel shows the body or the crossed picture.
-                clip(BbtsPlantNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
-
                 float3 V = normalize(_WorldSpaceCameraPos - i.wp);
                 float3 N = normalize(i.wn);
                 // The "thin" channel also marks a cut stone (2): a crystal's facets (PlantForms.AddGem). Unless the gem look
@@ -237,10 +292,23 @@ Shader "BlocksBeyondTheStars/PlantBody"
 
                 float3 albedo = BbtsBodyAlbedo(i);
                 float facing = saturate(dot(N, V));
+                float3 gemHue = float3(0.0, 0.0, 0.0);
+                float cutTone = 1.0;
                 if (gem)
                 {
-                    // Deep and saturated where a facet turns away from the eye, lighter where one looks into the stone.
-                    albedo = lerp(albedo * albedo * 2.2, albedo * 1.25, facing * facing);
+                    // The body of the stone is deep and saturated, light only on some of its facets.
+                    float3 stone = i.main.rgb;
+                    gemHue = BbtsGemHue(stone);
+                    cutTone = BbtsGemCut(N);
+                    albedo = gemHue * (max(stone.r, max(stone.g, stone.b)) * cutTone * (0.50 + 0.70 * saturate(i.tone.r)));
+                }
+                else
+                {
+                    albedo = BbtsHoldChroma(albedo, i.hold); // like the ground they stand on
+                    // The foot of a plant stands in its own shade and its upper parts lie free, the tips lightest of all: a body on
+                    // the ground, not a cut-out. By the real height and not by how far the wind bends the part: a cactus, a
+                    // pumpkin and a cushion hardly bend and lay in the foot's shade up to the top.
+                    albedo *= lerp(0.70, 1.0, smoothstep(0.0, 0.16, i.tone.a)) * (1.0 + 0.22 * smoothstep(0.10, 0.55, i.tone.a));
                 }
 
                 float sky = saturate(i.main.a);
@@ -248,6 +316,8 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 float snowCap = BbtsWeatherSurface(albedo, gloss, i.wp, N, sky); // wet darkens, snow settles on what faces up
 
                 float3 light = (_Sc_Light.a < 0.5) ? float3(1.0, 1.0, 1.0) : _Sc_Light.rgb;
+                // A crystal keeps its hue under a coloured star: a violet stone in an orange evening would be a brown one.
+                float3 onBody = gem ? lerp(dot(light, float3(0.2126, 0.7152, 0.0722)).xxx, light, 0.45) : light;
                 float3 L = normalize(_Sc_SunDir.xyz);
                 // A soft terminator: small round things read rounder when the light wraps a little.
                 float ndl = saturate((dot(N, L) + 0.3) / 1.3);
@@ -255,11 +325,18 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 float shadow = (ndl * sky > 0.0) ? BbtsMeadowSunShadow(i.rest) * BbtsCloudShade(i.wp) : 0.0;
 
                 float amb = BbtsSkyAmbient(sky);
-                float3 col = albedo * (BbtsWorldLight(light, amb, ndl * sunOpen * shadow, N) + BbtsDarkFloor());
+                // By day a body has a lit and a shaded side like a block (BlockAtlas.shader): the side toward the sun's half of the
+                // sky is brighter in the shade as well, the other one lies in the plant's own shade, and upright parts take
+                // more of the sun than the ground.
+                float byDay = _Sc_LookDay.x * _Sc_Look.x;
+                float flatSun = length(L.xz);
+                float toward = dot(N.xz, L.xz) / max(flatSun, 1e-3) * saturate(flatSun * 4.0);
+                float skyForm = 1.0 + byDay * (toward > 0.0 ? 0.24 : 0.20) * toward;
+                float sunForm = 1.0 + byDay * 0.24 * (1.0 - saturate(abs(N.y) * 1.5));
+                float3 col = albedo * (BbtsWorldLight(onBody, amb * skyForm, BbtsSunFacing(ndl) * sunOpen * shadow * sunForm, N) + BbtsDarkFloor());
 
                 // The night floor: a faint cool fill on open-sky surfaces while the sun light is weak.
-                float nightFloor = saturate(0.6 - dot(light, float3(0.299, 0.587, 0.114)));
-                col += albedo * float3(0.10, 0.13, 0.20) * (sky * nightFloor);
+                col += albedo * BbtsNightFill(light, N, sky);
 
                 // Thin parts let the sun through when it stands behind them (the plants' #2403 term).
                 float back = pow(saturate(dot(-V, L)), 3.0);
@@ -272,34 +349,44 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 if (_Sc_Look3.w > 0.0)
                 {
                     float rim = pow(1.0 - saturate(dot(N, V)), 3.0) * (0.35 + 0.65 * saturate(dot(-V, L) * 0.5 + 0.5));
-                    col += albedo * light * (_Sc_Look3.w * rim * 0.6) * sunOpen * sky * lerp(1.0, 0.4, thin);
+                    col += albedo * light * (_Sc_Look3.w * rim * 1.1) * sunOpen * sky * lerp(1.0, 0.4, thin);
                 }
+
+                // Its own light is the plant's glow: a quarter of it in full daylight, half as strong again in the dark (#2822, #2858).
+                float awake = BbtsPlantGlowDaylight(L.y, sky); // 0.25 in full daylight … 1 in the dark
+                awake *= 1.0 + 0.55 * saturate(awake * 1.3333 - 0.3333);
 
                 if (gem)
                 {
-                    float3 stone = i.main.rgb;
-                    // The stone's hue at full strength, a quarter of the way to white: the colour of its inner light.
-                    float3 core = lerp(stone / max(max(stone.r, stone.g), max(stone.b, 0.02)), float3(1.0, 1.0, 1.0), 0.25);
+                    float3 body = gemHue * max(i.main.r, max(i.main.g, i.main.b));
                     // The sun behind the stone shines through it; a facet that mirrors the sun flashes.
-                    col += stone * light * (pow(saturate(dot(-V, L)), 2.0) * 0.9) * sunOpen * shadow * sky;
+                    col += body * light * (pow(saturate(dot(-V, L)), 2.0) * 0.7) * sunOpen * shadow * sky;
                     col += light * (pow(saturate(dot(reflect(-V, N), L)), 40.0) * 1.4) * sunOpen * shadow * sky;
-                    // The sky on a grazing facet (the look's ambient colour).
-                    col += _Sc_AmbSky.rgb * (pow(1.0 - facing, 3.0) * 0.15 * sky);
-                    // The stone's own light, where one looks straight into it — in the stone's own saturated colour, so
-                    // the middle glows and the facets that turn away stay deep: a crystal is never dull, never milky.
-                    col += core * ((0.06 + i.glow * 0.5) * facing * facing * facing * BbtsGlowBreath(i.wp));
+                    // A polished facet mirrors the sky and the ground; each facet another piece of it.
+                    float3 mirrored = BbtsMirrorWorld(reflect(-V, N), _Sc_FogSky.rgb, _Sc_AmbGround.rgb * 0.45, 0.25);
+                    col += mirrored * ((0.04 + 0.50 * pow(1.0 - facing, 4.0)) * lerp(0.15, 1.0, sky));
+                    // Lit from within, by day as well: a crystal is never dull and never milky. It is deep in colour and only
+                    // the point of light in its foot is nearly white.
+                    float3 into = refract(-V, N, 0.62);
+                    float3 inside = i.wp + into * 0.30;
+                    float cloudy = BbtsNoise2(inside.xz * 7.0 + inside.y * float2(3.1, -4.3)).x;
+                    float3 inner = BbtsGemLight(gemHue, i.inner.xyz, into, cloudy, cutTone, facing * facing);
+                    col += inner * ((0.12 + i.inner.a) * (0.55 + 0.45 * awake) * BbtsGlowBreath(i.wp));
                 }
 
                 // Placed lights and the headlamp.
-                col += albedo * BbtsBlockLightFlicker(i.bl.rgb, i.wp) * (BbtsCozyLightGain() * 1.7);
+                float3 lampHere = BbtsLampLight(i.bl.rgb, i.wp, BbtsLampSky(i.bl.rgb, sky, 1.0 - BbtsCabin(i.wp))); // no redder than the ground under it
+                col += albedo * lampHere * (1.5 * BbtsOpenDayGlow(lampHere, sky)); // about what the block beside it gets
                 col += BbtsHeadlamps(i.wp, N, V, albedo, float3(0.04, 0.04, 0.04), 0.8);
                 col = BbtsSnowLight(col, albedo, snowCap); // #4348: snow on a plant never glares either
 
                 // A glowing plant shines itself, like its crossed picture: it breathes slowly and fades to a quarter in
-                // daylight (#2822, #2858) — pushed past white, so the bloom catches it.
-                if (i.glow > 0.001)
+                // daylight (#2822, #2858) — pushed past white, so the bloom catches it. In the dark it is a lamp of its own
+                // among black shapes and shines half as strong again; by day that share is gone. Its sides shine less than what
+                // faces the eye, so a glowing cap or ball stays round. (A crystal has its light inside, above.)
+                if (i.inner.a > 0.001 && !gem)
                 {
-                    col += albedo * (i.glow * 3.0 * BbtsGlowBreath(i.wp) * BbtsPlantGlowDaylight(L.y, sky));
+                    col += albedo * (i.inner.a * 3.0 * lerp(0.55, 1.10, facing * facing) * BbtsGlowBreath(i.wp) * awake);
                 }
 
                 return half4(BbtsApplyHaze(col, i.wp, sky), 1.0);
@@ -380,7 +467,6 @@ Shader "BlocksBeyondTheStars/PlantBody"
 
             half4 depthFrag(BodyVaryings i) : SV_Target
             {
-                clip(BbtsPlantNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
                 return 0;
             }
             ENDHLSL
@@ -403,7 +489,6 @@ Shader "BlocksBeyondTheStars/PlantBody"
             #include "IndirectLight.hlsl" // #4361: the face normal for the depth + normals prepass
             half4 depthFrag(BodyVaryings i) : SV_Target
             {
-                clip(BbtsPlantNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
                 return BbtsFlatNormal(i.positionCS);
             }
             ENDHLSL

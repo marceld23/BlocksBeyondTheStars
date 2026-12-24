@@ -638,6 +638,10 @@ namespace BlocksBeyondTheStars.Client
                 {
                     capUv = atlas.TileUv(capSlot);
                     hasCap = true;
+                    if (atlas.TurnsCapTile(id.Value)) // sand grain on the ground: turned like the variants above
+                    {
+                        uvRot = (unchecked(wx * 73856093 ^ wy * 19349663 ^ wz * 83492791) >> 8) & 3;
+                    }
                 }
 
                 // Water SURFACE cells (air above) get their body weights — open water with gentle waves +
@@ -735,6 +739,7 @@ namespace BlocksBeyondTheStars.Client
                     float tallBoost = (tf & TraitTallFlora) != 0 ? 1.85f : 1f;
                     float plantOutlier = FloraOutlier(wx, wz);
                     float plantH = FloraScale(wx, wy, wz, 0x1, 0.35f) * tallBoost * plantOutlier;
+                    plantH = propWet && traits.PlantFamilyOf(id) == PlantForms.Strand ? HeightUnderWater(water, wx, wy, wz, plantH) : plantH;
                     // A giant's width is left nearly alone (the cell clamp would eat it anyway); a runt shrinks fully.
                     float plantW = FloraScale(wx, wy, wz, 0x2, 0.20f) * Mathf.Min(plantOutlier, 1.1f);
                     // Per-plant top lean (deterministic, ±~0.12) so a field reads as naturally varied rather
@@ -1222,6 +1227,10 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                     Vector3 faceBl = light.BlockLightAt(nx, ny, nz);
+                    if (transparent && !isWater)
+                    {
+                        faceBl = light.LampBehindPane(wx, wy, wz, dir);
+                    }
 
                     // #1701: a FLUID's top face lights per CORNER, not per face. Every other block gets its
                     // edges feathered by per-vertex AO, but transparent faces skip AO entirely and took one
@@ -1306,8 +1315,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 // Bevel chamfer strips (per exposed convex edge) + corner triangles (per exposed convex
-                // corner), render-only. Attributes are a representative snapshot of the block (a thin 45°
-                // strip; the tiny lighting approximation is invisible). Skipped for the collider (tiny inset).
+                // corner), render-only. Attributes are a representative snapshot of the block, the light that of the
+                // faces a strip lies between (ChamferLight). Skipped for the collider (tiny inset).
                 if (bevel)
                 {
                     var bevTint = dyed ? dye : painted ? paint : speciesTint;
@@ -1316,7 +1325,7 @@ namespace BlocksBeyondTheStars.Client
                     ushort bevSlot = cubeTiles != null ? cubeTiles.SlotOf(FaceSide.Side) : (ushort)0;
                     EmitBevel(verts, tris, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
                         new Vector3(x, y, z), openMask, bevSlot != 0 ? atlas.TileUv(bevSlot) : uv, matR, matG, emission, floraFlag, bevLeaf,
-                        light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz),
+                        light, new Vector3i(wx, wy, wz),
                         BevelCapMask(build, terrainCtx, designUv, wx, wy, wz, openMask)); // #4358, ChunkMesher.BevelCaps.cs
                 }
 
@@ -1633,7 +1642,7 @@ namespace BlocksBeyondTheStars.Client
                 var a = new Vector3(cx - dx, cy, cz - dz);
                 var b = new Vector3(cx + dx, cy, cz + dz);
                 var tangent = (Vector4)((b - a).normalized);
-                tangent.w = -1f;
+                tangent.w = hanging ? 1f : -1f; // a hanging plane is turned over, so its handedness is too (BbtsPlantAsksAt reads the side from it)
 
                 for (int winding = 0; winding < 2; winding++)
                 {
@@ -2093,6 +2102,23 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The emission (0..1) the mesher packs into a face of this block — see <see cref="MaterialFor"/>.</summary>
         public static float EmissionFor(GameContent content, BlockId id) => BlockEmission(content, id);
 
+        /// <summary>The gloss of ice and of snow. No other block without metal may use these two values: the block shader knows both by them
+        /// (BlockAtlas.shader: the clear body of ice, the glints of frost and snow).</summary>
+        private const float IceGloss = 0.87f, SnowGloss = 0.24f;
+
+        /// <summary>The gloss of the round ceiling lamps, theirs alone like ice's: the block shader draws their lens and its metal
+        /// ring itself, at the screen's resolution (BlockAtlas.shader, BbtsLampLens).</summary>
+        private const float LampGloss = 0.07f;
+
+        /// <summary>The gloss of worked material without a gloss of its own — planks, bricks, tiles, plates: a little smoother than
+        /// soil and rock. No natural block may use it: the block shader lays such blocks tight, with a fine joint instead of
+        /// the ground's (BlockAtlas.shader, BbtsJointShare; concrete and cut stone are known there by theirs).</summary>
+        private const float WorkedGloss = 0.09f;
+
+        /// <summary>A building block that is no tree trunk.</summary>
+        private static bool IsWorked(BlocksBeyondTheStars.Shared.Definitions.BlockDefinition def)
+            => string.Equals(def?.Category, "building", System.StringComparison.Ordinal) && !def.Key.Contains("_log", System.StringComparison.Ordinal);
+
         private static Vector2 BlockMaterialSlow(GameContent content, BlockId id)
         {
             var def = content.BlockById(id);
@@ -2111,7 +2137,9 @@ namespace BlocksBeyondTheStars.Client
                 case "energy_gate": return new Vector2(0.60f, 0.0f);
                 case "force_field_off": return new Vector2(0.60f, 0.0f);
                 case "phase_block_open": return new Vector2(0.80f, 0.0f);
-                case "ice": return new Vector2(0.85f, 0.0f);
+                case "ice": return new Vector2(IceGloss, 0.0f);
+                case "snow": return new Vector2(SnowGloss, 0.0f);
+                case "light_white": case "light_red": case "light_green": case "light_blue": return new Vector2(LampGloss, 0.0f);
                 case "water": return new Vector2(0.80f, 0.0f);
                 case "crystal": return new Vector2(0.95f, 0.15f);
                 case "data_cache": return new Vector2(0.90f, 0.20f);
@@ -2120,9 +2148,17 @@ namespace BlocksBeyondTheStars.Client
                 case "copper_ore": return new Vector2(0.45f, 0.60f);
                 case "iron_ore": return new Vector2(0.35f, 0.50f);
                 case "carbon": return new Vector2(0.30f, 0.10f);
+                case "copper_block": case "bronze_block": case "brass_block": return new Vector2(0.55f, 0.88f);
+                case "gold_block": return new Vector2(0.68f, 0.95f);
+                case "silver_block": case "aluminium_block": return new Vector2(0.62f, 0.90f);
+                case "titanium_block": return new Vector2(0.52f, 0.85f);
+                case "step_plate": return new Vector2(0.48f, 0.80f);
+                case "obsidian": return new Vector2(0.72f, 0.0f);
+                case "concrete": return new Vector2(0.20f, 0.0f);
+                case "travertine": case "cut_stone": return new Vector2(0.26f, 0.0f);
                 case "silicate": return new Vector2(0.15f, 0.0f);
-                case "basalt": return new Vector2(0.10f, 0.0f);
-                default: return new Vector2(0.05f, 0.0f); // stone, dirt, grass, sand, mud, lava, ...
+                case "basalt": return new Vector2(0.30f, 0.0f); // dark rock is read by what it mirrors
+                default: return new Vector2(IsWorked(def) ? WorkedGloss : 0.05f, 0.0f); // stone, dirt, grass, sand, mud, lava, ...
             }
         }
 
@@ -2998,13 +3034,16 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Adds the render-only bevel geometry for one plain opaque cube: a 45° chamfer strip for every
         /// exposed convex EDGE (both faces sharing it open) and a small triangle for every exposed convex CORNER
         /// (all three faces open). Windings are fixed so each polygon's geometric normal faces outward. Carries a
-        /// representative attribute snapshot of the block (a thin strip — the lighting approximation is invisible).</summary>
+        /// representative attribute snapshot of the block and the light of the faces it lies between
+        /// (<see cref="ChamferLight"/>; <paramref name="w"/> = the cube's world cell).</summary>
         private static void EmitBevel(List<Vector3> verts, List<int> tris, List<Color> colors, List<Vector2> uvs,
             List<Vector4> tangents, List<Vector2> skyUv, List<Vector4> leafUv, List<Vector3> blockLight, List<Vector3> blockLightDir,
             Vector3 cell, int openMask, Rect uv, float matR, float matG, float emission, float tintMode, Vector4 leaf,
-            float sky, Vector3 bl, Vector3 blDir, int capMask = 0)
+            MeshLight light, Vector3i w, int capMask = 0)
         {
             float b = BevelAmount;
+            float sky = 0f; // the light of the strip or corner being added
+            Vector3 bl = Vector3.zero, blDir = Vector3.zero;
             bool Open(int axis, int sign) => (openMask & (1 << FaceIndexFor(axis, sign))) != 0;
 
             void AddPoly(Vector3 a, Vector3 v1, Vector3 v2, bool isQuad, Vector3 v3, Vector3 outward)
@@ -3078,6 +3117,7 @@ namespace BlocksBeyondTheStars.Client
                     Vector3 pAhi = AxisVec(axisA, aMain, axisB, bInset, axisC, tHi);
                     Vector3 pBlo = AxisVec(axisB, bMain, axisA, aInset, axisC, tLo);
                     Vector3 pBhi = AxisVec(axisB, bMain, axisA, aInset, axisC, tHi);
+                    ChamferLight(light, (1 << FaceIndexFor(axisA, sa)) | (1 << FaceIndexFor(axisB, sb)), w, out sky, out bl, out blDir);
                     AddPoly(pAlo, pAhi, pBhi, true, pBlo, AxisVec(axisA, sa, axisB, sb, axisC, 0f));
 
                     // Caps (#4358, ChunkMesher.BevelCaps.cs): the strip ends flush against a neighbour without this chamfer —
@@ -3111,6 +3151,8 @@ namespace BlocksBeyondTheStars.Client
                 Vector3 pX = new(sx > 0 ? 1f : 0f, yI, zI);
                 Vector3 pY = new(xI, sy > 0 ? 1f : 0f, zI);
                 Vector3 pZ = new(xI, yI, sz > 0 ? 1f : 0f);
+                ChamferLight(light, (1 << FaceIndexFor(0, sx)) | (1 << FaceIndexFor(1, sy)) | (1 << FaceIndexFor(2, sz)), w,
+                    out sky, out bl, out blDir);
                 AddPoly(pX, pY, pZ, false, Vector3.zero, new Vector3(sx, sy, sz));
             }
         }

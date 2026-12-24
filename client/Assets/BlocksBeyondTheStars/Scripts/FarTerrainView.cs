@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client
     /// and draws each patch as one small mesh. Where real chunks are drawn, a column mask tells the shader to discard
     /// the far terrain, so the streamed world always wins and a chunk not arrived yet shows far terrain, not a hole.
     /// <para>Desktop samples on a background thread (a new world's first generator queries can take a few hundred
-    /// milliseconds); the browser build has no C# threads and samples a row at a time within a frame budget.</para>
+    /// milliseconds); the browser build has no C# threads and samples a point at a time within a frame budget.</para>
     /// </summary>
     public sealed class FarTerrainView : MonoBehaviour
     {
@@ -45,6 +45,12 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int MaskParamsId = Shader.PropertyToID("_Sc_FarMaskParams");
         private static readonly int CenterId = Shader.PropertyToID("_Sc_FarCenter");
         private static readonly int SeaWaterId = Shader.PropertyToID("_Sc_FarSeaWater"); // #2415: 1 = the sea is water
+        private static readonly int FarAirId = Shader.PropertyToID("_Sc_FarAir");
+
+        /// <summary>The far land's own haze only closes its last stretch and stands in where the shared haze is thin: the shared one
+        /// (AtmosphereCommon.hlsl, _Sc_AirFar) parts the ridges, and a second full veil over it melted them into one band.</summary>
+        private const float FarAirShare = 0.45f;
+        private static readonly int LookSeaId = Shader.PropertyToID("_Sc_LookSea");
 
         private sealed class Patch
         {
@@ -76,8 +82,10 @@ namespace BlocksBeyondTheStars.Client
         private float _requestTimer;
         private float _originalFarClip = -1f;
         private readonly Dictionary<ushort, Color> _blockColors = new Dictionary<ushort, Color>();
+        private ushort _iceBlock; // the ice block's id in this world's content, 0 = none
         private Color _floraWash;
         private float _floraWeight;
+        private Vector4 _seaLook; // what ReadSeaLook found: x = 1 a named water colour, y = 1 a painted water tile, w = 1 a painted ground tile, -1 a ground of shining crystal
 
         // Background sampling (desktop, #4048): every worker thread owns a source (a generator is not thread-safe) and
         // samples one builder at a time; a finished builder comes back through the worker's slot. One worker on a small
@@ -89,7 +97,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly HashSet<FarPatchKey> _inFlight = new HashSet<FarPatchKey>(); // patches a worker holds (main thread)
         private readonly object _lock = new object();
         private bool _stopping;
-        private FarPatchBuilder _inlineJob; // browser: sampled here, a row at a time
+        private FarPatchBuilder _inlineJob; // browser: sampled here, a point at a time
 
         /// <summary>#4048: the threads that sample far patches (0 in the browser, which samples inline).</summary>
         public int WorkerCount => _workers.Length;
@@ -186,6 +194,7 @@ namespace BlocksBeyondTheStars.Client
                 System.Array.Clear(_workerDone, 0, _workerDone.Length);
             }
 
+            _seaLook = Vector4.zero;
             _inFlight.Clear();
             System.Array.Clear(_workerSources, 0, _workerSources.Length);
             ClearPatches();
@@ -198,9 +207,25 @@ namespace BlocksBeyondTheStars.Client
         public void InvalidateBlockColors()
         {
             _blockColors.Clear();
+            PrepareFloraWash(); // whether the ice is painted now
+            PrepareTrees(); // crown and trunk colours from the repainted tiles
             _epoch++;
             ClearPatches();
             _plannedRange = -1;
+            ReadSeaLook();
+        }
+
+        /// <summary>What the water and far shaders cannot know by themselves: whether the planet's data names the water's colour (a
+        /// hex colour or the rainbow; <c>auto</c> draws one from the seed and does not count), and whether a player painted the
+        /// water tile or the planet's ground tile — the far land then keeps its strong colours like the blocks
+        /// do. <see cref="Update"/> publishes it.</summary>
+        private void ReadSeaLook()
+        {
+            string tint = _source?.Planet?.WaterTint?.Trim() ?? string.Empty;
+            bool named = tint.StartsWith("#", System.StringComparison.Ordinal) || string.Equals(tint, "rainbow", System.StringComparison.OrdinalIgnoreCase);
+            string ground = _source?.Planet?.SurfaceBlock;
+            _seaLook = new Vector4(named ? 1f : 0f, GameTextures.ShowsPaintedTile("water") ? 1f : 0f, 0f,
+                !string.IsNullOrEmpty(ground) && GameTextures.ShowsPaintedTile(ground) ? 1f : ground == "crystal" ? -1f : 0f);
         }
 
         /// <summary>The settings changed the range live (pause menu).</summary>
@@ -248,6 +273,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 _blockColors.Clear();
                 PrepareFloraWash();
+                PrepareTrees();
             }
 
             int range = FarViewRange.Effective(RangeSetting, HighDetails.Active); // #3059: 2048 on desktop High only
@@ -255,6 +281,7 @@ namespace BlocksBeyondTheStars.Client
             // #2415: the shader tells a water sea (recoloured from the world's tint, vertex alpha 0.5) from a lava sea
             // (the old continuous glow in the alpha) by this global, not by the interpolated alpha itself.
             Shader.SetGlobalFloat(SeaWaterId, _source != null && _source.SeaIsWater ? 1f : 0f);
+            ReadSeaLook();
             _plannedRange = -1;
             if (ActiveRange == 0)
             {
@@ -270,10 +297,81 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            // A player's own painting of the ice keeps its colours out there as it does near by.
+            _iceBlock = GameTextures.ShowsPaintedTile("ice") ? (ushort)0 : Game?.Content?.GetBlock("ice")?.NumericId.Value ?? 0;
             _floraWeight = Mathf.Min(0.45f, Mathf.Clamp01((float)planet.FloraDensity) * 0.8f);
             var (r, g, b) = FloraTints.For(Game.WorldSeed, Game.LocationName ?? string.Empty,
                 planet.SurfaceBlock == "mycelium" ? "mushroom_cap" : "tree_leaves", planet, Game.FloraHarmony); // #3423: the type's flora palette; generation 48: the world's harmony
             _floraWash = new Color(r, g, b);
+        }
+
+        private FarTreePlan _trees;
+        private bool _rich; // the patches are built with trees and in steps
+
+        /// <summary>Trees on the horizon, hills in steps and islands with a belly: Medium and High on a desktop. Low, Potato and
+        /// the browser keep the smooth height field.</summary>
+        private static bool RichNow => HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
+
+        /// <summary>A preset change across Low builds every patch anew.</summary>
+        private void FollowPreset()
+        {
+            if (_rich != RichNow)
+            {
+                PrepareTrees();
+                InvalidateBlockColors();
+            }
+        }
+
+        /// <summary>The world's trees for the horizon (<see cref="FarTreePlan"/>): the generator's density on the surface
+        /// blocks trees grow on, in the colour the crowns have near the player.</summary>
+        private void PrepareTrees()
+        {
+            _trees = null;
+            _rich = RichNow;
+            var planet = _source?.Planet;
+            if (planet == null || !_rich)
+            {
+                return;
+            }
+
+            double density = planet.TreeDensity ?? (planet.FloraDensity > 0.0 ? 0.012 : 0.0);
+            var ground = new List<ushort>();
+            foreach (string key in FarTreePlan.GroundKeys(planet))
+            {
+                var block = Game.Content.GetBlock(key);
+                if (block != null)
+                {
+                    ground.Add(block.NumericId.Value);
+                }
+            }
+
+            if (density <= 0.0 || ground.Count == 0)
+            {
+                return;
+            }
+
+            bool mushrooms = FarTreePlan.IsMushroomWorld(planet);
+            var crownBlock = Game.Content.GetBlock(mushrooms ? "mushroom_cap" : "tree_leaves");
+            var stemBlock = Game.Content.GetBlock(mushrooms ? "mushroom_stem" : "wood_log");
+            Color crown = crownBlock == null ? _floraWash : mushrooms ? BlockColor(crownBlock.NumericId.Value) : LeafColor(crownBlock.NumericId.Value);
+            Color trunk = stemBlock != null ? BlockColor(stemBlock.NumericId.Value) * 0.8f : new Color(0.3f, 0.22f, 0.16f);
+            _trees = new FarTreePlan(density, ground, Pack(crown), Pack(trunk), unchecked((int)Game.WorldSeed), mushrooms);
+        }
+
+        /// <summary>The leaf tile recoloured as the block shader does it (FloraAccent.hlsl: the tile's brightness × the world's leaf
+        /// colour × 1.6, in linear light), a little darker for the gaps between the leaves. Returned in sRGB like every
+        /// far colour; the shader turns it linear again.</summary>
+        private Color LeafColor(ushort leaves)
+        {
+            float lum = Game.Atlas != null ? ShaderColor.Srgb(Game.Atlas.AverageColor(leaves)).grayscale : 0.2f;
+            Color lit = ShaderColor.Srgb(_floraWash) * (lum * 1.6f * 0.88f);
+            return QualitySettings.activeColorSpace == ColorSpace.Linear ? lit.gamma : lit;
+        }
+
+        private static uint Pack(Color c)
+        {
+            var c32 = (Color32)new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), 0f);
+            return (uint)(c32.b << 16 | c32.g << 8 | c32.r);
         }
 
         private void Subscribe()
@@ -311,13 +409,20 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Shader.SetGlobalVector(MaskParamsId, Vector4.zero); // off unless refreshed below
+            // Where the streamed chunks end the far sea begins; there both waters mirror by the same strength.
+            float ring = show ? Game.StreamViewDistanceChunks * WorldConstants.ChunkSize : 0f;
+            Shader.SetGlobalVector(LookSeaId, new Vector4(_seaLook.x, _seaLook.y, ring, _seaLook.w));
             if (!show)
             {
+                ForgetRange();
                 return;
             }
 
+            FollowPreset();
             var p = Game.PlayerPosition;
-            Shader.SetGlobalVector(CenterId, new Vector4(p.x, p.y, p.z, ActiveRange));
+            // y = where the streamed chunks end: from there on the far shader lets the air thicken.
+            Shader.SetGlobalVector(CenterId, new Vector4(p.x, ring, p.z, ActiveRange));
+            Shader.SetGlobalFloat(FarAirId, FarHaze.EdgeAir(Game.Environment?.AtmosphereDensity ?? 0.4f) * FarAirShare);
             EnsureFarClip();
             Plan(p);
             MarkChangedTiles();
@@ -521,7 +626,7 @@ namespace BlocksBeyondTheStars.Client
                         }
                     }
 
-                    _inlineJob.SampleRow();
+                    _inlineJob.SamplePoint();
                     if (_inlineJob.Sampled)
                     {
                         var job = _inlineJob;
@@ -560,9 +665,21 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Takes the workers' finished builders and turns them into meshes — the first always, further ones while
-        /// the frame budget lasts; the rest wait in their slots for the next frame.</summary>
+        /// the frame budget lasts; the rest wait in their slots for the next frame. A patch built in steps takes two frames of
+        /// its own (<see cref="_upload"/>).</summary>
         private void CollectWorkerBuilds()
         {
+            if (_upload.Geometry != null)
+            {
+                if (_patches.TryGetValue(_upload.Key, out var waiting) && waiting == _upload.Patch)
+                {
+                    SetMesh(waiting, _upload.Geometry, _upload.Key); // not dropped meanwhile
+                }
+
+                _upload = default;
+                return;
+            }
+
             bool first = true;
             for (int slot = 0; slot < _workerDone.Length; slot++)
             {
@@ -581,6 +698,10 @@ namespace BlocksBeyondTheStars.Client
                 first = false;
                 _inFlight.Remove(done.Key);
                 Finish(done);
+                if (_upload.Geometry != null)
+                {
+                    return; // one stepped patch at a time
+                }
             }
         }
 
@@ -638,7 +759,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     while (!job.Sampled)
                     {
-                        job.SampleRow();
+                        job.SamplePoint();
                     }
                 }
                 catch (System.Exception e)
@@ -664,7 +785,7 @@ namespace BlocksBeyondTheStars.Client
                 return; // the world, the range or the player moved on
             }
 
-            var geo = job.BuildGeometry(_overlay, ColorOf);
+            var geo = job.BuildGeometry(_overlay, ColorOf, _trees, stepped: _rich);
             if (!_patches.TryGetValue(job.Key, out var patch))
             {
                 var go = new GameObject($"Far {job.Key}");
@@ -679,9 +800,25 @@ namespace BlocksBeyondTheStars.Client
             }
 
             patch.Go.transform.position = new Vector3(job.Key.OriginX, 0f, job.Key.OriginZ);
+            patch.Dirty = false; // an edit that arrives before the upload marks it again
+            if (Inline || !geo.Stepped)
+            {
+                SetMesh(patch, geo, job.Key);
+            }
+            else
+            {
+                _upload = (patch, geo, job.Key);
+            }
+        }
+
+        /// <summary>A finished stepped patch waiting for its upload: it has many vertices, so building and uploading get a frame each.
+        /// A smooth one is small and goes up at once.</summary>
+        private (Patch Patch, FarPatchGeometry Geometry, FarPatchKey Key) _upload;
+
+        private static void SetMesh(Patch patch, FarPatchGeometry geo, FarPatchKey key)
+        {
             var stale = patch.Filter.sharedMesh;
-            patch.Filter.sharedMesh = ToMesh(geo, job.Key);
-            patch.Dirty = false;
+            patch.Filter.sharedMesh = ToMesh(geo, key);
             if (stale != null)
             {
                 Destroy(stale);
@@ -702,8 +839,11 @@ namespace BlocksBeyondTheStars.Client
                 uint c = geo.Colors[i];
                 colors[i] = new Color32((byte)(c & 0xFF), (byte)((c >> 8) & 0xFF), (byte)((c >> 16) & 0xFF), (byte)((c >> 24) & 0xFF));
                 // #3958: the floating slabs after the height field carry their own discard radius (no doubled islands in
-                // the levels' overlap ring).
-                uv[i] = new Vector2(i < geo.GridVertexCount ? geo.InnerRadius : geo.FloatInnerRadius, key.Level);
+                // the levels' overlap ring). They and the caps on their stems stand free: half a block more on the (whole) radius
+                // tells the shader, which lets them come in as a whole at the end of the view (FarEdge).
+                // y = 1 on trees: their leaves turn with the season.
+                bool tree = i >= geo.TreeVertexStart;
+                uv[i] = new Vector2(i < geo.GridVertexCount ? geo.InnerRadius : tree ? geo.FloatInnerRadius : geo.FloatInnerRadius + 0.5f, tree ? 1f : 0f);
             }
 
             var mesh = new Mesh { name = $"Far {key}", indexFormat = n > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
@@ -713,8 +853,8 @@ namespace BlocksBeyondTheStars.Client
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(geo.Indices, 0, calculateBounds: false);
             int size = FarTerrainLayout.PatchSize(key.Level);
-            float minY = geo.MinY, maxY = Mathf.Max(geo.MaxY, geo.MinY + 1f);
-            mesh.bounds = new Bounds(new Vector3(size * 0.5f, (minY + maxY) * 0.5f, size * 0.5f), new Vector3(size, maxY - minY, size));
+            float minY = geo.MinY, maxY = Mathf.Max(geo.MaxY, geo.MinY + 1f), wide = size + (2f * geo.Overhang);
+            mesh.bounds = new Bounds(new Vector3(size * 0.5f, (minY + maxY) * 0.5f, size * 0.5f), new Vector3(wide, maxY - minY, wide));
             mesh.UploadMeshData(true);
             return mesh;
         }
@@ -747,6 +887,13 @@ namespace BlocksBeyondTheStars.Client
                         c = new Color(0.78f, 0.58f, 0.42f); // #2112: the amber cloud tops of the gas sea
                         break;
                     default:
+                        if (sample.Block != 0 && sample.Block == _iceBlock && FxKit.Preset >= QualityPreset.Medium)
+                        {
+                            // Ice as the blocks show it (BlockAtlas: BbtsIceLake, BbtsIceHill): the frozen sea dark and clear, ice on land snowed over.
+                            c = sample.Top == _source.SeaLevel + 1 ? new Color(0.40f, 0.49f, 0.58f) : new Color(0.85f, 0.88f, 0.90f);
+                            break;
+                        }
+
                         c = BlockColor(sample.Block);
                         if (_floraWeight > 0.01f)
                         {
@@ -790,6 +937,7 @@ namespace BlocksBeyondTheStars.Client
             _patches.Clear();
             _desired.Clear();
             _desiredSet.Clear();
+            _upload = default;
         }
 
         private static void DestroyPatch(Patch patch)
@@ -803,6 +951,12 @@ namespace BlocksBeyondTheStars.Client
             {
                 Destroy(patch.Go);
             }
+        }
+
+        private static void ForgetRange()
+        {
+            Shader.SetGlobalVector(CenterId, Vector4.zero); // no range: a landmark then ends at its own distance (FarEnd in FarTerrain.shader)
+            Shader.SetGlobalFloat(FarAirId, 0f);
         }
 
         private void OnDestroy()
@@ -832,6 +986,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Shader.SetGlobalVector(MaskParamsId, Vector4.zero);
+            Shader.SetGlobalVector(LookSeaId, Vector4.zero);
+            ForgetRange();
             if (Camera != null && _originalFarClip > 0f)
             {
                 Camera.farClipPlane = _originalFarClip;

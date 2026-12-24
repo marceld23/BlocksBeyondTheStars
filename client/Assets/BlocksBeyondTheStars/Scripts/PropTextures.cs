@@ -111,6 +111,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             entry = new Entry { Part = part, Material = new Material(_shader) { name = part.Key } };
+            ModelGloss.Apply(entry.Material, part.Key.Contains("wood") || part.Key.Contains("hinge") ? ModelGloss.Of("wood") : ModelGloss.PaintedMetal);
             Entries[part.Key] = entry;
             Apply(entry);
             return entry.Material;

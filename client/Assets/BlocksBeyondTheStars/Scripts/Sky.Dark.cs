@@ -63,7 +63,7 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalFloat(ModelLightId, _modelLight);
         }
 
-        /// <summary>Space view, menu: the plain studio light for the models and the default dark floor.</summary>
+        /// <summary>Space view, menu: the models' full light and the default dark floor.</summary>
         private void ResetDarkGlobals()
         {
             _modelLight = 1f;

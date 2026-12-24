@@ -110,6 +110,40 @@ public sealed class SettingsScreenLayoutTests
         Assert.Contains("S.ControlsHint = Wrap(S.ControlsHintMode + dir, ClientSettings.ControlsHintOff + 1)", screen);
     }
 
+    /// <summary>The look slider stands on the graphics page with its hint, starts in the middle, moves in tenths and is put back by
+    /// the category's reset; its three words exist.</summary>
+    [Fact]
+    public void TheLookSlider_StartsInTheMiddle_AndIsPutBack()
+    {
+        string screen = Screen();
+        Assert.Contains("Stepper(ref y, L(\"ui.settings.look_style\"), S.LookStyle,", screen);
+        Assert.Contains("LookStyleName(S.LookStyle), L(\"ui.settings.look_style_hint\")", screen);
+        Assert.Contains("S.LookStyle = Mathf.Clamp01(Mathf.Round(value * 10f) / 10f);", screen);
+        Assert.Contains("S.LookStyle = d.LookStyle;", screen);
+        foreach (string word in new[] { "realistic", "standard", "candy" })
+        {
+            Assert.Contains("L(\"ui.settings.look_style." + word + "\")", screen);
+        }
+
+        Assert.Contains("public float LookStyle = GameLook.StandardStyle;", ClientTestPaths.ScriptPartsText("ClientSettings"));
+        Assert.Contains("public const float StandardStyle = 0.5f;", ClientTestPaths.ScriptPartsText("GameLook"));
+    }
+
+    /// <summary>The heading strip has its switch among the HUD rows, on by default and put back by the category's reset; the
+    /// strip gives way to messages and never shows by touch.</summary>
+    [Fact]
+    public void TheCompassStrip_HasASwitch_AndGivesWay()
+    {
+        string screen = Screen();
+        Assert.Contains("L(\"ui.settings.compass_strip\"), S.CompassStrip, () => { S.CompassStrip = !S.CompassStrip; Rebuild(); }", screen);
+        Assert.Contains("S.CompassStrip = d.CompassStrip;", screen);
+        Assert.Contains("public bool CompassStrip = true;", ClientTestPaths.ScriptPartsText("ClientSettings"));
+
+        string hud = ClientTestPaths.ScriptPartsText("HudUi");
+        Assert.Contains("(Settings == null || Settings.CompassStrip) && _toastAge < 0f && _researchAge < 0f", hud);
+        Assert.Contains("_quiet.Turn(_hint, HeadingStripFree, _veil != null && _veil.VeilActive ? 0f : Time.deltaTime);", hud);
+    }
+
     [Fact]
     public void EveryCategory_HasAnIcon_ThatExists()
     {

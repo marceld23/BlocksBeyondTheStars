@@ -3,7 +3,8 @@
 // the sun's distance, so foreground terrain/trees OCCLUDE it — the rays get clipped around ridges and canopies,
 // reading as real light shafts. Purely additive (Blend One One) → it can only brighten, never darken (the safe
 // alternative to a full-screen volumetric pass). Tinted by the sun colour + a strength that fades near the
-// horizon / in thin air, fed from Sky.cs. Dual-pipeline (URP + Built-in RP).
+// horizon / in thin air, fed from Sky.cs. The beams are light on the haze, so they carry the star's colour more deeply than its
+// disc does and never turn white. Dual-pipeline (URP + Built-in RP).
 Shader "BlocksBeyondTheStars/SunRays"
 {
     Properties
@@ -50,7 +51,8 @@ Shader "BlocksBeyondTheStars/SunRays"
             half4 frag(Varyings i) : SV_Target
             {
                 half4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
-                return half4(_Color.rgb * t.rgb * _Color.a, 1.0);
+                float3 hue = _Color.rgb / max(max(_Color.r, max(_Color.g, _Color.b)), 1e-3);
+                return half4(_Color.rgb * lerp(float3(1.0, 1.0, 1.0), hue, 0.7) * t.rgb * _Color.a, 1.0);
             }
             ENDHLSL
         }

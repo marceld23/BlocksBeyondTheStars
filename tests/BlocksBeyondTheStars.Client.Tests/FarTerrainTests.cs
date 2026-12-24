@@ -130,6 +130,35 @@ public sealed class FarTerrainTests
     }
 
     [Fact]
+    public void FarHaze_TheFarLandsOwnHazeFollowsTheAir()
+    {
+        Assert.Equal(0f, FarHaze.EdgeAir(0f), 3);    // a crystal world: only the very last stretch
+        Assert.Equal(0f, FarHaze.EdgeAir(0.15f), 3); // thin air
+        Assert.Equal(1f, FarHaze.EdgeAir(0.4f), 3);  // ordinary air
+        Assert.Equal(1f, FarHaze.EdgeAir(1f), 3);
+        Assert.InRange(FarHaze.EdgeAir(0.27f), 0.3f, 0.6f);
+
+        string shader = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Shaders", "FarTerrain.shader"));
+        Assert.Contains("float _Sc_FarAir;", shader, StringComparison.Ordinal);
+        Assert.Contains("lerp(0.93, 0.80, _Sc_FarAir)", shader, StringComparison.Ordinal);
+        string view = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", "FarTerrainView.cs"));
+        Assert.Contains("Shader.SetGlobalFloat(FarAirId, FarHaze.EdgeAir(", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheFarSea_MirrorsByTheNearWatersRule()
+    {
+        string shaders = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Shaders");
+        Assert.Contains("lerp(0.06, 0.80, pow(1.0 - saturate(facing), 3.0))", File.ReadAllText(Path.Combine(shaders, "LookSurface.hlsl")), StringComparison.Ordinal);
+        foreach (string file in new[] { "BlockAtlasTransparent.shader", "FarTerrain.shader" })
+        {
+            string shader = File.ReadAllText(Path.Combine(shaders, file));
+            Assert.Contains("BbtsWaterMirror(facing, ", shader, StringComparison.Ordinal);
+            Assert.Contains("BbtsSunPath(", shader, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void TheFarTerrainSource_ReproducesTheStreamedTerrain_ColumnForColumn()
     {
         var content = LoadContent();

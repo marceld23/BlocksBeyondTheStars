@@ -97,6 +97,20 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.That(actual.y, Is.EqualTo(expected.y).Within(Eps), what + " (v)");
         }
 
+        /// <summary>The quarter turns a face corner's UV shows (0 when it is no corner of the tile at all).</summary>
+        private static int TurnOf(Rect tile, int corner, Vector2 uv)
+        {
+            for (int t = 0; t < 4; t++)
+            {
+                if ((BlockCubeFaces.CornerUv(tile, t, corner) - uv).sqrMagnitude < Eps * Eps)
+                {
+                    return t;
+                }
+            }
+
+            return 0;
+        }
+
         /// <summary>The blocks this is about: a cap tile, a per-side tile or a front.</summary>
         private static List<BlockId> FacedBlocks(GameContent content, BlockTextureAtlas atlas)
         {
@@ -169,7 +183,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
 
                                 int k = CornerOf(f, data.Verts[i] - new Vector3(C, C, C));
                                 Assert.That(k, Is.GreaterThanOrEqualTo(0), $"'{key}': a face vertex at {data.Verts[i]} is no cell corner.");
-                                AssertUv(BlockCubeFaces.CornerUv(uvs[f], turns[f], k), data.Uvs[i], $"'{key}' face {f} corner {k}");
+                                int turn = turns[f];
+                                if (f <= BlockCubeFaces.FaceMinusY && atlas.TurnsCapTile(id.Value))
+                                {
+                                    turn = TurnOf(uvs[f], k, data.Uvs[i]); // ground sand: the world turns it by the cell's place
+                                }
+
+                                AssertUv(BlockCubeFaces.CornerUv(uvs[f], turn, k), data.Uvs[i], $"'{key}' face {f} corner {k}");
                                 perFace[f]++;
                             }
                         }
@@ -189,6 +209,112 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 }
 
                 Assert.That(blocks.Count - formed, Is.GreaterThan(10), "Control: most faced blocks are still drawn as cubes.");
+            });
+        }
+
+        /// <summary>The spread of a tile's row means and column means: high in one of them = stripes in that direction.</summary>
+        private static (Color Mean, float Rows, float Columns) Stripes(BlockTextureAtlas atlas, ushort slot)
+        {
+            const int t = BlockTextureAtlas.Tile;
+            var px = atlas.Texture.GetPixels(slot % BlockTextureAtlas.Cols * t, slot / BlockTextureAtlas.Cols * t, t, t);
+            var rows = new float[t];
+            var columns = new float[t];
+            Color mean = Color.clear;
+            for (int i = 0; i < px.Length; i++)
+            {
+                mean += px[i] / px.Length;
+                rows[i / t] += px[i].grayscale / t;
+                columns[i % t] += px[i].grayscale / t;
+            }
+
+            static float Spread(float[] v)
+            {
+                float m = 0f, s = 0f;
+                foreach (float x in v)
+                {
+                    m += x / v.Length;
+                }
+
+                foreach (float x in v)
+                {
+                    s += (x - m) * (x - m) / v.Length;
+                }
+
+                return Mathf.Sqrt(s);
+            }
+
+            return (mean, Spread(rows), Spread(columns));
+        }
+
+        [Test]
+        public void SandstoneGround_ShowsGrainWithoutStripes_InTheColourOfItsSides()
+        {
+            WithAtlas((content, atlas) =>
+            {
+                var id = Id(content, "sandstone");
+                Assert.IsTrue(atlas.TryGetCapTile(id.Value, out ushort top), "Sandstone has a top tile of its own.");
+                var side = Stripes(atlas, id.Value);
+                var cap = Stripes(atlas, top);
+                Assert.That(cap.Mean.r, Is.EqualTo(side.Mean.r).Within(0.01f));
+                Assert.That(cap.Mean.g, Is.EqualTo(side.Mean.g).Within(0.01f));
+                Assert.That(cap.Mean.b, Is.EqualTo(side.Mean.b).Within(0.01f));
+                Assert.That(side.Rows, Is.GreaterThan(3f * side.Columns), "Control: the sides show layers.");
+                Assert.That(cap.Rows, Is.LessThan(0.5f * side.Rows), "The top shows no layers.");
+                Assert.That(cap.Columns, Is.LessThan(0.5f * side.Rows), "… in neither direction.");
+            });
+        }
+
+        [Test]
+        public void SandstoneGround_IsTurnedFromCellToCell_ItsSidesAreNot()
+        {
+            WithAtlas((content, atlas) =>
+            {
+                var id = Id(content, "sandstone");
+                Assert.IsTrue(atlas.TryGetCapTile(id.Value, out ushort top));
+                var chunk = new ChunkData(new ChunkCoord(0, 0, 0));
+                for (int x = 2; x < 14; x += 2)
+                {
+                    for (int z = 2; z < 14; z += 2)
+                    {
+                        chunk.Set(x, C, z, id); // lone cubes on even cells, so a vertex names its cell
+                    }
+                }
+
+                BlockId World(int x, int y, int z) =>
+                    x >= 0 && y >= 0 && z >= 0 && x < WorldConstants.ChunkSize && y < WorldConstants.ChunkSize && z < WorldConstants.ChunkSize
+                        ? chunk.Get(x, y, z)
+                        : BlockId.Air;
+                var data = ChunkMesher.BuildGeometry(chunk, content, World, atlas);
+                try
+                {
+                    var turns = new HashSet<int>();
+                    foreach (int i in data.OpaqueTris)
+                    {
+                        int f = FaceOf(data.Normals[i]);
+                        if (f < 0)
+                        {
+                            continue; // a bevel strip or corner
+                        }
+
+                        var v = data.Verts[i];
+                        int k = CornerOf(f, v - new Vector3(Mathf.Floor(v.x / 2f) * 2f, C, Mathf.Floor(v.z / 2f) * 2f));
+                        Assert.That(k, Is.GreaterThanOrEqualTo(0), $"A face vertex at {v} is no cell corner.");
+                        bool flat = f <= BlockCubeFaces.FaceMinusY;
+                        var tile = atlas.TileUv(flat ? top : id.Value);
+                        int turn = flat ? TurnOf(tile, k, data.Uvs[i]) : 0;
+                        AssertUv(BlockCubeFaces.CornerUv(tile, turn, k), data.Uvs[i], $"face {f} at {v}");
+                        if (flat)
+                        {
+                            turns.Add(turn);
+                        }
+                    }
+
+                    Assert.That(turns.Count, Is.EqualTo(4), "36 cells show the grain in all four quarter turns.");
+                }
+                finally
+                {
+                    data.Release();
+                }
             });
         }
 

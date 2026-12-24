@@ -160,6 +160,7 @@ namespace BlocksBeyondTheStars.Client
 
                 SetCellLook(ref _shipMods, ref _shipShapes, key, m.Block == 0 ? 0 : m.Tint, m.Block == 0 ? 0 : m.Glow, m.Block == 0 ? 0 : m.Shape);
                 RebuildShipVoxels(); // the own ship is small: one rebuild
+                ShipNavLights.Attach(_ship != null ? _ship.transform : null, _shipCells, _shipCentre, Game?.Content); // its outermost blocks may be others now
                 return;
             }
 
