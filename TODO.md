@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🔑 Justus' reports of 2026-12-24: grass, a skin, a cyborg trader, door keys, the bare fist (#4615–#4621) — ✅ merged 2026-12-24, PR #PRNR (client + Client.Core + Shared + world generation + server + persistence + data + assets + tests + docs; new texts in 14 languages; terrain generation 61; save version 30 and protocol 15 unchanged, additive only)
+### 🔑 Justus' reports of 2026-12-24: grass, a skin, a cyborg trader, door keys, the bare fist (#4615–#4621) — ✅ merged 2026-12-24, PR #4623 (client + Client.Core + Shared + world generation + server + persistence + data + assets + tests + docs; new texts in 14 languages; terrain generation 61; save version 30 and protocol 15 unchanged, additive only)
 
 - ✅ **No more bald grass blocks (#4615)**: a grass block with a step cut into its edge kept its bare top (about every fifth one on a slope). The
   carpet now covers both levels, on High with short blades on the step, on Medium with squeezed clumps; tufts move off the step.
