@@ -56,7 +56,7 @@ Shader "BlocksBeyondTheStars/FxSpaceDust"
                 float sideLen = length(side);
                 side = sideLen > 1e-3 ? side / sideLen : float3(1, 0, 0);
 
-                float size = _DustParams.y;
+                float size = min(_DustParams.y, dist * 0.008); // a mote right in front of the eye stays a thin line, never a smear
                 float len = max(size, speed * _DustVel.w);
                 float3 wp = p + side * (v.uv.x * size) + dir * (v.uv.y * len);
                 o.positionCS = TransformWorldToHClip(wp);
@@ -73,6 +73,7 @@ Shader "BlocksBeyondTheStars/FxSpaceDust"
             {
                 float across = 1.0 - i.uv.x * i.uv.x;
                 float along = 1.0 - i.uv.y * i.uv.y;
+                along *= along; // drawn out to a point at both ends: a streak of light, not a stick
                 float a = across * across * along * i.alpha;
                 return half4(_Color.rgb * (a * _Color.a), 1.0);
             }

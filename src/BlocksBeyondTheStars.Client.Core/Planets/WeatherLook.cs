@@ -62,6 +62,14 @@ namespace BlocksBeyondTheStars.Client
             _ => new CloudStyle(cloudDensity * 0.5f, 1.0f, 1.0f, 0.0f, 1.0f),
         };
 
+        /// <summary>How fair a state is, for the clouds' brightness against the sky behind them: 1 = calm and clear, 0.5 = plain
+        /// cloudy, 0 = everything that darkens or hides the sky (rain, storms, fog, a gale), whose clouds stay dark.</summary>
+        public static float Fair(string? state)
+        {
+            float darken = Sky(state, 0f).Darken;
+            return state == "clouds" ? 0.5f : darken >= 1f ? 1f : 0f;
+        }
+
         /// <summary>The cover a view shows for a state: the planet's base cover raised by the weather — exactly the
         /// surface sky's rule (the larger of the two), so orbit and ground agree.</summary>
         public static float Cover(string? state, float cloudDensity)

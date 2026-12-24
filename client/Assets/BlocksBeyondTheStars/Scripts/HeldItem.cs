@@ -269,11 +269,8 @@ namespace BlocksBeyondTheStars.Client
                 : HeldItemShapes.Parts(kind.ToString(), rgb, model) ?? HeldItemShapes.NpcToolParts(kind.ToString(), rgb);
             if (shaped != null)
             {
-                foreach (var part in shaped)
-                {
-                    PartCube(holder.transform, part);
-                }
-
+                shaped = HeldItemMerge.ForTier(kind, look != null && look.Count > 0, shaped);
+                HeldItemMerge.Build(holder.transform, kind, shaped); // one mesh per material, a drill's bit apart
                 if (kind == Kind.Bow)
                 {
                     EnergyBowString.Attach(holder, shaped);
@@ -896,6 +893,7 @@ namespace BlocksBeyondTheStars.Client
         public static void ReleasePartMaterials()
         {
             HeldMiniatures.ReleaseAll();
+            HeldItemMerge.Release();
             HeldTextures.Release();
             ReleaseBlockMeshes();
             foreach (var material in BlockMaterials.Values)
@@ -915,7 +913,7 @@ namespace BlocksBeyondTheStars.Client
         /// primitive it replaces: the hand's measuring (<see cref="HeldBounds"/>) and the muzzle (<see cref="MuzzleOf"/>) read
         /// both.
         /// </summary>
-        private static GameObject PartCube(Transform parent, HeldItemShapes.Part part)
+        internal static GameObject PartCube(Transform parent, HeldItemShapes.Part part)
         {
             var go = new GameObject("Part");
             go.transform.SetParent(parent, false);

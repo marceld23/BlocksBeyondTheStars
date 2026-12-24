@@ -61,6 +61,86 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.That(CapsInPlane(pillarHeight: 1, planeY: FloorY + 2), Is.EqualTo(0));
         }
 
+        /// <summary>A block between two rooms that meet only at its edges: room A at its sides toward -X and -Z, with a lamp, room B at
+        /// its sides toward +X and +Z, dark or open to the sky. Each upright strip carries the light of the room it stands in —
+        /// one light for the whole block drew black edges in the lit room, or the day in the covered one.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AStripBetweenTwoFaces_TakesTheLightOfItsOwnRoom(bool dayInRoomB)
+        {
+            var content = LoadContentOrIgnore();
+            var chunk = BlockBetweenTwoRooms(content, dayInRoomB);
+            int n = WorldConstants.ChunkSize;
+            var stone = content.GetBlock("stone").NumericId;
+            BlockId World(int x, int y, int z) =>
+                y >= n ? BlockId.Air : x >= 0 && y >= 0 && z >= 0 && x < n && z < n ? chunk.Get(x, y, z) : stone;
+
+            LogAssert.ignoreFailingMessages = true; // BlockTextureAtlas' per-tile Object.Destroy logs an error outside play mode
+            var atlas = new BlockTextureAtlas(content);
+            var data = ChunkMesher.BuildGeometry(chunk, content, World, atlas);
+            try
+            {
+                var (skyA, lampA) = StripLight(data, -1f, -1f);
+                var (skyB, lampB) = StripLight(data, 1f, 1f);
+                Assert.That(lampA, Is.GreaterThan(0.05f), "the strip in the lit room must carry its lamp's light");
+                Assert.That(lampB, Is.LessThan(1e-6f), "no lamp reaches the strip in the other room");
+                Assert.That(skyB, Is.EqualTo(dayInRoomB ? 1f : 0f).Within(1e-4f));
+                Assert.That(skyA, Is.LessThan(0.6f), "the covered room's strip must not carry the open sky of the other room");
+            }
+            finally
+            {
+                data.Release();
+                Object.DestroyImmediate(atlas.NormalTexture); // EditMode: Object.Destroy logs an error outside play mode
+                Object.DestroyImmediate(atlas.Texture);
+                LogAssert.ignoreFailingMessages = false;
+            }
+        }
+
+        /// <summary>A chunk of stone with the two rooms dug into it, one block high; <paramref name="dayInRoomB"/> takes the roof off B.</summary>
+        private static ChunkData BlockBetweenTwoRooms(GameContent content, bool dayInRoomB)
+        {
+            var stone = content.GetBlock("stone").NumericId;
+            var chunk = new ChunkData(new ChunkCoord(0, 0, 0));
+            for (int x = 0; x < WorldConstants.ChunkSize; x++)
+            {
+                for (int y = 0; y < WorldConstants.ChunkSize; y++)
+                {
+                    for (int z = 0; z < WorldConstants.ChunkSize; z++)
+                    {
+                        bool block = x == PillarX && z == PillarZ;
+                        bool roomA = y == FloorY + 1 && x > PillarX - 3 && x <= PillarX && z > PillarZ - 3 && z <= PillarZ;
+                        bool roomB = (y == FloorY + 1 || (dayInRoomB && y > FloorY)) && x >= PillarX && x < PillarX + 3 && z >= PillarZ && z < PillarZ + 3;
+                        if (block || !(roomA || roomB))
+                        {
+                            chunk.Set(x, y, z, stone);
+                        }
+                    }
+                }
+            }
+
+            chunk.Set(PillarX - 2, FloorY + 1, PillarZ - 2, content.GetBlock("light_white").NumericId);
+            return chunk;
+        }
+
+        /// <summary>The daylight and the lamp light on the block's upright chamfer strip that faces (dx, dz).</summary>
+        private static (float Sky, float Lamp) StripLight(ChunkMeshData data, float dx, float dz)
+        {
+            var toward = new Vector3(dx, 0f, dz).normalized;
+            var middle = new Vector3(PillarX + 0.5f, FloorY + 1.5f, PillarZ + 0.5f);
+            foreach (int i in data.OpaqueTris)
+            {
+                var off = data.Verts[i] - middle;
+                bool onBlock = Mathf.Max(Mathf.Abs(off.x), Mathf.Max(Mathf.Abs(off.y), Mathf.Abs(off.z))) < 0.5001f;
+                if (onBlock && Vector3.Dot(data.Normals[i], toward) > 0.99f)
+                {
+                    return (data.SkyUv[i].x, data.BlockLight[i].magnitude);
+                }
+            }
+
+            Assert.Fail($"no chamfer strip toward ({dx}, {dz})");
+            return default;
+        }
+
         /// <summary>Meshes a stone floor with a stone column of <paramref name="pillarHeight"/> blocks on it and counts
         /// the cap triangles in the horizontal plane <paramref name="planeY"/>: flat triangles inside the column's
         /// footprint with both legs one chamfer width long.</summary>

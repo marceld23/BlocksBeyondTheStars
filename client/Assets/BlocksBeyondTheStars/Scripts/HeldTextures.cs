@@ -68,8 +68,8 @@ namespace BlocksBeyondTheStars.Client
         public static Color? BaseColor(string key) => MaterialOfKey(key) != null ? EditorBase : (Color?)null;
 
         /// <summary>The shared material of a part in <paramref name="color"/> made of <paramref name="material"/>: the
-        /// material's tile multiplied over the colour, or the flat colour while no layer has the tile. A glowing part is fully
-        /// lit whatever the light (an energy coil glows in a cave).</summary>
+        /// material's tile multiplied over the colour, or the flat colour while no layer has the tile. A glowing part shines by
+        /// itself on top of its light, energy brighter than a screen, so a coil glows in a cave and blooms.</summary>
         public static Material MaterialFor(Color color, bool glow, string material)
         {
             if (!_subscribed)
@@ -96,13 +96,26 @@ namespace BlocksBeyondTheStars.Client
                 _shader = Shader.Find("BlocksBeyondTheStars/LitColor") ?? Shader.Find("Unlit/Color");
             }
 
-            var mat = new Material(_shader) { name = "Held_" + material, color = ShaderColor.Srgb(color) };
+            bool energy = glow && material == HeldMaterials.Energy;
+            var mat = new Material(_shader)
+            {
+                name = "Held_" + material,
+                color = energy ? Color.Lerp(color, Color.white, 0.25f) : color, // the engine turns it linear itself (twice made every tool nearly black); the heart of a glow is nearly white
+            };
             if (glow && mat.HasProperty("_Floor"))
             {
                 mat.SetFloat("_Floor", 1f);
+                mat.SetFloat("_Glow", energy ? 1.2f : 0.35f); // shows where the tile's alpha is 0: TextureOf
+            }
+            else if (mat.HasProperty("_Fill"))
+            {
+                // The ambient floor and fill of the hand that holds it: at the shader's default a tool sank to a black shape.
+                mat.SetFloat("_Floor", 0.62f);
+                mat.SetFloat("_Fill", 0.3f);
             }
 
-            mat.mainTexture = TextureOf(material);
+            ModelGloss.Apply(mat, glow ? Vector2.zero : ModelGloss.Of(material));
+            mat.mainTexture = TextureOf(material, glow);
             Materials[key] = mat;
             return mat;
         }
@@ -265,19 +278,29 @@ namespace BlocksBeyondTheStars.Client
             return mesh;
         }
 
-        // The material's texture, read once (and again when a layer changes it); null while no layer has the tile.
-        private static Texture2D TextureOf(string material)
+        /// <summary>The cache key of a material's tile: a glowing part has a copy of its own.</summary>
+        private static string TextureSlot(string material, bool glow) => glow ? material + "+glow" : material;
+
+        // The material's texture, read once (and again when a layer changes it); null while no layer has the tile. A glowing
+        // part's copy has no alpha: those texels shine in the LitColor shader.
+        private static Texture2D TextureOf(string material, bool glow)
         {
-            if (Loaded.Contains(material))
+            string slot = TextureSlot(material, glow);
+            if (Loaded.Contains(slot))
             {
-                return Textures.TryGetValue(material, out var tex) ? tex : null;
+                return Textures.TryGetValue(slot, out var tex) ? tex : null;
             }
 
-            Loaded.Add(material);
+            Loaded.Add(slot);
             byte[] raw = HeldMaterialRules.LiftTile(GameTextures.TileBytes(HeldMaterials.TextureKey(material)));
             if (raw == null || raw.Length != TextureTiles.BytesPerFrame)
             {
                 return null;
+            }
+
+            for (int i = 3; glow && i < raw.Length; i += 4)
+            {
+                raw[i] = 0;
             }
 
             var texture = new Texture2D(TextureTiles.Size, TextureTiles.Size, TextureFormat.RGBA32, false)
@@ -288,7 +311,7 @@ namespace BlocksBeyondTheStars.Client
             };
             texture.LoadRawTextureData(raw);
             texture.Apply();
-            Textures[material] = texture;
+            Textures[slot] = texture;
             return texture;
         }
 
@@ -296,25 +319,34 @@ namespace BlocksBeyondTheStars.Client
         {
             foreach (string material in HeldMaterials.All)
             {
-                if (!Loaded.Contains(material) || (keys != null && keys.Count > 0 && !Contains(keys, HeldMaterials.TextureKey(material))))
-                {
-                    continue;
-                }
+                RefreshTexture(material, false, keys);
+                RefreshTexture(material, true, keys);
+            }
+        }
 
-                if (Textures.TryGetValue(material, out var old))
-                {
-                    BlockCubeFaces.DestroyAsset(old);
-                    Textures.Remove(material);
-                }
+        /// <summary>Reads one material's tile again when it is among the changed <paramref name="keys"/> (none = all of them)
+        /// and hands it to the shared materials that show it.</summary>
+        private static void RefreshTexture(string material, bool glow, IReadOnlyCollection<string> keys)
+        {
+            string slot = TextureSlot(material, glow);
+            if (!Loaded.Contains(slot) || (keys != null && keys.Count > 0 && !Contains(keys, HeldMaterials.TextureKey(material))))
+            {
+                return;
+            }
 
-                Loaded.Remove(material);
-                var texture = TextureOf(material);
-                foreach (var kv in Materials)
+            if (Textures.TryGetValue(slot, out var old))
+            {
+                BlockCubeFaces.DestroyAsset(old);
+                Textures.Remove(slot);
+            }
+
+            Loaded.Remove(slot);
+            var texture = TextureOf(material, glow);
+            foreach (var kv in Materials)
+            {
+                if (kv.Key.Material == material && kv.Key.Glow == glow && kv.Value != null)
                 {
-                    if (kv.Key.Material == material && kv.Value != null)
-                    {
-                        kv.Value.mainTexture = texture;
-                    }
+                    kv.Value.mainTexture = texture;
                 }
             }
         }

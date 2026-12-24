@@ -251,6 +251,7 @@ namespace BlocksBeyondTheStars.Client
                 mesh.transform.localScale = Vector3.one * ItemScale;
                 HeldItem.AttachHand(mesh, kind, itemKey, Game != null ? Game.Content : null); // #2777: held by the suit hand
                 KeepHandPose(mesh); // #4113: under a sword the hand keeps the drill's pose (Viewmodel.Stance.cs)
+                ShowSuitColour(mesh);
             }
 
             _mesh = mesh;
@@ -267,6 +268,7 @@ namespace BlocksBeyondTheStars.Client
                 if (_meshL != null)
                 {
                     _meshL.transform.localScale = Vector3.one * ItemScale;
+                    ShowSuitColour(_meshL);
                 }
 
                 _shockGloves = FxLook.ForItem(Game != null ? Game.Content : null, itemKey).Is(BlocksBeyondTheStars.Shared.Definitions.FxStyles.ShockPush);
@@ -499,6 +501,8 @@ namespace BlocksBeyondTheStars.Client
             _climbL = HeldItem.BuildClimbHand(_holderL, tint, left: true, _climbGloves, _climbClaws);
             _climbR.transform.localScale = Vector3.one * ItemScale;
             _climbL.transform.localScale = Vector3.one * ItemScale;
+            ShowSuitColour(_climbR);
+            ShowSuitColour(_climbL);
             _climbHandsDirty = false;
             return true;
         }

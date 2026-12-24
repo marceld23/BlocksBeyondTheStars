@@ -33,6 +33,17 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             return Math.Max(streamEdge, far);
         }
 
+        /// <summary>How much of the far land's own haze a world's air carries, on top of the shared distance haze: 1 in
+        /// ordinary air (0.4 and more), where the land grows paler all the way from the chunks to the horizon; 0 in thin air (0.15
+        /// and less, a crystal world's 0 included), where only the very last stretch of the view melts into the horizon. An
+        /// airless world draws no haze at all.</summary>
+        /// <param name="airDensity">The world's atmosphere density, 0 (thin) … 1 (soupy).</param>
+        public static float EdgeAir(float airDensity)
+        {
+            float t = Math.Max(0f, Math.Min(1f, (airDensity - 0.15f) / 0.25f));
+            return t * t * (3f - 2f * t);
+        }
+
         private static float Lerp(float a, float b, float t) => a + (b - a) * t;
     }
 }

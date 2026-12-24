@@ -46,7 +46,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
     /// what was BUILT is missing, which <see cref="FarTerrainOverlay"/> adds. Single-threaded use (the generator's memos
     /// make repeated columns cheap).
     /// </summary>
-    public sealed class FarTerrainSource
+    public sealed partial class FarTerrainSource
     {
         /// <summary>The most floating shapes one column reports (#3958): up to three sky-island tiers, a bar or a cap, the
         /// waterfalls under them. Further ones are dropped.</summary>
@@ -140,8 +140,11 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// height-field top: the ground or the sea, raised by every band that rests on it (#2333: a crown on its pillar,
         /// an afloat island, an iceberg). A band with open air under it — a sky island, an arch bar, a cap's overhang —
         /// goes into <paramref name="floats"/> instead (#3958), bottom-up, merged where bands touch, followed by the
-        /// column's waterfalls (#3959); a height field drawn up to an island's top made every island a mountain.</summary>
-        public FarSample Sample(int worldX, int worldZ, bool detail, System.Span<FarFloat> floats, out int floatCount)
+        /// column's waterfalls (#3959); a height field drawn up to an island's top made every island a mountain.
+        /// With <paramref name="caps"/> the rock caps and pillar crowns are looked up with their stems and noted there, for
+        /// cells of <paramref name="cell"/> blocks; <paramref name="drawn"/> marks a column whose caps this patch draws.</summary>
+        public FarSample Sample(int worldX, int worldZ, bool detail, System.Span<FarFloat> floats, out int floatCount,
+            List<FarCap>? caps = null, int cell = 0, bool drawn = true)
         {
             floatCount = 0;
             int ground = _generator.SurfaceHeight(Planet, worldX, worldZ);
@@ -159,10 +162,11 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             }
 
             SortByBottom(bands.Slice(0, n));
+            int placed = caps == null ? 0 : PlaceCaps(bands.Slice(0, n), worldX, worldZ, ground, detail, caps, cell, drawn, ref sample);
             for (int i = 0; i < n; i++)
             {
                 var band = bands[i];
-                if (band.Kind == WorldGenerator.BandKind.Waterfall || band.Top + 1 <= sample.Top)
+                if (((placed >> i) & 1) != 0 || band.Kind == WorldGenerator.BandKind.Waterfall || band.Top + 1 <= sample.Top)
                 {
                     continue; // a waterfall comes last; a band inside the column (a sea-cave pool, a buried bar) never shows
                 }

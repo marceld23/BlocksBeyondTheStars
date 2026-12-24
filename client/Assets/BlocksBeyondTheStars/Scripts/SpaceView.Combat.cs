@@ -106,6 +106,36 @@ namespace BlocksBeyondTheStars.Client
         /// and longer-lived, plus a few bright fireball cores.</summary>
         private void SpawnShipExplosion(Vector3 at) => SpawnParticleExplosion(at, 1.4f);
 
+        /// <summary>The whole picture of a ship's end: the burst plus the shockwave ring, the fireball glows and the light (#2156).</summary>
+        internal void ShowShipExplosion(Vector3 at)
+        {
+            SpawnShipExplosion(at);
+            SpaceFx.Explosion(at, 1.6f, null, new Color(1f, 0.5f, 0.3f));
+        }
+
+        /// <summary>The explosion's dots, bright enough for the bloom; one material for every burst.</summary>
+        private static Material HotDots(Shader shader)
+        {
+            if (_hotDots == null)
+            {
+                _hotDots = new Material(shader) { mainTexture = ThrusterDot(), name = "SpaceExplosion" };
+                _hotDots.SetFloat(HotDotsIntensityId, 2.6f);
+            }
+
+            return _hotDots;
+        }
+
+        private static Material _hotDots;
+        private static readonly int HotDotsIntensityId = Shader.PropertyToID("_Intensity");
+
+        /// <summary>The fireball's colour: its big dots overlap at the centre, so each glows less than a spark — and far less with
+        /// "Reduce flashes", like every other flash.</summary>
+        private static Color FireballColor()
+        {
+            float glow = 0.58f * FxKit.FlashScale;
+            return new Color(1f * glow, 0.7f * glow, 0.32f * glow, 1f);
+        }
+
         /// <summary>A one-shot ParticleSystem explosion (expanding orange fireball + a fast spark burst), parented
         /// under the space root and self-destroying when it finishes (stopAction = Destroy). Replaces the old
         /// Unlit cube debris. Reusable for ship destruction, asteroid breaks, etc.</summary>
@@ -134,7 +164,7 @@ namespace BlocksBeyondTheStars.Client
             fm.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 1.0f);
             fm.startSpeed = new ParticleSystem.MinMaxCurve(3f, 11f);
             fm.startSize = new ParticleSystem.MinMaxCurve(0.6f * scale, 1.5f * scale);
-            fm.startColor = new Color(1f, 0.7f, 0.32f, 1f);
+            fm.startColor = FireballColor();
             fm.maxParticles = 70;
             fm.simulationSpace = ParticleSystemSimulationSpace.World;
             fm.gravityModifier = 0f;
@@ -161,7 +191,7 @@ namespace BlocksBeyondTheStars.Client
             fsol.enabled = true;
             fsol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.15f)); // expand
             var fr = fire.GetComponent<ParticleSystemRenderer>();
-            fr.material = new Material(shader) { mainTexture = ThrusterDot() };
+            fr.sharedMaterial = HotDots(shader);
             fr.renderMode = ParticleSystemRenderMode.Billboard;
             fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             fr.receiveShadows = false;
@@ -198,7 +228,7 @@ namespace BlocksBeyondTheStars.Client
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
             scol.color = new ParticleSystem.MinMaxGradient(sgrad);
             var sr = sgo.GetComponent<ParticleSystemRenderer>();
-            sr.material = new Material(shader) { mainTexture = ThrusterDot() };
+            sr.sharedMaterial = HotDots(shader);
             sr.renderMode = ParticleSystemRenderMode.Billboard;
             sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             sr.receiveShadows = false;
@@ -495,8 +525,7 @@ namespace BlocksBeyondTheStars.Client
             Vector3 at = _ship != null
                 ? _ship.transform.position
                 : (Camera != null ? Camera.transform.position + Camera.transform.forward * 6f : SceneOrigin);
-            SpawnShipExplosion(at); // the boom + screen flash are already played by ClientAudio / DeathFx
-            SpaceFx.Explosion(at, 1.6f, null, new Color(1f, 0.5f, 0.3f)); // #2156: shockwave ring, fireball glows, light
+            ShowShipExplosion(at); // the boom + screen flash are already played by ClientAudio / DeathFx
             _hitFlash = Mathf.Max(_hitFlash, 0.9f);
             FxCamera.AddTrauma(0.8f);
             _shipDestroyed = true; // once the player confirms the death screen, tear down at once (no recovery descent)

@@ -42,11 +42,13 @@ Shader "BlocksBeyondTheStars/CreatureCoat"
 
             // Per renderer (MaterialPropertyBlock, CoatMotion): outside UnityPerMaterial like LitColor's _HitFlash.
             float _HitFlash;
-            float4 _CoatUv;     // xy = the animal's coat placement shift, z = 1 mirrors u
+            float4 _CoatUv;     // xy = the animal's coat placement shift, z = 1 mirrors u, w = 1: fur on a body box (its mesh fills the part's unit cube)
             float4 _CoatMotion; // xyz = how far a blade's tip leans (in blade lengths, world space), w = the wing's fold 0..1
 
             float _Sc_ModelLight;
             float4 _Sc_LookCoat; // x = the felt's range in metres, y = the band at its end over which it shrinks away
+            float4 _Sc_CoatSky;    // CreatureShade.cs: the plain light on an animal from above (luminance 1), a = 1 in the world
+            float4 _Sc_CoatGround; // ... and from below
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
@@ -76,7 +78,29 @@ Shader "BlocksBeyondTheStars/CreatureCoat"
                 float3 wp : TEXCOORD2;
                 float4 tone : TEXCOORD3;
                 float3 shadowAt : TEXCOORD4; // the root, a little off the skin: the whole blade takes one shadow value
+                float back : TEXCOORD5; // where the root sits on its body part: -1 the lower, 1 the upper end
             };
+
+            // LitColor's PartHeight: where a point sits between the lower (-1) and the upper end (1) of the unit cube its
+            // transform scales; upright, thin parts fade to 0.
+            float PartHeight(float3 wp)
+            {
+                float4x4 m = UNITY_MATRIX_M;
+                float3 reach = 0.5 * float3(dot(abs(m._m00_m01_m02), float3(1, 1, 1)), dot(abs(m._m10_m11_m12), float3(1, 1, 1)),
+                                            dot(abs(m._m20_m21_m22), float3(1, 1, 1)));
+                float broad = saturate(min(reach.x, reach.z) / max(reach.y, 1e-3) * 1.6 - 0.5);
+                return clamp((wp.y - m._m13) / max(reach.y, 1e-3), -1.0, 1.0) * broad;
+            }
+
+            // LitColor's CoatShade: how much more of the light around it an animal takes. The hue of the shade can
+            // swallow the colour of its coat (a fox in a blue shade): what the coat gives back under the plain light of the same
+            // sky (CreatureShade.cs) is the least it gives back here.
+            float CoatShade(float3 coat, float3 ambHue, float up)
+            {
+                const float3 eye = float3(0.2126, 0.7152, 0.0722);
+                float plain = dot(coat * lerp(_Sc_CoatGround.rgb, _Sc_CoatSky.rgb, up), eye);
+                return lerp(1.0, clamp(plain / max(dot(coat * ambHue, eye), 1e-4), 1.0, 3.0), saturate(_Sc_CoatSky.a));
+            }
 
             Varyings vert(Attributes v)
             {
@@ -123,6 +147,7 @@ Shader "BlocksBeyondTheStars/CreatureCoat"
                 o.wp = wp;
                 o.tone = v.color;
                 o.shadowAt = rootW + wn * 0.03;
+                o.back = _CoatUv.w > 0.5 ? PartHeight(rootW) : 0.0;
                 return o;
             }
 
@@ -143,21 +168,6 @@ Shader "BlocksBeyondTheStars/CreatureCoat"
                 // The coat three mip levels down: a blade takes the coat's colour and pattern, not the hide tile's fine grain
                 // (drawn strands on a tile turn into a salt-and-pepper noise when every blade picks one texel of them).
                 float4 texel = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv, 3.0);
-                float modelLight = _Sc_ModelLight > 0.0 ? _Sc_ModelLight : 1.0;
-                float3 lit = float3(1.0, 1.0, 1.0) * (_Floor + (1.1 - _Floor) * ndl * shadow + fill);
-                if (_Sc_LookModel > 0.0)
-                {
-                    float3 sunDir = normalize(_Sc_LookSunDir.xyz);
-                    float sunNdl = saturate(dot(N, sunDir));
-                    float3 ambHue = lerp(_Sc_AmbGround.rgb, _Sc_AmbSky.rgb, saturate(N.y * 0.5 + 0.5)) / max(_Sc_LookSunHue.a, 1e-3);
-                    float3 labLit = ambHue * (_Floor + 0.5 * _Fill) + _Sc_LookSunHue.rgb * ((1.1 - _Floor) * sunNdl * shadow);
-                    float towardSun = saturate(dot(-toEye, sunDir));
-                    float rim = pow(1.0 - saturate(dot(N, toEye)), 3.0) * (0.35 + 0.65 * (towardSun * 0.5 + 0.5));
-                    labLit += _Sc_LookSunHue.rgb * (_Sc_Look3.w * rim * (0.4 + 0.6 * shadow));
-                    // Thin tips let the low sun through: the bright fringe of a coat seen against the light.
-                    labLit += _Sc_LookSunHue.rgb * (pow(towardSun, 3.0) * 0.5 * i.tone.a * shadow);
-                    lit = lerp(lit, labLit, saturate(_Sc_LookModel));
-                }
 
                 // The slots: the coat under the root, the accent (a feather's tip or band), the dark keel.
                 float3 albedo = _Color.rgb * texel.rgb;
@@ -165,7 +175,33 @@ Shader "BlocksBeyondTheStars/CreatureCoat"
                 albedo = lerp(albedo, _CoatAccent.rgb * (0.55 + 0.45 * grain), saturate(i.tone.g));
                 albedo *= (1.0 - 0.45 * saturate(i.tone.b)) * (i.tone.r * 1.25);
 
-                float3 col = albedo * (lit * modelLight);
+                float modelLight = _Sc_ModelLight > 0.0 ? _Sc_ModelLight : 1.0;
+                float3 lit = float3(1.0, 1.0, 1.0) * (_Floor + (1.1 - _Floor) * ndl * shadow + fill);
+                float3 sheen = float3(0.0, 0.0, 0.0);
+                if (_Sc_LookModel > 0.0)
+                {
+                    float3 sunDir = normalize(_Sc_LookSunDir.xyz + float3(0.0, 1e-4, 0.0));
+                    float wrap = 0.35 * _Sc_LookStyle.w;
+                    float sunNdl = saturate((dot(N, sunDir) + wrap) / (1.0 + wrap));
+                    float fromAbove = saturate(N.y * 0.5 + 0.5);
+                    float3 ambHue = lerp(_Sc_AmbGround.rgb, _Sc_AmbSky.rgb, fromAbove) / max(_Sc_LookSunHue.a, 1e-3);
+                    ambHue *= CoatShade(albedo, ambHue, fromAbove);
+                    float back = 0.20 * i.back * (1.0 - saturate(-N.y));
+                    float3 labLit = ambHue * (_Floor + 0.5 * _Fill)
+                                  + _Sc_LookSunHue.rgb * ((1.1 - _Floor) * BbtsSunFacing(sunNdl) * shadow * (1.0 + min(back, 0.0)));
+                    float towardSun = saturate(dot(-toEye, sunDir));
+                    float rim = pow(1.0 - saturate(dot(N, toEye)), 3.0) * (0.35 + 0.65 * (towardSun * 0.5 + 0.5));
+                    float outline = pow(1.0 - saturate(dot(N, toEye)), 2.5);
+                    labLit += _Sc_LookSunHue.rgb * (_Sc_Look3.w * 1.9 * rim * (0.4 + 0.6 * shadow));
+                    labLit += ambHue * (0.45 * _Sc_Look3.w * outline * saturate(0.6 - sunNdl));
+                    labLit *= 1.0 + max(back, 0.0);
+                    sheen = ambHue * (0.10 * _Sc_Look3.w * outline * i.tone.a);
+                    // Thin tips let the low sun through: the bright fringe of a coat seen against the light.
+                    labLit += _Sc_LookSunHue.rgb * (pow(towardSun, 3.0) * 0.5 * i.tone.a * shadow);
+                    lit = lerp(lit, labLit, saturate(_Sc_LookModel));
+                }
+
+                float3 col = (albedo * lit + sheen) * modelLight;
                 col += BbtsHeadlamps(i.wp, N, toEye, albedo, float3(0.04, 0.04, 0.04), 0.7);
                 col += BbtsFxLights(i.wp, N, albedo);
                 col += albedo * (_Glow * (1.0 - texel.a));

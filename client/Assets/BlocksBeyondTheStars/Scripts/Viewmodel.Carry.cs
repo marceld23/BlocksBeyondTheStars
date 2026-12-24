@@ -79,6 +79,8 @@ namespace BlocksBeyondTheStars.Client
                 var tint = HeldItem.For(null, null).tint; // the suit's arm colour, like the bare hand (#1033)
                 _carryArmR = HeldItem.BuildCarryArm(transform, tint, left: false).transform;
                 _carryArmL = HeldItem.BuildCarryArm(transform, tint, left: true).transform;
+                ShowSuitColour(_carryArmR.gameObject);
+                ShowSuitColour(_carryArmL.gameObject);
             }
 
             PoseCarryArm(_carryArmR, +1f, up);

@@ -312,6 +312,7 @@ namespace BlocksBeyondTheStars.Client
             float shTintMode = designId != 0 ? 0f : cell.Dyed ? 3f : isWood ? 4f : cell.FloraTinted ? 1f : 0f; // 3 dye, 4 bark, 1 flora (matches cubes)
             // #3287: a shaped see-through block (a glass stair or sphere) goes to the transparent submesh like a glass cube
             // does, and clear glass keeps its clear-pane code — otherwise it would be drawn opaque.
+            int firstPane = data.TransparentTris.Count;
             AddShapedBlock(data.Verts, designId != 0 ? data.PaintTris : transparent ? data.TransparentTris : data.OpaqueTris, data.ColliderTris,
                 data.ColliderVerts, data.Colors, data.Uvs, data.Tangents, data.SkyUv, data.LeafUv, data.BlockLight, data.BlockLightDir,
                 ShapeCode.ShapeOf(shapeDesc), ShapeCode.OrientationOf(shapeDesc), ShapeCode.UpFaceOf(shapeDesc), cell.Local,
@@ -322,6 +323,7 @@ namespace BlocksBeyondTheStars.Client
                 animCode: designId != 0 ? 0f : cell.AnimCode, ownTile: cell.Uv, leafCode: transparent ? leafFlag : 0f,
                 colourSlots: designId == 0 && !transparent, // Painted and see-through forms as today
                 softEdges: ctx.SoftEdges); // #4304: the build's tier, not the preset of the moment
+            LightShapedPane(data, ctx.Light, in cell, firstPane);
 
             // Flower pot (#809): a small cross-billboard flower sits on the shaped planter, tinted like wild flora on this
             // world (per-world species hue). Purely visual — no collider. A bred plant planted in the pot (#2209 — the cell
@@ -331,6 +333,37 @@ namespace BlocksBeyondTheStars.Client
                 && potFlower.NumericId.Value != 0)
             {
                 AddPotFlower(data, ctx, in cell, potFlower.NumericId, shSky, shBl, shBlDir);
+            }
+        }
+
+        /// <summary>A shaped see-through block (a glass stair, slab or sphere) reads its block light like a glass cube: on every
+        /// face only the lamp light of the room behind it (<see cref="MeshLight.LampBehindPane"/>). A slanted face blends the
+        /// sides it leans toward. <paramref name="firstIndex"/> = where the block's triangles start in the transparent list.</summary>
+        private static void LightShapedPane(ChunkMeshData data, MeshLight light, in MeshCell cell, int firstIndex)
+        {
+            if (light.Field == null)
+            {
+                return; // no lamp light near the chunk: every vertex carries zero already
+            }
+
+            var tris = data.TransparentTris;
+            for (int t = firstIndex; t + 2 < tris.Count; t += 3)
+            {
+                Vector3 a = data.Verts[tris[t]];
+                Vector3 n = Vector3.Cross(data.Verts[tris[t + 1]] - a, data.Verts[tris[t + 2]] - a).normalized;
+                Vector3 lamp = Vector3.zero;
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    float share = n[axis] * n[axis];
+                    if (share > 1e-4f)
+                    {
+                        lamp += share * light.LampBehindPane(cell.Wx, cell.Wy, cell.Wz, Faces[FaceIndexFor(axis, n[axis] > 0f ? 1 : -1)]);
+                    }
+                }
+
+                data.BlockLight[tris[t]] = lamp;
+                data.BlockLight[tris[t + 1]] = lamp;
+                data.BlockLight[tris[t + 2]] = lamp;
             }
         }
 
@@ -363,7 +396,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>
         /// The six cube faces of a cell drawn as a form (a formed device, a terrain form): per face whether the neighbour
-        /// leaves it open, the skylight, block light and its direction of the cell it looks into, and the AO of an open face.
+        /// leaves it open, the skylight, block light and its direction of the cell it looks into, and the AO of an open face;
+        /// near a lamp an open side also gets the light at its four corners, by the plain cubes' rule.
         /// The collider faces are recorded with the cube loop's rule — a full unit face toward each neighbour that leaves it
         /// open, a formed neighbour not counting — so the collision body is the cube's. <paramref name="exposed"/> = the open
         /// faces as bits.
@@ -392,6 +426,9 @@ namespace BlocksBeyondTheStars.Client
 
                 c.Set(f, open, light.Skylight(ox, oy, oz), light.BlockLightAt(ox, oy, oz), light.BlockLightDirAt(ox, oy, oz),
                     open ? ctx.Ao.FaceAo(cell.Wx, cell.Wy, cell.Wz, f) : Vector4.one);
+                // Open sides only: a side against a wall would take the light from beyond the wall's edge.
+                c.Lit[f] = open && light.NearLit(ox, oy, oz)
+                    && ctx.Ao.FaceCornerBlockLight(c.CornerLight, c.CornerLightDir, cell.Wx, cell.Wy, cell.Wz, f, c.Light[f], c.LightDir[f]);
             }
 
             return c;
@@ -436,6 +473,22 @@ namespace BlocksBeyondTheStars.Client
             c.SetCubeTiles(ctx.Atlas, cell.Uv, look.HasCap, look.CapUv, look.UvRot, look.Tiles, -1);
             AddTerrainForm(data, terrain.Rects, cell.Local, c, cell.MatR, cell.MatG, cell.Emission, look.TintMode, cell.AnimCode, look.Leaf);
             return true;
+        }
+
+        /// <summary>How high the crossed picture of a strand in the water (kelp, seagrass) may stand: it ends under the lowest
+        /// trough of the waves. The waves only ever sink the surface, so a taller one looked out of the open sea as a row of
+        /// dashes a pixel high.</summary>
+        private static float HeightUnderWater(WaterCells water, int wx, int wy, int wz, float height)
+        {
+            for (int up = 1; up <= 4; up++)
+            {
+                if (water.OpenForWater(wx, wy + up, wz))
+                {
+                    return Mathf.Min(height, up - WaterSurfaceInset - 0.17f);
+                }
+            }
+
+            return height;
         }
     }
 }

@@ -38,13 +38,12 @@ public sealed class HeldItemShapesTests
     [Fact]
     public void TheBaseItems_KeepTheModelTheirKindHad()
     {
-        var drill = HeldItemShapes.Parts("Drill", Tint, Content.GetItem("basic_drill")?.HeldModel)!;
+        var drill = HeldItemShapes.Parts("Drill", Tint)!; // the basic drill has a model of its own in the item data now
         Assert.Equal(3, drill.Count);
         Assert.Equal(0.04f, drill[0].Position.Z);
         Assert.Equal(0.26f, drill[0].Size.Z);
         Assert.Equal(Tint.R, drill[1].Color.R); // the bit carries the kind's tint
 
-        Assert.Equal(Signature("Drill", "basic_drill"), Signature("Drill", null));
         Assert.Equal(Signature("Gun", "unknown_gun"), Signature("Gun", null));
         Assert.Equal(3, HeldItemShapes.Parts("Gun", Tint)!.Count);
         Assert.Equal(2, HeldItemShapes.Parts("Blade", Tint)!.Count);
@@ -74,12 +73,18 @@ public sealed class HeldItemShapesTests
             Assert.NotNull(item.Tool); // a look is for something that is held as a tool
         }
 
-        // the titanium drill, as it was in code: a blue-grey body first, five parts
-        var titanium = HeldItemShapes.Parts("Drill", Tint, Content.GetItem("titanium_drill")!.HeldModel)!;
-        Assert.Equal(5, titanium.Count);
-        Assert.Equal(0.16f, titanium[0].Size.X);
-        Assert.Equal(0.46f, titanium[0].Color.R, 2);
-        Assert.Equal(0.68f, titanium[0].Color.B, 2);
+        // both hand drills: the body first, a glowing strip, and a bit whose rings get smaller toward the tip
+        foreach (string key in new[] { "basic_drill", "titanium_drill" })
+        {
+            var drill = HeldItemShapes.Parts("Drill", Tint, Content.GetItem(key)!.HeldModel)!;
+            Assert.Equal(0.125f, drill[0].Size.X);
+            Assert.Contains(drill, p => p.Glow);
+            // no part so dark that the drill sinks to a black shape in the hand
+            Assert.All(drill, p => Assert.True((0.2126f * p.Color.R) + (0.7152f * p.Color.G) + (0.0722f * p.Color.B) > 0.2f, key));
+            var rings = drill.Where(p => p.Form == HeldPartForm.Chamfer && p.Position.Z > 0.13f).OrderBy(p => p.Position.Z).ToList();
+            Assert.Equal(7, rings.Count);
+            Assert.All(rings.Zip(rings.Skip(1)), pair => Assert.True(pair.Second.Size.X < pair.First.Size.X));
+        }
     }
 
     [Fact]

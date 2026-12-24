@@ -26,7 +26,8 @@ namespace BlocksBeyondTheStars.Client
         private const float DecorFormsRound = 0.25f;
 
         // The housing is light (a dark one reads as almost black in the cabin): the same
-        // plates, joints and rivets as the devices' dark housing metal, on a near-white base.
+        // plates, joints and rivets as the devices' dark housing metal, on a near-white base. On High the shader draws them
+        // at the screen's resolution in the tile's mean colour (_PlateTone), unless a pack or the world brings its own tile.
         private const string MetalTileKey = "devform_metal_light", DeckTileKey = "devform_deck", ScreenTileKey = "devform_screen";
 
         /// <summary>The darkest a screen texel gets, as a share of the screen colour (the tile's black reads as a dim glass).</summary>
@@ -90,6 +91,10 @@ namespace BlocksBeyondTheStars.Client
 
             var metal = FormTileTexture(FormTileBytes(MetalTileKey), MetalTileKey);
             _formHousing = metal != null ? FormLit("StationForm_housing", metal, 0f) : PropTextures.MaterialFor(PropTextures.DecorHousing);
+            if (metal != null && GameTextures.LayerOf(MetalTileKey) == TextureLayer.Official && _formHousing.HasProperty("_PlateTone"))
+            {
+                _formHousing.SetVector("_PlateTone", MeanColour(FormTileBytes(MetalTileKey)));
+            }
 
             // Lit keys of the deck glow where the tile marks them with alpha 0 (the model shader's glow); else it is lit only.
             var deck = FormTileTexture(FormTileBytes(DeckTileKey), DeckTileKey);
@@ -126,9 +131,22 @@ namespace BlocksBeyondTheStars.Client
             return tex;
         }
 
+        /// <summary>The mean colour of a tile as the shader sees it (linear); w = 1 switches the drawn plates on.</summary>
+        private static Vector4 MeanColour(byte[] raw)
+        {
+            var sum = Vector4.zero;
+            for (int o = 0; o < raw.Length; o += 4)
+            {
+                sum += new Vector4(Mathf.GammaToLinearSpace(raw[o] / 255f), Mathf.GammaToLinearSpace(raw[o + 1] / 255f), Mathf.GammaToLinearSpace(raw[o + 2] / 255f), 1f);
+            }
+
+            return sum / sum.w;
+        }
+
         private static Material FormLit(string name, Texture2D tex, float glow)
         {
             var mat = new Material(_formShader) { name = name, color = Color.white, mainTexture = tex };
+            ModelGloss.Apply(mat, ModelGloss.PaintedMetal);
             if (glow > 0f && mat.HasProperty("_Glow"))
             {
                 mat.SetFloat("_Glow", glow);
@@ -141,6 +159,11 @@ namespace BlocksBeyondTheStars.Client
             {
                 mat.SetFloat("_Floor", 0.62f);
                 mat.SetFloat("_Fill", 0.3f);
+            }
+
+            if (mat.HasProperty("_Room"))
+            {
+                mat.SetFloat("_Room", 1f); // where there is a picture of the room (High), its lamps light the furniture instead
             }
 
             return mat;

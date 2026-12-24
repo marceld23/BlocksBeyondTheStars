@@ -28,8 +28,9 @@ namespace BlocksBeyondTheStars.Client
 
             var shipWorld = _ship.transform.position;
             Sky.SpaceSunDir = _hasStar && _root != null
-                ? _root.transform.TransformPoint(_starLocal) - shipWorld // the hull is lit from the system's star
+                ? StarLight.OnHulls(_root.transform.TransformPoint(_starLocal) - shipWorld) // the hull is lit from the system's star
                 : Vector3.zero;
+            StarLight.CalmHulls(true);
             var vel = _hasLastShipWorld && Time.deltaTime > 1e-4f ? (shipWorld - _lastShipWorld) / Time.deltaTime : Vector3.zero;
             if (vel.sqrMagnitude > 400f * 400f)
             {
@@ -54,6 +55,7 @@ namespace BlocksBeyondTheStars.Client
             // the boost burns (#3925, SpaceEngineFx.cs).
             if (cruising && throttle > 0.05f)
             {
+                float mote = HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? 0.45f : 1f; // sparks behind the drawn flame, not blobs
                 _trailAcc += Time.deltaTime * (12f + 40f * throttle) * FxKit.Density * EngineFx.TrailBoost;
                 while (_trailAcc >= 1f)
                 {
@@ -61,7 +63,7 @@ namespace BlocksBeyondTheStars.Client
                     var local = _nozzles.Count > 0 ? _nozzles[Random.Range(0, _nozzles.Count)] : (_exhaust != null ? _exhaust.localPosition : Vector3.zero);
                     var at = _ship.transform.TransformPoint(local);
                     FxKit.Emit(FxKit.Kind.Motes, at, -_ship.transform.forward * (2f + 6f * throttle) + Random.insideUnitSphere * 0.5f,
-                        Random.Range(0.12f, 0.24f), Random.Range(0.5f, 0.9f), EngineFx.TrailColour(Color.Lerp(new Color(0.5f, 0.75f, 1f), Color.white, Random.value * 0.4f)));
+                        Random.Range(0.12f, 0.24f) * mote, Random.Range(0.5f, 0.9f), EngineFx.TrailColour(Color.Lerp(new Color(0.5f, 0.75f, 1f), Color.white, Random.value * 0.4f)));
                 }
             }
 
@@ -144,7 +146,7 @@ namespace BlocksBeyondTheStars.Client
             var b = new Bounds(Vector3.zero, Vector3.one);
             foreach (var mf in _ship.GetComponentsInChildren<MeshFilter>(false))
             {
-                if (mf.sharedMesh == null || mf.GetComponent<MeshRenderer>() == null || mf.GetComponent<FxShield>() != null)
+                if (mf.sharedMesh == null || !mf.TryGetComponent<MeshRenderer>(out var shown) || ShipNavLights.IsGlowCard(shown) || mf.GetComponent<FxShield>() != null)
                 {
                     continue;
                 }
@@ -172,6 +174,10 @@ namespace BlocksBeyondTheStars.Client
             return _shipBounds;
         }
 
+        /// <summary>How far the engines light the hull (metres; a ship is drawn at half its size): the blocks round the nozzles.
+        /// At twice this they dyed the whole stern blue, which is the side the player looks at.</summary>
+        private const float EngineLightReach = 4.5f;
+
         /// <summary>Hangs the per-ship effects on a freshly built hull: the shield bubble and the engine glow light.</summary>
         private void AttachShipFx()
         {
@@ -183,12 +189,13 @@ namespace BlocksBeyondTheStars.Client
             _shipBoundsFor = null;
             var bounds = ShipLocalBounds();
             _shield = FxShield.Attach(_ship.transform, bounds);
+            ShipNavLights.Attach(_ship.transform, _shipCells, _shipCentre, Game?.Content);
             if (_engineLight != 0)
             {
                 FxLights.Remove(_engineLight);
             }
 
-            _engineLight = FxLights.Attach(_ship.transform, EngineLightPoint(bounds), new Color(0.55f, 0.8f, 1f), 0.6f, 9f, flicker: true);
+            _engineLight = FxLights.Attach(_ship.transform, EngineLightPoint(bounds), new Color(0.55f, 0.8f, 1f), 0.6f, EngineLightReach, flicker: true);
         }
 
         /// <summary>One plume per ENGINE (#2157, #2162): the hull's engine blocks, grouped into engines by
@@ -318,7 +325,7 @@ namespace BlocksBeyondTheStars.Client
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             r.sortMode = ParticleSystemSortMode.None;
-
+            EngineFlameCore.Attach(ps, size, 130f, srgbJet: true);
             ps.Play();
             return ps;
         }
@@ -333,7 +340,7 @@ namespace BlocksBeyondTheStars.Client
                 return _thrusterDot;
             }
 
-            const int n = 16;
+            const int n = 48;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
             {
                 wrapMode = TextureWrapMode.Clamp,
@@ -345,7 +352,7 @@ namespace BlocksBeyondTheStars.Client
             for (int x = 0; x < n; x++)
             {
                 float d = Mathf.Clamp01(Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c);
-                px[y * n + x] = new Color(1f, 1f, 1f, Mathf.Pow(Mathf.Clamp01(1f - d), 1.8f));
+                px[y * n + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(0.75f * Mathf.Pow(Mathf.Clamp01(1f - d), 1.8f) + 0.45f * Mathf.Exp(-14f * d * d)));
             }
 
             tex.SetPixels(px);

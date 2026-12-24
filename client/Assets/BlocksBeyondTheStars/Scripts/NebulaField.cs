@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -12,8 +14,9 @@ namespace BlocksBeyondTheStars.Client
     /// PER STAR SYSTEM — patch positions, hues and cloud density all vary by system id — so jumping between
     /// systems shows a visibly different nebula (the rebuild only happens when the system actually changes).
     /// It fades to full in true space / on airless bodies / inside an orbital station, and on a lived-in planet
-    /// it lingers as a faint NIGHT glow, washed out by thick air and gone by day. Per-vertex colour places the
-    /// patches around the sphere; the shader carves the wispy structure. Additive + ZWrite Off, so
+    /// it lingers as a faint NIGHT glow, washed out by thick air and gone by day. On the desktop presets from Medium up
+    /// the sky is drawn once per system into a cube map (layers of gas, dust, the galaxy's disc) and only looked up
+    /// afterwards; elsewhere per-vertex colour places the patches and the shader carves the wisps. Additive + ZWrite Off, so
     /// ships/asteroids/planets paint over it. Sits just inside the star dome so the stars read in front.
     /// </summary>
     public sealed class NebulaField : MonoBehaviour
@@ -29,7 +32,28 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The fixed nebula seed used in menu mode (ignored unless <see cref="MenuBrightness"/> ≥ 0).</summary>
         public int MenuSeed = 1337;
 
-        private const float MaxBrightness = 0.5f; // additive cap — keep the void mostly dark, clouds a soft glow
+        private static readonly float MaxBrightness = 0.36f; // additive cap — keep the void mostly dark, clouds a soft glow
+
+        /// <summary>The drawn sky: how many clouds lie round it, and the size of one cube face. A 70° view of a 1440p screen
+        /// shows about one face, and gas is soft, so 1024 is enough: 25 MB. Medium halves the side: 6 MB.</summary>
+        private const int Clouds = 6;
+        private const int FaceHigh = 1024;
+        private const int FaceMedium = 512;
+
+        /// <summary>One system's three hues: the wide thin gas, the dense gas, and the thin gas of every other cloud. Violet or
+        /// magenta stands against teal, azure or ember in each, so that no sky is a single colour; none is a plain green, which
+        /// reads as fog, not as gas.</summary>
+        private static readonly Vector3[] Hues =
+        {
+            new Vector3(0.72f, 0.86f, 0.52f), // violet, magenta, teal
+            new Vector3(0.63f, 0.80f, 0.51f), // indigo, orchid, teal
+            new Vector3(0.79f, 0.94f, 0.55f), // purple, rose, azure
+            new Vector3(0.57f, 0.77f, 0.92f), // azure, violet, rose
+            new Vector3(0.69f, 0.53f, 0.05f), // indigo, teal, ember
+            new Vector3(0.87f, 0.74f, 0.56f), // magenta, violet, azure
+            new Vector3(0.52f, 0.62f, 0.85f), // teal, blue, magenta
+            new Vector3(0.03f, 0.91f, 0.61f), // ember, rose, blue
+        };
 
         private Transform _dome;
         private MeshFilter _filter;
@@ -39,6 +63,10 @@ namespace BlocksBeyondTheStars.Client
         private string _builtForSystem = "\0"; // system id the current dome mesh was seeded for
         private bool _menuBuilt;               // menu mode: the dome was built for _menuSeedBuilt
         private int _menuSeedBuilt;
+        private int _seed = 1;                 // what the dome was built for; the drawn sky follows it
+        private RenderTexture _sky;            // the drawn sky, null on the tiers that show the plain clouds
+        private int _skySeed;                  // the seed the drawn sky holds
+        private bool _deepSpace = true;        // no air above: the void shows its own deep blue
 
         private void Awake()
         {
@@ -80,21 +108,156 @@ namespace BlocksBeyondTheStars.Client
             {
                 Destroy(_mat);
             }
+
+            FreeSky();
+        }
+
+        private void FreeSky()
+        {
+            if (_sky != null)
+            {
+                _sky.Release();
+                Destroy(_sky);
+                _sky = null;
+            }
         }
 
         private static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
+        private static readonly int DetailId = Shader.PropertyToID("_Detail");
+        private static readonly int SkyId = Shader.PropertyToID("_NebulaTex");
+        private static readonly int GasAtId = Shader.PropertyToID("_GasAt");
+        private static readonly int GasDeepId = Shader.PropertyToID("_GasDeep");
+        private static readonly int GasWarmId = Shader.PropertyToID("_GasWarm");
+        private static readonly int GasSeedId = Shader.PropertyToID("_GasSeed");
+        private static readonly int GasFaceId = Shader.PropertyToID("_GasFace");
         private MeshRenderer _renderer;
 
         /// <summary>Writes the shader brightness and switches the renderer off while the gas is dark (#1513): the
-        /// dome covers the whole sky and its two per-pixel fbm evaluations used to run by day at brightness 0.</summary>
+        /// dome covers the whole sky and its two per-pixel fbm evaluations used to run by day at brightness 0. The sky is drawn
+        /// here too, so a system whose gas is never seen costs nothing.</summary>
         private void ApplyBrightness(float value)
         {
-            _mat.SetFloat(BrightnessId, value);
             bool visible = value > 0.001f;
+            _mat.SetFloat(BrightnessId, value);
+            _mat.SetFloat(DetailId, visible && DrawnSkyReady() ? (_deepSpace ? 1f : 0.2f) : 0f); // follows a preset change
             if (_renderer != null && _renderer.enabled != visible)
             {
                 _renderer.enabled = visible;
             }
+        }
+
+        /// <summary>True while the cube map holds this system's sky; draws it when the system, the preset or the graphics device
+        /// changed. That is about 6 million pixels of layered noise on High: a few milliseconds of a desktop card, once per
+        /// system, in the moment the sky changes anyway.</summary>
+        private bool DrawnSkyReady()
+        {
+            if (!HighDetails.DesktopClass || FxKit.Preset < QualityPreset.Medium)
+            {
+                FreeSky();
+                return false;
+            }
+
+            int size = FxKit.Preset >= QualityPreset.High ? FaceHigh : FaceMedium;
+            if (_sky != null && _sky.width == size && _sky.IsCreated() && _skySeed == _seed)
+            {
+                return true;
+            }
+
+            int pass = _mat.FindPass("NebulaBake");
+            if (pass < 0)
+            {
+                return false; // the built-in pipeline's shader has only the plain clouds
+            }
+
+            if (_sky == null || _sky.width != size)
+            {
+                FreeSky();
+                _sky = NewSky(size);
+            }
+
+            if (!_sky.IsCreated() && !_sky.Create())
+            {
+                return false;
+            }
+
+            DrawSky(pass, size);
+            _skySeed = _seed;
+            _mat.SetTexture(SkyId, _sky);
+            return true;
+        }
+
+        private static RenderTexture NewSky(int size)
+        {
+            // Light only, no alpha: the packed float format is half the size of a half-float one.
+            const GraphicsFormat packed = GraphicsFormat.B10G11R11_UFloatPack32;
+            bool ok = SystemInfo.IsFormatSupported(packed, GraphicsFormatUsage.Render) && SystemInfo.IsFormatSupported(packed, GraphicsFormatUsage.Linear);
+            return new RenderTexture(new RenderTextureDescriptor(size, size, ok ? packed : GraphicsFormat.R16G16B16A16_SFloat, 0) { dimension = TextureDimension.Cube })
+            {
+                name = "Nebula sky",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontSave,
+            };
+        }
+
+        private void DrawSky(int pass, int size)
+        {
+            var at = new Vector4[Clouds];
+            var deep = new Vector4[Clouds];
+            var warm = new Vector4[Clouds];
+            Vector4 place = PlanSky(new System.Random(_seed), at, deep, warm);
+            using (var cmd = new CommandBuffer { name = "Nebula sky" })
+            {
+                cmd.SetGlobalVectorArray(GasAtId, at);
+                cmd.SetGlobalVectorArray(GasDeepId, deep);
+                cmd.SetGlobalVectorArray(GasWarmId, warm);
+                cmd.SetGlobalVector(GasSeedId, place);
+                for (int face = 0; face < 6; face++)
+                {
+                    cmd.SetRenderTarget(_sky, 0, (CubemapFace)face);
+                    cmd.SetGlobalVector(GasFaceId, new Vector4(face, 1f / size, 0f, 0f));
+                    cmd.DrawProcedural(Matrix4x4.identity, _mat, pass, MeshTopology.Triangles, 3);
+                }
+
+                Graphics.ExecuteCommandBuffer(cmd);
+            }
+        }
+
+        /// <summary>Where a system's clouds lie and which hues they have, all from its seed. The clouds stand on a spiral round
+        /// the whole sphere, turned and shaken at random: a random spread alone leaves half the sky empty in some systems.</summary>
+        private static Vector4 PlanSky(System.Random rng, Vector4[] at, Vector4[] deep, Vector4[] warm)
+        {
+            float Next() => (float)rng.NextDouble();
+            Vector3 hues = Hues[rng.Next(Hues.Length)];
+            float lean = (Next() - 0.5f) * 0.08f;
+            var place = new Vector4(Next() * 60f, Next() * 60f, Next() * 60f, 0f);
+            float turn = Next() * 360f;
+            Quaternion tilt = Quaternion.Euler(Next() * 180f, Next() * 360f, 0f);
+            for (int k = 0; k < at.Length; k++)
+            {
+                float z = 1f - (((2f * k) + 1f) / at.Length);
+                float a = (turn * Mathf.Deg2Rad) + (k * 2.399963f); // the golden angle
+                float r = Mathf.Sqrt(1f - (z * z));
+                Vector3 dir = tilt * new Vector3(r * Mathf.Cos(a), r * Mathf.Sin(a), z);
+                dir = (dir + new Vector3(Next() - 0.5f, Next() - 0.5f, Next() - 0.5f) * 0.5f).normalized;
+                at[k] = new Vector4(dir.x, dir.y, dir.z, 3.2f + (3f * Next()));
+
+                bool other = k % 2 == 1;
+                float thin = other ? hues.z : hues.x;
+                float dense = other && Next() < 0.5f ? hues.x : hues.y;
+                deep[k] = Gas(thin + lean + ((Next() - 0.5f) * 0.05f), 0.80f, 0.62f);
+                warm[k] = Gas(dense + lean + ((Next() - 0.5f) * 0.05f), 0.72f, 0.86f);
+                deep[k].w = 0.55f + (0.55f * Next());
+            }
+
+            return place;
+        }
+
+        private static Vector4 Gas(float hue, float saturation, float value)
+        {
+            hue = Mathf.Repeat(hue, 1f);
+            Color c = Color.HSVToRGB(hue > 0.18f && hue < 0.49f ? 0.49f : hue, saturation, value).linear;
+            return new Vector4(c.r, c.g, c.b, 0f);
         }
 
         private void LateUpdate()
@@ -120,6 +283,7 @@ namespace BlocksBeyondTheStars.Client
                     _menuSeedBuilt = MenuSeed;
                     _builtForSystem = "menu:" + MenuSeed;
                     var prev = _mesh;
+                    _seed = MenuSeed;
                     _mesh = BuildDomeMesh(MenuSeed);
                     _filter.sharedMesh = _mesh;
                     if (prev != null)
@@ -128,6 +292,7 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
+                _deepSpace = true;
                 _brightness = Mathf.Clamp01(MenuBrightness);
                 ApplyBrightness(_brightness * MaxBrightness);
                 return;
@@ -147,7 +312,8 @@ namespace BlocksBeyondTheStars.Client
                 _builtForSystem = sysKey;
                 _menuBuilt = false; // the dome is a system's now
                 var old = _mesh;
-                _mesh = BuildDomeMesh(StableHash(sysKey));
+                _seed = StableHash(sysKey);
+                _mesh = BuildDomeMesh(_seed);
                 _filter.sharedMesh = _mesh;
                 if (old != null)
                 {
@@ -159,10 +325,11 @@ namespace BlocksBeyondTheStars.Client
             bool spaceSky = Game.SpaceViewActive || !string.IsNullOrEmpty(Game.StationName)
                             || (Game.Environment != null && Game.Environment.SpaceSky) || Game.OnFootInSpace;
 
+            _deepSpace = spaceSky;
             float target;
             if (spaceSky)
             {
-                target = 1f;
+                target = Game.SpaceViewActive ? Mathf.Clamp01(Starfield.SkyFade) : 1f; // goes with the stars on the way down and up
                 _brightness = target; // no slow fade in true space
             }
             else
@@ -176,7 +343,7 @@ namespace BlocksBeyondTheStars.Client
                 _brightness = Mathf.MoveTowards(_brightness, target, Time.deltaTime * 0.7f);
             }
 
-            ApplyBrightness(_brightness * MaxBrightness);
+            ApplyBrightness(_brightness * MaxBrightness * (1f - Sky.UnderwaterSky));
         }
 
         /// <summary>Night strength 0..1 from the local time of day — mirrors the Starfield's dusk/dawn curve so

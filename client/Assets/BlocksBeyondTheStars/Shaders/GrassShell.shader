@@ -39,6 +39,7 @@ Shader "BlocksBeyondTheStars/GrassShell"
             #include "AtmosphereCommon.hlsl" // the shared haze, cloud shade, wind and weather traces
             #include "GrassShellCommon.hlsl"
             #include "MeadowLight.hlsl"
+            #include "LookSurface.hlsl" // which tiles a player painted
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
@@ -68,6 +69,7 @@ Shader "BlocksBeyondTheStars/GrassShell"
                 // the step from the lowest to the highest plate is 1.4 instead of 2.3.
                 float shade = lerp(lerp(0.52, 0.78, calm), 1.0, i.info.w) + lerp(0.22, 0.10, calm) * s.y * s.y;
                 albedo *= lerp(1.0, shade, i.fade);
+                albedo = BbtsHoldChroma(albedo, _Sc_LookStyle.x * BbtsTileHeld(BbtsTileMask(i.tile.xy + i.tile.zw * 0.5))); // like the ground they stand on
 
                 float gloss = 0.0;
                 float snowCap = BbtsWeatherSurface(albedo, gloss, i.wp, float3(0.0, 1.0, 0.0), i.info.x); // wet darkens, snow whitens (#2398)

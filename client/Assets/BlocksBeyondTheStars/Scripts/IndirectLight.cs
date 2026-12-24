@@ -50,6 +50,7 @@ namespace BlocksBeyondTheStars.Client
         private static int _rendererIndex = -1;
         private static bool _lookedUp, _shipped, _parked, _gameplayLit;
         private static int _lastLitFrame = -1;
+        private static float _openDay; // IndirectLightRules.OpenDay of the last frame that changed it
         private static Light _sun;
 
         /// <summary>This build carries the technique and this graphics card can run it.</summary>
@@ -154,10 +155,7 @@ namespace BlocksBeyondTheStars.Client
         public static void Configure(bool on)
         {
             bool active = on && Supported;
-            // #4371: z and w are the shade's shares (IndirectLightRules) — the flat fills that stay, the edge shade spared.
-            Shader.SetGlobalVector(GlobalId, active
-                ? new Vector4(1f, BakedBlockLightShare, IndirectLightRules.ClassicFillShare, IndirectLightRules.EdgeShadeSpare)
-                : Vector4.zero);
+            PublishShares(active);
             if (active == Active)
             {
                 return;
@@ -167,6 +165,30 @@ namespace BlocksBeyondTheStars.Client
             if (!active)
             {
                 LeaveRayScene();
+            }
+        }
+
+        /// <summary>#4371: z and w are the shade's shares (<see cref="IndirectLightRules"/>) — the flat fills that stay, the edge
+        /// shade spared.</summary>
+        private static void PublishShares(bool active)
+            => Shader.SetGlobalVector(GlobalId, active
+                ? new Vector4(1f, BakedBlockLightShare, IndirectLightRules.FillShare(_openDay), IndirectLightRules.EdgeShadeSpare)
+                : Vector4.zero);
+
+        /// <summary>Tells the shade how much of an open day it lies in (<see cref="IndirectLightRules.OpenDay"/>), every frame
+        /// from <see cref="Sky"/>. Unity's own light keeps its strength: more of it would lift the sunlit tops as much as the
+        /// shade, and caves with them.</summary>
+        internal static void SetOpenDay(float openDay)
+        {
+            if (Mathf.Abs(openDay - _openDay) < 0.004f && (openDay > 0f || _openDay <= 0f))
+            {
+                return;
+            }
+
+            _openDay = openDay;
+            if (Active)
+            {
+                PublishShares(true);
             }
         }
 

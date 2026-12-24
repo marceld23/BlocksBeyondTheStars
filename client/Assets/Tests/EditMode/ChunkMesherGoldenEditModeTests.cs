@@ -115,10 +115,13 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-23 (the restaurant and furnishings, #4594): eleven more blocks (four holo computer displays, three
         // lamps with their unlit twins, the light switch) shifted the block ids and atlas slots. Geometry did not change
         // (19330 / 15423 verts, 8744 + 306 / 6997 + 140 tris, 3316 / 2886 collider tris); sky unchanged.
+        // Re-pinned 2026-12-24 (the look package): new gloss values of the materials and the light of the chamfers, both vertex
+        // data. Geometry did not change (15423 verts, 6997 + 140 tris, 2886 collider tris); deep and sky unchanged. With the
+        // changes switched off the mesher reproduces the pins of 2026-12-23 bit for bit.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
             ["deep (5,1,7)"] = 0x655ebd5c61ce6d39UL,
-            ["surface (5,2,7)"] = 0x1df2c6a02e5a7942UL,
+            ["surface (5,2,7)"] = 0x35e9ebdddc6738a8UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 

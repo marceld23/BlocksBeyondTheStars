@@ -139,7 +139,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 case "plates":
                     {
-                        var mat = Lit(_coat.Accent(Rgb(c.BellyRgb) * 0.85f), HideOr("plated"));
+                        var mat = LitHide(_coat.Accent(Rgb(c.BellyRgb) * 0.85f), "plated");
                         for (int i = 0; i < 7; i++)
                         {
                             float z = Mathf.Lerp(-tl * 0.4f, tl * 0.4f, i / 6f);
@@ -152,7 +152,7 @@ namespace BlocksBeyondTheStars.Client
 
                 case "spikes":
                     {
-                        var mat = Lit(new Color(0.22f, 0.18f, 0.16f), null);
+                        var mat = Lit(new Color(0.22f, 0.18f, 0.16f), null, gloss: HornGloss);
                         for (int i = 0; i < 12; i++)
                         {
                             float z = Mathf.Lerp(-tl * 0.45f, tl * 0.45f, i / 11f);
@@ -222,7 +222,7 @@ namespace BlocksBeyondTheStars.Client
             Color bellyColor = Rgb(c.BellyRgb);
             NewCoat(c, MoodOf(c, 0f, false, false), 1f, 1f); // the archetype carries no mood tint and no glow factor
             _bodyMat = _coat.Mat(CoatPart.Torso);
-            var plateMat = Lit(_coat.Accent(Color.Lerp(baseColor, bellyColor, 0.5f) * 0.9f), HideOr("plated"));
+            var plateMat = LitHide(_coat.Accent(Color.Lerp(baseColor, bellyColor, 0.5f) * 0.9f), "plated");
             var bellyMat = _coat.Mat(CoatPart.Belly);
             var spikeMat = DarkHornMaterial(c);
             var glowMat = Unlit(Color.Lerp(bellyColor, new Color(1f, 0.85f, 0.4f), 0.7f));
@@ -326,7 +326,7 @@ namespace BlocksBeyondTheStars.Client
             NewCoat(c, MoodOf(c, 0f, false, false), 1.3f, 1f);
             _bodyMat = _coat.Mat(CoatPart.Torso);
             var bellyMat = _coat.Mat(CoatPart.Belly);
-            var finMat = Lit(_coat.Accent(Color.Lerp(baseColor, bellyColor, 0.35f) * 0.95f), HideOr("plated"));
+            var finMat = LitHide(_coat.Accent(Color.Lerp(baseColor, bellyColor, 0.35f) * 0.95f), "plated");
             var spineMat = Lit(baseColor * 0.6f, null);
             var glowMat = Unlit(Color.Lerp(bellyColor, new Color(0.5f, 0.95f, 1f), 0.7f));
             int spineRows = Mathf.Clamp(c.Horns, 0, 2);
@@ -446,7 +446,7 @@ namespace BlocksBeyondTheStars.Client
             NewCoat(c, MoodOf(c, 0f, false, false), 1.3f, 1f);
             _bodyMat = _coat.Mat(CoatPart.Torso);
             var bellyMat = _coat.Mat(CoatPart.Belly);
-            var sailMat = Lit(_coat.Accent(Color.Lerp(bellyColor, baseColor, 0.3f)), HideOr("plated"));
+            var sailMat = LitHide(_coat.Accent(Color.Lerp(bellyColor, baseColor, 0.3f)), "plated");
             var glowMat = Unlit(Color.Lerp(bellyColor, new Color(0.7f, 0.95f, 1f), 0.6f));
             int sailPairs = Mathf.Clamp(c.WingPairs, 2, 5);
 

@@ -43,8 +43,8 @@ namespace BlocksBeyondTheStars.Client
     /// Small plants as bodies (<see cref="GameLook.PlantBodies"/>). The chunk mesh keeps
     /// every plant as its crossed picture (the far picture). Near the camera this component draws the plant's real
     /// body instead — a rosette of leaves, a flower on round stems, a bush of small cubes (<see cref="PlantForms"/>) —
-    /// as GPU instances, one draw per species individual and chunk; the shaders cross-fade the two by a screen-door
-    /// dither over the last metres of the range. The pattern of <see cref="CrownClusters"/> and
+    /// as GPU instances, one draw per species individual and chunk; over the last metres of the range the shaders change
+    /// from one to the other plant by plant. The pattern of <see cref="CrownClusters"/> and
     /// <see cref="GrassClumps"/>: the mesher records points, nothing here is in the chunk mesh.
     /// </summary>
     public sealed partial class PlantBodies : MonoBehaviour

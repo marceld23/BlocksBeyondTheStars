@@ -56,28 +56,33 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-23 (the restaurant and furnishings, #4594): eleven more blocks (four holo computer displays, three
         // lamps with their unlit twins, the light switch) shifted the block ids and atlas slots, as in the classic golden,
         // whose vertex and triangle counts did not move. No line of the mesher changed.
+        // Re-pinned 2026-12-24 (the look package): the vertex data changed, the shape did not. Lamp light on formed cells is a
+        // mean per corner instead of one value per cell, a chamfer takes the brightest light of the open sides it lies between, a
+        // lamp shines through a pane, a shaped one too, blades under water know the surface above them, a hanging
+        // plant's planes have the handedness of their turned-over picture, and the gloss values of the materials moved.
+        // With these six switched off the mesher reproduces every pin of 2026-12-23 bit for bit; the record checksums stayed.
         internal static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
         {
             ["synthetic deep @ Potato"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ Potato"] = (0x1df2c6a02e5a7942UL, 0xc1b8b05c7965f66bUL),
-            ["synthetic surface, terrain forms @ Potato"] = (0x1df2c6a02e5a7942UL, 0xc1b8b05c7965f66bUL),
-            ["features, planet @ Potato"] = (0x0086f6a2efc1ceb2UL, 0x852d5c052a280833UL),
-            ["features, ship @ Potato"] = (0x7fb50a6a37aed494UL, 0xa3972aecc10d77a7UL),
+            ["synthetic surface @ Potato"] = (0x35e9ebdddc6738a8UL, 0xc1b8b05c7965f66bUL),
+            ["synthetic surface, terrain forms @ Potato"] = (0x35e9ebdddc6738a8UL, 0xc1b8b05c7965f66bUL),
+            ["features, planet @ Potato"] = (0xcc239a73b4536e49UL, 0x852d5c052a280833UL),
+            ["features, ship @ Potato"] = (0xb6a395927d29dc83UL, 0xa3972aecc10d77a7UL),
             ["synthetic deep @ Low"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ Low"] = (0x1df2c6a02e5a7942UL, 0xc1b8b05c7965f66bUL),
-            ["synthetic surface, terrain forms @ Low"] = (0x1df2c6a02e5a7942UL, 0xc1b8b05c7965f66bUL),
-            ["features, planet @ Low"] = (0xd2979f90f6721027UL, 0x9750e30b3fa9a819UL),
-            ["features, ship @ Low"] = (0x7fb50a6a37aed494UL, 0xa3972aecc10d77a7UL),
+            ["synthetic surface @ Low"] = (0x35e9ebdddc6738a8UL, 0xc1b8b05c7965f66bUL),
+            ["synthetic surface, terrain forms @ Low"] = (0x35e9ebdddc6738a8UL, 0xc1b8b05c7965f66bUL),
+            ["features, planet @ Low"] = (0xa07c7e592a068eb4UL, 0x9750e30b3fa9a819UL),
+            ["features, ship @ Low"] = (0xb6a395927d29dc83UL, 0xa3972aecc10d77a7UL),
             ["synthetic deep @ Medium"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ Medium"] = (0xa43bcf8e009cc14aUL, 0x61a36c61e5ac7ac4UL),
-            ["synthetic surface, terrain forms @ Medium"] = (0x142e9ea78f55376dUL, 0xe5670985c4bb43ecUL),
-            ["features, planet @ Medium"] = (0x1c54438cf2064330UL, 0xf54db277eaa4c72cUL),
-            ["features, ship @ Medium"] = (0xaf8b49494d37b6c9UL, 0xc0066dc6cc159e50UL),
+            ["synthetic surface @ Medium"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
+            ["synthetic surface, terrain forms @ Medium"] = (0x00a4ab503cc36b3bUL, 0xe5670985c4bb43ecUL),
+            ["features, planet @ Medium"] = (0xb3fb5a1d94112710UL, 0xf54db277eaa4c72cUL),
+            ["features, ship @ Medium"] = (0xdf7dddddbd7ace1fUL, 0xc0066dc6cc159e50UL),
             ["synthetic deep @ High"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ High"] = (0xa43bcf8e009cc14aUL, 0x61a36c61e5ac7ac4UL),
-            ["synthetic surface, terrain forms @ High"] = (0x142e9ea78f55376dUL, 0xe5670985c4bb43ecUL),
-            ["features, planet @ High"] = (0x1c54438cf2064330UL, 0xf54db277eaa4c72cUL),
-            ["features, ship @ High"] = (0xaf8b49494d37b6c9UL, 0xc0066dc6cc159e50UL),
+            ["synthetic surface @ High"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
+            ["synthetic surface, terrain forms @ High"] = (0x00a4ab503cc36b3bUL, 0xe5670985c4bb43ecUL),
+            ["features, planet @ High"] = (0xb3fb5a1d94112710UL, 0xf54db277eaa4c72cUL),
+            ["features, ship @ High"] = (0xdf7dddddbd7ace1fUL, 0xc0066dc6cc159e50UL),
         };
 
         internal static readonly QualityPreset[] Tiers = { QualityPreset.Potato, QualityPreset.Low, QualityPreset.Medium, QualityPreset.High };

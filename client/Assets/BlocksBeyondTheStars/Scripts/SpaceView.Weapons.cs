@@ -291,7 +291,7 @@ namespace BlocksBeyondTheStars.Client
             var world = new Bounds(go.transform.position, Vector3.zero);
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
             {
-                if (r.GetComponent<FxShield>() != null)
+                if (r.GetComponent<FxShield>() != null || ShipNavLights.IsGlowCard(r))
                 {
                     continue;
                 }

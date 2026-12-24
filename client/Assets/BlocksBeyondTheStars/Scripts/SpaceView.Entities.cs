@@ -108,6 +108,7 @@ namespace BlocksBeyondTheStars.Client
                                     av.Plume = exPlume;
                                 }
                             }
+                            ShipNavLights.Attach(vox.transform, CellsFromDesign(rd, out var pivot), pivot, Game.Content);
                             av.HullMat = null; // a voxel ship carries its real block textures — paint is meshed in
                             av.Voxel = true;
                             av.HullRgb = hullRgb;

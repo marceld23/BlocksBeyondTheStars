@@ -138,6 +138,7 @@ namespace BlocksBeyondTheStars.Client
                 _compassGate = Blip(_compassParent, Color.white, 10f);
                 _compassGateDist = UiText.Add(_compassParent, -10, HudRightColumn.CaptionY(2), 140, HudRightColumn.CaptionRowH, string.Empty, 12,
                     OtherSideInk, TextAnchor.MiddleCenter, FontStyle.Bold);
+                _quiet.Back(0.5f, _compassGateDist); // the plate of the dial's other captions
             }
 
             PlaceBlip(_compassGate, have, new Vector3(view.GateX, view.GateY, view.GateZ), radius, out float dist);

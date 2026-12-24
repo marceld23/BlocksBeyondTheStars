@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
 
@@ -21,6 +22,33 @@ namespace BlocksBeyondTheStars.Client
     public static partial class ChunkMesher
     {
         [System.ThreadStatic] private static bool[] _bevelCapVox;
+
+        /// <summary>The light of one chamfer strip or corner of the cube at <paramref name="w"/>: the brightest daylight and the
+        /// brightest lamp light of the cells its own <paramref name="faces"/> (one bit each) look into. The cell above is solid for
+        /// every block inside a wall, and the strips stood there as black outlines; one cell for the whole cube would carry the
+        /// day of one side to the strips of the other.</summary>
+        private static void ChamferLight(MeshLight light, int faces, Vector3i w, out float sky, out Vector3 bl, out Vector3 blDir)
+        {
+            sky = 0f;
+            bl = Vector3.zero;
+            blDir = Vector3.zero;
+            for (int f = 0; f < Faces.Length; f++)
+            {
+                if ((faces & (1 << f)) == 0)
+                {
+                    continue;
+                }
+
+                var dir = Faces[f];
+                sky = Mathf.Max(sky, light.Skylight(w.X + dir.X, w.Y + dir.Y, w.Z + dir.Z));
+                Vector3 lamp = light.BlockLightAt(w.X + dir.X, w.Y + dir.Y, w.Z + dir.Z);
+                if (lamp.sqrMagnitude > bl.sqrMagnitude)
+                {
+                    bl = lamp;
+                    blDir = light.BlockLightDirAt(w.X + dir.X, w.Y + dir.Y, w.Z + dir.Z);
+                }
+            }
+        }
 
         /// <summary>Index 0–11 of the cube edge between the faces (<paramref name="axisA"/>, <paramref name="sa"/>) and
         /// (<paramref name="axisB"/>, <paramref name="sb"/>), <paramref name="axisA"/> &lt; <paramref name="axisB"/>.</summary>

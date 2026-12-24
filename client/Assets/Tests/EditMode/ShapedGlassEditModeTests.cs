@@ -101,5 +101,74 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Assert.That(data.TransparentTris.Count, Is.EqualTo(0));
             });
         }
+
+        /// <summary>A pane in the wall between a lit room and the open air: its faces toward the open show the lamp light of the room
+        /// behind them, its faces toward the room none. A shaped pane follows the cube's rule.</summary>
+        [TestCase(BlockShape.Cube)]
+        [TestCase(BlockShape.Slab)]
+        [TestCase(BlockShape.Stairs)]
+        [TestCase(BlockShape.Sphere)]
+        public void APaneOfALitRoom_ShinesOutward_AndStaysPlainGlassInside(BlockShape shape)
+        {
+            WithAtlas((content, atlas) =>
+            {
+                var chunk = LitRoomWithAPane(content, shape);
+                BlockId World(int x, int y, int z) =>
+                    x >= 0 && y >= 0 && z >= 0 &&
+                    x < WorldConstants.ChunkSize && y < WorldConstants.ChunkSize && z < WorldConstants.ChunkSize
+                        ? chunk.Get(x, y, z)
+                        : BlockId.Air;
+
+                var data = ChunkMesher.BuildGeometry(chunk, content, World, atlas);
+                int outward = 0, inward = 0;
+                foreach (int i in data.TransparentTris)
+                {
+                    float toOpen = data.Normals[i].x; // the room lies toward -X
+                    if (toOpen > 0.5f)
+                    {
+                        outward++;
+                        Assert.That(data.BlockLight[i].magnitude, Is.GreaterThan(0.05f), $"{shape}: the lit room must show at {data.Verts[i]}");
+                    }
+                    else if (toOpen < -0.5f)
+                    {
+                        inward++;
+                        Assert.That(data.BlockLight[i].magnitude, Is.LessThan(1e-6f), $"{shape}: no lamp behind the pane at {data.Verts[i]}");
+                    }
+                }
+
+                Assert.That(outward, Is.GreaterThan(0), $"{shape}: a face toward the open");
+                Assert.That(inward, Is.GreaterThan(0), $"{shape}: a face toward the room");
+            });
+        }
+
+        /// <summary>A stone hut with a lamp in it and one pane at the chunk's centre, in the wall toward +X.</summary>
+        private static ChunkData LitRoomWithAPane(GameContent content, BlockShape shape)
+        {
+            var stone = content.GetBlock("stone").NumericId;
+            var chunk = new ChunkData(new ChunkCoord(0, 0, 0));
+            for (int x = C - 6; x <= C; x++)
+            {
+                for (int y = C - 3; y <= C + 3; y++)
+                {
+                    for (int z = C - 3; z <= C + 3; z++)
+                    {
+                        bool wall = x == C - 6 || x == C || Mathf.Abs(y - C) == 3 || Mathf.Abs(z - C) == 3;
+                        if (wall)
+                        {
+                            chunk.Set(x, y, z, stone);
+                        }
+                    }
+                }
+            }
+
+            chunk.Set(C - 4, C, C, content.GetBlock("light_white").NumericId);
+            chunk.Set(C, C, C, content.GetBlock("glass").NumericId);
+            if (shape != BlockShape.Cube)
+            {
+                chunk.SetShape(C, C, C, ShapeCode.Pack(shape, 0));
+            }
+
+            return chunk;
+        }
     }
 }

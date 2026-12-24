@@ -31,12 +31,18 @@ namespace BlocksBeyondTheStars.Client.Feel
         /// <summary>The darkest the blob gets (alpha).</summary>
         public const float MaxAlpha = 0.42f;
 
-        /// <summary>The least a flier's drop shadow shows on a preset with sun shadows by day (the ground figures' blob is
-        /// off there — the sun's own shadow grounds them).</summary>
+        /// <summary>The least a flier's drop shadow shows on a preset with sun shadows by day (on the desktop from Medium up
+        /// <see cref="GroundDayStrength"/> is already above it).</summary>
         public const float FlierDayStrength = 0.6f;
 
-        /// <summary>From this height a flier's drop shadow gets its full day strength; below it the floor ramps in, so a
-        /// bird sitting on the ground by day is grounded by the sun's shadow alone, like a walker.</summary>
+        /// <summary>The least light the client hands in for every figure by day, a flying animal too, beside the sun's own shadow,
+        /// on the desktop from Medium up: the dark patch right under the feet that the shadow map is too coarse for. Everywhere else it is 0
+        /// there and the sun's shadow alone grounds the figure.</summary>
+        public const float GroundDayStrength = 0.62f;
+
+        /// <summary>From this height a flier's drop shadow gets its full day strength; below it the floor ramps in, so
+        /// where the client hands in no light by day (Low, the browser, a tablet) a bird sitting on the ground is grounded by
+        /// the sun's shadow alone, like a walker.</summary>
         public const float FlierAirborneHeight = 2f;
 
         /// <summary>The blob's alpha for a figure <paramref name="height"/> metres over the ground at the light

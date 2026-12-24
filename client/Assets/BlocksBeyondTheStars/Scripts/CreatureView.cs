@@ -438,7 +438,8 @@ namespace BlocksBeyondTheStars.Client
             new CreatureBuilder { Ground = ProbeGround, Planets = PlanetOf }.Build(root, c);
             if (c.Habitat != "Water" && c.Size <= 4f)
             {
-                BlobShadow.Attach(root, Game, 0.5f * Mathf.Clamp(c.Size, 0.4f, 4f), flier: c.Habitat == "Air");
+                float wide = c.Size > 1.5f ? 0.75f : 0.5f; // a big body hides a small patch
+                BlobShadow.Attach(root, Game, wide * Mathf.Clamp(c.Size, 0.4f, 4f), flier: c.Habitat == "Air");
             }
             var voice = CreatureVoiceBank.For(c);
             bool echo = string.Equals(c.Habitat, "Cave", System.StringComparison.OrdinalIgnoreCase);

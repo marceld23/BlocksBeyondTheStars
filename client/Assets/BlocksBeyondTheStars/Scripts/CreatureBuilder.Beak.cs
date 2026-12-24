@@ -67,7 +67,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Color beak = Rgb(c.BeakRgb);
-            return (Lit(beak, null), Lit(beak * BeakTipShade, null));
+            return (Lit(beak, null, gloss: HornGloss), Lit(beak * BeakTipShade, null, gloss: HornGloss));
         }
 
         /// <summary>A chicken's beak: a short cone — a base block on the skull below the eyes and a narrower tip in front of it,

@@ -166,8 +166,7 @@ namespace BlocksBeyondTheStars.Client
                 data.Tangents.Add(tv);
                 data.SkyUv.Add(new Vector2(c.Sky[dir], mode));
                 data.LeafUv.Add(leaf);
-                data.BlockLight.Add(c.Light[dir]);
-                data.BlockLightDir.Add(c.LightDir[dir]);
+                c.AddBlockLight(data, dir, pts[i]);
             }
 
             var tris = data.OpaqueTris;

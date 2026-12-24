@@ -41,14 +41,29 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int RoomProbeId = Shader.PropertyToID("_Sc_RoomProbe");
         private static readonly int WindId = Shader.PropertyToID("_Sc_Wind");
         private static readonly int GlowHazeId = Shader.PropertyToID("_Sc_LookGlowHaze");
+        private static readonly int MeltId = Shader.PropertyToID("_Sc_LookMelt");
+        private static readonly int Melt2Id = Shader.PropertyToID("_Sc_LookMelt2");
         private static readonly int LookModelId = Shader.PropertyToID("_Sc_LookModel");
         private static readonly int ModelLightId = Shader.PropertyToID("_Sc_ModelLight");
         private static readonly int IndoorId = Shader.PropertyToID("_Sc_Indoor");
+        private static readonly int FogSkyId = Shader.PropertyToID("_Sc_FogSky");
+        private static readonly int FogSunId = Shader.PropertyToID("_Sc_FogSun");
+        private static readonly int FogSunDirId = Shader.PropertyToID("_Sc_FogSunDir");
+        private static readonly int SkyZenithId = Shader.PropertyToID("_Sc_SkyZenith");
+        private static readonly int LookStyleId = Shader.PropertyToID("_Sc_LookStyle");
+        private static readonly int LookDayId = Shader.PropertyToID("_Sc_LookDay");
+        private static readonly int AirSkyId = Shader.PropertyToID("_Sc_AirSky");
+        private static readonly int AirCoolId = Shader.PropertyToID("_Sc_AirCool");
+        private static readonly int CabinMinId = Shader.PropertyToID("_Sc_CabinMin");
+        private static readonly int CabinMaxId = Shader.PropertyToID("_Sc_CabinMax");
+        private static readonly int TileMaskId = Shader.PropertyToID("_Sc_LookTileMask");
 
         private static readonly int[] VectorIds =
         {
             LookId, Look2Id, Look3Id, Look4Id, LookPlantId, LookLeafId, AmbSkyId, AmbGroundId, LookSunHueId, LookSunDirId,
             LightId, SunDirId, SkyId, FloraTintId, SurfaceId, UnderwaterId, DistSoftId, RoomProbeId, WindId, GlowHazeId,
+            FogSkyId, FogSunId, FogSunDirId, SkyZenithId, LookStyleId, LookDayId, AirSkyId, AirCoolId, CabinMinId, CabinMaxId,
+            MeltId, Melt2Id,
         };
 
         private static readonly int[] FloatIds = { LookModelId, ModelLightId, IndoorId };
@@ -56,6 +71,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly Vector4[] _vectors = new Vector4[VectorIds.Length];
         private readonly float[] _floats = new float[FloatIds.Length];
         private Camera _camera;
+        private Texture _worldMask;
+        private bool _maskSwapped;
         private bool _saved;
         private bool _shadowsKnown;
         private bool _shadowsBefore;
@@ -73,9 +90,10 @@ namespace BlocksBeyondTheStars.Client
         public Vector4 FloraTint;
 
         /// <summary>True while the blocks shown are a tile being PAINTED (the texture editor's wall), and painted tiles
-        /// stay as painted (<see cref="GameTextures.ShowsPaintedTile"/>): the texture calm is off for this camera, as it
-        /// will be for the tile's atlas slot in the world once the painting is saved. The world atlas' calm mask cannot
-        /// say so yet — it still describes the tile the slot holds today.</summary>
+        /// stay as painted (<see cref="GameTextures.ShowsPaintedTile"/>): the texture calm and the held colours are off for
+        /// this camera, as they will be for the tile's atlas slot in the world once the painting is saved. The world atlas'
+        /// tile mask cannot say so yet — it still describes the tile the slot holds today — so this camera sees an empty
+        /// one, on which every tile is a painted one.</summary>
         public bool PaintedTile;
 
         private void Awake() => _camera = GetComponent<Camera>();
@@ -110,6 +128,12 @@ namespace BlocksBeyondTheStars.Client
                 if (Blocks)
                 {
                     PublishBlocks();
+                    if (PaintedTile)
+                    {
+                        _worldMask = Shader.GetGlobalTexture(TileMaskId);
+                        _maskSwapped = true;
+                        Shader.SetGlobalTexture(TileMaskId, Texture2D.blackTexture);
+                    }
                 }
             }
             else
@@ -158,6 +182,13 @@ namespace BlocksBeyondTheStars.Client
             {
                 Shader.SetGlobalFloat(FloatIds[i], _floats[i]);
             }
+
+            if (_maskSwapped)
+            {
+                Shader.SetGlobalTexture(TileMaskId, _worldMask);
+                _maskSwapped = false;
+                _worldMask = null;
+            }
         }
 
         /// <summary>The models' look light (LitColor), built like <c>Sky.PublishLook</c> from the fixed sun and sky.</summary>
@@ -169,24 +200,43 @@ namespace BlocksBeyondTheStars.Client
             Color sky = ShaderColor.Srgb(LookPreview.SkyTint);
             float skyLum = Mathf.Max(Luminance(sky), 1e-4f);
             var skyHue = new Color(sky.r / skyLum, sky.g / skyLum, sky.b / skyLum);
-            Color ambSky = Color.Lerp(hue, skyHue, Mathf.Clamp01(GameLook.AmbSat)) * lum;
+            Color ambSky = Color.Lerp(hue, skyHue, Mathf.Clamp01(GameLook.AmbSatNow)) * lum;
             Color ambGround = hue * (lum * GameLook.GroundLevel);
             Vector3 sun = LookPreview.SunDirection;
 
-            float calm = Blocks && PaintedTile ? 0f : Mathf.Clamp01(GameLook.Calm);
-            Shader.SetGlobalVector(LookId, new Vector4(1f, calm, GameLook.AmbShare, GameLook.SunShare));
+            float calm = Blocks && PaintedTile ? 0f : Mathf.Clamp01(GameLook.CalmNow);
+            Shader.SetGlobalVector(LookId, new Vector4(1f, calm, GameLook.AmbShareNow, GameLook.SunShareNow));
             // x = the mean mip of the atlas the blocks draw from; y = 0: crowns as plain leaf cutout (the staged crowns'
             // near clusters live in the world only); z = 0: no flutter; w = the hand's share of the world light.
             Shader.SetGlobalVector(Look2Id, new Vector4(MeanMip, 0f, 0f, Mathf.Clamp01(GameLook.Hand)));
             Shader.SetGlobalVector(Look3Id, new Vector4(
-                Mathf.Clamp(GameLook.SoftEdge, 0f, 0.4f), Mathf.Clamp01(GameLook.Joint), Mathf.Clamp(GameLook.Grain, 0f, 2f),
-                Mathf.Clamp(GameLook.Rim, 0f, 2f)));
+                Mathf.Clamp(GameLook.SoftEdgeNow, 0f, 0.4f), Mathf.Clamp01(GameLook.JointNow), Mathf.Clamp(GameLook.GrainNow, 0f, 2f),
+                Mathf.Clamp(GameLook.RimNow, 0f, 2f)));
+            Shader.SetGlobalVector(LookStyleId, GameLook.StyleVector); // the player's look slider, as in the world
             Shader.SetGlobalVector(AmbSkyId, new Vector4(ambSky.r, ambSky.g, ambSky.b, 1f));
             Shader.SetGlobalVector(AmbGroundId, new Vector4(ambGround.r, ambGround.g, ambGround.b, 1f));
             Shader.SetGlobalVector(LookSunHueId, new Vector4(hue.r, hue.g, hue.b, lum));
-            Shader.SetGlobalVector(LookSunDirId, new Vector4(sun.x, sun.y, sun.z, 0f));
+            Shader.SetGlobalVector(LookSunDirId, new Vector4(sun.x, sun.y, sun.z, 1f));
+            Shader.SetGlobalVector(LookDayId, new Vector4(1f, 1f, 0f, 0f)); // a full day
             Shader.SetGlobalFloat(LookModelId, 1f);
             Shader.SetGlobalFloat(ModelLightId, 1f);
+            PublishMirroredSky(sky, sun);
+        }
+
+        /// <summary>The sky that glossy and metal parts mirror (<c>BbtsMirrorSky</c>): the preview's own fixed day — its horizon
+        /// (<paramref name="sky"/>, linear), the darker sky overhead and the glow around its sun — instead of the world's hour.</summary>
+        private static void PublishMirroredSky(Color sky, Vector3 sun)
+        {
+            Color zenith = ShaderColor.Srgb(Sky.Zenith(LookPreview.SkyTint, 1f));
+            Color glow = ShaderColor.Srgb(Color.Lerp(LookPreview.SunTint, new Color(1f, 0.85f, 0.6f), 0.3f));
+            Shader.SetGlobalVector(FogSkyId, new Vector4(sky.r, sky.g, sky.b, 1f));
+            Shader.SetGlobalVector(SkyZenithId, new Vector4(zenith.r, zenith.g, zenith.b, GameLook.ZenithAmount));
+            Shader.SetGlobalVector(FogSunDirId, new Vector4(sun.x, sun.y, sun.z, 0f));
+            Shader.SetGlobalVector(FogSunId, new Vector4(glow.r, glow.g, glow.b, 0.35f)); // a high sun in clear weather
+            Shader.SetGlobalVector(AirSkyId, new Vector4(1f, 1f, 0.55f, 1f)); // clear air without a second hue, and no ship's cabin
+            Shader.SetGlobalVector(AirCoolId, Vector4.zero);
+            Shader.SetGlobalVector(CabinMinId, Vector4.zero);
+            Shader.SetGlobalVector(CabinMaxId, Vector4.zero);
         }
 
         /// <summary>What the block shader reads besides: a clear day with no weather, no water, no room and no staged
@@ -209,6 +259,8 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(RoomProbeId, Vector4.zero);
             Shader.SetGlobalVector(WindId, Vector4.zero);
             Shader.SetGlobalVector(GlowHazeId, Vector4.zero);
+            Shader.SetGlobalVector(MeltId, Vector4.zero);  // basalt looks the same in the editor on a lava world
+            Shader.SetGlobalVector(Melt2Id, Vector4.zero);
             Shader.SetGlobalFloat(IndoorId, 0f);
         }
 

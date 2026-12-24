@@ -95,7 +95,8 @@ public sealed class GroundScatterRulesTests
 
         string shader = Shader("ScatterLit.shader");
         Assert.Contains("#include \"MeadowLight.hlsl\"", shader);
-        Assert.Contains("BbtsMeadowShade(ScatterBase(i.color), i.wp, i.light.a, i.light.rgb,", shader);
+        Assert.Contains("float3 tuft = ScatterBase(i.color)", shader);
+        Assert.Contains("BbtsMeadowShade(tuft, i.wp, i.light.a, i.light.rgb,", shader);
         Assert.Equal(2, shader.Split("UNITY_DEFINE_INSTANCED_PROP(float4, _ScatterLight)").Length - 1); // both pipelines
     }
 

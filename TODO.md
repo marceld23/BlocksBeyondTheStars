@@ -27,6 +27,25 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🎨 The look package: light, sky, water, blocks, space, and a look slider (#4597–#4612) — ✅ 2026-12-24 (client + Client.Core + data + tests + docs; new texts in 14 languages; display only: no protocol, save-version or world-generation change)
+
+- **Why:** the picture read as flat next to the maintainer's concept pictures. The rules behind it, and which earlier ones they replace, are in
+  [ADR 0024](docs/developer/adr/0024-look-package-and-look-slider.md); how it is built is in [LOOK.md](docs/developer/LOOK.md).
+- ✅ **Look slider (#4597)**: realistic – standard – candy, applied at once, on every preset and in the browser.
+- ✅ **Light (#4598)**: golden sun, cool and deeper shade, moonlit nights; the star's colour filter over the picture is nearly gone.
+- ✅ **Sky (#4599)**: a brighter gradient, solid lit clouds, clear air, mountain ranges at the horizon.
+- ✅ **Far terrain (#4600)**: steps, tree shapes, rock caps that stand on their stems.
+- ✅ **Water (#4601)**: own colour by depth, a soft mirror; the rows of dark dashes on far water are gone.
+- ✅ **Lava worlds (#4602)** with a glowing mist and charcoal rock, **ice worlds (#4603)** with blue-white light and dark clear lakes.
+- ✅ **Blocks (#4604)**: soft edges, sheen by material, calmer metal walls, sandstone without boards (also on sandstone paths in towns).
+- ✅ **Lamps (#4605)**: light runs out softly on the ground, no red squares around golden lamps, warm windows, halos.
+- ✅ **Space (#4606)**: a nebula per star system, starlight on ships, engine flames, navigation lights. **Ship cabin (#4607)**: dark steel, sharp furniture.
+- ✅ **Held tools (#4608)** in their true colours, a new drill shape; **creatures (#4609)**: glass jellyfish, contact shadows.
+- ✅ **HUD (#4610)**: compass strip (can be switched off), the held item's name over the bar, a controls line that fades.
+- ⏳ Open: the maintainer's look at it in the game; how it looks and what it costs on Medium, Low, Potato and in the browser (nobody has looked or measured);
+  High costs more: cabin 16.3 → 18.6 ms, walking 19.7 → 24.4 ms, open land 26.8 → 30.7 ms per frame (laptop, 1600×900).
+- ⏳ Ideas for a next round: lava as a light source for the rock beside it, finer materials on near blocks, clear shallow water at the shore, creatures from close up.
+
 ### 🍽️ A restaurant for the cities, food, furnishings, and two fixes from Justus' reports (#4580–#4595) — ✅ 2026-12-23 (Shared + world generation + server + client + data + assets + tests + docs; new texts in 14 languages; terrain generation 60; save version 30; protocol additive only)
 
 - ✅ **The robot answers E again (#4580)**: a robot tamed in v2026.11.8 was stored without its kind; it is repaired when the save is

@@ -56,6 +56,8 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int PhaseSunDirId = Shader.PropertyToID("_PhaseSunDir");
         private static readonly int DayLightId = Shader.PropertyToID("_DayLight");
         private static readonly int SkyDepthId = Shader.PropertyToID("_SkyDepth");
+        private static readonly int SkyWashId = Shader.PropertyToID("_SkyWash");
+        private static readonly int SkyColorId = Shader.PropertyToID("_Sc_Sky");
 
         /// <summary><c>_SkyDepth</c> mode of the bodies and their rings: by distance (SkyDepth.hlsl).</summary>
         private const float SkyDepthByDistance = 1f;
@@ -153,7 +155,6 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var cam = Camera.main;
-            Color skyCol = SkyBase();
 
             foreach (var b in _bodies)
             {
@@ -229,14 +230,15 @@ namespace BlocksBeyondTheStars.Client
                 // read as a silhouette (#585). The shader's sky-colour atmosphere wash now balances the day look.
                 b.Mat.color = ShaderColor.Srgb(b.Tint * Mathf.Lerp(1.25f, 1f, day) * horizon);
 
-                // The ring shader is unlit, so it needs the disc's daytime treatment CPU-side (#585): by day
-                // the ring washes toward the sky colour and fades (the real look — pale, translucent bands),
-                // at night it keeps its seeded ice tint with the same night boost the disc gets.
+                // The ring here is unlit, so it needs the disc's daytime treatment CPU-side (#585): by day the live sky's light
+                // lies in front of its own ice tint and it fades (pale, translucent bands, as RingBand.Dress has them), at night
+                // it keeps the tint with the same night boost the disc gets.
                 if (b.RingMat != null)
                 {
-                    var ringCol = Color.Lerp(b.RingTint * Mathf.Lerp(1.25f, 1f, day), skyCol * 1.05f, day * 0.55f);
+                    var ringCol = b.RingTint * Mathf.Lerp(1.25f, 1f, day);
                     ringCol.a = Mathf.Lerp(0.62f, 0.38f, day) * horizon;
                     b.RingMat.color = ShaderColor.Srgb(ringCol);
+                    b.RingMat.SetVector(SkyWashId, Shader.GetGlobalVector(SkyColorId) * day);
                     b.RingMat.SetFloat(SkyDepthId, SkyDepthByDistance);
                 }
             }
@@ -614,14 +616,6 @@ namespace BlocksBeyondTheStars.Client
             "skylands" or "highland" => new Color(0.62f, 0.72f, 0.66f),
             _ => new Color(0.62f, 0.58f, 0.52f), // rocky + unknown
         };
-
-        /// <summary>The current daytime sky base colour (packed 0xRRGGBB from the env), the same value the
-        /// camera clear colour builds on — the ring's daylight wash target. Classic blue fallback.</summary>
-        private Color SkyBase()
-        {
-            int packed = Game?.Environment != null ? Game.Environment.SkyColor : 0x8CBFF2;
-            return new Color(((packed >> 16) & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f, (packed & 0xFF) / 255f);
-        }
 
         /// <summary>The system star's colour normalised to a pure hue (brightness removed), so it tints the body
         /// without darkening it — same light star-hue wash the orbit/space view applies. White when unknown.</summary>

@@ -13,6 +13,7 @@ Shader "BlocksBeyondTheStars/Starfield"
     {
         _MainTex ("Dot", 2D) = "white" {}
         _Brightness ("Brightness", Range(0,2)) = 1
+        _Fine ("Points sized in pixels, the big ones with rays (0 = the plain dots)", Range(0,1)) = 0
     }
 
     // ---------------- URP ----------------
@@ -34,13 +35,15 @@ Shader "BlocksBeyondTheStars/Starfield"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float _Brightness;
+                float _Fine;
             CBUFFER_END
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
-                float2 tw : TEXCOORD1; // x = twinkle phase, y = twinkle speed
+                float4 tw : TEXCOORD1;   // x = twinkle phase, y = twinkle speed; fine sky: z = radius in pixels, w = brightness
+                float4 star : TEXCOORD2; // fine sky: xyz = the star's middle on the dome, w = how much halo and rays it has
                 half4 color : COLOR;
             };
 
@@ -50,12 +53,26 @@ Shader "BlocksBeyondTheStars/Starfield"
                 float2 uv : TEXCOORD0;
                 half4 color : COLOR;
                 float tw : TEXCOORD1;
+                float4 px : TEXCOORD2; // fine sky: xy = pixels from the middle, z = radius, w = halo and rays
             };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                bool fine = _Fine > 0.5;
+                o.positionCS = TransformObjectToHClip(fine ? v.star.xyz : v.positionOS.xyz);
+                o.px = float4(0.0, 0.0, 1.0, 0.0);
+                if (fine)
+                {
+                    // A star is a point: its square is laid out in pixels round the projected middle. Laid out on the dome instead,
+                    // it was drawn out into a dash toward the edge of the picture, and changed its sharpness with the resolution.
+                    float scale = max(1.0, _ScaledScreenParams.y / 1080.0);
+                    float radius = v.tw.z * scale;
+                    float reach = max(2.8 * radius, 15.0 * v.star.w * scale);
+                    o.px = float4((v.uv * 2.0 - 1.0) * reach, radius, v.star.w);
+                    o.positionCS.xy += o.px.xy * 2.0 / _ScaledScreenParams.xy * o.positionCS.w;
+                }
+
                 // #1582: the dome draws at the END of the opaque queue with ZWrite Off (#1513), so its depth test must
                 // reject exactly the pixels an opaque draw already covers — at ANY distance, not only nearer than the
                 // dome's 0.45 × far radius (a moon beyond it got stars painted across it). Push the vertex to the far
@@ -68,13 +85,29 @@ Shader "BlocksBeyondTheStars/Starfield"
                 o.uv = v.uv;
                 float s = sin(_Time.y * v.tw.y + v.tw.x); // per-star pulse
                 o.tw = 0.72 + 0.28 * s; // twinkle with a brighter floor so stars never dim to near-black
+                o.tw *= fine ? v.tw.w : 1.0;
                 o.color = v.color;
                 return o;
             }
 
             half4 frag(Varyings i) : SV_Target
             {
-                half a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a; // soft round dot falloff
+                float a;
+                if (_Fine > 0.5)
+                {
+                    // A crisp point; the few big stars also have a faint halo and four short rays.
+                    float2 q = i.px.xy;
+                    float reach = max(15.0 * i.px.w * max(1.0, _ScaledScreenParams.y / 1080.0), 1.0);
+                    float2 fall = saturate(1.0 - abs(q) / reach);
+                    float halo = saturate(1.0 - length(q) / reach);
+                    float2 ray = exp(-1.1 * q.yx * q.yx) * fall * fall * fall * fall;
+                    a = exp(-0.5 * dot(q, q) / (i.px.z * i.px.z)) + i.px.w * (0.035 * halo * halo * halo + 0.22 * (ray.x + ray.y));
+                }
+                else
+                {
+                    a = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv, 0).a; // soft round dot falloff, no mips
+                }
+
                 half3 col = i.color.rgb * a * i.tw * _Brightness;
                 return half4(col, 1);
             }

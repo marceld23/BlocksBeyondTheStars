@@ -82,8 +82,7 @@ namespace BlocksBeyondTheStars.Client
                 default: return; // Language: no link — the language is a choice, not a tuning
             }
 
-            S.Apply();
-            ApplyLiveWorld();
+            ApplyPreset();
             S.Save();
             Rebuild();
         }
@@ -121,6 +120,7 @@ namespace BlocksBeyondTheStars.Client
             S.PresetAuto = true; // back to the automatic choice of a first run (#1423, #3279)
             S.Brightness = d.Brightness;
             S.Cosiness = d.Cosiness;
+            S.LookStyle = d.LookStyle;
             S.DarkVisibility = d.DarkVisibility;
             S.ViewDistanceChunks = d.ViewDistanceChunks;
             SetFarView(d.FarViewBlocks);
@@ -151,6 +151,7 @@ namespace BlocksBeyondTheStars.Client
             S.FrameRateCap = d.FrameRateCap;
             S.UiScale = d.UiScale;
             S.ControlsHint = d.ControlsHint;
+            S.CompassStrip = d.CompassStrip;
             S.ShowCoordinates = d.ShowCoordinates;
             S.ShowCreditsTile = d.ShowCreditsTile; // #4236
             S.ShowEnemyHealthBars = d.ShowEnemyHealthBars;

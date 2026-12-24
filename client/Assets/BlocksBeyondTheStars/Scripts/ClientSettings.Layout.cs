@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Client
 
     /// <summary>
     /// Settings of the UI layout overhaul (#3662–#3673). Old settings files have none of these fields, so JsonUtility keeps
-    /// the defaults below: the short controls line and no remembered servers.
+    /// the defaults below: the short controls line, the heading strip and no remembered servers.
     /// </summary>
     public sealed partial class ClientSettings
     {
@@ -34,6 +34,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The controls line's mode: <see cref="ControlsHintShort"/>, <see cref="ControlsHintFull"/> or
         /// <see cref="ControlsHintOff"/>.</summary>
         public int ControlsHint = ControlsHintShort;
+
+        /// <summary>The heading strip at the top of the screen (<see cref="HudCompassStrip"/>). Off leaves the round compass
+        /// alone; by touch the strip never shows.</summary>
+        public bool CompassStrip = true;
 
         /// <summary>Servers joined by address, newest first, at most <see cref="MaxRecentServers"/> (#3665).</summary>
         public List<RecentServer> RecentServers = new List<RecentServer>();

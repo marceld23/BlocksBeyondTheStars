@@ -432,6 +432,9 @@ namespace BlocksBeyondTheStars.Client
                 RebuildShipModel();
             }
 
+            RetintSunOnNewMap(); // #3075 — it and the preset may drop the far skins, which ReconcileStructs makes again
+            FollowPreset();
+
             // item 20 S3: build/update/remove the voxel asteroid bodies as their designs arrive.
             ReconcileStructs();
 
@@ -540,7 +543,6 @@ namespace BlocksBeyondTheStars.Client
             }
 
             PlaceCamera();
-            RetintSunOnNewMap(); // #3075
             BillboardSun();
 
             FlightAudio.UpdateFlightAudio(); // #3248: the layered engine, the cockpit bed, the RCS puffs and the other ships' engines
@@ -680,6 +682,7 @@ namespace BlocksBeyondTheStars.Client
             _anomalyHint.Reset();   // #2588: the next flight's first look at an anomaly is a fresh approach
             FxSpaceDust.Hide();
             Sky.SpaceSunDir = Vector3.zero;
+            StarLight.CalmHulls(false);
             UrpScenePost.Instance?.SetMotion(0f);
             // Quitting the game while flying tears the scene down in any order: OnDestroy → Exit can run after the camera is
             // gone, and the restore threw a NullReferenceException into the crash reporter (#3137).

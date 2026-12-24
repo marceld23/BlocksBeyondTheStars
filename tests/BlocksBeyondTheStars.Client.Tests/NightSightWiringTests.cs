@@ -51,7 +51,7 @@ public sealed class NightSightWiringTests
     public void TheSkyColour_TakesTheSeenDay_BeforeTheWeatherTint()
     {
         string sky = Script("Sky.cs");
-        int lerp = sky.IndexOf("sky = Color.Lerp(nightSky, daySky, seenDay);", StringComparison.Ordinal);
+        int lerp = sky.IndexOf("sky = Color.Lerp(nightSky, daySky, seenDay", StringComparison.Ordinal);
         int haze = sky.IndexOf("sky = WeatherHazeSky(sky, weatherIntensity);", StringComparison.Ordinal);
         Assert.True(lerp > 0 && haze > lerp, "the night-sight day must lift the sky BEFORE the weather tints it (a sandstorm stays sandy)");
         Assert.Contains("ApplyFog(sky, warmSun, weatherIntensity, day, seenDay, spaceSky);", sky);
@@ -101,7 +101,7 @@ public sealed class NightSightWiringTests
 
         // When the stars come out is still the sun's height alone.
         int start = src.IndexOf("private float TargetBrightness()", StringComparison.Ordinal);
-        int end = src.IndexOf("private static Texture2D BuildDotTexture()", StringComparison.Ordinal);
+        int end = src.IndexOf("private static Texture2D BuildDotTexture(", StringComparison.Ordinal);
         Assert.True(start > 0 && end > start);
         Assert.DoesNotContain("NightSight", src.Substring(start, end - start));
     }

@@ -2183,6 +2183,13 @@ namespace BlocksBeyondTheStars.Client
                 m.SetFloat("_Fill", AvatarFill);
             }
 
+            if (tex != null)
+            {
+                // Plates and tanks are metal, the visor is glass; suit, skin and hair stay matt.
+                ModelGloss.Apply(m, tex == _armorTex || tex == _titanTex ? ModelGloss.PaintedMetal
+                    : tex == _visorTex ? ModelGloss.Glassy : Vector2.zero);
+            }
+
             return m;
         }
     }

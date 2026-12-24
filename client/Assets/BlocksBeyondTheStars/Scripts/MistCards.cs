@@ -48,6 +48,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly float[] _life = new float[Pool];
         private readonly float[] _alpha = new float[Pool];   // eased — what is drawn
         private readonly float[] _drift = new float[Pool];   // wind multiplier
+        private readonly float[] _share = new float[Pool];   // how much of a card shows: a thin veil over open water
         private readonly float[] _tiles = new float[Pool];   // noise tiles across the card
         private readonly Vector4[] _seed = new Vector4[Pool];   // noise offsets of the two octaves (uv)
         private readonly Vector4[] _evolve = new Vector4[Pool]; // their drift per world second (uv)
@@ -213,6 +214,7 @@ namespace BlocksBeyondTheStars.Client
                 ? 0f
                 : MistCardRules.Lifecycle(_age[i], _life[i]) * MistCardRules.FarFade(horizontal)
                   * MistCardRules.NearFade(Vector3.Distance(_pos[i], cam), halfWidth);
+            target *= _share[i];
             _alpha[i] = snap ? target : Mathf.MoveTowards(_alpha[i], target, Time.deltaTime * CardFadeRate);
             if (leaving && _alpha[i] <= 0.002f)
             {
@@ -247,6 +249,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 Init(i, new Vector3(x, y, z), width, height, settled);
+                _share[i] = OverWater(x, z, ground) ? 0.12f : 1f; // on a lake a single bank stands out as a blot
                 return;
             }
         }
@@ -264,6 +267,13 @@ namespace BlocksBeyondTheStars.Client
             _tiles[i] = width / 16f; // the noise keeps its size in the world: a wide bank shows more billows
             _seed[i] = new Vector4(Rand(), Rand(), Rand(), Rand());
             _evolve[i] = new Vector4(Rand() - 0.5f, Rand() - 0.5f, Rand() - 0.5f, Rand() - 0.5f) * 0.024f;
+        }
+
+        private bool OverWater(float x, float z, float ground)
+        {
+            var water = Game.Content?.GetBlock("water");
+            return water != null && Game.World.TryGetBlock(Mathf.FloorToInt(x), Mathf.FloorToInt(ground) - 1, Mathf.FloorToInt(z), out var id)
+                && id.Value == water.NumericId.Value;
         }
 
         /// <summary>The highest ground under a card's footprint (its centre and four points <paramref name="reach"/> out);

@@ -12,6 +12,8 @@ namespace BlocksBeyondTheStars.Client
     /// <see cref="RoundedCube"/> (the creatures' and tools' rounding) and combined into one mesh per station kind — housing
     /// and deck as two sub-meshes of the body, the screen on its own. No far stage: a ship has a handful of stations and a
     /// body is under two thousand vertices, so the forms are the same at every distance and on every tier.
+    /// The texture coordinates carry the size of the box's face in z and w (metres): the model shader lays the housing's drawn
+    /// plates out by it. 0 = a plain face: a screen's frame, whose joints and rivets would end under the screen.
     /// </summary>
     public sealed partial class StationDecorView
     {
@@ -36,6 +38,7 @@ namespace BlocksBeyondTheStars.Client
             var verts = new List<Vector3>();
             var normals = new List<Vector3>();
             var uvs = new List<Vector2>();
+            var laid = new List<Vector4>();
             var housing = new List<int>();
             var deck = new List<int>();
             foreach (var box in boxes)
@@ -49,6 +52,7 @@ namespace BlocksBeyondTheStars.Client
 
                 var faces = !isScreen ? FormFaces.All : screen ? FormFaces.Picture : FormFaces.AllButPicture;
                 AppendFormBox(box, faces, verts, normals, uvs, box.Surface == StationDecorForms.Surface.Deck ? deck : housing);
+                AppendFaceSizes(uvs, laid, box.TiltX == 0f);
             }
 
             if (verts.Count == 0)
@@ -59,7 +63,7 @@ namespace BlocksBeyondTheStars.Client
             var mesh = new Mesh { name = name };
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
-            mesh.SetUVs(0, uvs);
+            mesh.SetUVs(0, laid);
             mesh.subMeshCount = deck.Count > 0 ? 2 : 1;
             mesh.SetTriangles(housing, 0);
             if (deck.Count > 0)
@@ -69,6 +73,28 @@ namespace BlocksBeyondTheStars.Client
 
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>Copies the coordinates the last box added, with the size of the face each belongs to: a box has six faces of equal
+        /// vertex count, and every face is laid on from 0 (<see cref="StationDecorForms.FlatCube"/>), so its largest coordinates are
+        /// its width and height.</summary>
+        private static void AppendFaceSizes(List<Vector2> uvs, List<Vector4> laid, bool plates)
+        {
+            int perFace = Mathf.Max(1, (uvs.Count - laid.Count) / 6);
+            while (laid.Count < uvs.Count)
+            {
+                int first = laid.Count, end = Mathf.Min(uvs.Count, first + perFace);
+                var size = Vector2.zero;
+                for (int i = first; plates && i < end; i++)
+                {
+                    size = Vector2.Max(size, uvs[i]);
+                }
+
+                for (int i = first; i < end; i++)
+                {
+                    laid.Add(new Vector4(uvs[i].x, uvs[i].y, size.x, size.y));
+                }
+            }
         }
 
         /// <summary>Which faces of a box go into a mesh: all of them, only a screen's picture face, or all but that one.</summary>

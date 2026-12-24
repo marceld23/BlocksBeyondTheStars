@@ -60,7 +60,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Two rows of teeth — Jafar's zigzag: the upper row hangs from the muzzle's underside, the lower row stands on the
             // jaw's top; the front pair is longer (the fangs).
-            var toothMat = Lit(HoundToothColor, null);
+            var toothMat = Lit(HoundToothColor, null, gloss: HornGloss);
             float tooth = unit * 0.06f;
             const int perSide = 3;
             for (int side = 0; side < 2; side++)

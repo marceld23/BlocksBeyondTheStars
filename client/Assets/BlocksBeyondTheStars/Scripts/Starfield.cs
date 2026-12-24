@@ -26,10 +26,23 @@ namespace BlocksBeyondTheStars.Client
         /// fades it out as the destination's sky comes up, the climb out of the clouds fades it back in; 1 otherwise.</summary>
         public static float SkyFade = 1f;
 
-        private const int StarCount = 1500;
+        /// <summary>The desktop presets from Medium up show the fine sky: many faint pinpricks and a star band. The rest show
+        /// 1500 larger, evenly spread stars — a pinprick is smaller than one of their pixels.</summary>
+        private static bool FineSky => HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
+
+        /// <summary>The axis of the star band across the sky; Nebula.shader draws its glow and dust around the same one.</summary>
+        private static readonly Vector3 BandAxis = new Vector3(0.35f, 0.80f, 0.48f).normalized;
+
         private const float MaxBrightness = 1.3f; // additive cap (per-star dots, so the sky as a whole stays dark)
 
+        /// <summary>The factor on the fine sky's stars; each star's own brightness is in the mesh.</summary>
+        private static readonly float FineGain = 1.3f;
+
+        /// <summary>The share of the fine sky's stars that are big: brighter, with a faint halo and four short rays.</summary>
+        private const float BigShare = 0.035f;
+
         private static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
+        private static readonly int FineId = Shader.PropertyToID("_Fine");
 
         private Transform _dome;
         private MeshRenderer _renderer;
@@ -37,6 +50,7 @@ namespace BlocksBeyondTheStars.Client
         private Texture2D _dot;
         private Mesh _domeMesh;
         private float _brightness; // smoothed 0..1 fade
+        private bool _builtFine;   // which sky the mesh was built for
 
         private void Awake()
         {
@@ -47,12 +61,13 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            _builtFine = FineSky;
             _dot = BuildDotTexture();
             _mat = new Material(shader) { mainTexture = _dot };
 
             var go = new GameObject("Starfield");
             go.transform.SetParent(transform, false);
-            _domeMesh = BuildDomeMesh();
+            _domeMesh = BuildDomeMesh(_builtFine);
             go.AddComponent<MeshFilter>().sharedMesh = _domeMesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = _mat;
@@ -86,12 +101,27 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Builds the other sky when the player changed the graphics preset.</summary>
+        private void FollowPreset()
+        {
+            if (_builtFine == FineSky)
+            {
+                return;
+            }
+
+            _builtFine = FineSky;
+            Destroy(_domeMesh);
+            _domeMesh = BuildDomeMesh(_builtFine);
+            _dome.GetComponent<MeshFilter>().sharedMesh = _domeMesh;
+        }
+
         /// <summary>Writes the shader brightness and switches the renderer off entirely while the field is dark
-        /// (#1513): the 1500 additive sprites cover the whole sky and used to be drawn — and shaded — at
+        /// (#1513): the additive sprites (1500, or 3600 fine ones) cover the whole sky and used to be drawn — and shaded — at
         /// brightness 0 all day long on a planet, pure fill rate for nothing.</summary>
         private void ApplyBrightness(float value)
         {
-            _mat.SetFloat(BrightnessId, value);
+            _mat.SetFloat(BrightnessId, _builtFine ? value * FineGain : value);
+            _mat.SetFloat(FineId, _builtFine ? 1f : 0f);
             bool visible = value > 0.001f;
             if (_renderer != null && _renderer.enabled != visible)
             {
@@ -113,6 +143,7 @@ namespace BlocksBeyondTheStars.Client
             _dome.SetPositionAndRotation(Camera.transform.position, Quaternion.identity);
             float r = Mathf.Max(200f, Camera.farClipPlane) * 0.45f;
             _dome.localScale = new Vector3(r, r, r);
+            FollowPreset();
 
             // Menu attract scene: no game, just a fixed full-strength field.
             if (MenuBrightness >= 0f)
@@ -173,7 +204,8 @@ namespace BlocksBeyondTheStars.Client
             return t * t * (3f - 2f * t); // full deep-night, gone by well after sunrise
         }
 
-        /// <summary>A soft round dot (bright core → transparent rim) used for every star sprite.</summary>
+        /// <summary>The sprite of a plain star: a soft round dot (bright core → transparent rim). The fine sky's stars are drawn
+        /// by the shader itself.</summary>
         private static Texture2D BuildDotTexture()
         {
             const int n = 32;
@@ -188,8 +220,7 @@ namespace BlocksBeyondTheStars.Client
             for (int x = 0; x < n; x++)
             {
                 float d = Mathf.Clamp01(Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c);
-                float a = Mathf.Pow(Mathf.Clamp01(1f - d), 2.2f); // tight glowing core
-                px[y * n + x] = new Color(1f, 1f, 1f, a);
+                px[y * n + x] = new Color(1f, 1f, 1f, Mathf.Pow(Mathf.Clamp01(1f - d), 2.2f));
             }
 
             tex.SetPixels(px);
@@ -198,40 +229,45 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Builds the unit-sphere dome of star quads (billboarded toward the centre/camera), each
-        /// with a colour + per-star twinkle (phase, speed) packed into UV1.</summary>
-        private static Mesh BuildDomeMesh()
+        /// with a colour + per-star twinkle (phase, speed) packed into UV1. The fine sky adds the star's radius in pixels and its
+        /// brightness there, and in UV2 its middle and how big it is, so that the shader can lay it out on the screen.</summary>
+        private static Mesh BuildDomeMesh(bool fine)
         {
-            var verts = new Vector3[StarCount * 4];
-            var uvs = new Vector2[StarCount * 4];
-            var uv2 = new Vector2[StarCount * 4]; // x = twinkle phase, y = twinkle speed
-            var cols = new Color[StarCount * 4];
-            var tris = new int[StarCount * 6];
+            int count = fine ? 3600 : 1500;
+            var verts = new Vector3[count * 4];
+            var uvs = new Vector2[count * 4];
+            var uv2 = new Vector4[count * 4]; // x = twinkle phase, y = twinkle speed, z = radius in pixels, w = brightness
+            var middles = new Vector4[count * 4]; // xyz = the star's middle, w = 0..1 how big
+            var cols = new Color[count * 4];
+            var tris = new int[count * 6];
 
             var rng = new System.Random(20260606); // fixed seed → a stable sky
-            for (int s = 0; s < StarCount; s++)
+            for (int s = 0; s < count; s++)
             {
                 Vector3 dir = RandomOnSphere(rng);
-                Vector3 up = Mathf.Abs(dir.y) > 0.9f ? Vector3.right : Vector3.up;
-                Vector3 right = Vector3.Normalize(Vector3.Cross(up, dir));
-                Vector3 up2 = Vector3.Cross(dir, right);
+                if (fine && s % 5 < 2)
+                {
+                    float off = Vector3.Dot(dir, BandAxis);
+                    dir = (dir - (BandAxis * (off * 0.82f))).normalized; // two in five crowd into the band
+                }
 
-                float h = 0.006f + 0.007f * (float)rng.NextDouble(); // angular half-size (a touch larger = readable)
-                Color tint = StarColor(rng);
+                // The fine sky: many faint pinpricks, few bright ones — equal blurred dots read as snow, not as a sky.
+                float roll = (float)rng.NextDouble();
+                float cube = roll * roll * roll;
+                float big = Mathf.Clamp01((roll - 1f + BigShare) / BigShare);
+                float radius = 0.64f + (0.32f * cube) + (0.45f * big);
+                float bright = 0.38f + (1.35f * cube) + (2.6f * big);
+                float h = 0.006f + 0.007f * roll; // angular half-size of a plain star
+                Color tint = fine ? FineStarColor(rng) : StarColor(rng);
                 float phase = (float)(rng.NextDouble() * Mathf.PI * 2f);
                 float speed = 0.6f + 1.8f * (float)rng.NextDouble();
 
                 int v = s * 4;
-                verts[v + 0] = dir - right * h - up2 * h;
-                verts[v + 1] = dir - right * h + up2 * h;
-                verts[v + 2] = dir + right * h + up2 * h;
-                verts[v + 3] = dir + right * h - up2 * h;
-                uvs[v + 0] = new Vector2(0, 0);
-                uvs[v + 1] = new Vector2(0, 1);
-                uvs[v + 2] = new Vector2(1, 1);
-                uvs[v + 3] = new Vector2(1, 0);
+                PlaceQuad(verts, uvs, v, dir, h);
                 for (int k = 0; k < 4; k++)
                 {
-                    uv2[v + k] = new Vector2(phase, speed);
+                    uv2[v + k] = new Vector4(phase, speed, radius, bright);
+                    middles[v + k] = new Vector4(dir.x, dir.y, dir.z, big);
                     cols[v + k] = tint;
                 }
 
@@ -244,10 +280,30 @@ namespace BlocksBeyondTheStars.Client
             mesh.SetVertices(verts);
             mesh.SetUVs(0, uvs);
             mesh.SetUVs(1, uv2);
+            if (fine)
+            {
+                mesh.SetUVs(2, middles);
+            }
+
             mesh.SetColors(cols);
             mesh.SetTriangles(tris, 0);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4f); // always in view (we follow the camera)
             return mesh;
+        }
+
+        private static void PlaceQuad(Vector3[] verts, Vector2[] uvs, int v, Vector3 dir, float h)
+        {
+            Vector3 up = Mathf.Abs(dir.y) > 0.9f ? Vector3.right : Vector3.up;
+            Vector3 right = Vector3.Normalize(Vector3.Cross(up, dir));
+            Vector3 up2 = Vector3.Cross(dir, right);
+            verts[v + 0] = dir - right * h - up2 * h;
+            verts[v + 1] = dir - right * h + up2 * h;
+            verts[v + 2] = dir + right * h + up2 * h;
+            verts[v + 3] = dir + right * h - up2 * h;
+            uvs[v + 0] = new Vector2(0, 0);
+            uvs[v + 1] = new Vector2(0, 1);
+            uvs[v + 2] = new Vector2(1, 1);
+            uvs[v + 3] = new Vector2(1, 0);
         }
 
         private static Vector3 RandomOnSphere(System.Random rng)
@@ -257,6 +313,18 @@ namespace BlocksBeyondTheStars.Client
             float a = (float)(rng.NextDouble() * Mathf.PI * 2f);
             float r = Mathf.Sqrt(Mathf.Max(0f, 1f - z * z));
             return new Vector3(r * Mathf.Cos(a), r * Mathf.Sin(a), z);
+        }
+
+        /// <summary>The fine sky's hues: white, blue-white, yellow, a few orange and deep blue ones. A crisp point can carry more
+        /// colour than a blurred dot before the sky looks like confetti.</summary>
+        private static Color FineStarColor(System.Random rng)
+        {
+            double roll = rng.NextDouble();
+            return roll < 0.45 ? new Color(1f, 1f, 1f)
+                : roll < 0.67 ? new Color(0.70f, 0.82f, 1f)
+                : roll < 0.85 ? new Color(1f, 0.83f, 0.62f)
+                : roll < 0.95 ? new Color(1f, 0.62f, 0.36f)
+                : new Color(0.48f, 0.62f, 1f);
         }
 
         /// <summary>Mostly white stars with a scattering of warm + cool tints, at varied brightness.</summary>

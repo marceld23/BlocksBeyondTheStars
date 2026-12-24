@@ -406,6 +406,22 @@ public sealed class MistLookTests
         Assert.DoesNotContain("BbtsHazeColor(", shader, StringComparison.Ordinal);
     }
 
+    /// <summary>The look gives natural lights a longer reach, and the light index packs that reach with the colour. Who looks for one
+    /// block's light in the index must ask the index's own rule: the light a block declares is never found there, and the hot mist over
+    /// a lava lake stayed away without a word.</summary>
+    [Fact]
+    public void AScriptThatLooksForLavaInTheLightIndex_AsksTheIndexsOwnRule()
+    {
+        string scripts = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts");
+        string[] declared = Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories)
+            .Where(f => File.ReadAllText(f).Contains("BlockLight.PackedLightOf(", StringComparison.Ordinal))
+            .Select(f => Path.GetFileName(f))
+            .ToArray();
+        Assert.Equal("ChunkMesher.cs", Assert.Single(declared));
+        Assert.Contains("_melt.Begin(LavaLight(Game.Content));", File.ReadAllText(Path.Combine(scripts, "Sky.GlowHaze.cs")), StringComparison.Ordinal);
+        Assert.Contains("_lava = Sky.LavaLight(_game.Content);", File.ReadAllText(Path.Combine(scripts, "GlowHalos.cs")), StringComparison.Ordinal);
+    }
+
     private static string Read(params string[] parts)
         => File.ReadAllText(Path.Combine(new[] { ClientTestPaths.RepoRoot() }.Concat(parts).ToArray()));
 

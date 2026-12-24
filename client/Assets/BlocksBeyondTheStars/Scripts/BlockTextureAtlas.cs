@@ -383,7 +383,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (_capTiles.TryGetValue((ushort)id, out ushort cap))
             {
-                PaintEndGrain((ushort)id, cap);
+                PaintCap(def, cap);
             }
 
             return true;
@@ -535,15 +535,15 @@ namespace BlocksBeyondTheStars.Client
         /// </para>
         /// </summary>
         // #2851: the pale bark (TreeWood.PaleLogKey) appended, so the two older caps keep their slots. Every key here must
-        // be a TreeWood trunk; the band has room for it since AtlasBands.DerivedStart moved down.
-        private static readonly string[] CapTileKeys = { TreeWood.LogKey, TreeWood.GiantLogKey, TreeWood.PaleLogKey };
+        // be a TreeWood trunk or the ground block of BlockTextureAtlas.GroundTops.cs. Used: 36 of the band's 40 slots.
+        private static readonly string[] CapTileKeys = { TreeWood.LogKey, TreeWood.GiantLogKey, TreeWood.PaleLogKey, GroundTopKey };
 
         private readonly System.Collections.Generic.Dictionary<ushort, ushort> _capTiles = new();
 
         /// <summary>The atlas slot to use on this block's top and bottom faces, if it has a distinct one.</summary>
-        public bool TryGetCapTile(ushort id, out ushort slot) => _capTiles.TryGetValue(id, out slot);
+        public bool TryGetCapTile(ushort id, out ushort slot) => _capTiles.TryGetValue(id, out slot) && !WearsPaintingOnly(id);
 
-        /// <summary>Paints one end-grain tile per <see cref="CapTileKeys"/> block into the spare slots left
+        /// <summary>Paints one cap tile per <see cref="CapTileKeys"/> block into the spare slots left
         /// after the variants, continuing the same top-down fill so real block ids are never overwritten.</summary>
         private void BuildCapTiles(GameContent content)
         {
@@ -573,12 +573,12 @@ namespace BlocksBeyondTheStars.Client
                 {
                     // Band full — the block keeps its single all-faces tile rather than eating another slot. Reported
                     // (#2124): per-face tiles belong in the extras band (blocks.json faces), not here.
-                    Debug.LogError($"[BlockTextureAtlas] the derived band is full: '{key}' gets no end-grain tile");
+                    Debug.LogError($"[BlockTextureAtlas] the derived band is full: '{key}' gets no cap tile");
                     break;
                 }
 
                 ushort slot = (ushort)next--;
-                PaintEndGrain(def.NumericId.Value, slot);
+                PaintCap(def, slot);
                 _capTiles[def.NumericId.Value] = slot;
             }
         }

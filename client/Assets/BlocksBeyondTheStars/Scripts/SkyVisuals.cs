@@ -42,8 +42,9 @@ namespace BlocksBeyondTheStars.Client
             return tex;
         }
 
-        /// <summary>A radial god-ray texture: soft bright spokes fanning out from the centre, fading outward — the
-        /// "shafts" that get occluded by foreground terrain via the depth-tested SunRays billboard.</summary>
+        /// <summary>A radial god-ray texture: broad, soft beams fanning out from the centre, each fading to nothing along a
+        /// length of its own — the "shafts" that get occluded by foreground terrain via the depth-tested SunRays billboard. No
+        /// beam has an edge or an end one could point at, and together they never fill up to a plain disc.</summary>
         public static Texture2D RayTexture()
         {
             const int n = 256;
@@ -51,16 +52,18 @@ namespace BlocksBeyondTheStars.Client
             var px = new Color[n * n];
             float c = (n - 1) * 0.5f;
             var rng = new System.Random(20260618);
-            // A few dozen spokes at random angles + widths so the fan looks natural, not a clean star.
-            const int spokes = 28;
+            // Beams of random widths and lengths, spread unevenly all around, so the fan looks natural, not a clean star.
+            const int spokes = 17;
             var ang = new float[spokes];
             var wid = new float[spokes];
             var amp = new float[spokes];
+            var reach = new float[spokes];
             for (int s = 0; s < spokes; s++)
             {
-                ang[s] = (float)(rng.NextDouble() * Mathf.PI * 2.0);
-                wid[s] = 18f + (float)rng.NextDouble() * 60f; // angular sharpness
-                amp[s] = 0.35f + (float)rng.NextDouble() * 0.65f;
+                ang[s] = (s + (0.9f * (float)rng.NextDouble())) * (360f / spokes);
+                wid[s] = 5f + ((float)rng.NextDouble() * 9f); // degrees to either side: broad, soft beams, never thin lines
+                amp[s] = 0.2f + ((float)rng.NextDouble() * 0.6f);
+                reach[s] = 0.55f + ((float)rng.NextDouble() * 0.45f); // where the beam has faded out (1 = the rim)
             }
 
             for (int y = 0; y < n; y++)
@@ -68,17 +71,18 @@ namespace BlocksBeyondTheStars.Client
             {
                 float dx = (x - c) / c, dy = (y - c) / c;
                 float r = Mathf.Sqrt(dx * dx + dy * dy);
-                float a = Mathf.Atan2(dy, dx);
+                float a = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
                 float ray = 0f;
                 for (int s = 0; s < spokes; s++)
                 {
-                    float da = Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, ang[s] * Mathf.Rad2Deg));
-                    ray += amp[s] * Mathf.Exp(-da * da / (2f * (180f / wid[s]) * (180f / wid[s])));
+                    float da = Mathf.Abs(Mathf.DeltaAngle(a, ang[s]));
+                    float left = Mathf.Clamp01(1f - (r / reach[s]));
+                    ray += amp[s] * left * left * (3f - (2f * left)) * Mathf.Exp(-da * da / (2f * wid[s] * wid[s]));
                 }
 
-                float radial = Mathf.Clamp01(1f - r);            // fade to the rim
-                float core = Mathf.Pow(Mathf.Clamp01(1f - r * 1.6f), 2f); // a soft bright hub
-                float v = Mathf.Clamp01(Mathf.Clamp01(ray) * radial * 0.8f + core * 0.25f);
+                // Where beams cross the light levels off instead of clipping, and around the sun they melt into one soft glow.
+                float beams = ray / (ray + 0.7f), hub = Mathf.Clamp01(1f - (r * 1.6f));
+                float v = Mathf.Lerp(0.55f * hub, beams, Mathf.SmoothStep(0f, 1f, r / 0.4f)) + (hub * hub * 0.2f);
                 px[y * n + x] = new Color(1f, 1f, 1f, 1f) * v; // white; tinted by _Color (sun colour) at runtime
             }
 

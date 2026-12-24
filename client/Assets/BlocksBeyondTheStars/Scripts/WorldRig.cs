@@ -738,6 +738,10 @@ namespace BlocksBeyondTheStars.Client
             nebula.Game = boot;
             nebula.Camera = cam;
 
+            var ranges = root.AddComponent<FarRanges>(); // block mountains on the horizon behind the last land
+            ranges.Game = boot;
+            ranges.Camera = cam;
+
             // Additive atmosphere glow on planets: horizon brightening + warm dawn/dusk sun scattering.
             var atmosphere = root.AddComponent<AtmosphereDome>();
             atmosphere.Game = boot;
@@ -900,6 +904,7 @@ namespace BlocksBeyondTheStars.Client
             urpPost.LensFlareEnabled = shell.Settings.LensFlare;
             urpPost.MotionBlurEnabled = shell.Settings.MotionBlur;
             urpPost.Brightness = shell.Settings.Brightness; // global scene brightness (post-exposure)
+            GameLook.Style = shell.Settings.LookStyle;      // the look slider (realistic … candy)
             urpPost.Cosiness = shell.Settings.Cosiness;     // #2820: the cosiness slider (warmth, softness, glow)
 
             // Terrain-scanner overlay (Feature 40): through-wall ore glow markers after a scan pulse.

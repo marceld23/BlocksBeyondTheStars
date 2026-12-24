@@ -28,25 +28,25 @@ namespace BlocksBeyondTheStars.Client
         /// refresh still clears it. #4236: with the credits tile on, the edge is the tile's (it hangs under the panel).</summary>
         public static float VitalsBottomY { get; private set; } = VitalsPanelY + 196f;
 
-        private static readonly Color Health = new Color(0.92f, 0.32f, 0.34f);
-        private static readonly Color Oxygen = new Color(0.36f, 0.78f, 1f);
-        private static readonly Color Energy = new Color(1f, 0.82f, 0.25f);
-        private static readonly Color Hunger = new Color(1f, 0.6f, 0.25f);
+        private static readonly Color Health = new Color(0.82f, 0.22f, 0.25f);
+        private static readonly Color Oxygen = new Color(0.13f, 0.56f, 0.84f);
+        private static readonly Color Energy = new Color(0.80f, 0.56f, 0.06f);
+        private static readonly Color Hunger = new Color(0.84f, 0.38f, 0.09f);
 
         /// <summary>Energy-bar tint while the suit's climate control is actively draining it (#666) —
         /// a hot orange-red, so "why is my energy falling?" answers itself at a glance.</summary>
         private static readonly Color EnergyStressed = new Color(1f, 0.45f, 0.2f);
         private static readonly Color ExposureColdC = new Color(0.55f, 0.85f, 1f);  // 2026-09 exposure meter (Titas)
         private static readonly Color ExposureHotC = new Color(1f, 0.5f, 0.25f);
-        private static readonly Color HullC = new Color(0.6f, 0.66f, 0.74f);
-        private static readonly Color ShieldC = new Color(0.4f, 0.7f, 1f);
+        private static readonly Color HullC = new Color(0.38f, 0.44f, 0.54f);
+        private static readonly Color ShieldC = new Color(0.20f, 0.45f, 0.82f);
 
         private GameObject _vitalsPanel, _shipRows;
 
         private struct VitalRow
         {
             public Image Fill, Ghost;      // holo bar fill + the dim "what you just lost" trail behind it
-            public TMP_Text Label;
+            public TMP_Text Label, Value;  // the name on the left, the number at the bar's right end
             public GameObject Go;
             public bool Warn, Init;
             public Color BaseColor;
@@ -190,7 +190,7 @@ namespace BlocksBeyondTheStars.Client
                 SetVital(6, null, 0, 0, ExposureColdC, false);
             }
 
-            float vitalsHeight = (ship ? 196f : 116f) + (exposure ? 24f : 0f);
+            float vitalsHeight = (ship ? 158f : 110f) + (exposure ? 24f : 0f);
 
             // #2202: the running effects, as rows under the last bar; the panel grows by what they need, and
             // VitalsBottomY with it (the flight overlay parks its readout below that edge).
@@ -242,8 +242,10 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            var label = UiText.Add(go.transform, 28, 0, 172, 16, string.Empty, 12, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Normal, UiText.Look.Outline);
-            return new VitalRow { Fill = fill, Ghost = ghost, Label = label, Go = go, ShownFrac = -1f };
+            var label = UiText.Add(go.transform, 30, 0, 126, 16, string.Empty, 12, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, UiText.Look.Outline);
+            UiText.Fit(label, 8f);
+            var number = UiText.Add(go.transform, 22 + VitalBarW - 76, 0, 69, 16, string.Empty, 12, Color.white, TextAnchor.MiddleRight, FontStyle.Bold, UiText.Look.Outline);
+            return new VitalRow { Fill = fill, Ghost = ghost, Label = label, Value = number, Go = go, ShownFrac = -1f };
         }
 
         private void SetVital(int i, string label, float value, float frac, Color color, bool active, float max = 0f, string suffix = null)
@@ -301,7 +303,8 @@ namespace BlocksBeyondTheStars.Client
 
             v.LastValue = shown;
             v.LabelDirty = false;
-            v.Label.text = v.LastMax > 0 ? $"{v.LastLabel}  {shown} / {v.LastMax}" : $"{v.LastLabel}  {shown}{v.Suffix}";
+            v.Label.text = v.Suffix != null ? v.LastLabel + v.Suffix : v.LastLabel;
+            v.Value.text = v.LastMax > 0 ? $"{shown} / {v.LastMax}" : SmallInt(shown);
         }
 
         // --- running effects (#2202) ---

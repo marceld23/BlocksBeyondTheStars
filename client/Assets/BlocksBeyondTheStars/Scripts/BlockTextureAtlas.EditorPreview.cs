@@ -20,10 +20,16 @@ namespace BlocksBeyondTheStars.Client
         internal bool PreviewIsCalmSlot(int slot) => IsCalmSlot(slot);
 
         /// <summary>The index (0 or 1) of <paramref name="slot"/> among <paramref name="baseId"/>'s variant tiles, -1 when
-        /// it is none of them; <paramref name="flora"/> tells the plant kind (painted along the silhouette).</summary>
+        /// it is none of them; <paramref name="flora"/> tells the plant kind (painted along the silhouette). A ground block's
+        /// top counts as one that shows the painting as it is: a painted block wears it on every face (GroundTops).</summary>
         internal int PreviewVariantIndex(ushort baseId, int slot, out bool flora)
         {
-            flora = false;
+            flora = TurnsCapTile(baseId) && _capTiles.TryGetValue(baseId, out ushort top) && top == slot;
+            if (flora)
+            {
+                return 0;
+            }
+
             if (!_variants.TryGetValue(baseId, out var slots))
             {
                 return -1;

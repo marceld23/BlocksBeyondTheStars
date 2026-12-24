@@ -21,8 +21,8 @@ namespace BlocksBeyondTheStars.Client
     //   - carved rock (#4011): a natural cell with an open side into a DUG cell (ChunkData.IsDugLocal — natural terrain a
     //     stored edit replaced: a tunnel, a room cut out of a mountain) keeps its cube, so player-cut walls stay flat;
     //   - tiles and light: each face takes the tile the cube shows on the side it looks to, sliced by position; faces on
-    //     the cell's surface take that cube face's light and corner AO, inner faces the light of the cell's first open
-    //     side and the device forms' inner shade.
+    //     the cell's surface take that cube face's light (between its four corners, like a plain cube) and corner AO, inner
+    //     faces the light of the cell's first open side at their place and the device forms' inner shade.
     // Planet streaming only (the `terrainForms` argument): ships, stations, editors and miniatures never form terrain.
     public static partial class ChunkMesher
     {
@@ -229,8 +229,7 @@ namespace BlocksBeyondTheStars.Client
                 if (!c.Open[f])
                 {
                     c.Sky[f] = c.Sky[src];
-                    c.Light[f] = c.Light[src];
-                    c.LightDir[f] = c.LightDir[src];
+                    c.LightSide[f] = src;
                 }
             }
         }

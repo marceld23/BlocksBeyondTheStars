@@ -7,7 +7,7 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// The planet's OWN ring seen from its surface (#596): standing on a ringed planet, the ring system
-    /// arcs across the sky as a pale banded ribbon — bold at night, a faint sky-washed arc by day (the
+    /// arcs across the sky as a pale banded ribbon — bold at night, a pale sky-washed arc by day (the
     /// real-Saturn look). A camera-following annulus (the shared <see cref="PlanetRings"/> mesh/texture,
     /// so the bands match what you saw from orbit) whose plane sits offset from the eye, which turns the
     /// ring into a wide arc instead of a hairline; the far half sits below the horizon. Purely cosmetic,
@@ -28,7 +28,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary><c>_SkyDepth</c> mode of the band: the nearest sky layer (SkyDepth.hlsl).</summary>
         internal const float SkyDepthNearest = 2f;
 
+        /// <summary>The sine of the height (8 degrees) from which the band is fully there; below, the air swallows it.</summary>
+        private const float FadeHeight = 0.139f;
+
         private static readonly int SkyDepthId = Shader.PropertyToID("_SkyDepth");
+        private static readonly int SkyWashId = Shader.PropertyToID("_SkyWash");
+        private static readonly int HorizonId = Shader.PropertyToID("_Horizon");
+        private static readonly int SkyColorId = Shader.PropertyToID("_Sc_Sky");
 
         public GameBootstrap Game;
         public Camera Camera;
@@ -103,8 +109,7 @@ namespace BlocksBeyondTheStars.Client
             _band.localScale = new Vector3(r, r, r);
 
             // Day/night strength, matched to the starfield's dusk ramp; airless worlds keep the deep-space
-            // look at all hours. By day the colour washes toward the sky base (#585's lesson: an unwashed
-            // sky object reads as a black silhouette against the bright tonemapped sky).
+            // look at all hours.
             var env = Game.Environment;
             float night;
             if (env.SpaceSky)
@@ -122,20 +127,30 @@ namespace BlocksBeyondTheStars.Client
             float rate = Mathf.Clamp(240f / dayLen, 0.25f, 1.0f);
             _fade = env.SpaceSky || _fade < 0f ? night : Mathf.MoveTowards(_fade, night, Time.deltaTime * rate);
 
-            // By day the band washes toward the sky colour but stays a clearly visible pale arc (the
-            // playtest read the original 0.10 day alpha as "no rings at all"); at night it dominates.
-            int packed = env.SkyColor;
-            var skyCol = new Color(((packed >> 16) & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f, (packed & 0xFF) / 255f);
+            Dress(env.SpaceSky);
+        }
+
+        /// <summary>The band's light. At night it dominates the sky in its own colour. By day it is sunlit ice behind bright air: its
+        /// own light on top of the sky's, never instead of it (#585's lesson: a sky object without the sky's light reads as a dark
+        /// silhouette), so it stays a clearly visible pale arc (the playtest read a 0.10 day alpha as "no rings at all").
+        /// Thick weather hides most of that arc.</summary>
+        private void Dress(bool airless)
+        {
             float day = 1f - _fade;
-            var col = Color.Lerp(_tint, skyCol * 1.05f, day * 0.45f);
-            col.a = Mathf.Lerp(0.28f, 0.55f, _fade);
+            // By day the arc is lit haze: in the star's colour, broad and faint (PlanetRing.shader softens it), never a white strip.
+            var col = ShaderColor.Srgb(_tint) * Color.Lerp(Color.white, Sky.PlainSunHue, 0.75f * day) * Mathf.Lerp(1.15f, 1f, _fade);
+            col.a = Mathf.Lerp(0.20f * (1f - (0.7f * Mathf.Clamp01(Game.WeatherIntensity))), 0.55f, _fade);
             // #4089: under water the band fades with the murk half-way up the sky (it spans the sky; it draws after the
             // atmosphere dome's veil, which cannot cover it). 0 under a space sky.
             col.a *= 1f - Sky.UnderwaterSkyCover(0.5f);
-            _mat.color = ShaderColor.Srgb(col);
+            _mat.color = col;
+            Vector4 wash = Shader.GetGlobalVector(SkyColorId) * day; // the live sky, already linear, with the weather in it
+            wash.w = day;
+            _mat.SetVector(SkyWashId, wash);
             // Set every frame like the colour: a material switch set only once right after `new Material` did not reach
             // its shader on WebGPU (#2843).
             _mat.SetFloat(SkyDepthId, SkyDepthNearest);
+            _mat.SetFloat(HorizonId, airless ? 0f : FadeHeight);
         }
 
         private void Rebuild(string activeId)

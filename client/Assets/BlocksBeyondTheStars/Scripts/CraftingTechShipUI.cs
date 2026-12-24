@@ -580,9 +580,7 @@ namespace BlocksBeyondTheStars.Client
             UiNav.AddHint(_canvas.gameObject, "ui.pad.tabs", PadButton.Lb, PadButton.Rb); // LB/RB step the main tabs (#1409)
             var root = _canvas.transform;
 
-            // Full-screen backdrop, opaque (#3671): the console hides the game view behind it. It used to be a 60 % dim, so
-            // the world and the HUD's own text showed through and fought with the console's text.
-            UiKit.AddImage(root, 0, 0, W, H, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.96f));
+            AddBackdrop(root);
 
             // The in-game menu is framed as the ship's computer, so it carries its own heading
             // ("Ship Interface", localized) instead of the game title.

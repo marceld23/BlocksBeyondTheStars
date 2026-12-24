@@ -1195,9 +1195,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Builds a quick-bar cell at a top-left anchored rect. The icon nearly fills the box (only a thin
-        /// inset) so the graphic reads large; the number sits top-left and the name caption along the bottom.
+        /// inset) so the graphic reads large; the number sits top-left and, where <paramref name="named"/>, the name caption along the bottom.
         /// Holo chrome (UiHolo) with SDF captions; bitmap sprites when the shader is unavailable.</summary>
-        public static QuickSlot MakeQuickSlot(Transform parent, float x, float y, float size)
+        public static QuickSlot MakeQuickSlot(Transform parent, float x, float y, float size, bool named = true)
         {
             Image ring;
             UiHolo.Shape ringShape = null;
@@ -1225,7 +1225,7 @@ namespace BlocksBeyondTheStars.Client
             icon.enabled = false;
 
             var num = UiText.Add(box.transform, 5f, 2f, size - 8f, 18f, string.Empty, 15, TextCol, TextAnchor.UpperLeft, FontStyle.Bold, UiText.Look.Outline);
-            var name = UiText.Add(box.transform, 2f, size - 17f, size - 4f, 16f, string.Empty, 12, TextCol, TextAnchor.MiddleCenter, FontStyle.Bold, UiText.Look.Outline);
+            var name = named ? UiText.Add(box.transform, 2f, size - 17f, size - 4f, 16f, string.Empty, 12, TextCol, TextAnchor.MiddleCenter, FontStyle.Bold, UiText.Look.Outline) : null;
             // Stack size in the free corner: the hotkey number owns top-left, the caption owns the bottom edge.
             var count = UiText.Add(box.transform, 5f, 2f, size - 10f, 18f, string.Empty, 13, TextCol, TextAnchor.UpperRight, FontStyle.Bold, UiText.Look.Outline);
 

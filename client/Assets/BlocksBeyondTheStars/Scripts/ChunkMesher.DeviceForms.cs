@@ -25,8 +25,9 @@ namespace BlocksBeyondTheStars.Client
     //     quarter turns of the top picture, sliced by position with the cube face's own mapping, so a part lying in the
     //     cube face shows exactly the piece of the cube it replaces. A named tile is sliced the same way, or laid whole
     //     onto the face (fit);
-    //   - light: each face takes the skylight and block light of the cell it looks into, like a cube face; a face on the
-    //     cell's surface takes the cube face's corner AO at its position, an inner face a fixed inner shade.
+    //   - light: each face takes the skylight and block light of the cell it looks into, like a cube face — the block light
+    //     at its own place between the cube face's four corner values, so a pool of lamp light runs on across cells; a
+    //     face on the cell's surface takes the cube face's corner AO at its position, an inner face a fixed inner shade.
     public static partial class ChunkMesher
     {
         /// <summary>Shade of a face inside the cell (not on its surface): a little darker than an open cube face, so a
@@ -70,6 +71,16 @@ namespace BlocksBeyondTheStars.Client
             public readonly Vector3[] Light = new Vector3[6];
             public readonly Vector3[] LightDir = new Vector3[6];
             public readonly Vector4[] Ao = new Vector4[6];
+
+            /// <summary>The block light and its direction at a side's four corners (FaceQuad order, from side * 4), valid only
+            /// where <see cref="Lit"/> says that a lamp reaches the side.</summary>
+            public readonly Vector3[] CornerLight = new Vector3[24];
+            public readonly Vector3[] CornerLightDir = new Vector3[24];
+            public readonly bool[] Lit = new bool[6];
+
+            /// <summary>The side whose block light a face takes: its own, or the open one a closed side borrows from
+            /// (<c>ShareTerrainLight</c>).</summary>
+            public readonly int[] LightSide = new int[6];
             public readonly Rect[] Tile = new Rect[6];
             public readonly int[] Rot = new int[6];
             public readonly bool[] Anim = new bool[6];
@@ -81,6 +92,26 @@ namespace BlocksBeyondTheStars.Client
                 Light[f] = light;
                 LightDir[f] = lightDir;
                 Ao[f] = ao;
+                Lit[f] = false;
+                LightSide[f] = f;
+            }
+
+            /// <summary>Adds the block light and its direction for a vertex at <paramref name="p"/> of a face that looks along
+            /// <paramref name="dir"/>. The place is measured on the side the light comes from, so the floor of a notch, its
+            /// walls and the ground around it meet without a seam.</summary>
+            public void AddBlockLight(ChunkMeshData data, int dir, Vector3 p)
+            {
+                int side = LightSide[dir];
+                if (!Lit[side])
+                {
+                    data.BlockLight.Add(Light[side]);
+                    data.BlockLightDir.Add(LightDir[side]);
+                    return;
+                }
+
+                Vector2 at = CubeFaceFraction(side, p);
+                data.BlockLight.Add(CornerValue(CornerLight, side * 4, at));
+                data.BlockLightDir.Add(CornerValue(CornerLightDir, side * 4, at));
             }
 
             /// <summary>The tile and quarter turns each cube face shows — the cube loop's choice, restated: the cap tile on
@@ -229,8 +260,7 @@ namespace BlocksBeyondTheStars.Client
                 data.Tangents.Add(tv);
                 data.SkyUv.Add(new Vector2(c.Sky[dir], mode));
                 data.LeafUv.Add(leaf);
-                data.BlockLight.Add(c.Light[dir]);
-                data.BlockLightDir.Add(c.LightDir[dir]);
+                c.AddBlockLight(data, dir, p);
             }
 
             var tris = data.OpaqueTris;
@@ -245,6 +275,18 @@ namespace BlocksBeyondTheStars.Client
             float bottom = Mathf.Lerp(ao.x, ao.w, f.x);
             float top = Mathf.Lerp(ao.y, ao.z, f.x);
             return Mathf.Lerp(bottom, top, f.y);
+        }
+
+        /// <summary>The same for four vectors from <paramref name="first"/> on. Written out: it runs for every vertex of the
+        /// lit ground, and with the weights 0 and 1 a corner gets its value exactly.</summary>
+        private static Vector3 CornerValue(Vector3[] v, int first, Vector2 f)
+        {
+            float w0 = (1f - f.x) * (1f - f.y), w1 = (1f - f.x) * f.y, w2 = f.x * f.y, w3 = f.x * (1f - f.y);
+            Vector3 a = v[first], b = v[first + 1], c = v[first + 2], d = v[first + 3];
+            return new Vector3(
+                (a.x * w0) + (b.x * w1) + (c.x * w2) + (d.x * w3),
+                (a.y * w0) + (b.y * w1) + (c.y * w2) + (d.y * w3),
+                (a.z * w0) + (b.z * w1) + (c.z * w2) + (d.z * w3));
         }
     }
 }

@@ -90,5 +90,9 @@ already exists in `out/`, and has `--dry-run`.
     and `torch_stick` (the `torch` tile with every row above its charred head cut away, the head left glowing —
     `LightMountGeometry.TorchHeadV` is that row). Fixed seeds, `--dry-run` prints the pixel counts. No model.
 
+16. `soften_metal_seams.py` — `iron_wall`, `steel_wall` and `steel_floor` with the dark joints drawn into them lifted
+    (#4604): from a few blocks away a wall of them read as wire mesh. It reads the tiles of the commit before the
+    change, so run it again after `build_tiles.py --bundle`, which writes the old ones. `--check` compares. No model.
+
 `tilelib.py` holds the paths and the sheet helper. After a change of the set: update `texture_provenance.json` and
 `NOTICES.md`, and run the tile tests (`BlockTileAlphaTests`, `CreatureCoatTilesTests`, `CalmTileRuleTests`, …).

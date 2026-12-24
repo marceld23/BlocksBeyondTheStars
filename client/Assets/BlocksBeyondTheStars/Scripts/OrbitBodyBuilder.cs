@@ -66,6 +66,23 @@ namespace BlocksBeyondTheStars.Client
         public const int MapWidth = 96;
         public const int MapHeight = 48;
 
+        /// <summary>How far the air reaches: a share of the planet's radius, but never higher than <see cref="AirCeiling"/> — a
+        /// ship keeps ten blocks from the ground, and an eye inside the shell would see no rim at all.</summary>
+        private const float AirShell = 1.07f, AirCeiling = 8f;
+
+        /// <summary>The clouds lie right above the ground (a share of the radius, but at least <see cref="CloudGap"/> units so that
+        /// a small far globe does not flicker): past the edge of the disc a higher shell is seen edge-on, as a plain brown band
+        /// with a kinked outline beside the planet.</summary>
+        private const float CloudShare = 0.012f, CloudGap = 0.35f, CloudMost = 0.035f;
+
+        /// <summary>The order of the see-through layers: the clouds, the lit air on top of them, the ring.</summary>
+        private const int CloudQueue = 2997, AirQueue = 2998, RingQueue = 2999;
+
+        /// <summary>The map width of the planet the ship is at: the finer presets show its coasts, the rest keep the small map
+        /// (the bake runs off the main thread; the height is half the width).</summary>
+        public static int NearMapWidth => !HighDetails.DesktopClass || FxKit.Preset < QualityPreset.Medium ? MapWidth
+            : FxKit.Preset >= QualityPreset.High ? 256 : 192;
+
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int ShadeColorId = Shader.PropertyToID("_ShadeColor");
         private static readonly int CloudSunDirId = Shader.PropertyToID("_CloudSunDir");
@@ -118,6 +135,7 @@ namespace BlocksBeyondTheStars.Client
             // Atmosphere from DATA (#2170): no clouds on airless bodies, the type's cloud cover otherwise, the world's own cloud
             // and sky tints — the hard-coded table left 33 of 51 types cloudless from orbit.
             body.Atmosphere = OrbitLook.For(body.Planet, spec.WorldSeed, spec.Key, spec.Terrain.Generation); // #2692: the save's generation
+            DressSurface(body, sunDir);
             if (spec.Clouds && body.Atmosphere.HasClouds)
             {
                 AddCloudShell(body, spec.SunHue, sunDir, CloudSeed(spec.Key), spec.Key, owned);
@@ -125,20 +143,94 @@ namespace BlocksBeyondTheStars.Client
 
             if (spec.Limb && body.Atmosphere.HasAir)
             {
-                AddLimb(body, spec.SunHue, sunDir, owned);
+                AddLimb(body, spec.SunHue, sunDir, Mathf.Min(AirShell, 1f + (AirCeiling / Mathf.Max(diameter * 0.5f, 1e-3f))), owned);
             }
 
-            // Planetary rings (#596): a seeded, tilted band disc — queue 3001 so it draws after the haze (2999) and the cloud
-            // shell (3000); the opaque planet sphere occludes the far half.
+            // Planetary rings (#596): a seeded, tilted band disc, drawn after the cloud shell and the haze and before everything
+            // that flies in front of it — flames, sparks and dust (3000); the opaque planet sphere occludes the far half.
             if (spec.RingSeed != 0)
             {
-                var ring = PlanetRings.Attach(body.Sphere, spec.RingSeed, spec.SunHue, 0.55f, 3001, out _);
+                var ring = PlanetRings.Attach(body.Sphere, spec.RingSeed, spec.SunHue, 0.62f, RingQueue, out var ringMat);
+                PlanetRings.LightFrom(ringMat, sunDir, diameter * 0.5f);
+                owned?.Add(ringMat);
                 body.Ring = ring != null ? ring.transform : null;
                 body.RingBase = ring != null ? ring.transform.localRotation : Quaternion.identity;
             }
 
             return body;
         }
+
+        /// <summary>What the bare map lacks from orbit: the air over the lit part of the disc and — from Medium up — a fine
+        /// structure that hides the small map's raster. The night side keeps the shader's own floor.</summary>
+        private static void DressSurface(Body body, Vector3 sunDir)
+        {
+            var mat = body.SurfaceMat;
+            if (mat == null || !mat.HasProperty(AtmoId))
+            {
+                return;
+            }
+
+            FollowPreset(mat, body.Planet);
+            if (body.Atmosphere.HasAir && sunDir.sqrMagnitude > 1e-6f)
+            {
+                var sky = ShaderColor.Srgb(PlanetWeatherVisuals.Rgb(body.Atmosphere.SkyRgb));
+                sky.a = body.Atmosphere.Breathable ? 0.75f : 0.6f;
+                mat.SetColor(AtmoId, sky);
+            }
+        }
+
+        /// <summary>The fine structure for the graphics preset of the moment. The flight view asks for it every frame, so a globe
+        /// drops its noise as soon as the player lowers the preset.</summary>
+        public static void FollowPreset(Material globe, PlanetType planet)
+        {
+            if (globe.HasProperty(DetailId))
+            {
+                float detail = planet != null && planet.IsGasWorld ? 0.5f : 1f; // cloud bands have no coasts
+                globe.SetFloat(DetailId, HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? detail : 0f);
+            }
+        }
+
+        /// <summary>The map the live weather is projected onto: always the small size, whatever the globe's picture has — the
+        /// projection visits every cell on the main thread each time the weather moves. The baked map is shared through a cache,
+        /// so a finer one is copied down, never changed.</summary>
+        public static PlanetMapData WeatherMap(PlanetMapData map)
+        {
+            if (map == null || map.Width <= MapWidth)
+            {
+                return map;
+            }
+
+            const int cells = MapWidth * MapHeight;
+            var small = new PlanetMapData
+            {
+                Width = MapWidth,
+                Height = MapHeight,
+                Circumference = map.Circumference,
+                LatitudePeriod = map.LatitudePeriod,
+                Heights = new short[cells],
+                Biomes = new byte[cells],
+                Temperatures = new sbyte[cells],
+                Flags = new byte[cells],
+                GroundRgb = map.GroundRgb,
+                FloraRgb = map.FloraRgb,
+                RealPoles = map.RealPoles,
+            };
+            for (int i = 0; i < cells; i++)
+            {
+                int x = ((i % MapWidth * 2) + 1) * map.Width / (MapWidth * 2);
+                int y = ((i / MapWidth * 2) + 1) * map.Height / (MapHeight * 2);
+                int from = (y * map.Width) + x;
+                small.Heights[i] = map.Heights[from];
+                small.Biomes[i] = map.Biomes[from];
+                small.Temperatures[i] = map.Temperatures[from];
+                small.Flags[i] = map.Flags[from];
+            }
+
+            return small;
+        }
+
+        private static readonly int AtmoId = Shader.PropertyToID("_Atmo");
+        private static readonly int DetailId = Shader.PropertyToID("_Detail");
 
         /// <summary>Stable per-body seed from its id/name so each planet's cloud shell pattern differs.</summary>
         public static int CloudSeed(string key)
@@ -231,11 +323,12 @@ namespace BlocksBeyondTheStars.Client
             StripCollider(shell);
             shell.transform.SetParent(body.Sphere, false);
             shell.transform.localPosition = Vector3.zero;
-            shell.transform.localScale = Vector3.one * 1.035f; // just above the surface
+            float radius = Mathf.Max(body.Sphere.localScale.x * 0.5f, 1e-3f);
+            shell.transform.localScale = Vector3.one * (1f + Mathf.Clamp(CloudGap / radius, CloudShare, CloudMost)); // just above the surface
 
             var tex = PlanetWeatherVisuals.NewShellTexture("CloudShell_" + key);
             var shader = Shader.Find("BlocksBeyondTheStars/Cloud") ?? Shader.Find("Unlit/Transparent");
-            var mat = new Material(shader) { mainTexture = tex, renderQueue = 3000 };
+            var mat = new Material(shader) { mainTexture = tex, renderQueue = CloudQueue };
             var lit = Color.Lerp(Color.white, sunHue, 0.35f);
             lit.a = 0.9f;
             mat.SetColor(ColorId, ShaderColor.Srgb(lit));
@@ -265,7 +358,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The atmosphere limb (#2400): a thin shell whose glow sits on the rim and the sun-facing side, warm along the
         /// terminator, dark on the night side (PlanetLimb.shader) — a breathable atmosphere reads as a denser glow than a toxic
         /// one; airless bodies stay crisp bare rock.</summary>
-        private static void AddLimb(Body body, Color sunHue, Vector3 sunDir, List<Object> owned)
+        private static void AddLimb(Body body, Color sunHue, Vector3 sunDir, float air, List<Object> owned)
         {
             float atm = body.Atmosphere.Breathable ? 1f : 0.7f;
             var haze = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -273,14 +366,15 @@ namespace BlocksBeyondTheStars.Client
             haze.GetComponent<MeshFilter>().sharedMesh = FxKit.GlobeMesh; // #3127: a round rim, no 24-segment facets
             StripCollider(haze);
             haze.transform.SetParent(body.Sphere, false);
-            haze.transform.localScale = Vector3.one * 1.06f;
+            haze.transform.localScale = Vector3.one * air;
             var hShader = Shader.Find("BlocksBeyondTheStars/PlanetLimb") ?? Shader.Find("BlocksBeyondTheStars/Cloud") ?? Shader.Find("Unlit/Transparent");
             var sky = PlanetWeatherVisuals.Rgb(body.Atmosphere.SkyRgb);
             var hCol = Color.Lerp(Color.Lerp(sky, Color.white, 0.25f), sunHue, 0.25f);
             hCol.a = 0.35f + 0.35f * atm;
-            var hMat = new Material(hShader) { mainTexture = Texture2D.whiteTexture, renderQueue = 2999 };
+            var hMat = new Material(hShader) { mainTexture = Texture2D.whiteTexture, renderQueue = AirQueue };
             hMat.SetColor(ColorId, ShaderColor.Srgb(hCol));
             hMat.SetVector("_SunDir", sunDir);
+            hMat.SetFloat("_Edge", Mathf.Sqrt(1f - (1f / (air * air))));
             hMat.SetColor("_Warm", ShaderColor.Srgb(Color.Lerp(new Color(1f, 0.6f, 0.3f), sunHue, 0.4f)));
             var hMr = haze.GetComponent<Renderer>();
             hMr.sharedMaterial = hMat;

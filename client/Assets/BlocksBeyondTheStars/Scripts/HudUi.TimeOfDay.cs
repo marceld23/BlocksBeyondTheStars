@@ -57,7 +57,7 @@ namespace BlocksBeyondTheStars.Client
             // Optional playtime readout, tucked just under the clock (top-right). Hidden unless the comfort
             // setting is on; refreshed each frame in RefreshPlaytime. #3219: the session and the world's total on two lines.
             _playtimePanel = Panel(root, W - 210f, HudRightColumn.PlaytimeY(false), HudRightColumn.PanelW, HudRightColumn.PlaytimeH).gameObject;
-            _playtimeText = UiText.Add(_playtimePanel.transform, 10, 4, 184, HudRightColumn.PlaytimeH - 8f, string.Empty, 14, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            _playtimeText = UiText.Add(_playtimePanel.transform, 10, 4, 184, HudRightColumn.PlaytimeH - 8f, string.Empty, 14, UiKit.TextCol, TextAnchor.MiddleLeft);
             UiText.Fit(_playtimeText);
             _playtimePanel.SetActive(false);
         }
@@ -217,7 +217,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Temperature readout tinted by comfort (#666): icy blue below the band, hot orange above
         /// it, plain inside — matching where the suit actually starts spending energy (−5…40 °C ±5 grace).</summary>
-        private static string ColoredTemp(float tempC)
+        internal static string ColoredTemp(float tempC)
         {
             string s = $"{Mathf.RoundToInt(tempC)}°C";
             if (tempC < -10f) { return $"<color=#6fd8ff>{s}</color>"; }

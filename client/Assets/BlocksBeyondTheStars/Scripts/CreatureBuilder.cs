@@ -389,14 +389,9 @@ namespace BlocksBeyondTheStars.Client
             // always-included Cloud shader), tinted to a pale wash of the body colour.
             if (c.HasGasSac)
             {
-                var sacShader = Shader.Find("BlocksBeyondTheStars/Cloud") ?? Shader.Find("Unlit/Color");
-                var sacMat = new Material(sacShader);
-                var sacTint = Color.Lerp(baseColor, Color.white, 0.55f);
-                sacTint.a = 0.45f;
-                sacMat.color = sacTint;
                 AddPartTo(body.transform, "GasSac",
                     new Vector3(0f, bodyY + unit * (1.0f + 0.25f * bodyWide), -segLen * 0.1f),
-                    Vector3.one * unit * (1.15f * bodyWide), sacMat, PrimitiveType.Sphere);
+                    Vector3.one * unit * (1.15f * bodyWide), Jelly(Color.Lerp(baseColor, Color.white, 0.55f)), PrimitiveType.Sphere);
             }
 
             AddBodyGlow(c, body.transform, bodyY, unit); // #2151: a glowing creature lights its surroundings

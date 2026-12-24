@@ -26,20 +26,35 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             public readonly List<float> Normals = new List<float>();
             public readonly List<uint> Colors = new List<uint>();
             public readonly List<int> Indices = new List<int>();
-            public readonly int Base;
+            public int Base;
             public float MinY = float.MaxValue;
             public float MaxY = float.MinValue;
 
-            public FloatMesh(int baseVertex) => Base = baseVertex;
+            /// <summary>Empties the lists for the next patch; they keep their size.</summary>
+            public FloatMesh Start(int baseVertex)
+            {
+                Positions.Clear();
+                Normals.Clear();
+                Colors.Clear();
+                Indices.Clear();
+                Base = baseVertex;
+                MinY = float.MaxValue;
+                MaxY = float.MinValue;
+                return this;
+            }
 
             public void Quad((float X, float Y, float Z) a, (float X, float Y, float Z) b, (float X, float Y, float Z) c,
                 (float X, float Y, float Z) d, (float X, float Y, float Z) normal, uint color)
+                => Quad(a, b, c, d, normal, color, color, color, color);
+
+            public void Quad((float X, float Y, float Z) a, (float X, float Y, float Z) b, (float X, float Y, float Z) c,
+                (float X, float Y, float Z) d, (float X, float Y, float Z) normal, uint colorA, uint colorB, uint colorC, uint colorD)
             {
                 int v = Base + Colors.Count;
-                Vertex(a, normal, color);
-                Vertex(b, normal, color);
-                Vertex(c, normal, color);
-                Vertex(d, normal, color);
+                Vertex(a, normal, colorA);
+                Vertex(b, normal, colorB);
+                Vertex(c, normal, colorC);
+                Vertex(d, normal, colorD);
                 Indices.Add(v); Indices.Add(v + 1); Indices.Add(v + 2);
                 Indices.Add(v); Indices.Add(v + 2); Indices.Add(v + 3);
             }
@@ -54,6 +69,11 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             }
         }
 
+        [ThreadStatic]
+        private static FloatMesh? _scratch; // one per thread: a stepped patch fills several megabytes of lists
+
+        private static FloatMesh NewMesh(int baseVertex) => (_scratch ??= new FloatMesh()).Start(baseVertex);
+
         /// <summary>Appends the slabs and waterfalls of every owned point to <paramref name="geo"/>.</summary>
         private void AppendFloats(FarPatchGeometry geo, Func<FarSample, bool, FarEditTop, uint> colorOf)
         {
@@ -64,7 +84,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
                     int s = (j + 1) * _side + (i + 1);
                     for (int k = 0; k < _floatCount[s]; k++)
                     {
-                        mesh ??= new FloatMesh(geo.VertexCount);
+                        mesh ??= NewMesh(geo.VertexCount);
                         var f = EffectiveFloat(s, k, out bool built);
                         if (f.Kind == FarFloatKind.Waterfall)
                         {
@@ -73,7 +93,21 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
                         else
                         {
                             uint top = built ? colorOf(f.Surface, true, _edits[s]) : colorOf(f.Surface, false, default);
-                            AddSlab(mesh, s, f, i * _cell, j * _cell, top, colorOf(new FarSample(f.Top, FarSurface.Ground, f.SideBlock), false, default));
+                            uint side = colorOf(new FarSample(f.Top, FarSurface.Ground, f.SideBlock), false, default);
+                            if (_stepped)
+                            {
+                                // The belly is the island's own; a build stands straight on it.
+                                var island = _floats[(s * FarTerrainSource.MaxFloats) + k];
+                                AddHangingSlab(mesh, s, island, i * _cell, j * _cell, built ? side : top, side);
+                                if (built)
+                                {
+                                    AddSlab(mesh, s, new FarFloat(island.Top, f.Top, f.Kind, f.Surface, f.SideBlock), i * _cell, j * _cell, top, side);
+                                }
+                            }
+                            else
+                            {
+                                AddSlab(mesh, s, f, i * _cell, j * _cell, top, side);
+                            }
                         }
                     }
                 }
@@ -81,6 +115,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             if (mesh != null)
             {
                 Merge(geo, mesh);
+                NoteOverhang(geo, mesh);
             }
         }
 

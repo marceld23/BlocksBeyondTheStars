@@ -145,8 +145,15 @@ namespace BlocksBeyondTheStars.Client
             var input = UiKit.AddInput(parent, x, y, w, h, _search,
                 s => { _search = s; RebuildList(); }, L("ui.craft.search"), fontSize: 22);
             input.gameObject.name = "Search";
-            input.GetComponent<Image>().color = new Color(0.07f, 0.17f, 0.34f, 0.95f); // the old tint ÷ the resting 0.70
-            ((Text)input.placeholder).color = UiKit.CyanDim;
+            // The frame of the controls beside it: a dark fill under a tint swallowed the sprite's own edge. At rest nearly as
+            // bright as theirs, in full light while the field has the focus.
+            var frame = input.GetComponent<Image>();
+            frame.sprite = UiKit.QuietSprite;
+            frame.color = Color.white;
+            var tint = input.colors;
+            tint.normalColor = new Color(0.86f, 0.90f, 0.95f, 1f);
+            input.colors = tint;
+            ((Text)input.placeholder).color = Color.Lerp(UiKit.CyanDim, UiKit.TextCol, 0.65f);
         }
 
         private static void SetInteractable(Button b, bool on)

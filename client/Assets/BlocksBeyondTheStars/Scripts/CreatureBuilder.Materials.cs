@@ -23,7 +23,8 @@ namespace BlocksBeyondTheStars.Client
         // spawned and despawned. Shared materials also let the SRP batcher group the parts.
         private static Shader _unlitShader, _litShader;
         private static readonly Dictionary<Color, Material> UnlitCache = new Dictionary<Color, Material>();
-        private static readonly Dictionary<(Color Color, Texture2D Tex, float Glow), Material> LitCache = new Dictionary<(Color, Texture2D, float), Material>();
+        private static readonly Dictionary<(Color Color, Texture2D Tex, float Glow, Vector2 Gloss), Material> LitCache
+            = new Dictionary<(Color, Texture2D, float, Vector2), Material>();
 
         /// <summary>#1999: the shared unlit colour material, for the view's own markers (the stomp ring).</summary>
         internal static Material UnlitMaterial(Color color) => Unlit(color);
@@ -222,6 +223,7 @@ namespace BlocksBeyondTheStars.Client
                 m.SetFloat("_Glow", glows ? GlowMasks.Strength : 0f);
             }
 
+            ModelGloss.Apply(m, ModelGloss.Glassy); // a wet eye carries a small light
             EyeMats[tex] = m;
             return m;
         }
@@ -264,23 +266,23 @@ namespace BlocksBeyondTheStars.Client
         private Material HornMaterial(NetCreature c)
         {
             string tile = CreatureHorns.TileFor(c, _look);
-            return Lit(Rgb(CreatureHorns.ColourFor(c, tile)), HornTextures.TryGetValue(tile, out var tex) ? tex : null);
+            return Lit(Rgb(CreatureHorns.ColourFor(c, tile)), HornTextures.TryGetValue(tile, out var tex) ? tex : null, gloss: HornGloss);
         }
 
         /// <summary>#2867: a dark horn (an arachnid's fangs, a sandworm's spikes) on the species' horn tile.</summary>
         private Material DarkHornMaterial(NetCreature c)
         {
             string tile = CreatureHorns.TileFor(c, _look);
-            return Lit(Rgb(CreatureHorns.DarkColourFor(c)), HornTextures.TryGetValue(tile, out var tex) ? tex : null);
+            return Lit(Rgb(CreatureHorns.DarkColourFor(c)), HornTextures.TryGetValue(tile, out var tex) ? tex : null, gloss: HornGloss);
         }
 
         /// <summary>#2867: tusks — an ivory per species on the smooth grain.</summary>
         private static Material TuskMaterial(NetCreature c)
-            => Lit(Rgb(CreatureHorns.TuskColourFor(c)), HornTextures.TryGetValue("grain", out var tex) ? tex : null);
+            => Lit(Rgb(CreatureHorns.TuskColourFor(c)), HornTextures.TryGetValue("grain", out var tex) ? tex : null, gloss: HornGloss);
 
         /// <summary>#2867: teeth — a white per species on the smooth grain.</summary>
         private static Material ToothMaterial(NetCreature c)
-            => Lit(Rgb(CreatureHorns.ToothColourFor(c)), HornTextures.TryGetValue("grain", out var tex) ? tex : null);
+            => Lit(Rgb(CreatureHorns.ToothColourFor(c)), HornTextures.TryGetValue("grain", out var tex) ? tex : null, gloss: HornGloss);
 
         // #2830: the baked coats — hide luminance × (body colour, pattern colour by the mask), 64 × 64, one per (hide,
         // pattern, mask variant, mask seed, mood-tinted colours). Unpatterned and fully covered parts never bake (they use
@@ -427,9 +429,9 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 string hide = _hides.For(part);
+                Vector2 gloss = GlossOfHide(hide);
                 bool accent = part is CoatPart.Belly or CoatPart.Ornament;
-                Color own = accent ? _belly : _body;
-                float mul = accent ? _bellyMul : _bodyMul;
+                var (own, mul) = accent ? (_belly, _bellyMul) : (_body, _bodyMul);
                 Material m = null;
                 bool bakedMaterial = false;
                 var coverage = CreatureCoat.Coverage(Pattern, part);
@@ -439,7 +441,7 @@ namespace BlocksBeyondTheStars.Client
                     var baked = Baked(part, hide, own, coverage);
                     if (baked != null)
                     {
-                        m = Lit(Scaled(Color.white, mul), baked, GlowMasks.Strength);
+                        m = Lit(Scaled(Color.white, mul), baked, GlowMasks.Strength, gloss);
                         bakedMaterial = true;
                     }
                 }
@@ -449,13 +451,13 @@ namespace BlocksBeyondTheStars.Client
                     switch (coverage)
                     {
                         case CoatCoverage.Full:
-                            m = Lit(Scaled(_mark, mul), HideTex(hide));
+                            m = Lit(Scaled(_mark, mul), HideTex(hide), gloss: gloss);
                             break;
                         case CoatCoverage.Masked:
                             var baked = Baked(part, hide, own, coverage);
                             if (baked != null)
                             {
-                                m = Lit(Scaled(Color.white, mul), baked);
+                                m = Lit(Scaled(Color.white, mul), baked, gloss: gloss);
                                 bakedMaterial = true;
                             }
 
@@ -465,7 +467,7 @@ namespace BlocksBeyondTheStars.Client
 
                 if (m == null)
                 {
-                    m = Lit(Scaled(own, mul), HideTex(hide));
+                    m = Lit(Scaled(own, mul), HideTex(hide), gloss: gloss);
                 }
 
                 _metres[m] = CreatureHides.TileMetresOf(hide);
@@ -541,9 +543,11 @@ namespace BlocksBeyondTheStars.Client
         // set it — every other LitColor user keeps the 0 default (single key light, unchanged).
         private const float CreatureFill = 0.3f;
 
-        private static Material Lit(Color color, Texture2D tex, float glow = 0f)
+        /// <summary>The shared material of a body part. <paramref name="gloss"/> (<see cref="ModelGloss"/>: x = gloss, y =
+        /// metal) is part of what it is made of: horn and scales shine, a mouth, a nose or fur does not (the default).</summary>
+        private static Material Lit(Color color, Texture2D tex, float glow = 0f, Vector2 gloss = default)
         {
-            var key = (color, tex, glow);
+            var key = (color, tex, glow, gloss);
             if (LitCache.TryGetValue(key, out var cached) && cached != null)
             {
                 return cached;
@@ -562,13 +566,45 @@ namespace BlocksBeyondTheStars.Client
                 m.SetFloat("_Fill", CreatureFill);
             }
 
+            if (m.HasProperty("_Beast"))
+            {
+                m.SetFloat("_Beast", 1f); // the light back, the darker belly side and the clear outline of an animal
+            }
+
             if (glow > 0f && m.HasProperty("_Glow"))
             {
                 m.SetFloat("_Glow", glow); // #2862: the coat's alpha-0 texels shine (LitColor)
             }
 
+            if (gloss != Vector2.zero)
+            {
+                ModelGloss.Apply(m, gloss);
+            }
+
             LitCache[key] = m;
             return m;
+        }
+
+        /// <summary>A part in a named hide (a giant's plates, a crystal's bright facets) with that hide's shine.</summary>
+        private static Material LitHide(Color color, string hide) => Lit(color, HideOr(hide), gloss: GlossOfHide(hide));
+
+        /// <summary>Horns, beaks, claws, teeth, tusks and hooves.</summary>
+        private static readonly Vector2 HornGloss = new Vector2(0.34f, 0f);
+
+        /// <summary>How much a hide shines: scales, chitin and wet skin do, fur, feathers and bark do not.</summary>
+        private static Vector2 GlossOfHide(string hide)
+        {
+            switch (hide)
+            {
+                case "slime": case "slick": return new Vector2(0.66f, 0f);
+                case "crystalline": case "crystalveins": case "iridescent": return new Vector2(0.62f, 0f);
+                case "metallic": return new Vector2(0.55f, 0.6f);
+                case "chitin": case "plated": return new Vector2(0.46f, 0f);
+                case "scales": case "finescales": case "coarsescales": case "snake": case "lizard": case "finned": case "tentacled":
+                    return new Vector2(0.38f, 0f);
+                case "leather": case "skin": return new Vector2(0.18f, 0f);
+                default: return Vector2.zero;
+            }
         }
     }
 }

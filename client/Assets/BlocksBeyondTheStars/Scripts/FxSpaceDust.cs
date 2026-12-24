@@ -94,7 +94,7 @@ namespace BlocksBeyondTheStars.Client
 
             float streak = Mathf.Lerp(0.05f, 0.22f, boost);
             _material.SetVector(VelId, new Vector4(vel.x, vel.y, vel.z, streak));
-            _material.SetVector(ParamsId, new Vector4(70f, 0.07f, 0.22f, 45f));
+            _material.SetVector(ParamsId, new Vector4(70f, 0.042f, 0.22f, 45f));
             float strength = FxKit.ReducedEffects ? 0.55f : 1f;
             _material.SetColor(ColorId, FxKit.Lin(new Color(0.75f, 0.85f, 1f)) * new Color(1f, 1f, 1f, strength * (1f + boost)));
         }

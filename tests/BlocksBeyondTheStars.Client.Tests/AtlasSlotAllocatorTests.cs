@@ -32,11 +32,11 @@ public sealed class AtlasSlotAllocatorTests
     }
 
     [Fact]
-    public void DerivedBand_HoldsTodaysVariantsAndLogCaps()
+    public void DerivedBand_HoldsTodaysVariantsAndCapTiles()
     {
         // 8 ground + 8 flora blocks × 2 variants, plus the three log end-grain tiles (wood_log, giant_log and the pale
-        // bark wood_log_b of #2851 — BlockTextureAtlas.CapTileKeys).
-        Assert.True(AtlasBands.Cols * AtlasBands.Rows - AtlasBands.DerivedStart >= (16 * 2) + 3);
+        // bark wood_log_b of #2851 — BlockTextureAtlas.CapTileKeys) and sandstone's sand grain top.
+        Assert.True(AtlasBands.Cols * AtlasBands.Rows - AtlasBands.DerivedStart >= (16 * 2) + 3 + 1);
     }
 
     [Fact]

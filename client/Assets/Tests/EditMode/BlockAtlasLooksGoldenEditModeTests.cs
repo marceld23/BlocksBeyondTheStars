@@ -95,10 +95,10 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             ["flora_cropgrain"] = 0x53932443ac5e1955UL,
             ["flora_cropshroom"] = 0x67bc1fab31ec6133UL,
             ["hydro_tray"] = 0x6eee16866320a1f9UL,
-            ["light_white"] = 0x8ad9ac33d897e9d5UL,
-            ["light_red"] = 0x532e9caef6687ac5UL,
-            ["light_green"] = 0x6725b9a585b93bd5UL,
-            [AllBlocks] = 0x196e98abc5195401UL, // the restaurant and furnishings (#4594, 2026-12-23): eleven more blocks joined the content (four holo computer displays, three lamps with their unlit twins, the light switch); every per-key pin still passed
+            ["light_white"] = 0x186f58982201c285UL,
+            ["light_red"] = 0x63b90a32310bf2a5UL,
+            ["light_green"] = 0x3771d559c6b1a235UL,
+            [AllBlocks] = 0x8833bd0a64c4a211UL, // the restaurant and furnishings (#4594, 2026-12-23): eleven more blocks joined the content (four holo computer displays, three lamps with their unlit twins, the light switch); every per-key pin still passed. The look package (2026-12-24): the dark rim of the three light tiles above is opaque now (alpha 1); no other per-key pin moved
         };
 
         private static GameContent LoadContentOrIgnore()

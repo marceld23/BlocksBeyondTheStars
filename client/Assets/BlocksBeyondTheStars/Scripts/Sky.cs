@@ -113,8 +113,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Glowing plants and mushrooms breathe slowly (#2822); off with Reduce flashes. Wired from WorldRig.</summary>
         public bool GlowPulseEnabled = true;
 
-        /// <summary>The cabin fill by day (warm white) and in the evening (amber, ~2700 K) — sRGB, converted on upload.</summary>
-        private static readonly Color HomeFillDay = new Color(1f, 0.96f, 0.9f);
+        /// <summary>The cabin fill by day (barely warm: the warmth comes from the lamps) and in the evening (amber, ~2700 K) — sRGB, converted on upload.</summary>
+        private static readonly Color HomeFillDay = new Color(1f, 0.98f, 0.95f);
         private static readonly Color HomeFillEvening = new Color(1f, 0.76f, 0.5f);
 
         /// <summary>How far a station's deck light drops at station night (#1869) — dim, never dark: the corridors
@@ -149,7 +149,7 @@ namespace BlocksBeyondTheStars.Client
             // (its custom block shader doesn't receive shadow maps, so they'd cost without showing).
             bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
             _sun.shadows = urp ? LightShadows.Soft : LightShadows.None;
-            _sun.shadowStrength = 0.7f; // soft, not pitch-black shadows
+            _sun.shadowStrength = GameLook.PlainShadowStrength; // by day the look sets it (ApplyLighting)
             IndirectLight.RegisterSun(_sun); // #4361: Unity's indirect light reads its sun from the render settings
 
             BuildSunDisc();
@@ -261,7 +261,7 @@ namespace BlocksBeyondTheStars.Client
             // day/night tint or the biome colour-grade into it — that turned the whole space view reddish.
             if (Game.SpaceViewActive)
             {
-                Shader.SetGlobalColor(LightId, new Color(1f, 1f, 1f, 1f));   // neutral, full-bright
+                Shader.SetGlobalColor(LightId, StarLight.Key); // full-bright, white with a part of the star's own hue (SpaceView.Sun.cs)
                 // #2157: light the hull from the system's star (set by the flight view), not from the direction the last
                 // planet's sun happened to have when the player took off.
                 if (SpaceSunDir.sqrMagnitude > 1e-4f)
@@ -274,8 +274,9 @@ namespace BlocksBeyondTheStars.Client
                 UrpScenePost.Instance?.ApplyGrade(Color.white, 1f, 1f);        // colour grade off on the URP volume
                 UrpScenePost.Instance?.SetMoodLut(null);                       // …and drop the biome mood LUT in space
                 Headlamp.AllOff(); // #3229: no suit lamp (own or another player's) in the flight view
-                ResetDarkGlobals(); // #3265: the hull in the flight view keeps the studio light
-                ResetLook();
+                ResetDarkGlobals(); // #3265: no planet's night dims the hull in the flight view
+                PublishSpaceLook(); // the star's light and the gas clouds' glow (Sky.Space.cs)
+                Shader.SetGlobalFloat(WindowGlowId, 0f); // the hull's panes carry no lamp light (Sky.Windows.cs)
                 Shader.SetGlobalFloat(IndoorId, 0f);
                 Shader.SetGlobalColor(IndoorColorId, Color.white);
                 Shader.SetGlobalColor(FloraTintId, new Color(0f, 0f, 0f, 0f)); // no planet flora tint in space
@@ -436,6 +437,11 @@ namespace BlocksBeyondTheStars.Client
             // Stations use a clean neutral interior light (not the system sun's tint).
             Color tint = constantLight ? new Color(0.95f, 0.96f, 1f) * stationDim : litSun * (seenBrightness * weatherDim);
 
+            // Under a white to yellow star that stands high the ground's light is evened out (Sky.StarLight.cs, Sky.Look.cs).
+            float evened = constantLight ? 0f : EvenedShare(sunColor, sunHeight);
+            tint = constantLight ? tint : MoonLight(AdaptedLight(tint, evened), sunColor, seenDay);
+            tint = constantLight || spaceSky ? tint : GoldenLight(tint, sunColor, sunHeight, weatherIntensity, ColdWorld());
+
             // A lightning strike lights the WORLD for a moment (#900), not just the screen: the block light
             // global is pushed toward a cold white, so the whole landscape flares out of a dark storm.
             float bolt = constantLight ? 0f : Mathf.Clamp01(WeatherFx.LightningFlash);
@@ -503,9 +509,10 @@ namespace BlocksBeyondTheStars.Client
 
                 // Night sky: a dark base nudged toward the world's atmosphere hue, so a green/red-skied world also
                 // tints its night instead of always reading the same blue-black.
-                Color nightSky = Color.Lerp(new Color(0.03f, 0.04f, 0.09f), skyBase * 0.12f, 0.5f);
+                Color nightSky = Color.Lerp(new Color(0.030f, 0.066f, 0.150f), skyBase * 0.12f, 0.18f);
                 // #3414: under night sight the sky takes the raised day — before the weather tint below, so a sandstorm stays sandy.
-                sky = Color.Lerp(nightSky, daySky, seenDay);
+                // The day has left the sky long before midnight: a share of a pale day in it made a clear night look overcast.
+                sky = Color.Lerp(nightSky, daySky, seenDay * Ramp(0.10f, 0.42f, seenDay));
                 lookZenithBase = sky;
 
                 // Golden-hour horizon glow: a warm sunset amber (star-hue biased), washed out by heavy weather.
@@ -518,13 +525,16 @@ namespace BlocksBeyondTheStars.Client
 
                 // #3270: a fog, dust or ion-storm episode tints the sky — and with it the haze — toward its colour (Sky.Mist.cs).
                 sky = WeatherHazeSky(sky, weatherIntensity);
+                sky = LuminousSky(sky, seenDay, weatherIntensity); // a day's sky is a source of light (Sky.Look.cs)
+                lookZenithBase = LuminousSky(lookZenithBase, seenDay, weatherIntensity);
             }
             sky.a = 1f;
             // The shader global gets the linear value; the engine-managed consumers below (ambient, camera
             // background, fog) keep the sRGB-composed `sky` — Unity converts those itself.
             Shader.SetGlobalColor(SkyId, ShaderColor.Srgb(sky));
             Shader.SetGlobalColor(FogSkyId, ShaderColor.Srgb(sky)); // the haze's own copy (AtmosphereCommon)
-            PublishLook(tint, lookZenithBase, seenDay, weatherIntensity, spaceSky || constantLight); // Sky.Look.cs
+            Color shade = PublishLook(tint, litSun, lookZenithBase, seenDay, weatherIntensity, spaceSky, constantLight); // Sky.Look.cs
+            IndirectLight.SetOpenDay(spaceSky ? 0f : IndirectLightRules.OpenDay(sunHeight, interiorFill, Probe != null ? Probe.UndergroundFactor : 0f));
 
             // #2406: looking toward a low sun, the haze warms to the star's golden-hour colour (in-scatter); strongest in
             // the twilight band, gone at night, washed out by heavy weather, and never in an airless sky.
@@ -548,20 +558,22 @@ namespace BlocksBeyondTheStars.Client
             }
 
             ApplyFog(sky, warmSun, weatherIntensity, day, seenDay, spaceSky); // Sky.Mist.cs
+            CloudShadeHue = shade;
 
             if (_sun != null)
             {
-                _sun.color = litSun; // Lit-shaded props / creatures follow the same normalised light as the blocks
+                _sun.color = litSun; // Lit-shaded props take the star's own light; the blocks' is the evened one (AdaptedLight)
                 _sun.intensity = brightness;
                 _sun.transform.rotation = GameLook.SunRotation(time); // tilted sun path
                 // The lit block shader reads the sun direction from this global (direction TO the sun).
                 Shader.SetGlobalVector(SunDirId, -_sun.transform.forward);
-                PublishLookSun(-_sun.transform.forward);
+                PublishLookSun(-_sun.transform.forward, evened);
+                _sun.shadowStrength = Mathf.Lerp(GameLook.PlainShadowStrength, GameLook.ShadowStrengthNow, DayWeight(seenDay, constantLight));
                 Shader.SetGlobalVector(FogSunDirId, -_sun.transform.forward);
             }
 
             UpdateSunDisc(sunHeight, warmSun, spaceSky);
-            SetGrade(Game?.Environment?.Biome, sunColor);
+            SetGrade(Game?.Environment?.Biome, sunColor, evened);
         }
 
         /// <summary>Drives the post-FX colour grade (the per-system/biome "mood LUT"): a biome tint +
@@ -570,7 +582,7 @@ namespace BlocksBeyondTheStars.Client
         private string _gradeBiome;
         private (Color tint, float sat, float contrast) _grade = (Color.white, 1f, 1.03f);
 
-        private void SetGrade(string biome, Color sunColor)
+        private void SetGrade(string biome, Color sunColor, float evened)
         {
             // #1516: GradeFor lower-cases the biome key — once per biome change, not once per frame.
             if (!ReferenceEquals(biome, _gradeBiome) && biome != _gradeBiome)
@@ -593,9 +605,11 @@ namespace BlocksBeyondTheStars.Client
 
             float m = Mathf.Max(sunColor.r, Mathf.Max(sunColor.g, sunColor.b));
             Color norm = m > 0.001f ? new Color(sunColor.r / m, sunColor.g / m, sunColor.b / m) : Color.white;
-            // The star's hue folds into the grade so each system visibly tints its worlds (0.65 keeps it an
-            // atmospheric wash — raised from 0.25, then 0.4 (#3077), then 0.55 (#3125), so the per-system sun colour reads).
-            Color blended = tint * Color.Lerp(Color.white, norm, 0.65f);
+            // The star's hue is in its light, its sky and its haze already. The grade lies over the finished frame, shade and sky
+            // included, so only a trace of the hue belongs here: more of it turns every cool shade and every blue sky into the
+            // star's own colour, and light and shade melt together. A white to yellow star gives the least.
+            float share = Mathf.Lerp(0.28f, 0.10f, evened);
+            Color blended = tint * Color.Lerp(Color.white, norm, share);
             blended.a = 0.7f; // grade strength
             // #1612: the old _Sc_GradeTint / _Sc_GradeParams shader globals are gone — no shader read them since
             // the grade moved onto the URP volume below.

@@ -44,7 +44,8 @@
 //                 reach (m: the march stops there when the sun part is off), w = #3697 the water's density per metre the
 //                 beams scatter in (0 above water)
 //   _Sc_VolLampOwn x = the share of the dust the own lamp's beam scatters in (1 = all of it), y = metres from the own
-//                 lamp over which its share of the air fades in (the backscatter right in front of the visor)
+//                 lamp over which its share of the air fades in (the backscatter right in front of the visor), z = 1 in a
+//                 room or a shaft: there no sea ends the beams
 //   _Sc_Light     the sun's light (Sky.cs: star colour × day brightness × weather dim, linear; a > 0.5 = set)
 Shader "BlocksBeyondTheStars/VolumetricLight"
 {
@@ -63,6 +64,9 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
         float4 _Sc_VolDust;
         float4 _Sc_VolLight;
         float4 _Sc_VolTexel;
+        float4 _Sc_RoomProbe; // the room the eye is in (RoomReflections.cs): w = 0 none
+        float4 _Sc_RoomMin;
+        float4 _Sc_RoomMax;
 
         // How much a neighbour counts by how close its depth lies to ours (relative, so far pixels tolerate more). Never
         // quite 0, so a lone pixel falls back to the plain filter instead of dividing by nothing.
@@ -84,6 +88,7 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
         float4 VolBlur(float2 uv, float2 stepUv)
         {
             float4 c = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0);
+            stepUv *= c.a > _Sc_VolMarch.x * 3.0 ? 2.0 : 1.0; // the open sky has no edges to keep: twice as wide
             float3 sum = c.rgb * 0.266;
             float wsum = 0.266;
             VolBlurTap(uv + stepUv, c.a, 0.213, sum, wsum);
@@ -102,8 +107,8 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment FragMarch
-            // The sun's shadow map as the block shaders receive it. No soft-shadow keyword: one hardware-filtered tap per
-            // step is plenty under the blur (24 tent filters per pixel would not be).
+            // The sun's shadow map as the block shaders receive it. No soft-shadow keyword: two hardware-filtered taps per
+            // step are plenty under the blur (24 tent filters per pixel would not be).
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             #include "AtmosphereCommon.hlsl"
@@ -128,16 +133,25 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                 return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
             }
 
-            // How much sun reaches world point p: the RAW shadow map (full contrast — the receivers' shadow strength is a
-            // surface look; a beam in the air ends where its occluder is), the drifting cloud shade, and the shadow
-            // distance's own fade, so the march never shows the shadow map's edge. Without a shadow map there is no beam.
-            float VolSun(float3 p)
-            {
             #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+            float VolShadow(float3 p)
+            {
                 float4 sc = TransformWorldToShadowCoord(p);
                 float att = SAMPLE_TEXTURE2D_SHADOW(_MainLightShadowmapTexture, sampler_LinearClampCompare, sc.xyz);
                 bool beyond = sc.z <= 0.0 || sc.z >= 1.0; // URP's BEYOND_SHADOW_FAR: outside the light's volume = lit
-                float lit = beyond ? 1.0 : att;
+                return beyond ? 1.0 : att;
+            }
+            #endif
+
+            // How much sun reaches world point p: the RAW shadow map (full contrast — the receivers' shadow strength is a
+            // surface look; a beam in the air ends where its occluder is), the drifting cloud shade, and the shadow
+            // distance's own fade, so the march never shows the shadow map's edge. Without a shadow map there is no beam.
+            // `side` is a short way across the light: two taps, one to each side, so a gap between leaves narrower than that
+            // makes a soft glow and no scratch of light.
+            float VolSun(float3 p, float3 side)
+            {
+            #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                float lit = 0.5 * (VolShadow(p + side) + VolShadow(p - side));
                 return lit * (1.0 - GetMainLightShadowFade(p)) * BbtsCloudShade(p);
             #else
                 return 0.0;
@@ -166,6 +180,15 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
             {
                 float reach = max(_Sc_VolDust.y, 1.0);
                 return _Sc_VolDust.x * saturate((reach - t) / (reach * 0.4));
+            }
+
+            // The dust belongs to the room the eye is in: 1 inside its box, 0 beyond it, 1 everywhere without a room. A ray
+            // through a window kept collecting dust in full sun outside and laid the sun's colour over the whole view.
+            float VolDustRoom(float3 p)
+            {
+                float3 r = max(_Sc_RoomMin.xyz - p, p - _Sc_RoomMax.xyz);
+                float room = lerp(1.0, saturate(1.0 - 2.0 * max(max(r.x, r.y), r.z)), _Sc_RoomProbe.w);
+                return lerp(room, BbtsCabin(p), _Sc_CabinMax.w);
             }
 
             // Henyey-Greenstein toward the sun, scaled by 4π (isotropic scattering = 1), mixed with an even share so a
@@ -260,6 +283,17 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                 float3 ray = ComputeWorldSpacePosition(uv, deviceDepth, UNITY_MATRIX_I_VP) - cam;
                 float sceneDist = max(length(ray), 1e-3);
                 float3 dir = ray / sceneDist;
+                // Water is not in the depth texture, only its bed is: without this the beams run on below the surface, and the sea
+                // took a brighter or darker veil wherever its bed lay near, far or was not loaded yet. They end at the sea's surface.
+                float seaY = _Sc_SeaLevel - 0.2;
+                bool onSea = false;
+                if (_Sc_Underwater.x < 0.5 && cam.y > seaY && dir.y < -1e-4)
+                {
+                    float toSea = (cam.y - seaY) / -dir.y;
+                    onSea = toSea < sceneDist;
+                    // Only where a sea lies in front: without one toSea is a billion metres, and the blend would round to 0.
+                    sceneDist = onSea ? lerp(toSea, sceneDist, _Sc_VolLampOwn.z) : sceneDist;
+                }
                 // Without haze (aboard, where it is off indoors) only the dust carries light: spend every step inside its
                 // reach instead of out to the shadow distance.
                 bool hazeAir = _Sc_Fog.w > 0.5 && _Sc_Fog.z > 0.001;
@@ -272,6 +306,16 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                 }
 
                 float jitter = VolJitter(input.positionCS.xy);
+                float3 sunDir = _Sc_FogSunDir.xyz * rsqrt(max(dot(_Sc_FogSunDir.xyz, _Sc_FogSunDir.xyz), 1e-6));
+                // Across the light, for the two shadow taps. Indoors 0: a tap beside a hull wall would let light through it.
+                float3 across = normalize(cross(sunDir, abs(sunDir.y) < 0.9 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)) + float3(1e-5, 0.0, 0.0));
+                float3 across2 = cross(sunDir, across);
+                float gap = hazeAir ? 0.4 : 0.0;
+                // Before the open sky the marched stretch is a sliver of the air the eye looks through; at full strength its
+                // beams lay over the clouds as hard parallel stripes and stopped dead at the horizon. Dust near the camera
+                // keeps its whole beam.
+                float hazeShare = lerp(1.0, 0.35, smoothstep(_Sc_VolMarch.x, _Sc_VolMarch.x * 3.0, sceneDist));
+                hazeShare = onSea ? lerp(0.35, hazeShare, _Sc_VolLampOwn.z) : hazeShare; // the sea mirrors the sky, so its light is the sky's, or it lies under a brown film
 
                 float scatter = 0.0;
                 float lampScatter = 0.0;
@@ -289,11 +333,13 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                     float t = lerp(t0, t1, jitter);
                     float3 p = cam + dir * t;
                     float haze = VolHaze(p);
-                    float dust = VolDustAt(t);
+                    float dust = VolDustAt(t) * VolDustRoom(p);
                     float sigma = haze + dust;
                     if (sunOn)
                     {
-                        scatter += VolSun(p) * sigma * ds * trans;
+                        float turn = 6.2832 * jitter + 2.4 * i;
+                        float3 side = (across * cos(turn) + across2 * sin(turn)) * gap;
+                        scatter += VolSun(p, side) * (haze * hazeShare + dust) * ds * trans;
                     }
 
                     if (lampOn)
@@ -310,7 +356,6 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                     trans *= exp(-sigma * ds * _Sc_VolMarch.w);
                 }
 
-                float3 sunDir = _Sc_FogSunDir.xyz * rsqrt(max(dot(_Sc_FogSunDir.xyz, _Sc_FogSunDir.xyz), 1e-6));
                 float phase = VolPhase(dot(dir, sunDir));
                 float3 light = VolBeamColor(dir) * (scatter * phase * _Sc_VolLight.x);
                 float3 murk = _Sc_FogSky.rgb / max(max(_Sc_FogSky.r, max(_Sc_FogSky.g, _Sc_FogSky.b)), 1e-3);

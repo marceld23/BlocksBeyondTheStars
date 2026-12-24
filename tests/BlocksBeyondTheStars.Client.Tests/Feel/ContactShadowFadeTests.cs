@@ -19,8 +19,11 @@ public sealed class ContactShadowFadeTests
         Assert.Equal(0f, ContactShadowFade.Alpha(ContactShadowFade.GroundReach, 1f, flier: false), 4);
         // #3738's curve: quadratic in the nearness (half-way up → a quarter).
         Assert.Equal(ContactShadowFade.MaxAlpha * 0.25f, ContactShadowFade.Alpha(ContactShadowFade.GroundReach / 2f, 1f, flier: false), 4);
-        // In the daylight on a preset with sun shadows the caller's light is 0 → no blob; the sun's shadow grounds it.
+        // In the daylight on a preset with sun shadows the caller's light is 0 → no blob; the sun's shadow grounds it. The
+        // desktop from Medium up hands in the day strength instead: a patch under three quarters as dark as at night, gone in the air.
         Assert.Equal(0f, ContactShadowFade.Alpha(0f, 0f, flier: false));
+        Assert.InRange(ContactShadowFade.Alpha(0f, ContactShadowFade.GroundDayStrength, flier: false), 0.1f, ContactShadowFade.MaxAlpha * 0.75f);
+        Assert.Equal(0f, ContactShadowFade.Alpha(ContactShadowFade.GroundReach, ContactShadowFade.GroundDayStrength, flier: false), 4);
     }
 
     [Fact]
@@ -58,6 +61,6 @@ public sealed class ContactShadowFadeTests
         Assert.Equal(0f, ContactShadowFade.Alpha(0f, 0f, flier: true), 4);
         Assert.Equal(ContactShadowFade.FlierDayStrength, ContactShadowFade.Light(ContactShadowFade.FlierAirborneHeight, 0f, flier: true), 4);
         Assert.Equal(0.8f, ContactShadowFade.Light(5f, 0.8f, flier: true), 4); // a brighter verdict (night) is kept
-        Assert.Equal(0f, ContactShadowFade.Light(5f, 0f, flier: false));         // walkers never get the floor
+        Assert.Equal(0f, ContactShadowFade.Light(5f, 0f, flier: false));         // a walker gets exactly the light it is handed
     }
 }

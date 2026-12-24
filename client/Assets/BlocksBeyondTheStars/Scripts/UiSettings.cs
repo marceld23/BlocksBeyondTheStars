@@ -290,6 +290,7 @@ namespace BlocksBeyondTheStars.Client
                 post.MotionBlurEnabled = S.MotionBlur;
                 post.ReducedEffects = S.ReducedEffects; // #2811: the pause menu's switch reaches the alarm/damage pulses at once
                 post.SetCosiness(S.Cosiness);
+                post.SetLookStyle(S.LookStyle);
             }
 
             var sky = FindAnyObjectByType<Sky>();
