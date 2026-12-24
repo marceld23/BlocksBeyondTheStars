@@ -173,6 +173,16 @@ public static partial class NetCodec
         RegisterGuardianTrainMessages();
         RegisterLightSwitchMessages();
         RegisterPinboardMessages();
+        RegisterDoorKeyMessages();
+    }
+
+    /// <summary>Door keys (#4620, ids 384 and 385): linking a blank key, and the names of the locks. What a door says about
+    /// its lock rides the door list (<c>DoorList.Locks</c>, additive). No protocol bump: an older server drops the intent, an
+    /// older client drops the names and is refused at a locked door like at one a crystal signal locks.</summary>
+    private static void RegisterDoorKeyMessages()
+    {
+        Register(384, typeof(LinkDoorKeyIntent));           // Client -> Server
+        Register(385, typeof(DoorLockNames));               // Server -> Client
     }
 
     /// <summary>Pinboards (#4585, id 383): one change to a board's notes. The boards themselves travel in the poster lists (a

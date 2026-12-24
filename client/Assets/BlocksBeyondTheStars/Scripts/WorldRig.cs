@@ -287,6 +287,7 @@ namespace BlocksBeyondTheStars.Client
             // Photo posters (#4143): the picker the blank poster opens on a wall, and the posters on the walls.
             root.AddComponent<PosterPicker>().Game = boot;
             root.AddComponent<PosterView>().Game = boot;
+            root.AddComponent<DoorKeyDialog>().Game = boot; // #4620: the name of a door
             root.AddComponent<SignDialog>().Game = boot; // #4249: the sign screen (signs are drawn by PosterView)
             root.AddComponent<ItemFrameDialog>().Game = boot; // #4338 (screens use the PosterPicker's screen mode, #4337)
             root.AddComponent<PinboardDialog>().Game = boot; // #4585

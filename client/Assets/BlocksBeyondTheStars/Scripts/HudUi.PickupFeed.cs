@@ -148,7 +148,7 @@ namespace BlocksBeyondTheStars.Client
                 // composite key, which must never reach the locale table raw.
                 row.Label.text = $"+{row.Count} " + BlocksBeyondTheStars.Shared.Localization.ItemNames.Display(
                     Game.Localizer, item, _customFormName ??= idx => Game.CustomShapes?.NameOf(idx),
-                    _speciesName ??= seed => Game.Bio.SpeciesName(seed));
+                    _speciesName ??= seed => Game.Bio.SpeciesName(seed), Game.Network?.DoorLocks.NameOf);
                 // #2964: a pickup that only topped up a backpack stack leaves the hotbar unchanged — say where it went.
                 if (InventoryDiff.OnlyInBackpack(Game.Personal, item, Slots) && Game.Localizer != null)
                 {

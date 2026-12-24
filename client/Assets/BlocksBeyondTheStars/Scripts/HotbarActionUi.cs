@@ -789,7 +789,7 @@ namespace BlocksBeyondTheStars.Client
         private string ItemName(string item)
             => BlocksBeyondTheStars.Shared.Localization.ItemNames.Display(Game.Localizer, item,
                 _customFormName ??= idx => Game.CustomShapes?.NameOf(idx),
-                _speciesName ??= seed => Game.Bio.SpeciesName(seed)); // #2201: a seedling names its species
+                _speciesName ??= seed => Game.Bio.SpeciesName(seed), Game.Network?.DoorLocks.NameOf); // #2201: a seedling names its species
 
         private System.Func<int, string> _customFormName;
         private System.Func<uint, string> _speciesName;

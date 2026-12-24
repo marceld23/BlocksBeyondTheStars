@@ -193,7 +193,7 @@ public sealed class RestaurantTests : IDisposable
         string[] Keys(int generation) => Content.KitsFor(StructureKit.KindSettlement, "city", null, "meadowlands", generation)
             .Select(k => k.Key).OrderByDescending(k => k, StringComparer.Ordinal).ToArray();
         Assert.Equal(new[] { "city_grown_6", "city_grid_6" }, Keys(now));
-        Assert.Equal(new[] { "city_grown_6", "city_grid_6" }, Keys(WorldDescription.CurrentTerrainGeneration));
+        Assert.Equal(new[] { "city_grown_6", "city_grid_6" }, Keys(WorldDescription.ImplantShopGeneration - 1)); // #4619: the seventh kits follow
         Assert.Equal(new[] { "city_grown_5", "city_grid_5" }, Keys(now - 1));
         var before = Content.OutgrownKitsFor(StructureKit.KindSettlement, "city", null, "meadowlands", now).Select(k => k.Key).ToList();
         Assert.Contains("city_grown_5", before); // the rare draw from before still reaches them
@@ -203,7 +203,7 @@ public sealed class RestaurantTests : IDisposable
         {
             var fifth = Content.KitByKey($"city_{layout}_5")!;
             var sixth = Content.KitByKey($"city_{layout}_6")!;
-            Assert.Equal((now, 0, now - 1), (sixth.MinTerrainGeneration, sixth.MaxTerrainGeneration, fifth.MaxTerrainGeneration));
+            Assert.Equal((now, WorldDescription.ImplantShopGeneration - 1, now - 1), (sixth.MinTerrainGeneration, sixth.MaxTerrainGeneration, fifth.MaxTerrainGeneration));
             Assert.Equal((fifth.Extent, fifth.ModulesMin, fifth.ModulesMax, fifth.Layout), (sixth.Extent, sixth.ModulesMin, sixth.ModulesMax, sixth.Layout));
             string Entry(KitEntry e) => $"{e.Module}|{e.Min}|{e.Max}|{e.Required}|{e.Weight}";
             Assert.Equal(fifth.Entries.Select(Entry), sixth.Entries.Take(fifth.Entries.Count).Select(Entry));
@@ -334,6 +334,7 @@ public sealed class RestaurantTests : IDisposable
         if (planet != null)
         {
             config.StartPlanet = planet;
+            config.World.TerrainGeneration = WorldDescription.RestaurantGeneration;
             config.World.Settlements = Frequency.Frequent;
         }
 

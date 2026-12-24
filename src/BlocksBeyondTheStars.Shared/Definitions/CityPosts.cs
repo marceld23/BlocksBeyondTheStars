@@ -91,6 +91,9 @@ public static class CityPosts
     /// <summary>The waiter's post behind the restaurant's counter (#4593): white shirt, bow tie and dark waistcoat.</summary>
     public const string Waiter = "waiter";
 
+    /// <summary>The cyborg trader's post behind the implant shop's counter (#4619): sells cyber parts and wears some.</summary>
+    public const string CyborgTrader = "cyborg_trader";
+
     /// <summary>The middle of a clock tower's head: the client draws a dial on the four faces around it.</summary>
     public const string Clock = "clock";
 
@@ -110,12 +113,16 @@ public static class CityPosts
     /// <summary>The waiter's nameplate key.</summary>
     public const string WaiterNameKey = "npc.role.waiter";
 
+    /// <summary>The cyborg trader's nameplate key.</summary>
+    public const string CyborgTraderNameKey = "npc.role.cyborg_trader";
+
     /// <summary>The building functions of the posts (the city helper's <c>StructureRoles</c> names).</summary>
     public const string TownHallFunction = "town_hall";
     public const string PharmacyFunction = "pharmacy";
     public const string GarageFunction = "garage";
     public const string PoliceFunction = "police";
     public const string RestaurantFunction = "restaurant";
+    public const string ImplantShopFunction = "implant_shop";
 
     /// <summary>The market theme the pharmacist sells: the doctor's goods (no trade of its own).</summary>
     public const string PharmacyTheme = "medics";
@@ -126,6 +133,9 @@ public static class CityPosts
     /// <summary>The market theme the waiter sells (#4593): the restaurant's menu — the plates, the meats and the four drinks.</summary>
     public const string RestaurantTheme = "restaurant";
 
+    /// <summary>The market theme the cyborg trader sells (#4619): the five cyber parts of tier I, one or two of them a day.</summary>
+    public const string ImplantShopTheme = "implant_shop";
+
     /// <summary>The police officer's look (#4480): the escort wing's Guardian armour with blue lights, drawn by the client
     /// exactly like the story's sleeper (<c>EscortGuardLook</c>) — but a look key of its own, so nothing that finds the
     /// sleeper by his look (<c>sps_guard</c>) ever takes an officer for him.</summary>
@@ -134,6 +144,10 @@ public static class CityPosts
     /// <summary>The waiter's look (#4593): an ordinary person with the shirt, the bow tie and the waistcoat drawn over the
     /// figure by the client (<c>WaiterLook</c>). An older client draws the plain person.</summary>
     public const string WaiterLook = "waiter";
+
+    /// <summary>The cyborg trader's look (#4619): an ordinary person with cyborg parts drawn over the figure by the client
+    /// (<c>CyborgLook</c>, picked by the person's own seed). An older client draws the plain person.</summary>
+    public const string CyborgLook = "cyborg";
 
     /// <summary>The Guardian weapons an officer may carry (#4480): one of them per officer, picked once (a held item key the
     /// client draws with its lights turned blue).</summary>
@@ -154,6 +168,8 @@ public static class CityPosts
         new CityPost(PoliceOfficer, "vendor", PoliceTheme, PoliceFunction, string.Empty, "trading", PoliceOfficerLook, PoliceWeapons),
         // The waiter (#4593): a vendor of the restaurant's menu behind its counter, in a white shirt with a bow tie.
         new CityPost(Waiter, "vendor", RestaurantTheme, RestaurantFunction, string.Empty, "trading", WaiterLook),
+        // The cyborg trader (#4619): a vendor of cyber parts behind the implant shop's counter, wearing some.
+        new CityPost(CyborgTrader, "vendor", ImplantShopTheme, ImplantShopFunction, string.Empty, "trading", CyborgLook),
     };
 
     private static readonly Dictionary<string, CityPost> ByMarkerMap = Build();

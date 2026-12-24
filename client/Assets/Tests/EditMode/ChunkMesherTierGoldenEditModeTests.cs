@@ -76,12 +76,12 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             ["synthetic deep @ Medium"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ Medium"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
             ["synthetic surface, terrain forms @ Medium"] = (0x00a4ab503cc36b3bUL, 0xe5670985c4bb43ecUL),
-            ["features, planet @ Medium"] = (0xb3fb5a1d94112710UL, 0xf54db277eaa4c72cUL),
+            ["features, planet @ Medium"] = (0x7937d28fc41830fcUL, 0xf6d812d15e5466bdUL),
             ["features, ship @ Medium"] = (0xdf7dddddbd7ace1fUL, 0xc0066dc6cc159e50UL),
             ["synthetic deep @ High"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ High"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
             ["synthetic surface, terrain forms @ High"] = (0x00a4ab503cc36b3bUL, 0xe5670985c4bb43ecUL),
-            ["features, planet @ High"] = (0xb3fb5a1d94112710UL, 0xf54db277eaa4c72cUL),
+            ["features, planet @ High"] = (0x7937d28fc41830fcUL, 0xf6d812d15e5466bdUL),
             ["features, ship @ High"] = (0xdf7dddddbd7ace1fUL, 0xc0066dc6cc159e50UL),
         };
 
@@ -233,6 +233,14 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             foreach (int e in d.GrassEdges) h = ChunkMesherGoldenEditModeTests.Mix(h, (ulong)(uint)e);
             foreach (var v in d.GrassTops) h = MixV4(h, v);
             foreach (var v in d.GrassLight) h = MixV3(h, v);
+            for (int i = 0; i < d.GrassNotches.Count; i++)
+            {
+                if (d.GrassNotches[i] != 0) // #4615: only broken tops, so a tier without terrain forms keeps its pin
+                {
+                    h = ChunkMesherGoldenEditModeTests.Mix(h, (ulong)(uint)i << 32 | (uint)d.GrassNotches[i]);
+                }
+            }
+
             foreach (var v in d.ScrubTops) h = MixV4(h, v);
             foreach (var v in d.ScrubLight) h = MixV4(h, v);
             foreach (var v in d.ScatterLight) h = MixV4(h, v);
@@ -324,6 +332,10 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Assert.IsEmpty(planetLow.CrownCells, "Low records crown cells");
                 Assert.IsEmpty(planetLow.PlantCells, "Low records plant cells");
                 Assert.AreNotEqual(plain.Verts.Count, formed.Verts.Count, "the terrain forms changed nothing");
+                Assert.IsTrue(planet.GrassNotches.Exists(n => n != 0), "no grass top with a broken edge"); // #4615
+                Assert.IsFalse(planetLow.GrassNotches.Exists(n => n != 0), "Low has no terrain forms, so no broken edge");
+                Assert.AreEqual(planet.GrassTops.Count, planet.GrassNotches.Count, "tops and notches out of step");
+                Assert.AreEqual(plain.GrassTops.Count, formed.GrassTops.Count, "a terrain form took a cell's grass away");
                 Assert.AreNotEqual(planet.Verts.Count, planetLow.Verts.Count, "Medium and Low mesh the same");
                 Assert.IsNotEmpty(ship.PaintTris, "no painted design face aboard");
                 Assert.IsTrue(planet.Verts.Exists(v => v.x > 1f && v.x < 2f && v.z > 1f && v.z < 2f && v.y > 5.001f && v.y < 5.01f),

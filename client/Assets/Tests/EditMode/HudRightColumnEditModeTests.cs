@@ -34,13 +34,14 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.That(HudRightColumn.CompassY + HudRightColumn.CompassSize, Is.LessThanOrEqualTo(HudRightColumn.ClockY));
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void PlaytimePanel_StaysBelowTheClockPanel(bool chipRow)
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(ClockChips.MaxRows)]
+        public void PlaytimePanel_StaysBelowTheClockPanel(int chipRows)
         {
-            Assert.That(HudRightColumn.PlaytimeY(chipRow),
-                Is.GreaterThanOrEqualTo(HudRightColumn.ClockY + HudRightColumn.ClockHeight(chipRow)),
-                "the playtime panel follows the clock panel down when the chip row opens");
+            Assert.That(HudRightColumn.PlaytimeY(chipRows),
+                Is.GreaterThanOrEqualTo(HudRightColumn.ClockY + HudRightColumn.ClockHeight(chipRows)),
+                "the playtime panel follows the clock panel down when chip rows open");
         }
 
         [Test]

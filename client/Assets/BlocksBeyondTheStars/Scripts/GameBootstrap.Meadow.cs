@@ -73,7 +73,7 @@ namespace BlocksBeyondTheStars.Client
 
                 GrassShells.UseAtlas(Atlas);
                 var origin = WorldConstants.ChunkOrigin(coord);
-                view.Shells.Setup(data.GrassTops, new Vector3Int(origin.X, origin.Y, origin.Z), data.GrassLight);
+                view.Shells.Setup(data.GrassTops, new Vector3Int(origin.X, origin.Y, origin.Z), data.GrassLight, data.GrassNotches);
             }
             else if (view.Shells != null)
             {
@@ -94,7 +94,7 @@ namespace BlocksBeyondTheStars.Client
                 GrassClumps.UseAtlas(Atlas);
                 var clumpOrigin = WorldConstants.ChunkOrigin(coord);
                 view.Clumps.Setup(data.GrassTops, data.GrassLight, data.GrassEdges,
-                    new Vector3Int(clumpOrigin.X, clumpOrigin.Y, clumpOrigin.Z), data.ScrubTops, data.ScrubLight);
+                    new Vector3Int(clumpOrigin.X, clumpOrigin.Y, clumpOrigin.Z), data.ScrubTops, data.ScrubLight, data.GrassNotches);
             }
             else if (view.Clumps != null)
             {

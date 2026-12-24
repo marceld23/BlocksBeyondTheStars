@@ -10,15 +10,15 @@ using UnityEngine.UI;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The time-of-day panel of <see cref="HudUi"/> (the day / night clock, temperature, gravity, and a row for the weather
-    /// and festival chips) and the optional playtime readout under it — both placed by <see cref="HudRightColumn"/>.
+    /// The time-of-day panel of <see cref="HudUi"/> (the day / night clock, temperature, gravity, and a row each for the weather
+    /// chip, the festival chip and the calendar's note) and the optional playtime readout under it — both placed by <see cref="HudRightColumn"/>.
     /// </summary>
     public sealed partial class HudUi
     {
         private TMP_Text _todText;
-        private TMP_Text _todChips;        // #3218: the weather + festival chips, on a row of their own under the day bar
+        private TMP_Text[] _todChips;      // #3218, #4618: weather, festival and waiting doors, a row each under the day bar
         private RectTransform _todPanel;
-        private bool _todChipRow;          // whether the chip row is shown (the panel is taller, the playtime lower)
+        private int _todChipRows;          // how many chip rows are shown (the panel is taller, the playtime lower)
         private GameObject _playtimePanel; // optional session/total playtime readout (top-right, under the clock)
         private TMP_Text _playtimeText;
         private RectTransform _todMarker;
@@ -49,14 +49,18 @@ namespace BlocksBeyondTheStars.Client
             // #3042: the planet's season, right of the (shorter) day bar.
             _todSeason = UiText.Add(tod.transform, 18 + TodBarW, 27, 184 - TodBarW - 8, 22, string.Empty, 12, UiKit.CyanDim, TextAnchor.MiddleLeft);
             UiText.Fit(_todSeason, 9f);
-            // #3218: the weather and festival chips get a row of their own under the day bar — "NACHT 2:36 -35°C ⚡ Sturm 1,5 g"
-            // ran out of the panel and off the screen. The panel grows by this row only while a chip is shown.
-            _todChips = UiText.Add(tod.transform, 10, HudRightColumn.ClockH - 4f, 184, HudRightColumn.ClockChipRowH, string.Empty, 14, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UiText.Fit(_todChips);
+            // #3218, #4618: the weather, the festival and the waiting doors get a row each under the day bar; on one line they ran
+            // out of the panel and off the screen. The panel grows only by the rows that are shown.
+            _todChips = new TMP_Text[ClockChips.MaxRows];
+            for (int i = 0; i < _todChips.Length; i++)
+            {
+                _todChips[i] = UiText.Add(tod.transform, 10, HudRightColumn.ClockChipY(i), ClockChips.RowWidth, HudRightColumn.ClockChipRowH, string.Empty, (int)ClockChips.FontSize, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UiText.Fit(_todChips[i], ClockChips.MinFontSize);
+            }
 
             // Optional playtime readout, tucked just under the clock (top-right). Hidden unless the comfort
             // setting is on; refreshed each frame in RefreshPlaytime. #3219: the session and the world's total on two lines.
-            _playtimePanel = Panel(root, W - 210f, HudRightColumn.PlaytimeY(false), HudRightColumn.PanelW, HudRightColumn.PlaytimeH).gameObject;
+            _playtimePanel = Panel(root, W - 210f, HudRightColumn.PlaytimeY(0), HudRightColumn.PanelW, HudRightColumn.PlaytimeH).gameObject;
             _playtimeText = UiText.Add(_playtimePanel.transform, 10, 4, 184, HudRightColumn.PlaytimeH - 8f, string.Empty, 14, UiKit.TextCol, TextAnchor.MiddleLeft);
             UiText.Fit(_playtimeText);
             _playtimePanel.SetActive(false);
@@ -81,7 +85,7 @@ namespace BlocksBeyondTheStars.Client
                 _todMarker.gameObject.SetActive(false);
                 _todText.text = ColoredTemp(env.Temperature);
                 RefreshSeasonLabel(loc, null); // no season in the void
-                SetClockChips(string.Empty);
+                SetClockChips(null, null, null, null);
                 return;
             }
 
@@ -114,7 +118,7 @@ namespace BlocksBeyondTheStars.Client
             _todLoc = loc;
             string tempStr = env.Temperature <= -900f ? "—" : ColoredTemp(env.Temperature);
             _todText.text = $"{(day ? loc.Get("ui.hud.day") : loc.Get("ui.hud.night")).ToUpperInvariant()}  {mm}:{ss:00}  {tempStr}{GravityReading(loc, env)}";
-            SetClockChips((WeatherChip(loc, env) + WithCalendar(FestivalChip(loc), loc)).TrimStart()); // #3218 own row, #3316 doors
+            SetClockChips(WeatherChip(loc, env), FestivalChip(loc), CalendarName(loc), CalendarDoors(loc)); // #3218 own rows, #3316 doors
             _todMarker.anchoredPosition = new Vector2(10 + (TodBarW * t), _todMarker.anchoredPosition.y);
         }
 
@@ -126,19 +130,24 @@ namespace BlocksBeyondTheStars.Client
                 ? "  " + string.Format(loc.Get("ui.hud.gravity"), env.GravityFactor.ToString("0.0"))
                 : string.Empty;
 
-        /// <summary>#3218: the weather and festival chips on their own row. The clock panel grows by that row while there is a
-        /// chip, and the playtime panel moves down with it, so neither runs out of its panel or over the other.</summary>
-        private void SetClockChips(string chips)
+        /// <summary>#3218, #4618: the weather, the festival and the waiting doors on a row each (<see cref="ClockChips"/>). The
+        /// clock panel grows by the rows there are, and the playtime panel moves down with it, so neither runs out of its panel
+        /// or over the other.</summary>
+        private void SetClockChips(string weather, string festival, string calendar, string doors)
         {
-            _todChips.text = chips;
-            bool row = chips.Length > 0;
-            if (row == _todChipRow)
+            var rows = ClockChips.Rows(weather, festival, calendar, doors);
+            for (int i = 0; i < _todChips.Length; i++)
+            {
+                _todChips[i].text = i < rows.Count ? rows[i] : string.Empty;
+            }
+
+            if (rows.Count == _todChipRows)
             {
                 return;
             }
 
-            _todChipRow = row;
-            _todPanel.sizeDelta = new Vector2(HudRightColumn.PanelW, HudRightColumn.ClockHeight(row));
+            _todChipRows = rows.Count;
+            _todPanel.sizeDelta = new Vector2(HudRightColumn.PanelW, HudRightColumn.ClockHeight(_todChipRows));
             // The playtime panel follows in PlaceRightStack (#3668), every refresh.
         }
 
@@ -163,7 +172,7 @@ namespace BlocksBeyondTheStars.Client
             string colour = WeatherLook.FamilyColorHex(env.WeatherFamily);
 
             string label = $"{icon} {loc.Get("weather." + state)}";
-            return "  " + (colour is null ? label : $"<color={colour}>{label}</color>");
+            return colour is null ? label : $"<color={colour}>{label}</color>";
         }
 
         /// <summary>#3042 (Justus: "every planet should have spring, summer, autumn and winter"): the planet's season beside the
@@ -212,7 +221,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             string label = BlocksBeyondTheStars.Client.Festivals.FestivalCard.Chip(Game.Content, Game.Rules.ActiveFestivals, loc.Get);
-            return label.Length == 0 ? string.Empty : $"  <color=#ffd27a>{label}</color>";
+            return label.Length == 0 ? string.Empty : $"<color=#ffd27a>{label}</color>";
         }
 
         /// <summary>Temperature readout tinted by comfort (#666): icy blue below the band, hot orange above
@@ -270,11 +279,11 @@ namespace BlocksBeyondTheStars.Client
             float shift = FollowMapShift(); // on a touch device the map part starts under the touch row (HudZones.MapShift)
             bool clock = _todPanel != null && _todPanel.gameObject.activeSelf;
             float top = Game.SpaceViewActive ? HudZones.SpaceRadarBottom + HudZones.Gap
-                : (clock ? HudRightColumn.PlaytimeY(_todChipRow) : HudRightColumn.ClockY) + shift;
+                : (clock ? HudRightColumn.PlaytimeY(_todChipRows) : HudRightColumn.ClockY) + shift;
             SetTop((RectTransform)_playtimePanel.transform, top);
 
             float bottom = Game.SpaceViewActive ? HudZones.SpaceRadarBottom
-                : (clock ? HudRightColumn.ClockY + HudRightColumn.ClockHeight(_todChipRow) : HudRightColumn.CompassBottom) + shift;
+                : (clock ? HudRightColumn.ClockY + HudRightColumn.ClockHeight(_todChipRows) : HudRightColumn.CompassBottom) + shift;
             HudZones.RightStackBottom = playtime ? top + HudRightColumn.PlaytimeH : bottom;
         }
 

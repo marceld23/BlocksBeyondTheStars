@@ -25,7 +25,8 @@ public sealed partial class GameServer
 
         // #3098/#3099: a bag's or a packed crate's record is never handed out by name — the catalog gives an empty one, so
         // no client can mint a second key for somebody's filled bag.
-        string item = Shared.State.CarriedContents.WithoutRecord((intent.ItemKey ?? string.Empty).Trim());
+        // #4620: a door key from the catalog is a blank one too, never the key of somebody's door.
+        string item = Shared.State.DoorKeys.WithoutLock(Shared.State.CarriedContents.WithoutRecord((intent.ItemKey ?? string.Empty).Trim()));
         if (item.Length == 0 || _content.GetItem(item) is null)
         {
             Reject(session, "catalog", "@srv.catalog.unknown_item");

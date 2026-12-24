@@ -5,6 +5,7 @@ using System;
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.State;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Tests;
@@ -104,6 +105,43 @@ public sealed class NpcRoutineTests
 
         w.TickAt(0.45, 8);
         Assert.False(w.Server.DoorSnapshots.Single(d => d.Id == door.Id).Open, "the door stayed open behind the walker");
+    }
+
+    [Fact]
+    public void ALockedDoor_IsAWallToAWalker_AndOnceUnlockedAWayAgain()
+    {
+        using var w = new NpcLifeWorld(_content, "routine_locked_door");
+        int baseId = w.FoundBase();
+        w.Server.ScanBaseLifeForTest();
+        int id = w.Server.BaseResidentsForTest(baseId).Single().NpcId;
+        int hx = NpcLifeWorld.Cx + 12, hz = NpcLifeWorld.Cz;
+        w.Hut(hx, hz, half: 3, doorway: true);
+        var bag = w.Player.State.Inventory;
+        bag.Add("door_wood", 1, 16);
+        var outside = new Vector3f(hx + 4.5f, w.Feet, hz + 0.5f);
+        w.Player.State.Position = outside;
+        w.Server.PlaceBlock(NpcLifeWorld.Owner, hx + 3, w.Feet, hz, "door_wood");
+        int door = w.Server.DoorSnapshots.Single(d => d.Kind == "wood").Id;
+        w.Player.State.SelectedHotbarSlot = 0;
+        bag.SetSlot(0, new ItemStack(DoorKeys.Item, 1));
+        w.Server.LinkDoorKeyForTest(w.Player, door, "Hut");
+        w.Server.InteractDoorForTest(w.Player, door);
+        Assert.True(w.Server.DoorForTest(door).Locked);
+
+        // The walker wants out while the player watches (nobody watching would set it down at its goal).
+        w.Server.MoveNpcForTest(id, new Vector3f(hx + 0.5f, w.Feet, hz + 0.5f));
+        w.Server.SetNpcGoalForTest(id, new Vector3f(hx + 7.5f, w.Feet, hz + 0.5f));
+        bool sawOpen = false;
+        w.TickAt(0.45, 12, every: () => sawOpen |= w.Server.DoorForTest(door).Open);
+        var pos = w.Server.NpcSnapshots.Single(n => n.Id == id).Pos;
+        Assert.False(sawOpen, "the walker opened a locked door");
+        Assert.True(pos.X < hx + 3f, $"walked through a locked door to {pos}");
+        Assert.True(w.Server.NpcPathSearchesForTest < 40, "the walker searches for a way without a pause");
+
+        w.Server.InteractDoorForTest(w.Player, door); // unlocked: the way is there again
+        Assert.False(w.Server.DoorForTest(door).Locked);
+        w.TickAt(0.45, 60, until: () => !w.Server.NpcHasGoalForTest(id));
+        Assert.False(w.Server.NpcHasGoalForTest(id), "never came out of the unlocked hut");
     }
 
     [Fact]

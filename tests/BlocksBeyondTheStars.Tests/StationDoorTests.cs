@@ -232,6 +232,60 @@ public sealed class StationDoorTests : IDisposable
     }
 
     [Fact]
+    public void ALockedStationDoor_IsTakenOutFromOutside_OnlyByItsOwner()
+    {
+        var server = NewServer("lockedout", out var repo);
+        using (repo)
+        {
+            var pilot = server.AddLocalPlayer("Owner");
+            string id = BuildBox(server, pilot, "door_wood");
+            DockByShip(server, pilot, id);
+            var w = BoxWorld(Door);
+            pilot.State.Position = new Vector3f(w.X - 0.5f, w.Y, w.Z + 0.5f);
+            int door = server.DoorSnapshots.Single(d => d.Kind == "wood").Id;
+            pilot.State.SelectedHotbarSlot = 0;
+            pilot.State.Inventory.SetSlot(0, new BlocksBeyondTheStars.Shared.State.ItemStack("door_key", 1));
+            server.LinkDoorKeyForTest(pilot, door, "Hatch");
+            server.InteractDoorForTest(pilot, door);
+            Assert.True(server.DoorForTest(door).Locked);
+
+            Assert.Null(server.StationDoorLockRefusalForTest(pilot, id, Door));
+            var ally = server.AddLocalPlayer("Ally");
+            Assert.Equal("@srv.door_key.take_down:Hatch", server.StationDoorLockRefusalForTest(ally, id, Door));
+
+            OutOnASpacewalk(server, pilot, id);
+            Mine(server, id, Door.X, Door.Y, Door.Z);
+            Assert.Empty(server.StationDoorsForTest(id));
+            Assert.Empty(repo.ListDoors("station:" + id));
+        }
+    }
+
+    [Fact]
+    public void AStrangerInsideAPrivateStation_TakesNoDoorDown()
+    {
+        var server = NewServer("parted", out var repo);
+        using (repo)
+        {
+            var pilot = server.AddLocalPlayer("Owner");
+            string id = BuildBox(server, pilot, "door_wood");
+            var guest = server.AddLocalPlayer("Guest");
+            DockByShip(server, pilot, id);
+            var w = BoxWorld(Door);
+            guest.State.Position = pilot.State.Position = new Vector3f(w.X - 0.5f, w.Y, w.Z + 0.5f);
+            guest.State.CurrentLocationId = pilot.State.CurrentLocationId; // an ally the owner parted from, still aboard
+            server.MineBlockOnce("Guest", w.X, w.Y, w.Z);
+            Assert.Single(server.StationDoorsForTest(id));
+            Assert.Equal(0, guest.State.Inventory.CountOf("door_wood"));
+
+            server.RequestAlliance("Owner", "Guest");
+            server.RespondAlliance("Guest", "Owner", accept: true);
+            server.MineBlockOnce("Guest", w.X, w.Y, w.Z);
+            Assert.Empty(server.StationDoorsForTest(id));
+            Assert.Equal(1, guest.State.Inventory.CountOf("door_wood"));
+        }
+    }
+
+    [Fact]
     public void NothingIsBuiltIntoAStationDoorway()
     {
         var transport = new RecordingTransport();

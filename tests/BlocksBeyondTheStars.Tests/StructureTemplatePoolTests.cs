@@ -41,6 +41,7 @@ public sealed class StructureTemplatePoolTests : IDisposable
         "mayor", "pharmacist", "mechanic", "clock", // #4223: the city buildings' keepers and the clock tower's dials
         "police_officer", // #4480: the police station's keeper
         "waiter", // #4593: the restaurant's keeper
+        "cyborg_trader", // #4619: the implant shop's keeper
         "training", // #4376: a training Guardian's post in a station's training room
         "sign", // #4220: the door sign of a city building in an Earth district (a rolled city's baker adds its own)
     };

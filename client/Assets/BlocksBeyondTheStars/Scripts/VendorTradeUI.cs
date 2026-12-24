@@ -244,6 +244,11 @@ namespace BlocksBeyondTheStars.Client
         /// that is no <see cref="BlockShape"/> member.</summary>
         private string ItemName(string item)
         {
+            if (DoorKeys.LockOf(item) is var lockId and not 0u)
+            {
+                return ItemNames.DoorKeyName(Game.Localizer, Game.Network?.DoorLocks.NameOf(lockId)); // #4620
+            }
+
             var (baseKey, tint, glow) = ItemKey.Parse(item);
             string name = L($"item.{baseKey}.name");
             if (glow != 0)

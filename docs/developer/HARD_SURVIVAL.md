@@ -1,4 +1,4 @@
-# Hard Survival and the fallen (#3765)
+# Hard Survival, the fallen (#3765) and the bare fist (#4621)
 
 A young player's wish: *"an apocalypse mode with extremely many machines … oxygen and hunger run down slowly, and a
 death means you can look at the world but nothing else; in multiplayer the others can bring you back."* Creative mode
@@ -80,6 +80,31 @@ before the save (`FallenOnLeave`, a leave step) — leaving is no way to stand u
 back hanging in the air. For a save written while its player watched and never saw the leave (a crash), the player
 carries the milestone `fallen:pending`; `LoadJoiningPlayer` undoes it the same way.
 
+## The bare fist on hard material (#4621)
+
+Justus' second wish for the mode: *"you should be able to hit hard material, but it should hurt you — not much, but the
+more cracks, the more damage."* Everywhere else a block that asks for a drill refuses a swing without one. In Hard
+Survival a player who has lost every tool still gets wood and stone.
+
+Rules: `Shared/Definitions/BareFistRules.cs`. Server: `GameServerBareFist.cs`, asked by `HandleMine` where the tool rule
+is asked — after every protection check, so nothing protected gives way to it.
+
+| Rule | Value |
+|---|---|
+| Where | A world whose death rule is `Revive`. A player whom nothing can hurt (god mode, a Creative override) pays nothing |
+| With what | Nothing in the hand, or a thing that is no tool (a block, food). A weapon, a scanner or a gadget keeps the refusal |
+| Which blocks | Blocks that ask for a drill of tier 0 or 1 — what the wooden pickaxe breaks. Titanium-class blocks (tier 2 and 3) keep asking for their drill |
+| Effort per hit | 0.4 (wooden pickaxe 0.6, basic drill 1.0): stone takes 16 hits |
+| Price per hit | 0.5 health on an untouched block, up to 2.0 on the hit that breaks it — a log costs about 6 health, a stone about 21 |
+| Floor | A hit that would leave less than 10 health is refused (`srv.mine.fist_too_hurt`); it never kills |
+
+Armour takes nothing off (it is one's own fist), and the body's own healing waits as after any hit. The first such hit of a
+session is explained once (`srv.mine.fist_hint`, `PlayerSessionHazards.FistHintTold`). The cracks, the red flash and the
+flinch are the ones the client shows for any hit; there is no new message on the wire. While the button is held, the client
+keeps hitting by the same rule (`PlayerController.FistKeepsHitting`, from the `DeathPenalty` in `ServerRules`) and stops at
+12 health, so it never piles up refusals; a single click is always sent. The fist works on the blocks of a
+world only, not on an asteroid or a wreck during a spacewalk.
+
 ## Wire
 
 No new message. `RespawnOptions` gained three additive fields (`Fallen`, `FallenAgain`, `RestartInSeconds`); an older
@@ -89,7 +114,8 @@ client shows its ordinary choice screen, whose answer the server refuses until a
 
 `FallenTests` (server: falling, the capsule, the gate, the medkit there and only there, alone after a minute,
 everybody fallen, leaving, the crash marker, the mode in the sidecar), `HardSurvivalWiringTests` (client: the banner's
-rule, the world list, the fourth card's launch options, the wiring).
+rule, the world list, the fourth card's launch options, the wiring), `BareFistTests` (server: the mode, the tier limit, the
+growing price, the floor, a tool in the hand).
 
 ## Open
 

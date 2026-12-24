@@ -19,6 +19,15 @@ namespace BlocksBeyondTheStars.Client
     {
         public GameBootstrap Game;
 
+        /// <summary>#4620: the locks of the doors players hung: names, hints, the press of E. Comes with every door view.</summary>
+        public DoorLockFace Locks { get; private set; }
+
+        private void Awake()
+        {
+            Locks = gameObject.AddComponent<DoorLockFace>();
+            Locks.View = this;
+        }
+
         private const float Height = DoorGeometry.Height;       // the shared door geometry (#1975): 2.8, covers the 3-tall doorway
         private const float Thickness = DoorGeometry.Thickness;
         private const float AnimSpeed = 6f;     // how fast a door visually slides/swings toward its state
@@ -686,6 +695,36 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#2147: whether the door swings by hand (E) rather than opening by itself.</summary>
         public bool IsHandDoor(int id) => _doors.TryGetValue(id, out var d) && IsHinged(d.Kind);
 
+        /// <summary>#4620: the Crystal Net's say about a door (0 normal, 1 locked, 2 held open).</summary>
+        public int DoorMode(int id) => _doors.TryGetValue(id, out var d) ? d.Mode : 0;
+
+        /// <summary>#4620: the doorway (scene position) of the nearest door within reach that opens by itself; false while a
+        /// hand door is as near, whose own line is shown then.</summary>
+        public bool NearestSelfOpening(Vector3 worldPos, float reach, out Vector3 doorway)
+        {
+            doorway = default;
+            bool found = false;
+            float bestSq = reach * reach;
+            if (NearestHinge(worldPos, reach) != 0)
+            {
+                return false;
+            }
+
+            foreach (var d in _doors.Values)
+            {
+                Vector3 at = Game != null ? Game.ScenePos(d.World.x, d.World.y, d.World.z) : d.World;
+                float sq = (at - worldPos).sqrMagnitude;
+                if (sq <= bestSq)
+                {
+                    bestSq = sq;
+                    doorway = at;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
         /// <summary>#2147: whether the door stands (or is swinging) open — the doorway behind it is free to build into.</summary>
         public bool IsDoorOpen(int id) => _doors.TryGetValue(id, out var d) && d.Open;
 
@@ -755,8 +794,7 @@ namespace BlocksBeyondTheStars.Client
             int near = _eTargetFrame == Time.frameCount ? _eTarget : NearestHinge(Game.PlayerPosition, 3f);
             if (near != 0 && _doors.TryGetValue(near, out var d))
             {
-                string key = d.Open ? "ui.door.hint_close" : "ui.door.hint_open";
-                string hint = (Game.Localizer != null ? Game.Localizer.Get(key) : "{key}: Door").Replace("{key}", InteractKeyName());
+                string hint = Locks.HintFor(near, d.Open); // #4620: … or what the key in the hand does here
                 ScreenLabelLayer.Instance.World(cam, d.Go.transform.position + Vector3.up * 2.2f, hint, UiKit.Cyan, occludeIn: Game); // #2531
             }
         }

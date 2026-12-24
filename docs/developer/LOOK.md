@@ -1006,14 +1006,22 @@ hash of the world cell and the world seed (`GameLook.TerrainFormsSalt`, set on j
   device-form face streams: each face shows the tile the cube shows on the side it looks to, sliced by position (the
   grass sod's side tile on the sides); faces on the cell's surface take that cube face's light and corner AO, inner
   faces the light of the cell's first open side, with block light by corner (§4), and the inner shade of the device
-  forms. A form that breaks the top edge (`topCarved`) keeps the grass carpet and tufts off its cell.
+  forms.
+- **Grass on a broken edge** (#4615): a form that breaks a grass cell's top edge reports the missing piece (`TopNotch`,
+  Client.Core), and the mesher hands it on with the top (`ChunkMeshData.GrassNotches`, in step with `GrassTops`). The
+  carpet draws the cell twice, on the top and on the lower step; the shader reads the piece's box from `_ShellInfo.w` and
+  keeps each strand on the level its root stands on. The clumps move together onto the ground behind the piece, the
+  fringe hangs over every straight part of the edge that is left and over the piece's inner edge
+  (`TopNotch.EdgePieces`), a tuft stands behind it, and a flower that would stand over the gap moves to the other half of
+  the cell. Until #4615 such a cell had no grass at all: a flat green square in the meadow.
 - **Tier** (`GameLook.TerrainFormsNow`, part of `MeshTierKey`): a preset change across Medium remeshes the loaded chunks.
 
 **Files.** `src/BlocksBeyondTheStars.Client.Core/TerrainForms/TerrainForms.cs`, `Scripts/ChunkMesher.TerrainForms.cs`,
 `Scripts/ChunkMesher.cs`, `Scripts/GameLook.TerrainForms.cs`, `Scripts/GameLook.Tiers.cs`, `Scripts/GameBootstrap.cs`,
 `Scripts/GameBootstrap.ChunkStreaming.cs`. Tests: `tests/BlocksBeyondTheStars.Client.Tests/TerrainFormsTests.cs` (the same
 cell gives the same form, the merged faces cover exactly the micro faces of the rule, two formed neighbours draw their
-border once, flat forms touch only the top layer and edge forms keep the inner half of the top, the face budget).
+border once, flat forms touch only the top layer and edge forms keep the inner half of the top, the face budget) and
+`TopNotchTests.cs` (the reported piece is exactly what is missing, nothing grows over the gap).
 
 **Tiers.** Desktop class on Medium and High. Low, Potato and the browser keep the cube; the mesher does not look for forms.
 
@@ -1021,7 +1029,8 @@ border once, flat forms touch only the top layer and edge forms keep the inner h
 patterned flat cell 8 to 9, a cube 1 or 2. The forms have hard edges (no chamfer); shadows, sky light and corner AO
 treat the cell as a cube. On a step edge you stand up to half a block above the drawn form. A groove or joint that meets
 a chunk border ends in a small cross wall. Across the world's X seam the hash sees other coordinates, so the forms may
-jump there.
+jump there. A clump behind a broken edge is squeezed by up to three eighths; on Medium, which has no carpet, the lower
+step itself stays bare.
 
 ## 18. The look slider (#4597)
 

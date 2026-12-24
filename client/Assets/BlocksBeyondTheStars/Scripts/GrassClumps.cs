@@ -25,7 +25,8 @@ namespace BlocksBeyondTheStars.Client
         private const int BatchSize = 1023; // Graphics.DrawMeshInstanced hard cap per call
         private const int ClumpKinds = 4;
         private const int TuftKinds = 2, PebbleKinds = 2;      // ground cover on bare ground: dry tufts, round pebbles
-        private const int FirstTuft = ClumpKinds + 1;          // after the edge fringe
+        private const int Fringe = ClumpKinds, ShortFringe = ClumpKinds + 1; // over a whole edge, over about half of one
+        private const int FirstTuft = ClumpKinds + 2;          // after the edge fringes
         private const int FirstPebble = FirstTuft + TuftKinds;
         private const int Kinds = FirstPebble + PebbleKinds;
 
@@ -48,6 +49,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly List<Vector4> _tops = new List<Vector4>();
         private readonly List<Vector3> _light = new List<Vector3>();
         private readonly List<int> _edges = new List<int>();
+        private readonly List<int> _notches = new List<int>();
+        private readonly List<TopNotch.EdgePiece> _pieces = new List<TopNotch.EdgePiece>();
         private readonly List<Vector4> _scrub = new List<Vector4>();
         private readonly List<Vector4> _scrubLight = new List<Vector4>();
         private readonly List<Batch>[] _batches = new List<Batch>[Kinds];
@@ -83,13 +86,15 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Takes a chunk's carpet tops (the mesher's <c>GrassTops</c>: chunk-local top centre, w = block id +
         /// skylight fraction), the placed light and the open-edge mask per top, and the chunk's canonical world origin.
+        /// <paramref name="notches"/> = the piece missing from each top's edge (<see cref="TopNotch.Pack"/>, null = none).
         /// The lists are copied; empty input disables the component.</summary>
         public void Setup(List<Vector4> tops, List<Vector3> light, List<int> edges, Vector3Int origin,
-            List<Vector4> scrub = null, List<Vector4> scrubLight = null)
+            List<Vector4> scrub = null, List<Vector4> scrubLight = null, List<int> notches = null)
         {
             _tops.Clear();
             _light.Clear();
             _edges.Clear();
+            _notches.Clear();
             _scrub.Clear();
             _scrubLight.Clear();
             if (!GameLook.RecordGrassClumps)
@@ -118,6 +123,11 @@ namespace BlocksBeyondTheStars.Client
                 if (edges != null && edges.Count == tops.Count)
                 {
                     _edges.AddRange(edges);
+                }
+
+                if (notches != null && notches.Count == tops.Count)
+                {
+                    _notches.AddRange(notches);
                 }
             }
 
@@ -270,7 +280,8 @@ namespace BlocksBeyondTheStars.Client
                 var light = new Vector4(bl.x, bl.y, bl.z, 0f);
                 var accentV = new Vector4(accent.r, accent.g, accent.b, 0f);
                 var at = _bakedPos + new Vector3(p.x, p.y, p.z);
-                AddTop(current, density, hash, i < _edges.Count ? _edges[i] : 0, at, tile, light, accentV);
+                var notch = i < _notches.Count ? TopNotch.Unpack(_notches[i]) : default;
+                AddTop(current, density, hash, i < _edges.Count ? _edges[i] : 0, notch, at, tile, light, accentV);
             }
 
             BuildScrub(current);
@@ -281,9 +292,11 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>One grass top's instances: <paramref name="density"/> clumps (kind, quarter turn and size from the
-        /// cell's <paramref name="hash"/>) and a fringe on every open edge of the mesher's <paramref name="edges"/> mask.</summary>
-        private void AddTop(Batch[] current, int density, uint hash, int edges, Vector3 at, Vector4 tile, Vector4 light, Vector4 accentV)
+        /// cell's <paramref name="hash"/>) and a fringe on every open edge of the mesher's <paramref name="edges"/> mask.
+        /// Behind a broken edge (<paramref name="notch"/>, #4615) the clumps move together onto the ground that is left.</summary>
+        private void AddTop(Batch[] current, int density, uint hash, int edges, TopNotch notch, Vector3 at, Vector4 tile, Vector4 light, Vector4 accentV)
         {
+            var ground = at + new Vector3(notch.MiddleX, 0f, notch.MiddleZ);
             // Bit 4 of the mesher's mask: a plant with leaves near the ground stands on this top — the grass stays low
             // under it, so no blade pokes through the plant.
             float low = (edges & 16) != 0 ? 0.5f : 1f;
@@ -293,19 +306,42 @@ namespace BlocksBeyondTheStars.Client
                 uint h = hash + (uint)c * 0x9e3779b9u;
                 h ^= h >> 16;
                 int kind = (int)(h % ClumpKinds);
-                var turn = Quaternion.Euler(0f, 90f * ((h >> 4) & 3u), 0f);
+                uint quarters = (h >> 4) & 3u;
                 float size = (0.85f + (0.35f * (((h >> 8) & 0xFFu) / 255f))) * low;
-                Add(current, kind, Matrix4x4.TRS(at, turn, new Vector3(1f, size, 1f)), tile, light, accentV);
+                bool narrowX = notch.AlongX == ((quarters & 1u) == 0u); // the clump's own axis that lies across the notch
+                var scale = narrowX ? new Vector3(notch.IntactShare, size, 1f) : new Vector3(1f, size, notch.IntactShare);
+                Add(current, kind, Matrix4x4.TRS(ground, Quaternion.Euler(0f, 90f * quarters, 0f), scale), tile, light, accentV);
             }
 
             for (int side = 0; side < 4 && edges != 0; side++)
             {
                 if ((edges & (1 << side)) != 0)
                 {
-                    // The fringe mesh hangs over +Z; side 0 = +X, 1 = -X, 2 = +Z, 3 = -Z (the mesher's mask).
-                    float yaw = side == 0 ? 90f : side == 1 ? 270f : side == 2 ? 0f : 180f;
-                    Add(current, ClumpKinds, Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), Vector3.one), tile, light, accentV);
+                    AddFringe(current, side, notch, at, tile, light, accentV);
                 }
+            }
+        }
+
+        /// <summary>The fringe of one open edge (0 = +X, 1 = -X, 2 = +Z, 3 = -Z, the mesher's mask): one instance over a whole
+        /// edge; beside and behind a broken piece one per straight part, so no blade hangs in the air.</summary>
+        private void AddFringe(Batch[] current, int side, TopNotch notch, Vector3 at, Vector4 tile, Vector4 light, Vector4 accentV)
+        {
+            // The fringe mesh hangs over +Z.
+            float yaw = side == 0 ? 90f : side == 1 ? 270f : side == 2 ? 0f : 180f;
+            var outward = side == 0 ? Vector3.right : side == 1 ? Vector3.left : side == 2 ? Vector3.forward : Vector3.back;
+            var along = side < 2 ? Vector3.forward : Vector3.right;
+            notch.EdgePieces(side, _pieces);
+            foreach (var piece in _pieces)
+            {
+                if (piece.Length < 2)
+                {
+                    continue; // too short for a blade
+                }
+
+                bool whole = piece.Length >= 6;
+                var place = at + (along * piece.Middle) - (outward * (piece.Inset / (float)TerrainForms.G));
+                var scale = new Vector3(piece.Length / (whole ? 8f : 4f), 1f, 1f);
+                Add(current, whole ? Fringe : ShortFringe, Matrix4x4.TRS(place, Quaternion.Euler(0f, yaw, 0f), scale), tile, light, accentV);
             }
         }
 
@@ -383,7 +419,8 @@ namespace BlocksBeyondTheStars.Client
             if (Meshes[kind] == null)
             {
                 Meshes[kind] = kind < ClumpKinds ? BuildClump(kind)
-                    : kind == ClumpKinds ? BuildFringe()
+                    : kind == Fringe ? BuildFringe("GrassFringe", 9, 0.45f)
+                    : kind == ShortFringe ? BuildFringe("GrassFringeShort", 5, 0.225f)
                     : kind < FirstPebble ? BuildDryTuft(kind - FirstTuft) : BuildPebbles(kind - FirstPebble);
             }
 
@@ -605,23 +642,23 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The fringe of one open edge (+Z): blades rooted just inside the edge that arch out over it and hang
-        /// down a little — the grass block's hard edge disappears under them.</summary>
-        private static Mesh BuildFringe()
+        /// down a little — the grass block's hard edge disappears under them. <paramref name="reach"/> = how far the blades
+        /// stand to both sides of the edge's middle.</summary>
+        private static Mesh BuildFringe(string name, int blades, float reach)
         {
             var rng = new System.Random(9173);
             float R() => (float)rng.NextDouble();
             var s = new Shape();
-            const int Blades = 9;
-            for (int b = 0; b < Blades; b++)
+            for (int b = 0; b < blades; b++)
             {
-                float x = Mathf.Lerp(-0.45f, 0.45f, (b + R()) / Blades);
+                float x = Mathf.Lerp(-reach, reach, (b + R()) / blades);
                 var root = new Vector3(x, 0f, 0.44f + (R() * 0.04f));
                 var middle = new Vector3(x + ((R() - 0.5f) * 0.04f), 0.05f + (R() * 0.04f), 0.55f + (R() * 0.03f));
                 var tip = new Vector3(x + ((R() - 0.5f) * 0.08f), -0.03f - (R() * 0.09f), 0.62f + (R() * 0.07f));
                 AddBlade(s, root, middle, tip, Mathf.Lerp(0.017f, 0.025f, R()), R() < 0.3f ? 0.7f : 0f, R(), 0.35f);
             }
 
-            return s.ToMesh("GrassFringe", new Bounds(new Vector3(0f, 0f, 0.3f), new Vector3(1.4f, 0.6f, 1.2f)));
+            return s.ToMesh(name, new Bounds(new Vector3(0f, 0f, 0.3f), new Vector3(1.4f, 0.6f, 1.2f)));
         }
 
         /// <summary>Gives the batches' buffers on the graphics card back with the chunk (#4046 part b).</summary>

@@ -27,6 +27,21 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔑 Justus' reports of 2026-12-24: grass, a skin, a cyborg trader, door keys, the bare fist (#4615–#4621) — ✅ merged 2026-12-24, PR #PRNR (client + Client.Core + Shared + world generation + server + persistence + data + assets + tests + docs; new texts in 14 languages; terrain generation 61; save version 30 and protocol 15 unchanged, additive only)
+
+- ✅ **No more bald grass blocks (#4615)**: a grass block with a step cut into its edge kept its bare top (about every fifth one on a slope). The
+  carpet now covers both levels, on High with short blades on the step, on Medium with squeezed clumps; tufts move off the step.
+- ✅ **Skin "Maguett" (#4616)**, Justus' own design, free for everybody.
+- ✅ **Nobody takes a door out of someone else's protected base (#4617)**: doors asked for no protection at all when they were mined.
+- ✅ **The clock panel's notes have a row each (#4618)**: weather, festival and calendar notes ran out of the panel side by side.
+- ✅ **The cyborg trader (#4619)**: an implant shop in new cities; he sells cyber parts of tier I without research, one or two a day in turn. Parts can
+  be fitted in his shop. Cities that already stand keep their plan.
+- ✅ **A key for a door (#4620)**: wooden and hinged doors one hung oneself can be named and locked; the name floats over the door, the key is called
+  after it. A spare key is made at one's own door.
+- ✅ **The bare fist in Hard Survival (#4621)**: hard blocks up to the wooden pickaxe's tier give way to the bare hand, and every hit hurts, more the
+  further the block is cracked. It never takes the last 10 health.
+- ⏳ Open: the maintainer's look at all of it in the game — nobody has seen the grass, the trader, his shop or the name over a door there yet.
+
 ### 🎨 The look package: light, sky, water, blocks, space, and a look slider (#4597–#4612) — ✅ merged 2026-12-24, released in v2026.12.25, PR #4613 (`ca65e457`) (client + Client.Core + data + tests + docs; new texts in 14 languages; display only: no protocol, save-version or world-generation change)
 
 - **Why:** the picture read as flat next to the maintainer's concept pictures. The rules behind it, and which earlier ones they replace, are in

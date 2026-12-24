@@ -174,9 +174,10 @@ public abstract partial class SqlWorldRepository
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO door (planet, x, y, z, kind, axisx, owner) " +
-                              "VALUES (@p, @x, @y, @z, @k, @a, @o) " +
-                              "ON CONFLICT(planet, x, y, z) DO UPDATE SET kind=excluded.kind, axisx=excluded.axisx, owner=excluded.owner;";
+            cmd.CommandText = "INSERT INTO door (planet, x, y, z, kind, axisx, owner, lock_id, locked) " +
+                              "VALUES (@p, @x, @y, @z, @k, @a, @o, @li, @lo) " +
+                              "ON CONFLICT(planet, x, y, z) DO UPDATE SET kind=excluded.kind, axisx=excluded.axisx, owner=excluded.owner, " +
+                              "lock_id=excluded.lock_id, locked=excluded.locked;";
             cmd.AddParameter("@p", door.Planet);
             cmd.AddParameter("@x", door.X);
             cmd.AddParameter("@y", door.Y);
@@ -184,6 +185,8 @@ public abstract partial class SqlWorldRepository
             cmd.AddParameter("@k", door.Kind);
             cmd.AddParameter("@a", door.AxisX ? 1 : 0);
             cmd.AddParameter("@o", door.Owner);
+            cmd.AddParameter("@li", (long)door.LockId); // unsigned 32 bits: the column holds 64
+            cmd.AddParameter("@lo", door.Locked ? 1 : 0);
             cmd.ExecuteNonQuery();
         }
     }
@@ -194,7 +197,7 @@ public abstract partial class SqlWorldRepository
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
-            cmd.CommandText = "SELECT x, y, z, kind, axisx, owner FROM door WHERE planet = @p;";
+            cmd.CommandText = "SELECT x, y, z, kind, axisx, owner, lock_id, locked FROM door WHERE planet = @p;";
             cmd.AddParameter("@p", planet);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -208,6 +211,8 @@ public abstract partial class SqlWorldRepository
                     Kind = reader.GetString(3),
                     AxisX = reader.GetInt32(4) != 0,
                     Owner = reader.IsDBNull(5) ? string.Empty : reader.GetString(5),
+                    LockId = (uint)reader.GetInt64(6),
+                    Locked = reader.GetInt32(7) != 0,
                 });
             }
         }

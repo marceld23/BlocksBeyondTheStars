@@ -51,6 +51,7 @@ public sealed partial class GameServer
         On<SaveGameIntent>(map, (gs, s, _) => gs.HandleSaveGame(s));
         On<TractorPullIntent>(map, (gs, s, m) => gs.HandleTractorPull(s, m));
         On<DoorInteractIntent>(map, (gs, s, m) => gs.HandleDoorInteract(s, m));
+        On<LinkDoorKeyIntent>(map, (gs, s, m) => gs.HandleLinkDoorKey(s, m)); // #4620
         On<SetSpawnPointIntent>(map, (gs, s, m) => gs.HandleSetSpawnPoint(s, m));
         On<PauseIntent>(map, (gs, s, m) => gs.HandlePause(s, m));
         On<RespawnChoiceIntent>(map, (gs, s, m) => gs.HandleRespawnChoice(s, m));

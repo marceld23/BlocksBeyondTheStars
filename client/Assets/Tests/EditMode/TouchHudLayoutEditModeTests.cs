@@ -34,8 +34,8 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         [Test]
         public void MapPartHeights_MatchTheHeadlessFixture()
         {
-            // TouchHudLayoutTests: 298 on foot (compass, captions, clock with its chip row, playtime), 212 in space.
-            Assert.That(HudRightColumn.PlaytimeY(true) + HudRightColumn.PlaytimeH - HudRightColumn.CompassY, Is.EqualTo(298f).Within(Eps));
+            // TouchHudLayoutTests: 332 on foot (compass, captions, clock with all chip rows, playtime), 212 in space.
+            Assert.That(HudRightColumn.PlaytimeY(ClockChips.MaxRows) + HudRightColumn.PlaytimeH - HudRightColumn.CompassY, Is.EqualTo(332f).Within(Eps));
             Assert.That(HudZones.SpaceRadarBottom - HudZones.MapTop, Is.EqualTo(212f).Within(Eps));
         }
 

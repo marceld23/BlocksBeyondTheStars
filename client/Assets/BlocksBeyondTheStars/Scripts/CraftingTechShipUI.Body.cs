@@ -44,10 +44,11 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private bool BodyPageShown()
-            => BodyPageModel.Shown(Game.UnlockedBlueprints, FreeCrafting(),
-                Game.WornKeys().Concat(Game.Personal.Select(s => s.Item)), Game.Content);
+            => BodyPageModel.Shown(Game.UnlockedBlueprints, FreeCrafting(), BodyOwnedItems(), Game.Content);
 
-        /// <summary>Whether the server lets parts be changed here (a heal tank in reach, the medbay aboard) — or anywhere, building freely.</summary>
+        private IEnumerable<string> BodyOwnedItems() => Game.WornKeys().Concat(Game.Personal.Select(s => s.Item));
+
+        /// <summary>Whether the server lets parts be changed here (a heal tank in reach, the medbay aboard, an implant shop) — or anywhere, building freely.</summary>
         private bool BodyChangeHere() => FreeCrafting() || Game.StationsAvailable.Contains(BodyUpgrades.ChangePlace);
 
         // ---------------- what is picked ----------------
@@ -123,7 +124,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The top line: whether parts can be changed here (as words, not only a colour), and how many places are filled.</summary>
         private void AddBodyStatusLine()
         {
-            bool known = FreeCrafting() || BlueprintOk(BodyUpgrades.BaseBlueprint);
+            bool known = BodyPageModel.Usable(FreeCrafting() || BlueprintOk(BodyUpgrades.BaseBlueprint), BodyOwnedItems(), Game.Content);
             bool here = BodyChangeHere();
             UiKit.AddPanel(_listContent, 0f, 0f, CardW, 46f, UiKit.SlotIdle);
             string text = !known ? L("ui.body.locked").Replace("{blueprint}", L("blueprint." + BodyUpgrades.BaseBlueprint + ".name"))

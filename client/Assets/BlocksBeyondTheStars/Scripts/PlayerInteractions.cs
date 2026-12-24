@@ -792,7 +792,7 @@ namespace BlocksBeyondTheStars.Client
         // bio lab names what it does, a seedling its species, a changed tool says that it was changed (#2201–#2206).
         private string ItemName(BlocksBeyondTheStars.Shared.Localization.Localizer loc, string itemKey)
             => BlocksBeyondTheStars.Shared.Localization.ItemNames.Display(loc, itemKey, null,
-                _speciesName ??= seed => Game.Bio.SpeciesName(seed));
+                _speciesName ??= seed => Game.Bio.SpeciesName(seed), Game.Network?.DoorLocks.NameOf);
 
         private System.Func<uint, string> _speciesName;
     }

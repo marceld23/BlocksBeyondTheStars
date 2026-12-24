@@ -200,6 +200,7 @@
   { "key": "meat_bait",   "nameKey": "item.meat_bait.name",   "category": "consumable", "maxStack": 99,   "descriptionKey": "item.meat_bait.desc" },
   { "key": "nectar_lure", "nameKey": "item.nectar_lure.name", "category": "consumable", "maxStack": 99,   "descriptionKey": "item.nectar_lure.desc" },
   { "key": "name_tag", "nameKey": "item.name_tag.name", "category": "component", "maxStack": 16, "descriptionKey": "item.name_tag.desc" },
+  { "key": "door_key", "nameKey": "item.door_key.name", "category": "component", "maxStack": 16, "descriptionKey": "item.door_key.desc" },
   { "key": "poster", "nameKey": "item.poster.name", "category": "component", "maxStack": 16, "descriptionKey": "item.poster.desc" },
   { "key": "sign", "nameKey": "item.sign.name", "category": "component", "maxStack": 16, "descriptionKey": "item.sign.desc" },
   { "key": "holo_sign", "nameKey": "item.holo_sign.name", "category": "component", "maxStack": 16, "descriptionKey": "item.holo_sign.desc" },

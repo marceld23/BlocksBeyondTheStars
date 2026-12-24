@@ -15,6 +15,8 @@ internal interface IBodyUpgradeHost : IServerHost
 {
     bool NearHealTankBlock(PlayerState player);
 
+    bool NearImplantShop(PlayerState player, float reach);
+
     bool IsVisitingShip(string playerId);
 
     ShipState ShipOf(PlayerSession session);
@@ -33,6 +35,10 @@ internal interface IBodyUpgradeHost : IServerHost
 /// </summary>
 internal sealed class BodyUpgradeSystem
 {
+    /// <summary>How far (blocks) from the cyborg trader's post parts can be changed: the whole shop room, its armchair
+    /// included.</summary>
+    internal const float ImplantShopReach = 8f;
+
     private readonly IBodyUpgradeHost _host;
     private readonly GameContent _content;
 
@@ -45,8 +51,9 @@ internal sealed class BodyUpgradeSystem
     /// <summary>What a player's installed parts add up to: six slot reads, nothing cached that could go stale.</summary>
     internal BodyStats Of(PlayerState p) => BodyUpgrades.Of(p.Equipment, _content.GetItem);
 
-    /// <summary>Whether parts can be changed where the player stands: at a placed heal tank, or aboard the own ship with a
-    /// medbay (a guest's or a spacewalker's own medbay is out of reach).</summary>
+    /// <summary>Whether parts can be changed where the player stands: at a placed heal tank, in a city's implant shop (#4619 —
+    /// the shop is the place, whether its trader is at the counter or asleep), or aboard the own ship with a medbay (a guest's
+    /// or a spacewalker's own medbay is out of reach).</summary>
     internal bool ChangeHere(PlayerSession session)
     {
         var p = session.State;
@@ -60,11 +67,11 @@ internal sealed class BodyUpgradeSystem
             return true;
         }
 
-        return !_host.InSpace(p.PlayerId) && _host.NearHealTankBlock(p);
+        return !_host.InSpace(p.PlayerId) && (_host.NearHealTankBlock(p) || _host.NearImplantShop(p, ImplantShopReach));
     }
 
-    /// <summary>Refuses a change of a body place away from a tank or medbay; true when refused. Free building changes
-    /// anywhere, like it crafts anywhere.</summary>
+    /// <summary>Refuses a change of a body place away from a tank, an implant shop or a medbay; true when refused. Free
+    /// building changes anywhere, like it crafts anywhere.</summary>
     internal bool ChangeRefused(PlayerSession session, int slot)
     {
         if (!EquipSlots.IsBody((EquipSlot)slot)

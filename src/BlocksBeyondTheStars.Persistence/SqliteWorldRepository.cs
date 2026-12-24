@@ -248,6 +248,9 @@ public sealed partial class SqliteWorldRepository : SqlWorldRepository
             TryExecute("ALTER TABLE flora_regrow ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;");
             // #2253: who hung a player-built door — only their own (or their alliance's) Crystal Net may lock it.
             TryExecute("ALTER TABLE door ADD COLUMN owner TEXT NOT NULL DEFAULT '';");
+            // #4620: the lock a door key was linked to, and whether it is shut; 0 = a door without a lock.
+            TryExecute("ALTER TABLE door ADD COLUMN lock_id INTEGER NOT NULL DEFAULT 0;");
+            TryExecute("ALTER TABLE door ADD COLUMN locked INTEGER NOT NULL DEFAULT 0;");
         }
         catch (SqliteException ex) when (ex.SqliteErrorCode is 11 or 26)
         {

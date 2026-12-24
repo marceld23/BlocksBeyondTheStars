@@ -180,13 +180,14 @@ public sealed partial class GameServer
         var g = goal.ToBlock();
         var goalCell = new Vector3i(start.X + WorldConstants.WrapDeltaX(g.X - start.X, circ), g.Y, g.Z);
         var doorCells = DoorCellsWhere(_ => true);
+        var lockedCells = DoorCellsWhere(DoorLockSystem.KeepsNpcsOut); // #4620: a wall to them, so they look for another way
         var crewStation = ActivePlayerStation();
 
         bool Door(Vector3i c) => doorCells.Contains(WorldConstants.CanonicalBlock(c, circ));
 
         bool Standable(Vector3i c)
         {
-            if (!NpcStandableAt(c.X, c.Y, c.Z)) // #1895: never on a table, a crate or a fence; through a rug
+            if (lockedCells.Contains(WorldConstants.CanonicalBlock(c, circ)) || !NpcStandableAt(c.X, c.Y, c.Z)) // #1895: never on a table, a crate or a fence; through a rug
             {
                 return false;
             }
@@ -487,7 +488,7 @@ public sealed partial class GameServer
     /// doors"); the door closes again behind them (<see cref="TickDoors"/>). Both leaves of a double door follow.</summary>
     private void OpenDoorForNpc(ServerDoor door)
     {
-        if (door.Open || !DoorBlocks.IsHandOperated(door.Kind))
+        if (door.Open || !DoorBlocks.IsHandOperated(door.Kind) || DoorLockSystem.KeepsNpcsOut(door))
         {
             return;
         }
@@ -497,7 +498,7 @@ public sealed partial class GameServer
         MarkBaseWallsDirty(_world, door.Pos.ToBlock());
         foreach (var other in _doors)
         {
-            if (!other.Open && DoorPairing.IsPartner(door, other))
+            if (!other.Open && other.LockId == door.LockId && DoorPairing.IsPartner(door, other))
             {
                 other.Open = true;
                 other.NpcHeldUntil = door.NpcHeldUntil;

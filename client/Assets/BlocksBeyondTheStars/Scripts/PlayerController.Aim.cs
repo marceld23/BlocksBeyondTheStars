@@ -178,6 +178,13 @@ namespace BlocksBeyondTheStars.Client
         {
             var view = Game.Views.Doors;
             var loc = Game.Localizer;
+            if (view != null && BlocksBeyondTheStars.Shared.State.DoorKeys.IsKey(Game.ItemInSlot(Game.SelectedHotbarSlot)))
+            {
+                // #4620: with a key in the hand, what E does with it at this door.
+                Game.ShowMessage(view.IsHandDoor(doorId) ? view.Locks.HintFor(doorId, view.IsDoorOpen(doorId)) : loc?.Get("srv.door_key.opens_itself"));
+                return;
+            }
+
             string text = view != null && view.IsHandDoor(doorId)
                 ? (loc?.Get("ui.door.use_key") ?? "Open doors with {key}.").Replace("{key}", view.InteractKeyName())
                 : loc?.Get("ui.door.opens_itself") ?? "This door opens by itself when you walk up to it.";

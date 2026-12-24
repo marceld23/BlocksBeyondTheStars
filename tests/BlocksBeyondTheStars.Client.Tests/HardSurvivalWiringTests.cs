@@ -68,6 +68,18 @@ public sealed class HardSurvivalWiringTests
     }
 
     [Fact]
+    public void TheBareFist_KeepsHittingAHardBlock_WhileTheButtonIsHeld()
+    {
+        // #4621: the hold loop used to stop on every block that asks for a drill — the server's rule alone would have meant
+        // one click per hit. It asks the server's own rule, and stops while a hit is still allowed (no pile of refusals).
+        string interact = Script("PlayerController.Interact.cs");
+        Assert.Contains("|| FistKeepsHitting(def));", interact);
+        Assert.Contains("Game.Rules?.DeathPenalty == nameof(BlocksBeyondTheStars.Shared.Configuration.DeathPenalty.Revive)", interact);
+        Assert.Contains("BareFistRules.Covers(hand, block)", interact);
+        Assert.Contains("BareFistRules.KeepsHitting(Game.Health);", interact);
+    }
+
+    [Fact]
     public void AFallenPlayer_GetsTheBanner_NotTheDeathModal()
     {
         Assert.Contains("if (m.Fallen)", Script("RespawnPrompt.cs"));

@@ -102,11 +102,11 @@ public sealed class CityPostsTests : IDisposable
     // ---- the table -----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void TheTable_NamesFivePosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
+    public void TheTable_NamesSixPosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
     {
-        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter },
+        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter, CityPosts.CyborgTrader },
             CityPosts.All.Select(p => p.Marker));
-        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey, CityPosts.PoliceOfficerNameKey, CityPosts.WaiterNameKey },
+        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey, CityPosts.PoliceOfficerNameKey, CityPosts.WaiterNameKey, CityPosts.CyborgTraderNameKey },
             CityPosts.All.Select(p => p.NameKey));
         Assert.Equal("npc.role.mayor", CityPosts.MayorNameKey); // the client's contract
         Assert.Equal("clock", CityPosts.Clock);
@@ -283,34 +283,37 @@ public sealed class CityPostsTests : IDisposable
         }
     }
 
-    /// <summary>#4593: a <c>waiter</c> marker is one resident more — a vendor of the restaurant's menu in the waiter's look,
-    /// empty-handed, with a bed set aside — the same person after a restart, and nobody else changes.</summary>
-    [Fact]
-    public void ASettlementWithAWaiterMarker_GetsItsWaiter_AndEverybodyElseStaysWhoTheyWere()
+    /// <summary>#4593, #4619: a <c>waiter</c> or <c>cyborg_trader</c> marker is one resident more — a vendor of the building's
+    /// goods in the keeper's look, empty-handed, with a bed set aside — the same person after a restart, and nobody else
+    /// changes.</summary>
+    [Theory]
+    [InlineData(CityPosts.Waiter, CityPosts.RestaurantTheme, CityPosts.WaiterNameKey, CityPosts.WaiterLook)]
+    [InlineData(CityPosts.CyborgTrader, CityPosts.ImplantShopTheme, CityPosts.CyborgTraderNameKey, CityPosts.CyborgLook)]
+    public void ASettlementWithAKeepersMarker_GetsItsKeeper_AndEverybodyElseStaysWhoTheyWere(string marker, string theme, string nameKey, string look)
     {
-        var server = Start("waiter", "meadowlands", 12, WorldDescription.CityServicesGeneration, out var repo);
+        var server = Start(marker, "meadowlands", 12, WorldDescription.CityServicesGeneration, out var repo);
         try
         {
             string target = RoomySettlement(server);
             var spot = PostSpots(server, target)[0];
             server.RespawnSettlementNpcsForTest(7);
             var before = server.NpcFingerprintForTest();
-            server.AddSettlementMarkerForTest(target, CityPosts.Waiter, spot);
+            server.AddSettlementMarkerForTest(target, marker, spot);
             server.RespawnSettlementNpcsForTest(7);
 
-            var waiter = Assert.Single(server.CityPostResidentsForTest);
-            Assert.Equal((CityPosts.Waiter, "vendor", CityPosts.RestaurantTheme, CityPosts.WaiterNameKey, target, string.Empty),
-                (waiter.Job, waiter.Role, waiter.Theme, waiter.NameKey, waiter.Settlement, waiter.Held));
-            Assert.NotNull(waiter.Bed);
-            Assert.Equal((spot.X, spot.Z), (waiter.Work.X, waiter.Work.Z));
-            string id = waiter.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|";
+            var keeper = Assert.Single(server.CityPostResidentsForTest);
+            Assert.Equal((marker, "vendor", theme, nameKey, target, string.Empty),
+                (keeper.Job, keeper.Role, keeper.Theme, keeper.NameKey, keeper.Settlement, keeper.Held));
+            Assert.NotNull(keeper.Bed);
+            Assert.Equal((spot.X, spot.Z), (keeper.Work.X, keeper.Work.Z));
+            string id = keeper.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|";
             var after = server.NpcFingerprintForTest();
-            Assert.Equal(CityPosts.WaiterLook, Assert.Single(after, l => l.StartsWith(id, StringComparison.Ordinal)).Split('|')[12]);
+            Assert.Equal(look, Assert.Single(after, l => l.StartsWith(id, StringComparison.Ordinal)).Split('|')[12]);
             Assert.Equal(before.Select(WhoOf), after.Where(l => !l.StartsWith(id, StringComparison.Ordinal)).Select(WhoOf));
 
             server.RespawnSettlementNpcsForTest(991);
             var again = Assert.Single(server.CityPostResidentsForTest);
-            Assert.Equal((waiter.Name, waiter.Bed, waiter.PersonKey), (again.Name, again.Bed, again.PersonKey));
+            Assert.Equal((keeper.Name, keeper.Bed, keeper.PersonKey), (again.Name, again.Bed, again.PersonKey));
         }
         finally
         {

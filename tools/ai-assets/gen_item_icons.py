@@ -162,6 +162,7 @@ ITEMS = [
     ("photo_frame", "a wooden picture frame with a brass inner edge and a glass front, holding a small colourful photo of a planet landscape under a starry sky, standing slightly turned"),  # #4584
     ("pinboard", "a wide cork pinboard in a wooden frame with four small blank paper notes in yellow, pink, blue and green held by red pins, two of them joined by a red string"),  # #4585
     ("storage_bag", "a sturdy sci-fi storage bag of woven green plant-fibre cloth with a drawstring top, a metal clasp and a small glowing cyan capacity light on its front"),  # #3099
+    ("door_key", "a single sturdy old-fashioned metal door key lying diagonally, warm brass with a round ring handle and two chunky teeth, a small blank steel name tag hanging from the ring on a short chain"),  # #4620
     ("oxygen_tank_1", "a small cyan compressed oxygen gas canister"),
     # Suit / wearable components
     ("suit_teleporter", "a glowing belt teleporter device with swirling portal energy"),

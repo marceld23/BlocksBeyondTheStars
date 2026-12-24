@@ -56,13 +56,13 @@ namespace BlocksBeyondTheStars.Client
         /// Decides whether the cell gets a form and carves it into <paramref name="vox"/> (true = filled, at least
         /// <see cref="Cells"/> long). <paramref name="open"/> bit f = the neighbour across face f (mesher order +Y, −Y, +X,
         /// −X, +Z, −Z) is air. <paramref name="density"/> scales every chance (1 = the shipped look). False = stays a cube.
-        /// <paramref name="topCarved"/> = the form broke the cell's top edge so far that ground details (grass carpet, tufts)
-        /// would hang over a gap; the mesher leaves them off.
+        /// <paramref name="notch"/> = the piece the form broke out of a grass cell's top edge (<see cref="TopNotch"/>): the
+        /// ground details grow around it and on its lower step.
         /// </summary>
         public static bool TrySelect(byte family, int open, int wx, int wy, int wz, long salt, float density, bool[] vox,
-            out bool topCarved)
+            out TopNotch notch)
         {
-            topCarved = false;
+            notch = default;
             if (family == FamilyNone || density <= 0f)
             {
                 return false;
@@ -96,15 +96,12 @@ namespace BlocksBeyondTheStars.Client
 
             var r = new Rng(h >> 16);
             Fill(vox, true);
-            bool edgeTop = false;
-            bool carved = spot switch
+            return spot switch
             {
-                SpotEdge => CarveEdge(family, open, ref r, vox, out edgeTop),
+                SpotEdge => CarveEdge(family, open, ref r, vox, out notch),
                 SpotWall => CarveWall(family, open, wy, wx, wz, salt, ref r, vox),
                 _ => CarveCeiling(family, ref r, vox),
             };
-            topCarved = carved && edgeTop;
-            return carved;
         }
 
         private static int SpotOf(int open)
@@ -207,16 +204,16 @@ namespace BlocksBeyondTheStars.Client
             return 2;
         }
 
-        private static bool CarveEdge(byte family, int open, ref Rng r, bool[] vox, out bool topCarved)
+        private static bool CarveEdge(byte family, int open, ref Rng r, bool[] vox, out TopNotch notch)
         {
-            topCarved = false;
+            notch = default;
             int side = PickSide(open, ref r);
             if (family == FamilyGrass && r.Next(0, 99) < 50)
             {
-                // Grass edge broken off: the carpet stays off this cell (it would hang over the gap).
-                topCarved = true;
-                int gl = r.Next(4, 8), gz = r.Next(0, 8 - gl);
-                Carve(vox, side, r.Next(5, 6), r.Next(5, 6), gz, 8, 8, gz + gl);
+                // Grass edge broken off: the ground details need to know where.
+                int gl = r.Next(4, 8), gz = r.Next(0, 8 - gl), gx = r.Next(5, 6), gy = r.Next(5, 6);
+                Carve(vox, side, gx, gy, gz, 8, 8, gz + gl);
+                notch = NotchAt(side, gx, gy, gz, gz + gl);
                 return true;
             }
 
@@ -256,6 +253,16 @@ namespace BlocksBeyondTheStars.Client
             Carve(vox, side, 8 - d, 8 - hgt, zs, 8, 8, zs + l);
             return true;
         }
+
+        /// <summary>The notch of a local box [x0,8)×[floor,8)×[z0,z1) in the cell's own directions (the turn of
+        /// <see cref="Carve"/>).</summary>
+        private static TopNotch NotchAt(int side, int x0, int floor, int z0, int z1) => side switch
+        {
+            3 => new TopNotch(side, 0, G - z1, G - x0, G - z0, floor),
+            4 => new TopNotch(side, G - z1, x0, G - z0, G, floor),
+            5 => new TopNotch(side, z0, 0, z1, G - x0, floor),
+            _ => new TopNotch(side, x0, z0, G, z1, floor),
+        };
 
         private static bool CarveWall(byte family, int open, int wy, int wx, int wz, long salt, ref Rng r, bool[] vox)
         {

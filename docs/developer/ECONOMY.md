@@ -13,6 +13,10 @@ This document explains how the economy works and how to tune it. The decisions b
 
 1. **Credits replace the means of payment only.** Making things stays the way to get things; a vendor is a convenience.
 2. **Knowledge cannot be bought.** A blueprint is for sale only now and then, and buying replaces only its material cost.
+   Two counters sell the finished *thing* without its blueprint: the tuning garage fits a ship module (below), and a city's
+   implant shop sells the tier I cyber parts (#4619). The buyer learns nothing — no blueprint, no recipe, no knowledge — and
+   the price (about the part's value of 17,300 to 18,200 Cr, give or take the day rate of 15 %) keeps a
+   cyber part a late purchase. Tier II and every bionic part stay research only.
 3. **No pressure, no loss.** Credits are never lost on death, bandits never ask for them, nothing drains them over time
    and nothing vital costs money.
 4. **Cheap for small hardware.** No market simulation ticks. Every price is worked out when somebody looks, from the last
@@ -89,6 +93,11 @@ Two counters serve food and drinks (#4591, #4593). Both sell `exclusive` lots on
   children's punch, berry juice, leaf tea.
 - `restaurant` — the **waiter** of a city's restaurant ([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §11): the two plates, the
   meats and the four house drinks.
+
+One counter sells body parts (#4619): `implant_shop`, the **cyborg trader** of a city's implant shop
+([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §12) — the five tier I cyber parts, one or two a day in turn (`rotation` 3), one of
+each in stock, `exclusive`. A shelf with a normal stock of one always sells its last piece, so the stock factor below is 1.3
+here; the counter's `priceFactor` of 0.77 takes that back, and a part costs about its value. It buys nothing.
 
 The innkeeper is **not** a vendor: role `settler`, theme and cast draw stay as they always were. The counter is one more
 answer of the innkeeper's talk (`data/dialogs.json`, consequence `trade`); the closing line carries

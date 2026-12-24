@@ -4456,6 +4456,7 @@ public sealed partial class GameServer
         SendExistingPresences(session); // show already-online players to the newcomer
         SyncAppearance(session);        // custom faces + body paintings, BOTH ways (#982)
         SendPaintDesigns(session);      // paint-design registry — before any chunk with painted blocks can arrive
+        _doorLockSystem.SendNames(session); // #4620: what the keys in the pack are called
         SendCustomShapes(session);      // …and the form registry, for the same reason (#843)
         QueueWorldTextures(session);    // #1958: the world's textures follow in pages, one per tick
         ShipAiOnJoin(session); // VEGA: tips quiet, the chip (#2470: the prologue played in StoryOnJoin; the training is the pack below)
@@ -5312,7 +5313,8 @@ public sealed partial class GameServer
         }
 
         var tool = ActiveTool(session.State);
-        if (!ToolCanMine(tool, def))
+        bool fist = FistMayBreak(tool, def); // #4621: Hard Survival — the bare fist works on hard blocks too, and it hurts
+        if (!fist && !ToolCanMine(tool, def))
         {
             NoteTierGate(session, def);
             Reject(session, "mine", WrongToolReason(session, def));
@@ -5337,10 +5339,14 @@ public sealed partial class GameServer
         // Harder blocks need more drill effort; stronger drills apply more per hit. Soft blocks
         // (mud/dirt) break in one hit; hard ones (stone/metal/ore) take several. Accumulate until break.
         float hardness = System.Math.Max(0.2f, def.Hardness);
-        float power = SwingMiningPower(tool); // #4542: a preparation and the muscles make the hits come sooner, not stronger
+        float power = fist ? BareFistRules.Power : SwingMiningPower(tool); // #4542: a preparation and the muscles make the hits come sooner, not stronger
         // Only keep prior progress if it was for THIS same block (else a replaced block starts fresh — B52).
         float prior = _miningProgress.TryGetValue(pos, out var prev) && prev.Block == current.Value ? prev.Progress : 0f;
         float progress = prior + power;
+        if (fist && !PayForFistHit(session, progress / hardness))
+        {
+            return; // #4621: too hurt already — the hit does not count
+        }
 
         if (progress + 0.0001f < hardness)
         {

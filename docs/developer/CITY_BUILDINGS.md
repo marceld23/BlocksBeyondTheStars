@@ -12,7 +12,9 @@ the school club, and Jafar's restaurant in the shape of a bag of fries.
   teased back);
 - since generation 57 a **police station** whose officer — a settler who still believes in the SPS — sells police
   gear (§10, #4480);
-- since generation 60 a **restaurant** whose waiter serves plates, roasts and house drinks (§11, #4592, #4593).
+- since generation 60 a **restaurant** whose waiter serves plates, roasts and house drinks (§11, #4592, #4593);
+- since generation 61 an **implant shop** whose cyborg trader sells cyber parts and where body parts can be changed (§12,
+  #4619).
 
 The world-generation side is **terrain generation 52** (`WorldDescription.CityBuildingsGeneration`; see
 [WORLD_GENERATION.md](WORLD_GENERATION.md) §67): only a body stamped for the first time in a world of that generation
@@ -365,6 +367,7 @@ four buildings. An older world's metropolises compose exactly as before, and the
 | three door signs | `client/Assets/Resources/icons/place_sign_{town_hall,pharmacy,garage}.png` | see [NOTICES.md](../../NOTICES.md) |
 | the police station's door sign (§10) | `client/Assets/Resources/icons/place_sign_police.png` | see [NOTICES.md](../../NOTICES.md) |
 | the restaurant's door sign (§11) | `client/Assets/Resources/icons/place_sign_restaurant.png` | see [NOTICES.md](../../NOTICES.md) |
+| the implant shop's door sign (§12) | `client/Assets/Resources/icons/place_sign_implant_shop.png` | see [NOTICES.md](../../NOTICES.md) |
 
 The buildings themselves are plain blocks, and the dials are drawn by the client — no texture. No new sound.
 
@@ -487,8 +490,8 @@ world, never in a town, a village or a hamlet.
   **protocol is unchanged**.
 - **The sixth city kits** `city_grown_6` / `city_grid_6` (`minTerrainGeneration` 60) are the fifth kits as
   `tools/gen_city_police_modules.py` writes them plus `city_restaurant_1` and `city_restaurant_1_alien` (`min` 0,
-  `max` 1, weight **2**); the fifth kits carry `maxTerrainGeneration` 59 (the older script keeps that cap when it is
-  rerun). Measured over 160 seeds per kit: **47 % (`city_grown_6`), 50 % (`city_grid_6`)**. One more draw
+  `max` 1, weight **2**); the fifth kits carry `maxTerrainGeneration` 59 and since §12 the sixth ones 60 (the older
+  scripts keep these caps when they are rerun). Measured over 160 seeds per kit: **47 % (`city_grown_6`), 50 % (`city_grid_6`)**. One more draw
   leaves a little less room for the others: the police station stands in 43 % and 45 % of the sixth kits' cities (48 % and
   51 % in the fifth), the first four buildings stay between 55 % and 68 %.
 - **The function** `StructureRoles.Restaurant` = `"restaurant"` is a city building (`StructureRoles.CityBuildings`): at
@@ -537,7 +540,7 @@ pharmacist the waiter lives in the building, stands behind the counter by day an
 
 ### Earth's metropolises
 
-`city_earth_4` (from generation 60; `city_earth_3` stays for 57..59) is `city_earth_3` plus the district
+`city_earth_4` (generation 60; `city_earth_3` stays for 57..59) is `city_earth_3` plus the district
 `earth_restaurant_1` (role `city_housing`, `min` 0, `max` 1, weight 2). The district draws read a lane keyed by the kit, so
 a generation-60 Earth draws all its districts afresh. Measured over 200 world seeds × nine cities: **53 %** of the
 cities. The district carries `minTerrainGeneration` 60, so an older world's procedural city never draws it (§10).
@@ -555,3 +558,80 @@ cities. The district carries `minTerrainGeneration` 60, so an older world's proc
   block that works, the sixth kits and the share, no other tier, the post, the counter, the texts, the waiter in a real
   generation-60 city), `RestaurantGenerationPinTests` (generation-59 city plans, cast and Earth bit for bit as before),
   `CityBuildingsPlanTests`, `EarthCityBuildingsTests`, `CityPostsTests`, `WaiterLookTests` (client).
+
+## 12. The implant shop (generation 61, #4619)
+
+A seventh city building with its keeper: a small **implant shop** with a **cyborg trader** who sells the tier I cyber parts.
+Inside it a player can change body parts, as at a heal tank. It stands in about every second city of a new world, never in a
+town, a village or a hamlet.
+
+- **The gate.** Terrain generation **61** (`WorldDescription.ImplantShopGeneration`, see
+  [WORLD_GENERATION.md](WORLD_GENERATION.md) §78). No new block, no new message or field: save version and protocol stay.
+- **The seventh city kits** `city_grown_7` / `city_grid_7` (`minTerrainGeneration` 61) are the sixth kits as
+  `tools/gen_city_restaurant_modules.py` writes them plus `city_implant_shop_1` and `city_implant_shop_1_alien` (`min` 0,
+  `max` 1, weight **2**); the sixth kits carry `maxTerrainGeneration` 60. Measured over 160 seeds per kit:
+  **48 % (`city_grown_7`), 50 % (`city_grid_7`)**. The restaurant stands in 41 % and 43 % of the seventh kits' cities (47 %
+  and 50 % in the sixth), the police station in 51 %, the first four buildings between 55 % and 59 %.
+- **The function** `StructureRoles.ImplantShop` = `"implant_shop"` is a city building: at most one per city, ring 1, a door
+  sign `fn=implant_shop` (icon `place_sign_implant_shop`, banner text `ui.role_short.implant_shop`). The trader is the
+  building's one resident.
+
+| Function | Module | Size W × H × L | Ring | Keeper marker | Weight |
+|---|---|---|---|---|---|
+| `implant_shop` | `city_implant_shop_1[_alien]` | 11 × 11 × 10 | 1 | `cyborg_trader` | 2 |
+
+### The module
+
+Family `settlement_city_implant_shop`, tier `city`. `tools/gen_city_implant_shop_modules.py` writes the two modules, the
+seventh kits, the Earth district and the kit `city_earth_5` (upsert by key, idempotent) and caps the sixth city kits; run it
+with `uv run --no-project python tools/gen_city_implant_shop_modules.py` **after** the restaurant script. Never edit its
+output by hand.
+
+One storey with display windows either side of a two-wide door. The raised front shows a big **robot eye**: a metal ring, a
+glowing cyan iris, a white pupil. Behind the door lies the **shop** (z 2..5): a counter of light planks on the left with the
+**`cyborg_trader` marker at (2, 1, 5)** behind it, glass cases on metal feet and a cushioned **armchair** (a real seat) under
+a floor lamp on the right. A partition (z 6) parts off the trader's **back room** with the bed. Only plain blocks, lamps, a
+seat and the bed; nothing in it works as a station.
+
+### The trader
+
+`CityPosts` gains a sixth post: marker (= job) `cyborg_trader`, role `vendor`, market theme and building function
+`implant_shop`, nameplate `npc.role.cyborg_trader`, look `cyborg` (`CityPosts.CyborgLook`), nothing in the hands.
+
+- **The look.** The client builds the ordinary person — own clothes, skin, hair, beard, size and face — and hangs the parts
+  of `CyborgLook` (`Client.Core`; `PlayerAvatar.Cyborg.cs`) on the pivots of the limbs and the head, so they follow every
+  pose: always one to three technical joints (elbows, knees), sometimes a metal forearm with its hand, a robot eye, or an
+  antenna, a plate or a small lamp on the head. The person's face seed picks the parts, one of three metals and one of four
+  light colours, so every trader is a different one and stays the same on every visit. One eye and the mouth always stay the
+  person's own, no wounds, no red. Plain boxes: no texture, no light source, nothing per frame, the same on every graphics
+  tier. An older client shows the plain person.
+- **The talk.** One of five lines (`npc.cyborg_trader.line.1..5`), in turn, with a nod (`GameServerKeeperBanter.cs`).
+- **The counter** `implant_shop` (`data/market.json`): Night Eyes, Eagle Eyes, Reflex Booster, Synthetic Muscles and Cyber
+  Legs, all tier I, one of each in stock, each every third day (`rotation` 3) — two, one and two of them on the three days.
+  No own `price`, so the ordinary value and rates count; `exclusive`, so the travelling merchant never carries one; it buys nothing.
+  Why a researched part is for sale at all: [ECONOMY.md](ECONOMY.md), principle 2.
+- **Changing parts.** `BodyUpgradeSystem.ChangeHere` is also true within 8 blocks (`ImplantShopReach`) of the trader's post
+  — the whole shop room, armchair included. It measures to the post and not to the person, so it also works while the trader
+  is asleep. The client learns it from the station-affordance word `body` as at a heal tank
+  ([BIONICS_AND_CYBERWARE.md](BIONICS_AND_CYBERWARE.md) §4).
+
+### Earth's metropolises
+
+`city_earth_5` (from generation 61) is `city_earth_4` plus the district `earth_implant_shop_1` (role `city_housing`, `min` 0,
+`max` 1, weight 2). The district draws read a lane keyed by the kit, so a generation-61 Earth draws all its districts afresh.
+Measured over 200 world seeds × nine cities: **51 %** of the cities.
+
+| District | Role | What stands there | Keeper marker |
+|---|---|---|---|
+| `earth_implant_shop_1` | `city_housing` | the implant shop at the street, two town houses behind it | `cyborg_trader` |
+
+### Assets, texts, tests
+
+- **Door sign** `client/Assets/Resources/icons/place_sign_implant_shop.png` (a waving robot hand and a robot eye on a wooden
+  board). No new texture, no new sound.
+- **Texts** (English and German): `npc.role.cyborg_trader`, `ui.role_short.implant_shop`, `ui.vendor.theme.implant_shop`,
+  `npc.cyborg_trader.line.1..5`; the activity reuses `npc.activity.trading`.
+- **Tests:** `ImplantShopTests` (the modules by numbers, door lanes, counter, bed and armchair reachable on foot, the seventh
+  kits and the share, the counter's rotation and real prices, the texts, changing a part in the shop and nowhere else, the
+  trader in a real generation-61 city), `ImplantShopGenerationPinTests` (generation-60 city plans, cast and Earth bit for bit
+  as before), `CityBuildingsPlanTests`, `EarthCityBuildingsTests`, `CityPostsTests`, `CyborgLookTests` (client).

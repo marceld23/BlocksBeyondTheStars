@@ -80,10 +80,11 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>Whether the world cell — one of this chunk's own — is a formed terrain cell, its form carved into
             /// <paramref name="vox"/>. A cell of another chunk answers false: its edited marks are not known here. With
             /// <paramref name="guessOutside"/> it answers with the form a natural cell takes there instead (the bevel caps,
-            /// ChunkMesher.BevelCaps.cs: a cap too many, never a hole).</summary>
-            public bool FormAt(int wx, int wy, int wz, bool[] vox, out bool topCarved, bool guessOutside = false)
+            /// ChunkMesher.BevelCaps.cs: a cap too many, never a hole). <paramref name="notch"/>: the piece missing from a
+            /// grass cell's top edge.</summary>
+            public bool FormAt(int wx, int wy, int wz, bool[] vox, out TopNotch notch, bool guessOutside = false)
             {
-                topCarved = false;
+                notch = default;
                 int n = WorldConstants.ChunkSize;
                 int lx = wx - Origin.X, ly = wy - Origin.Y, lz = wz - Origin.Z;
                 byte family;
@@ -133,7 +134,7 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                return TerrainForms.TrySelect(family, open, wx, wy, wz, Salt, GameLook.TerrainFormsDensity, vox, out topCarved);
+                return TerrainForms.TrySelect(family, open, wx, wy, wz, Salt, GameLook.TerrainFormsDensity, vox, out notch);
             }
 
             /// <summary>#4011: whether a world cell is a dug cell — this chunk's own mark, else the neighbourhood's.</summary>

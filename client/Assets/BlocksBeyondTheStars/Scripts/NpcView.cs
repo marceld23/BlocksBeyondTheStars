@@ -991,6 +991,10 @@ namespace BlocksBeyondTheStars.Client
                         bool escort = EscortGuardLook.Wears(nd.Look);
                         avatar.Build(skin, outfit, outfit * 0.9f, legs, spacesuit: escort, variantSeed: nd.IsRobot ? 0 : seed,
                             hair: escort ? null : hair, lowerFace: lowerFace);
+                        if (CyborgLook.Is(nd.Look))
+                        {
+                            avatar.SetCyborgLook(seed); // #4619: the implant shop's trader — cyborg parts over the ordinary person
+                        }
                     }
 
                     if (nd.Look == "gds_guard")

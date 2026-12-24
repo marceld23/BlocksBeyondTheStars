@@ -48,6 +48,12 @@ public sealed class StoredDoor
     /// <summary>#2253: the player who hung the door (empty for doors from older saves until a wire adopts them): only
     /// their own or their alliance's Crystal Net may lock it or hold it open.</summary>
     public string Owner { get; set; } = string.Empty;
+
+    /// <summary>#4620: the lock a key was linked to, or 0 for a door without one (every door of an older save).</summary>
+    public uint LockId { get; set; }
+
+    /// <summary>#4620: whether that lock is shut.</summary>
+    public bool Locked { get; set; }
 }
 
 /// <summary>A player-painted block design: a 64×64 pixel bitmap, or a 32×32 one stored before #4139 and kept as it is

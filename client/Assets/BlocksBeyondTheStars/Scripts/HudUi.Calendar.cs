@@ -6,36 +6,34 @@ using BlocksBeyondTheStars.Shared.Localization;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The festival chip's calendar note (#3316): while doors of a festival day calendar wait, the chip says so
-    /// ("✧ Christmas · 2 doors waiting") — a friendly note, never a countdown. Advent comes before Christmas's own festive
-    /// days, so without a festival chip the note names the calendar itself ("Advent calendar · 1 door waiting"). Like the
-    /// festival chip it stays away while the player switched the festival mood off; the calendar itself is in the
-    /// Character tab either way.
+    /// The calendar's note under the clock (#3316): while doors of a festival day calendar wait, a row says so ("2 doors
+    /// waiting") — a friendly note, never a countdown. It stands under the festival chip; Advent comes before Christmas's own
+    /// festive days, so without a festival chip the calendar's name stands above it. Like the festival chip it stays away while
+    /// the player switched the festival mood off; the calendar itself is in the Character tab either way.
     /// </summary>
     public sealed partial class HudUi
     {
-        /// <summary><paramref name="festivalChip"/> (the chip as <see cref="FestivalChip"/> built it, maybe empty) with the
-        /// doors-waiting note added.</summary>
-        private string WithCalendar(string festivalChip, Localizer loc)
+        /// <summary>The "doors waiting" note, empty while none waits.</summary>
+        private string CalendarDoors(Localizer loc)
         {
             int waiting = Game != null ? Game.CalendarDoorsWaiting : 0;
             if (waiting <= 0 || !FestivalMood.Enabled || loc == null)
             {
-                return festivalChip;
+                return string.Empty;
             }
 
             string doors = waiting == 1
                 ? loc.Get("ui.calendar.chip_one")
                 : loc.Get("ui.calendar.chip").Replace("{n}", waiting.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (!string.IsNullOrEmpty(festivalChip))
-            {
-                return festivalChip + $"<color=#ffd27a> · {doors}</color>";
-            }
+            return $"<color=#ffd27a>{doors}</color>";
+        }
 
-            var state = Game.ActiveCalendar;
+        /// <summary>The running calendar's name, empty without one.</summary>
+        private string CalendarName(Localizer loc)
+        {
+            var state = Game != null ? Game.ActiveCalendar : null;
             var def = state != null ? Game.Content?.FindFestivalCalendar(state.Calendar) : null;
-            string name = def != null ? loc.Get(def.NameKey) + " · " : string.Empty;
-            return $"  <color=#ffd27a>{name}{doors}</color>";
+            return def != null && loc != null ? $"<color=#ffd27a>{loc.Get(def.NameKey)}</color>" : string.Empty;
         }
     }
 }

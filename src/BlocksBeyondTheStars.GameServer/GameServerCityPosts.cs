@@ -13,9 +13,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <summary>
 /// The people of the city buildings (#4208, #4212, #4213; docs/developer/CITY_BUILDINGS.md): the mayor in the Bürgerhaus,
 /// the pharmacist behind the pharmacy's counter, the mechanic in the tuning garage, — terrain generation 57, #4480 — the
-/// police officer behind the police station's counter and — generation 60, #4593 — the waiter behind the restaurant's
-/// (<see cref="CityPosts"/>). One resident per <c>mayor</c> / <c>pharmacist</c> / <c>mechanic</c> / <c>police_officer</c> /
-/// <c>waiter</c> marker of an intact settlement, in marker order, after
+/// police officer behind the police station's counter, — generation 60, #4593 — the waiter behind the restaurant's and —
+/// generation 61, #4619 — the cyborg trader behind the implant shop's (<see cref="CityPosts"/>). One resident per <c>mayor</c> / <c>pharmacist</c> / <c>mechanic</c> / <c>police_officer</c> /
+/// <c>waiter</c> / <c>cyborg_trader</c> marker of an intact settlement, in marker order, after
 /// the profession residents and before the children — each from a generator of its own, so a settlement without these
 /// markers (every settlement of a world before generation 52) spawns exactly the people it always did, and a settlement
 /// with them keeps every other resident's name and look. Like the professions they come on top of the tier's resident
@@ -102,7 +102,7 @@ public sealed partial class GameServer
 
     /// <summary>Dresses a resident for its city post: role, job (the marker), nameplate key, look, what it carries (for the
     /// police officer one of the Guardian weapons, by <paramref name="heldPick"/>) and — at the pharmacy, the police
-    /// station and the restaurant — the market theme it sells.</summary>
+    /// station, the restaurant and the implant shop — the market theme it sells.</summary>
     private static void ApplyCityPost(ServerNpc npc, CityPost post, int heldPick)
     {
         npc.Role = post.Role;
@@ -111,7 +111,7 @@ public sealed partial class GameServer
         npc.Held = post.HeldFor(heldPick);
         if (post.Look.Length > 0)
         {
-            npc.Look = post.Look; // #4480: the officer in the old SPS armour (never the sleeper's look); #4593: the waiter
+            npc.Look = post.Look; // #4480: the officer in the old SPS armour (never the sleeper's look); #4593: the waiter; #4619: the cyborg trader
         }
 
         if (post.Trades)
