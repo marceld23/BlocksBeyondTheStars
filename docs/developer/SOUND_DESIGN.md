@@ -274,6 +274,7 @@ All cues are 3D at the device cell. See [CRYSTAL_NET.md](CRYSTAL_NET.md).
 | melody block: 8 notes (C4…C5) × 6 instruments (crystal sine / bell / bass / blip, and since #3345 the Sounder voice and the Sounder choir — §35) | rising edge | `note_<inst>_<n>` — no files | **procedural** (`ProceduralAudio.Note`, pre-filled into the cue table) |
 | announcer | rising edge (a toast to the owner + allies) | `ai_blip` (existing VEGA chirp) | EL (existing) |
 | switch flip / button press | the player's Interact | `crystal_switch`, `crystal_button` | EL |
+| door lock (#4620) | a door's lock turned (`DoorLockFace`, everyone near) | `crystal_switch` (existing), pitch 0.8 locked, 1.15 unlocked | EL (existing) |
 | auto-drill | working (loop while its network holds it ON and it is not blocked — wired by #3238, `GameServerCrystalDrillSound`) | `auto_drill_loop` | EL |
 | drill laser (#2108) | one cell cut (per `WorldFx laser`) | `drill_laser_zap` | EL |
 | clone tank | growing (loop for 60 s), stop on release | `clone_tank_bubble` | EL |

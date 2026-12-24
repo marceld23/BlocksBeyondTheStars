@@ -55,6 +55,10 @@ builds on → `bionics_2` (Symbiosis) for all tier II parts. Together they cost 
 gives three, and because giants do not wake in every world there is a recipe without them. A tier II part is *not* made
 from the tier I one.
 
+**Buying (#4619).** The cyborg trader of a city's implant shop ([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §12) sells the five
+tier I **cyber** parts, one or two a day in turn. Buying and installing one needs no research, and teaches none. Bionic parts
+and tier II are never for sale ([ECONOMY.md](ECONOMY.md), principle 2).
+
 ## 3. Formulas
 
 All of them live in `BodyUpgrades` (Shared), so the server and the client compute the same number.
@@ -91,7 +95,8 @@ nothing. The texts say so.
 - **Storage:** the parts lie in the `Equipment` inventory at the slots `EquipSlot.Eyes` … `BodyLegs`. The slots were
   appended, so an old save simply has none; no save-version change. `SuitEquipment.IsSuitGear` is false for them.
 - **Install, swap, remove:** the existing equip and unequip intents. `EquipmentSystem` adds one gate for body places:
-  near a heal tank, or aboard an own ship with a `medbay` — otherwise `srv.body.need_heal_tank`.
+  near a heal tank, in an implant shop (within `ImplantShopReach` of the trader's post, whether the trader is there or not),
+  or aboard an own ship with a `medbay` — otherwise `srv.body.need_heal_tank`.
 - **Where can I change parts?** The station-affordance list the client already gets carries the word `body`
   (`BodyUpgrades.ChangePlace`) while the gate is open. The client must not read it as a crafting station
   (`BodyPageModel.CraftingStationInReach`).
@@ -121,7 +126,9 @@ the branch, or as soon as the player owns or wears a part.
 - Each place has a symbol of its own (`BodyPlaceIcon`, #4546): eye, lungs, brain, flame and snowflake, biceps, running
   shoe. It shows while the place is empty; an installed part shows its picture. The tab carries the medical cross, the
   samples tab a test tube. `gen_bio_icons.py` and `gen_icons.py` in `tools/ai-assets` make them.
-- Six cards around the figure, one line that says whether parts can be changed here, a summary of the body's values.
+- Six cards around the figure, one line that says whether parts can be changed here, a summary of the body's values. Without
+  the blueprint `bionics` that line names the blueprint instead — unless the player owns a part (`BodyPageModel.Usable`): a
+  bought one needs no research.
 - The detail pane shows the parts of the picked place, **now → after** for every value the part changes, and exactly one
   button: install, swap, remove, go to the recipe or go to the blueprint. When the button is off, the sentence above it
   says why.
@@ -137,5 +144,6 @@ The sound `body_install` ([SOUND_DESIGN.md](SOUND_DESIGN.md) §50) plays when a 
 
 `BodyUpgradeTests` (formulas, caps, gate, temperature, oxygen, poisonous food, digging, cooldown, duels, recipes and
 blueprints), `LandmarkWorldTests` (what Eagle Eyes find, and the message),
+`ImplantShopTests` (buying a part and changing it in the shop),
 `BodyPageModelTests` (what the page shows and which button), and the content guards for categories, icons, economy and
 texts.

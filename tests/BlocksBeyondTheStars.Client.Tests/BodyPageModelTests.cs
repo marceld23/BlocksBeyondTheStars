@@ -43,6 +43,17 @@ public sealed class BodyPageModelTests
         Assert.NotNull(Content.GetBlueprint(BodyUpgrades.BaseBlueprint));
     }
 
+    /// <summary>#4619: a part bought in an implant shop needs no research — its owner reads where to change it, not which
+    /// blueprint is missing.</summary>
+    [Fact]
+    public void ThePage_IsOfUse_WithTheBlueprint_OrWithABoughtPart()
+    {
+        Assert.False(BodyPageModel.Usable(false, new[] { "stone", "helmet" }, Content));
+        Assert.True(BodyPageModel.Usable(false, new[] { "stone", "cyber_legs_1" }, Content));
+        Assert.True(BodyPageModel.Usable(true, Array.Empty<string>(), Content));
+        Assert.Contains("BodyPageModel.Usable(", Script("CraftingTechShipUI.Body.cs"));
+    }
+
     [Fact]
     public void APlace_OffersItsParts_TierOneFirst_AndPicksWhatIsNearest()
     {

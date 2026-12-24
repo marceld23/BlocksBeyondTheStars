@@ -85,8 +85,8 @@ public sealed class CityBuildingsPlanTests
         yield return new object[] { "city_grid_4" };
     }
 
-    /// <summary>The fourth, the fifth and the sixth city kits (#4480: the fifth ones add the police station, #4592: the sixth
-    /// ones the restaurant).</summary>
+    /// <summary>The fourth to the seventh city kits (#4480: the fifth ones add the police station, #4592: the sixth ones the
+    /// restaurant, #4619: the seventh ones the implant shop).</summary>
     public static IEnumerable<object[]> CityBuildingKits()
     {
         yield return new object[] { "city_grown_4" };
@@ -95,10 +95,15 @@ public sealed class CityBuildingsPlanTests
         yield return new object[] { "city_grid_5" };
         yield return new object[] { "city_grown_6" };
         yield return new object[] { "city_grid_6" };
+        yield return new object[] { "city_grown_7" };
+        yield return new object[] { "city_grid_7" };
     }
 
-    /// <summary>The city buildings of the fifth kits: all but the restaurant (generation 60, the sixth kits).</summary>
-    private static readonly string[] FifthKitBuildings = StructureRoles.CityBuildings.Where(f => f != StructureRoles.Restaurant).ToArray();
+    /// <summary>The city buildings of the sixth kits: all but the implant shop (generation 61, the seventh kits).</summary>
+    private static readonly string[] SixthKitBuildings = StructureRoles.CityBuildings.Where(f => f != StructureRoles.ImplantShop).ToArray();
+
+    /// <summary>The city buildings of the fifth kits: also without the restaurant (generation 60, the sixth kits).</summary>
+    private static readonly string[] FifthKitBuildings = SixthKitBuildings.Where(f => f != StructureRoles.Restaurant).ToArray();
 
     /// <summary>The city buildings of the fourth kits: also without the police station (generation 57, the fifth kits).</summary>
     private static readonly string[] FourthKitBuildings = FifthKitBuildings.Where(f => f != StructureRoles.Police).ToArray();
@@ -108,6 +113,7 @@ public sealed class CityBuildingsPlanTests
     {
         '4' => FourthKitBuildings,
         '5' => FifthKitBuildings,
+        '6' => SixthKitBuildings,
         _ => StructureRoles.CityBuildings,
     };
 
@@ -187,10 +193,10 @@ public sealed class CityBuildingsPlanTests
             _out.WriteLine($"{kit} {function}: {share:P1} ({ported} of {Seeds} cities with a spaceport)");
         }
 
-        // The police station and the restaurant are drawn for "about every second city" (their own tests: 0.38 to 0.62) …
-        Assert.All(shares.Where(s => s.Key is StructureRoles.Police or StructureRoles.Restaurant), s => Assert.InRange(s.Value, 0.38, 0.62));
+        // The police station, the restaurant and the implant shop are drawn for "about every second city" (their own tests: 0.38 to 0.62) …
+        Assert.All(shares.Where(s => s.Key is StructureRoles.Police or StructureRoles.Restaurant or StructureRoles.ImplantShop), s => Assert.InRange(s.Value, 0.38, 0.62));
         // … the first four for half to two thirds.
-        Assert.All(shares.Where(s => s.Key is not (StructureRoles.Police or StructureRoles.Restaurant)), s => Assert.InRange(s.Value, 0.45, 0.75));
+        Assert.All(shares.Where(s => s.Key is not (StructureRoles.Police or StructureRoles.Restaurant or StructureRoles.ImplantShop)), s => Assert.InRange(s.Value, 0.45, 0.75));
     }
 
     [Fact]
@@ -246,6 +252,7 @@ public sealed class CityBuildingsPlanTests
                         StructureRoles.Pharmacy => "pharmacist",
                         StructureRoles.Police => CityPosts.PoliceOfficer,
                         StructureRoles.Restaurant => CityPosts.Waiter,
+                        StructureRoles.ImplantShop => CityPosts.CyborgTrader,
                         _ => "mechanic",
                     };
                     Assert.Single(s.Markers, m => m.Type == keeper && Inside(m));
@@ -265,7 +272,7 @@ public sealed class CityBuildingsPlanTests
     [Fact]
     public void ACityPlanOfGeneration52_IsDeterministic_AndPinsLosslessly()
     {
-        foreach (string kit in new[] { "city_grown_4", "city_grid_4", "city_grown_5", "city_grid_5", "city_grown_6", "city_grid_6" })
+        foreach (string kit in new[] { "city_grown_4", "city_grid_4", "city_grown_5", "city_grid_5", "city_grown_6", "city_grid_6", "city_grown_7", "city_grid_7" })
         {
             for (long seed = 1; seed <= 3; seed++)
             {

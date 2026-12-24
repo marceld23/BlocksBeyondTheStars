@@ -242,7 +242,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     _quiet.SayHeld(BlocksBeyondTheStars.Shared.Localization.ItemNames.Display(loc, item,
                         _customFormName ??= idx => Game.CustomShapes?.NameOf(idx),
-                        _speciesName ??= seed => Game.Bio.SpeciesName(seed))); // #2201: a seedling names its species
+                        _speciesName ??= seed => Game.Bio.SpeciesName(seed), Game.Network?.DoorLocks.NameOf)); // #2201: a seedling names its species
                 }
             }
 

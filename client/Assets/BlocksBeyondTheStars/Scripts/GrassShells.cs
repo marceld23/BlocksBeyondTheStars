@@ -39,6 +39,7 @@ namespace BlocksBeyondTheStars.Client
 
         private readonly List<Vector4> _tops = new List<Vector4>();
         private readonly List<Vector3> _light = new List<Vector3>();
+        private readonly List<int> _notches = new List<int>();
         private readonly List<Batch> _carpet = new List<Batch>();
         private int _carpetBatches;
         private int _carpetAtlasVersion = -1;
@@ -71,18 +72,25 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Takes a chunk's carpet tops (the mesher's <c>GrassTops</c>: chunk-local top centre, w = block id + skylight
         /// fraction) and the chunk's canonical world origin (the strand and flower picks hash the world cell, so every client
         /// grows the same meadow). <paramref name="light"/> is the placed block light per top, parallel to
-        /// <paramref name="tops"/> (null = none). The lists are copied — the caller's buffers go back to the mesh pool — and
+        /// <paramref name="tops"/> (null = none), <paramref name="notches"/> the piece missing from each top's edge
+        /// (<see cref="TopNotch.Pack"/>, null = none). The lists are copied — the caller's buffers go back to the mesh pool — and
         /// empty input disables the component.</summary>
-        public void Setup(List<Vector4> tops, Vector3Int origin, List<Vector3> light = null)
+        public void Setup(List<Vector4> tops, Vector3Int origin, List<Vector3> light = null, List<int> notches = null)
         {
             _tops.Clear();
             _light.Clear();
+            _notches.Clear();
             if (tops != null)
             {
                 _tops.AddRange(tops);
                 if (light != null && light.Count == tops.Count)
                 {
                     _light.AddRange(light);
+                }
+
+                if (notches != null && notches.Count == tops.Count)
+                {
+                    _notches.AddRange(notches);
                 }
             }
 
@@ -217,7 +225,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>One instance per top: a plain translation (the shells must cover the cell exactly), the top face's tile
-        /// as the mesher drew it, the skylight, the strand seed and the block light.</summary>
+        /// as the mesher drew it, the skylight, the strand seed and the block light. A top with a broken edge (#4615) gets a
+        /// second instance on the lower step; the notch's box tells the shader which strands grow on which of the two.</summary>
         private void BuildCarpet()
         {
             _carpetDirty = false;
@@ -226,24 +235,39 @@ namespace BlocksBeyondTheStars.Client
             Batch batch = null;
             for (int i = 0; i < _tops.Count; i++)
             {
-                if (batch == null || batch.Count == BatchSize)
-                {
-                    batch?.Commit(ShellTileId, ShellInfoId, ShellLightId);
-                    batch = NextBatch(_carpet, ref _carpetBatches, Mathf.Min(BatchSize, _tops.Count - i));
-                }
-
                 var p = _tops[i];
                 ushort id = (ushort)p.w;
                 var cell = WorldCell(p);
                 var (rect, turn) = TopTile(id, cell);
                 var bl = i < _light.Count ? _light[i] : Vector3.zero;
-                batch.Add(Matrix4x4.Translate(_bakedPos + new Vector3(p.x, p.y, p.z)),
-                    new Vector4(rect.xMin, rect.yMin, rect.width, rect.height),
-                    new Vector4(p.w - id, turn, MeadowField.CellSeed(cell.x, cell.y, cell.z), 0f),
-                    new Vector4(bl.x, bl.y, bl.z, 0f));
+                var notch = NotchOf(i);
+                var at = _bakedPos + new Vector3(p.x, p.y, p.z);
+                var tile = new Vector4(rect.xMin, rect.yMin, rect.width, rect.height);
+                var info = new Vector4(p.w - id, turn, MeadowField.CellSeed(cell.x, cell.y, cell.z), notch.ShaderCode(false));
+                var placed = new Vector4(bl.x, bl.y, bl.z, 0f);
+                AddShells(ref batch, _tops.Count - i, at, tile, info, placed);
+                if (notch.Any)
+                {
+                    info.w = notch.ShaderCode(true);
+                    AddShells(ref batch, _tops.Count - i, at + (Vector3.down * notch.Drop), tile, info, placed);
+                }
             }
 
             batch?.Commit(ShellTileId, ShellInfoId, ShellLightId);
+        }
+
+        private TopNotch NotchOf(int top) => top < _notches.Count ? TopNotch.Unpack(_notches[top]) : default;
+
+        /// <summary>One stack of shells into the open batch, or into the next one when it is full.</summary>
+        private void AddShells(ref Batch batch, int expected, Vector3 at, Vector4 tile, Vector4 info, Vector4 light)
+        {
+            if (batch == null || batch.Count == BatchSize)
+            {
+                batch?.Commit(ShellTileId, ShellInfoId, ShellLightId);
+                batch = NextBatch(_carpet, ref _carpetBatches, Mathf.Min(BatchSize, expected));
+            }
+
+            batch.Add(Matrix4x4.Translate(at), tile, info, light);
         }
 
         /// <summary>The atlas rect and UV turns of a top face exactly as the mesher draws it — the natural-block variation
@@ -313,6 +337,11 @@ namespace BlocksBeyondTheStars.Client
 
             public void Add(Matrix4x4 matrix, Vector4 a, Vector4 b, Vector4 c)
             {
+                if (Count == _matrices.Length)
+                {
+                    System.Array.Resize(ref _matrices, Mathf.Min(BatchSize, (Count * 2) + 1)); // more than one instance per top
+                }
+
                 _matrices[Count++] = matrix;
                 A.Add(a);
                 B.Add(b);

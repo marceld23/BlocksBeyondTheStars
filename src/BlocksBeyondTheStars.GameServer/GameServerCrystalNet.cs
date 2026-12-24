@@ -1820,8 +1820,7 @@ public sealed partial class GameServer
             }
 
             door.Owner = c.OwnerId; // an old save's door: the first player who wires it is taken for its builder
-            var at = door.Pos.ToBlock();
-            _repo.SaveDoor(new StoredDoor { Planet = _world.LocationId, X = at.X, Y = at.Y, Z = at.Z, Kind = door.Kind, AxisX = door.AxisX, Owner = door.Owner });
+            StoreDoor(door);
             return true;
         }
 

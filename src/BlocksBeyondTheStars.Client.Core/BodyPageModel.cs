@@ -72,6 +72,11 @@ namespace BlocksBeyondTheStars.Client
             => freeBuilding || researched.Contains(BodyUpgrades.PageBlueprint) || researched.Contains(BodyUpgrades.BaseBlueprint)
                || ownedItems.Any(i => IsPart(content, i));
 
+        /// <summary>Whether the page is of use: its top line then says whether parts can be changed here, else which blueprint is
+        /// missing. A bought part (#4619) needs no research, so whoever has one reads about the place.</summary>
+        public static bool Usable(bool blueprintKnown, IEnumerable<string> ownedItems, GameContent content)
+            => blueprintKnown || ownedItems.Any(i => IsPart(content, i));
+
         /// <summary>Whether one of the reported places in reach is a CRAFTING station: "body parts can be changed here" travels in
         /// the same list and lights no crafting tab.</summary>
         public static bool CraftingStationInReach(IEnumerable<string> available) => available.Any(s => s != BodyUpgrades.ChangePlace);

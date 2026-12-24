@@ -190,6 +190,8 @@ public sealed partial class PostgreSqlWorldRepository : SqlWorldRepository
             // A fruit grows back in its tree kind's colour (#2038): the cell's tint modifier, 0 for every other plant.
             TryExecute("ALTER TABLE flora_regrow ADD COLUMN IF NOT EXISTS tint INTEGER NOT NULL DEFAULT 0;");
             TryExecute("ALTER TABLE door ADD COLUMN IF NOT EXISTS owner TEXT NOT NULL DEFAULT '';"); // #2253
+            TryExecute("ALTER TABLE door ADD COLUMN IF NOT EXISTS lock_id BIGINT NOT NULL DEFAULT 0;"); // #4620
+            TryExecute("ALTER TABLE door ADD COLUMN IF NOT EXISTS locked INTEGER NOT NULL DEFAULT 0;");
         }
         // 42P01/42P07 = the stored schema no longer matches what Initialize expects (undefined/duplicate
         // relation). Deliberately NOT 42601 (syntax_error) — that is a bug in our SQL, not a broken save.

@@ -103,6 +103,7 @@ namespace BlocksBeyondTheStars.Client
                        || BlocksBeyondTheStars.Shared.Bio.BioItems.FormOf(baseKey) != null
                        || !BlocksBeyondTheStars.Shared.Bio.ItemMods.Of(key).IsEmpty
                        || BlocksBeyondTheStars.WorldGeneration.LogSets.IsLogItem(baseKey)
+                       || BlocksBeyondTheStars.Shared.State.DoorKeys.IsKey(key) // #4620: a linked key looks like the blank it was
                        || BlocksBeyondTheStars.Shared.State.CarriedContents.HasRecord(key); // #3098/#3099: a filled bag is a bag
             return lab ? baseKey : key;
         }

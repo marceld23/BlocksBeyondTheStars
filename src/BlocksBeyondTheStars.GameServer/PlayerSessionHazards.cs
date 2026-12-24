@@ -7,6 +7,11 @@ namespace BlocksBeyondTheStars.GameServer;
 /// (RAM only, never persisted).</summary>
 public sealed class PlayerSessionHazards
 {
+    // --- The bare fist on hard blocks (#4621, Hard Survival) ---
+
+    /// <summary>The player has been told once what hitting hard material without a tool does.</summary>
+    public bool FistHintTold { get; set; }
+
     // --- Heal-tank regen field (base/station life support, issue #460) ---
 
     /// <summary>Countdown to the next heal-tank proximity rescan (the regen itself applies every tick).</summary>

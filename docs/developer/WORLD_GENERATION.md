@@ -4954,11 +4954,11 @@ generation-59 groups), `CosyRoomsGenerationTests` (the generation pin).
 **Why.** New dishes and drinks (#4589, #4590) get a place that serves them: a restaurant with a waiter (#4593). It stands in
 about half of the cities, never in a town, a village or a hamlet; new worlds only.
 
-**The gate.** `WorldDescription.RestaurantGeneration` = 60 = `CurrentTerrainGeneration`. Server-side stamps only: no chunk of
+**The gate.** `WorldDescription.RestaurantGeneration` = 60. Server-side stamps only: no chunk of
 any generation changes, and a settlement that already stands replays its pinned plan.
 
-**What is drawn.** The sixth city kits `city_grown_6` / `city_grid_6` (`minTerrainGeneration` 60; the fifth city kits:
-`maxTerrainGeneration` 59): the fifth kits with two more entries — `city_restaurant_1` and `city_restaurant_1_alien`,
+**What is drawn.** The sixth city kits `city_grown_6` / `city_grid_6` (`minTerrainGeneration` 60, since §78
+`maxTerrainGeneration` 60; the fifth city kits: `maxTerrainGeneration` 59): the fifth kits with two more entries — `city_restaurant_1` and `city_restaurant_1_alien`,
 function `restaurant`, each `min` 0, `max` 1, weight 2. The planner keeps at most one (`OneOfEachCityBuilding`). Hamlets,
 villages and towns draw their third kits as before; the rare draw of an outgrown kit now also reaches the fifth city kits.
 
@@ -4969,4 +4969,26 @@ the restaurant district `earth_restaurant_1` as a random draw; generation 57..59
 The module, the waiter and the counter are in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §11.
 
 **Tests.** `RestaurantTests`, `RestaurantGenerationPinTests` (generation 59 bit for bit as before), `CityBuildingsPlanTests`,
+`EarthCityBuildingsTests`, `CityPostsTests`, `CosyRoomsGenerationTests` (the generation pin).
+
+## 78. Generation 61 — the implant shop (#4619, 2026-12-24)
+
+**Why.** The tier I cyber parts get a place that sells them and puts them in: a small shop with a cyborg trader. It stands in
+about half of the cities, never in a town, a village or a hamlet; new worlds only.
+
+**The gate.** `WorldDescription.ImplantShopGeneration` = 61 = `CurrentTerrainGeneration`. Server-side stamps only: no chunk of
+any generation changes, and a settlement that already stands replays its pinned plan. No new block, so no save-version change.
+
+**What is drawn.** The seventh city kits `city_grown_7` / `city_grid_7` (`minTerrainGeneration` 61; the sixth city kits:
+`maxTerrainGeneration` 60): the sixth kits with two more entries — `city_implant_shop_1` and `city_implant_shop_1_alien`,
+function `implant_shop`, each `min` 0, `max` 1, weight 2. The planner keeps at most one (`OneOfEachCityBuilding`). Hamlets,
+villages and towns draw their third kits as before; the rare draw of an outgrown kit now also reaches the sixth city kits.
+
+**Earth's metropolises.** A metropolis of a generation-61 world composes from the kit `city_earth_5` — `city_earth_4` plus
+the implant shop's district `earth_implant_shop_1` as a random draw; generation 60 keeps `city_earth_4`
+(`GameServer.EarthCityKitFor`).
+
+The module, the trader and the counter are in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §12.
+
+**Tests.** `ImplantShopTests`, `ImplantShopGenerationPinTests` (generation 60 bit for bit as before), `CityBuildingsPlanTests`,
 `EarthCityBuildingsTests`, `CityPostsTests`, `CosyRoomsGenerationTests` (the generation pin).

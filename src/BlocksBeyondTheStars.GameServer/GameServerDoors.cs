@@ -54,6 +54,8 @@ public sealed partial class GameServer
         public Shared.Definitions.DoorMode Mode; // #2048: derived from the conduit beside it on every Crystal Net beat
         public string Owner = string.Empty; // #2253: who hung a player-built door — only their (alliance's) net drives it
         public string ShipOwner = string.Empty; // #2268: the parked ship this doorway belongs to (its net drives it), or empty
+        public uint LockId;            // #4620: the lock its keys fit (0 = none); name and owner are in the DoorLockSystem
+        public bool Locked;            // #4620: shut by its key
         public Vector3i? ShipCell;     // #4430: the cell of that ship's own grid the door stands in (a construction site's too)
     }
 
@@ -315,7 +317,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (door.Mode == Shared.Definitions.DoorMode.Locked)
+            if (door.Mode == Shared.Definitions.DoorMode.Locked || door.Locked) // #4620: … or its key locked it
             {
                 if (door.Open) { door.Open = false; door.NpcHeldUntil = 0; MarkBaseWallsDirty(_world, door.Pos.ToBlock()); changed = true; }
                 continue;
@@ -381,9 +383,14 @@ public sealed partial class GameServer
             return; // unknown door, or a slide door (those are server-automatic)
         }
 
-        if (WrapDistSq(session.State.Position, door.Pos) > HingeDoorReach * HingeDoorReach)
+        if (!InDoorReach(session, door))
         {
             return; // too far to reach the latch
+        }
+
+        if (_doorLockSystem.HandlePress(session, door))
+        {
+            return; // #4620: the key turned, or the lock said no
         }
 
         if (door.Mode != Shared.Definitions.DoorMode.Normal)
@@ -402,7 +409,7 @@ public sealed partial class GameServer
         // DoorList broadcast below carries every door, so both leaves reach the clients in one message.
         foreach (var other in _doors)
         {
-            if (other.Open != door.Open && DoorPairing.IsPartner(door, other))
+            if (other.Open != door.Open && other.LockId == door.LockId && DoorPairing.IsPartner(door, other)) // #4620: not a stranger's locked leaf
             {
                 other.Open = door.Open;
                 MarkBaseWallsDirty(_world, other.Pos.ToBlock());
@@ -430,7 +437,16 @@ public sealed partial class GameServer
         // jambs (#2146): a flower in front of the doorway no longer turns the door crosswise.
         bool axisX = DoorProbe.AxisForPlacedDoor(IsDoorJamb, pos.X, pos.Y, pos.Z, session.State.Yaw);
 
-        _doors.Add(new ServerDoor
+        HangDoor(pos, kind, axisX, session.State.PlayerId);
+        BaseAirDoorsChanged(); // #2543: an energy door bounds and links base-air pockets
+        BroadcastDoors();
+        RefreshStationBoundsAfterDoorChange(); // a doorway on a station's outer face is part of its box (#1559)
+    }
+
+    /// <summary>Hangs a player's door in the active world and saves it. A leaf beside a door with a lock joins it (#4620).</summary>
+    private void HangDoor(Vector3i pos, string kind, bool axisX, string owner)
+    {
+        var door = new ServerDoor
         {
             Id = _nextDoorId++,
             Kind = kind,
@@ -438,12 +454,11 @@ public sealed partial class GameServer
             AxisX = axisX,
             Width = 1f,
             PlayerBuilt = true,
-            Owner = session.State.PlayerId,
-        });
-        _repo.SaveDoor(new StoredDoor { Planet = _world.LocationId, X = pos.X, Y = pos.Y, Z = pos.Z, Kind = kind, AxisX = axisX, Owner = session.State.PlayerId });
-        BaseAirDoorsChanged(); // #2543: an energy door bounds and links base-air pockets
-        BroadcastDoors();
-        RefreshStationBoundsAfterDoorChange(); // a doorway on a station's outer face is part of its box (#1559)
+            Owner = owner,
+        };
+        _doorLockSystem.JoinNeighbour(door, alliesToo: true);
+        _doors.Add(door);
+        StoreDoor(door);
     }
 
     /// <summary>#2146: a world cell a player-placed door takes as a jamb — a wall you would bump into, not a flower.</summary>
@@ -536,6 +551,14 @@ public sealed partial class GameServer
             return true;
         }
 
+        // #4617: a door is part of the place it hangs in, so it answers like the wall beside it; #4620: … and a locked one
+        // stays with its owner wherever it hangs.
+        if ((PlayerDoorRefusal(session, door) ?? _doorLockSystem.TakeDownRefusal(session, door.Owner, door.LockId, door.Locked)) is { } refusal)
+        {
+            Reject(session, "mine", refusal);
+            return true;
+        }
+
         // Room for the returned door block before the door is removed — otherwise picking one up with a full
         // inventory destroyed it outright.
         string doorItem = DoorBlocks.ItemFor(door.Kind);
@@ -571,7 +594,7 @@ public sealed partial class GameServer
 
         foreach (var sd in _repo.ListDoors(_world.LocationId))
         {
-            _doors.Add(new ServerDoor
+            var door = new ServerDoor
             {
                 Id = _nextDoorId++,
                 Kind = sd.Kind,
@@ -580,14 +603,24 @@ public sealed partial class GameServer
                 Width = 1f,
                 PlayerBuilt = true,
                 Owner = sd.Owner,
-            });
+            };
+            _doorLockSystem.Restore(door, sd);
+            _doors.Add(door);
+        }
+
+        foreach (var door in _doors)
+        {
+            if (_doorLockSystem.JoinNeighbour(door, alliesToo: false)) // a leaf stored while nobody was here (a station's, from outside)
+            {
+                StoreDoor(door);
+            }
         }
     }
 
-    private void BroadcastDoors() => BroadcastToWorld(new DoorList { Doors = _doors.Select(ToNetDoor).ToArray() });
+    private void BroadcastDoors() => BroadcastToWorld(CreateDoorList());
 
     private void SendDoors(PlayerSession session)
-        => Send(session, new DoorList { Doors = _doors.Select(ToNetDoor).ToArray() });
+        => Send(session, CreateDoorList());
 
     private static NetDoor ToNetDoor(ServerDoor d) => new()
     {

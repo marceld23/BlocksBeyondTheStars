@@ -18,7 +18,7 @@ public sealed class TouchHudLayoutTests
     private const float Eps = 0.01f;
 
     // HUD constants at UI scale 1, mirrored from the Unity side (HudZones, HudRightColumn, VegaPanel, HudUi.Hotbar/GearStrip).
-    private const float MapPartFootH = 298f;  // compass + captions (176), gap, clock with its chip row (74), playtime (44)
+    private const float MapPartFootH = 332f;  // compass + captions (176), gap, clock with all three chip rows (108), playtime (44)
     private const float MapPartSpaceH = 212f; // radar face (160) + its two lines (RadarSize + 52)
     private const float ObjectiveChipH = 48f;
     private const float SpeechW = 440f, SpeechH = 190f, SpeechX = 16f, SpeechY = 546f;

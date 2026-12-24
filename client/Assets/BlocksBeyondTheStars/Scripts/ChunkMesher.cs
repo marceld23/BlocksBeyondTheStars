@@ -585,22 +585,23 @@ namespace BlocksBeyondTheStars.Client
                 // ("only under air") would leave a bare patch of the flat tile under every plant; the grass also
                 // grows under a plant that stands on a narrow foot (`under`: 2 = full, 1 = low, 0 = none — by the plant's
                 // family, BlockTraits.CoverUnderOf). Display only: nothing in the world changes.
-                bool terrFormed = false, terrTop = false; // #3964 terrain forms: decided before the ground details, which a broken top edge keeps off
+                bool terrFormed = false; // #3964 terrain forms: decided before the ground details,
+                TopNotch terrNotch = default; // which keep clear of the piece a form broke out of the top edge (#4615)
                 if (terrainCtx != null && !ventHole)
                 {
-                    terrFormed = terrainCtx.FormAt(wx, wy, wz, terrainCtx.Own, out terrTop);
+                    terrFormed = terrainCtx.FormAt(wx, wy, wz, terrainCtx.Own, out terrNotch);
                 }
 
                 var aboveGround = worldBlock(wx, wy + 1, wz);
                 // Both extras only where the clumps run (recordGrass): Low and Potato keep the classic "only under air".
                 int under = aboveGround.IsAir || !GameLook.CoverUnderPlants || !recordGrass ? 0 : traits.CoverUnderOf(aboveGround);
-                if (atlas != null && !ventHole && !terrTop // nothing grows on a vent: its hole lies there
+                if (atlas != null && !ventHole // nothing grows on a vent: its hole lies there
                     && (traits.ScatterOf(id) >= 0 || traits.CarpetOf(id) || (recordGrass && GameLook.GroundCover && traits.ScrubOf(id) > 0))
                     && (aboveGround.IsAir || (under > 0 && traits.CarpetOf(id)))
                     && ShapeCode.IsCube(chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z))))
                 {
                     AddGroundDetail(data, traits, id, x, y, z, wx, wz, light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz),
-                        chunk.IsEditedLocal(WorldConstants.LocalIndex(x, y, z)), under > 0, recordGrass);
+                        chunk.IsEditedLocal(WorldConstants.LocalIndex(x, y, z)), under > 0, recordGrass, terrNotch);
 
                     // Grass clumps: the sides where the ground drops away beside a carpet top — the clumps'
                     // fringe hangs over them. One entry per GrassTops entry (AddGroundDetail adds one per carpet host).
@@ -3276,6 +3277,7 @@ namespace BlocksBeyondTheStars.Client
                 BlockLight.Clear(); BlockLightDir.Clear(); Tangents.Clear(); Normals.Clear(); Scatter.Clear(); ScatterLight.Clear(); GrassTops.Clear(); GrassLight.Clear(); ReliefRuns.Clear();
                 CrownCells.Clear();
                 GrassEdges.Clear();
+                GrassNotches.Clear();
                 ScrubTops.Clear();
                 ScrubLight.Clear();
                 PlantCells.Clear();

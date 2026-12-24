@@ -334,6 +334,7 @@ public sealed class OtherSideTests
             new EditPinboardIntent(), // #4585: nor the notes on a pinboard
             new BuildVehicleDesignIntent(), // #4260: no vehicle is built over there
             new LightSwitchIntent(), // #4587: the lamps of the real side stay as they are
+            new LinkDoorKeyIntent(), // #4620: no door over there takes a key
             new VehicleFireIntent(), // #4504: no vehicle is driven over there
         };
         foreach (object intent in refused)

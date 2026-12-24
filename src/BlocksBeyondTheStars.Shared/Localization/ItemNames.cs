@@ -22,10 +22,11 @@ public static class ItemNames
     /// The localized display name for an item key, modifiers included. <paramref name="customFormName"/>
     /// resolves a player-designed form index (<see cref="ShapeCode.IsCustomShape"/>) to its player-given
     /// name — the client passes its <c>CustomShapeRegistry</c> lookup; callers without one (or an id the
-    /// save no longer knows) fall back to the generic form suffix, never to a raw key.
+    /// save no longer knows) fall back to the generic form suffix, never to a raw key. <paramref name="lockName"/> gives the
+    /// name of the door a linked key fits (#4620); without it the key is just a door key.
     /// </summary>
     public static string Display(Localizer localizer, string itemKey, System.Func<int, string?>? customFormName = null,
-        System.Func<uint, string?>? speciesName = null)
+        System.Func<uint, string?>? speciesName = null, System.Func<uint, string?>? lockName = null)
     {
         if (localizer is null || string.IsNullOrEmpty(itemKey))
         {
@@ -52,8 +53,20 @@ public static class ItemNames
             return string.IsNullOrEmpty(species) ? name : name + " · " + species;
         }
 
+        if (DoorKeys.LockOf(itemKey) is var lockId and not 0u)
+        {
+            return DoorKeyName(localizer, lockName?.Invoke(lockId));
+        }
+
         return WithModifiers(localizer, itemKey, name, tint, glow, customFormName);
     }
+
+    /// <summary>The name of a linked door key (#4620): the door's name in the language's own pattern ("Workshop key",
+    /// "Werkstatt-Schlüssel"), or the plain word while the door's name is not known.</summary>
+    public static string DoorKeyName(Localizer localizer, string? doorName)
+        => string.IsNullOrEmpty(doorName)
+            ? localizer.Get("ui.door_key.unnamed")
+            : localizer.Get("ui.door_key.named").Replace("{0}", doorName);
 
     /// <summary>The name followed by the modifiers the key carries, each as a suffix: changed by the lab · glowing/dyed ·
     /// form · painted · filled (a packed transport crate or a filled storage bag, #3098/#3099).</summary>

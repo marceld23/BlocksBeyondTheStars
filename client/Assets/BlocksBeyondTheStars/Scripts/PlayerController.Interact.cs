@@ -251,7 +251,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>True when the block at a cell can be broken by bare hands — mineable and requiring no tool
-        /// (earth, sand, plants). Hard materials declare a required tool and are excluded. (#128)</summary>
+        /// (earth, sand, plants). Hard materials declare a required tool and are excluded (#128) — except in a Hard Survival
+        /// world, where the bare fist works on them too, at a price (#4621).</summary>
         private bool IsHandMineable(Vector3Int cell)
         {
             if (Game?.World == null || Game.Content == null)
@@ -261,8 +262,21 @@ namespace BlocksBeyondTheStars.Client
 
             var def = Game.Content.BlockById(Game.World.GetBlock(cell.x, cell.y, cell.z));
             return def != null && def.Mineable
-                && def.RequiredTool == BlocksBeyondTheStars.Shared.Definitions.ToolKind.None;
+                && (def.RequiredTool == BlocksBeyondTheStars.Shared.Definitions.ToolKind.None || FistKeepsHitting(def));
         }
+
+        /// <summary>#4621: the server's own rule for the bare fist on a hard block, asked before a held button sends the next
+        /// hit — the world is Hard Survival, nothing (or no tool) is in the hand, and there is health left to pay with.</summary>
+        private bool FistKeepsHitting(BlocksBeyondTheStars.Shared.Definitions.BlockDefinition block)
+        {
+            var hand = Game.Content.GetItem(Game.ItemInSlot(Game.SelectedHotbarSlot) ?? string.Empty)?.Tool ?? BareHand;
+            return Game.Rules?.DeathPenalty == nameof(BlocksBeyondTheStars.Shared.Configuration.DeathPenalty.Revive)
+                && BlocksBeyondTheStars.Shared.Definitions.BareFistRules.Covers(hand, block)
+                && BlocksBeyondTheStars.Shared.Definitions.BareFistRules.KeepsHitting(Game.Health);
+        }
+
+        private static readonly BlocksBeyondTheStars.Shared.Definitions.ToolProperties BareHand =
+            new() { Kind = BlocksBeyondTheStars.Shared.Definitions.ToolKind.None, Tier = 0 };
 
         private float _nextDrillSpark;
         private float _nextDrillMine;

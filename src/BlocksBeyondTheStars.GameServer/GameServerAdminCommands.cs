@@ -336,7 +336,8 @@ public sealed partial class GameServer
 
         // #3098/#3099: a bag's or a packed crate's record is never given by name (it would be a second key to one record) —
         // the give hands out an empty one, as the Sandbox catalog does.
-        cmd.StringArg = Shared.State.CarriedContents.WithoutRecord(cmd.StringArg!);
+        // #4620: and a given door key is a blank one.
+        cmd.StringArg = Shared.State.DoorKeys.WithoutLock(Shared.State.CarriedContents.WithoutRecord(cmd.StringArg!));
 
         var target = FindSessionByName(cmd.TargetPlayer) ?? session;
         int amount = System.Math.Max(1, cmd.IntArg);

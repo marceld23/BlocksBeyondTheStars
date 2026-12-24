@@ -11,7 +11,9 @@
 // edge becomes sample coverage instead of a hard cut (#3078: thin tips popped in and out as the camera moved, the carpet
 // "crawled"). Per instance (MaterialPropertyBlock arrays):
 //   _ShellTile  xy = the atlas rect's min, zw = its size — the tile the block's top face shows in this cell (variant included)
-//   _ShellInfo  x = skylight of the air above, y = the top face's UV turns (0..3), z = the cell's strand seed, w unused
+//   _ShellInfo  x = skylight of the air above, y = the top face's UV turns (0..3), z = the cell's strand seed, w = the piece
+//               missing from the top's edge (TopNotch.ShaderCode, #4615): 0 = none, above 0 = no strand grows over it, below
+//               0 = this is the carpet of its lower step, where strands grow only inside it
 //   _ShellLight rgb = placed block light at the cell (0 = none)
 // Include after the URP Core.hlsl and AtmosphereCommon.hlsl.
 #ifndef BBTS_GRASS_SHELL_COMMON_INCLUDED
@@ -64,7 +66,24 @@ struct ShellVaryings
     float3 wp : TEXCOORD3;
     nointerpolation float3 bl : TEXCOORD4;    // placed block light
     nointerpolation float fade : TEXCOORD5;   // 1 near and seen from above … 0 where the carpet lies flat
+    nointerpolation float4 notch : TEXCOORD6; // the missing piece in cell UV: xy = its low corner, zw = its high one
+    nointerpolation float lower : TEXCOORD7;  // 1 = the carpet of the lower step
 };
+
+// The box of TopNotch.ShaderCode: four numbers 0 … 8 in base 9, plus one. Without a notch it lies outside the cell.
+float4 BbtsShellNotch(float code)
+{
+    float c = abs(code) - 1.0;
+    if (c < -0.5)
+    {
+        return float4(2.0, 2.0, 2.0, 2.0);
+    }
+
+    float x0Rest = floor((c + 0.5) / 9.0);
+    float z0Rest = floor((x0Rest + 0.5) / 9.0);
+    float x1Rest = floor((z0Rest + 0.5) / 9.0);
+    return float4(c - 9.0 * x0Rest, x0Rest - 9.0 * z0Rest, z0Rest - 9.0 * x1Rest, x1Rest) / 8.0;
+}
 
 // A cheap, sine-free 2D hash (stable across GPUs): 0 … 1.
 float BbtsMeadowHash(float2 p)
@@ -136,6 +155,8 @@ ShellVaryings BbtsShellVert(ShellAttributes v)
     o.wp = wp;
     o.bl = light.rgb;
     o.fade = fade;
+    o.notch = BbtsShellNotch(info.w);
+    o.lower = info.w < -0.5 ? 1.0 : 0.0;
     return o;
 }
 
@@ -170,7 +191,11 @@ float4 BbtsShellStrandPx(ShellVaryings i, out float px)
     // Calm grass (_Sc_LookGrass.w): a strand never falls below about 1.2 pixels instead of 0.6 — the thin
     // ones were what flickered.
     float calm = saturate(_Sc_LookGrass.w);
-    return BbtsShellStrand(i.cellUv, i.info.z, i.info.w, min(lerp(BBTS_SHELL_MIN_WIDTH, 1.2, calm) * px, lerp(0.35, 0.45, calm)));
+    float4 s = BbtsShellStrand(i.cellUv, i.info.z, i.info.w, min(lerp(BBTS_SHELL_MIN_WIDTH, 1.2, calm) * px, lerp(0.35, 0.45, calm)));
+    // A strand belongs to the level its root stands on: the top, or the lower step of a broken edge.
+    bool inNotch = all(s.zw >= i.notch.xy) && all(s.zw < i.notch.zw);
+    s.x = inNotch == (i.lower > 0.5) ? s.x : -1000.0;
+    return s;
 }
 
 // The carpet's hard cut — the depth pass, and the colour pass without MSAA.

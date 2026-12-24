@@ -32,6 +32,10 @@ public sealed partial class GameServer : IBodyUpgradeHost
     // which would recurse).
     bool IBodyUpgradeHost.NearHealTankBlock(PlayerState player) => NearHealTankBlock(player);
 
+    // #4619: measured to the trader's post, not to the person, so the shop stays the place when the trader is out.
+    bool IBodyUpgradeHost.NearImplantShop(PlayerState player, float reach)
+        => _npcs.Any(n => IsCyborgTrader(n) && WrapDistSq(player.Position, n.HasWork ? n.Work : n.Pos) <= reach * (double)reach);
+
     bool IBodyUpgradeHost.IsVisitingShip(string playerId) => IsVisitingShip(playerId);
 
     ShipState IBodyUpgradeHost.ShipOf(PlayerSession session) => ShipOf(session);

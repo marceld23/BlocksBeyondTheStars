@@ -80,7 +80,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>One instance per flower cell: the flower's own yaw, height and offset, its species colour + bloom rank,
-        /// and the light of its cell.</summary>
+        /// and the light of its cell. A flower never stands over a broken edge (#4615).</summary>
         private void BuildFlowers()
         {
             _flowersDirty = false;
@@ -109,7 +109,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var f = MeadowField.Flower(cell.x, cell.y, cell.z);
-                var at = _bakedPos + new Vector3(p.x + f.OffsetX, p.y, p.z + f.OffsetZ);
+                var (ox, oz) = NotchOf(i).KeepClear(f.OffsetX, f.OffsetZ, 0.05f);
+                var at = _bakedPos + new Vector3(p.x + ox, p.y, p.z + oz);
                 var colour = Palette[f.Species];
                 var bl = i < _light.Count ? _light[i] : Vector3.zero;
                 batch.Add(Matrix4x4.TRS(at, Quaternion.Euler(0f, f.Yaw, 0f), Vector3.one * f.Height),

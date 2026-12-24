@@ -430,7 +430,7 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case InteractKind.AimedDoor:
                 case InteractKind.NearDoor:
-                    Game.Network?.SendDoorInteract(_aim.Door); // B47, #2147
+                    Game.Views.Doors?.Locks.Use(_aim.Door); // B47, #2147; #4620: a blank key links itself instead
                     break;
                 case InteractKind.BeamPad:
                     Game?.Context.Panel<BeamPadUi>()?.Open(_aim.Beam);

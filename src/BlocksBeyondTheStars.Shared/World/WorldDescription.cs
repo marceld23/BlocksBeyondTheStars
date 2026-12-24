@@ -281,8 +281,18 @@ public sealed class WorldDescription
     /// rail line with two Guardian stations, and the old SPS garage — holding the Guardian speeder's plan — joins the
     /// landmarks, #4548 the landscape character: calm, average and exciting worlds — how large a world's regions are, whether one
     /// biome dominates, where it is flat and where it is wild, #4592 the restaurant: about every second city — never a village — has
-    /// one, served by a waiter, and so may Earth's metropolises).</summary>
-    public const int CurrentTerrainGeneration = RestaurantGeneration;
+    /// one, served by a waiter, and so may Earth's metropolises, #4619 the implant shop: about every second city — never a
+    /// village — has one, kept by a cyborg trader, and so may Earth's metropolises).</summary>
+    public const int CurrentTerrainGeneration = ImplantShopGeneration;
+
+    /// <summary>The generation of the implant shop (#4619, docs/developer/CITY_BUILDINGS.md §12, docs/developer/WORLD_GENERATION.md
+    /// "Generation 61"): a city stamped for the first time in a world of this generation or later draws the seventh city kits
+    /// (<c>city_grown_7</c> / <c>city_grid_7</c>, <c>StructureKit.MinTerrainGeneration</c>; the sixth ones end at 60), which may
+    /// hold an implant shop with its cyborg trader, and Earth's metropolises take the kit that holds an implant shop district
+    /// (<c>city_earth_5</c>). Towns, villages and hamlets keep their kits. Server-side stamps only: every chunk of every older
+    /// generation stays bit-identical, and every settlement that already stands replays exactly as before (its plan is
+    /// pinned).</summary>
+    public const int ImplantShopGeneration = 61;
 
     /// <summary>The generation of the restaurant (#4592, docs/developer/CITY_BUILDINGS.md §11, docs/developer/WORLD_GENERATION.md
     /// "Generation 60"): a city stamped for the first time in a world of this generation or later draws the sixth city kits

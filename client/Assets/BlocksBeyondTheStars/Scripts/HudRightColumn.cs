@@ -36,8 +36,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Height of the clock panel without its chip row: the readings line and the day bar with the season.</summary>
         public const float ClockH = 56f;
 
-        /// <summary>The row the clock panel grows by while a weather or festival chip is shown (#3218).</summary>
+        /// <summary>The row the clock panel grows by for each note under the day bar (#3218, <see cref="ClockChips"/>).</summary>
         public const float ClockChipRowH = 18f;
+
+        /// <summary>From one chip row to the next: a little closer than a row is high, so all three together end above the touch
+        /// buttons of a wide phone (TouchHudLayoutTests).</summary>
+        public const float ClockChipPitch = 17f;
 
         /// <summary>Height of the playtime panel (#3219: the session and the world's total on two lines).</summary>
         public const float PlaytimeH = 44f;
@@ -51,11 +55,15 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Top of a compass caption row (0 = ship) inside the compass rect.</summary>
         public static float CaptionY(int row) => CaptionTop + (row * CaptionRowH);
 
-        /// <summary>The clock panel's height with or without its chip row.</summary>
-        public static float ClockHeight(bool chipRow) => ClockH + (chipRow ? ClockChipRowH : 0f);
+        /// <summary>The clock panel's height with this many chip rows.</summary>
+        public static float ClockHeight(int chipRows)
+            => ClockH + (chipRows > 0 ? ClockChipRowH + ((chipRows - 1) * ClockChipPitch) : 0f);
 
-        /// <summary>Top of the playtime panel: right under the clock panel, whose height depends on the chip row — no gap, so
+        /// <summary>Top of a chip row (0 = the first) inside the clock panel.</summary>
+        public static float ClockChipY(int row) => ClockH - 4f + (row * ClockChipPitch);
+
+        /// <summary>Top of the playtime panel: right under the clock panel, whose height depends on the chip rows — no gap, so
         /// the two read as one tile (#3668: the playtime used to be a tile of its own).</summary>
-        public static float PlaytimeY(bool chipRow) => ClockY + ClockHeight(chipRow);
+        public static float PlaytimeY(int chipRows) => ClockY + ClockHeight(chipRows);
     }
 }

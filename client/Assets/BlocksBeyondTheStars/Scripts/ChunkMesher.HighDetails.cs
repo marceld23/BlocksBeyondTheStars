@@ -20,9 +20,11 @@ namespace BlocksBeyondTheStars.Client
         /// open sky (<see cref="GroundScatterRules"/>: <paramref name="edited"/> = a built cell, #3118/#3119); a carpet host
         /// records its top for <see cref="GrassShells"/> — recorded on every preset, so switching to High needs no
         /// remesh. <paramref name="skylight"/> and <paramref name="light"/> (the placed block light, display-ready) are those
-        /// of the air cell above — what lights a tuft and the carpet at night next to a torch (#3120).</summary>
+        /// of the air cell above — what lights a tuft and the carpet at night next to a torch (#3120).
+        /// <paramref name="notch"/> = the piece a terrain form broke out of the top edge (#4615): a tuft stands behind it, and
+        /// the carpet and the clumps get it with the top.</summary>
         private static void AddGroundDetail(ChunkMeshData data, BlockTraits traits, BlockId id, int x, int y, int z,
-            int wx, int wz, float skylight, Vector3 light, bool edited, bool underPlant, bool recordGrass)
+            int wx, int wz, float skylight, Vector3 light, bool edited, bool underPlant, bool recordGrass, TopNotch notch)
         {
             // Cover under plants: under a plant only the carpet grows — no loose tuft, no dry scrub, no pebble
             // (those would poke through the plant, and under a water plant they would be plain wrong).
@@ -32,7 +34,7 @@ namespace BlocksBeyondTheStars.Client
                 int sh = unchecked(wx * 374761393 + wz * 668265263 + stype * 1013904223);
                 if ((uint)sh % 7u == 0u)
                 {
-                    data.Scatter.Add(new Vector4(x + 0.5f, y + 1f, z + 0.5f, stype));
+                    data.Scatter.Add(new Vector4(x + 0.5f + notch.MiddleX, y + 1f, z + 0.5f + notch.MiddleZ, stype));
                     data.ScatterLight.Add(new Vector4(light.x, light.y, light.z, skylight)); // in lockstep with Scatter
                 }
             }
@@ -42,6 +44,7 @@ namespace BlocksBeyondTheStars.Client
                 // w = block id (integer part) + skylight (fraction, < 1) — both exact enough in a float.
                 data.GrassTops.Add(new Vector4(x + 0.5f, y + 1f, z + 0.5f, id.Value + Mathf.Clamp(skylight, 0f, 0.999f)));
                 data.GrassLight.Add(light); // in lockstep with GrassTops
+                data.GrassNotches.Add(notch.Pack());
             }
 
             // Ground cover: bare natural ground under the open sky grows dry tufts in loose patches and
@@ -236,6 +239,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3056: the placed block light above each <see cref="GrassTops"/> entry (same index), so the carpet glows
         /// with the ground next to a torch at night.</summary>
         public readonly List<Vector3> GrassLight = new List<Vector3>();
+
+        /// <summary>#4615: the piece missing from each <see cref="GrassTops"/> entry's top edge (same index), as
+        /// <see cref="TopNotch.Pack"/>; 0 = an intact top.</summary>
+        public readonly List<int> GrassNotches = new List<int>();
 
         /// <summary>#3120: the light above each <see cref="Scatter"/> tuft (same index): rgb = the placed block light, a = the
         /// skylight — the tuft shades like the ground under it instead of going black at night next to a torch.</summary>

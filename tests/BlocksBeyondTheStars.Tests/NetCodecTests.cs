@@ -428,6 +428,8 @@ public sealed class NetCodecTests
         [381] = typeof(LightSwitchIntent),       // #4587 the light switch: flip, list, pick or drop a lamp
         [382] = typeof(LightSwitchLamps),        // … the lamps around it
         [383] = typeof(EditPinboardIntent),      // #4585: one change to a pinboard's notes
+        [384] = typeof(LinkDoorKeyIntent),       // #4620: link the blank key in the hand to the own door
+        [385] = typeof(DoorLockNames),           // … and what the locks are called
 
     };
 

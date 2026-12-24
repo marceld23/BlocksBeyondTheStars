@@ -119,6 +119,23 @@ components, a category sidebar and blueprint state.
   and the cell is ship-local; an authored hull keeps the swap as a structure edit, a self-built one in `BuiltCells`.
   Whoever is in reach may press it, like a door; only mining is protected. A fifth display is a block with the same
   fields, an entry in `HoloComputer.Keys`, a `ui.holo_computer.display.<n>` text and a picture.
+- **Door keys (#4620).** `DoorKeys` (Shared): the item `door_key` is a blank key; linked, its item key carries the lock's id
+  (`door_key#x<8 hex>`), so it moves through crates, trades and saves like any item. `DoorLockSystem` (GameServer, behind
+  `IDoorLockHost`) has the rules.
+  - *State.* The named document `door_locks` holds id, name and owner of every lock ever made; the door row holds `lock_id`
+    and `locked`. Entries are never deleted, so an id is never used twice and an old key fits no new door. No save-version
+    bump: old rows read 0, unlocked. A door whose lock is not in the book loads without one.
+  - *Trust.* A client may know every id; the server believes only the key in the hand's slot of the server-side inventory.
+    The Sandbox catalog and the give command hand out blanks (`DoorKeys.WithoutLock`).
+  - *Which doors.* `PlayerBuilt` and worked by hand. Ship doors and stamped doors are not saved as doors, so they take none.
+  - *The press* is the ordinary `DoorInteractIntent`; only linking has its own intent (`LinkDoorKeyIntent`, 384), because it
+    brings a name. `DoorList.Locks` tells the clients about the hung hand doors, `DoorLockNames` (385) names the locks for
+    the keys. No protocol bump: an older client sees a door that refuses, as with a crystal signal.
+  - *People* (`KeepsNpcsOut`): a locked door is a wall to the route search and is never swung open.
+  - *Client.* `DoorLockState` (Client.Core) decides the line over the door and whether E opens `DoorKeyDialog`;
+    `DoorLockFace` draws the names and plays the click.
+  - *Taking a door down* (`PlayerDoorRefusal`, #4617) follows the protection of the cell it hangs in; a locked one needs its
+    owner or an admin on top, also from a spacewalk (`StationDoorLockRefusal`).
 - **The light switch (#4587).** `LightSwitchRules` (Shared) says what it switches: every light with an unlit `_off` twin, up
   to 16 lamps within 16 blocks. `LightSwitchSystem` (GameServer, behind `ILightSwitchHost`) owns the links and works in
   one *frame* at a time — the world, or a parked ship's hull with ship-local cells, the frame the ship's Crystal Net uses.

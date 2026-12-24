@@ -145,6 +145,8 @@
   { "key": "nectar_lure", "station": "hand", "inputs": [ { "item": "berries", "count": 2 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "nectar_lure", "count": 2 } ] },
   // #3035: a name tag for a companion — its name then floats above it as a hologram.
   { "key": "name_tag", "station": "hand", "inputs": [ { "item": "polymer", "count": 1 }, { "item": "crystal", "count": 1 } ], "outputs": [ { "item": "name_tag", "count": 1 } ] },
+  // #4620: a blank door key — as cheap as the wooden door it is for; linked to a door it carries the door's name.
+  { "key": "door_key", "station": "hand", "inputs": [ { "item": "iron_ingot", "count": 1 } ], "outputs": [ { "item": "door_key", "count": 1 } ] },
   { "key": "poster", "station": "hand", "inputs": [ { "item": "plant_fiber", "count": 3 }, { "item": "berries", "count": 1 } ], "outputs": [ { "item": "poster", "count": 2 } ] },
   { "key": "sign", "station": "hand", "inputs": [ { "item": "wood_planks", "count": 1 } ], "outputs": [ { "item": "sign", "count": 2 } ] },
   { "key": "holo_sign", "station": "workshop", "inputs": [ { "item": "glass", "count": 1 }, { "item": "crystal", "count": 1 }, { "item": "circuit_board", "count": 1 } ], "outputs": [ { "item": "holo_sign", "count": 2 } ] },

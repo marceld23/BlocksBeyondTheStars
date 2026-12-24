@@ -279,6 +279,17 @@
       ],
       "buys": []
     },
+    "implant_shop": {
+      "priceFactor": 0.77,
+      "sells": [
+        { "item": "night_eyes_1", "rotation": 3, "stock": 1, "exclusive": true },
+        { "item": "eagle_eyes_1", "rotation": 3, "stock": 1, "exclusive": true },
+        { "item": "reflex_booster_1", "rotation": 3, "stock": 1, "exclusive": true },
+        { "item": "synth_muscles_1", "rotation": 3, "stock": 1, "exclusive": true },
+        { "item": "cyber_legs_1", "rotation": 3, "stock": 1, "exclusive": true }
+      ],
+      "buys": []
+    },
     "fries": {
       "sells": [
         { "item": "fries", "price": 10, "exclusive": true },

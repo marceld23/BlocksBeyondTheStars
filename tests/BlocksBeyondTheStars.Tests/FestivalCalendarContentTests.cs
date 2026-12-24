@@ -204,9 +204,33 @@ public sealed class FestivalCalendarContentTests
         }
     }
 
+    [Fact]
+    public void Maguett_IsAFreeTemplate_TheScreelitSuitWithTurquoiseLights()
+    {
+        // #4616: Justus' submission "Maguett", the team mate of Drayeck and Screelit: colours and helmet of the Screelit suit,
+        // small changes on the torso, the arms, the legs and the visor frame of the face. A proper name in every language.
+        var content = TestContent.Fresh();
+        var suit = Assert.Single(content.Skins, s => s.Key == "maguett");
+        var screelit = Assert.Single(content.Skins, s => s.Key == "sps_astronaut");
+        Assert.Equal(string.Empty, suit.Unlock);
+        Assert.True(suit.HasFace);
+        Assert.Equal(BodyPaint.PartCount, suit.Paint.Length);
+        Assert.Equal(screelit.Colors, suit.Colors);
+        Assert.Equal(screelit.Paint[BodyPaint.Helmet], suit.Paint[BodyPaint.Helmet]);
+        Assert.NotEqual(screelit.Paint[BodyPaint.Torso], suit.Paint[BodyPaint.Torso]);
+        Assert.NotEqual(screelit.Paint[BodyPaint.Arms], suit.Paint[BodyPaint.Arms]);
+        Assert.NotEqual(screelit.Paint[BodyPaint.Legs], suit.Paint[BodyPaint.Legs]);
+        Assert.NotEqual(screelit.Face, suit.Face);
+        foreach (var locale in new[] { GameLocale.English, GameLocale.German })
+        {
+            Assert.Equal("Maguett", content.CreateLocalizer(locale).Get(suit.NameKey));
+        }
+    }
+
     [Theory]
     [InlineData("sps_astronaut")]
     [InlineData("drayeck")]
+    [InlineData("maguett")]
     public void TheHelmetCross_SitsInTheMiddle_AndMeetsTheSidesAtEveryEdge(string key)
     {
         // #4511: the top of the helmet reads from in front, the back from behind (PlayerAvatar.PaintMesh.cs, FaceU), so

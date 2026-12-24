@@ -134,7 +134,7 @@ selection does that job live, in the desktop host and the browser's alike (#3020
   (`UiFestivalPicker`, #3021): every festival by its next start with its explanation and a "Celebrate" switch, the four
   presets on top; built as the canvas' last child when pressed, so nothing draws over it (#3017). Settings → Comfort has the
   same as a preset row and "Choose festivals…".
-- **HUD chip** next to the weather chip, the **celebration banner** when a festival begins while the player is online
+- **HUD chip** under the weather chip, on a row of its own (`ClockChips`, #4618), the **celebration banner** when a festival begins while the player is online
   (`GameBootstrap.FestivalsBegan`), the Character tab's **world-rules row** (value = the festival that is on).
 - **Mood** (`FestivalMood`, from `ServerRules.ActiveFestivals` in a game, the client calendar on the menu): motes in
   `AmbientParticles`, grade and fog in `Sky`, snow caps in `TickWeatherTraces`, `ShootingStars`, the `SynthMood.Festive`

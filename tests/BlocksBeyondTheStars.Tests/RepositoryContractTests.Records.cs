@@ -38,6 +38,7 @@ public sealed partial class RepositoryContractTests
         });
         store.Repo.SaveContainer(new StoredContainer { Id = "crate2", Planet = "ice", Position = B });
         store.Repo.SaveDoor(new StoredDoor { Planet = "ice", X = 1, Y = 2, Z = 3, Kind = "slide", AxisX = true, Owner = "pilot" });
+        store.Repo.SaveDoor(new StoredDoor { Planet = "lava", X = 4, Y = 5, Z = 6, Kind = "wood", Owner = "pilot", LockId = 0xFEDCBA98, Locked = true });
 
         var repo = store.Reopen();
         var crate = repo.ListContainers("ice").Single(c => c.Id == "crate1");
@@ -47,6 +48,9 @@ public sealed partial class RepositoryContractTests
         Assert.Equal("iron_ore", Assert.Single(crate.Filter));
         var door = Assert.Single(repo.ListDoors("ice"));
         Assert.Equal(("slide", true, "pilot"), (door.Kind, door.AxisX, door.Owner));
+        Assert.Equal((0u, false), (door.LockId, door.Locked));
+        var locked = Assert.Single(repo.ListDoors("lava")); // #4620: the id uses all 32 bits
+        Assert.Equal((0xFEDCBA98u, true), (locked.LockId, locked.Locked));
 
         repo.DeleteContainer("crate1");
         repo.DeleteDoor("ice", 1, 2, 3);

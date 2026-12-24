@@ -2174,6 +2174,20 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   no second door: *"A door is standing there."*). A door hangs along the wall beside it; flowers or grass in front
   of the doorway don't count as wall. **Every door holds air** at a base and on a station (see *Bases (Grundstein)*): a closed
   room behind any door breathes, and a door is a bulkhead — a hole in one room never empties the rooms behind it.
+  A door is as protected as the walls around it: in someone else's base, only they and their allies can take it down.
+- **Keys and locks:** a **Blank Key** (one iron ingot, by hand) locks a **wooden** or **hinged door** you hung yourself.
+  Hold the blank key, stand at your door and press **E**: give the door a **name** (up to 24 letters, checked like a
+  sign's text) and the blank becomes its key — *"Workshop key"*. The name floats over the door. With the key in your hand
+  **E** locks the door, and **E** again unlocks and opens it; the line over the door always says what E does. An
+  unlocked door opens and closes as always, whatever you hold. A **locked** door stays shut for everybody without the
+  key, you included, and says which key it needs.
+  - **Whoever holds the key gets in.** Give it away, trade it, put it into a crate. For a **spare key** hold another
+    blank at your own door and press **E** — also when you lost the first one.
+  - A **double door** has one lock and one name. Settlers and crew do not open a locked door and look for another way.
+  - **Taking it down:** a locked door comes off only for its owner (or an admin), wherever it hangs. You get the plain
+    door back; the name and the lock are gone, and the old key fits no other door.
+  - **Sliding** and **energy doors** open by themselves and take no key; neither do the doors of ships and villages. A
+    **crystal conduit** beside the door decides instead of the key.
 - The **transmuter** (the *matter forge* block or ship module, both unlocked as a blueprint) compacts spare terrain
   (sand, dirt, stone, …) into *matter dust* and synthesises it back into ore — a sink for surplus digging.
   With the **matter resynth** blueprint it also rebuilds titanium, silver and cobalt ore and lithium from dust
@@ -3068,6 +3082,20 @@ already exist stay as they are. **Earth's big cities** can have one too.
 - **The menu** — steak plate, roast plate, steak, roast beef, roast poultry, ham, children's punch, star lemonade, comet
   cola and nebula smoothie, for credits. The waiter buys nothing.
 - No restaurant nearby? The **innkeeper** of every tavern has a smaller menu.
+
+### Cities: the implant shop (worlds created since generation 61)
+About **every second city** of a new world has a small **implant shop** — never a village, town or hamlet, and cities in
+worlds that already exist stay as they are. **Earth's big cities** can have one too.
+- **What it looks like** — a small house with a big, glowing **robot eye** above the door. Inside are a counter, glass cases
+  and an armchair you can sit in.
+- **The cyborg trader** — has cyborg parts: shiny technical elbows or knees, sometimes a robot eye, sometimes an antenna, a
+  metal plate or a little lamp on the head. Hardly two of them look alike. The trader lives in the back room and stands behind
+  the counter by day.
+- **The counter** — cyber parts for your body: Night Eyes, Eagle Eyes, Reflex Booster, Synthetic Muscles and Cyber Legs, all
+  tier I. There are one or two of them a day, and one of each. They are expensive (about 15,000 to 21,000 credits, depending on
+  the day), but you **do not need to research anything** to buy and use one. The trader buys nothing.
+- **Put it in right there** — in the shop you can change body parts, just like at a heal tank: open the inventory, tab
+  **Body** (see *Bionics and cyberware*).
 
 ### Bases (Grundstein): your own home on a world
 - Craft a **Base Core** at a workshop (`stone` ×6 + `iron_plate` ×2 — available from the start) and **place**
@@ -5124,7 +5152,7 @@ controls line at the bottom leaves out the quick-bar keys.
   lists every festival with its explanation and a **Celebrate** switch. The choice holds for every world you play, takes
   effect at once, and decides the card, the chip, the mood, VEGA's greeting, the challenges and the pumpkins around you.
 - **Where you see it:** the **main menu card** ("Today: ✦ Halloween" or "In 3 days: ✧ Diwali", with the explanation), a
-  **chip** next to the weather in the HUD while a festival you celebrate is on, **VEGA's greeting** once per festival each
+  **chip** under the weather in the HUD while a festival you celebrate is on, **VEGA's greeting** once per festival each
   year, and a **banner** with a short festive jingle when a festival begins while you play. The mood — petals, lamplight, a
   warm or dusky tint, a soft fog, snow caps on the roofs where it is freezing, a festive tune — shows on a festival's first
   days (the whole Halloween week, Advent's Sundays); it is cosmetic and never changes the game's rules. When two festivals meet, Halloween
@@ -5163,8 +5191,8 @@ controls line at the bottom leaves out the quick-bar keys.
   plant fibre + torch; diya: dirt + torch); marigold seeds come from the gatherers' market and from every marigold you
   harvest — and they are the challenges' presents.
 - **Advent calendar** (an idea of the school club): if you celebrate **Christmas** (My festivals), the **Character** tab
-  has an **Advent calendar** row right under the Appearance card from **1 December**, and the festival chip in the HUD says
-  "· 2 doors waiting". A new door opens every day at **your own midnight** — door 1 on 1 December, door 24 on Christmas
+  has an **Advent calendar** row right under the Appearance card from **1 December**, and a line under the clock says
+  "2 doors waiting". A new door opens every day at **your own midnight** — door 1 on 1 December, door 24 on Christmas
   Eve. **Missed doors simply wait for you until 6 January** — no streak, nothing gets lost when you skip days. Click a
   glowing door: it pops open with a little sound and shows what it held; open doors keep showing their contents, later
   doors tell you their date. Most doors hold a few **materials** — different ones for every player, so you can swap with
@@ -6188,9 +6216,9 @@ look up: what a mix does follows from what goes in, and the same things always g
 Late in the game you can improve **your own body**. A body part makes something you can already do a little better — it
 adds no new ability and no new key. **Bionic** parts are grown from cells, **cyberware** is built from chips.
 
-- **Where:** Inventory → **Body**. The tab appears once you have researched the **clone tank**. It shows your figure
+- **Where:** Inventory → **Body**. The tab appears once you have researched the **clone tank** or own a body part. It shows your figure
   and six places: **eyes, breathing, nerves, skin, muscles, legs**. Each place takes **one** part.
-- **Changing parts** works next to a **heal tank**, or aboard your own ship when it has a **medbay**. The line at the top
+- **Changing parts** works next to a **heal tank**, in a city's **implant shop**, or aboard your own ship when it has a **medbay**. The line at the top
   of the page says whether you can change parts right now; anywhere else you can look. In Sandbox and Creative it works
   everywhere. Click a place, pick a part and press the one button: *Install*, *Swap*, *Remove*, *To the recipe* or
   *To the blueprint*. Before you press it you see every value **now → after**.
@@ -6224,6 +6252,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   blueprints open the tier I parts. **Symbiosis** opens tier II. Every tier II part needs a **symbiosis core**: the
   memory core of a defeated **Guardian giant** can be split into three, and there is a recipe without a giant. You do
   not need the tier I part to build the tier II one.
+- **Or buy one:** the **cyborg trader** in a city's **implant shop** sells the tier I cyber parts (eyes, nerves, muscles and
+  legs) for credits, without any research. Bionic parts and tier II you always make yourself.
 - Three achievements: *A New Me*, *Head to Toe* and *Symbiosis*.
 
 ### Hover speeder (surface vehicle)
@@ -6623,7 +6653,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   in with *Submit*; it used to be called "Green spacesuit"), **Screelit** (a near-black suit with neon-blue
   light stripes, a tall helmet with a blue visor and a black face with one green dot — also by Layex, #4282; it used
   to be called "SPS Astronaut"), **Drayeck** ("the team mate of Screelit": the same suit with a new chest plate with
-  three light tubes and shoulder pads, by the same painter, #4483) and the
+  three light tubes and shoulder pads, by the same painter, #4483), **Maguett** (the team mate of Drayeck and Screelit:
+  the same suit with turquoise lights at the belt and the knees and blue cuffs, by the same painter, #4616) and the
   **Blue spacesuit** (a blue suit with grey trousers, a painted blue face with big dark eyes and
   a wide smile, and a drawing on the helmet — painted by a school club member, #4032) are always there, in the main
   menu's designer too; the **Christmas outfit** (green, white and gold
@@ -6704,6 +6735,11 @@ and robbers and hard environmental hazards — in return oxygen and hunger run d
   another mode (a medkit no longer brings anybody back then).
 - A death in space flight, on a spacewalk, inside a ship or on a station, and a defeat by another player, work as
   in every other world. Leaving the game while fallen puts you back at your ship.
+- **No tool left? Use your fist** (also an idea of Justus). Only in Hard Survival, hard material such as wood or stone
+  gives way to the **bare hand** too: hold the mining button with nothing (or a block or food) in your hand. It is slow, and
+  every hit **hurts a little — more, the more cracks the block has**: a log costs about 6 health, a stone about 21.
+  With hardly any health left (10) your hand refuses, so the fist never kills you. Everything a wooden pickaxe breaks
+  works; harder material, such as titanium ore, still needs its drill. A wooden pickaxe is made by hand and spares yours.
 - The world options you set for the world still apply; the mode sets *Alien enemies* and *Bandits* to Extreme,
   *Environmental hazards* to Hard, *Oxygen use* and *Food use* to Slow and the death rule on top.
 

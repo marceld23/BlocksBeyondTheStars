@@ -74,6 +74,12 @@ public sealed partial class GameServer
     /// back to the suit. False (with a message) when it does not fit.</summary>
     private bool TakeStationDoor(PlayerSession session, SpaceInstance instance, SpaceStructure s, Vector3i doorCell)
     {
+        if (StationDoorLockRefusal(session, s, doorCell) is { } locked)
+        {
+            Reject(session, "structure", locked); // #4620
+            return false;
+        }
+
         string item = DoorBlocks.ItemFor(s.DoorKinds.TryGetValue(doorCell, out var kind) ? kind : DoorBlocks.Energy);
         var pool = new MaterialPool(_content, session.State, _ship);
         if (!pool.CanFit(new[] { new ItemAmount(item, 1) }))
@@ -248,17 +254,7 @@ public sealed partial class GameServer
                 _repo.DeleteDoor(loc, c.X, c.Y, c.Z);
                 if (kind is not null)
                 {
-                    _repo.SaveDoor(new StoredDoor { Planet = loc, X = c.X, Y = c.Y, Z = c.Z, Kind = kind, AxisX = axisX, Owner = owner });
-                    _doors.Add(new ServerDoor
-                    {
-                        Id = _nextDoorId++,
-                        Kind = kind,
-                        Pos = new Vector3f(c.X + 0.5f, c.Y, c.Z + 0.5f),
-                        AxisX = axisX,
-                        Width = 1f,
-                        PlayerBuilt = true,
-                        Owner = owner,
-                    });
+                    HangDoor(c, kind, axisX, owner);
                 }
 
                 BaseAirDoorsChanged();

@@ -233,7 +233,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 _shows.text = _chosen.Length == 0
                     ? L("ui.item_frame.shows_nothing")
-                    : L("ui.item_frame.shows").Replace("{0}", ItemNames.Display(Game.Localizer, _chosen, null, seed => Game.Bio.SpeciesName(seed)));
+                    : L("ui.item_frame.shows").Replace("{0}", ItemNames.Display(Game.Localizer, _chosen, null, seed => Game.Bio.SpeciesName(seed), Game.Network?.DoorLocks.NameOf));
             }
         }
 

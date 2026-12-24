@@ -229,6 +229,8 @@ public sealed class MaterialEconomyTests
             "derelict_log", "gds_log",
             // #3035: a name tag is used up on a companion, which no recipe lists.
             "name_tag",
+            // #4620: a door key is linked to a door and kept, never used up.
+            "door_key",
             // #3099: the storage bag is carried and opened, never used up.
             "storage_bag",
             // #3290-#3292: the guardian armour, the robber disguise and the flower set are worn, never used up.

@@ -222,7 +222,8 @@ namespace BlocksBeyondTheStars.Client
             On<BlueprintVisibility>(map, (c, m) => c.HandleBlueprintVisibility(m)); // #3350
             On<WorldReset>(map, (c, m) => c.HandleWorldReset(m));
             On<NpcList>(map, (c, m) => c.NpcsReceived?.Invoke(m));
-            On<DoorList>(map, (c, m) => c.DoorsReceived?.Invoke(m));
+            On<DoorList>(map, (c, m) => c.HandleDoorList(m));
+            On<DoorLockNames>(map, (c, m) => c.DoorLocks.Apply(m)); // #4620
             On<DataCubeList>(map, (c, m) => c.DataCubesReceived?.Invoke(m));
             On<FactoryList>(map, (c, m) => c.FactoriesReceived?.Invoke(m));
             On<LandmarkList>(map, (c, m) => c.LandmarksReceived?.Invoke(m)); // #3494/#3497
@@ -319,6 +320,7 @@ namespace BlocksBeyondTheStars.Client
             TraderDiscountPercent = 0; // #3292: a fresh session starts without one — the server pushes it when there is one
             TraderDiscountFrom = string.Empty;
             ResetCalendarState(); // #3315: the server sends the calendars and unlocks of this world after the join
+            DoorLocks.Reset(); // #4620: … and names its locks again
             ResetStoryPackState(); // #3350: the hidden blueprints this player may see come after the join
             ResetAdminState(m.PlayerId, m.AdminCallSupported); // #3502: the role and the admin view come with the session's first player state
             AdoptWorld(m.WorldId);
@@ -338,6 +340,7 @@ namespace BlocksBeyondTheStars.Client
         {
             AdoptWorld(m.WorldId);
             ResyncHotbarSlot(); // #2525: a world change may load another saved slot — keep the one on screen
+            DoorLocks.ForgetDoors(); // #4620: the new world sends its own doors
             WorldResetReceived?.Invoke(m);
             ReplayFutureWorld();
         }
