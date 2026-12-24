@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🎨 The look package: light, sky, water, blocks, space, and a look slider (#4597–#4612) — ✅ 2026-12-24 (client + Client.Core + data + tests + docs; new texts in 14 languages; display only: no protocol, save-version or world-generation change)
+### 🎨 The look package: light, sky, water, blocks, space, and a look slider (#4597–#4612) — ✅ merged 2026-12-24, released in v2026.12.25, PR #4613 (`ca65e457`) (client + Client.Core + data + tests + docs; new texts in 14 languages; display only: no protocol, save-version or world-generation change)
 
 - **Why:** the picture read as flat next to the maintainer's concept pictures. The rules behind it, and which earlier ones they replace, are in
   [ADR 0024](docs/developer/adr/0024-look-package-and-look-slider.md); how it is built is in [LOOK.md](docs/developer/LOOK.md).
@@ -46,7 +46,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   High costs more: cabin 16.3 → 18.6 ms, walking 19.7 → 24.4 ms, open land 26.8 → 30.7 ms per frame (laptop, 1600×900).
 - ⏳ Ideas for a next round: lava as a light source for the rock beside it, finer materials on near blocks, clear shallow water at the shore, creatures from close up.
 
-### 🍽️ A restaurant for the cities, food, furnishings, and two fixes from Justus' reports (#4580–#4595) — ✅ 2026-12-23 (Shared + world generation + server + client + data + assets + tests + docs; new texts in 14 languages; terrain generation 60; save version 30; protocol additive only)
+### 🍽️ A restaurant for the cities, food, furnishings, and two fixes from Justus' reports (#4580–#4595) — ✅ merged 2026-12-23, released in v2026.12.25, PR #4596 (`f6d8d60a`) (Shared + world generation + server + client + data + assets + tests + docs; new texts in 14 languages; terrain generation 60; save version 30; protocol additive only)
 
 - ✅ **The robot answers E again (#4580)**: a robot tamed in v2026.11.8 was stored without its kind; it is repaired when the save is
   loaded. A refused talk now says why (#4581), and the bug report lists the player's companions.
@@ -67,7 +67,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ⏳ Open: the maintainer's look at everything new in the game (no picture was checked by eye); Justus' test of the robot after the
   release; the memory limit of the hosted worlds is unchanged.
 
-### 📱 The browser on small tablets: data files parsed from their bytes, one larger memory block at the start (#4577, #4578) — ✅ 2026-12-23 (Shared + browser page + tests + docs; no text, protocol, save-version or world-generation change)
+### 📱 The browser on small tablets: data files parsed from their bytes, one larger memory block at the start (#4577, #4578) — ✅ merged 2026-12-23, released in v2026.12.25, PR #4579 (`596940e9`) (Shared + browser page + tests + docs; no text, protocol, save-version or world-generation change)
 
 - **Why:** on a Galaxy Tab A8 (32-bit Chrome) the page stopped with "not enough free memory" while it read the game data; the
   heap was still at its start size of 256 MiB, so the browser had refused the first growth step.
@@ -81,7 +81,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   only be seen on the device. Singleplayer took between 640 and 739 MiB on a desktop, depending on the world, so it may still
   fail there.
 
-### 🎮 Controller fixes, beds, pots and energy cells from Justus' reports (#4564–#4574) — ✅ 2026-12-23 (client + Client.Core + Shared + server + data + font + tests + docs; 2 new locale keys and 2 changed item texts in 14 languages; one additive message field; no protocol number, save-version or world-generation change)
+### 🎮 Controller fixes, beds, pots and energy cells from Justus' reports (#4564–#4574) — ✅ merged 2026-12-23, released in v2026.12.25, PR #4575 (`9c727152`) + PR #4576 (`a0997ba9`) (client + Client.Core + Shared + server + data + font + tests + docs; 2 new locale keys and 2 changed item texts in 14 languages; one additive message field; no protocol number, save-version or world-generation change)
 
 - ✅ **A menu keeps its button press (#4564)**: A or B that closes a window no longer jumps or ducks; the same for mine and place.
 - ✅ **Looting without a keyboard (#4565)**: the use control (pad X, tablet USE, E) loots a capsule or cache when nothing else is
