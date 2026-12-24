@@ -11,6 +11,99 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.25] — 2026-12-24
+
+**A new look, a restaurant in town, and a controller that does what you want.** The whole picture was reworked at once:
+golden sun, cool shade, water that mirrors the sky and space full of colour, with a slider that sets how stylised you like
+it. Cities can have a **restaurant** with a waiter and a menu. There is a lot more to cook and to furnish a home with. And
+whoever plays with a **controller** can now play the story to its end.
+
+ℹ️ **Compatibility:** eleven new blocks shift the block list — the **save version rises from 29 to 30**: a world is
+converted the first time you open it (the game makes a backup first), and the previous version of the game can no longer
+open it afterwards. The **terrain generation rises from 59 to 60**: **restaurants** are in **worlds you create from now
+on**, while a world you already have keeps its cities exactly as they are. **The new look, the food, the furniture and all
+fixes come to every world, old and new.** The **network protocol stays at version 15**, but because the list of blocks
+changed, game and server must both be on 2026.12.25: an older game is asked to update when it joins. There are 153 new
+texts and 11 changed ones, all in 14 languages.
+
+### 🎨 A new look (#4597–#4612)
+
+- **Look slider** (*Settings → Graphics → Look*): from **Realistic** (calmer colours, more detail on surfaces) over
+  **Standard** to **Candy** (strong colours, round soft blocks, more glow). It applies at once, on every quality preset and in
+  the browser. Every world keeps its own colours, and nothing changes in how the game plays. *Standard* is the new
+  default look.
+- **On every preset and in the browser:** the sun is golden, the shade is cooler and clearly darker, clear nights are moonlit, and
+  the sky is brighter. The colour filter that used to lie over the whole picture is nearly gone. Blocks have calmer patterns
+  and metal walls look less busy, lamp light runs out softly on the ground, and windows glow warmly. **Lava worlds** have a
+  glowing mist, **ice worlds** blue-white light and dark lakes. The rows of dark dashes on far water are gone.
+- **On Medium and High (desktop) also:** solid clouds with bright edges, mountain ranges on the horizon, and far hills that rise
+  in steps with trees on them. Water gets darker with depth and mirrors the sky softly. Crystals and glowing plants have a
+  halo, every star system has a coloured nebula of its own, engines burn with a white core, and ships carry navigation
+  lights.
+- **Tools and creatures:** tools show their true colours instead of looking black, the drill has a new shape, and jellyfish
+  look like glass.
+- **On the screen:** a narrow **compass strip** at the top (*Settings → Display & HUD* switches it off), the name of the thing
+  in your hand above the hotbar, and a line of controls that fades out when you do not need it.
+- **What it costs:** on the **High** preset each picture takes about 15 to 25 % longer to draw than before (measured on one
+  laptop). If the game feels slow, choose *Medium*. We have not measured the other presets and the browser yet.
+
+### 🍽️ Restaurants, food and drinks (#4588–#4593)
+
+- **About every second city of a new world has a restaurant**, and so can Earth's big cities; villages have none. Look for the
+  striped awning and the lit sign with a plate, a fork and a knife. You can sit down on every chair, inside and on the
+  terrace.
+- **The waiter** tells you what is good today and sells dishes and drinks for credits.
+- **The innkeeper sells food and drinks too**, in every tavern of every world, by day and in the evening.
+- **Cook it yourself:** steak, ham, roast beef, roast chicken, berry sauce, mushroom sauce and fire sauce, and two full plates.
+  The **steak plate** is now the most filling meal in the game.
+- **Four new drinks:** children's punch keeps you warm, star lemonade cools you down, comet cola is dark and fizzy, and the
+  nebula smoothie is the most filling drink there is.
+
+### 🛋️ New things for your home and your ship (#4583–#4588)
+
+- **Pinboard:** up to 12 notes in five colours, joined by up to 16 red strings. Friends can write on the same board. The sign
+  rule of the world and the text filter apply here too.
+- **Photo frame:** your own photo in a frame of wood, brass, dark metal or white, in six sizes.
+- **Holo computer:** a desk with a hologram screen. **E** changes between four pictures. They are decoration, not games.
+- **Neon tube, light panel and ring lamp**, and a **light switch** that turns up to 16 lamps within 16 blocks on and off,
+  without any conduit. You pick the lamps from a list. It works in a base, in a house and aboard your ship.
+- **Capsule tanks** are three blocks tall now, in worlds you already have too, where there is room above.
+
+### 🎮 Playing with a controller (#4564–#4571)
+
+- **The Guardian core can be breached with a controller:** hold **RB**. Until now no button did it, so the story
+  could not be finished without a keyboard.
+- **A button that closes a window does nothing else.** You no longer jump or duck when you press A or B in a menu.
+- **X loots** a salvage capsule or a cache when there is nothing else to use beside you. **E** and the tablet's use button do
+  the same.
+- **Hold the Menu button (☰)** for the pause menu. It has a **Feedback** row now, so you can write to us without a keyboard.
+- **Hints show the symbols** that are printed on the buttons: ☰ and ⧉.
+- **Triggers:** if you have switched on *mine and place on the triggers* in the controller settings, the right one mines and
+  the left one places. On Windows the left one could mine too before.
+- **A worn d-pad** no longer spins the hotbar forever: it stops after one round.
+
+### 🔋 Energy cells recharge your suit (#4574)
+
+- Hold an **Energy Cell I** and press the place button: your suit gets 50 energy. A **Power Cell** fills it up completely. When
+  the suit runs low and you carry a cell, VEGA tells you.
+
+### 📱 The browser on tablets (#4577, #4578)
+
+- **The game needs much less memory while it starts**, and on phones and tablets it asks for its memory in one piece at the
+  beginning. On a small Android tablet it used to stop with "not enough free memory" before the menu. We have only tried
+  this on a computer that pretends to be such a tablet, so tell us how it runs on yours. Singleplayer needs more memory than
+  playing on an online world and may still be too much for a small tablet.
+
+### 🐛 Fixed
+
+- **A robot companion answers again** (#4580, #4581). A robot built a few weeks ago could forget what it was and stood there
+  without a word. It is repaired when you open the world. If a robot cannot talk right now, a message tells you why.
+- **Worlds on our server need less memory** (#4582), so they should no longer stop in the middle of a long flight.
+- **You can see who is lying in a bed** (#4573): other players see you, and so do you in the third-person view (**V**). A bed
+  takes one sleeper.
+- **Flower pots in older cities** are pots again and no longer cubes (#4572).
+- **VEGA's first question** comes before a festival greeting (#4569).
+
 ## [2026.12.24] — 2026-12-23
 
 **No two landscapes alike.** Until now every planet was put together in much the same way: a handful of regions of about
@@ -14324,7 +14417,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.24...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.25...HEAD
+[2026.12.25]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.24...v2026.12.25
 [2026.12.24]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.23...v2026.12.24
 [2026.12.23]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.22...v2026.12.23
 [2026.12.22]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.21...v2026.12.22
