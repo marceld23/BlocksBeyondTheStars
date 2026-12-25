@@ -24,12 +24,17 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How much longer a flame is drawn that points at the eye (in nozzle sizes).</summary>
         private const float EndOnLength = 5f;
 
+        /// <summary>How far the white heart reaches into the flame, as a share of its length: about half of it, so that one sees white
+        /// fire in a blue cone and not a blue cone behind a lamp.</summary>
+        private const float HeartLength = 0.52f, PlainHeartLength = 0.32f;
+
         private ParticleSystem _jet;
         private LineRenderer _mantle, _heart;
         private MeshRenderer _ball, _halo;
         private float _size, _fullRate, _shown;
         private bool _srgbJet;
         private bool _fine;       // the preset draws the flame, and the jet is the sparks in it
+        private bool _white;      // drawn with the longer and whiter heart (SpaceLook)
         private Vector2 _jetSize; // the jet's own particle sizes, smallest and largest
         private Color _jetStart = Color.clear;
 
@@ -167,14 +172,15 @@ namespace BlocksBeyondTheStars.Client
             float endOn = Mathf.InverseLerp(0.6f, 0.95f, Mathf.Abs(Vector3.Dot(_jet.transform.forward, (eye.transform.position - nozzle).normalized)));
             float length = (1.8f + (4.6f * _shown) + (EndOnLength * endOn * Mathf.Clamp01(_shown * 2f))) * _size * breath;
             Stretch(_mantle, length, Mathf.Lerp(1.6f, 2.3f, _shown));
-            Stretch(_heart, length * 0.32f, Mathf.Lerp(1.15f, 1.6f, _shown));
+            bool white = SpaceLook.Fine;
+            Stretch(_heart, length * (white ? HeartLength : PlainHeartLength), Mathf.Lerp(1.15f, 1.6f, _shown));
 
             var turn = eye.transform.rotation;
             _ball.transform.rotation = turn;
             _ball.transform.localScale = Vector3.one * (Mathf.Lerp(1.15f, 1.65f, _shown) * _size);
             _halo.transform.rotation = turn;
             _halo.transform.localScale = Vector3.one * (Mathf.Lerp(2.6f, 5.4f, _shown) * _size * breath);
-            TakeJetColour();
+            TakeJetColour(white);
         }
 
         private void Stretch(LineRenderer line, float length, float width)
@@ -190,23 +196,25 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The flame wears the jet's own colour. The gradient is only read when the start colour moved: the boost
         /// changes both together, and reading a gradient allocates.</summary>
-        private void TakeJetColour()
+        private void TakeJetColour(bool white)
         {
             var start = _jet.main.startColor.color;
-            if (start == _jetStart)
+            if (start == _jetStart && white == _white)
             {
                 return;
             }
 
             _jetStart = start;
+            _white = white;
+            _heart.sharedMaterial = white ? _heartMat : _plainHeartMat;
             var gradient = _jet.colorOverLifetime.color.gradient;
             var over = gradient != null ? gradient.Evaluate(MantleAge) : Color.white;
             var pick = new Color(start.r * over.r, start.g * over.g, start.b * over.b);
             var hue = _srgbJet ? FxKit.Lin(pick) : pick;
             hue.a = 1f;
-            _mantle.startColor = Color.Lerp(hue, Color.white, 0.12f);
+            _mantle.startColor = Color.Lerp(hue, Color.white, white ? 0.22f : 0.12f);
             _mantle.endColor = new Color(hue.r * 0.6f, hue.g * 0.6f, hue.b * 0.9f, 1f);
-            var hot = Color.Lerp(hue, Color.white, 0.6f);
+            var hot = Color.Lerp(hue, Color.white, white ? 0.72f : 0.6f);
             _heart.startColor = _heart.endColor = hot;
             Paint(_ball, hot);
             Paint(_halo, hue);
@@ -215,16 +223,16 @@ namespace BlocksBeyondTheStars.Client
         private static void Paint(MeshRenderer card, Color linear) =>
             card.GetComponent<MeshFilter>().sharedMesh.colors = new[] { linear, linear, linear, linear };
 
-        private static Material _mantleMat, _heartMat, _ballMat, _haloMat;
+        private static Material _mantleMat, _heartMat, _plainHeartMat, _ballMat, _haloMat;
 
         /// <summary>Whether a material is a part of a flame, and so not of a hull.</summary>
         internal static bool IsFlame(Material material) => material == _ballMat || material == _haloMat;
 
-        /// <summary>The four materials, shared by every engine of every ship: the additive particle shader with the flame's shapes
+        /// <summary>The materials, shared by every engine of every ship: the additive particle shader with the flame's shapes
         /// in small textures drawn here. False without the shader.</summary>
         private static bool HasMaterials()
         {
-            if (_mantleMat != null && _heartMat != null && _ballMat != null && _haloMat != null)
+            if (_mantleMat != null && _heartMat != null && _plainHeartMat != null && _ballMat != null && _haloMat != null)
             {
                 return true;
             }
@@ -236,7 +244,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _mantleMat = Shape(shader, "FlameMantle", 128, 48, 2.8f, (u, v) => Cone(u, v, 0.12f, 0.56f, 1.0f, 1.3f));
-            _heartMat = Shape(shader, "FlameHeart", 128, 48, 3.2f, (u, v) => Cone(u, v, 0.07f, 0.36f, 2.2f, 2f));
+            _heartMat = Shape(shader, "FlameHeart", 128, 48, 4.2f, (u, v) => Cone(u, v, 0.05f, 0.32f, 1.5f, 1.6f));
+            _plainHeartMat = Shape(shader, "FlameHeartPlain", 128, 48, 3.2f, (u, v) => Cone(u, v, 0.07f, 0.36f, 2.2f, 2f));
             _ballMat = Shape(shader, "FlameBall", 64, 64, 3.6f, (u, v) =>
             {
                 float r = Radius(u, v);

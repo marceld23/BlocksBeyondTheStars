@@ -71,6 +71,9 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(GlowHaze2Id, new Vector4(
                 _glowPlace.x, 1f / GlowBand, _glowPlace.y, Mathf.Lerp(FewLightsShare, 1f, Mathf.InverseLerp(GlowCarry, FieldCarry, _glowPlace.y))));
             _melt.Publish(blend, HeightFogEnabled);
+            IndirectLight.SetGlowPlace(
+                Probe != null ? Probe.UndergroundFactor : 0f,
+                Game?.Content?.GetPlanet(Game.Environment?.Biome ?? string.Empty)?.SurfaceBlock == "crystal");
         }
 
         /// <summary>Whether a light lies under the ground or under deep water: at least four of the cells above it are filled (a

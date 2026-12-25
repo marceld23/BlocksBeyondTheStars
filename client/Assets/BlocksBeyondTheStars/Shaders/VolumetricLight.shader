@@ -164,7 +164,7 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
             // camera's exposure: nothing mists up underground).
             float VolHaze(float3 p)
             {
-                if (_Sc_Fog.w < 0.5)
+                if (!BbtsHazeIsAir())
                 {
                     return 0.0;
                 }
@@ -209,7 +209,7 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                 float3 sun = _Sc_Light.a > 0.5 ? _Sc_Light.rgb : float3(1.0, 1.0, 1.0);
                 float3 haze = BbtsHazeColor(_WorldSpaceCameraPos + dir);
                 float3 hue = haze / max(max(haze.r, max(haze.g, haze.b)), 1e-3);
-                float share = _Sc_VolLight.y * step(0.5, _Sc_Fog.w);
+                float share = BbtsHazeIsAir() ? _Sc_VolLight.y : 0.0;
                 return sun * lerp(float3(1.0, 1.0, 1.0), hue, share);
             }
 
@@ -296,7 +296,7 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
                 }
                 // Without haze (aboard, where it is off indoors) only the dust carries light: spend every step inside its
                 // reach instead of out to the shadow distance.
-                bool hazeAir = _Sc_Fog.w > 0.5 && _Sc_Fog.z > 0.001;
+                bool hazeAir = BbtsHazeIsAir() && _Sc_Fog.z > 0.001;
                 float marchDist = min(sceneDist, hazeAir ? _Sc_VolMarch.x : min(_Sc_VolMarch.x, max(_Sc_VolDust.y, 1.0)));
                 bool sunOn = _Sc_VolLight.x > 0.0;
                 bool lampOn = _Sc_VolLamp.x > 0.0;

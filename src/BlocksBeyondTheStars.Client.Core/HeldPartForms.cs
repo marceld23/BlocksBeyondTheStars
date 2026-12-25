@@ -21,13 +21,29 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A cone along <see cref="HeldItemShapes.Part.Axis"/>, narrowing toward <see cref="HeldItemShapes.Part.Tip"/>
         /// (a drill's bit).</summary>
         Cone,
+
+        /// <summary>The chamfered bar narrowing evenly along <see cref="HeldItemShapes.Part.Axis"/> to
+        /// <see cref="HeldFormMeshes.TaperTip"/> at its <see cref="HeldItemShapes.Part.Tip"/> end (a barrel, a nose).</summary>
+        Taper,
+
+        /// <summary>The box narrowing along <see cref="HeldItemShapes.Part.Axis"/> to an edge at its
+        /// <see cref="HeldItemShapes.Part.Tip"/> end: the side <see cref="HeldItemShapes.Part.Across"/> closes, to the middle
+        /// or onto one face (<see cref="HeldItemShapes.Part.Lean"/>) — a blade, a point, a ramp.</summary>
+        Wedge,
+
+        /// <summary>The box with all twelve edges cut flat (a housing).</summary>
+        Soft,
+
+        /// <summary>A drill's bit along <see cref="HeldItemShapes.Part.Axis"/> with a thread wound round it.</summary>
+        Helix,
     }
 
     /// <summary>
     /// Which parts of a held tool get flattened corners and which drill bit becomes a cone. "Nicht alles
     /// rund": barrels and the like get chamfered edges, a cone is fine for the drill's bit — no cylinders. A part names its
     /// form in the data (<see cref="HeldModelPart.F"/>, <see cref="TryExplicit"/>); the official models leave it to the
-    /// proportions (<see cref="Automatic"/>), a player's own look names <c>box</c> on every part. Unity-free so the headless
+    /// proportions (<see cref="Automatic"/>), a player's own look names <c>box</c> on every part. The taper, the wedge, the soft
+    /// box and the threaded bit are drawn only where the data names them. Unity-free so the headless
     /// suite pins it; <c>HeldItem.PartCube</c> picks the mesh (<see cref="HeldFormMeshes"/>).
     /// </summary>
     public static class HeldPartForms
@@ -56,29 +72,41 @@ namespace BlocksBeyondTheStars.Client
         public const float ConeReach = 0.005f;
 
         /// <summary>
-        /// The form a part names in the data, applied: <c>box</c> → the box; <c>chamfer</c> → a plate cut about its thinnest
-        /// side when thin ≤ <see cref="NamedPlateThin"/> × mid, otherwise a bar along its longest side; <c>cone</c> → a cone
-        /// along its longest side whose tip points to the side of that axis its centre lies on (+ at the centre). False (and
-        /// the part as it is) for no form or a word the client does not know — the automatic rule decides then.
+        /// The form a part names in the data (<see cref="HeldFormWord"/>), applied. Without a direction in the word:
+        /// <c>chamfer</c> → a plate cut about its thinnest side when thin ≤ <see cref="NamedPlateThin"/> × mid, otherwise a bar
+        /// along its longest side; <c>cone</c>, <c>taper</c>, <c>wedge</c> and <c>helix</c> → along the longest side, narrowing
+        /// toward the side of that axis the part's centre lies on (+ at the centre); a <c>wedge</c> closes the thinner of its two
+        /// cross sides, to the middle. False (and the part as it is) for no form or a word the client does not know — the
+        /// automatic rule decides then.
         /// </summary>
         public static bool TryExplicit(HeldItemShapes.Part part, string? form, out HeldItemShapes.Part formed)
         {
             formed = part;
-            var (thin, mid, longest) = SortAxes(part.Size);
-            switch (form)
+            if (!HeldFormWord.TryParse(form, out var word))
             {
-                case HeldModelPart.FormBox:
-                    formed = part.WithForm(HeldPartForm.Box, 2, 1);
+                return false;
+            }
+
+            var (thin, mid, longest) = SortAxes(part.Size);
+            int axis = word.Axis >= 0 ? word.Axis : longest;
+            int tip = word.Tip != 0 ? word.Tip : Side(part.Position, axis) < 0f ? -1 : 1;
+            switch (word.Form)
+            {
+                case HeldPartForm.Box:
+                case HeldPartForm.Soft:
+                    formed = part.WithForm(word.Form, 2, 1);
                     return true;
-                case HeldModelPart.FormChamfer:
-                    bool plate = Side(part.Size, thin) <= NamedPlateThin * Side(part.Size, mid);
-                    formed = part.WithForm(HeldPartForm.Chamfer, plate ? thin : longest, 1);
+                case HeldPartForm.Chamfer:
+                    bool plate = word.Axis < 0 && Side(part.Size, thin) <= NamedPlateThin * Side(part.Size, mid);
+                    formed = part.WithForm(HeldPartForm.Chamfer, plate ? thin : axis, 1);
                     return true;
-                case HeldModelPart.FormCone:
-                    formed = part.WithForm(HeldPartForm.Cone, longest, Side(part.Position, longest) < 0f ? -1 : 1);
+                case HeldPartForm.Wedge:
+                    int across = word.Across >= 0 ? word.Across : thin == axis ? mid : thin;
+                    formed = part.WithForm(HeldPartForm.Wedge, axis, tip, across, word.Lean);
                     return true;
                 default:
-                    return false;
+                    formed = part.WithForm(word.Form, axis, tip);
+                    return true;
             }
         }
 
@@ -156,7 +184,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>
         /// The form a part is drawn as for the given <paramref name="mode"/>: 0 (or less) = every part
-        /// the box, 2 = bars and cones only (plates stay boxes), anything else = the part's own form.
+        /// the box, 2 = everything but the plates (they stay boxes), anything else = the part's own form.
         /// </summary>
         public static HeldPartForm Shown(HeldItemShapes.Part part, int mode)
         {
@@ -172,23 +200,38 @@ namespace BlocksBeyondTheStars.Client
         /// The far stage's share for a part drawn as <paramref name="form"/> (<c>RoundLod</c>): the rounding radius, as a share
         /// of the part's thinnest side, whose corner gap (0.2929 × radius) equals this form's. A chamfer cut by
         /// <paramref name="cut"/> of its smaller cross side moves the corner by 0.7071 × the cut, so the share is
-        /// cut × 2.41 × (smaller cross side / thinnest side) — the last factor is 1 on a bar, larger on a plate. A cone counts
-        /// as 1. A box keeps <paramref name="boxShare"/>.
+        /// cut × 2.41 × (smaller cross side / thinnest side) — the last factor is 1 on a bar, larger on a plate; the soft box
+        /// likewise by its own cut. A taper leaves the box by what its narrow end loses on both cross sides, a wedge by what it
+        /// closes. A cone and a threaded bit count as 1. A box keeps <paramref name="boxShare"/>.
         /// </summary>
         public static float LodShare(HeldItemShapes.Part part, HeldPartForm form, float cut, float boxShare)
         {
+            var size = Abs(part.Size);
+            float thinnest = Math.Min(size.X, Math.Min(size.Y, size.Z));
+            float cross = Math.Min(Side(size, (part.Axis + 1) % 3), Side(size, (part.Axis + 2) % 3));
+            float gap; // metres between the box's corner and the form
             switch (form)
             {
                 case HeldPartForm.Chamfer:
-                    var size = Abs(part.Size);
-                    float thinnest = Math.Min(size.X, Math.Min(size.Y, size.Z));
-                    float cross = Math.Min(Side(size, (part.Axis + 1) % 3), Side(size, (part.Axis + 2) % 3));
-                    return thinnest > 0f ? cut * (0.7071f / 0.2929f) * cross / thinnest : 0f;
+                    gap = 0.7071f * cut * cross;
+                    break;
+                case HeldPartForm.Taper:
+                    gap = 0.7071f * (1f - HeldFormMeshes.TaperTip + (cut * HeldFormMeshes.TaperTip)) * cross;
+                    break;
+                case HeldPartForm.Wedge:
+                    gap = (1f - HeldFormMeshes.WedgeEdge) * (part.Lean == 0 ? 0.5f : 1f) * Side(size, part.Across);
+                    break;
+                case HeldPartForm.Soft:
+                    gap = 0.7071f * HeldFormMeshes.SoftCut * thinnest;
+                    break;
                 case HeldPartForm.Cone:
+                case HeldPartForm.Helix:
                     return 1f;
                 default:
                     return boxShare;
             }
+
+            return thinnest > 0f ? gap / (0.2929f * thinnest) : 0f;
         }
 
         /// <summary>The axes ordered by side length (ties: the lower axis first, so the long one of a tie is z).</summary>

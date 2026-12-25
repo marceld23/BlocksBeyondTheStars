@@ -451,8 +451,25 @@ public sealed class HeldModelPart
     /// <summary>The <see cref="F"/> of a part drawn as a cone narrowing along its longest side (a drill's bit).</summary>
     public const string FormCone = "cone";
 
-    /// <summary>The form the client draws the box as (#3934): <see cref="FormBox"/>, <see cref="FormChamfer"/>
-    /// or <see cref="FormCone"/>. Null (or a word the client does not know) = the client decides from the box's proportions
+    /// <summary>The <see cref="F"/> of a part narrowing evenly to 60 % along its longest side, its long edges flattened like
+    /// <see cref="FormChamfer"/>'s: a barrel, a handle, a nose.</summary>
+    public const string FormTaper = "taper";
+
+    /// <summary>The <see cref="F"/> of a part narrowing to an edge: a blade, a point, a ramp.</summary>
+    public const string FormWedge = "wedge";
+
+    /// <summary>The <see cref="F"/> of a part whose twelve edges are all cut flat where a box's are rounded: a housing, a
+    /// body.</summary>
+    public const string FormSoft = "soft";
+
+    /// <summary>The <see cref="F"/> of a drill's bit with a thread wound round it, in one part.</summary>
+    public const string FormHelix = "helix";
+
+    /// <summary>The form the client draws the box as (#3934): <see cref="FormBox"/>, <see cref="FormChamfer"/>,
+    /// <see cref="FormCone"/>, <see cref="FormTaper"/>, <see cref="FormWedge"/>, <see cref="FormSoft"/> or
+    /// <see cref="FormHelix"/>. The ones with a direction may name it: <c>"taper-z"</c> narrows toward −z,
+    /// <c>"wedge+z:y"</c> narrows toward +z by closing its height (the client's <c>HeldFormWord</c> has the whole rule).
+    /// Null (or a word the client does not know) = the client decides from the box's proportions
     /// for an official model, and keeps the box for a player's own look. Cosmetic only: the part keeps its box for
     /// everything else, and a part with an unknown form is still drawn.</summary>
     public string? F { get; set; }

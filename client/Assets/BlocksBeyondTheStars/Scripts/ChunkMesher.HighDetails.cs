@@ -21,8 +21,8 @@ namespace BlocksBeyondTheStars.Client
         /// records its top for <see cref="GrassShells"/> — recorded on every preset, so switching to High needs no
         /// remesh. <paramref name="skylight"/> and <paramref name="light"/> (the placed block light, display-ready) are those
         /// of the air cell above — what lights a tuft and the carpet at night next to a torch (#3120).
-        /// <paramref name="notch"/> = the piece a terrain form broke out of the top edge (#4615): a tuft stands behind it, and
-        /// the carpet and the clumps get it with the top.</summary>
+        /// <paramref name="notch"/> = the piece a terrain form broke out of the top edge (#4615): a tuft stands behind it, no
+        /// pebbles lie on such a top, and the carpet and the clumps get it with the top.</summary>
         private static void AddGroundDetail(ChunkMeshData data, BlockTraits traits, BlockId id, int x, int y, int z,
             int wx, int wz, float skylight, Vector3 light, bool edited, bool underPlant, bool recordGrass, TopNotch notch)
         {
@@ -64,14 +64,17 @@ namespace BlocksBeyondTheStars.Client
                 {
                     kind = 0; // a dry tuft: up to six cells in ten in the heart of a patch, none between the patches
                 }
-                else if (((h >> 8) & 0xFFu) < 15u)
+                else if (!notch.Any && ((h >> 8) & 0xFFu) < 15u)
                 {
-                    kind = 1; // pebbles: about one cell in seventeen
+                    // Pebbles: about one cell in seventeen. Their group is nearly as wide as the block, so on a broken edge a
+                    // stone would hang in the air beside the step.
+                    kind = 1;
                 }
 
                 if (kind >= 0)
                 {
-                    data.ScrubTops.Add(new Vector4(x + 0.5f, y + 1f, z + 0.5f, id.Value + Mathf.Clamp(skylight, 0f, 0.999f)));
+                    data.ScrubTops.Add(new Vector4(x + 0.5f + notch.MiddleX, y + 1f, z + 0.5f + notch.MiddleZ,
+                        id.Value + Mathf.Clamp(skylight, 0f, 0.999f)));
                     data.ScrubLight.Add(new Vector4(light.x, light.y, light.z, kind)); // in lockstep with ScrubTops
                 }
             }
@@ -232,8 +235,9 @@ namespace BlocksBeyondTheStars.Client
         /// flat.</summary>
         public const float ReliefScale = 114f / 127f;
 
-        /// <summary>Faces with relief, in vertex order: (first vertex index &lt;&lt; 8) | relief byte (1..114). Sparse — only
-        /// rock, ore, brick and metal faces carry an entry; every other vertex keeps <c>Normal.w = 0</c>.</summary>
+        /// <summary>Faces with relief, in vertex order: (first vertex index &lt;&lt; 8) | relief byte (1..114), or a cut's mark
+        /// (<see cref="MarkCut"/>). Sparse — only rock, ore, brick and metal faces and the cuts of terrain steps carry an entry;
+        /// every other vertex keeps <c>Normal.w = 0</c>.</summary>
         public readonly List<int> ReliefRuns = new List<int>();
 
         /// <summary>#3056: the placed block light above each <see cref="GrassTops"/> entry (same index), so the carpet glows
@@ -258,6 +262,13 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>The relief byte of a cut of a terrain step (a strip of 4 vertices, a triangle of 3): it reads as −1 in the
+        /// packed normal's w, which tells the shader what it cannot see from the place of the cut (BbtsFormCoord).</summary>
+        private const int CutQuad = 0x81, CutTriangle = 0x82;
+
+        /// <summary>Marks the polygon that starts at <paramref name="firstVertex"/> as the slanted cut of a free edge.</summary>
+        public void MarkCut(int firstVertex, int vertices) => ReliefRuns.Add((firstVertex << 8) | (vertices == 4 ? CutQuad : CutTriangle));
+
         /// <summary>Writes the recorded relief into the packed normals' w (SNorm8, see <see cref="ReliefScale"/>).</summary>
         private void ApplyRelief(PackedVertex[] packed)
         {
@@ -265,8 +276,9 @@ namespace BlocksBeyondTheStars.Client
             foreach (int run in ReliefRuns)
             {
                 int first = run >> 8;
-                sbyte r = (sbyte)(run & 0xFF);
-                for (int v = first; v < first + 4 && v < n; v++)
+                sbyte r = unchecked((sbyte)(run & 0xFF));
+                int end = first + ((run & 0xFF) == CutTriangle ? 3 : 4);
+                for (int v = first; v < end && v < n; v++)
                 {
                     packed[v].Nw = r;
                 }

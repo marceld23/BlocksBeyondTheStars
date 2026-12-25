@@ -38,5 +38,103 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>No depth of field: <c>dof=off</c>.</summary>
         public static bool FocusBlurOff;
+
+        /// <summary>The soft glows around lamps and glowing blocks draw nothing (<see cref="GlowHalos"/>): <c>glows=off</c>.</summary>
+        public static bool GlowsOff;
+
+        /// <summary>No mountain ranges behind the last land (<see cref="FarRanges"/>): <c>ranges=off</c>.</summary>
+        public static bool RangesOff;
+
+        /// <summary>No clouds overhead (<see cref="Clouds"/>); their shadows are <c>cloudshadow=off</c>: <c>clouds=off</c>.</summary>
+        public static bool CloudsOff;
+
+        /// <summary>The older terrain forms, one per block with sharp edges, instead of the terrain steps with their cut edges, and the
+        /// cone instead of the cut stones as the far form of crystal plants: <c>bevel=off</c>. Read when a chunk is meshed.</summary>
+        public static bool BevelOff;
+
+        /// <summary>Block edges take the old even edge light instead of the one that faces its source: <c>edgelight=off</c>.</summary>
+        public static bool EdgeLightOff;
+
+        /// <summary>Figures, animals and plants take no light from lamps, lava, crystals or the traced light:
+        /// <c>figurelight=off</c>.</summary>
+        public static bool FigureLightOff;
+
+        /// <summary>The blocks close to the player keep the plain tile: no fine relief, no calmer joints, no ground patches, no worn metal
+        /// (<c>GameLook.Near.cs</c>): <c>neardetail=off</c>.</summary>
+        public static bool NearDetailOff;
+
+        /// <summary>Shallow water as before: <c>shallows=off</c>.</summary>
+        public static bool ShallowsOff;
+
+        /// <summary>Animals with their former bodies and skins: <c>animals=off</c>. Read when an animal is built.</summary>
+        public static bool AnimalsOff;
+
+        /// <summary>No great body in a planet's sky (<see cref="GreatSkyBody"/>), every one in the size its distance gives it:
+        /// <c>bigplanet=off</c>.</summary>
+        public static bool BigPlanetOff;
+
+        /// <summary>Switches one part of the picture off by its token; false for a token this class does not know.</summary>
+        public static bool SwitchOff(string part)
+        {
+            switch (part)
+            {
+                case "crowns": CrownsOff = true; return true;
+                case "clumps": ClumpsOff = true; return true;
+                case "plants": PlantsOff = true; return true;
+                case "felt": FeltOff = true; return true;
+                case "nearshadows": NearShadowsOff = true; return true;
+                case "dof": FocusBlurOff = true; return true;
+                case "glows": GlowsOff = true; return true;
+                case "ranges": RangesOff = true; return true;
+                case "clouds": CloudsOff = true; return true;
+                case "bevel": BevelOff = true; return true;
+                case "edgelight": EdgeLightOff = true; return true;
+                case "figurelight": FigureLightOff = true; return true;
+                case "neardetail": NearDetailOff = true; return true;
+                case "shallows": ShallowsOff = true; return true;
+                case "animals": AnimalsOff = true; return true;
+                case "bigplanet": BigPlanetOff = true; return true;
+                case "coolshade": GameLook.CoolShadeOff = true; return true;
+                case "meltlight": GameLook.MeltLightOff = true; return true;
+                case "highlights": GameLook.HighlightsOff = true; return true;
+                case "space": SpaceLook.Off = true; return true;
+                case "hand": HeldHandLook.Off = true; return true; // the first-person hand as plain boxes
+                case "cabin": CabinLook.Off = true; return true;   // the heal tank's capsule and the full selection frame
+                case "calmcorners": SsaoResolution.FormerPattern = true; return true; // the ambient occlusion with its grain
+                case "brightglows": GameLook.BrightGlowsOff = true; return true;
+                case "calmjoints": GameLook.CalmJointsOff = true; return true;
+                case "patches": GameLook.GroundPatchesOff = true; return true;
+                case "metalwear": GameLook.MetalWearOff = true; return true;
+                case "growth": GameLook.GrowthOff = true; return true;
+                case "push": GameLook.PushOff = true; return true;
+                case "cleanair": AirLook.AirOff = true; return true;
+                case "rangelayers": AirLook.RangeLayersOff = true; return true;
+                case "cloudlight": AirLook.CloudLightOff = true; return true;
+                case "thinglow": AirLook.ThinGlowOff = true; return true;
+                case "nightrim": AirLook.NightRimOff = true; return true;
+                case "water": WaterLook.SurfaceOff = true; return true;
+                default: return false;
+            }
+        }
+
+        /// <summary><c>-lookOff a,b</c> on the command line of a capture run: the same place with and without a part, from one
+        /// build. Returns what was switched off, for the log.</summary>
+        public static string SwitchOffFromCommandLine()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int at = System.Array.FindIndex(args, a => string.Equals(a, "-lookOff", System.StringComparison.OrdinalIgnoreCase));
+            if (at < 0 || at + 1 >= args.Length)
+            {
+                return string.Empty;
+            }
+
+            var off = new System.Collections.Generic.List<string>();
+            foreach (string part in args[at + 1].Split(','))
+            {
+                off.Add(SwitchOff(part.Trim().ToLowerInvariant()) ? part.Trim() : part.Trim() + " (unknown)");
+            }
+
+            return string.Join(", ", off);
+        }
     }
 }

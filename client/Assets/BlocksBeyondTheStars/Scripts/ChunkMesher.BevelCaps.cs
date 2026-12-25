@@ -17,8 +17,10 @@ namespace BlocksBeyondTheStars.Client
     //
     // A cap triangle in the neighbour's plane closes the cut. It is left out where the neighbour carries the same
     // chamfer on (a beveled cube with both faces of the edge open): there the two strips meet, and a cap would stand
-    // between them as a fin. A neighbour drawn as a terrain form has no chamfer; the cap closes the cut where the
-    // form's corner is filled and stays away where the form left that corner open.
+    // between them as a fin. A terrain step carries the chamfer on too: its missing piece never reaches the border it shares
+    // with a block that does not have it (TerrainSteps), so the corner there is a cube's. One of the older terrain forms
+    // (LookProbe.BevelOff) has no chamfer; the cap closes the cut where the form's corner is filled and stays away where the
+    // form left that corner open.
     public static partial class ChunkMesher
     {
         [System.ThreadStatic] private static bool[] _bevelCapVox;
@@ -122,9 +124,9 @@ namespace BlocksBeyondTheStars.Client
                 return true;
             }
 
-            if (terrain == null)
+            if (terrain == null || terrain.Steps)
             {
-                return false; // a beveled cube: its strip meets this one
+                return false; // a beveled cube or a terrain step: its strip meets this one
             }
 
             // A terrain form has no chamfer. A cell of another chunk is read as the form a natural cell takes there (its

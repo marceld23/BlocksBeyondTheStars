@@ -745,7 +745,7 @@ separate unlock; admins can still disable it through server world rules.
   next switch to High. Smaller worlds cap it at what fits around them, and on an older server builds show only out to
   about 1 km.
 - With the far view on, the haze reaches farther: worlds with thin air show a long, clear horizon, airless moons are
-  crisp to the edge, dense atmospheres still close in — and fog, sandstorms and ash storms still pull the view in hard.
+  sharp almost to the edge, dense atmospheres still close in — and fog, sandstorms and ash storms still pull the view in hard.
 
 ### Effects you can read (and the comfort settings for them)
 
@@ -891,7 +891,8 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
   far view looks as it did before 2026.11.16); the blur is also off with **Reduced effects**. Both are barely noticeable
   on purpose. Shapes stay sharp, so you still spot a village or
   an animal far away, and the sky, the sun, the stars and the moons and planets above you always stay sharp.
-  Airless moons, asteroids and the crystal world stay crisp to the horizon.
+  Airless moons, asteroids and the crystal world stay sharp to the horizon; on Medium and High their far ground
+  fades into a thin glow there.
 
 The row **Atmosphere effects** sets them all at once — **Off**, **Some** (the cheap ones, what the browser's Low
 preset also gets), **All** — or **Custom**, which opens one switch per effect (**Soft distance** has its own switch
@@ -968,14 +969,16 @@ frame rate and never changes a world's own colours or how the game plays.
 - **On every preset and in the browser:** the sun stands lower at noon, so the sides of blocks get sun all day; sunlight
   is golden and the shade cool and clearly darker, the sky is a bright gradient with a soft glow around the sun,
   evenings are golden for longer, clear nights are moonlit and blue, a glowing mist lies in the canyons of lava worlds
-  (it goes with the ground mist switch), and the sun and moons in the sky are larger. Ice and snow worlds have
+  (it goes with the ground mist switch), and the sun and moons in the sky are larger. One other planet or moon of the
+  system stands very large and low in the sky, often with a small moon beside it: pale by day, clear at night. It rises
+  and sets, so it is not always there; a system without other worlds has none. Ice and snow worlds have
   blue-white light instead of golden. Animals, players and NPCs stand in the world's real sunlight. The textures are
   calmer, and every block face has softly rounded borders with a fine joint, so a floor reads as stone slabs instead of
   a grid. Grass blocks show earth on their sides with the grass hanging over the edge. Clouds are heaps of round billows
   lit by the sun. Lava, crystals and glowing plants tint the haze near them.
   Devices have a body inside their block (§5 *Craftable block shapes*), the cockpit desk and the terminals aboard are
   bodies too and face the pilot and the side you stand on, and the ceiling lamps aboard are separate bright lamps
-  instead of one white glare. Over the cockpit desk, at eye height, floats a small **map of the star system you are
+  instead of one white glare. Over the cockpit desk, a little above eye height, floats a small **map of the star system you are
   in**: the star in its own colour, every planet on its orbit ring with its moons beside it, travelling slowly along
   the ring; the bright, bigger dot is where you are. Butterflies, beetles, fish and the other small creatures are small bodies with beating
   wings.
@@ -985,14 +988,16 @@ frame rate and never changes a world's own colours or how the game plays.
   are cones of boughs under a spire and palms have long fronds; strands hang from the crowns; animals have rounded
   edges, wear fur and feathers and have toes; shallow water is clear, with the bed and the sun's light on it; the edges
   of devices and of your own forms are softened; lava, crystals and glowing plants light their surroundings farther.
-  Natural rock, soil and grass show **terrain forms** — steps, ledges, grooves and flagstones carved into the block
-  faces. Only nature's own ground gets them: a block you placed stays a plain cube, and so does the rock around a
+  Natural rock, soil and grass show **terrain steps** — broken edges and set-back walls that run through several blocks,
+  with the same bright, cut edges as whole blocks. Only nature's own ground gets them: a block you placed stays a plain cube, and so does the rock around a
   tunnel or a room you **dug out yourself** — walls you cut out of a mountain stay flat (in old worlds too).
   The view focuses on what is in the middle of the picture, and the background well behind it goes soft (a look into
   the distance stays sharp; off with **Reduced effects**). **High** reaches farther than Medium and adds ten more low
   clouds.
-- **Also on Medium and High:** clouds are solid heaps with bright edges toward the sun; behind the last land stand soft
-  mountain ranges (a picture, not a place — over open sea there are none); water has a colour of its own that deepens
+- **Also on Medium and High:** clouds are solid heaps with bright edges toward the sun; by day the air
+  around you is clear and the land behind it lies in cooler, paler layers; behind the last land stand soft mountain
+  ranges in closed rows, each paler than the one before it (a picture, not a place — over open sea there are
+  none); on worlds without air a thin glow lies along the horizon; water has a colour of its own that deepens
   with depth and mirrors the sky softly; far hills rise in steps like the blocks near you, with trees on them; crystals
   and glowing plants wear a soft halo at night; in space every star system has a coloured nebula, engines burn with a
   white core and ships carry navigation lights. **High** also draws the furniture aboard your ship sharply and lights it
@@ -5280,8 +5285,8 @@ controls line at the bottom leaves out the quick-bar keys.
 
 ### Camera & photos
 - Craft a **Camera** (`camera`, workshop recipe + the cheap `camera` blueprint). Select it and **right-click**
-  to take a photo of exactly what you see — the **HUD is left out** of the shot. It costs no energy (just a
-  short cooldown), plays a shutter sound and a quick flash.
+  to take a photo of exactly what you see — the **HUD, your hand and the block frame are left out**
+  of the shot. It costs no energy (just a short cooldown), plays a shutter sound and a quick flash.
 - Photos are saved to disk as JPGs, in a **per-world** folder under your local app data
   (`…/LocalLow/<company>/Blocks Beyond The Stars/Photos/world_<seed>/`).
 - Browse them in **Tab → Photos**: pick a photo to see it full-size, **add or edit a note** (saved with the

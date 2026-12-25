@@ -62,6 +62,7 @@ namespace BlocksBeyondTheStars.Client
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = PlanetRings.AnnulusMesh();
             var mr = go.AddComponent<MeshRenderer>();
+            mr.sortingOrder = 4; // the planet's own ring circles in front of the great body (GreatSkyBody)
             mr.sharedMaterial = _mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;

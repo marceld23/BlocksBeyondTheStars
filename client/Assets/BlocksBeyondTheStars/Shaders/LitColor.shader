@@ -30,6 +30,15 @@ Shader "BlocksBeyondTheStars/LitColor"
         _Metal ("Metal", Range(0, 1)) = 0
         // 1 = a creature's body (CreatureBuilder): it gets a lighter back, a darker belly side and a clearer outline.
         _Beast ("Creature light", Range(0, 1)) = 0
+        // The surface of an animal's hide (CreatureBuilder.Materials.cs, desktop from Medium up): _HideMap holds the slope of its scales,
+        // plates or folds (rg) and their height (b). Default x = 0 = never read.
+        [NoScaleOffset] _HideMap ("Hide relief", 2D) = "black" {}
+        _Hide ("Hide: relief, shade, tiles per metre, glitter", Vector) = (0, 0, 1, 0)
+        _Wet ("A wet film over the hide", Range(0, 1)) = 0
+        // 1 = an animal's eye: clear in every light, with a point of light on the side of the light. Default 0 = never.
+        _Eye ("Eye", Range(0, 1)) = 0
+        // 1 = the coat of a part that felt grows on (CreaturePartMarks.cs): a little darker between the hairs. Default 0 = never.
+        _Furred ("Felt grows on it", Range(0, 1)) = 0
         // 1 = furniture that stands in a room (StationDecorView): on High the picture of the room lights it. Default 0 = never.
         _Room ("Light of the room", Range(0, 1)) = 0
         // The housing of that furniture on High: rgb = its tile's mean colour (linear), a = 1: plates, joints and rivets are drawn
@@ -52,12 +61,18 @@ Shader "BlocksBeyondTheStars/LitColor"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            // The traced light (desktop High); every build without the technique strips this variant.
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "IndirectLight.hlsl" // _Sc_IndirectLight
             #include "FxCommon.hlsl" // VFX overhaul (#2152): FX lights + scan wave globals
             #include "AtmosphereCommon.hlsl" // atmosphere package (#2408): models haze like the terrain (#2393), cloud shadows
+            #include "FigureLight.hlsl" // lamps, lava and the sky by the place the model stands in
+            #include "CreatureLight.hlsl" // what only animals take: the whole body's shade, the sun on a coat, the eyes
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            TEXTURE2D(_HideMap); SAMPLER(sampler_HideMap);
 
             #include "LookSurface.hlsl" // the sky and the ground a polished part mirrors
 
@@ -97,6 +112,10 @@ Shader "BlocksBeyondTheStars/LitColor"
                 float _Gloss;
                 float _Metal;
                 float _Beast;
+                float4 _Hide;
+                float _Wet;
+                float _Eye;
+                float _Furred;
                 float _Room;
                 float4 _PlateTone;
             CBUFFER_END
@@ -104,7 +123,8 @@ Shader "BlocksBeyondTheStars/LitColor"
             #include "Headlamp.hlsl" // #3229: the suit headlamps (own + other players'), with the High occupancy shadows
 
             struct Attributes { float4 positionOS : POSITION; float3 normal : NORMAL; float4 uv : TEXCOORD0; }; // zw = the size of a drawn housing's face
-            struct Varyings { float4 positionCS : SV_POSITION; float3 wn : TEXCOORD0; float4 uv : TEXCOORD1; float3 wp : TEXCOORD2; float back : TEXCOORD3; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 wn : TEXCOORD0; float4 uv : TEXCOORD1; float3 wp : TEXCOORD2; float back : TEXCOORD3;
+                              float3 local : TEXCOORD4; nointerpolation float3 size : TEXCOORD5; }; // the point in its part's own axes and the part's size, in metres (_Beast)
 
             // Where a point sits between the lower (-1) and the upper end (1) of its body part, a unit cube the transform
             // scales. Upright, thin parts (legs, necks) fade to 0, so their joints show no steps.
@@ -180,6 +200,35 @@ Shader "BlocksBeyondTheStars/LitColor"
                 return _PlateTone.rgb * shade;
             }
 
+            // The scales, plates or folds of an animal's hide, laid over the part in metres along its own axes: a toe and a giant show the
+            // same grain, as fine as the blocks', and it stays on the part when the part moves. `shift` keeps two parts of one size from
+            // showing the same picture. Leans `N` with the relief; returns the height there (0 a gap, 1 the top of a scale).
+            float HideGrain(float3 local, float2 shift, inout float3 N)
+            {
+                float4x4 m = UNITY_MATRIX_M;
+                float3 ax = normalize(m._m00_m10_m20), ay = normalize(m._m01_m11_m21), az = normalize(m._m02_m12_m22);
+                float3 face = abs(float3(dot(N, ax), dot(N, ay), dot(N, az)));
+                float3 dx = ddx(local), dy = ddy(local);
+                float2 uv = local.xy, du = dx.xy, dv = dy.xy;
+                float3 across = ax, along = ay;
+                if (face.y >= face.x && face.y >= face.z)
+                {
+                    uv = local.xz; du = dx.xz; dv = dy.xz;
+                    along = az;
+                }
+                else if (face.x >= face.z)
+                {
+                    uv = local.zy; du = dx.zy; dv = dy.zy;
+                    across = az;
+                }
+
+                float3 grain = SAMPLE_TEXTURE2D_GRAD(_HideMap, sampler_HideMap, uv * _Hide.z + shift, du * _Hide.z, dv * _Hide.z).rgb;
+                float2 slope = (grain.rg * 2.0 - 256.0 / 255.0) * (_Hide.x * (1.0 + 0.5 * _Sc_LookStyle.y)); // 128 of 255 is level
+                float3 uphill = across * slope.x + along * slope.y;
+                N = normalize(N - (uphill - N * dot(N, uphill)));
+                return grain.b;
+            }
+
             // What the room shows from `wp` along `dir`: its picture laid onto the walls of its box, as on the blocks
             // (BbtsRoomReflection in BlockAtlas.shader).
             float3 RoomSeen(float3 wp, float3 dir, float lod)
@@ -229,7 +278,17 @@ Shader "BlocksBeyondTheStars/LitColor"
                 o.wn = TransformObjectToWorldNormal(v.normal);
                 o.uv = float4(TRANSFORM_TEX(v.uv, _MainTex), v.uv.zw);
                 o.wp = wp;
-                o.back = _Beast > 0.0 ? PartHeight(wp) * _Beast : 0.0;
+                o.back = 0.0;
+                o.local = float3(0.0, 0.0, 0.0);
+                o.size = float3(1.0, 1.0, 1.0);
+                if (_Beast > 0.0)
+                {
+                    BbtsPart part = BbtsPartOf(unity_RendererUserValue);
+                    o.back = part.known > 0.0 ? BbtsBodyHeight(part, wp.y) : PartHeight(wp) * _Beast;
+                    o.size = BbtsPartSize();
+                    o.local = v.positionOS.xyz * o.size;
+                }
+
                 return o;
             }
 
@@ -241,6 +300,23 @@ Shader "BlocksBeyondTheStars/LitColor"
                 if (_PlateTone.a * _Sc_Relief > 0.5)
                 {
                     texel.rgb = DrawPlates(i.uv, i.wp, N);
+                }
+
+                // An animal: where this part sits on it, the relief of its hide, the skin between its hairs.
+                BbtsPart part = BbtsPartOf(_Beast > 0.0 ? unity_RendererUserValue : 0u);
+                float3 smoothN = N;
+                float hide = 0.5;
+                UNITY_BRANCH
+                if (_Hide.x > 0.0)
+                {
+                    hide = HideGrain(i.local, frac(part.height * float2(7.3, 3.1)), N);
+                    texel.rgb *= 1.0 + _Hide.y * (hide * 2.0 - 1.0);
+                }
+
+                float3 shine = texel.rgb; // the glow pattern knows no shade
+                if (part.furred * _Furred > 0.0)
+                {
+                    texel.rgb *= BbtsSkinUnderFur(_Color.rgb * texel.rgb, distance(_WorldSpaceCameraPos, i.wp), BbtsFeltOn(i.local, i.size, smoothN));
                 }
 
                 float room = 0.0; // how much of the room's light furniture takes: all of it inside, none from 0.6 m outside the box on
@@ -259,6 +335,12 @@ Shader "BlocksBeyondTheStars/LitColor"
                     L = normalize(lerp(L, mul(float3(0.413, 0.722, 0.557), (float3x3)UNITY_MATRIX_V), atEye) + float3(0.0, 1e-4, 0.0));
                 }
 
+                // The light of its own place. What is in the hand takes the player's (a tool may reach into a wall), a face asks a little
+                // in front of itself (a door fills its cell), a preview takes none. An animal is never held: up close too its skin takes
+                // what the fur on it takes.
+                float held = atEye * (1.0 - _Beast);
+                BbtsFigure here = BbtsFigureAt(lerp(i.wp + N * 0.2, _WorldSpaceCameraPos, held), saturate(_Sc_CoatSky.a));
+
                 float ndl = saturate(dot(N, L));
                 float shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.wp)) * BbtsCloudShade(i.wp); // #2394
                 float fill = saturate(dot(N, normalize(float3(-0.55, 0.25, 0.5)))) * _Fill; // opposite flank, unshadowed
@@ -267,7 +349,9 @@ Shader "BlocksBeyondTheStars/LitColor"
                 // world the key light, floor and fill follow the world's light (moonless night ~0.12, a cave ~0.15; Sky.Dark.cs).
                 // The glow pattern, the headlamps and the FX lights below stay on top, so a hostile in the dark stays visible.
                 float modelLight = _Sc_ModelLight > 0.0 ? _Sc_ModelLight : 1.0;
+                modelLight *= here.model; // by the skylight where the model stands, not where the camera is
                 modelLight *= 1.0 + 0.6 * atEye * saturate(1.0 - modelLight); // the hand and its tool sink less deep than the world around
+                float beastDay = _Beast > 0.0 ? BbtsBeastDay(modelLight) : 0.0; // how far an animal takes the day's light of the ground
                 float3 lit = float3(1.0, 1.0, 1.0) * (_Floor + (1.1 - _Floor) * ndl * shadow + fill); // peak stays 1.1 at _Floor==0.35, _Fill==0
                 float3 V = normalize(_WorldSpaceCameraPos - i.wp);
                 float3 sheen = float3(0.0, 0.0, 0.0); // light on the outline of a coat, whatever its colour
@@ -288,8 +372,24 @@ Shader "BlocksBeyondTheStars/LitColor"
                     // A creature's back is lighter; its flanks darken toward the belly, but only in the sun: in the shade it
                     // keeps its light. A face that looks straight down keeps it too, so a flier seen from below stays readable.
                     float back = 0.20 * i.back * (1.0 - saturate(-N.y));
-                    plain = ambHue * (_Floor + 0.5 * _Fill);
-                    sun = _Sc_LookSunHue.rgb * ((1.1 - _Floor) * BbtsSunFacing(sunNdl) * shadow * (1.0 + min(back, 0.0)));
+                    float3 sunDir = normalize(_Sc_LookSunDir.xyz + float3(0.0, 1e-4, 0.0));
+                    float3 body = float3(back, 1.0, 1.0);
+                    float pale = 1.0, open = 1.0;
+                    if (_Beast > 0.0)
+                    {
+                        open = BbtsBeastOpen(here, i.wp);
+                        pale = BbtsPaleCoat(_Color.rgb * tex, beastDay);
+                        if (part.known > 0.0)
+                        {
+                            // Known where the part sits: one shade over the whole animal, and a soft one where two parts meet.
+                            body = BbtsWholeBody(i.back, BbtsContact(part, i.local, i.size), smoothN, beastDay);
+                            back = body.x;
+                        }
+                    }
+
+                    plain = ambHue * ((_Floor + 0.5 * _Fill) * body.y);
+                    sun = _Sc_LookSunHue.rgb * (BbtsBeastSun(1.1 - _Floor, beastDay, open) * BbtsSunFacing(sunNdl) * shadow * (1.0 + min(back, 0.0)));
+                    sun *= body.z * pale;
                     float3 labLit = plain + sun;
                     // Rim light: a warm edge where the surface turns away from the eye, strongest looking toward the
                     // sun — the soft outline a furry body gets against a low sun.
@@ -299,10 +399,25 @@ Shader "BlocksBeyondTheStars/LitColor"
                     // A creature gets more of it, and the sky's hue on the side away from the sun: its outline parts from
                     // ground of the same colour.
                     float outline = pow(1.0 - saturate(dot(N, toEye)), 2.5);
-                    labLit += _Sc_LookSunHue.rgb * (_Sc_Look3.w * (1.0 + 0.9 * _Beast) * rim * (0.4 + 0.6 * shadow));
-                    labLit += ambHue * (_Beast * 0.45 * _Sc_Look3.w * outline * saturate(0.6 - sunNdl));
+                    float rimShare = BbtsBeastRim(0.4 + 0.6 * shadow, smoothN, sunDir, shadow, beastDay) * pale;
+                    labLit += _Sc_LookSunHue.rgb * (_Sc_Look3.w * (1.0 + 0.9 * _Beast) * rim * rimShare);
+                    float3 edge = _Beast > 0.0 ? BbtsOutlineLight(ambHue, _Color.rgb * tex) : ambHue;
+                    labLit += edge * (_Beast * 0.45 * _Sc_Look3.w * outline * saturate(0.6 - sunNdl));
                     labLit *= 1.0 + max(back, 0.0);
                     sheen = ambHue * (_Beast * 0.10 * _Sc_Look3.w * outline);
+                    if (_Beast > 0.0)
+                    {
+                        sheen = BbtsOwnSheen(sheen, _Color.rgb * tex, _Gloss * _Sc_ModelGloss);
+                    }
+
+                    UNITY_BRANCH
+                    if (part.thin * _Sc_BeastLook.z * beastDay > 0.0)
+                    {
+                        // Asked for on the far side, or the part would stand in its own shadow.
+                        float reached = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.wp + sunDir * (0.10 + 1.5 * min(i.size.x, min(i.size.y, i.size.z)))));
+                        sheen += BbtsShineThrough(_Color.rgb * tex, smoothN, sunDir, reached * BbtsCloudShade(i.wp), beastDay);
+                    }
+
                     // Cloth in the hand catches light on its fuzz, so a dark glove still shows its form; tools shine by their gloss.
                     sheen += (0.006 + 0.03 * outline) * atEye * (1.0 - _Beast) * (_Gloss > 0.0 ? 0.0 : 1.0);
                     // What the player holds right at the eye keeps most of its neutral studio light: in the world's hue a drill
@@ -314,11 +429,24 @@ Shader "BlocksBeyondTheStars/LitColor"
                 }
 
                 float3 col = (_Color.rgb * tex * lit + sheen) * modelLight;
+                // The hand keeps its neutral light, so the lamp gets less of it; furniture has the lamps in the picture of its room.
+                float3 lamp = here.lamp * ((1.0 - 0.4 * held) * (1.0 - room));
                 if (_Gloss * _Sc_ModelGloss > 0.001)
                 {
                     // Polished parts: the sun's highlight and a mirrored surrounding, in the metal's own colour; paint, plastic
                     // and glass keep their diffuse light under a colourless shine.
                     float gloss = saturate(_Gloss + 0.5 * _Sc_LookStyle.z);
+                    float bend = length(fwidth(N));
+                    float3 bodyN = N;
+                    if (_Hide.x > 0.0)
+                    {
+                        // The tops of scales and plates are polished, the gaps between them dull; a wet film lies smooth over both. Where the
+                        // relief gets finer than a pixel the shine grows wider instead of flickering.
+                        gloss *= lerp(lerp(0.45, 1.10, hide), 1.0, _Wet);
+                        gloss = saturate(gloss - min(0.35 * bend, 0.30) * (1.0 - 0.5 * _Wet));
+                        N = normalize(lerp(N, smoothN, 0.75 * _Wet));
+                    }
+
                     float rough = 1.0 - gloss;
                     float3 base = _Color.rgb * tex;
                     float3 F0 = lerp(float3(0.04, 0.04, 0.04), max(saturate(base * 1.35 + 0.08), 0.35), _Metal); // even dark metal mirrors
@@ -357,8 +485,23 @@ Shader "BlocksBeyondTheStars/LitColor"
                     float3 matt = col;
                     col *= 1.0 - 0.62 * _Metal * returned;
                     col += F * (env * (0.85 * gloss) + keyCol * highlight) * modelLight;
+                    // The lamp shines on polish too: a soft patch on the side toward it, for a lamp is wider than the sun.
+                    float lampNdh = saturate(dot(N, normalize(here.aim.xyz + V + float3(0.0, 1e-4, 0.0))));
+                    float la2 = max(a2, 0.03);
+                    float ld = lampNdh * lampNdh * (la2 - 1.0) + 1.0;
+                    col += F * lamp * (min(la2 / (ld * ld) * 0.25, 2.0) * saturate(dot(N, here.aim.xyz) * 4.0) * here.aim.w);
                     col = lerp(col, max(col, matt), _Beast); // the shine never takes light from an animal
-                    float bend = length(fwidth(N));
+                    UNITY_BRANCH
+                    if (_Hide.w > 0.0)
+                    {
+                        // Crystal: grains of two texels that flash up one after the other as the animal or the player moves.
+                        float3 toEyeHere = float3(dot(V, normalize(UNITY_MATRIX_M._m00_m10_m20)), dot(V, normalize(UNITY_MATRIX_M._m01_m11_m21)),
+                                                  dot(V, normalize(UNITY_MATRIX_M._m02_m12_m22)));
+                        float glint = BbtsFrostGlint((i.local + part.height * 5.0) * (32.0 / 18.0), toEyeHere, distance(_WorldSpaceCameraPos, i.wp) * 1.6);
+                        col += keyCol * (_Hide.w * glint * (0.25 + 0.75 * shadow) * saturate(0.3 + dot(smoothN, keyDir)) * modelLight);
+                    }
+
+                    N = bodyN;
                     UNITY_BRANCH
                     if (room > 0.0)
                     {
@@ -367,11 +510,27 @@ Shader "BlocksBeyondTheStars/LitColor"
                     }
                 }
 
+                UNITY_BRANCH
+                if (_Eye > 0.0)
+                {
+                    float3 sunDir = _Sc_LookModel > 0.0 ? normalize(_Sc_LookSunDir.xyz + float3(0.0, 1e-4, 0.0)) : L;
+                    float3 had = lit * modelLight + BbtsFigureLamp(lamp, here.aim, N, lit * modelLight);
+                    float risen = _Sc_LookModel > 0.0 ? smoothstep(-0.05, 0.10, sunDir.y) : 1.0;
+                    col = BbtsEye(_Color.rgb * tex, had, N, V, BbtsEyeLight(sunDir, (0.25 + 0.75 * shadow) * risen * modelLight, here));
+                }
+                else
+                {
+                    col += _Color.rgb * tex * BbtsFigureLamp(lamp, here.aim, N, lit * modelLight);
+                    #if defined(_SCREEN_SPACE_IRRADIANCE)
+                        col += _Color.rgb * tex * BbtsFigureTraced(i.positionCS.xy, plain * modelLight, here.traced * ((1.0 - held) * (1.0 - room)));
+                    #endif
+                }
+
                 // #3229: the headlamps; models carry no gloss channel — a soft dielectric sheen (F0 0.04).
                 col += BbtsHeadlamps(i.wp, N, normalize(_WorldSpaceCameraPos - i.wp), _Color.rgb * tex, float3(0.04, 0.04, 0.04), 0.7);
 
                 col += BbtsFxLights(i.wp, N, _Color.rgb * tex);
-                col += _Color.rgb * tex * (_Glow * (1.0 - texel.a)); // #2862: a creature's glow pattern, unlit
+                col += _Color.rgb * shine * (_Glow * (1.0 - texel.a)); // #2862: a creature's glow pattern, unlit
                 col = BbtsApplyHaze(col, i.wp, 1.0); // #2393: a far creature or ship sinks into the haze like the rock behind it
                 col += BbtsScanWave(i.wp);
                 col = lerp(col, float3(1.6, 1.6, 1.7), saturate(_HitFlash));
@@ -404,6 +563,10 @@ Shader "BlocksBeyondTheStars/LitColor"
                 float _Gloss;
                 float _Metal;
                 float _Beast;
+                float4 _Hide;
+                float _Wet;
+                float _Eye;
+                float _Furred;
                 float _Room;
                 float4 _PlateTone;
             CBUFFER_END
@@ -455,6 +618,10 @@ Shader "BlocksBeyondTheStars/LitColor"
                 float _Gloss;
                 float _Metal;
                 float _Beast;
+                float4 _Hide;
+                float _Wet;
+                float _Eye;
+                float _Furred;
                 float _Room;
                 float4 _PlateTone;
             CBUFFER_END
@@ -495,6 +662,10 @@ Shader "BlocksBeyondTheStars/LitColor"
                 float _Gloss;
                 float _Metal;
                 float _Beast;
+                float4 _Hide;
+                float _Wet;
+                float _Eye;
+                float _Furred;
                 float _Room;
                 float4 _PlateTone;
             CBUFFER_END

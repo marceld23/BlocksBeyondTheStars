@@ -139,7 +139,9 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         /// Natural ground drawn as terrain forms had one light value per cell side, so on it a lamp's pool ended in squares.
         /// The same lit stone floor is meshed as plain cubes and as forms: every vertex of the formed floor, on its surface and
         /// down in its joints, must carry what the cubes' corner values give at its place — so it agrees with a cube beside it
-        /// and with the next cell — and no light may come through the wall that stands on it.
+        /// and with the next cell — and no light may come through the wall that stands on it. Only the older forms
+        /// (<see cref="LookProbe.BevelOff"/>) break up flat ground; the terrain steps leave it whole and take their light through
+        /// the same device-cell streams.
         /// </summary>
         [Test]
         public void ATorchLitFloorOfTerrainForms_TakesTheCornerLightOfPlainCubes()
@@ -181,8 +183,10 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             LogAssert.ignoreFailingMessages = true; // BlockTextureAtlas' per-tile Object.Destroy logs an error outside play mode
             var atlas = new BlockTextureAtlas(content);
             ChunkMeshData cubes = null, formed = null;
+            bool bevelOff = LookProbe.BevelOff;
             try
             {
+                LookProbe.BevelOff = true;
                 using (new ChunkMesherTierGoldenEditModeTests.TierScope(QualityPreset.Medium, true))
                 {
                     cubes = ChunkMesher.BuildGeometry(chunk, content, World, atlas, null, null, lights);
@@ -224,6 +228,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             }
             finally
             {
+                LookProbe.BevelOff = bevelOff;
                 cubes?.Release();
                 formed?.Release();
                 Object.DestroyImmediate(atlas.NormalTexture); // EditMode: Object.Destroy logs an error outside play mode

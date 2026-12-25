@@ -27,6 +27,47 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🖼️ Look, second round: picture, tools and animals (#4626–#4645, epic #4645) — ⏳ PR open (client + Client.Core + data + tests + docs; display only: no protocol, save-version or world-generation change)
+
+- **Why:** the first round was judged with pictures of a capture camera that has no traced light and no MSAA. Looked at through the player's own camera, High
+  had lost its cool shade, flat ground showed punched slots, figures took no light from lamps, and most tools and all rolled animals still read as boxes.
+- ✅ **The game's own picture for look checks** (#4626; `-clipLiveView`, `-clipLivePair`, `-lookOff`, sheets of tools and animals) and `-perfSweep`; see docs/screenshots/README.md and CLIENT_TESTING.md.
+- ✅ **Terrain steps instead of the per-cell terrain forms** (#4628; Medium and High on the desktop): one step runs through two to four blocks of an edge, wall blocks
+  stand back in groups, every free edge is cut like a cube's; about every third edge block has a step, flat ground and ceilings stay whole. Crystal plants are
+  cut stones from afar instead of a cone (every preset). `LookProbe.BevelOff` brings both older pictures back.
+- ✅ **Light on what is no block** (#4630): animals, avatars, robots, tools, furniture and critters take the light of lamps, lava and crystals on the side that faces it, a
+  wall keeps it out, and their daylight follows their own place instead of the camera's (Medium and High on the desktop; on High with a share of the traced light).
+- ✅ **Clear shallows**: the bed shows in the first metre, then turquoise, then deep blue (Medium and High). **A photo of the camera item** (#4627) is a copy of the player's own frame.
+- ✅ **Heat shimmer** of hot worlds (#4633): fine rising ripples of at most 3 pixels instead of waves that bent the whole picture by up to 23; the frame under them stays
+  sharp (it was redrawn from a copy of half its size), and worlds without air do not shimmer.
+- ✅ **Light** (#4629; Medium and High): a cool shade that survives the traced light, edges lit only on the side of the light, lava and crystals that light what is around them,
+  highlights that keep their drawing, glows that brighten instead of veiling (`coolshade`, `edgelight`, `meltlight`, `highlights`, `brightglows`).
+- ✅ **Material up close** (#4631; Medium and High on the desktop): fine relief on sand, earth, rock, snow, bark and planks within about 14 m, layers that run through whole
+  cliffs, joints on open ground that fade with the distance, the far land's soft patches on the near blocks too, brushed and worn metal, and on High lamps drawn out in
+  the cabin's steel (`neardetail`). A plain of crystal is one calm body of stone instead of a field of glowing tiles.
+- ✅ **An old fault gone (Medium and High, #4632)**: bright dashes on wide ground. At a block's border the edge smoothing read the neighbouring picture of the atlas.
+- ✅ **Air and sky** (#4634; Medium and High on the desktop): the first 80 m are clear by day, the land behind lies in cooler, paler layers; closed rows of far ranges (four on High,
+  three on Medium) that stand on the last land and end in its mist; calmer cloud bases; a thin glow round the horizon of airless worlds; lighter moon sides at night
+  (`cleanair`, `rangelayers`, `cloudlight`, `thinglow`, `nightrim`).
+- ✅ **A great pale planet in the sky** (#4635) of a world whose system has one to show: the most striking real neighbour, 16 to 28 degrees wide, low over the horizon, away from the
+  sun (`bigplanet`).
+- ✅ **Night** (#4636): moonlight by the angle of a surface, wide pools of lamp light on every ground, and lit windows that light the wall and the street before them (Medium and High).
+- ✅ **Open water surface** (#4637; Medium and High on the desktop): deep saturated colour, clouds mirrored in their own outlines with their sunlit rim, the aurora in the lake, crisp
+  ripples with a light and a dark side, a glittering sun path, foam at the banks, a swaying bed (`water`). Low, Potato and the browser: no more brown stripes in the glitter.
+- ✅ **The living ground** (#4638; Medium and High): small growth in dense groups at rocks, trees, shores and steps instead of an even sprinkle, the tall kinds seen up to 60 m;
+  grass and flowers part for the player and for animals (`growth`, `push`).
+- ✅ **Space flight view** (#4639): ships with a sun side and a dark side, round far planets with coasts and clouds, rings lit from the star, lamps behind the panes (`space`).
+- ✅ **Cabin** (#4640): a sleeve, a cuff and a glove with fingers in the first-person view, a column of light in the heal tank, cut-glass ceiling lamps, a higher and smaller system
+  map, a quiet selection frame beside a station, no veil over the menu window (`hand`, `cabin`).
+- ✅ **Animals** (#4641, #4642): eight builds for the rolled species, each with its own torso, face, ears and feet; new bodies for the titan, dog, cat, monkey, elephant, whale and dolphin;
+  gaits, gestures and breathing that fit the build; coats whose pattern runs over the whole body. Authored and school-club animals keep their shape (`animals`).
+  Titans and colossi: a rounded belly, one coat picture round the whole trunk, a closed mouth, broader feet.
+- ✅ **All 52 tools and weapons have a new model** (#4643; tapered, wedged, soft and threaded parts, up to 32 per model, screens toward the player); the hand scanner gets its first own one.
+- ✅ **Low and Potato draw the blocks with a short shader version** (#4644; `BBTS_PLAIN_BLOCKS`): with everything new at 0 the long one still cost Low 1.1 ms of graphics time a frame.
+  Measured old → new on an 8 GB laptop, outdoors: High 29.2 → 32.7 ms, Medium 12.5 → 14.1, Low 6.2 → 6.4 (graphics card, per frame).
+- ⏳ Open: Medium costs 13 to 19 % more graphics time than before; Low 0.3 to 0.7 ms more on the main thread, cause not looked for.
+- **Decided (maintainer, 2026-12-25):** everything stays, also the new animal bodies in existing worlds and flat ground without flagstones, ripples and cracks (ADR 0024, amendment).
+
 ### 🔑 Justus' reports of 2026-12-24: grass, a skin, a cyborg trader, door keys, the bare fist (#4615–#4621) — ✅ merged 2026-12-24, PR #4623 (client + Client.Core + Shared + world generation + server + persistence + data + assets + tests + docs; new texts in 14 languages; terrain generation 61; save version 30 and protocol 15 unchanged, additive only)
 
 - ✅ **No more bald grass blocks (#4615)**: a grass block with a step cut into its edge kept its bare top (about every fifth one on a slope). The

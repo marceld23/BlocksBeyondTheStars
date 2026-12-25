@@ -6,7 +6,10 @@
 //   * hits    — up to 8 impact ripples (_FxHits, object-space direction + start time, set per renderer through a
 //               MaterialPropertyBlock): a bright spot at the impact and a ring racing away from it over the sphere;
 //   * plasma  — flowing noise streaks along the object's -Z (_Plasma): the heat sheath of atmosphere entry, hottest
-//               on the leading +Z face.
+//               on the leading +Z face;
+//   * soft    — instead of the rim (_Soft = 1): light that stands in a tube of height 1 on its foot (the heal tank).
+//               Brightest where the surface faces the eye and at the foot, nothing at the outline and at the top, and it
+//               steps aside when the eye comes close.
 // _FxHits / _FxHitCount / _FxHitParams are loose uniforms (arrays cannot be material properties), so only the
 // shield renderer that carries a property block pays for them.
 // DUAL-PIPELINE: URP SubShader; the Built-in RP falls back to the additive Particle shader.
@@ -21,6 +24,7 @@ Shader "BlocksBeyondTheStars/FxShell"
         _Hex ("Hex grid", Range(0, 1)) = 0
         _HexScale ("Hex cells around", Range(4, 64)) = 22
         _Plasma ("Plasma sheath", Range(0, 1)) = 0
+        _Soft ("Soft column instead of a rim", Range(0, 1)) = 0
     }
 
     // ---------------- URP ----------------
@@ -48,6 +52,7 @@ Shader "BlocksBeyondTheStars/FxShell"
                 float _Hex;
                 float _HexScale;
                 float _Plasma;
+                float _Soft;
             CBUFFER_END
 
             float4 _FxHits[8];   // xyz object-space unit direction of the impact, w = _Time.y when it hit
@@ -131,6 +136,13 @@ Shader "BlocksBeyondTheStars/FxShell"
                 }
 
                 float glow = rim * (0.55 + hexLine * 1.4) + _Fill + hit * (0.8 + hexLine * 2.5) + plasma;
+                if (_Soft > 0.0)
+                {
+                    float up = saturate(1.0 - i.op.y);
+                    float aside = saturate((distance(_WorldSpaceCameraPos, i.wp) - 0.5) / 0.7);
+                    glow = lerp(glow, pow(nv, _RimPower) * up * (0.35 + 0.65 * up) * aside, _Soft);
+                }
+
                 float3 col = _Color.rgb * glow;
                 return half4(col * (_Intensity * _Color.a), 1.0);
             }

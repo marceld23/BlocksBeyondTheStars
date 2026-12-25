@@ -53,8 +53,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Builds the rounded cube of a part of <paramref name="size"/> metres into the lists, in the unit
         /// cube's space. <paramref name="flat"/> is the sharp tiled cube it replaces (its corners give the faces and
-        /// their texture coordinates).</summary>
-        public static void Build(Vector3 size, float radius, TiledCube.Data flat, List<Vector3> verts, List<Vector3> normals, List<Vector2> uvs, List<int> tris)
+        /// their texture coordinates). With a <paramref name="taper"/> the finished box narrows towards one end — hand in
+        /// the PLAIN cube, the hide is laid as in <see cref="TiledCube.Tapered"/>.</summary>
+        public static void Build(Vector3 size, float radius, TiledCube.Data flat, List<Vector3> verts, List<Vector3> normals, List<Vector2> uvs, List<int> tris,
+            PartTaper taper = default)
         {
             size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
             var half = size * 0.5f;
@@ -68,8 +70,8 @@ namespace BlocksBeyondTheStars.Client
                 var uv00 = new Vector2(flat.Uvs[v * 2], flat.Uvs[(v * 2) + 1]);
                 var uvU = new Vector2(flat.Uvs[(v + 1) * 2] - uv00.x, flat.Uvs[((v + 1) * 2) + 1] - uv00.y);
                 var uvV = new Vector2(flat.Uvs[(v + 2) * 2] - uv00.x, flat.Uvs[((v + 2) * 2) + 1] - uv00.y);
-                float[] us = Lines(Scale(edgeU, size).magnitude, radius);
-                float[] vs = Lines(Scale(edgeV, size).magnitude, radius);
+                float[] us = Rows(Lines(Scale(edgeU, size).magnitude, radius), taper, edgeU);
+                float[] vs = Rows(Lines(Scale(edgeV, size).magnitude, radius), taper, edgeV);
                 int first = verts.Count;
                 for (int j = 0; j < vs.Length; j++)
                 {
@@ -77,9 +79,12 @@ namespace BlocksBeyondTheStars.Client
                     {
                         var unit = p00 + (edgeU * us[i]) + (edgeV * vs[j]);
                         var at = Round(Scale(unit, size), half, radius, out Vector3 normal);
-                        verts.Add(new Vector3(at.x / size.x, at.y / size.y, at.z / size.z));
-                        normals.Add(Scale(normal, size).normalized); // the scaled cube turns it back into `normal`
-                        uvs.Add(new Vector2(uv00.x + (uvU.x * us[i]) + (uvV.x * vs[j]), uv00.y + (uvU.y * us[i]) + (uvV.y * vs[j])));
+                        at = new Vector3(at.x / size.x, at.y / size.y, at.z / size.z);
+                        normal = Scale(normal, size).normalized; // the scaled cube turns it back into the world's
+                        var on = Tapered(taper, unit, p00, edgeU, edgeV, us[i], vs[j], ref at, ref normal);
+                        verts.Add(at);
+                        normals.Add(normal);
+                        uvs.Add(new Vector2(uv00.x + (uvU.x * on.x) + (uvV.x * on.y), uv00.y + (uvU.y * on.x) + (uvV.y * on.y)));
                     }
                 }
 
@@ -102,6 +107,38 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
             }
+        }
+
+        /// <summary>The lines of a face along an edge, with the extra ones a part with soft ends bends at.</summary>
+        private static float[] Rows(float[] lines, PartTaper taper, Vector3 edge)
+        {
+            if (taper.Soft.IsNone)
+            {
+                return lines;
+            }
+
+            int axis = SoftBox.AxisOf(new System.Numerics.Vector3(edge.x, edge.y, edge.z), out bool up);
+            return SoftBox.Rows(lines, taper.Soft, axis, up);
+        }
+
+        /// <summary>Bends a finished vertex by the part's taper and returns where on the face (0..1 along its two edges)
+        /// the hide is read there: straight under the flat face's own point, as <see cref="TiledCube.Tapered"/> does.</summary>
+        private static Vector2 Tapered(PartTaper taper, Vector3 unit, Vector3 p00, Vector3 edgeU, Vector3 edgeV, float u, float v, ref Vector3 at, ref Vector3 normal)
+        {
+            if (taper.IsNone)
+            {
+                return new Vector2(u, v);
+            }
+
+            taper.Warp(ref at.x, ref at.y, ref at.z, ref normal.x, ref normal.y, ref normal.z);
+            return OnFace(taper, unit, p00, edgeU, edgeV);
+        }
+
+        /// <summary>Where on a face (0..1 along its two edges) a point of the flat face lands once the part narrows.</summary>
+        public static Vector2 OnFace(PartTaper taper, Vector3 unit, Vector3 p00, Vector3 edgeU, Vector3 edgeV)
+        {
+            taper.Warp(ref unit.x, ref unit.y, ref unit.z);
+            return new Vector2(Vector3.Dot(unit - p00, edgeU), Vector3.Dot(unit - p00, edgeV));
         }
 
         private static Vector3 Corner(TiledCube.Data d, int v)

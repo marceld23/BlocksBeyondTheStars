@@ -384,3 +384,22 @@ seconds with the globals the shaders received. A surface clip steps the player o
 waits for the server's *aboard* flag to drop — while it is set, the interior fill, the sky exposure and the
 haze are off by design, and VEGA's prologue is dismissed for the run (its staged cinematic would otherwise
 film the orbit around the ship instead of the pose).
+
+**The game's own picture.** Without a switch a HUD-free clip is filmed by a second camera, a clone of the player's. It has
+no traced light, no MSAA and clips bright light early, so on High it does not show what a player sees. For every judgement
+of the look use the switches below (`ClipDirector.LiveView.cs`, `ClipLiveLens.cs`); the log line `live view … tracedLight=…,
+msaa=…, hdr=…` proves which picture was taken.
+
+| Switch | Effect |
+|--------|--------|
+| `-clipLiveView` | The player's own camera is held at the pose and the finished screen is read |
+| `-clipLivePair` | The same, and the clone camera's picture of the same frame lands in `frames_clone/` beside it |
+| `-lookOff a,b` | Switches parts of the look off for the run (tokens in `LookProbe.SwitchOff`, e.g. `bevel,figurelight,shallows,animals`): the same place with and without a part, from one build |
+
+Three more manifest fields make sheets instead of single views:
+
+| Field | Meaning |
+|-------|---------|
+| `heldItems` | Item keys shown in the first-person hand, one per frame |
+| `eachSpecies` | With `camera: "subject"`: every frame frames another wild species of the world |
+| `parade` | A fixed row of animals, one per frame, alone on flat ground (`SpeciesParade`): `["all"]` or single keys; add `"twice"` to show each with the old and then the new body |

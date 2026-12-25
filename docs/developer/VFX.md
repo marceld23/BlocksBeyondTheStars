@@ -65,7 +65,7 @@ All of these are URP SubShaders. The FX shaders fall back to `Particle`/`Particl
 | `FxCommon.hlsl` | FX light + scan-wave globals and functions, value noise. Included by BlockAtlas, LitColor, VertexColorOpaque, SkyBodyPhase, FxDebris, FxBeam, FxShell, FxTunnel, FxCrack, FxOutline. |
 | `FxBeam` | Layered beam: white core, coloured glow, two procedural noises, optional pulse rings. Used for LineRenderers (Tile mode: uv.x in world units) and for the slash ribbons (`_Tint`). |
 | `FxRing` | Flat ring / shockwave / scan ring on a quad. |
-| `FxShell` | Fresnel sphere: scan shells, shield hex bubble with up to 8 hit ripples (`_FxHits` array via a property block), re-entry plasma. |
+| `FxShell` | Fresnel sphere: scan shells, shield hex bubble with up to 8 hit ripples (`_FxHits` array via a property block), re-entry plasma. `_Soft` turns the rim into a soft column of light (the heal tank). |
 | `FxHolo` | Hologram cube. A `SRPDefaultUnlit` pass with `ZTest Greater` draws the x-ray glow behind terrain; a `UniversalForward` pass draws the bright edges in view. Queue `Transparent+50`. |
 | `FxDebris` | Lit vertex-colour mesh particles (chips, rubble, robot parts). |
 | `FxCrack` | Procedural Voronoi crack overlay with mining-beam heat. |
@@ -186,7 +186,7 @@ Hits:
 
 ### Mining (`MiningFx`)
 
-- **Selection frame** (#2556): `FxOutline` on `PlayerController.AimOutlineCell` (voxel, parked-ship cell, or a water/lava cell when the held item would act on it). Hologram blue (`UiKit.Cyan`), lerped towards orange with the mining fraction via `_Color`; `_Shimmer` is 0 under *Reduce flashes* or *Reduced effects*. One mesh, one material, written only when a value changes.
+- **Selection frame** (#2556): `FxOutline` on `PlayerController.AimOutlineCell` (voxel, parked-ship cell, or a water/lava cell when the held item would act on it). Hologram blue (`UiKit.Cyan`), lerped towards orange with the mining fraction via `_Color`; `_Shimmer` is 0 under *Reduce flashes* or *Reduced effects*. One mesh, one material, written only when a value changes. On a desktop from Medium up it steps back to 40 % while E acts on a station one merely stands beside and the aimed cell belongs to the ship (`MiningFx.FrameShare`).
 - **Crack:** `FxCrack` spreads with `MiningProgress.Fraction` and wobbles on every hit. Under the mining beam it glows red→white-hot.
 - **Per tick, from the struck face**, in the block's colours:
   - basic drill: dust and grit;
@@ -633,6 +633,8 @@ The flames (#4518) are one draw call whatever their number: 512 at High, 320 at 
 - **No real lights** for effects. Use `FxLights` or `FxLightBridge`.
 - **Cloning the view camera** (photos, clips): `Camera.CopyFrom` copies the Camera only, not URP's
   `UniversalAdditionalCameraData` — the clone renders without the post stack and without the opaque texture the
-  heat-haze quad reads. Call `UrpCameraClone.Sync(source, clone, settings.RendererIndex)` after `CopyFrom` (the photo
-  camera `CameraTool`, #2809, and the clip recorder's `ClipFrameWriter`, #2405) and add the clone to
-  `Sky.WorldCameras` so it gets the haze.
+  heat-haze quad reads. Call `UrpCameraClone.Sync(source, clone, settings.RendererIndex)` after `CopyFrom` (the clip
+  recorder's `ClipFrameWriter`, #2405, and the photo camera `CameraTool`, #2809, in the browser and when the view camera
+  drew nothing) and add the clone to `Sky.WorldCameras` so it gets the haze. On the desktop a photo is a copy of the
+  player's own frame (`CameraFrameGrab`), taken before URP's sharpening upscaler: with the player's own 3D resolution
+  below 100 % it is a little softer than the screen.

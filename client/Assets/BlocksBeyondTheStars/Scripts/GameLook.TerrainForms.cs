@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>True: natural terrain cells are drawn as forms out of micro cubes where the tier allows it.</summary>
         public static bool TerrainForms => true;
 
-        /// <summary>The density of the terrain forms (1 = the look as tuned in the playtest of 2026-11-23).</summary>
+        /// <summary>The density of the terrain steps, and of the older forms behind <see cref="LookProbe.BevelOff"/> (1 = the shipped look).</summary>
         public const float TerrainFormsDensity = 1f;
 
         /// <summary>The world seed the forms hash with, so every client of a world draws the same forms. Set on join

@@ -6,8 +6,8 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// Heat-haze shimmer on hot worlds ("Welten reicher"): a camera-parented full-screen quad re-displays the
-    /// scene with a faint, rising, depth-faded UV warp so the far field boils in the heat. Atmosphere-gated like
+    /// Heat-haze shimmer on hot worlds ("Welten reicher"): a camera-parented full-screen quad lays the
+    /// scene with a faint, rising, depth-faded UV warp over the frame, so the far field boils in the heat. Atmosphere-gated like
     /// the auroras — only on worlds with real air (skip airless space-sky bodies + the NoAirTemperature sentinel)
     /// and only with the visor open to the sky. The <see cref="HeatHaze"/> shader does the distortion; here we
     /// size the quad to the frustum, drive the global <c>_HeatAmp</c> from the air temperature, and switch the
@@ -89,6 +89,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 target = Mathf.Max(target, _proximityHeat);
             }
+
+            target *= env != null ? Mathf.InverseLerp(0.03f, 0.25f, env.AtmosphereDensity) : 1f; // it is the air that trembles: none, no shimmer
 
             _proximityHeat = Mathf.Max(0f, _proximityHeat - Time.deltaTime * 1.5f);
 

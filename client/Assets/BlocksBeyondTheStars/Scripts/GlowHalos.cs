@@ -16,8 +16,9 @@ namespace BlocksBeyondTheStars.Client
     /// The light in the air around crystals and glowing plants (Medium and High). The light they throw on the blocks beside
     /// them is not enough to see them shine: on snow and ice there is no brightness left for it to add, and at night a
     /// plant further off is a dot of a few pixels. So each of them carries a ball of lit air of about three blocks around it, with
-    /// a point of light in its heart and a pool on the ground below it (the glow of ParticleAlpha.shader). It is laid OVER the
-    /// picture and not added to it — a glow that only adds turns white snow into white snow.
+    /// a point of light in its heart (the glow of ParticleAlpha.shader). It is added to the picture in a deep hue, before the tone
+    /// curve: what lies behind it gets brighter and keeps its own colours, and snow still takes the hue. Laid over the picture, as
+    /// it was before (<see cref="GameLook.BrightGlowsOff"/>), it was a milky disc that dyed the rock and the plants beside it.
     /// <para>
     /// Where the sources are comes from the world's light index, the same list the mesher floods its light from; placed lamps,
     /// lava and machines are left out. Plants that stand close together share one glow, and where many glows stand together each
@@ -39,10 +40,13 @@ namespace BlocksBeyondTheStars.Client
         private const int Bed = 16;                  // so many crystal blocks in one group are a floor or a wall of crystal, no light
         private const int ChunkBits = 4;             // WorldConstants.ChunkSize = 1 << 4
         private const float Radius = 2.6f;           // blocks
+        private const float AddedSize = 0.85f;       // a glow that is added shows further out than one that is laid over the picture
 
         // The glow in full daylight, against the one at night: a plant's, a crystal plant's, and that of the crystal in the rock,
         // which stands in snow and ice and must be seen against them.
         private const float DayPlant = 0.35f, DayCrystalPlant = 0.5f, DayCrystal = 2.0f;
+        private const float OreAir = 0.55f, OreHeart = 0.35f; // a crystal block is a glowing body itself: by day its halo and its point of light only frame it
+        private const float OreAirNight = 0.95f, OreHeartNight = 0.75f; // by night they are the lights of the land
         private const float ScreensHigh = 8f, ScreensMedium = 4f; // how much picture all cards around the eye may cover together
 
         // The share of one frame. A round through all chunks in reach takes seven frames, and then rests.
@@ -54,6 +58,8 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int SoftParticlesId = Shader.PropertyToID("_Sc_SoftParticles");
         private static readonly int GlowId = Shader.PropertyToID("_Glow");
         private static readonly int KeepSharpId = Shader.PropertyToID("_KeepSharp");
+        private static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
+        private static readonly int DstBlendId = Shader.PropertyToID("_DstBlend");
 
         private static readonly VertexAttributeDescriptor[] Layout =
         {
@@ -165,7 +171,7 @@ namespace BlocksBeyondTheStars.Client
         /// a card would cut a hard line into the ground, so the player's switch for those takes the glows with it.</summary>
         private bool Wanted()
         {
-            if (FxKit.Preset < QualityPreset.Medium || Shader.GetGlobalFloat(SoftParticlesId) < 0.5f)
+            if (LookProbe.GlowsOff || FxKit.Preset < QualityPreset.Medium || Shader.GetGlobalFloat(SoftParticlesId) < 0.5f)
             {
                 return false;
             }
@@ -212,8 +218,15 @@ namespace BlocksBeyondTheStars.Client
 
                 // After the water, or a lake would be drawn over the glow of the plants on its shore.
                 _material = new Material(shader) { name = "GlowHalos", mainTexture = FxKit.SoftDot, renderQueue = 3010, hideFlags = HideFlags.HideAndDontSave };
-                _material.SetFloat(GlowId, 1f);
                 _material.SetFloat(KeepSharpId, 0f);
+            }
+
+            float form = GameLook.BrightGlowsOff ? 1f : 2f;
+            if (_material.GetFloat(GlowId) != form)
+            {
+                _material.SetFloat(GlowId, form);
+                _material.SetFloat(SrcBlendId, (float)(form > 1f ? BlendMode.One : BlendMode.SrcAlpha));
+                _material.SetFloat(DstBlendId, (float)BlendMode.OneMinusSrcAlpha);
             }
 
             if (_mesh == null)
@@ -654,6 +667,12 @@ namespace BlocksBeyondTheStars.Client
 
                 // Close by the plant itself is what shines; further off it shrinks to nothing, and the point of light stands for it.
                 float heart = 0.6f * Mathf.Min(power, halo.Seen * halo.Share) * Mathf.SmoothStep(0f, 1f, (distance - 12f) / 28f);
+                if (halo.Kind.Ore && !GameLook.BrightGlowsOff)
+                {
+                    strength *= Mathf.Lerp(OreAirNight, OreAir, lit);
+                    heart *= Mathf.Lerp(OreHeartNight, OreHeart, lit);
+                }
+
                 Color colour = Color.Lerp(halo.Kind.Night, halo.Kind.Day, lit);
                 colour.a = strength;
                 Card(cards++, halo.At, colour, halo.Radius * shrink, heart);
@@ -684,7 +703,7 @@ namespace BlocksBeyondTheStars.Client
         /// stands in lie over each other many times, and each layer costs a whole picture of pixels.</summary>
         private float Measure(Vector3 eye)
         {
-            float radius = Radius * 1.15f;
+            float radius = Radius * 1.15f * (GameLook.BrightGlowsOff ? 1f : AddedSize);
             float screens = 0f;
             foreach (var halo in _order)
             {

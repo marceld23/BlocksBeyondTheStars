@@ -24,6 +24,8 @@ namespace BlocksBeyondTheStars.Client
     //     the cell's surface take that cube face's light (between its four corners, like a plain cube) and corner AO, inner
     //     faces the light of the cell's first open side at their place and the device forms' inner shade.
     // Planet streaming only (the `terrainForms` argument): ships, stations, editors and miniatures never form terrain.
+    // The forms drawn today are the terrain steps (ChunkMesher.TerrainSteps.cs), which share the rules above for the collider, the
+    // dug cells and the tiles; the forms and the faces of this file run when LookProbe.BevelOff switches the steps off.
     public static partial class ChunkMesher
     {
         /// <summary>Faces one formed cell may emit; the recipes stay far below it (the tests pin their maximum).</summary>
@@ -58,7 +60,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Per-build state of the terrain forms: which cell is formed, its neighbours, its faces.</summary>
-        private sealed class TerrainFormContext
+        private sealed partial class TerrainFormContext
         {
             public ChunkData Chunk;
             public Vector3i Origin;
@@ -78,16 +80,30 @@ namespace BlocksBeyondTheStars.Client
             public readonly List<TerrainForms.Rect3> Rects = new List<TerrainForms.Rect3>(64);
 
             /// <summary>Whether the world cell — one of this chunk's own — is a formed terrain cell, its form carved into
-            /// <paramref name="vox"/>. A cell of another chunk answers false: its edited marks are not known here. With
-            /// <paramref name="guessOutside"/> it answers with the form a natural cell takes there instead (the bevel caps,
-            /// ChunkMesher.BevelCaps.cs: a cap too many, never a hole). <paramref name="notch"/>: the piece missing from a
-            /// grass cell's top edge.</summary>
+            /// <paramref name="vox"/> (a terrain step: into <see cref="StepForm"/>). A cell of another chunk answers false: its
+            /// edited marks are not known here. With <paramref name="guessOutside"/> it answers with the older form a natural cell
+            /// takes there instead (the bevel caps, ChunkMesher.BevelCaps.cs: a cap too many, never a hole).
+            /// <paramref name="notch"/>: the piece missing from the cell's top edge.</summary>
             public bool FormAt(int wx, int wy, int wz, bool[] vox, out TopNotch notch, bool guessOutside = false)
             {
+                if (Steps)
+                {
+                    return TerrainSteps.TrySelect(this, wx, wy, wz, Salt, GameLook.TerrainFormsDensity, StepForm, out notch);
+                }
+
                 notch = default;
+                return NaturalAt(wx, wy, wz, guessOutside, out byte family, out int open)
+                    && TerrainForms.TrySelect(family, open, wx, wy, wz, Salt, GameLook.TerrainFormsDensity, vox, out notch);
+            }
+
+            /// <summary>Whether the world cell is natural terrain that may take a form, its material family and its sides toward
+            /// air (one bit per face). <paramref name="guessOutside"/>: also a cell of another chunk, by its block alone.</summary>
+            private bool NaturalAt(int wx, int wy, int wz, bool guessOutside, out byte family, out int open)
+            {
+                open = 0;
+                family = TerrainForms.FamilyNone;
                 int n = WorldConstants.ChunkSize;
                 int lx = wx - Origin.X, ly = wy - Origin.Y, lz = wz - Origin.Z;
-                byte family;
                 if (lx < 0 || ly < 0 || lz < 0 || lx >= n || ly >= n || lz >= n)
                 {
                     if (!guessOutside)
@@ -114,7 +130,6 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                int open = 0;
                 for (int f = 0; f < 6; f++)
                 {
                     var d = Faces[f];
@@ -134,7 +149,7 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                return TerrainForms.TrySelect(family, open, wx, wy, wz, Salt, GameLook.TerrainFormsDensity, vox, out notch);
+                return true;
             }
 
             /// <summary>#4011: whether a world cell is a dug cell — this chunk's own mark, else the neighbourhood's.</summary>
@@ -171,7 +186,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The build's terrain-form state, or null when this build forms no terrain.</summary>
         private static TerrainFormContext BeginTerrainForms(bool enabled, ChunkData chunk, Vector3i origin,
-            System.Func<int, int, int, BlockId> world, BlockTraits traits, System.Func<int, int, int, bool> worldDug)
+            System.Func<int, int, int, BlockId> world, BlockTraits traits, System.Func<int, int, int, bool> worldDug,
+            bool steps, System.Func<int, Rect?> designUv)
         {
             if (!enabled)
             {
@@ -185,6 +201,7 @@ namespace BlocksBeyondTheStars.Client
             c.Traits = traits;
             c.Salt = GameLook.TerrainFormsSalt;
             c.WorldDug = worldDug;
+            c.BeginSteps(steps, designUv);
             return c;
         }
 

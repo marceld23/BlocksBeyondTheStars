@@ -420,17 +420,21 @@ namespace BlocksBeyondTheStars.Client
 
             // #2951: a lamp placed, mined or recoloured, or a cell turned from light-stopping to open (or back) inside a
             // lamp's reach, changes the light that far — also in chunks that are not face neighbours. Water spreading
-            // or a plain plant growing changes nothing the flood sees, so it costs no extra builds.
+            // or a plain plant growing changes nothing the flood sees, so it costs no extra builds. A pane of glass set or broken
+            // does where windows give light: the lit pane sends its own small flood into the open.
+            int beyond = ChunkMesher.WindowReachNow;
+            var newId = new BlockId(m.Block);
             if (Content != null && (oldLight != World.LightSourceAt(m.X, m.Y, m.Z)
-                || ChunkMesher.StopsBlockLight(Content, oldId) != ChunkMesher.StopsBlockLight(Content, new BlockId(m.Block))))
+                || ChunkMesher.StopsBlockLight(Content, oldId) != ChunkMesher.StopsBlockLight(Content, newId)
+                || (beyond > 0 && ChunkMesher.IsPane(Content, oldId) != ChunkMesher.IsPane(Content, newId))))
             {
-                MarkLightReachDirty(m.X, m.Y, m.Z, System.Math.Max(reachBefore, World.LightReachThrough(m.X, m.Y, m.Z)));
+                MarkLightReachDirty(m.X, m.Y, m.Z, System.Math.Max(reachBefore, World.LightReachThrough(m.X, m.Y, m.Z, beyond)));
             }
         }
 
         /// <summary>#2951: re-meshes at once every already-meshed chunk whose baked light a change of the cell can alter —
         /// <paramref name="stepsLeft"/> (<see cref="ClientWorld.LightReachThrough"/>) steps around it plus the mesher's
-        /// sampling margin. A placed lamp lights the chunk next door right away instead of stopping at the border.</summary>
+        /// sampling margin; the way through a window is in it already. A placed lamp lights the chunk next door right away instead of stopping at the border.</summary>
         private void MarkLightReachDirty(int wx, int wy, int wz, int stepsLeft)
         {
             _lightReachScratch.Clear();
@@ -450,7 +454,7 @@ namespace BlocksBeyondTheStars.Client
         private void DeferLitNeighbours(ChunkCoord coord)
         {
             _lightReachScratch.Clear();
-            World.ChunksLitFrom(coord, _lightReachScratch);
+            World.ChunksLitFrom(coord, _lightReachScratch, ChunkMesher.WindowReachNow);
             var self = WorldConstants.CanonicalChunk(coord, Circumference);
             float now = Time.time;
             foreach (var n in _lightReachScratch)

@@ -260,6 +260,11 @@ namespace BlocksBeyondTheStars.Client
             }
 
             ApplyHighDetailsCapture(shell.Settings);
+            string lookOff = LookProbe.SwitchOffFromCommandLine(); // -lookOff a,b: a before/after pair of one part on one build
+            if (lookOff.Length > 0)
+            {
+                Debug.Log($"[Clip] look parts off: {lookOff}");
+            }
 
             // Capture at a cosiness (#2820) — WorldRig hands it to the post volume when the world builds.
             if (_cosiness >= 0f)
@@ -324,7 +329,7 @@ namespace BlocksBeyondTheStars.Client
             yield return new WaitForSecondsRealtime(ChunkSettle);
             _boot = boot;
             // A HUD-free clip films the world: no first-person hand, no block selection frame in front of it (#2765).
-            boot.CaptureCleanView = !clip.hud;
+            boot.CaptureCleanView = !clip.hud && !ShowsHeldItems(clip);
             boot.CaptureLens = null; // the last clip's camera no longer decides where the air is probed
 
             // A fresh world queues VEGA's prologue at the join, and its staged cinematic (#760) takes the camera over
@@ -548,16 +553,18 @@ namespace BlocksBeyondTheStars.Client
             var pc = FindAnyObjectByType<PlayerController>();
             _pc = pc;
             Camera viewCam = pc != null ? pc.Camera : Camera.main;
-            Camera hudFreeSource = (clip.hud || viewCam == null) ? null : viewCam;
-            if (hudFreeSource == null && !clip.hud)
+            string cam = (clip.camera ?? "static").ToLowerInvariant();
+            ClipLiveLens live = TakeLiveLens(clip, cam, viewCam); // -clipLiveView: the game's own picture (ClipDirector.LiveView.cs)
+            Camera hudFreeSource = (clip.hud || live != null) ? null : viewCam;
+            if (hudFreeSource == null && live == null && !clip.hud)
             {
                 Debug.LogWarning("[Clip] No view camera found — falling back to full-frame (HUD) capture.");
             }
 
             int fps = clip.fps > 0 ? clip.fps : 30;
-            int totalFrames = Mathf.Max(1, Mathf.RoundToInt(clip.lengthSeconds * fps));
+            int totalFrames = ParadeFrames(clip, viewCam, Mathf.Max(1, Mathf.RoundToInt(clip.lengthSeconds * fps))); // ClipDirector.Parade.cs
             string wavPath = Path.Combine(clipDir, "audio.wav");
-            string cam = (clip.camera ?? "static").ToLowerInvariant();
+            yield return SettleLiveLens(live, clip, cam, viewCam);
 
             // Cockpit menu navigation: step through the requested tabs over the clip so the menu reads as
             // interactive (the OS cursor isn't captured, but the panel changes ARE visible).
@@ -565,16 +572,19 @@ namespace BlocksBeyondTheStars.Client
             GameMenu menu = cycleTabs ? FindAnyObjectByType<GameMenu>() : null;
             int lastSeg = -1;
 
+            using (var twin = LiveTwin(live, clip, clipDir, viewCam))
             using (var writer = new ClipFrameWriter(framesDir, ClipWidth, ClipHeight, hudFreeSource))
             {
                 writer.RendererIndex = FindAnyObjectByType<AppShell>()?.Settings?.RendererIndex ?? -1; // the preset's SSAO tier
                 writer.FieldOfView = clip.fov; // a still's own lens (#2765); 0 = the view camera's
-                Time.captureFramerate = fps;
+                Time.captureFramerate = live != null && totalFrames == 1 ? LiveStillFps : fps;
                 writer.StartAudio();
 
                 for (int f = 0; f < totalFrames; f++)
                 {
                     float u = totalFrames > 1 ? f / (float)(totalFrames - 1) : 0f;
+                    yield return NextSpecies(clip, live, f); // ClipDirector.Species.cs
+                    yield return NextInParade(live, f); // ClipDirector.Parade.cs
 
                     if (menu != null)
                     {
@@ -588,22 +598,31 @@ namespace BlocksBeyondTheStars.Client
 
                     ApplyDiegeticMotion(clip, cam, space, pc, u);
                     FireCue(clip, viewCam, f, fps); // ClipDirector.Cues.cs
+                    ShowHeldItem(clip, viewCam, f); // ClipDirector.HeldItems.cs
 
                     Vector3 cpos = default;
                     Quaternion crot = Quaternion.identity;
-                    bool overridePose = hudFreeSource != null
+                    bool overridePose = (hudFreeSource != null || live != null)
                         && ComputeCameraPose(cam, clip, viewCam, u, out cpos, out crot);
+                    live?.Hold(overridePose, cpos, crot);
 
                     yield return new WaitForEndOfFrame();
                     writer.CaptureFrame(overridePose, cpos, crot);
+                    twin?.CaptureFrame(overridePose, cpos, crot);
                 }
 
                 Time.captureFramerate = 0;
+                EndParade();
                 space?.SetFlightThrottle(-1f); // release the forced controls
                 pc?.ClearWalkInput();
 
                 string wrote = writer.FinishAudio(wavPath);
                 Debug.Log($"[Clip] {clip.name}: wrote {writer.FrameCount} frames to {framesDir}; audio={(wrote ?? "(none)")}");
+            }
+
+            if (live != null)
+            {
+                Destroy(live.gameObject);
             }
 
             if (_readbackCheck)
@@ -764,7 +783,11 @@ namespace BlocksBeyondTheStars.Client
         private bool ComputeCameraPose(string cam, ClipSpec clip, Camera viewCam, float u,
             out Vector3 pos, out Quaternion rot)
         {
-            pos = default;
+            if (ParadePose(out pos, out rot))
+            {
+                return true;
+            }
+
             rot = default;
             if (viewCam == null)
             {
@@ -1097,7 +1120,7 @@ namespace BlocksBeyondTheStars.Client
                 foreach (var c in _boot.Creatures)
                 {
                     // First pass: the creature already picked, while it still qualifies; then anyone.
-                    if (c == null || (pass == 0 && _subjectId != null && c.Id != _subjectId))
+                    if (c == null || (pass == 0 && _subjectId != null && c.Id != _subjectId) || _shownSpecies.Contains(c.SpeciesId))
                     {
                         continue;
                     }

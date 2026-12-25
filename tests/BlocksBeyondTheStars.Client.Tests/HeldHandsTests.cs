@@ -181,6 +181,42 @@ public sealed class HeldHandsTests
         Assert.Contains(hand, b => b.Piece == HeldHands.Piece.Hand && Near(b.Position, new Vector3(-0.075f, 0.01f, 0.05f)));
     }
 
+    /// <summary>Small things disappeared in the fist: the flat remote control (7 × 4 × 18 cm without a grip) was gone
+    /// altogether. What the fist would mostly hide sits on top of it.</summary>
+    [Fact]
+    public void AThingTheFistWouldSwallow_SitsOnTopOfIt()
+    {
+        var remote = new[] { Cube(0f, 0f, 0f, 0.07f, 0.03f, 0.14f), Cube(0f, 0.02f, 0f, 0.03f, 0.01f, 0.03f) };
+        var fist = Fist(remote);
+        Assert.InRange(fist.Position.Y + (fist.Size.Y * 0.5f), -0.014f, 0.011f); // its foot is in the hand, the rest stands out
+        Assert.True(remote.Any(p => Overlaps(fist.Position, fist.Size, p.Position, p.Size)), "and the hand still holds it");
+    }
+
+    [Fact]
+    public void EveryItemInTheData_ShowsMoreThanTheFistHides()
+    {
+        foreach (var item in Content.Items.Values.Where(i => i.HeldModel != null && !HeldGrips.IsGloves(i)))
+        {
+            var parts = HeldItemShapes.FromModel(item.HeldModel, White);
+            var fist = Fist(parts);
+            float all = 0f, hidden = 0f;
+            foreach (var p in parts)
+            {
+                var low = Vector3.Max(p.Position - (p.Size * 0.5f), fist.Position - (fist.Size * 0.5f));
+                var high = Vector3.Min(p.Position + (p.Size * 0.5f), fist.Position + (fist.Size * 0.5f));
+                var inside = Vector3.Max(Vector3.Zero, high - low);
+                all += p.Size.X * p.Size.Y * p.Size.Z;
+                hidden += inside.X * inside.Y * inside.Z;
+            }
+
+            Assert.True(hidden < all * 0.5f, $"{item.Key}: {hidden / all:P0} of it is inside the fist");
+        }
+    }
+
+    private static HeldHands.Box Fist(IReadOnlyList<HeldItemShapes.Part> parts)
+        => HeldHands.For(HeldGrips.Fist, parts, Vector3.Zero, Vector3.Zero)
+            .Where(b => b.Piece == HeldHands.Piece.Hand).OrderByDescending(b => b.Size.X * b.Size.Y * b.Size.Z).First();
+
     // ---------------- #2798: the hand never shares a plane with what it holds ----------------
 
     private static readonly HeldItemShapes.Rgb White = new(1f, 1f, 1f);

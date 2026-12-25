@@ -104,7 +104,7 @@ namespace BlocksBeyondTheStars.Client
             new Box(0.5f, 1.52f, 0.45f, 0.72f, 0.34f, 0.05f), // screen
         };
 
-        // The cockpit's console is lower than a terminal's and its map floats at eye height just over it (#4054): a flat
+        // The cockpit's console is lower than a terminal's and its map floats just above eye height over it (#4054): a flat
         // sheet at StationDecorForms.HoloMapHeight, where it used to be a cube under the cabin ceiling.
         private static readonly Box[] CockpitDecor =
         {

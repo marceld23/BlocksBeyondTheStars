@@ -54,6 +54,7 @@ public sealed class FurnitureRoomLightTests
     [InlineData(Kind.Cockpit)]
     [InlineData(Kind.Terminal)]
     [InlineData(Kind.Medbay)]
+    [InlineData(Kind.MedbayPosts)]
     public void EveryPlatedFace_StartsAtZeroAndRunsInMetres(Kind kind)
     {
         foreach (var box in BoxesOf(kind).Where(b => b.Surface == Surface.Housing && b.TiltX == 0f))

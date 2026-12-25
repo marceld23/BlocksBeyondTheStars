@@ -41,7 +41,8 @@ namespace BlocksBeyondTheStars.Client
             public Material Coat, Ruff, Belly, Shank, Hoof, Antler, Tip, Nose, Eye;
         }
 
-        /// <summary>The authored companions' bodies: the hunter robot (#3295) and Rudolpho (#3322). False for every other plan.</summary>
+        /// <summary>The authored companions' bodies: the hunter robot (#3295), Rudolpho (#3322), the dog and the cat
+        /// (<see cref="BuildPet"/>). False for every other plan and species.</summary>
         private bool BuildCompanionBody(GameObject root, NetCreature c)
         {
             switch (c.BodyPlan)
@@ -52,6 +53,8 @@ namespace BlocksBeyondTheStars.Client
                 case "Reindeer":
                     BuildReindeer(root, c);
                     return true;
+                case "Hound":
+                    return BuildPet(root, c); // CreatureBuilder.Pets.cs; the Schuppenhund is a hound of the standard path
                 default:
                     return false;
             }

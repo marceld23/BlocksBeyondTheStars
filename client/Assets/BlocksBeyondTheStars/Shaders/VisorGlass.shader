@@ -1,8 +1,10 @@
 // A flat "visor glass" overlay for menus (VisorMenuGlass / UiKit.AddVisorGlass): the same helmet styling as
-// the diegetic HUD's BlocksBeyondTheStars/Visor pass — a faux-fresnel cyan rim glow, faint animated scanlines and a top
-// glass glint — but WITHOUT the barrel curvature, so the menu reads as "inside the helmet" while its buttons
+// the diegetic HUD's BlocksBeyondTheStars/Visor pass — a thin cyan line of light along the edge of the glass, faint
+// animated scanlines and a top glass glint — but WITHOUT the barrel curvature, so the menu reads as "inside the helmet" while its buttons
 // stay exactly where they're drawn (clicks aren't displaced). Drawn additively over the already-rendered menu
 // as a full-screen UI quad whose uv spans the screen. Built-in RP; always-included (GraphicsSettings).
+// Whatever it adds lies over text and items too, so it stays off them: the light ends before the menu's margin (40 of
+// 1080 lines), and what covers the whole menu is far below what lifts a dark letter.
 Shader "BlocksBeyondTheStars/VisorGlass"
 {
     Properties
@@ -51,15 +53,17 @@ Shader "BlocksBeyondTheStars/VisorGlass"
                 float2 p = uv - 0.5;
                 float2 pc = float2(p.x * _Aspect, p.y);
 
-                // Faux-fresnel rim glow toward the visor edge (same falloff as the HUD pass).
-                float rim = smoothstep(0.55, 1.05, length(pc));
+                // The rim: the glass catches light at its very edge. A wide glow (the HUD pass has one) stood over the whole
+                // left and right third of a wide screen, turned the active tabs' dark letters grey and faded the first items.
+                float2 toEdge = float2(0.5 * _Aspect, 0.5) - abs(pc); // in screen heights
+                float rim = exp(-max(0.0, min(toEdge.x, toEdge.y)) / 0.009);
                 // Faint animated scanline shimmer + a soft glint across the top of the glass.
                 float scan = 0.5 + 0.5 * sin((uv.y * _ScanCount + _VisorTime * 2.0) * 6.2831853);
                 float top = smoothstep(0.45, 1.0, uv.y);
 
                 float3 col = _RimColor.rgb * (rim * _RimIntensity);
-                col += _RimColor.rgb * (0.018 * scan);
-                col += _RimColor.rgb * (0.030 * top);
+                col += _RimColor.rgb * (0.004 * scan);
+                col += _RimColor.rgb * (0.008 * top);
                 return fixed4(col * _Intensity, 1.0);
             }
             ENDCG

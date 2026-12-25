@@ -67,3 +67,22 @@ The maintainer's direction had three parts:
 - **New worlds of an unusual colour work without tuning**, because the rules start from the world. If one looks wrong,
   the rule is wrong, not the world's palette.
 - Tree crowns keep their form; only their picture from afar and the changeover to it are softer.
+
+## Amendment: the second round (accepted by the maintainer, 2026-12-25)
+
+The first round was judged with pictures of the clip director's second camera, which has no traced light and no MSAA.
+Judged through the player's own camera (`-clipLiveView`), some of its choices and some older ones had to change:
+
+| Earlier rule | Now |
+| --- | --- |
+| Terrain forms per block, with flagstones, ripples and cracks on flat ground | Steps that run through several blocks of an edge; flat ground stays whole |
+| Golden sunlight at every hour | Gold belongs to a low sun; by day the near air is clear and the sky bluer. Strongly coloured skies keep their colour |
+| Airless worlds are crisp to the horizon | Their far ground fades into a thin glow (Medium and High) |
+| Bodies in the sky have the size of their real distance | One real neighbour is drawn 16 to 28 degrees wide; light, time and the star map do not follow it |
+| Every plate of a ship in space is equally readable | A hull has a sun side and a dark side, and the dark side stays readable |
+| A look value that is 0 on a tier costs nothing there | It still costs registers and sums; Low and Potato get a version of the block shader without those parts |
+
+- **Rolled animals change their shape in existing worlds too**; authored animals and those of the school club keep theirs.
+- **Every visible part has a switch** for look checks (`LookProbe.SwitchOff`), so it can be judged and taken back alone.
+- **Cost**, graphics card per frame on a laptop with 8 GB, outdoors: High 29.2 → 32.7 ms, Medium 12.5 → 14.1 ms,
+  Low 6.2 → 6.4 ms. Medium pays 13 to 19 % more, which is more than intended.

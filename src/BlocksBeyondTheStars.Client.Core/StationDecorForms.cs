@@ -30,6 +30,9 @@ namespace BlocksBeyondTheStars.Client
             Cockpit,
             Terminal,
             Medbay,
+
+            /// <summary>What carries the medbay's cap where a light fills the tank instead of the capsule.</summary>
+            MedbayPosts,
         }
 
         /// <summary>The surface a box wears: the dark metal housing, the control deck or the glowing screen.</summary>
@@ -97,17 +100,19 @@ namespace BlocksBeyondTheStars.Client
         private static readonly FormBox[] CockpitBoxes = BuildCockpit();
         private static readonly FormBox[] TerminalBoxes = BuildTerminal();
         private static readonly FormBox[] MedbayBoxes = BuildMedbay();
+        private static readonly FormBox[] MedbayPostBoxes = BuildMedbayPosts();
 
         /// <summary>Where the cockpit's holographic system map hangs over the console (#4054), in the decor frame: the height
-        /// of its centre above the marker's top face — the eye height of a figure standing on the cabin floor — and how far it
-        /// leans toward the pilot (about X, its far edge up). The lean is the console's own slope, from the front of the
-        /// cheeks to the top of the screen frame, so the map lies just over it and the pilot looks down onto its orbits
-        /// instead of along its edge.</summary>
-        public const float HoloMapHeight = 0.6f, HoloMapTilt = 20f;
+        /// of its centre above the marker's top face — a little over the eyes of a figure standing on the cabin floor —
+        /// and how far it leans toward the pilot (about X, its far edge up), so the pilot looks onto its orbits instead of
+        /// along its edge. Seen from there the planets pass over the top edge of the console's screen: lower and flatter, the
+        /// map lay right before the screen and they seemed to run through the console's back.</summary>
+        public const float HoloMapHeight = 0.78f, HoloMapTilt = 30f;
 
         /// <summary>The radius of the map's round sheet, the radius its bodies are fitted to (their dots included, a little
-        /// inside the sheet's rim) and how far the sheet lies under the plane of the bodies. All inside the cell.</summary>
-        public const float HoloMapRadius = 0.46f, HoloMapChartRadius = 0.44f, HoloMapSheetDrop = 0.045f;
+        /// inside the sheet's rim) and how far the sheet lies under the plane of the bodies. All inside the cell, and no wider
+        /// than the frame of the console's screen.</summary>
+        public const float HoloMapRadius = 0.36f, HoloMapChartRadius = 0.345f, HoloMapSheetDrop = 0.035f;
 
         /// <summary>A point of the holographic map in the decor frame: <paramref name="x"/> and <paramref name="z"/> in the
         /// map's own plane (z toward the pilot), <paramref name="drop"/> below that plane.</summary>
@@ -118,7 +123,7 @@ namespace BlocksBeyondTheStars.Client
         /// the front and a high deck on the riser (it steps down toward the pilot), and the short tilted screen frame at the
         /// back. The decks are 2/8 deep and 6/8 wide, so the deck tile's 2/8 buttons show whole (3 × 1 per deck).
         /// It is low (#4054: its top edge at 5/8 of a block, where it used to reach 7/8) so the holographic map, which is not
-        /// a box, floats at eye height over it (<see cref="HoloMapHeight"/>) instead of under the cabin ceiling.</summary>
+        /// a box, floats just above eye height over it (<see cref="HoloMapHeight"/>) instead of under the cabin ceiling.</summary>
         private static FormBox[] BuildCockpit()
         {
             const float tilt = -18f; // the cockpit screen's tilt
@@ -153,8 +158,9 @@ namespace BlocksBeyondTheStars.Client
             };
         }
 
-        /// <summary>The heal capsule's device: a plinth and a collar round its foot, a lip and a cap on its top. The
-        /// capsule itself (radius 0.275, y 0..1.5) stays the client's translucent glow.</summary>
+        /// <summary>The heal tank's device: a plinth and a collar round its foot, a lip and a cap on its top. What glows
+        /// between them is the client's: a column of light, on the low tiers a translucent capsule (radius 0.275,
+        /// y 0..1.5).</summary>
         private static FormBox[] BuildMedbay()
         {
             return new[]
@@ -169,11 +175,28 @@ namespace BlocksBeyondTheStars.Client
             };
         }
 
+        /// <summary>Four thin posts from the heal tank's plinth, inside the corners of the collar, up into the cap's lip. The
+        /// capsule joined the two; a column of light fades out below the cap, which would hang in the air.</summary>
+        private static FormBox[] BuildMedbayPosts()
+        {
+            const float foot = Eighth, head = 1.40625f; // from the plinth's top to the middle of the lip
+            const float off = 17f / 64f;                // a hair inside the lip's edge
+            const float y = (foot + head) * 0.5f, height = head - foot;
+            return new[]
+            {
+                Housing(-off, y, -off, Sixteenth, height, Sixteenth),
+                Housing(off, y, -off, Sixteenth, height, Sixteenth),
+                Housing(-off, y, off, Sixteenth, height, Sixteenth),
+                Housing(off, y, off, Sixteenth, height, Sixteenth),
+            };
+        }
+
         /// <summary>The boxes of a station's form.</summary>
         public static FormBox[] BoxesOf(Kind kind) => kind switch
         {
             Kind.Cockpit => CockpitBoxes,
             Kind.Terminal => TerminalBoxes,
+            Kind.MedbayPosts => MedbayPostBoxes,
             _ => MedbayBoxes,
         };
 

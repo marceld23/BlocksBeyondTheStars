@@ -20,9 +20,16 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The index of the half-resolution renderer in the URP asset (<see cref="ClientSettings.RendererIndex"/>).</summary>
         public const int HalfRendererIndex = 2;
 
+        /// <summary>The former pattern, blue noise over 0.3 m, which left grain on light furniture: for a comparison
+        /// (<c>calmcorners=off</c>, <see cref="LookProbe"/>).</summary>
+        public static bool FormerPattern;
+
         private static bool _half;
 
-        private VolumeComponent _override;
+        private ScreenSpaceAmbientOcclusionVolumeOverride _override;
+        private ScreenSpaceAmbientOcclusionNoiseMethod _method; // the shared values
+        private float _radius;
+        private (bool Half, bool Former) _shown;
 
         /// <summary>The renderer the cameras were just given: the SSAO's resolution goes with it.</summary>
         public static void Follow(int rendererIndex) => _half = rendererIndex == HalfRendererIndex;
@@ -39,19 +46,28 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var half = Instantiate(shared); // every value as on High ...
-            half.downsample = true;         // ... at half the resolution
-            half.active = _half;
+            var half = Instantiate(shared); // every value as on High, at half the resolution
             profile.components.Add(half);
-            host.AddComponent<SsaoResolution>()._override = half;
+            var follower = host.AddComponent<SsaoResolution>();
+            (follower._override, follower._method, follower._radius) = (half, half.method, half.radius);
+            follower.Apply();
         }
 
         private void Update()
         {
-            if (_override != null && _override.active != _half)
+            if (_override != null && _shown != (_half, FormerPattern))
             {
-                _override.active = _half;
+                Apply();
             }
+        }
+
+        private void Apply()
+        {
+            _shown = (_half, FormerPattern);
+            _override.active = _half || FormerPattern;
+            _override.downsample = _half;
+            _override.method = FormerPattern ? ScreenSpaceAmbientOcclusionNoiseMethod.BlueNoise : _method;
+            _override.radius = FormerPattern ? 0.3f : _radius;
         }
     }
 }

@@ -11,6 +11,32 @@ float4 _Sc_LookSea;   // FarTerrainView.cs: x = 1 where the planet's own data na
 // calm may fade toward its mean, in between = a tile that is drawn calm already.
 TEXTURE2D(_Sc_LookTileMask);
 
+#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS)
+static const float4 _Sc_LookGround = float4(0.0, 0.0, 0.0, 0.0); // the browser, Low and Potato draw none of it, and their compiler is to know
+#else
+float4 _Sc_LookGround; // GameLook.Near.cs, Medium and High (0 elsewhere): x = how far pale ground in the sun is held below white (BbtsPaleKnee), y = 1: a plain of crystal is one body of ice-like stone instead of a field of tiles
+#endif
+
+// Pale ground in full sun, held back as a whole before the tone curve does it channel by channel: there yellow sand ran to nearly
+// white, and its grain, its ripples and its steps with it. `lit` = the light on the face's plane and `albedo` the colour of the
+// ground as a whole, so all texels of a face take the same factor and the pattern keeps its contrast. What light a face has beyond
+// that of the shade is cut to one share for the whole land, by the sun that level ground gets at this hour: a knee for each face
+// alone would bring the sides of a step and its top to the same brightness. Red sand, grass, dark ground and all shade are not
+// touched, snow stays the whitest there is, and pale sand may glow in the evening. `held` 0..1 = the look may change the face.
+float BbtsPaleKnee(float3 albedo, float3 lit, float held)
+{
+    float over = 0.62 * max(lit.r, max(lit.g, lit.b)) - 0.40;
+    if (_Sc_LookGround.x * held <= 0.0 || over <= 0.0)
+    {
+        return 1.0;
+    }
+
+    float level = 0.62 * _Sc_Look.w * _Sc_LookSunHue.a * max(_Sc_LookSunHue.r, max(_Sc_LookSunHue.g, _Sc_LookSunHue.b)) * BbtsSunFacing(saturate(_Sc_LookSunDir.y));
+    float kept = 0.65 / (0.65 + level);
+    float white = smoothstep(0.55, 0.85, min(albedo.r, min(albedo.g, albedo.b)) / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3));
+    float weight = smoothstep(0.16, 0.42, dot(albedo, float3(0.2126, 0.7152, 0.0722))) * (1.0 - 0.85 * white) * lerp(0.15, 1.0, smoothstep(0.20, 0.60, _Sc_LookSunDir.y));
+    return lerp(1.0, (0.40 + over * kept) / (0.40 + over), weight * _Sc_LookGround.x * held * _Sc_LookDay.x * _Sc_Look.x);
+}
 
 float BbtsTileMask(float2 uv)
 {
@@ -206,7 +232,7 @@ float3 BbtsSkySunDir()
 // low sun — the same gradient the sky dome draws, so a reflection that leaves the screen still shows a sky, not one flat colour.
 float3 BbtsMirrorSky(float3 d, float3 horizon)
 {
-    float overhead = _Sc_SkyZenith.a * smoothstep(0.0, 0.40, saturate(d.y));
+    float overhead = _Sc_SkyZenith.a * BbtsZenithRise(d.y);
     float3 sky = lerp(horizon, _Sc_SkyZenith.rgb, overhead);
     if (_Sc_FogSun.a > 0.0) // no sun in the air at night, without air and where nothing set the direction (it is 0 there)
     {

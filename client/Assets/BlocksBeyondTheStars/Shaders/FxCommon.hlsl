@@ -1,6 +1,6 @@
 // Blocks Beyond the Stars — shared effect globals for the URP passes (VFX overhaul #2152).
 //
-// Two families of per-frame GLOBALS (Shader.SetGlobal*, set by FxLights / FxScanWave on the client). They are
+// Three families of per-frame GLOBALS (Shader.SetGlobal*, set by FxLights / FxScanWave / HullSkinLight on the client). They are
 // deliberately NOT material properties: they live outside every UnityPerMaterial cbuffer (SRP Batcher rule —
 // a global inside the per-material buffer would be served stale per material, see #573).
 //
@@ -12,6 +12,8 @@
 //    a sharp bright lead edge, a soft trailing gradient and faint horizontal lines, drawn by every surface that
 //    includes this file from its own world position — no full-screen pass and no depth texture needed, so it also
 //    runs on Potato/Low and in the browser.
+// 3. The big hull (_Sc_HullLight). In the flight view the station or giant wreck beside the ship takes more light from around, by its
+//    direction, so that its shaded sides read as a body. Desktop from Medium up; the browser does not compile it.
 #ifndef BBTS_FX_COMMON_INCLUDED
 #define BBTS_FX_COMMON_INCLUDED
 
@@ -49,6 +51,33 @@ float3 BbtsFxLights(float3 wp, float3 N, float3 albedo)
 
     return albedo * acc;
 }
+
+#if !defined(SHADER_API_GLES3) && !defined(SHADER_API_WEBGPU)
+#define BBTS_HULL_LIGHT 1
+
+// 0: xyz the hull's middle (world), w how much of the light it has (0 = no hull)   1: xyz 1 / its half size, w how round it is lit
+// 2: xyz the way to the star, w 1 / the hull's reach along it   3: xyz the way to the gas clouds   4: xyz the way to the world
+// 5: the haze on the star's side   6: the gas   7: the world   8: the rest   9: its end away from the star   10: its end toward it
+float4 _Sc_HullLight[11];
+
+// The light from around on the big hull at world position `wp` with normal `N`; it ends softly outside the hull's box. The hull's
+// far skin has the same sum in its colours (HullLight.Around in Client.Core): change both, or the hull jumps where they swap.
+float3 BbtsHullLight(float3 wp, float3 N)
+{
+    float3 off = wp - _Sc_HullLight[0].xyz;
+    float3 at = off * _Sc_HullLight[1].xyz;
+    float3 out3 = abs(at);
+    float inside = _Sc_HullLight[0].w * saturate((1.15 - max(out3.x, max(out3.y, out3.z))) / 0.15);
+    float rounded = _Sc_HullLight[1].w;
+    float3 way = normalize(N * (1.0 - rounded) + at * (rounded / max(length(at), 1e-3)));
+    float gas = 0.5 + 0.5 * dot(way, _Sc_HullLight[3].xyz);
+    float world = 0.5 + 0.5 * dot(way, _Sc_HullLight[4].xyz);
+    float3 light = _Sc_HullLight[5].rgb * saturate(dot(way, _Sc_HullLight[2].xyz)) + _Sc_HullLight[6].rgb * (gas * gas)
+        + _Sc_HullLight[7].rgb * (world * world) + _Sc_HullLight[8].rgb;
+    float along = saturate(0.5 + 0.9 * dot(off, _Sc_HullLight[2].xyz) * _Sc_HullLight[2].w);
+    return light * lerp(_Sc_HullLight[9].rgb, _Sc_HullLight[10].rgb, along) * inside;
+}
+#endif
 
 // The scan-wave band at world position `wp` (additive colour; 0 outside the band or when no wave runs).
 float3 BbtsScanWave(float3 wp)

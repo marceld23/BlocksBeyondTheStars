@@ -721,6 +721,7 @@ namespace BlocksBeyondTheStars.Client
             var lampVolume = root.AddComponent<LampVolume>();
             lampVolume.Game = boot;
             lampVolume.Camera = cam;
+            root.AddComponent<FigureLight>().Follow(boot, cam, sky); // the light of lamps and caves on what is no block (Medium+ desktop)
         }
 
         /// <summary>The far terrain, the nebula, the atmosphere glow, the air motes and the micro-fauna.</summary>

@@ -70,6 +70,7 @@ namespace BlocksBeyondTheStars.Client
                 textures[i].Apply(true, true); // drawn once: no copy stays in main memory
             }
 
+            CloudShapes.Build(pixels, Heaps, tall); // the water mirrors the same outlines
             return textures;
         }
 

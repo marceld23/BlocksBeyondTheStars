@@ -13,11 +13,22 @@ through it), [CREATURE_TAMING.md](CREATURE_TAMING.md) (companions and their spec
 | File | Role |
 | --- | --- |
 | `CreatureBuilder.cs` | Builds the body from the descriptor — cubes in code, no art asset. The partials hold the rest: `.BodyPlans` (medusa, titan, arachnid, biped, worm, ray), `.Giants`, `.Parts` (limbs, heads, pivots), `.Primitives` (part and mesh primitives), `.Materials` (colours, textures, mood, coat kit) and one file per authored body (`.Hound`, `.Sounder`, …) |
+| `CreatureBuilder.Stance.cs` · `.Face.cs` · `.Limbs.cs` | The body of every rolled standard animal (see "The standard body"): torso, belly, back patterns and necks; the face; legs, feet, tail, fins, crest |
+| `Client.Core/Creatures/CreatureStance.cs` · `CreatureBodyLayout.cs` · `TrunkHalves.cs` · `BodySections.cs` · `CreatureFaceKit.cs` · `CreatureHeadSpots.cs` · `CreatureHeadRest.cs` | Which build a species has and its proportions, where every box of it sits, how a torso box is cut into coat and belly, colour bands on a sloping body, snout and ears, where eyes and horns sit, how far a lying head is lowered (unit-tested off Unity) |
+| `Client.Core/Creatures/PartTaper.cs` · `PartSoft.cs` · `SoftBox.cs` | The forms a box part can take: one end narrower, and ends that are drawn in — a chest and a rump that round off, a belly with a keel, a thigh whose top sinks into the flank — with the mesh rows they need |
+| `CreatureBuilder.BigCoat.cs` · `Client.Core/Creatures/BigCoat.cs` | The pattern of a titan and a colossus: one picture as long as the trunk, laid round the whole animal (see "The coat of a very big animal") |
+| `CreatureBuilder.Titan.cs` · `.TitanHead.cs` · `.Pets.cs` · `.Monkey.cs` · `.Plates.cs` · `.GiantForms.cs` | The shaped big and special bodies (see "The big and special bodies"): titan, dog and cat, monkey; fins, wings, crests and tails for every body; the giants' tubes, fins and jaws |
+| `Client.Core/Creatures/TitanLayout.cs` · `PetLayout.cs` · `BipedArms.cs` · `BodyBox.cs` · `HeadEyes.cs` · `AnimalOutlines.cs` | Where their boxes sit, how far a biped's arms may hang out, how a sloping body is measured, where up to eight eyes fit on a face, which fin, wing and crest shape a species has (unit-tested off Unity) |
 | `CreatureRig.cs` | `LegRig` / `WingRig` / `RigDescription` / `CreatureLod` — what the builder hands the animator |
-| `CreatureAnimator.cs` | Poses the rig every frame |
-| `CreatureFeet.cs` | Decides when each foot steps and where it plants |
+| `CreatureAnimator.cs` | Poses the rig every frame. `.Lively.cs` is the motion in use, `PoseClassic` the older one behind the look switch `animals=off`; `.Hound` and `.Sounders` add their own body language |
+| `CreatureLife.cs` | What one animal is up to: feeds the rules below from the drawn motion, the player and the world's clock |
+| `CreatureLegPoser.cs` · `CreatureFacePoser.cs` | Stand the legs on the ground; pose head, neck, eyes and lids |
+| `CreatureFeet.cs` · `CreatureFeet.Stride.cs` | Decides when each foot steps and where it plants (`Walk`; the older `Plan` serves the classic motion) |
 | `Shared/Definitions/CreatureGait.cs` | The pure gait mathematics (unit-tested off Unity) |
-| `Shared/Definitions/CreatureIk.cs` | Two-bone leg IK (unit-tested off Unity) |
+| `Shared/Definitions/CreatureIk.cs` | Two-bone leg IK of the classic motion (unit-tested off Unity) |
+| `Client.Core/Creatures/CreatureBodySway.cs` · `MotionSpring.cs` · `CreatureLegSolve.cs` | Weight: lean, nose, head lead, tail and ears; the damped spring; the leg angles (unit-tested off Unity) |
+| `Client.Core/Creatures/CreatureIdleActs.cs` · `CreatureIdleActor.cs` · `CreatureGrazeReach.cs` | The idle acts, which one comes when, and how a body gets its mouth to the ground (unit-tested off Unity) |
+| `Client.Core/Creatures/CreatureAttention.cs` · `CreatureGazeBudget.cs` · `CreatureLids.cs` · `CreatureFlightRhythm.cs` | Gaze, notice and greeting; who may look at once; eyelids; wing rhythm (unit-tested off Unity) |
 | `Client.Core/Creatures/CreatureHides.cs` | The hide name table, the pools and the per-part hide pick (unit-tested off Unity) |
 | `Client.Core/Creatures/CreatureCoat.cs` | Species seed, proportions hash, coat pattern + pattern colour, per-part coverage, jitter |
 | `Client.Core/Creatures/CoatMasks.cs` · `CoatBake.cs` | The pattern masks (drawn in code or read from a tile), the hide normalisation, the texel mix of hide × colours × glow |
@@ -46,8 +57,8 @@ birds and the sea animals" below) branch off after them in their own partials.
 **Worm (#2109, generation 18).** `BuildWorm`: a legless slitherer, knee- to hip-high (`WormRules`) — Marcel's finding
 on a sand sea was that every "worm" walked, because the generator never gave a Land species 0 legs and a long body
 could still roll the `Slitherer` style. The rig is the classic box head (skull, hinged jaw, eyes, antennae for the
-horns) on a low pivot at the front, and behind it a chain of `BodySegments` (6–12) tapering links built with `AddTail`
-and handed to the animator **as the tail**: `PoseTail` already runs its beat link by link (each lags the one before by
+horns) on a low pivot at the front, and behind it a chain of `BodySegments` (6–12) tapering links (`AddWormBody`)
+handed to the animator **as the tail**: `PoseTail` already runs its beat link by link (each lags the one before by
 0.55 rad, 8–34° on the move, curled at rest), and a legless land crawler "undulates", so the whole body runs the wave
 that is the slither — no new animator code. A belly stripe and, on a crested species, a dorsal ridge ride the first
 links. Render-only, no colliders (small). The server side is the ordinary crawler: `MotionClass.Crawler`, no jumps.
@@ -150,7 +161,7 @@ coat (`CoatKit.Mat(CoatPart)`) for a material per **part role**:
 
 | Role | Parts | Hide | Colour |
 | --- | --- | --- | --- |
-| `Torso` | body segments, disc, thorax/abdomen, hips, a giant's core, a colossus neck | torso | body |
+| `Torso` | body segments, disc, thorax/abdomen, hips, a giant's core, a colossus neck, the standard body's neck links (long in Z) | torso | body |
 | `Neck` | titan neck and trunk chains (long in Y) | torso | body |
 | `Head` | the skull box, a giant's skull and snout | head | body |
 | `Jaw` | jaw, eyelids, eye and antenna stalks, a pyramid head (a mesh without UVs) | head | body, never patterned |
@@ -265,7 +276,8 @@ the entity id (plain, ±5 % brightness, a 4 % warm or cool lean), so individuals
 materials stay shared (#1514: one material per (colour, texture, glow)). Every animal also wears one of
 eight **placements** (#2865, `CreatureCoat.PlacementVariant`): its part cubes shift their UVs by a fraction
 of a tile and may mirror them, so the same coat lands differently on each animal of a herd — no extra
-textures, a few more cached meshes.
+textures, a few more cached meshes. The shared part meshes do not stay for ever: some seconds after a change of world
+`CreatureBuilder.TendMeshShelf` destroys those nothing in the scene wears, once more than 2000 lie on the shelf.
 
 **Texel density.** Every cube part's mesh is swapped for `TiledCube` (same shape and bounds, so colliders
 are untouched): its UVs repeat the hide once per 0.6 world units on every face — 1.2 for the coarse hides
@@ -296,7 +308,8 @@ of overwriting one another.
 
 **Hips sit at the body's real half-width.** They used to be pinned at `0.5` units while a wide body
 (`bodyWide` up to 1.40) reaches `0.77`, so broad species grew their legs out of the middle of the
-belly. `TaperAt` gives the half-width at a point along the spine, because the segments taper.
+belly. On a rolled animal `CreatureBodyLayout.HipX` puts the thigh into the flank of the box it stands under; on the old
+row of segments (authored animals) `TaperAt` gives the half-width at a point along the spine.
 
 **Leg rows spread over the whole torso.** They used to be distributed over a single *segment's*
 length regardless of body length, so a 4-segment body carried all its legs in a cluster at the
@@ -311,17 +324,31 @@ relationship:
 
 ```
 stride length = 2 · legLength · sin(amplitude)      // the chord a planted foot sweeps
-cycle rate    = speed ÷ stride length               // ⇒ the planted foot is stationary
+cycle rate    = speed · duty ÷ stride length        // ⇒ the planted foot is stationary
 ```
+
+The **duty factor** — the share of the cycle a foot is down — belongs in the rate (`PlantedCycleRate`): a foot covers one
+stride length only while it stands, so the body travels `stride ÷ duty` in a whole cycle. The first version left it out
+(`CycleRate`, still used by the classic motion and, with the duty passed in as its scale, by the guardian giants): the legs
+beat 1.6 (walk, 0.62) to 2.5 times (bound, 0.4) too fast, and the foot planner had to hide it.
 
 Within the stance the **angle is the arcsine of a linear sweep**, not a linear sweep itself: it is
 the foot's ground *position* that must move linearly (the hip travels over a still foot). A linear
 angle leaves a ~15 % velocity ripple across the stance at 30°, which is exactly the residual skate.
 
-`IdleAmpDeg`/`WalkAmpDeg` keep the amplitude in a deliberately narrow band (12°–30°): the cycle
-*rate* carries the speed, the stride length only stretches ~2×, so the frequency range stays
-believable. A giant's slow stride then falls out of the geometry — its stride length is metres — and
-the hand-tuned `CadenceScale` from #638 is left as a small extra drag rather than doing the whole job.
+An honest beat is slow, and a slow beat with a short step looks lazy. So **every gait has its own stride**
+(`AmplitudeDeg`): the walk swings the leg 22–28°, the trot 28–34°, the bound 36–42°, the tripod 24–30°, the metachronal wave
+18–22°, a paddling leg 16°. Past three strides a second (`ComfortRate`) a body reaches further — at most 12° — before it
+beats faster (`StretchedAmplitudeDeg`), and nothing beats faster than 5 a second. A giant's slow stride falls out of the
+geometry: its stride length is metres. The hand-tuned `CadenceScale` from #638 was a drag that stood in for the missing duty;
+the living motion ignores it.
+
+A leg that reaches out needs room: `StanceDrop` says how far the hips ride below a dead-straight leg for a given swing and
+splay, and `BendBody` lowers the body by it. The body settles into that lower stance as it starts to walk
+(`CreatureLife.Settled`): a small animal at once, a titan in about a second — it is a third of a block there. A body the
+player bumps into (the colossus, the Soundrak) must not change its height at all, because its colliders ride on it and the
+server's hit volumes do not move: it swings its legs 18° at most (`LevelSwingDeg`) and rides at the height that needs, about a
+seventeenth of the leg below straight legs, standing or walking.
 
 ### Footfall patterns
 
@@ -341,15 +368,96 @@ A gait change re-phases every leg, so the animator holds the switch until the sp
 transition band (`TransitionHysteresis`) and then cross-fades the two poses over `GaitFadeDuration` —
 otherwise the legs pop.
 
-Standing still the cycle rate is zero and the pose would freeze mid-stride, so the gait is faded out
-against a barely-there idle sway.
+Standing still the cycle rate is zero and the pose would freeze mid-stride, so the feet go back under the body one after
+another (see [Foot planting](#foot-planting)); away from the planner the swing is faded out.
 
 ### Body weight shift
 
 `BodyBob` and `BodyRoll` ride on the same phase: walking and trotting bodies dip twice per stride
 (once per support pair), a bounding body once, and only the gaits with a left/right support asymmetry
-roll. This is what sells the body's mass; it is scaled by how much of the gait is showing, so a
-standing animal does not bob on the spot.
+roll. A bounding back rocks nose down as the front pair lands (`BodyRock`). This is what sells the body's mass; it is
+scaled by how much of the gait is showing, so a standing animal does not bob on the spot.
+
+## Weight, moods and small acts
+
+`CreatureLife` belongs to each animator and holds everything about the motion that is not a joint. It reads only what is
+**drawn** — the root's velocity and heading, the flags of the snapshot on screen — so it can never disagree with the picture,
+and it changes nothing the server knows. The rules are plain classes in Client.Core.
+
+**Weight** (`CreatureBodySway`). From the smoothed turn rate and forward acceleration come a lean into the curve, a nose
+that dips on braking and lifts on the push-off, a head that looks up to 25° ahead into a turn, and a tail and ears that
+follow late on a damped spring. `WeightOf(size)` decides how it reads: a small animal leans up to 9° and quickly, a big one
+3.5° and slowly. Only the tail and the ears swing; the body itself is not springy, or the animals would look like jelly.
+`CreatureLife.Firmness` scales it per body: 1 for an ordinary animal, 0.5 for a titan, 0.35 for the arachnid, 0 for the
+building-sized giants and the other solid bodies the player bumps into. The hips only ever go **down** for a lean or a dip
+(`LegRoom`, `CreatureLegSolve.TipRoom`) — a body that tips up would pull its own feet off the ground — and the total stays
+within 0.8 of `LieDownLimit`. For the same reason a crawler on legs keeps only a third of its weave while it walks: the full
+one swings the hips of a long body further to the side than its planted feet can follow.
+
+**Idle acts** (`CreatureIdleActs`, `CreatureIdleActor`). The first act comes 0.6 to 1.6 seconds after the animal stops, the
+next ones after a rest of one to three seconds. What a body can show is decided once (`AllowedFor`):
+
+| Act | What it needs | What happens |
+| --- | --- | --- |
+| Look, ear flick | a head · ears | looks to one side and the other; one ear flicks |
+| Weight shift | legs | leans from one leg to the other |
+| Eat, sniff | legs (sniffing also without), not upright | the mouth goes to the ground, nibbles, then the animal looks up and chews |
+| Scratch | four or five legs, no giant | a hind foot comes up and beats, the head bends toward it. A two-bone leg gets its sole about 0.8 of its length forward: to the throat of a short body, the flank of a long one, the belly of a horse — never to the ear |
+| Shake | legs, no giant | one wave: head, body, tail |
+| Stretch | four legs or more, no giant | a bow at the front with a yawn, not before 2.5 s of standing |
+| Doze | not upright | the head sinks, the ears fall back, the eyes stay open; never a skittish or hostile animal, and not before 6 s of standing |
+| Preen | a two-legged body with wings | the beak goes into the own wing |
+| Tail swat | a tail and legs | one swing |
+| Threat | legs; hostile animals only | ducks the head and shows the mouth |
+
+- **Who does what** comes from the mood (`CreatureMood`, from the temperament): a calm animal mostly eats, a skittish one
+  mostly looks about and never dozes, a hostile one threatens and never grazes.
+- **The same on every client.** The pick folds the animal's id (`CreatureIdleActs.SeedOf`) with the server's clock in steps
+  of four seconds — no message and no `Random`. A figure without an id (a menu picture) gets
+  a number of its own.
+- **The mouth reaches the ground on every body** (`CreatureGrazeReach`): the neck joints, the head and a little of the body
+  are bent just so far that the lowest part of the face touches, measured once on the built body. The old gesture was a fixed
+  52°, too little for a short neck and too much for a long one. A tipping body also comes down as a whole (`LegRoom`); the
+  reach counts that in, and `TipLimit` stops the tip before the belly touches the ground. On a body of four segments it is
+  more than the tip itself.
+- **Food** is a plant, or ground something grows in, under the lowered mouth (`IsFood`) — asked once per meal. On rock, sand or
+  metal the animal only sniffs.
+- **An act ends cleanly.** When the animal walks on, the act fades within 0.3 s while the legs already step, and one that was
+  eating goes on chewing for a moment. `CreatureAnimator.TakeChew()` is true once as it starts to nibble and once as it looks
+  up: the moment for the chewing sound.
+- An animal that begs, lurks, sleeps, stares, greets or is dazed does none of this.
+
+**Attention** (`CreatureAttention`, `CreatureGazeBudget`). An animal glances at the player: the eyes jump ahead (up to 16°),
+the head follows, up to 42° sideways, 30° up and 25° down. At most the three nearest look at once, hostile ones first; a
+whole herd that turns its heads together reads as a stage. A skittish or wary animal that the player comes up to freezes for
+one to two seconds — head up, ears forward, eyes wide, breath held: "I have seen you". The whole herd may freeze, but turning
+the head to the player takes one of the three places like any other look. It only shows on a standing animal;
+whether it flees is the server's decision. An owned animal is glad when its owner has been away for six seconds and comes
+within five blocks, and after it was fed (`Greet`): the tail wags, the ears move, the body makes two small hops, a bird
+flutters, a legless body wriggles.
+
+**Flight** (`CreatureFlightRhythm`). A flier with one pair of wings beats by its vertical speed: climbing without a pause,
+level two or three beats and a glide, sinking it sails. The stroke down is quicker than the one up, the body lifts a little
+with it, and a small bird beats faster than a big one. Its legs lie back along the belly. One and a half to three blocks
+above the ground, by its size, it flares: body upright, wings up and forward, feet reaching. Ground birds (the hen among
+them), hoverers and bodies with two or three wing pairs keep the beat described under
+[Several heads, wing pairs and fin pairs](#several-heads-wing-pairs-and-fin-pairs-generation-6).
+Hanging bodies let their legs trail, swimmers row with them.
+
+**Eyelids** (`CreatureLids`). The eyes of an animal that is awake are open: a lid that rested part of the way down made a waiting
+animal look bored or cross. Only a blink and sleep shut it; a yawn, a shake, a doze or joy bring it down by less than a third
+(`CreatureIdleActs.AwakeLid`), and startled, the eyes are wide open. It hangs from the upper edge of the eye. On a rolled animal it is as
+round as the eye, a mesh `RoundLod` does not track: a tracked lid turned back into its box after one look from far away. An open lid's renderer is **off** — one draw
+object less per eye of every awake animal — so a builder may count on lids costing nothing by day.
+
+**Pause and stasis.** `CreatureLife.FrameTime` hands out the world's time: while the world is paused, or the animal is
+frozen, everything about it stops together, the breath too.
+
+**Small devices.** On Low, Potato and in the browser the springs become plain followers and the eyes stay straight in the
+head. The rest runs on every tier.
+
+**The older motion.** With the look switch `animals=off`, read when an animal is built, there is no `CreatureLife` and
+`PoseClassic` runs — the motion from before all of this, unchanged, for comparison.
 
 ## Joints
 
@@ -371,7 +479,9 @@ the swing or straighten to carry weight on the plant.
   instead of the whole appendage swinging as one rigid box.
 - **Neck (titan)**: the head is parented to the top of the chain and a head gesture is shared out
   over the neck joints and the head, so a graze bends the whole neck. As a static stack a giraffe
-  could only nod at the top of a rigid column and never reach the ground.
+  could only nod at the top of a rigid column and never reach the ground. How far each joint bends is measured on the built
+  body (`CreatureGrazeReach`), and every angle goes **on top of** the pose the builder gave the joint: a hydra's necks stay
+  fanned out and a colossus looks ahead.
 - **Medusa**: the rim arms are chains too, and the bell's own contraction drives their amplitude, so
   they trail the pulse instead of waving independently of it.
 
@@ -449,6 +559,157 @@ a tamed hound wags, and the ears prick while it watches you and pin back while i
 four legs walk, trot and — at a charge — bound (`CreatureGait.Select`). `CreatureView` lunges and snaps a hound's jaw
 exactly when the server's bite lands (the fresh hit report from it), never on the random attack cadence.
 
+The dog and the cat share this rig but not this look: they are drawn by `CreatureBuilder.Pets.cs` (next section).
+
+## The standard body
+
+Every species the generator rolls on the `Standard` plan — the animals children meet most — used to be the same row of slabs
+on posts with a bare cube for a head; only colours and counts differed. `BuildStanced` draws them from a **build** instead.
+Nothing new travels on the wire and no world rolls anything else: the build is read off what the species already has.
+
+**Who gets it.** `CreatureStance.Fits`: a rolled species on the standard plan. Authored animals (`au_…`), the hound, the
+flowerling, and any body with a part designed for one of them (a comb, a beak style, a fluke, claws …) keep the body they were
+drawn on, in `Build`. With the look switch `animals=off` everybody does (`WearsBuild`).
+
+**The builds** (`CreatureStance.BuildFor`): weights by legs, habitat and temper, moved by size and segments, and the species'
+seed picks among the ones that fit. `ShapeFor` turns the build into numbers and varies each by the seed, so two grazers side by
+side are still two species.
+
+| Build | Known by |
+| --- | --- |
+| `Runner` | long thin legs, a deep chest and a tucked-up belly, a neck of two links carried high; on two legs an ostrich, its tail held out behind |
+| `Grazer` | a barrel on four posts, the head a little below the back, a thin tail with a tassel |
+| `Hopper` | a high round rump, a small chest, big haunches, long hind feet; on two legs a sparrow |
+| `Lumberer` | mighty shoulders, a back that falls off behind, a low head, thick legs |
+| `Waddler` | as wide as it is tall, short legs, no neck; on two legs a duck |
+| `Crawler` | flat, wide and close to the ground, the legs beside the body, a long thick tail |
+| `Climber` | a short body, higher behind, a big head, a tail that curls up |
+| `Swimmer` | no legs: thickest behind the head, slim at the tail, eyes on the sides |
+
+**The room.** `CreatureBodyLayout` places everything in units and keeps the server's numbers: nothing in front stands further
+out than the head reach (`BodyTraits.Reach` = `CreatureFootprint.Radius`), the tail no further than the old straight one did,
+the crown below the name's line. An animal that would be too long gives up torso first (down to two thirds), then moves forward,
+then loses tail.
+
+**One body.** The torso boxes run a tenth into each other, meet at the same cross-section, and every other one is 3 % smaller:
+no flat seam, and never one surface shared by two boxes. `TrunkHalves` cuts each box at the belly line, one level along the whole
+animal: above it the coat (`Coat`), below it the pale belly (`Belly`), set in a little on both sides, narrower at its lower edge, and
+baked into the coat's mesh. It used to be a band round the box and stood out of the body like a board. The outer ends of the trunk
+are drawn in (`PartSoft.Trunk`): the back comes down, the belly goes up and the sides come together at the chest and the rump, so
+that the trunk does not end in a cut face. What lies on the back (`BodySections.BandTo`: stripe, saddle, cape) comes down with it.
+On a furred animal the belly stays short-haired — blades of its own would cost three draw objects per box — and the fur of the
+flanks hangs over its edge, while the back patterns are parts of their own with fur. A bird's breast is a part of its own for its feathers. The neck links wear the
+**torso's** coat: like the torso they are long in Z, and the `Neck` maps are drawn for a neck that is long in Y — on these boxes
+their stripes ran along the neck instead of round it.
+
+**The face** (`CreatureFaceKit`): five snouts (short, long, broad, blunt, pointed) and three beaks, six kinds of ears (upright,
+round, long, drooping, sideways, tufted) chosen by build, temper and horns; a fish has only its mouth. A pair of horns stands
+where round and upright ears would, so a horned animal has sideways or drooping ones, and no ears if it has several heads.
+The skull's lower edge is level on every build (`SkullFor`), or a wedge would stay open above the jaw. The upper half of the snout
+is baked into the skull, the lower half into the jaw, so the face needs no renderer of its own; the dark board on the palate is the mouth
+line, and the inside of the mouth when the jaw opens. The ears are in the rig's `Ears`, left first. Peaceful animals get no
+teeth, and hunters none either: a hunter is told by its build, its pointed ears and its snout.
+
+**On two legs** (`CreatureStance.Upright`). The trunk is an egg, deepest over the legs, and grows stouter rather than longer with
+every segment. The one pair of hips stands under the weight of trunk, head, neck and tail (`CreatureBodyLayout.HipZ`), a runner's
+tail is stretched out behind as a counterweight. At the full length of a four-legged body such an animal was a plank on two sticks.
+
+**Eyes and horns** (`CreatureHeadSpots`, on the authored bodies too). From three eyes on one friendly pair is big and the others
+are small ones in a row above it — the old row grew wider with every eye until the outer two hung beside the head. Eyes stay above
+the snout. On a rolled animal (`CreatureFaceKit.EyesOn`) they may look a little over the crown, never float above it: the room between
+snout and crown is what limits an eye's size, and kept below the crown a flat head or one with three eyes had dots for eyes. Horns stand on the skull, a bowed pair a little before the ears; their old height counted the length of the *legs* in.
+
+**Limbs.** The thigh is thick and starts inside the flank; its top is drawn in (`PartSoft.Crown`) and so sinks into the body instead
+of standing on it as a box with a lid; a crawler's thigh bulges out further, but its top too ends flush with the flank. The shin is
+slim and both reach over the knee. Neighbouring thighs cover at most three quarters of the way from hip to hip
+(`CreatureBodyLayout.FitThighs`, measured on the length the torso really has): on a body of one piece they used to run into each
+other and hid the trunk. The foot goes with the animal (`CreatureStance.FootFor`): paw with toes, hoof, split hoof (peaceful grass eaters of the land), bird's foot, web. It is built
+up from the foot joint, which stands ON the ground. Joints rest unrotated; a sloping neck or tail is in the joints' positions and in
+the lie of the meshes, because the animator sets a tail link's rotation anew every frame: each link's box lies unrotated on a
+still pivot (`TailLie`) that carries the slope, and the coat hangs its feather fan on that pivot too. A plumed tail is
+carried higher than a bare one and levels out in its last link (`BuildShape.TailSlope`), or the feathers would sweep the ground. Where feathers are not drawn, a bird's tail ends in
+one fan-shaped plate baked into the last link.
+
+**Draw objects.** New are the neck links (0 to 2) and two ears; the belly slab, the back patterns of a bare hide and the row of crest
+plates (now one renderer) are gone. A new part that does not move belongs into `BakeOnto`; a further material in it is still a
+further draw call, so reuse the ones the part already has.
+
+## The big and special bodies
+
+The titan, the dog, the cat and the monkey used to be equal boxes in a row. They are now built from tapered boxes that run into
+each other, with the same joints as before; fins, wings and crests of every body are cut to a shape. The look switch
+`animals=off` (`LookProbe.AnimalsOff`) brings every old body back in the same build, so each builder below still has its old path.
+
+**What stays.** Joints, chains and their names, the server's numbers (`CreatureFootprint`: radius and head reach, the hound's
+muzzle depth, `BipedRules`, `WhaleRules`), the seat, the name's height and every collider. A shaped part lies inside the box it
+replaces (`PartTaper`, `PartOutline`), and a part that keeps a collider keeps the collider of the whole box.
+
+| Body | Builder | What gives it its form |
+| --- | --- | --- |
+| Titan, elephant | `BuildShapedTitan` | `TitanLayout`: two or three masses that draw in at both ends and end inside each other, under a back line with shoulders, a saddle and a rump; each is a coat with a rounded belly that hangs out of it a little narrower and goes up at chest and rump; an arched hump over the shoulders (four heights, by species), a chest the neck grows out of, a neck column that thins out, thighs whose tops sink into the flank, a broad foot with three nails, a hanging tail with a tuft |
+| … its head | `AddTitanFace` | a skull with a dome, heavy pale brows that hang at their outer ends, a broad muzzle whose pale lips meet in a thin dark line, or a trunk that grows out of the forehead; the tongue lies in the jaw's mesh and shows only while the mouth is open (desktop from Medium up; elsewhere the jaw has one colour and one draw); brows and corners of the mouth turn round while it is angry. Ears: an elephant's fan with a folded rim, or — by species — a small fan, a round one, a hanging leaf. Tusks curve up; a single or odd one is a nose horn |
+| Dog, cat | `BuildPet` | `PetLayout`, one table per animal: chest, waist and rump, a neck that leans forward with a pale bib, cheeks, a soft muzzle with a nose, a tongue in the open mouth, legs that thin out to small paws with toes, a tail carried up. A dog shows teeth only while it is angry |
+| Monkey | `BuildMonkey` | a pear-shaped body, a light face with a dent between the brows, a muzzle and a smile, round ears at the sides, hands with fingers and a thumb, feet with a big toe, a tail in a curl |
+| Rolled biped | `BuildBiped` | narrow shoulders, limbs that thin out, arms that lean out as far as the server's room allows (`BipedArms`: 9 degrees on a slim species, 3 on the broadest) |
+| Worm | `AddWormBody` | one line from the head to a blunt tip. The shared `AddTail` takes 22 % off every link and came out below nothing after the fifth, so a long worm grew thick again |
+| Ray | `AddRayDisc`, `AddRayPanel` | a disc with a snout, three panels whose depths meet at the seams (`AnimalOutlines.RaySeam`), so the wing is one edge to a pointed tip, and the first of which starts under the disc's leaning side (`RayLap`); a whip that thins out |
+| Arachnid | `BuildArachnid` | a thorax like a shield, a short neck to the head, pointed fangs |
+| Whale | `BuildWhale` | torso boxes that narrow into each other, flippers and fluke cut to a shape |
+| Colossus, leviathan, sky giant | `CreatureBuilder.GiantForms.cs` | tubes without steps, a dorsal fin that rises and falls over its segments, plates, spikes, crystals and tusks with a point, teeth along the rim of the jaw. A colossus' trunk rounds off below and at its ends inside the box a player walks on, its belly hangs out of it rounded, haunches grow out of the flank, shins and feet thin out; every collider is the old box |
+
+**Fins, wings, crests** (`CreatureBuilder.Plates.cs`). `AnimalOutlines.For` draws a species' back fin (4 shapes), side fin, tail
+fin, crest plate and bare wing (3 each; an insect's wing for two pairs and more) from its own number. An animal of the earth has
+its natural shape; a creature that somebody drew (`KeepsItsDrawing`) keeps its planks. A feathered wing keeps its measures:
+the panel is only the arm at the leading edge, and the feathers are measured on span and chord, not on the arm.
+
+**Patches on a sloping body.** The pale belly, a cape, a saddle and a stripe follow the slopes of the box under them
+(`BodySections.BandTo`) and the belly ends at one level along the whole animal. They are baked into that box's mesh. The thigh
+stands far enough out of the flank to stay in front of the belly's colour (`TitanLayout.Hip`, `PetLayout.HipX`). A titan's belly
+is no patch but the lower half of its body (`TitanLayout.Belly`), inside the coat's outline. On a dog or a
+cat in fur (`WearsFur`) the belly is as high as the felt beside it and short-haired; only a back pattern would be a part of its
+own with its own blades.
+
+**The coat of a very big animal** (`BigCoat`, `CreatureBuilder.BigCoat.cs`). The other animals repeat their 64-texel coat every
+0.6 m on every part. On a trunk ten metres long that was the same few blotches in rows, and every box began them anew. A titan and
+a colossus (`CoatKit.Big`) bake ONE picture as long as the trunk (`BigCoat.Reach`, 3.5 units): the species' own mask lies in it
+twice along and twice up, each time bent differently and with marks of another size, so that nothing repeats. When the body
+stands, `LayBigCoat` gives the parts that wear it the coordinates of the unrolled skin (`BigCoat.Unroll`): up one flank, over the
+back, down the other one, round the corner to the chest. A patch goes on over a seam, and nearly over the edges of the back: the
+skin is folded at one height and width for the whole body, so where the real back differs it is off by up to a quarter of a unit
+at the right edge and half a unit (about one spot) at the left one. Stripes still go round a leg (`BigCoat.Lie`). The picture has
+256 texels a side where hides have their own surface, 128 on the other tiers; the hide's own drawing lies in it eight times, about
+one metre each on a titan, so hair stays hair, and the glow marks four times, equally big on every tier. The pictures are large, so
+they are not kept for ever: `BigCoats.RoomFor` is asked before an animal's first part, drops what no living animal wears when the
+shelf is full (64 pictures), and decides for the whole animal. Parts
+in one colour (belly, jaw, lids) bake that colour into their tile as well: as the material's colour it goes through one conversion
+more than the picture beside it and came out much darker. The placed patterns (stripe, cape, saddle, eye band, tail rings) and the
+countershading stay as they are.
+
+**Fur** (`StartFur`, `FinishFur`; the shared start serves the standard animals only). Every furred part costs a renderer for its
+felt, and a second one where the species wears strands, so only the parts that make the outline are furry; lower legs, feet,
+arms and jaw show the hide's picture. The titan wears no blades at all, as before: on it every part would.
+
+| Renderers, High and Medium | Old body | New body | with fur |
+| --- | --- | --- | --- |
+| Dog | 42 | 27 | 39: torso, neck, thighs, head, tail |
+| Cat | 44 | 27 | 40: the same, and strands on the nape |
+| Monkey (lives in troops of nine) | 23 | 23 | 27: torso and head, with strands |
+| Elephant | 33 | 34 | – |
+
+The numbers are counted from the builders. A baked part in another material is still a draw call of its own (a submesh), so the
+draw calls fall less than the renderers do.
+
+**Three rules for a new part.**
+
+- *A fixed bend needs a joint of its own.* The animator sets every link of a tail and of a trunk from straight in every frame,
+  so a hanging, lifted or curled one gets an extra pivot (`TailRoot`, `TrunkRoot`, `TailBend0…`).
+- *The foot stands on the ankle.* The foot planner puts the foot joint on the ground, so a sole starts at that joint and goes up.
+  The shared `AddLeg` hangs it below, inside the ground; `StandOnFoot` lifts it for the arachnid and the rolled biped.
+- *Bake what does not move.* A face is one skull, one jaw and the eyes; brows, cheeks, nose, toes and nails are in the mesh of
+  the part they sit on (`BakeOnto`). That is what pays for the neck, the hump and the fur (table above).
+
+`SweptBack` states the side of a swept fin once: the old whale and giants had the sign wrong and pointed their flippers ahead.
+
 ## The animals of Earth (#3973)
 
 The first seven Earth animals are fixed species in `data/creatures.json` (`dog`, `cat`, `rabbit`, `cow`, `sheep`, `monkey`,
@@ -456,12 +717,12 @@ The first seven Earth animals are fixed species in `data/creatures.json` (`dog`,
 
 | Animal | Body | What makes it read as that animal |
 | --- | --- | --- |
-| Dog | `Hound`, size 0.8 | fur coat (the explicit coat's hide wins over the hound's scales), `Floppy` ears, a muzzle with teeth, the hound's long tail |
-| Cat | `Hound`, size 0.45 | `Pointed` ears, a short muzzle (`snoutLength` 0.25), claws, the long tail |
+| Dog | `Hound`, size 0.8 | fur coat (the explicit coat's hide wins over the hound's scales), `Floppy` ears, a muzzle, teeth only when it is angry, a fluffy tail (`BuildPet`) |
+| Cat | `Hound`, size 0.45 | `Pointed` ears, big eyes, a short muzzle (`snoutLength` 0.25), thin legs, a long upright tail (`BuildPet`) |
 | Rabbit | `Standard`, `Hopper`, size 0.35 | `Tall` ears (the ear trait works on every standard head) |
 | Cow | `Standard`, `Grazer`, size 1.5 | two horns, the `Patches` coats |
 | Sheep | `Standard`, `Grazer` | the `wool` hide, which `CreatureBuilder.Coat3d.cs` already draws as a shaggy fleece |
-| Monkey | `Biped` with two arms | the biped's tail (`hasTail`) |
+| Monkey | `Biped` with two arms | a light face, round ears, long arms, a curled tail (`BuildMonkey`) |
 | Elephant | `Titan`, size 3.5 | `hasTrunk` (now on the record, so the titan builder draws the trunk), two horns worn as tusks, the `wrinkled` hide |
 
 The one new builder trait is `CreatureEarStyle.Floppy` (appended; `CreatureBuilder.Hound.cs` → `AddFloppyEars`): two flat flaps
@@ -730,24 +991,35 @@ calm, the scan, the NPC look), `SoaniriPaletteTests` (#3423: every colour in the
 
 The gait alone stops the skate, but it does it in the *body's* frame: all feet sit on one flat plane
 at one body-relative height. On a hillside half of them hang in the air and half sink into the hill.
-`CreatureFeet` gives each foot a real world-space target on a real block, and `CreatureIk` solves the
-leg backwards from it.
+`CreatureFeet` gives each foot a real world-space target on a real block, and `CreatureLegPoser` solves the leg backwards
+from it (`CreatureLegSolve`).
 
-- A foot steps when its own gait phase says it is its turn **and** the body has actually walked past
-  it. Standing still there is no slip, so a standing animal keeps its feet exactly where they are
-  instead of marching on the spot.
+- **Walking** (`CreatureFeet.Walk`), a foot steps when its own gait phase says it is its turn and the body has walked past it.
+  It lands half a stride **ahead** of where its hip will be, aimed at the middle of the stance to come and along the curve the
+  body is turning on (`HomeSoon`), so it is as far in front when it lands as it is behind when it leaves. The gait alone
+  decides how many feet are up — a bound lifts two and two. The step takes the **whole** swing phase, on a titan more than a
+  second: cut short, the foot stands too long and is dragged out of the leg's reach. If the beat quickens meanwhile, the
+  foot in the air quickens with it.
+- **Standing** there is no phase to follow, so the foot furthest out of place takes a small step home, one at a time (two
+  in a quick turn, a third of them on a many-legger). That is how an animal turns on the spot and how it settles after a
+  stop, without all feet snapping over at once. Feet that are in the air when it stops turn back and come down under their
+  hips (`TurnBackHome`); the places they were going to lie ahead of where the body now stays.
+- The leg only rolls outward and pitches forward or back; the knee always folds the way it was built. `CreatureIk`, which
+  the classic motion still uses, turns the leg toward the target about the upright axis instead, and so swings the knee
+  round by 180° each time a foot passes under its hip.
 - Ground is probed **once per new target**, never per frame — a handful of block lookups a second per
-  creature. Scene coordinates index the world grid directly (they are the player's own world
-  coordinates offset by whole wrap periods — the same assumption `MicroFaunaView` makes). Water is
-  not ground: a walker wading a pond keeps its feet on the bed.
-- Body height, pitch and roll come from the plane through the planted feet, and `CreatureView` stops
-  applying its own velocity-derived slope pitch while that is active (`FootPitchActive`) so the body
-  is not tilted twice.
+  creature — plus one foot of a standing animal every quarter of a second, in case the block under it was dug away. Scene
+  coordinates index the world grid directly (they are the player's own world coordinates offset by whole wrap periods — the
+  same assumption `MicroFaunaView` makes). Water is not ground: a walker wading a pond keeps its feet on the bed.
+- Body height, pitch and roll come from the plane through all feet — a stepping one counts with the place it is going to, or
+  the plane would tip at every step — and `CreatureView` stops applying its own velocity-derived slope pitch while that is
+  active (`FootPitchActive`) so the body is not tilted twice. A two-legger stays upright.
 - **Network jitter is the real hazard here.** Positions arrive as server snapshots (7.5 Hz near the player,
   2 Hz farther out) and are drawn by buffered Hermite interpolation ([ENTITY_MOTION.md](ENTITY_MOTION.md)), so a
   foot planted in world space could still drag or pop on a correction. Targets are re-planted once they slip past
-  a threshold, a slip of more than three strides snaps rather than drags, and a teleport-sized root jump (spawn
-  shove, eviction, a longitude wrap) resets every foot. The animator low-passes the root speed and velocity it
+  a threshold, a foot more than about two leg lengths out of place snaps rather than drags, and a teleport-sized root jump (spawn
+  shove, eviction, a longitude wrap) resets every foot. When the planner takes over or lets go, the feet slide over to the new
+  place instead of jumping there. The animator low-passes the root speed and velocity it
   reads (80 ms) before they drive the cadence, the gait choice and the foot targets (#2667).
 - Near LOD only, and only for grounded walkers and crawlers that are neither airborne nor lying down.
 
@@ -763,7 +1035,9 @@ The drop is capped by the body's own clearance (`CreatureRestPose`, Client.Core)
 (`y = 0` is where the feet stand) — with the parts on a head turned to the resting pitch, and without the limbs that fold
 or curl as the body comes down (legs, arms, tail, trunk, tentacles; counting a tail that reaches the ground would leave
 the body hovering over its tucked legs). `RigDescription.LieDownLimit` is that height less a margin of `4 %` of the body
-unit (at least 2 cm). Before #4419 the drop was the plain leg share, and `CreatureView.UpdateSleep` lowered the whole
+unit (at least 2 cm). The standard body measures before its coat is hung (hair may touch the ground) and picks the head's pitch
+itself (`CreatureHeadRest`, `RigDescription.RestHeadPitch`): 34° where there is room, less on a flat animal, whose chin would
+otherwise hold the whole body up. Before #4419 the drop was the plain leg share, and `CreatureView.UpdateSleep` lowered the whole
 figure by another 12 % of its size — on long random legs the belly ended up a third of a block inside the ground. A
 sleeper breathes with a slow 2 % stretch of the body; the margin covers its low point.
 
@@ -775,14 +1049,15 @@ world's live cap (~25–45, hard cap 64). `CreatureView` now assigns a tier per 
 | Tier | Distance | What runs |
 | --- | --- | --- |
 | `Near` | < 20 m | everything, including foot planting and IK |
-| `Mid` | < 45 m | gait, wings, tail, body, face detail; no ground probes |
-| `Far` | < 90 m | the same, every third frame with the banked time |
+| `Mid` | < 45 m | gait, wings, tail, body, face detail, idle acts; no ground probes, the feet follow the gait on flat ground |
+| `Far` | < 90 m | the same without eyes, lids, ears and jaw, every third frame with the banked time |
 | `Frozen` | beyond | nothing — the body still moves, it just stops posing itself |
 
 **Reduced effects** (the same setting that halves the micro-fauna) scales all three distances to
 55 %. Each tier keeps a couple of metres of hysteresis, so an animal grazing on a boundary does not
 flip between two levels of detail every frame. Coming back from a coarse tier re-syncs the speed
-estimate and re-plants the feet, so a creature does not sprint or drag on its first frame back.
+estimate and re-plants the feet, and one that was `Frozen` also forgets the running act and the last lean
+(`CreatureLife.Wake`), so a creature does not sprint, drag or tip over on its first frame back.
 
 ## Testing
 
@@ -791,7 +1066,8 @@ by the server suite:
 
 - `CreatureGaitTests` — the stance sweep is monotonic, its foot velocity is constant to within 5 %,
   the swept chord equals `StrideLength`, the pose is continuous across both phase boundaries,
-  `Select` never returns a gait the body is not allowed.
+  `Select` never returns a gait the body is not allowed. With the honest beat a planted foot stays where it is in every
+  gait and at every speed.
 - `CreatureIkTests` — the load-bearing test runs the solved angles back through forward kinematics
   and asserts the foot lands on the target, swept across the whole reachable volume. That checks the
   solver against the rig's actual frame convention rather than against remembered numbers.
@@ -799,6 +1075,11 @@ by the server suite:
   every ray / air fish / count holds its invariants and actually occurs, the motion rules for the new bodies.
 - `CreatureFinsTests` — fins only on water and amphibian bodies (and, since #1779, a legless Air body), never on a medusa, deterministic per
   seed, and every generated species matches the derivation (which is what makes the snapshot lift safe).
+
+The living motion is tested off Unity by the client suite: `CreatureMotionTests` (weight, spring, leg angles, wing rhythm,
+lids), `CreatureIdleActsTests` (which body may do what, the same pick on every client, acts that end cleanly, the graze reach)
+and `CreatureAttentionTests` (gaze limits, the shy freeze, the greeting, the three places). That a colossus on bent legs stays
+within its hit volume is in `CreatureGaitTests`. The foot planner itself (`CreatureFeet`) has no test: it needs a scene.
 
 The coat lives in Client.Core and is tested by the client suite (`CreatureHidesTests`,
 `CreatureCoatTests`, `CoatMasksTests`, `CoatBakeTests`, `TiledCubeTests`, `FaunaThemesTests`,
@@ -816,6 +1097,18 @@ and hind pairs with five legs too, the walk gives the centre leg a beat of its o
 
 Assertions are on **ranges, orderings and invariants**, never trig-derived float goldens: Windows and
 Linux libm disagree in the last bits.
+
+`CreatureStanceTests` (client suite) checks the standard body over some thousand species: the same one every time, every build,
+foot, snout and ear occurs, inside the server's room, boxes that overlap without a ledge, the belly inside the coat and rounded up at both ends, cape and stripe
+on the coat, two builds never alike from far away, a two-legged animal over its feet, legs and the tops of the thighs in the flank, room between neighbouring thighs, eyes and horns on the head
+and the eyes big enough to meet them, authored animals left alone.
+`AnimalBodyLayoutTests` (client suite) checks the measured bodies: a titan's back is one line with shoulders, a saddle and a rump, its
+belly hangs rounded inside the coat, its hump stays below the name, the thighs grow out of the flank and stay in front of the belly's colour, the neck's pieces overlap, belly and cape lie on the
+slopes, titan, dog and cat fit the server's reach, a rolled biped's hands stay in its room at every girth, every eye of up to
+eight stays on the face. `BigCoatTests` checks the picture of a very big animal (no repeat, no
+seam at its edges, the marks of every pattern still there, hide and glow marks equally big at both sizes, how far the pattern is off
+at the edges of a real back). `AnimalOutlinesTests` checks the shapes: clean outlines of the old reach, the same draw for the same
+species, none for a drawn creature, one edge along a ray's wing and no slit between it and the disc.
 
 The rig itself needs the Unity editor. `client/Assets` is **never compiled by PR CI**, so any change
 here requires a local build (or at minimum a batch-mode script compile) before it is merged.

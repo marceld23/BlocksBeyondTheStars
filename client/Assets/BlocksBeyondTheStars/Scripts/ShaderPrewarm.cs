@@ -66,6 +66,15 @@ namespace BlocksBeyondTheStars.Client
             ("BlocksBeyondTheStars/MeadowFlower", true),
         };
 
+        /// <summary>The shaders that read the traced light (<see cref="IndirectLight"/>). While it is on, every draw of the world carries
+        /// its keyword, so without these the first creature in view and the sun coming up would compile a variant mid-play.</summary>
+        private static readonly string[] TracedShaders =
+        {
+            "BlocksBeyondTheStars/BlockAtlas",
+            "BlocksBeyondTheStars/LitColor",
+            "BlocksBeyondTheStars/CreatureCoat",
+        };
+
         /// <summary>#4518: the flame cards. One keyword of its own — the cheap path of Potato and the browser — and both
         /// paths are warmed, so neither the first torch in view nor a preset change costs a hitch.</summary>
         private const string FlameShader = "BlocksBeyondTheStars/BlockFlame";
@@ -196,6 +205,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             added += AddInstanced(collection, keywords);
+            added += AddTraced(collection, keywords);
+            added += AddPlainBlocks(collection, keywords);
             added += AddDesktopPost(collection);
             added += AddFlames(collection);
             _variants = added;
@@ -228,6 +239,63 @@ namespace BlocksBeyondTheStars.Client
                         }
                     }
             }
+
+            return added;
+        }
+
+        /// <summary>Adds the shadow × soft-shadow variants of <see cref="TracedShaders"/> with the traced light's keyword, only while
+        /// that light is on.</summary>
+        private static int AddTraced(ShaderVariantCollection collection, List<string> keywords)
+        {
+            int added = 0;
+            foreach (var name in TracedShaders)
+            {
+                var shader = IndirectLight.Active ? Shader.Find(name) : null;
+                if (shader == null)
+                {
+                    continue;
+                }
+
+                foreach (var shadow in ShadowKeywords)
+                    foreach (var soft in SoftKeywords)
+                    {
+                        keywords.Clear();
+                        keywords.Add("_SCREEN_SPACE_IRRADIANCE");
+                        if (shadow != null) keywords.Add(shadow);
+                        if (soft != null) keywords.Add(soft);
+                        if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
+                        {
+                            added++;
+                        }
+                    }
+            }
+
+            return added;
+        }
+
+        /// <summary>Adds the shadow × soft-shadow variants of the block shader's short version, only where the blocks are drawn with it
+        /// (<see cref="GameLook.PlainBlocks"/>).</summary>
+        private static int AddPlainBlocks(ShaderVariantCollection collection, List<string> keywords)
+        {
+            var shader = GameLook.PlainBlocks ? Shader.Find("BlocksBeyondTheStars/BlockAtlas") : null;
+            if (shader == null)
+            {
+                return 0;
+            }
+
+            int added = 0;
+            foreach (var shadow in ShadowKeywords)
+                foreach (var soft in SoftKeywords)
+                {
+                    keywords.Clear();
+                    keywords.Add(GameLook.PlainBlocksKeyword);
+                    if (shadow != null) keywords.Add(shadow);
+                    if (soft != null) keywords.Add(soft);
+                    if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
+                    {
+                        added++;
+                    }
+                }
 
             return added;
         }

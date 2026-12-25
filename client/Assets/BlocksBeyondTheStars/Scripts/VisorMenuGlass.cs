@@ -8,7 +8,7 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// A flat "visor glass" overlay for a menu: the same helmet styling as the diegetic HUD's
-    /// <c>BlocksBeyondTheStars/Visor</c> pass — a cyan rim glow, faint animated scanlines and a top glass glint — but
+    /// <c>BlocksBeyondTheStars/Visor</c> pass — a thin cyan line of light along its edge, faint animated scanlines and a top glass glint — but
     /// WITHOUT the barrel curvature, so the menu reads as "inside the helmet" while its buttons stay exactly
     /// where they're drawn (clicks aren't displaced). Drawn additively over the already-built menu as a
     /// click-through full-screen quad. Only added when the visor pipeline is actually active.

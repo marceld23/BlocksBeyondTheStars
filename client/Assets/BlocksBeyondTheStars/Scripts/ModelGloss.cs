@@ -21,6 +21,9 @@ namespace BlocksBeyondTheStars.Client
         public static readonly Vector2 PaintedMetal = new Vector2(0.55f, 0.45f);
         public static readonly Vector2 Glassy = new Vector2(0.9f, 0f);
 
+        /// <summary>The suit's glove in first person: rubbery, between leather and plastic (<see cref="HeldHandLook"/>).</summary>
+        public static readonly Vector2 Glove = new Vector2(0.34f, 0f);
+
         /// <summary>Hands the shaders the player's settings that count without a world, too (the menu, the previews): whether
         /// models shine on this preset and device, and the look slider. A global, so a change of the preset applies to every
         /// material at once.</summary>

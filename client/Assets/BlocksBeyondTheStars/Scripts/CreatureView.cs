@@ -310,6 +310,7 @@ namespace BlocksBeyondTheStars.Client
             // Deliberately on frame time, not world time: this is render-side work with no world effect, and
             // a paused world is exactly when there is spare budget to get the baking done.
             CreatureVoiceBank.Pump();
+            CreatureBuilder.TendMeshShelf(Game.WorldEpoch);
 
             var seen = _seenScratch;
             seen.Clear();
@@ -632,6 +633,7 @@ namespace BlocksBeyondTheStars.Client
                 entry.Animator.SetOwned(!string.IsNullOrEmpty(c.OwnerId)); // #3327: a tamed Schuppenhund wags
                 entry.Animator.SetBegging(c.Begging); // #2018: a beggar holds its head up and bounces
                 entry.Animator.SetCarrying(c.CarriesLight); // #3366: a Soundeling holds up the lamp it carries
+                entry.Animator.SetIndividual(c.Id, c.Frozen, c.Staggered); // its own number for its idle acts; stasis stops it, a daze leaves it no mind for them
 
                 // Where to look. Only bother while the player is close enough for a head turn to read;
                 // beyond that the gaze is released and the head goes back to its own idle business.

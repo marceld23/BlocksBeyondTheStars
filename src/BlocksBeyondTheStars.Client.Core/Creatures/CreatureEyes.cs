@@ -34,6 +34,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The edge of an eye texture in texels.</summary>
         public const int Size = 32;
 
+        /// <summary>The edge of the fine drawing (<see cref="DrawFine"/>).</summary>
+        public const int FineSize = 128;
+
         /// <summary>A natural iris palette for species without an <c>EyeRgb</c>.</summary>
         public static readonly IReadOnlyList<int> IrisPalette = new[]
         {
@@ -163,7 +166,7 @@ namespace BlocksBeyondTheStars.Client
                 for (int x = 0; x < Size; x++)
                 {
                     float dx = x + 0.5f - Size / 2f, dy = y + 0.5f - Size / 2f;
-                    var (rgb, iris) = Texel(look, dx, dy, irisRgb, irisDark, sclera);
+                    var (rgb, iris) = Texel(look, dx, dy, irisRgb, irisDark, sclera, painted: true);
                     int p = (y * Size + x) * 4;
                     px[p] = (byte)((rgb >> 16) & 0xFF);
                     px[p + 1] = (byte)((rgb >> 8) & 0xFF);
@@ -175,8 +178,81 @@ namespace BlocksBeyondTheStars.Client
             return px;
         }
 
-        /// <summary>One texel: its colour, and whether it is iris (the part that shines on a glowing eye).</summary>
-        private static (int Rgb, bool Iris) Texel(EyeLook look, float dx, float dy, int iris, int irisDark, int sclera)
+        /// <summary>The same eye drawn fine: <see cref="FineSize"/>² with clean round edges, an iris that is a little lighter below
+        /// than above, and no painted highlight — the shader sets one where the light is. Rows and alpha as in <see cref="Draw"/>.
+        /// </summary>
+        public static byte[] DrawFine(EyeLook look, int irisRgb, bool glows)
+        {
+            const int Fine = 4; // samples each way across an edge
+            const float Step = Size / (float)FineSize;
+            int sclera = SphereRgb(look, irisRgb, glows), irisDark = Shade(irisRgb, 0.62f);
+            var corners = new (int Rgb, bool Iris)[(FineSize + 1) * (FineSize + 1)];
+            for (int i = 0; i < corners.Length; i++)
+            {
+                corners[i] = At(i % (FineSize + 1), i / (FineSize + 1));
+            }
+
+            var px = new byte[FineSize * FineSize * 4];
+            for (int y = 0; y < FineSize; y++)
+            {
+                for (int x = 0; x < FineSize; x++)
+                {
+                    int c = (y * (FineSize + 1)) + x;
+                    var one = corners[c];
+                    var sum = new Mixed();
+                    if (one == corners[c + 1] && one == corners[c + FineSize + 1] && one == corners[c + FineSize + 2])
+                    {
+                        sum.Add(one.Rgb, one.Iris); // one colour all over: most of the eye
+                    }
+                    else
+                    {
+                        for (int s = 0; s < Fine * Fine; s++)
+                        {
+                            var (rgb, iris) = At(x + (((s % Fine) + 0.5f) / Fine), y + (((s / Fine) + 0.5f) / Fine));
+                            sum.Add(rgb, iris);
+                        }
+                    }
+
+                    sum.Write(px, ((y * FineSize) + x) * 4, 1f - (0.18f * ((y / (float)FineSize) - 0.42f) / 0.4f), glows);
+                }
+            }
+
+            return px;
+
+            (int Rgb, bool Iris) At(float x, float y)
+                => Texel(look, (x * Step) - (Size / 2f), (y * Step) - (Size / 2f), irisRgb, irisDark, sclera, painted: false);
+        }
+
+        /// <summary>The samples of one texel of the fine drawing.</summary>
+        private struct Mixed
+        {
+            private float _r, _g, _b, _iris, _n;
+
+            public void Add(int rgb, bool iris)
+            {
+                _r += (rgb >> 16) & 0xFF;
+                _g += (rgb >> 8) & 0xFF;
+                _b += rgb & 0xFF;
+                _iris += iris ? 1f : 0f;
+                _n += 1f;
+            }
+
+            /// <summary>Writes their mean; <paramref name="light"/> = the light in the iris at this height.</summary>
+            public readonly void Write(byte[] px, int at, float light, bool glows)
+            {
+                float iris = _iris / _n, k = 1f + ((light - 1f) * iris);
+                px[at] = ToByte(_r / _n * k);
+                px[at + 1] = ToByte(_g / _n * k);
+                px[at + 2] = ToByte(_b / _n * k);
+                px[at + 3] = ToByte(255f * (glows ? 1f - iris : 1f));
+            }
+
+            private static byte ToByte(float v) => (byte)Math.Round(Math.Max(0f, Math.Min(255f, v)));
+        }
+
+        /// <summary>One texel: its colour, and whether it is iris (the part that shines on a glowing eye). <paramref name="painted"/>
+        /// = with the highlights of the small drawing.</summary>
+        private static (int Rgb, bool Iris) Texel(EyeLook look, float dx, float dy, int iris, int irisDark, int sclera, bool painted)
         {
             const int White = 0xFFFFFF;
             float r = (float)Math.Sqrt(dx * dx + dy * dy);
@@ -194,7 +270,7 @@ namespace BlocksBeyondTheStars.Client
                         float col = (dx + 16f + (row % 2f) * 2f) / 4f;
                         float fx = col - (float)Math.Floor(col), fy = (dy + 16f) / 4f - row;
                         bool rim = fx < 0.25f || fy < 0.25f;
-                        if (Highlight(dx, dy, -5f, 5f, 2.5f))
+                        if (painted && Highlight(dx, dy, -5f, 5f, 2.5f))
                         {
                             return (Shade(iris, 1.4f), false);
                         }
@@ -203,7 +279,7 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                 case EyeLook.Button:
-                    if (Highlight(dx, dy, -4f, 4f, 2.2f) || Highlight(dx, dy, 3.5f, -3.5f, 1.1f))
+                    if (painted && (Highlight(dx, dy, -4f, 4f, 2.2f) || Highlight(dx, dy, 3.5f, -3.5f, 1.1f)))
                     {
                         return (White, false);
                     }
@@ -216,7 +292,7 @@ namespace BlocksBeyondTheStars.Client
                     return r < 12.5f ? (iris, true) : (sclera, false);
 
                 case EyeLook.Gleam:
-                    if (Highlight(dx, dy, -4f, 4.5f, 2.8f) || Highlight(dx, dy, 4f, -3f, 1.2f))
+                    if (painted && (Highlight(dx, dy, -4f, 4.5f, 2.8f) || Highlight(dx, dy, 4f, -3f, 1.2f)))
                     {
                         return (White, false);
                     }
@@ -232,7 +308,7 @@ namespace BlocksBeyondTheStars.Client
                     {
                         float e = (dx * dx) / (8f * 8f) + (dy * dy) / (13f * 13f);
                         float pe = (dx * dx) / (3.5f * 3.5f) + (dy * dy) / (7f * 7f);
-                        if (Highlight(dx, dy, -3f, 6f, 1.6f))
+                        if (painted && Highlight(dx, dy, -3f, 6f, 1.6f))
                         {
                             return (White, false);
                         }
@@ -255,7 +331,7 @@ namespace BlocksBeyondTheStars.Client
                 return (sclera, false);
             }
 
-            if (Highlight(dx, dy, -4f, 4f, 1.7f))
+            if (painted && Highlight(dx, dy, -4f, 4f, 1.7f))
             {
                 return (White, false);
             }

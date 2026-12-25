@@ -19,8 +19,13 @@ namespace BlocksBeyondTheStars.Client
     /// and no colour. The palette comes from the world — the ground's own tile, the world's grass-tuft colour and one of
     /// its flower colours (GrassClump.shader).
     /// </para>
+    /// <para>
+    /// The small growth in groups comes with them (GrassClumps.Growth.cs, <see cref="GameLook.Growth"/>), drawn for all chunks
+    /// together (GrassClumps.GrowthField.cs); with it the meadow itself swells and thins out instead of standing two clumps deep
+    /// on every top.
+    /// </para>
     /// </summary>
-    public sealed class GrassClumps : MonoBehaviour
+    public sealed partial class GrassClumps : MonoBehaviour
     {
         private const int BatchSize = 1023; // Graphics.DrawMeshInstanced hard cap per call
         private const int ClumpKinds = 4;
@@ -97,6 +102,7 @@ namespace BlocksBeyondTheStars.Client
             _notches.Clear();
             _scrub.Clear();
             _scrubLight.Clear();
+            _growth.Take(null);
             if (!GameLook.RecordGrassClumps)
             {
                 // A preset without clumps (Low, Potato, the browser): the carpet tops are the High carpet's, kept nowhere here.
@@ -142,10 +148,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The once-a-frame step (camera, range) and how far the clumps reach this frame — 0 without a camera,
         /// without an atlas or on a preset without them.</summary>
-        public static float FrameReach() => TickFrame() && _atlas != null ? _range : 0f;
+        public static float FrameReach() => TickFrame() && _atlas != null ? ReachNow : 0f;
 
         private void Awake()
         {
+            GrowthField.Join();
             _chunkRenderer = GetComponent<MeshRenderer>();
             for (int i = 0; i < Kinds; i++)
             {
@@ -158,7 +165,7 @@ namespace BlocksBeyondTheStars.Client
         public void Draw()
         {
             // A chunk the visibility walk or the distance cull hides (or one drawn for its shadow only) shows no grass.
-            if (!TickFrame() || _range <= 0f || _atlas == null || _chunkRenderer == null || !_chunkRenderer.enabled
+            if (!TickFrame() || ReachNow <= 0f || _atlas == null || _chunkRenderer == null || !_chunkRenderer.enabled
                 || _chunkRenderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly)
             {
                 return;
@@ -171,9 +178,11 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var pos = transform.position;
-            if (DistanceSqToChunk(_camPos, pos) > (_range + 1f) * (_range + 1f))
+            float apart = DistanceSqToChunk(_camPos, pos);
+            ShowGrowth(pos, apart);
+            if (_range <= 0f || apart > (_range + 1f) * (_range + 1f))
             {
-                return;
+                return; // the groups reach farther than the meadow
             }
 
             if (pos != _bakedPos)
@@ -182,7 +191,7 @@ namespace BlocksBeyondTheStars.Client
                 _dirty = true;
             }
 
-            if (_dirty || _bakedPalette != _paletteVersion || _bakedAtlas != _atlasVersion)
+            if (_dirty || _bakedPalette != _paletteVersion || _bakedAtlas != _atlasVersion || _bakedGrowth != GrowthState)
             {
                 Build();
             }
@@ -190,6 +199,11 @@ namespace BlocksBeyondTheStars.Client
             int layer = gameObject.layer;
             for (int kind = 0; kind < Kinds; kind++)
             {
+                if (_used[kind] == 0)
+                {
+                    continue;
+                }
+
                 var mesh = MeshOf(kind);
                 for (int b = 0; b < _used[kind]; b++)
                 {
@@ -211,6 +225,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 _range = GameLook.GrassRangeNow;
+                TickGrowth();
             }
 
             return _cam != null;
@@ -227,6 +242,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 _material = new Material(shader) { name = "GrassClump", enableInstancing = true };
+                _material.SetShaderPassEnabled(FootPass, false); // the dark foot has a material of its own
             }
 
             if (_atlas != null && _material.mainTexture != _atlas.Texture)
@@ -254,11 +270,13 @@ namespace BlocksBeyondTheStars.Client
             _dirty = false;
             _bakedPalette = _paletteVersion;
             _bakedAtlas = _atlasVersion;
+            _bakedGrowth = GrowthState;
             for (int kind = 0; kind < Kinds; kind++)
             {
                 _used[kind] = 0;
             }
 
+            bool groups = GameLook.Growth;
             var current = new Batch[Kinds];
             int density = Mathf.Clamp(Mathf.RoundToInt(GameLook.GrassDensity), 1, 3);
             for (int i = 0; i < _tops.Count; i++)
@@ -281,10 +299,15 @@ namespace BlocksBeyondTheStars.Client
                 var accentV = new Vector4(accent.r, accent.g, accent.b, 0f);
                 var at = _bakedPos + new Vector3(p.x, p.y, p.z);
                 var notch = i < _notches.Count ? TopNotch.Unpack(_notches[i]) : default;
-                AddTop(current, density, hash, i < _edges.Count ? _edges[i] : 0, notch, at, tile, light, accentV);
+                var (clumps, tall) = groups ? MeadowAt(wx, wz, density) : (density, 1f);
+                AddTop(current, clumps, tall, hash, i < _edges.Count ? _edges[i] : 0, notch, at, tile, light, accentV);
             }
 
-            BuildScrub(current);
+            if (!groups)
+            {
+                BuildScrub(current); // the even cover; the groups stand in its place (ShowGrowth)
+            }
+
             for (int kind = 0; kind < Kinds; kind++)
             {
                 current[kind]?.Commit();
@@ -293,13 +316,15 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>One grass top's instances: <paramref name="density"/> clumps (kind, quarter turn and size from the
         /// cell's <paramref name="hash"/>) and a fringe on every open edge of the mesher's <paramref name="edges"/> mask.
-        /// Behind a broken edge (<paramref name="notch"/>, #4615) the clumps move together onto the ground that is left.</summary>
-        private void AddTop(Batch[] current, int density, uint hash, int edges, TopNotch notch, Vector3 at, Vector4 tile, Vector4 light, Vector4 accentV)
+        /// Behind a broken edge (<paramref name="notch"/>, #4615) the clumps move together onto the ground that is left.
+        /// <paramref name="tall"/> = how high the meadow stands here (1 = the clumps' own height).</summary>
+        private void AddTop(Batch[] current, int density, float tall, uint hash, int edges, TopNotch notch, Vector3 at, Vector4 tile,
+            Vector4 light, Vector4 accentV)
         {
             var ground = at + new Vector3(notch.MiddleX, 0f, notch.MiddleZ);
             // Bit 4 of the mesher's mask: a plant with leaves near the ground stands on this top — the grass stays low
             // under it, so no blade pokes through the plant.
-            float low = (edges & 16) != 0 ? 0.5f : 1f;
+            float low = (edges & 16) != 0 ? 0.5f : tall;
             edges &= 15;
             for (int c = 0; c < density; c++)
             {
@@ -664,6 +689,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Gives the batches' buffers on the graphics card back with the chunk (#4046 part b).</summary>
         private void OnDestroy()
         {
+            GrowthField.Leave();
             foreach (var list in _batches)
             {
                 if (list == null)

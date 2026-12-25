@@ -61,6 +61,10 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // lamp shines through a pane, a shaped one too, blades under water know the surface above them, a hanging
         // plant's planes have the handedness of their turned-over picture, and the gloss values of the materials moved.
         // With these six switched off the mesher reproduces every pin of 2026-12-23 bit for bit; the record checksums stayed.
+        // Re-pinned 2026-12-25 (the second look round), Medium and High only: natural rock, earth and sand take their steps from
+        // TerrainSteps instead of the random dents, crystals have their own far form, and the panes a lamp reaches light the wall
+        // before them. With `bevel` and `brightglows` switched off (LookProbe) the old values come back bit for bit. The synthetic
+        // surface has no edge two blocks long and so no step any more: its two rows are alike.
         internal static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
         {
             ["synthetic deep @ Potato"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
@@ -75,14 +79,14 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             ["features, ship @ Low"] = (0xb6a395927d29dc83UL, 0xa3972aecc10d77a7UL),
             ["synthetic deep @ Medium"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ Medium"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
-            ["synthetic surface, terrain forms @ Medium"] = (0x00a4ab503cc36b3bUL, 0xe5670985c4bb43ecUL),
-            ["features, planet @ Medium"] = (0x7937d28fc41830fcUL, 0xf6d812d15e5466bdUL),
-            ["features, ship @ Medium"] = (0xdf7dddddbd7ace1fUL, 0xc0066dc6cc159e50UL),
+            ["synthetic surface, terrain forms @ Medium"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
+            ["features, planet @ Medium"] = (0xf68de914fe28b05dUL, 0x3aebd54cad264818UL),
+            ["features, ship @ Medium"] = (0x1f0e11bf1a915e0bUL, 0x709ef511a1883d09UL),
             ["synthetic deep @ High"] = (0x655ebd5c61ce6d39UL, 0x361d6dc7af9d80a8UL),
             ["synthetic surface @ High"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
-            ["synthetic surface, terrain forms @ High"] = (0x00a4ab503cc36b3bUL, 0xe5670985c4bb43ecUL),
-            ["features, planet @ High"] = (0x7937d28fc41830fcUL, 0xf6d812d15e5466bdUL),
-            ["features, ship @ High"] = (0xdf7dddddbd7ace1fUL, 0xc0066dc6cc159e50UL),
+            ["synthetic surface, terrain forms @ High"] = (0x5184604fcb96bc90UL, 0x61a36c61e5ac7ac4UL),
+            ["features, planet @ High"] = (0xf68de914fe28b05dUL, 0x3aebd54cad264818UL),
+            ["features, ship @ High"] = (0x1f0e11bf1a915e0bUL, 0x709ef511a1883d09UL),
         };
 
         internal static readonly QualityPreset[] Tiers = { QualityPreset.Potato, QualityPreset.Low, QualityPreset.Medium, QualityPreset.High };
@@ -314,7 +318,10 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 var ship = BuildAt(Named("features, ship"), QualityPreset.Medium, content, atlas);
                 var plain = BuildAt(Named("synthetic surface"), QualityPreset.Medium, content, atlas);
                 var formed = BuildAt(Named("synthetic surface, terrain forms"), QualityPreset.Medium, content, atlas);
-                built.AddRange(new[] { planet, planetLow, ship, plain, formed });
+                var level = Named("features, planet");
+                level.TerrainForms = false;
+                var planetPlain = BuildAt(level, QualityPreset.Medium, content, atlas);
+                built.AddRange(new[] { planet, planetLow, ship, plain, formed, planetPlain });
 
                 Assert.IsTrue(planet.CrownCells.Exists(c => c.Form == BlockShapeGeometryForms.NeedleTip), "no conifer spire recorded");
                 Assert.IsTrue(planet.CrownCells.Exists(c => c.Form == BlockShapeGeometryForms.Frond), "no palm frond recorded");
@@ -331,7 +338,8 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Assert.IsTrue(AnyLeaf(planet, ChunkMesher.MilkyLiquidMode), "no Ressaw face");
                 Assert.IsEmpty(planetLow.CrownCells, "Low records crown cells");
                 Assert.IsEmpty(planetLow.PlantCells, "Low records plant cells");
-                Assert.AreNotEqual(plain.Verts.Count, formed.Verts.Count, "the terrain forms changed nothing");
+                // Not on the synthetic surface: its random blocks have no edge two blocks long, and only such an edge takes a step.
+                Assert.AreNotEqual(ChunkMesherGoldenEditModeTests.HashData(planet), ChunkMesherGoldenEditModeTests.HashData(planetPlain), "the terrain forms changed nothing");
                 Assert.IsTrue(planet.GrassNotches.Exists(n => n != 0), "no grass top with a broken edge"); // #4615
                 Assert.IsFalse(planetLow.GrassNotches.Exists(n => n != 0), "Low has no terrain forms, so no broken edge");
                 Assert.AreEqual(planet.GrassTops.Count, planet.GrassNotches.Count, "tops and notches out of step");

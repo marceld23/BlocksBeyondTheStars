@@ -493,6 +493,7 @@ namespace BlocksBeyondTheStars.Client
 
             _stationReach = stationReach;
             MeshQueuedChunks();
+            LightNearHull(viewer);
         }
 
         /// <summary>Drops the structures whose entity went (their meshes freed).</summary>

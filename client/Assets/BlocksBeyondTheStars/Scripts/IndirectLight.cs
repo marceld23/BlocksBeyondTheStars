@@ -103,6 +103,8 @@ namespace BlocksBeyondTheStars.Client
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
+            RenderPipelineManager.endCameraRendering -= OnEndCamera;
+            RenderPipelineManager.endCameraRendering += OnEndCamera;
         }
 
         /// <summary>Releases the light's resources and keeps Unity from building them again until a frame needs them.</summary>
@@ -147,6 +149,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _lastLitFrame = frame;
+            LendShadeHue();
         }
 
         /// <summary>Takes the switch from <see cref="HighDetails.Configure"/>. The camera's renderer follows in
@@ -171,9 +174,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4371: z and w are the shade's shares (<see cref="IndirectLightRules"/>) — the flat fills that stay, the edge
         /// shade spared.</summary>
         private static void PublishShares(bool active)
-            => Shader.SetGlobalVector(GlobalId, active
+        {
+            Shader.SetGlobalVector(GlobalId, active
                 ? new Vector4(1f, BakedBlockLightShare, IndirectLightRules.FillShare(_openDay), IndirectLightRules.EdgeShadeSpare)
                 : Vector4.zero);
+            PublishLook(active);
+        }
 
         /// <summary>Tells the shade how much of an open day it lies in (<see cref="IndirectLightRules.OpenDay"/>), every frame
         /// from <see cref="Sky"/>. Unity's own light keeps its strength: more of it would lift the sunlit tops as much as the
@@ -263,7 +269,7 @@ namespace BlocksBeyondTheStars.Client
             host.AddComponent<IndirectLight>();
         }
 
-        private void OnDestroy() => Shader.SetGlobalVector(GlobalId, Vector4.zero);
+        private void OnDestroy() => PublishShares(false);
 
         private void Update()
         {
@@ -280,6 +286,7 @@ namespace BlocksBeyondTheStars.Client
             MatchSun();
             SweepNear();
             SyncGlowMaterial();
+            KeepLook();
         }
 
         /// <summary>The sun lamp as Unity's light may read it. The game keeps the lamp shining all night on a full

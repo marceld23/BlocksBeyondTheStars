@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Client
         private string _hintShown;
 
         private readonly List<(TMP_Text Text, Image Plate)> _plates = new List<(TMP_Text, Image)>();
-        private readonly List<string> _plateShown = new List<string>();
+        private readonly List<(string Text, Vector2 At)> _plateShown = new List<(string, Vector2)>();
         private string _air;
         private (int Degrees, bool Breathable, Localizer Loc) _airFor;
 
@@ -104,7 +104,7 @@ namespace BlocksBeyondTheStars.Client
                 plate.enabled = false;
                 plate.transform.SetSiblingIndex(line.transform.GetSiblingIndex()); // right behind its line
                 _plates.Add((line, plate));
-                _plateShown.Add(null);
+                _plateShown.Add((null, Vector2.zero));
             }
         }
 
@@ -113,16 +113,17 @@ namespace BlocksBeyondTheStars.Client
             for (int i = 0; i < _plates.Count; i++)
             {
                 var (text, plate) = _plates[i];
-                if (ReferenceEquals(_plateShown[i], text.text) && plate.enabled == (text.text.Length > 0))
+                var line = text.rectTransform;
+                bool shows = !string.IsNullOrEmpty(text.text) && text.gameObject.activeSelf;
+                if (ReferenceEquals(_plateShown[i].Text, text.text) && plate.enabled == shows && _plateShown[i].At == line.anchoredPosition)
                 {
                     continue;
                 }
 
-                _plateShown[i] = text.text;
-                plate.enabled = !string.IsNullOrEmpty(text.text);
+                _plateShown[i] = (text.text, line.anchoredPosition); // the key over the hotbar goes along with the selection
+                plate.enabled = shows;
                 if (plate.enabled)
                 {
-                    var line = text.rectTransform;
                     float width = Mathf.Min(text.preferredWidth, line.rect.width) + 24f, height = line.rect.height + 4f;
                     Vector2 centre = line.anchoredPosition + new Vector2(line.rect.width / 2f, -line.rect.height / 2f);
                     UiKit.Place(plate.gameObject, centre.x - (width / 2f), -centre.y - (height / 2f), width, height);

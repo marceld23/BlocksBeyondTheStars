@@ -47,6 +47,70 @@ namespace BlocksBeyondTheStars.Client
         /// nearby earns part of the dark boost.</summary>
         public static float InteriorFillShare(bool tracedLight) => tracedLight ? ClassicFillShare : 1f;
 
+        /// <summary>How far the traced light in open shade takes the hue the shade has on the tiers without it (0 = keeps its own,
+        /// 1 = all of it). What sunlit sand throws back is orange, so the shade of a plain had the colour of its sunlit side and
+        /// the picture was one colour; its brightness and direction stay as traced. Under roofs, in caves, in corners and near
+        /// melt the block shader leaves it alone. Less than half: the shade is the ground's own colour, darker and a little
+        /// cooler. At two thirds, with the whole hue for the rays' sky and a veil of a third, golden sand turned to grey clay
+        /// in the shade.</summary>
+        public const float ShadeLean = 0.36f;
+
+        /// <summary>The most the sky of the rays takes of the shade's hue (<see cref="ShadeHueShare"/>). That sky lights everything the
+        /// sun does not reach, the lit ground too, and the lean above comes on top.</summary>
+        public const float ShadeHueMost = 0.3f;
+
+        /// <summary>How much of the shade's hue the sky of the rays takes, 0..<see cref="ShadeHueMost"/>, by how much day it is
+        /// (<c>_Sc_LookDay.x</c>). The rays' sky is the haze's colour, orange in the evening and a warm grey over ice, while the
+        /// open shade is lit by the cool sky above; at night that colour is a deep blue already and stays.</summary>
+        public static float ShadeHueShare(float byDay)
+        {
+            float t = Clamp01(byDay / 0.35f);
+            return ShadeHueMost * t * t * (3f - (2f * t));
+        }
+
+        /// <summary>The share of the baked light of crystals and glowing plants that stays at night under the traced light. They are
+        /// small and few, and the rays spread what little they give: at the 35 % that is right for melt they lit no ground. The
+        /// baked light does not say what it comes from, so on natural ground a white or a blue lamp keeps as much; built walls
+        /// and snow stay at the share of melt.</summary>
+        public const float NaturalNightShare = 0.72f;
+
+        /// <summary>How much stronger melt shines into the rays than its face looks: the picture of melt has to stay below white
+        /// to show its crust and its flow, while the light it throws on the walls around it does not.</summary>
+        public const float MeltRayGain = 4f;
+
+        /// <summary>The same for crystals and glowing plants after sunset and while the player is under rock. By day they shine as
+        /// they look, because the sun outshines them, and on a world whose ground is crystal they always do: such worlds
+        /// nearly burnt out.</summary>
+        public const float NaturalRayGain = 2.5f;
+
+        /// <summary>How far the day outshines crystals and glowing plants, 0..1: in full until the sun has set, however low it
+        /// stands and also without air, as the block shader takes it for their baked light (<c>BbtsLampDay</c>).
+        /// <see cref="OpenDay"/> is no measure of that, it ends long before the evening.</summary>
+        /// <param name="byDay">The look's day (<c>_Sc_LookDay.x</c>).</param>
+        /// <param name="sunHeight">The height of the direction to the sun (<c>_Sc_LookSunDir.y</c>).</param>
+        /// <param name="outdoors">1 on a planet, 0 in a station and in the flight view (<c>_Sc_LookDay.y</c>).</param>
+        /// <param name="underground">1 under rock, where no day comes, 0 above ground.</param>
+        public static float GlowDay(float byDay, float sunHeight, float outdoors, float underground)
+        {
+            float up = Clamp01((sunHeight + 0.22f) / 0.24f);
+            float day = System.Math.Max(Clamp01(byDay), up * up * (3f - (2f * up)));
+            return day * Clamp01(outdoors) * (1f - Clamp01(underground));
+        }
+
+        /// <summary>The steps between night and day in which the crystals' gain follows: every step has Unity read the block
+        /// materials for the rays again.</summary>
+        public const int RayDaySteps = 8;
+
+        /// <summary><see cref="GlowDay"/> as the crystals' gain follows it, in steps of 1 / <see cref="RayDaySteps"/>.</summary>
+        public static float RayDay(float day) => (float)System.Math.Round(Clamp01(day) * RayDaySteps) / RayDaySteps;
+
+        /// <summary>How much stronger a block's glow is to the rays than to the eye.</summary>
+        /// <param name="melt">Lava.</param>
+        /// <param name="natural">A crystal or a glowing plant. Lamps, screens and ores shine as they look.</param>
+        /// <param name="day"><see cref="GlowDay"/>.</param>
+        public static float RayGain(bool melt, bool natural, float day)
+            => melt ? MeltRayGain : natural ? NaturalRayGain + ((1f - NaturalRayGain) * Clamp01(day)) : 1f;
+
         private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
     }
 }

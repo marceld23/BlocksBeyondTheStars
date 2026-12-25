@@ -67,40 +67,71 @@ for the build, then the local pack and the world's textures), point-filtered wit
   labels `ui.tex.held.<material>`), whether the build ships their tiles or not; without one it starts from a light grey
   (`HeldTextures.BaseColor`).
 
-### Part forms: rounded boxes, chamfered bars, the drill's cone (2026-11-22)
+### Part forms: rounded boxes, chamfered bars, the drill's cone (2026-11-22), tapers, wedges, threads (2026-12-25)
 
 Since the game look ([LOOK.md](LOOK.md) §8) a cube part is drawn as a box with rounded edges (`RoundedCube`, the radius a
 share of the part's thinnest side; very thin parts stay sharp), and some parts get a form of their own. The rule is
-Unity-free (`Client.Core/HeldPartForms.cs`, meshes in `HeldFormMeshes.cs`; client `HeldTextures.ToolPartMesh` /
+Unity-free (`Client.Core/HeldPartForms.cs`, meshes in `HeldFormMeshes.cs` and `HeldFormMeshes.Solids.cs`; client `HeldTextures.ToolPartMesh` /
 `FormMesh`, `HeldItem.PartCube`): a part with an exactly square cross-section becomes a **chamfered bar** (flat 45° long
 edges, an octagon seen end-on) when it is long against its thickness — barrels, shafts, handles, antennas, rods — or a
 **chamfered plate** when it is thin against its width — flanges, lens rings, caps; the frontmost bar along a drill's
 axis becomes a **cone**. Wide housings and screens stay rounded boxes. The NPCs' hoe and hammer are built from
 `HeldWorkTools.cs` and run through the same rule (handles chamfered, blade and head boxes).
 
-A `heldModel` part may name its form: `"f": "box" | "chamfer" | "cone"` (`HeldModelPart.F`, `ItemDefinition.FormBox` /
-`FormChamfer` / `FormCone`), which overrides the rule; an unknown word is ignored and the part still drawn. A player's own
-tool look keeps its boxes (`ToolLook.ToParts` writes `box`), and the wire format is unchanged. The texture keeps tiling in
-metres as above. Far away a rounded part shows its plain cube (`RoundLod`, LOOK.md §7). On Potato every part stays a plain
-box (`GameLook.PlainFigures`, fixed for the run from the start-up preset, #3934). Tests: `HeldPartFormsTests`.
+A `heldModel` part may name its form with `"f"` (`HeldModelPart.F`, read by `Client.Core/HeldFormWord.cs`), which overrides
+the rule. Four of the forms are drawn only where the data asks for them:
+
+| `"f"` | What it is | Use it for |
+|---|---|---|
+| `box` | the box with rounded edges | a part the rule would cut |
+| `soft` | the box with all twelve edges cut flat (0.2 of the thinnest side) | housings, bodies, guards |
+| `chamfer` | the four long edges cut flat (0.28 of the smaller cross side): an octagon seen end-on. Without a direction a part at most 0.6 as thick as wide is cut as a plate about its thin side | barrels, shafts, rings, caps |
+| `taper` | the chamfered bar narrowing evenly to 0.6 of both cross sides | barrels, handles, noses |
+| `cone` | a smooth cone narrowing to 0.3 | a drill's plain bit, a thread's core |
+| `wedge` | the box closing one cross side to an edge (0.1 of it is left), the other side stays as wide as it is | a blade's point or cutting edge, a ramp, a fin |
+| `helix` | a drill's bit with a flat-crested thread of 2 to 5 turns round an eight-sided core, in one part | drill bits (square across) |
+
+**Directions.** A form that has a direction runs along the part's longest side and narrows toward the side of that axis its
+centre lies on (toward + at the centre). Sign and axis name it instead: `"taper-z"`, `"chamfer+z"`, `"helix+z"`. A wedge
+closes the thinner of its two cross sides to the middle; after a colon it takes the named one: `"wedge+z:y"` narrows toward
++z and closes its height to the middle, `"wedge+z:-y"` down onto its lower face, `"wedge+z:+y"` up onto its upper face.
+A `box` and a `soft` have none. An unknown word is ignored and the part still drawn by the rule, which is also what a client
+older than a word does.
+
+**A drill bit in two colours** is a `helix` and a `"cone+z"` core on the same axis: the core 0.71 as wide and 0.88 as long,
+its base 2 mm in front of the thread's. The thread turns so that it draws the chips back toward the hand while the bit spins.
+
+All of them stay inside the part's box, and everything that measures a model (the hand, the muzzle, the spinning bit) reads
+the box. A player's own tool look keeps its boxes (`ToolLook.ToParts` writes `box`), and the wire format is unchanged. The
+texture keeps tiling in metres as above. A formed part costs less than a rounded box (28 to 44 triangles against 300, a thread
+170 to 370). Far away a part shows its plain cube, a form the longer the more it leaves its box (`RoundLod`, LOOK.md §7;
+`HeldPartForms.LodShare`). On Potato every part stays a plain box (`GameLook.PlainFigures`, fixed for the run from the
+start-up preset, #3934), so a model has to read as boxes too. Tests: `HeldPartFormsTests`, `HeldFormKitTests`.
 
 ### A model for every gadget (#2837)
 
 A `Gadget` is a shaped kind (`HeldItemShapes.IsShapedKind`): it draws its `heldModel` like a drill or a gun. Before, all
 21 gadgets were one four-cube emitter in another tint, and the remote control's own model was never drawn. Now each has a
-model of 5–13 parts in `data/items.json`: two rubber tubes for the binoculars (orange glowing lenses and an IR sensor
-on the thermal ones), a camera with lens, flash and a screen toward the eye, a medkit case with a glowing cross, the
-stasis projector's ring, a chunky barrel for the terrain blaster, a pump with tank and hose, a dish on the terrain
-scanner, a handset with screen and antenna for the creature translator, the weather scanner's cup anemometer, a paint
-brush, a caliper for the shaping tool, a stencil frame, a tablet with a rolled plan, a wrench for the rail linker, a
-toy cab or wagon on its rail beam for the monorail items, a syringe for the sampler. The compact emitter stays the
-model of a gadget without one (a content pack's, the NPCs' medkit and camera). Conventions every gadget model keeps:
+model of up to 32 parts (`HeldModelPart.MaxParts`) in `data/items.json`: flared tubes with brass rings and leather
+sleeves for the binoculars, one olive block with orange lenses and a heat picture for the thermal ones, a camera with a
+stepped lens and a photo on its screen, a medkit case with straps, a glowing cross and a heartbeat line, the stasis
+projector's octagonal ring on spokes, a cannon with glowing coils and a warning sign for the terrain blaster, a pump with a
+half-full tank and its hose, a radar dish and a ground profile on the terrain scanner, a handset with animal ears and a
+sound wave for the creature translator, a wind wheel, a barometer and a sun-and-rain screen on the weather scanner, a
+paint sprayer with its jar and four colour buttons, a caliper that holds a form of micro cubes for the shaping tool, a framed
+stencil, a tablet with a rolled plan and a small glowing building, a pistol-grip coupler with two glowing prongs for the
+rail linker, a toy cab or wagon on its rail beam for the monorail items, a sampler pistol with a standing sample glass, the
+folded hunter robot looking at its carrier, the remote control on a handle with a big switch, the star bell on a wooden
+handle. The compact emitter stays the model of a gadget without one (a content pack's, the NPCs' medkit and camera).
+Conventions every gadget model keeps:
 
 - **The fist closes round the origin, or round a pistol grip** (a part hanging below −0.06 that is taller than long,
   `HeldHands.HandlePoint`). A model without a grip is lifted so its screen, lenses or wagon stand above the fist
   (top at about 0.06) or reach out in front of it — inside the fist they would be hidden.
 - **No two parts share a face plane facing the same way** (they z-fight, visibly so with two materials) —
   `HeldGadgetModelTests.NoTwoPartsOfAGadget_ShareAFacePlane` checks it; offset a face by a millimetre or two.
+- **A device shows its picture on the side toward the player** (−Z): a dark glass plate with a few glowing bars 2 mm in front
+  of it.
 - `"tint"` is kept for the identity glow where `HeldItem.GadgetTint` gives one (medkit green, stasis cyan, blaster
   orange).
 
@@ -157,7 +188,7 @@ own `heldGrip` (`HeldGrips.Fist` / `Palm` / `Pinch` / `Stem`) wins, otherwise th
 
 | Grip | Kinds | Where the hand goes |
 |---|---|---|
-| `fist` | tools, weapons, scanner, gadgets | `HeldHands.HandlePoint`: on a pistol grip (a part hanging below the body, taller than long, within 10 cm of the palm along the item — `PistolGripReach`) just under the body, else the model's origin — where every held model already puts the palm. Both scanners have such a handle (#2799); before it the fist sat inside the scanner's body. Without the reach the lower point of the wooden pickaxe's head counted as one and the fist held the pick by its head (#4112) |
+| `fist` | tools, weapons, scanner, gadgets | `HeldHands.HandlePoint`: on a pistol grip (a part hanging below the body, taller than long, within 10 cm of the palm along the item — `PistolGripReach`) just under the body, else the model's origin — where every held model already puts the palm. Both scanners have such a handle (#2799); before it the fist sat inside the scanner's body. Without the reach the lower point of the wooden pickaxe's head counted as one and the fist held the pick by its head (#4112). A model without a grip that the fist would hide by more than 46 % sits on top of the fist instead, its foot between the fingers (`HeldHands.FistPoint`): the flat remote control was gone altogether |
 | `palm` | `Block`, `Vehicle`, `Lump` | under the item's bounds, reaching in from its inner (−X) edge, the thumb against that edge |
 | `pinch` | `Icon` | a fist under the card's lower edge (1.5 cm of it in the fist) |
 | `stem` | `Plant` | a fist round the plant's foot |
@@ -166,7 +197,37 @@ The bare hand, the gloves and the climb hands (#2287) keep their own hands. The 
 cube parts and its miniature mesh (`HeldItem.HeldBounds`); an icon whose pixels are still on their way back from the
 GPU (WebGPU) is gripped at its nominal card size and re-gripped when its mesh arrives (`HeldItem.RefreshHand`).
 
-Things that look small but matter:
+### Sleeve, cuff and glove (2026-12-25)
+
+**What the player sees.** On a desktop from Medium up the hand is no longer a stack of plain boxes: a sleeve that lies in
+soft folds with a hem, a cuff with a sealing ring, and a glove with a palm, four fingers and a thumb that close round what
+is held. Still small rounded blocks, like the avatar, and still in the avatar's colours and arm painting.
+
+**How.** The boxes of `HeldHands` stay the measure of the hand — grip, swing pivot, `ClearOf`, and what Low, Potato, phones,
+tablets and the browser draw. `Client.Core/HandForms.cs` (Unity-free) dresses them:
+
+| `Curl` | When | Fingers |
+|---|---|---|
+| `Up` | the part inside the fist stands (a pistol grip, a stem), a sword in its upright stance, an item on top of the fist | one above the other round the front, the tips on the near side |
+| `Forward` | the part runs forward (a shaft, a knife's handle) | one behind the other from below, the thumb along the top |
+| `Palm` | the palm grip | flat under the item, a hair below its lower face; the thumb against its inner side |
+| `Pinch` | the pinch grip | the fist behind the card, the thumb up its near side |
+| `Bare` | the empty slot, the climb hands, the arms of the overhead carry | knuckles forward, the thumb across the fingers |
+
+`HeldHandLook` turns the pieces into at most three meshes named "HandPart" (sleeve, cuff, glove), one draw each, about
+4,000 triangles together. The meshes are kept by their pieces' shapes and shared; one that no hand shows goes once 48 are
+kept. The forearm under the fight gloves is dressed too; the glove itself is the item's model.
+
+**The painting.** The glove's box is laid over the avatar's hand. Sleeve, hem and cuff are one piece of the avatar's lower
+arm, 30 cm of first-person arm for its whole length (`HandForms.PaintedForearm`) and the upper arm behind it, so a painted
+trim has the width and place it has on the avatar whatever the length of the sleeve (`PlayerAvatar.PaintedArmUv`). There is
+no plain cuff on a painted arm. Without a painting the sleeve and the glove wear the suit's arm colour, hem and cuff 0.7 of
+it. The glove shines a little (`ModelGloss.Glove`), the cloth does not.
+
+**Switch.** `HeldHandLook.Off` (`hand=off`) draws the boxes again. Tests: `HandFormsTests`,
+`AvatarPaintOrientationEditModeTests.TheShapedHand_WearsTheArmsPainting_OnTheRightSides`.
+
+### Things that look small but matter
 
 - **The forearm under an item is long** (`HeldHands.ItemForearm`, 0.60 m against the bare fist's 0.30): at the peak of a
   swing its far end would otherwise come into view — the flat end of an arm that stops in mid-air (the #1428 problem).
@@ -184,7 +245,7 @@ Things that look small but matter:
   the two is culled, and they stay. `HeldHandsTests` checks every model in the data and a grip-less look in all four
   grips.
 - **An item in the hand sits 2 cm higher** than the old rest pose (`Viewmodel.GripLift`), so the hand shows.
-- **One shared material per (colour, painting)** for every hand part (`HeldItem.HandMaterial`); the hand is rebuilt on
+- **One shared material per (colour, painting, glove or cloth)** for every hand part (`HeldItem.HandMaterial`); the hand is rebuilt on
   every quick-bar switch, and a material per part per rebuild (as the bare hand had before) would pile up.
 
 ## 3. Third person: carrying (#2777)
@@ -308,9 +369,9 @@ Once a draw has brought a drill, a gun or a blade into the hand, it plays a shor
 The Sounders story pack adds one held gadget and a handful of items the hand shows by the ordinary rules:
 
 - **The Resonance Blaster** (`resonance_blaster`, *Musik-Dröhner* — never "Sound Blaster") is a `Gadget` with its own
-  11-part `heldModel`: a dark obsidian body (`stone`) on a rubber pistol grip, a barrel with two metal resonance rings, a
-  wide bell with a glowing violet mouth (`energy`), a crystal spine on top and a crystal strip on each side (`crystal`), a
-  darkmetal back cap. It keeps every gadget convention (fist on the grip, no shared face planes, the bell well in front of
+  `heldModel` (14 parts): a violet stone body on a rubber pistol grip, a barrel with two metal resonance rings, a bell that
+  opens toward the front with a metal rim and a glowing violet mouth (`energy`), a crystal wedge between two metal rails on
+  top, a darkmetal back cap with a small light toward the player. It keeps every gadget convention (fist on the grip, no shared face planes, the bell well in front of
   the fist — `HeldGadgetModelTests` lists it). Its fx style is the shock gloves' `shock_push` ring in violet.
   **While it is held the melody bar is open for free play** (Sounder voice): `PlayerController.RefreshHeldItem` tells
   `GameBootstrap.OnHeldItemChangedForSounders`, which opens `MelodyBar.OpenFreePlay(4)` and closes only the bar it opened.
@@ -416,8 +477,9 @@ weapon's 0.4 s are over does not leave (the string only relaxes), which is exact
 reticle and the auto-aim count with the reach of the draw so far (`AimCharge`, `HeldReach`). The first time a bow is
 in the hand a hint says how it is used (`ui.hud.bow_hold`).
 
-**The bow.** Its `heldModel` is a grip with an energy cell, two risers, two carbon limbs bending toward the archer and
-an energy emitter on each limb tip — and **no string**. `EnergyBowString` (a component on the held model, in every view) draws the
+**The bow.** Its `heldModel` is a rubber grip between two metal collars, two dark risers with a strip of light, two metal
+limbs in two tapering pieces that bend toward the archer, a line of light along each, and an energy emitter on each limb
+tip — and **no string**. `EnergyBowString` (a component on the held model, in every view) draws the
 string as two lines of the `FxBeam` shader from the emitters to the nock: straight at rest, a V while drawn, with the
 arrow of light as a third, brighter line that grows out of the nock as the bow is drawn and trembles at a full draw.
 After the release the string swings through its rest line a few times and stands still (`BowPose.Snap`, 0.32 s). The
@@ -457,7 +519,10 @@ shot, positional for another player's; a missing clip is silence.
 - `HeldBlockLookTests` — which look a key gets (dye, glow, forms, designs, player forms, props, the cache key).
 - `HeldHandsTests` — grip choice and data values, the fist on every data tool model, the palm/pinch/stem contact, the
   forearm, the swing pivot, the bare fist of #1033 unchanged; no hand face in the plane of an item face (#2798), the
-  scanners held by their handle (#2799).
+  scanners held by their handle (#2799), nothing in the data swallowed by the fist and a grip-less small thing on top of it.
+- `HandFormsTests` — the shaped hand stays within a finger's width of the boxes, the sleeve's folds overlap down to the
+  forearm's end, the fingers close the way the handle runs, the palm stays below the item, no finger lies in the plane
+  of an item face, and the climbing gear's pads sit on the bare fist.
 - `WeaponTests.IsRanged_GoesByTheWeaponsRange` — gun or blade by range (#2800), and no weapon in the data sits at the
   melee reach.
 - `HeldStancesTests` (#3763) — the pick recognised from the shipped data (every real drill stays a drill), drawn from its
@@ -471,7 +536,7 @@ shot, positional for another player's; a missing clip is silence.
   every other kind.
 - `HeldMaterialRulesTests` (#2836) — the colour rule, a named material winning, every part of every model the game draws
   having a known material (the player palette included), the UV buckets and the outward-wound cube, the tile lift.
-- `HeldGadgetModelTests` (#2837) — the list of gadgets, each drawing its own 4–14 parts with named materials, the remote
+- `HeldGadgetModelTests` (#2837) — the list of gadgets, each drawing its own 4–32 parts with named materials, the remote
   control's model, the emitter fallback, every gadget different, no shared face planes, nothing hidden in the fist.
 - `HeldLumpTests` (#2838) — the 24 lump items and their blocks, the palm grip, the lump the same per key and different per
   ore, knobs stuck to the core, no shared planes with each other or the hand.

@@ -159,8 +159,8 @@ namespace BlocksBeyondTheStars.Client
 
         private static bool _carpetAoApplied;
 
-        /// <summary>The High preset's SSAO (blue noise, a new pattern every frame, radius 0.3 m, tuned for block edges)
-        /// flickers on the grass carpet: its sixteen layers of centimetre-small strand plates are a chaos of depth
+        /// <summary>The SSAO (tuned for block edges; it read blue noise then, a new pattern every frame)
+        /// flickered on the grass carpet: its sixteen layers of centimetre-small strand plates are a chaos of depth
         /// steps the SSAO's blur cannot smooth, so every carpet pixel got a different occlusion in every frame —
         /// measured on consecutive frames of a standing camera as per-frame noise around a fixed value, on the carpet
         /// only. So the carpet leaves the depth prepass the SSAO reads and is drawn right after the SSAO has been

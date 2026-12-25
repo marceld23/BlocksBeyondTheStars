@@ -37,10 +37,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Publishes the look's globals for this frame and returns the hue of the shade (luminance 1),
         /// which the clouds take too (<see cref="CloudShadeHue"/>). <paramref name="tint"/> is the world light as composed (sRGB),
         /// <paramref name="star"/> the star's own light before <see cref="AdaptedLight"/> evens it out, <paramref name="zenithBase"/>
-        /// the sky colour before the golden-hour glow. An airless body and a station have no sky hue in the shadows and no
+        /// the sky colour before the golden-hour glow, <paramref name="cleanBase"/> the same in the clean air of a high sun
+        /// (<see cref="AirLook"/>), which only the zenith takes: the shade keeps its hue. An airless body and a station have no sky hue in the shadows and no
         /// gradient; a station has no day either, and its light is its own, not the star's. A sky painted in the data
         /// (<see cref="PaintedSky"/>) stays as it is painted, overhead and in the haze.</summary>
-        private Color PublishLook(Color tint, Color star, Color zenithBase, float seenDay, float weatherIntensity, bool airless, bool station)
+        private Color PublishLook(Color tint, Color star, Color zenithBase, Color cleanBase, float seenDay, float weatherIntensity, bool airless, bool station)
         {
             bool plainSky = airless || station;
             float byDay = DayWeight(seenDay, station);
@@ -72,6 +73,7 @@ namespace BlocksBeyondTheStars.Client
                 // Overhead the sky takes the shade's hue as far as its own is the light's: under a yellow sky the zenith cools.
                 float lean = Mathf.Clamp01(GameLook.CounterHueNow * 1.25f) * byDay * (1f - (0.55f * EmberSky(zenithBase)));
                 zenith = Color.Lerp(zenith, SkyBlue(shade, 1f - Ramp(0.58f, 0.85f, seenDay)) * ZenithLevel(zenith, ShaderColor.Srgb(zenithBase)), lean);
+                zenith = AirLook.CleanZenith(zenith, ShaderColor.Srgb(cleanBase), AirLook.SkyClean * byDay);
             }
 
             PublishNearCrowns();
@@ -81,8 +83,13 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalFloat(LookGemId, 1f); // crystals lit as cut stones
             PublishWindowGlow(station ? 0.2f : seenDay);
 
-            // Water: clear turquoise shallows with the sun's web of light on the bed, and glitter on the surface.
-            Shader.SetGlobalVector(LookWaterId, new Vector4(1f, 1f, Mathf.Clamp(GameLook.WaterGlitterNow, 0f, 3f), 0f));
+            // Water: turquoise shallows with the sun's web of light on the bed, and glitter on the surface; w = the clear first metre
+            // (WaterShallows.hlsl). The shader takes it on Medium and High only, which the browser does not offer; the device class is
+            // a second guard. y = the web's strength, z = the glitter's: heavy weather takes the direct sun that makes them; the plain
+            // rules keep their own. x = which surface lies over it (WaterLook), 1 or 2, never 0 in a world.
+            float clearShallows = HighDetails.DesktopClass && !LookProbe.ShallowsOff ? 1f : 0f;
+            float web = 1f - (0.9f * Mathf.Clamp01(weatherIntensity) * clearShallows);
+            Shader.SetGlobalVector(LookWaterId, new Vector4(WaterLook.Surface, web, WaterLook.GlitterLeft(weatherIntensity) * Mathf.Clamp(GameLook.WaterGlitterNow, 0f, 3f), clearShallows));
 
             // The gradient: full by day, gone at night (the stars keep their sky) and thinner under heavy weather.
             float gradient = plainSky
@@ -93,11 +100,13 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The sky by day as bright as a sky is against the land it lights: the same hue, lifted, with a soft shoulder that
-        /// keeps the strongest channel below white. Night, heavy weather and a sky painted in the data stay as they are.</summary>
-        private Color LuminousSky(Color sky, float seenDay, float weatherIntensity)
+        /// keeps the strongest channel below white. Night, heavy weather and a sky painted in the data stay as they are.
+        /// <paramref name="clean"/> = how far the clean air's own rule (<see cref="AirLook.CleanSky"/>) takes the place of
+        /// <see cref="ClearedSky"/>.</summary>
+        private Color LuminousSky(Color sky, float seenDay, float weatherIntensity, float clean)
         {
             float amount = PaintedSky(Game) ? 0f : DayWeight(seenDay, false) * (1f - (0.7f * weatherIntensity)) * (1f - (0.55f * EmberSky(sky)));
-            sky = Color.Lerp(sky, ClearedSky(sky), amount);
+            sky = Color.Lerp(sky, clean > 0f ? Color.Lerp(ClearedSky(sky), AirLook.CleanSky(sky), clean) : ClearedSky(sky), amount);
             Color linear = ShaderColor.Srgb(sky);
             float top = Mathf.Max(linear.r, Mathf.Max(linear.g, linear.b), 1e-4f);
             float want = top * Mathf.Lerp(1f, 1.8f, amount);
@@ -365,6 +374,7 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalFloat(LookModelId, 0f);
             Shader.SetGlobalVector(SkyZenithId, Vector4.zero);
             CloudShadeHue = Color.clear;
+            AirLook.Off();
             Shader.SetGlobalVector(LookDayId, Vector4.zero);
             Shader.SetGlobalVector(FogSunId, Vector4.zero);
             Shader.SetGlobalFloat(WindowGlowId, 0f);

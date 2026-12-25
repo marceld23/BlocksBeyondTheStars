@@ -124,6 +124,7 @@ namespace BlocksBeyondTheStars.Client
 
         private static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
         private static readonly int DetailId = Shader.PropertyToID("_Detail");
+        private static readonly int DepthId = Shader.PropertyToID("_Depth");
         private static readonly int SkyId = Shader.PropertyToID("_NebulaTex");
         private static readonly int GasAtId = Shader.PropertyToID("_GasAt");
         private static readonly int GasDeepId = Shader.PropertyToID("_GasDeep");
@@ -140,6 +141,7 @@ namespace BlocksBeyondTheStars.Client
             bool visible = value > 0.001f;
             _mat.SetFloat(BrightnessId, value);
             _mat.SetFloat(DetailId, visible && DrawnSkyReady() ? (_deepSpace ? 1f : 0.2f) : 0f); // follows a preset change
+            _mat.SetFloat(DepthId, _deepSpace && SpaceLook.Fine ? 1f : 0f);
             if (_renderer != null && _renderer.enabled != visible)
             {
                 _renderer.enabled = visible;

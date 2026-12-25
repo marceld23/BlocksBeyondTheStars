@@ -31,6 +31,16 @@ namespace BlocksBeyondTheStars.Client
         /// Used both by the mesher's flood-fill and by callers when gathering nearby light sources.</summary>
         public const int LightRadius = 9;
 
+        /// <summary>How many cells further a lamp's light can come through a window: a lit pane sends a small flood of its own into the
+        /// open (<see cref="LightWindows"/>). Callers gather the lights that much further out.</summary>
+        public const int WindowReach = 5;
+
+        /// <summary>The same as it counts now: 0 on Low, Potato and in the browser, where windows give no light. There the five cells
+        /// would only cost, twice as many chunks built anew for an edit beside a lamp.</summary>
+        public static int WindowReachNow => GameLook.WindowLevel > 0f ? WindowReach : 0;
+
+        private const byte LightPane = 3; // in the flood's cache of open and closed cells: a pane of glass
+
         /// <summary>#2407: how bright a natural emitter (lava, crystal, glowing flora) starts, as a share of a fixture's
         /// level — a crystal is not a lamp. Its light then fades over its own few blocks, not over the fixtures' reach.</summary>
         private const float NaturalEmitterLevel = 0.8f;
@@ -76,7 +86,7 @@ namespace BlocksBeyondTheStars.Client
         // tops and the block-light flood all address a bounded window around the chunk, so a flat array indexed by
         // (coordinate - window origin) replaces a tuple-keyed dictionary (order 10^5 hash lookups per chunk).
         [System.ThreadStatic] private static LightField _lightFieldDense;
-        [System.ThreadStatic] private static byte[] _lightOpaqueDense;    // LightField.W³: 0 unknown, 1 open, 2 opaque
+        [System.ThreadStatic] private static byte[] _lightOpaqueDense;    // LightField.W³: 0 unknown, 1 open, 2 opaque, 3 a pane of glass
         [System.ThreadStatic] private static Queue<int> _lightQueueDense;
         [System.ThreadStatic] private static List<int> _lightTouchedScratch;
 
@@ -232,6 +242,7 @@ namespace BlocksBeyondTheStars.Client
             public readonly System.Func<int, int, int, bool> LoadedFn;
             public readonly System.Func<int, int, int, int> ShapeFn;
             public readonly System.Func<int, int, int, bool> DugFn; // #4011: carved-out cells, for the terrain forms
+            public readonly System.Func<int, int, int, bool> EditedFn; // placed cells, for the growth on the ground beside them
 
             public Neighbourhood(ChunkCoord center)
             {
@@ -239,6 +250,7 @@ namespace BlocksBeyondTheStars.Client
                 LoadedFn = Loaded;
                 ShapeFn = Shape;
                 DugFn = Dug;
+                EditedFn = Edited;
                 Reset(center);
             }
 
@@ -314,6 +326,14 @@ namespace BlocksBeyondTheStars.Client
                 var ch = s >= 0 ? _chunks[s] : null;
                 return ch != null && ch.IsDugLocal(WorldConstants.LocalIndex(wx & 15, wy & 15, wz & 15));
             }
+
+            /// <summary>Whether a world cell holds a stored edit (<see cref="ChunkData.IsEditedLocal"/>); false when unloaded.</summary>
+            public bool Edited(int wx, int wy, int wz)
+            {
+                int s = SlotOf(wx, wy, wz);
+                var ch = s >= 0 ? _chunks[s] : null;
+                return ch != null && ch.IsEditedLocal(WorldConstants.LocalIndex(wx & 15, wy & 15, wz & 15));
+            }
         }
 
         public static ChunkMeshData BuildGeometry(ChunkData chunk, GameContent content, System.Func<int, int, int, BlockId> worldBlock, BlockTextureAtlas atlas = null,
@@ -325,7 +345,8 @@ namespace BlocksBeyondTheStars.Client
             System.Func<int, int, int> biomePalette = null, // #3289: column → biome palette (planet chunks only), ChunkMesher.BiomeLooks.cs
             bool terrainForms = false, // #3964 terrain forms (ChunkMesher.TerrainForms.cs): planet streaming only
             System.Func<int, int, int, bool> worldDug = null, // #4011: dug cells of the neighbour chunks (the forms stay off them)
-            int flameLook = 0) // #4519: what the flame view draws flames for (GameLook.FlameLook; ChunkMesher.Fire.cs): world streaming only
+            int flameLook = 0, // #4519: what the flame view draws flames for (GameLook.FlameLook; ChunkMesher.Fire.cs): world streaming only
+            System.Func<int, int, int, bool> worldEdited = null) // placed cells of the neighbour chunks (the small growth stays off the ground beside them)
         {
             // Pooled output buffers: every build used to allocate ~13 fresh List<>s whose backing arrays are
             // large (a dense chunk's vertex list alone runs to six figures of bytes), making chunk (re)meshing
@@ -367,7 +388,8 @@ namespace BlocksBeyondTheStars.Client
             var water = build.Water;
             var blockLightField = light.Field;
             bool deviceForms = build.DeviceForms;
-            var terrainCtx = BeginTerrainForms(terrainForms && atlas != null && build.TerrainForms, chunk, origin, worldBlock, traits, worldDug);
+            var terrainCtx = BeginTerrainForms(terrainForms && atlas != null && build.TerrainForms, chunk, origin, worldBlock, traits, worldDug,
+                build.TerrainSteps, designUv);
 
             // #2856: the grove colour drift is read once per column per build (a tree's crown and trunk share their
             // columns) — taken and cleared at the first tree cell, so a chunk without trees pays nothing.
@@ -612,6 +634,16 @@ namespace BlocksBeyondTheStars.Client
                             | (worldBlock(wx, wy, wz + 1).IsAir ? 4 : 0) | (worldBlock(wx, wy, wz - 1).IsAir ? 8 : 0)
                             | (under == 1 ? 16 : 0));
                     }
+                }
+
+                // The living ground: small growth in groups where things gather - the foot of a rock, a tree, a shore
+                // (ChunkMesher.GroundGrowth.cs, drawn by GrassClumps). Only where the clumps run, under open air, on a plain cube.
+                if (recordGrass && atlas != null && !ventHole && floraTint != null && aboveGround.IsAir
+                    && traits.GrowthGroundOf(id) != GrowthGround.None
+                    && ShapeCode.IsCube(chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z))))
+                {
+                    AddGroundGrowth(data, traits, chunk, worldBlock, worldDug, worldEdited, floraTint, id, new Vector3Int(x, y, z),
+                        light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), terrNotch);
                 }
 
                 // Natural-block variation: a deterministic WORLD-position hash (stable across remeshes,
@@ -1739,11 +1771,13 @@ namespace BlocksBeyondTheStars.Client
             List<Vector3> blockLightDir, int shapeIndex, int orientation, int upFace, Vector3 cell, Rect uv, float matR, float matG,
             float emission, Color tint, float tintMode, float sky, Vector3 bl, Vector3 blDir, float sizeXZ = 1f, float sizeY = 1f,
             FaceSlot[] slots = null, BlockTextureAtlas slotAtlas = null, int formCell = 0, float animCode = 0f, Rect ownTile = default,
-            float leafCode = 0f, List<BlockShapeGeometry.Face> cluster = null, bool colourSlots = false, bool? softEdges = null)
+            float leafCode = 0f, List<BlockShapeGeometry.Face> cluster = null, bool colourSlots = false, bool? softEdges = null,
+            List<BlockShapeGeometry.Face> farForm = null)
         {
             // `cluster` = a crown cluster's ready faces (BlockShapeGeometry.CrownCluster) instead of a form —
             // display only (no collider: crowns are walked through), every cube with its own shade, tint and flutter phase.
             // softEdges: the build's tier (#4304); null = the preset of the moment, for a caller outside a chunk build.
+            // farForm: faces to draw instead of the form's, which stays the collider (ChunkMesher.CrystalFar.cs).
             var faces = cluster ?? BlockShapeGeometry.Build(shapeIndex, orientation, upFace, formCell, softEdges);
             if (faces == null)
             {
@@ -1758,6 +1792,7 @@ namespace BlocksBeyondTheStars.Client
                 faces = plainFaces;
             }
 
+            faces = farForm ?? faces;
             bool ownCollider = !ReferenceEquals(plainFaces, faces);
 
             // Optional per-cell shrink (#675, solid flora only — building shapes always pass 1/1): scale the
@@ -2083,12 +2118,12 @@ namespace BlocksBeyondTheStars.Client
         private static int ScatterType(string key) => GroundScatterRules.TypeOf(key);
 
         /// <summary>Maps a solid-flora block to a fitting <see cref="BlockShape"/> index (T3): columns → cylinder,
-        /// crystalline/ember blooms → cone, capped fungi → dome, bulbous forms → sphere. Reuses the tested
+        /// crystalline/ember blooms → cone (their collider only), capped fungi → dome, bulbous forms → sphere. Reuses the tested
         /// building-shape geometry so structural plants read as 3D forms instead of cubes.</summary>
         private static int SolidFloraShape(string key) => key switch
         {
             "flora_cactus" or "flora_pitcher" or "flora_sporepod" or "flora_glowvine" => 8, // cylinder (columns)
-            "flora_crystal" or "flora_shardbloom" or "flora_emberbloom" or "flora_frostflower" => 7, // cone (shards)
+            "flora_crystal" or "flora_shardbloom" or "flora_emberbloom" or "flora_frostflower" => 7, // cone: what it collides with; it is drawn as cut stones (ChunkMesher.CrystalFar.cs)
             "flora_mushroom" or "flora_glowcap" or "flora_cropshroom" or "flora_cavecap" => 3, // dome (caps)
             _ => 4, // sphere (puffball, succulent, bulb, gasbloom, …)
         };
@@ -2262,11 +2297,13 @@ namespace BlocksBeyondTheStars.Client
             public int SolidShape;  // the BlockShape of a solid species (cactus, cap, crystal …); -1 = a leafy cross plant
             public ushort Block;    // Plant bodies: the species' block id …
             public int Family;      // … and its body family (PlantForms.FamilyOf; -1 = it has none)
+            public byte CrystalFar; // the far form of a crystal species (CrystalFarForms.KindOf; 0 = its solid shape)
         }
 
         // Plant bodies: whether the bred plant being meshed records its parts for PlantBodies (a planet chunk
         // that runs the near drawers), and the running hash that gives each part its own individual and turn. Per worker thread.
         [System.ThreadStatic] private static bool _bredStage;
+        [System.ThreadStatic] private static bool _bredCrystals; // the build draws the crystal far forms (ChunkMesher.CrystalFar.cs)
         [System.ThreadStatic] private static int _bredHash;
 
         /// <summary>What one packed form (<see cref="FloraForm"/>) of a bred plant resolves to in a content set.</summary>
@@ -2310,6 +2347,7 @@ namespace BlocksBeyondTheStars.Client
                     SolidShape = solid ? traits.SolidFloraShapeOf(id) : -1,
                     Block = id.Value,
                     Family = traits.PlantFamilyOf(id),
+                    CrystalFar = traits.CrystalFarOf(id),
                 };
             }
 
@@ -2383,7 +2421,7 @@ namespace BlocksBeyondTheStars.Client
             AddShapedBlock(data.Verts, data.OpaqueTris, colliderTris, colliderVerts, data.Colors, data.Uvs, data.Tangents, data.SkyUv, data.LeafUv, data.BlockLight, data.BlockLightDir,
                 part.SolidShape, 0, ShapeCode.UpPlusY, cell + new Vector3(offset.x, 0f, offset.y), part.Uv,
                 part.Mat.x, part.Mat.y, part.Emission, part.Tint, part.TintMode, sky, bl, blDir, sizeXZ, sizeY, animCode: part.Anim,
-                leafCode: solidCode);
+                leafCode: solidCode, farForm: _bredCrystals ? CrystalFar.Of(part.CrystalFar, Mathf.FloorToInt(cell.x) + (3 * Mathf.FloorToInt(cell.z))) : null);
             return sizeY;
         }
 
@@ -2440,7 +2478,7 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         private static LightField BuildBlockLight(
             ChunkData chunk, GameContent content, System.Func<int, int, int, BlockId> worldBlock,
-            Vector3i origin, int n, IReadOnlyList<(Vector3i Pos, int Rgb)> lights)
+            Vector3i origin, int n, IReadOnlyList<(Vector3i Pos, int Rgb)> lights, float windowLevel)
         {
             var sources = _lightSourcesScratch ??= new List<(int X, int Y, int Z, Vector3 Col, int Radius)>();
             sources.Clear();
@@ -2449,12 +2487,14 @@ namespace BlocksBeyondTheStars.Client
                 // The sources arrive already re-expressed in THIS chunk's raw frame (ClientWorld.LightSourcesNear
                 // measures across the wrap seams, #428), so a plain box test and raw-integer flood keys are
                 // correct here: worldBlock() canonicalizes every lookup, so the flood crosses the seam.
-                int loX = origin.X - LightRadius, hiX = origin.X + n + LightRadius;
-                int loY = origin.Y - LightRadius, hiY = origin.Y + n + LightRadius;
-                int loZ = origin.Z - LightRadius, hiZ = origin.Z + n + LightRadius;
+                // (The field's window still holds them all. Light that runs out of it on the far side is too weak to come back.)
+                int lamps = LightRadius + (windowLevel > 0f ? WindowReach : 0);
                 foreach (var (pos, rgb) in lights)
                 {
-                    if (rgb == 0 || pos.X < loX || pos.X > hiX || pos.Y < loY || pos.Y > hiY || pos.Z < loZ || pos.Z > hiZ)
+                    // Only a lamp goes on through a window; lava, crystals and plants further out than their own reach would be flooded for nothing.
+                    int far = BlocksBeyondTheStars.Shared.Definitions.BlockLight.RadiusFrom(rgb) >= LightRadius ? lamps : LightRadius;
+                    if (rgb == 0 || pos.X < origin.X - far || pos.X > origin.X + n + far || pos.Y < origin.Y - far || pos.Y > origin.Y + n + far
+                        || pos.Z < origin.Z - far || pos.Z > origin.Z + n + far)
                     {
                         continue; // out of light range of this chunk
                     }
@@ -2529,8 +2569,9 @@ namespace BlocksBeyondTheStars.Client
                     return state == 2;
                 }
 
-                bool res = StopsBlockLight(content, worldBlock(wx, wy, wz));
-                opaqueCache[key] = res ? (byte)2 : (byte)1;
+                var id = worldBlock(wx, wy, wz);
+                bool res = StopsBlockLight(content, id);
+                opaqueCache[key] = res ? (byte)2 : IsPane(content, id) ? LightPane : (byte)1;
                 return res;
             }
 
@@ -2585,8 +2626,16 @@ namespace BlocksBeyondTheStars.Client
                     queue.Enqueue(key);
                 }
 
-                while (queue.Count > 0)
+                bool windows = fixtures && windowLevel > 0f;
+                while (queue.Count > 0 || windows)
                 {
+                    if (queue.Count == 0)
+                    {
+                        windows = false; // the lamps are done: once more from the panes they reached
+                        LightWindows(content, worldBlock, field, touched, opaqueCache, queue, windowLevel);
+                        continue;
+                    }
+
                     int p = queue.Dequeue();
                     var cur = cells[p];
                     int px = p % W, pz = p / W % W, py = p / WW;
@@ -2655,6 +2704,92 @@ namespace BlocksBeyondTheStars.Client
             field.LitMinZ = field.Oz + minZ; field.LitMaxZ = field.Oz + maxZ;
             return field; // At() applies the 1/LightRadius normalisation the old copy baked in
         }
+
+        /// <summary>A lit room's windows light the wall and the street before them. The lamp hangs in the ceiling, and through the pane its
+        /// flood comes with a level or two left, so the glowing panes (BlockAtlasTransparent) stood in a dark wall. Every pane a lamp reaches
+        /// starts a small flood in the open cell before it, at <see cref="GameLook.WindowLevel"/> however far off the lamp is, as the
+        /// pane's own picture glows. Only out under the open sky: a street lamp lights the rooms it shines into no more than before.</summary>
+        private static void LightWindows(
+            GameContent content, System.Func<int, int, int, BlockId> worldBlock, LightField field, List<int> touched, byte[] cellKinds, Queue<int> queue,
+            float level)
+        {
+            const int W = LightField.W;
+            int lit = touched.Count; // the cells added here hold no new panes
+            for (int i = 0; i < lit; i++)
+            {
+                int pane = touched[i];
+                if (cellKinds[pane] != LightPane)
+                {
+                    continue;
+                }
+
+                int px = pane % W, pz = pane / W % W, py = pane / (W * W);
+                var sent = WindowLight(field.Cells[pane], level);
+                for (int f = 0; f < Faces.Length; f++)
+                {
+                    int ix = px + Faces[f].X, iz = pz + Faces[f].Z;
+                    if (Faces[f].Y != 0 || (uint)ix >= W || (uint)iz >= W || !UnderOpenSky(content, worldBlock, field.Ox + ix, field.Oy + py, field.Oz + iz))
+                    {
+                        continue;
+                    }
+
+                    int key = (((py * W) + iz) * W) + ix;
+                    var had = field.Cells[key];
+                    var now = Vector3.Max(had, sent);
+                    if (now == had)
+                    {
+                        continue;
+                    }
+
+                    if (had == Vector3.zero)
+                    {
+                        touched.Add(key);
+                    }
+
+                    field.Cells[key] = now;
+                    queue.Enqueue(key);
+                }
+            }
+        }
+
+        /// <summary>A pane's light raised to <paramref name="level"/>. The flood takes the same step off every channel, so the difference between
+        /// them names the lamp and stays; where only a weak red is left it was a golden lamp, as the pane's picture takes it too.</summary>
+        private static Vector3 WindowLight(Vector3 light, float level)
+        {
+            float top = Mathf.Max(light.x, Mathf.Max(light.y, light.z)), lift = level - top;
+            if (lift <= 0f)
+            {
+                return Vector3.zero; // right behind a lamp the flood itself is brighter
+            }
+
+            if (top < 3f && light.y <= 0f && light.z <= 0f)
+            {
+                return new Vector3(level, level - 2f, 0f);
+            }
+
+            return new Vector3(light.x > 0f ? light.x + lift : 0f, light.y > 0f ? light.y + lift : 0f, light.z > 0f ? light.z + lift : 0f);
+        }
+
+        private static bool UnderOpenSky(GameContent content, System.Func<int, int, int, BlockId> worldBlock, int wx, int wy, int wz)
+        {
+            if (!worldBlock(wx, wy, wz).IsAir)
+            {
+                return false;
+            }
+
+            for (int up = 1; up <= 12; up++)
+            {
+                if (StopsBlockLight(content, worldBlock(wx, wy + up, wz)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        internal static bool IsPane(GameContent content, BlockId id)
+            => IsTransparent(content, id) && content.BlockById(id)?.Key is "glass" or "glass_clear";
 
         /// <summary>See-through blocks: rendered in the alpha-blended submesh and treated like air when
         /// culling neighbouring opaque faces, so the world behind shows through (windows, energy fields).</summary>
@@ -3281,6 +3416,7 @@ namespace BlocksBeyondTheStars.Client
                 ScrubTops.Clear();
                 ScrubLight.Clear();
                 PlantCells.Clear();
+                GrowthCells.Clear();
                 PackedCount = 0; // the array itself stays — it is the buffer the next build packs into
                 ColliderHash = 0;
                 Connectivity = BlocksBeyondTheStars.Client.ChunkVisibility.AllConnected;

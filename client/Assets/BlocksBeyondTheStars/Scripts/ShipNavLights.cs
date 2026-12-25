@@ -14,8 +14,9 @@ namespace BlocksBeyondTheStars.Client
     /// swells slowly. Desktop presets from Medium up.</summary>
     public sealed class ShipNavLights : MonoBehaviour
     {
-        /// <summary>The size of a coloured glow, of the coloured lens in it and of the stern light, in metres.</summary>
-        private const float GlowSize = 2.3f, LensSize = 1.45f, SternSize = 0.95f;
+        /// <summary>The size of a coloured glow (<see cref="SpaceLook"/>: a small halo round a lamp; else a ball of light on the wing),
+        /// of the coloured lens in it and of the stern light, in metres. The lens covers its lamp block nearly to the edges.</summary>
+        private const float GlowSize = 1.9f, PlainGlowSize = 2.3f, LensSize = 1.45f, SternSize = 0.95f;
 
         /// <summary>The lens' height over its width: a lamp on a wing is seen at a slant.</summary>
         private const float LensHeight = 0.7f;
@@ -120,7 +121,7 @@ namespace BlocksBeyondTheStars.Client
             _places[slot] = at;
         }
 
-        private static float SizeOf(int slot) => slot < SternSlot ? GlowSize : slot == SternSlot ? SternSize : LensSize;
+        private static float SizeOf(int slot) => slot > SternSlot ? LensSize : slot == SternSlot ? SternSize : SpaceLook.Fine ? GlowSize : PlainGlowSize;
 
         private static Material _lensMat;
 
@@ -139,12 +140,13 @@ namespace BlocksBeyondTheStars.Client
             }
 
             const int n = 32;
+            float core = SpaceLook.Off ? 0.45f : 0.62f, rim = SpaceLook.Off ? 0.95f : 0.92f; // a lamp's own crisp rim, not one more glow
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "NavLens", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
             var px = new Color[n * n];
             for (int i = 0; i < px.Length; i++)
             {
                 float r = new Vector2(((i % n) + 0.5f) / n - 0.5f, ((i / n) + 0.5f) / n - 0.5f).magnitude * 2f;
-                px[i] = new Color(1f, 1f, 1f, 0.96f * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.45f, 0.95f, r)));
+                px[i] = new Color(1f, 1f, 1f, 0.96f * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(core, rim, r)));
             }
 
             tex.SetPixels(px);

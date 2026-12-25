@@ -22,6 +22,7 @@ namespace BlocksBeyondTheStars.Client
         public Camera Camera;
 
         private NetShipStation[] _builtFor;
+        private bool _builtFine; // built with the finer cabin: a change of the preset builds the heal tank anew
         private readonly List<(GameObject Go, Vector3 World)> _decor = new();
 
         private void Update()
@@ -31,7 +32,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            if (!ReferenceEquals(_builtFor, Game.Stations))
+            if (!ReferenceEquals(_builtFor, Game.Stations) || _builtFine != CabinLook.On)
             {
                 Rebuild();
             }
@@ -85,6 +86,7 @@ namespace BlocksBeyondTheStars.Client
 
             _decor.Clear();
             _builtFor = Game.Stations;
+            _builtFine = CabinLook.On;
             foreach (var s in _builtFor ?? System.Array.Empty<NetShipStation>())
             {
                 // #4434: the decor stands in the cell above the marker block — none where that cell is another station's
@@ -97,7 +99,7 @@ namespace BlocksBeyondTheStars.Client
                 GameObject go = s.Type switch
                 {
                     "cockpit" => BuildCockpit(),
-                    "medbay" => BuildMedbay(),
+                    "medbay" => BuildMedbay(s),
                     "lab" => BuildTerminal(new Color(0.35f, 1f, 0.60f)),    // lab reads green
                     "console" => BuildTerminal(new Color(0.40f, 0.85f, 1f)), // ship console reads cyan
                     "workshop" => BuildWorkshop(),
@@ -135,10 +137,28 @@ namespace BlocksBeyondTheStars.Client
             return root;
         }
 
-        /// <summary>The heal-tank: a translucent capsule that breathes a soft cyan glow.</summary>
-        private GameObject BuildMedbay()
+        /// <summary>The heal-tank: a column of light (<see cref="CabinLook.AddHealLight"/>), on the low tiers a translucent
+        /// capsule; both breathe a soft cyan glow.</summary>
+        private GameObject BuildMedbay(NetShipStation s)
         {
             var root = new GameObject("MedbayDecor");
+            AddForm(root.transform, StationDecorForms.Kind.Medbay, default); // plinth, collar and cap
+            if (CabinLook.On && CabinLook.AddHealLight(root.transform) is { } light)
+            {
+                var breath = root.AddComponent<GlowPulse>();
+                breath.Mat = light.sharedMaterial;
+                breath.Base = CabinLook.HealColour;
+                var fit = root.AddComponent<HealTankFit>();
+                fit.View = this;
+                fit.Cell = new Vector3Int(Mathf.FloorToInt(s.X), Mathf.FloorToInt(s.Y + 0.01f), Mathf.FloorToInt(s.Z));
+                fit.Light = light.transform;
+                fit.Posts = new GameObject("HealTankPosts");
+                fit.Posts.transform.SetParent(root.transform, false);
+                AddForm(fit.Posts.transform, StationDecorForms.Kind.MedbayPosts, default);
+                fit.Fit();
+                return root;
+            }
+
             var tank = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             tank.name = "HealTank";
             StripCollider(tank);
@@ -150,7 +170,6 @@ namespace BlocksBeyondTheStars.Client
             var pulse = tank.AddComponent<GlowPulse>();
             pulse.Mat = mat;
             pulse.Base = new Color(0.45f, 0.90f, 1f, 0.30f);
-            AddForm(root.transform, StationDecorForms.Kind.Medbay, default); // plinth, collar and cap
             return root;
         }
 
@@ -244,6 +263,41 @@ namespace BlocksBeyondTheStars.Client
                 var c = Base;
                 c.a = Base.a * (0.75f + 0.25f * Mathf.Sin(Time.time * 1.6f));
                 Mat.SetColor("_Color", ShaderColor.Srgb(c));
+            }
+        }
+
+        /// <summary>Fits the heal tank's light to what is above it: under a lamp or a ceiling one block up it ends there and hides
+        /// the cap; in a higher room it reaches up to the cap, which the posts carry. Asked again twice a second while the player
+        /// is near: the ship's cells may arrive after its stations, and the lamp can be taken down or hung up.</summary>
+        private sealed class HealTankFit : MonoBehaviour
+        {
+            public StationDecorView View;
+            public Vector3Int Cell; // the marker block's
+            public Transform Light;
+            public GameObject Posts;
+
+            private float _next;
+
+            private void Update()
+            {
+                if (Time.time < _next || View == null || View.Game == null || !CameraNear(transform, 24f))
+                {
+                    return;
+                }
+
+                _next = Time.time + 0.5f;
+                if (View.CellKnown(Cell.x, Cell.y, Cell.z)) // else the ship is gone for now: everything reads as air
+                {
+                    Fit();
+                }
+            }
+
+            public void Fit()
+            {
+                // A marker without its ship yet: a stock ship has a lamp there, so no posts flash up before it arrives.
+                bool low = !View.CellKnown(Cell.x, Cell.y, Cell.z) || View.CellSolid(Cell.x, Cell.y + 2, Cell.z);
+                CabinLook.FitHealLight(Light, low);
+                Posts.SetActive(!low);
             }
         }
 

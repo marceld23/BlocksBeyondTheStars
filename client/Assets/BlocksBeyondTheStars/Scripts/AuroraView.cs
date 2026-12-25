@@ -19,6 +19,7 @@ namespace BlocksBeyondTheStars.Client
         private const int Ribbons = 3;
         private readonly Transform[] _ribbons = new Transform[Ribbons];
         private readonly Material[] _mats = new Material[Ribbons];
+        private readonly AuroraMirror _mirror = new AuroraMirror(); // the curtains as the water shows them
         private float _fade; // 0 hidden .. 1 fully visible (smoothed)
 
         private void Start()
@@ -93,7 +94,12 @@ namespace BlocksBeyondTheStars.Client
                 c.a = _fade * (0.5f + 0.28f * Mathf.Sin(t * 0.8f + i * 2.1f)); // additive brightness, gently pulsing
                 c.a *= 1f - Sky.UnderwaterSkyCover((_ribbons[i].position - p).normalized.y); // #4089: drawn after the dome's veil
                 _mats[i].color = c;
+                _mirror.Set(i, _ribbons[i], p, c);
             }
+
+            _mirror.Publish(visible);
         }
+
+        private void OnDisable() => _mirror.Publish(false);
     }
 }

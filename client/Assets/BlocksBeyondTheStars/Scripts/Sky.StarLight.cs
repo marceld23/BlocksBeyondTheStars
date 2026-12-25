@@ -44,20 +44,22 @@ namespace BlocksBeyondTheStars.Client
             return Mathf.Max(white, yellow);
         }
 
-        /// <summary>What the air leaves of a star's light on its way down (linear): gold.</summary>
+        /// <summary>What the air leaves of a low star's light on its way down (linear): gold.</summary>
         private static readonly Color Golden = new Color(1f, 0.57f, 0.26f);
 
-        /// <summary>The sunlight on the ground: gold at every height of the star, all day alike (what deepens it in the evening is
-        /// already in <paramref name="tint"/>), so the lit side of every block is warm against its cool shade; it ends with the star
-        /// under the horizon. The loss of green and blue is mostly made up for, so the ground does not darken with it. Clouds and
-        /// storms wash it out, a cold world has little of it, and an orange, red or blue star keeps more of its own light.</summary>
+        /// <summary>The sunlight on the ground: warm at every height of the star, so the lit side of every block stands against its cool
+        /// shade; it ends with the star under the horizon. A low star's light is gold (what deepens it in the evening is already in
+        /// <paramref name="tint"/>); in the clean air under a high one it is a pale peach (<see cref="AirLook.SunWarmth"/>), for gold at
+        /// midday made one yellow of grass, sand and stone. The loss of green and blue is mostly made up for, so the ground does not
+        /// darken with it. Clouds and storms wash it out, a cold world has little of it, and an orange, red or blue star keeps more of
+        /// its own light.</summary>
         private static Color GoldenLight(Color tint, Color star, float sunHeight, float weatherIntensity, float cold)
         {
-            float share = Mathf.Lerp(0.90f, 0.92f, Ramp(0.10f, 0.70f, sunHeight));
+            (Color warmth, float share) = AirLook.SunWarmth(Golden, Mathf.Lerp(0.90f, 0.92f, Ramp(0.10f, 0.70f, sunHeight)));
             share *= Ramp(-0.12f, 0.06f, sunHeight) * (1f - (0.6f * weatherIntensity)) * Mathf.Lerp(0.4f, 1f, PlainStar(star));
             share *= 1f - cold;
             Color light = ShaderColor.Srgb(tint);
-            Color gold = light * Color.Lerp(Color.white, Golden, share);
+            Color gold = light * Color.Lerp(Color.white, warmth, share);
             gold *= Mathf.Lerp(1f, Luminance(light) / Mathf.Max(Luminance(gold), 1e-4f), 0.8f);
             float frost = cold * 0.85f * Ramp(-0.12f, 0.06f, sunHeight);
             gold = Color.Lerp(gold, FrostHue * (Luminance(gold) * 0.52f), frost);

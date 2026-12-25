@@ -17,6 +17,9 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class CreatureBuilder
     {
+        /// <summary>How thick the whale's tail stock starts, in its unit: what the torso narrows down to.</summary>
+        private const float WhaleStock = 0.75f;
+
         private static readonly Color BlowholeColor = new Color(0.1f, 0.1f, 0.12f);
 
         /// <summary>The tail fin on the caudal pivot of a finned standard body: the fish's vertical blade, or (#3975) a horizontal
@@ -25,8 +28,8 @@ namespace BlocksBeyondTheStars.Client
         {
             if (!c.TailFluke)
             {
-                AddPartTo(caudal, "FinTailBlade", new Vector3(0f, 0f, -finLen * 0.45f),
-                    new Vector3(unit * 0.07f, finLen * 1.5f, finLen * 0.9f), mat);
+                AddBlade(caudal, "FinTailBlade", new Vector3(0f, 0f, -finLen * 0.45f),
+                    new Vector3(unit * 0.07f, finLen * 1.5f, finLen * 0.9f), PlateAxis.X, OutlinesOf(c)?.TailFin, mat, false, PartTaper.Back(0.6f, 1f));
                 return FinKind.Caudal;
             }
 
@@ -42,7 +45,7 @@ namespace BlocksBeyondTheStars.Client
                 float side = s == 0 ? -1f : 1f;
                 var root = NewPivot(pivot, s == 0 ? "FlukeL" : "FlukeR", Vector3.zero);
                 root.localRotation = Quaternion.Euler(0f, side * 28f, 0f);
-                AddPartTo(root, "FlukeBlade", new Vector3(side * span * 0.5f, 0f, -chord * 0.45f), new Vector3(span, thick, chord), mat);
+                AddFlukeBlade(root, side, new Vector3(side * span * 0.5f, 0f, -chord * 0.45f), new Vector3(span, thick, chord), mat);
             }
         }
 
@@ -63,12 +66,12 @@ namespace BlocksBeyondTheStars.Client
             AddWhaleHead(c, body.transform, u, girth);
 
             // The tail stock: three links from the rear torso box back to the fluke.
-            AddTail(body.transform, new Vector3(0f, girth * 0.42f, -1.8f * u), 2.0f * u, 0.75f * u, 3, _coat.Mat(CoatPart.Tail));
+            AddWhaleTailStock(body.transform, new Vector3(0f, girth * 0.42f, -1.8f * u), 2.0f * u, u);
             var fluke = NewPivot(_tailChain[_tailChain.Count - 1], "FinTail", new Vector3(0f, 0f, -2.0f * u / 3f));
             AddFlukeBlades(fluke, 1.1f * u, 0.55f * u, 0.08f * u, accent);
             _fins.Add(new FinRig { Pivot = fluke, Kind = FinKind.Fluke });
 
-            AddWhaleFins(body.transform, u, girth, accent);
+            AddWhaleFins(c, body.transform, u, girth, accent);
 
             int idh = CreatureCoat.ProportionHash(c.SpeciesId, c.VoiceSeed);
             var rig = Describe(c, body.transform, u, u, idh);
@@ -80,7 +83,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The torso: chest, middle and rear boxes, tapering toward the tail (the belly rising a little, the back
-        /// sloping down), with a belly plate under the chest and middle that carries the front of the throat grooves.</summary>
+        /// sloping down; each box runs on into the next one, inside the box its collider keeps), with a belly plate under the
+        /// chest and middle that carries the front of the throat grooves.</summary>
         private void AddWhaleTorso(Transform body, float u, float girth)
         {
             float[] widths = { 1.5f, 1.4f, 1.1f }, heights = { 1.5f, 1.38f, 1.05f }, fronts = { 2.6f, 1.0f, -0.6f }, lengths = { 1.6f, 1.6f, 1.2f };
@@ -89,12 +93,27 @@ namespace BlocksBeyondTheStars.Client
             {
                 float h = heights[i] * u;
                 float y = (girth * 0.5f) - ((girth - h) * 0.3f);
-                AddPartTo(body, "Body" + i, new Vector3(0f, y, (fronts[i] - (lengths[i] * 0.5f)) * u), new Vector3(widths[i] * u, h, lengths[i] * u), _bodyMat);
+                float nextWide = i < 2 ? widths[i + 1] : WhaleStock, nextHigh = i < 2 ? heights[i + 1] : WhaleStock;
+                var taper = Slim(PartTaper.Back(nextWide / widths[i], nextHigh / heights[i], i < 2 ? -0.5f : 0f));
+                AddTaperedPart(body, "Body" + i, new Vector3(0f, y, (fronts[i] - (lengths[i] * 0.5f)) * u), new Vector3(widths[i] * u, h, lengths[i] * u), taper, _bodyMat);
             }
 
             _keepColliders = false;
             AddPartTo(body, "Belly", new Vector3(0f, 0.06f * u, 1.0f * u), new Vector3(1.25f * u, 0.14f * u, 3.2f * u), _coat.Mat(CoatPart.Belly));
             AddThroatGrooves(body, new Vector3(0f, -0.005f * u, 1.6f * u), 1.0f * u, 2.0f * u, u);
+        }
+
+        /// <summary>The tail stock: three links from the thickness the torso ends with to the narrow root of the fluke.</summary>
+        private void AddWhaleTailStock(Transform body, Vector3 at, float length, float u)
+        {
+            var mat = _coat.Mat(CoatPart.Tail);
+            if (LookProbe.AnimalsOff)
+            {
+                AddTail(body, at, length, WhaleStock * u, 3, mat);
+                return;
+            }
+
+            AddTaperedTail(body, at, length, new[] { WhaleStock * u, 0.58f * u, 0.43f * u, 0.3f * u }, mat);
         }
 
         /// <summary>The head on its pivot at the chest's front: the box head with its hinged jaw (so the song moves the mouth),
@@ -141,20 +160,21 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The flippers — long, swept back and a little down from the chest's flanks (a humpback's) — and a small dorsal
         /// fin far back. The flippers' sweep is on an inner pivot, so the animator's scull poses the outer one freely.</summary>
-        private void AddWhaleFins(Transform body, float u, float girth, Material accent)
+        private void AddWhaleFins(NetCreature c, Transform body, float u, float girth, Material accent)
         {
             for (int s = 0; s < 2; s++)
             {
                 float side = s == 0 ? -1f : 1f;
                 var pivot = NewPivot(body, s == 0 ? "FinL" : "FinR", new Vector3(side * 0.72f * u, girth * 0.3f, 1.6f * u));
                 var sweep = NewPivot(pivot, "FlipperSweep", Vector3.zero);
-                sweep.localRotation = Quaternion.Euler(0f, side * -30f, side * -22f);
-                AddPartTo(sweep, "FinBlade", new Vector3(side * 0.85f * u, 0f, -0.1f * u), new Vector3(1.7f * u, 0.08f * u, 0.42f * u), accent);
+                sweep.localRotation = Quaternion.Euler(0f, SweptBack(side, 30f), side * -22f);
+                AddSweptFinBlade(c, sweep, "FinBlade", side, new Vector3(side * 0.85f * u, 0f, -0.1f * u), new Vector3(1.7f * u, 0.08f * u, (LookProbe.AnimalsOff ? 0.42f : 0.56f) * u), 0.18f * u, accent);
                 _fins.Add(new FinRig { Pivot = pivot, Kind = FinKind.Pectoral, Side = s, Row = 0, Rows = 1 });
             }
 
-            var dorsal = NewPivot(body, "FinDorsal", new Vector3(0f, girth * 0.5f + (0.42f * u), -1.2f * u));
-            AddPartTo(dorsal, "FinDorsalBlade", new Vector3(0f, 0.12f * u, -0.1f * u), new Vector3(0.07f * u, 0.3f * u, 0.5f * u), _bodyMat);
+            float back = LookProbe.AnimalsOff ? 0.42f : 0.3f; // the shaped torso falls away here: the fin sits lower, still in the back
+            var dorsal = NewPivot(body, "FinDorsal", new Vector3(0f, girth * 0.5f + (back * u), -1.2f * u));
+            AddBackFinBlade(c, dorsal, new Vector3(0f, 0.12f * u, -0.1f * u), new Vector3(0.07f * u, 0.3f * u, 0.5f * u), _bodyMat);
             _fins.Add(new FinRig { Pivot = dorsal, Kind = FinKind.Dorsal });
         }
     }

@@ -15,7 +15,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
     Properties
     {
         _Brightness ("Brightness", Float) = 1
-        _Ranges ("Far ranges (1 = the ring of mountains on the horizon, 0 = the dome)", Float) = 0
+        _Ranges ("Far ranges (1 = the ring of mountains on the horizon, 2 = the thin glow over a world without air, 0 = the dome)", Float) = 0
         [HideInInspector] _DepthOn ("Writes depth", Float) = 0
     }
 
@@ -36,6 +36,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "AtmosphereCommon.hlsl" // #4089: the haze range (_Sc_Fog) and colour (BbtsHazeColor) of the sky veil
+            #include "FarAir.hlsl" // the far ranges: where land stands (FarRanges.cs) and the mist they share with the last land
 
             // SRP Batcher (#573): per-MATERIAL properties in UnityPerMaterial; the _Sc_* globals below stay out.
             CBUFFER_START(UnityPerMaterial)
@@ -48,10 +49,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
             float4 _Sc_Sky;    // current sky colour
             float4 _Sc_Light;  // sun colour × day brightness (a>0.5 = set)
             float4 _Sc_SkyZenith; // Rgb = the sky's colour overhead (linear), a = the gradient's strength (0 = none)
-            float4 _Sc_RangeLook;     // the far ranges (FarRanges.cs): x = how much of them shows, y = their height, z = this world's own turn 0..1, w = 0 flat-topped .. 1 peaks
-            float _Sc_RangeSink;      // how far the ranges' level line lies below the eye's: seen from high up they sink with the land before them
-            float4 _Sc_RangeLand[16]; // 64 directions around the player: how high the land behind the far view stands there (0 = open sea)
-            float4 _Sc_RangeEdge[16]; // the same directions: how far the last land the far view shows rises over the level line (a slope)
+            float _Sc_RangeSink;  // how far the level line of the former three ranges lies below the eye's: seen from high up they sink with the land before them
             float4 _Sc_UnderwaterSky; // #4089: x = the sky veil's strength 0..1 (0 above water and under a space sky), y = the camera's depth below the water surface (m)
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -117,7 +115,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 // The sky gradient — the camera clears to the horizon's colour (the haze fades the far land
                 // into exactly that), and the zenith colour comes in with the height above the horizon. A window stays
                 // clear around the sun: its disc is drawn before this dome and must not be veiled.
-                float zenith = _Sc_SkyZenith.a * _Brightness * smoothstep(0.0, 0.40, saturate(d.y));
+                float zenith = _Sc_SkyZenith.a * _Brightness * BbtsZenithRise(d.y);
                 zenith *= 1.0 - pow(saturate(dot(d, normalize(_Sc_SunDir.xyz))), 12.0);
                 // Across from the sun the sky's second, cooler hue lies over it, under the zenith's colour.
                 float4 cool = BbtsSkyCool(d, _Sc_Sky.rgb);
@@ -126,18 +124,6 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 col.rgb = Scatter(d) * (_Brightness * (1.0 - cool.a)) + cool.rgb * (cool.a * (1.0 - zenith)) + _Sc_SkyZenith.rgb * zenith;
                 col.a = 1.0 - (1.0 - zenith) * (1.0 - cool.a);
                 return col;
-            }
-
-            // In the direction `turn` (0..1 around): x = how high the land stands behind the far view, y = the edge of the land before it.
-            float2 RangeLand(float turn)
-            {
-                float at = frac(turn) * 64.0;
-                int a = min((int)at, 63);
-                int b = a == 63 ? 0 : a + 1;
-                float4 ia = _Sc_RangeLand[a >> 2], ib = _Sc_RangeLand[b >> 2];
-                float4 pa = float4((a & 3) == 0, (a & 3) == 1, (a & 3) == 2, (a & 3) == 3);
-                float4 pb = float4((b & 3) == 0, (b & 3) == 1, (b & 3) == 2, (b & 3) == 3);
-                return lerp(float2(dot(ia, pa), dot(_Sc_RangeEdge[a >> 2], pa)), float2(dot(ib, pb), dot(_Sc_RangeEdge[b >> 2], pb)), smoothstep(0.0, 1.0, frac(at)));
             }
 
             // One range's crest around the horizon: x = its height 0..1, y = its slope -1..1. Whole numbers of waves, so it closes.
@@ -158,9 +144,9 @@ Shader "BlocksBeyondTheStars/Atmosphere"
             // the haze. They are made of the sky behind them, darker and cooler, so they fit every world at every hour.
             half4 FarRanges(float3 d, float2 pixel)
             {
-                float turn = atan2(d.x, d.z) * 0.15915494 + 0.5;
+                float turn = BbtsRangeTurn(d.xz);
                 float level = d.y / max(length(d.xz), 1e-3) + _Sc_RangeSink;
-                float2 there = RangeLand(turn);
+                float2 there = max(BbtsRangeLand(turn), 0.0);
                 float land = there.x * _Sc_RangeLook.y;
                 float soft = max(fwidth(level) * 0.7, 1e-5);
                 clip(min(min(0.150 * land + there.y + 0.01 - level, level - there.y + 0.045), land - 0.02)); // over open sea there is nothing, not even a foot below the level line
@@ -181,7 +167,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                     float4 waves = k == 0 ? float4(11, 27, 61, 143) : (k == 1 ? float4(8, 21, 47, 109) : float4(5, 14, 33, 79));
                     // A range stands on the edge of the land before it, in whole blocks: over rising ground it rises with it.
                     float cell = (floor(turn * cells) + 0.5) / cells;
-                    float up = level - floor(RangeLand(cell).y / size) * size;
+                    float up = level - floor(max(BbtsRangeLand(cell).y, 0.0) / size) * size;
                     float2 crest = RangeCrest(cell, waves, 2.0 + k, _Sc_RangeLook.z * (k + 1.0) + 0.31 * k);
                     float top = land * lerp(0.052, 0.120, back) * crest.x;
                     top = (floor(top / size) + 0.5) * size * step(size, top);
@@ -202,11 +188,95 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 return half4(lerp(sky, col, saturate(_Sc_RangeLook.x)), 1.0);
             }
 
+            #ifdef BBTS_RANGE_ROWS
+            // The ranges in closed rows, three or four, from one edge of the picture to the other: each stands on the land before it and
+            // is solid from its crest down, so there is no gap under it and nothing hangs in the air. All the ground in front hides its
+            // foot. From row to row the contrast to the sky falls by an even step: the nearest keeps about three fifths of the sky's light
+            // (four fifths on the screen), and none is paler than what stands behind it, and toward its foot each runs into the mist the land
+            // in front ends in as well (BbtsRangeMist). Drawn from the front to the back, so most pixels need one row only.
+            half4 RangeRows(float3 d, float2 pixel)
+            {
+                float turn = BbtsRangeTurn(d.xz);
+                float level = d.y / max(length(d.xz), 1e-3);
+                float2 there = BbtsRangeLand(turn);
+                float land = there.x * _Sc_RangeLook.y;
+                float soft = max(fwidth(level) * 0.7, 1e-5);
+                clip(min(0.118 * land + max(there.y, 0.45 * there.y) + 0.008 - level, land - 0.02)); // over the highest summit a row can have, or it is cut flat
+
+                half4 dome = SkyDome(d);
+                float3 sky = _Sc_Sky.rgb * (1.0 - dome.a) + dome.rgb;
+                float side = dot(float2(d.z, -d.x), _Sc_FogSunDir.xz) * saturate(_Sc_FogSun.a * 2.0); // how far a slope that rises along the horizon turns from the sun
+                float stands = BbtsRangeStands(land);
+                float behind = BbtsCloudBehind(d, dot(sky, float3(0.2126, 0.7152, 0.0722)));
+                float3 col = float3(0.0, 0.0, 0.0);
+                float open = 1.0;   // what no row has covered yet
+                float before = 0.0; // the height of the row before this one: the mist lies up to its crests
+                [loop] for (int n = 0; n < (int)_Sc_RangeStyle.x; n++)
+                {
+                    float back = n / max(_Sc_RangeStyle.x - 1.0, 1.0);
+                    float cells = floor(lerp(720.0, 1620.0, back) + 0.5); // the blocks of a row, smaller the farther it stands
+                    float size = 0.0034 - 0.0014 * back;
+                    float cell = (floor(turn * cells) + 0.5) / cells;
+                    // It stands on the edge of the land before it. Seen from above that lies under the level line, and the farther a row
+                    // stands behind it, the nearer to that line.
+                    float edge = BbtsRangeLand(cell).y;
+                    float up = level - floor(edge * (edge > 0.0 ? 1.0 : lerp(0.92, 0.45, back)) / size) * size;
+                    float2 crest = RangeCrest(cell, round(lerp(float4(11, 27, 61, 143), float4(5, 14, 33, 79), back)), 2.0 + n, _Sc_RangeLook.z * (n + 1.0) + 0.31 * n);
+                    float tall = land * lerp(0.046, 0.094, back);
+                    float top = (floor(tall * (0.20 + 0.84 * crest.x) / size) + 0.5) * size; // never down to nothing: the row stays closed
+                    float cover = smoothstep(-soft, soft, top - up);
+                    if (cover > 0.003)
+                    {
+                        // The faces of the slopes, broken into spurs that run down from the crest.
+                        float spur = RangeCrest(turn + (top - up) * (0.55 - 0.25 * back), float4(27, 61, 143, 11), 2.0, _Sc_RangeLook.z + n).y;
+                        float tone = lerp(0.60, 0.88, back) * (1.0 - (crest.y * 0.5 + spur * 0.5) * side * lerp(0.34, 0.12, back));
+                        float from = n == 0 ? 0.10 * tall : 0.30 * before;
+                        float rise = smoothstep(from, from + tall * (n == 0 ? 0.95 : 0.75) + 1e-4, up); // a low crest stays pale: it is all foot
+                        tone = lerp(lerp(BBTS_RANGE_MIST, 0.94, back), tone, rise);
+                        // Never paler than a dark cloud behind it, but only at its height: the mist at its foot lies before the cloud as before
+                        // the land, and a foot as dark as the cloud ended in a hard edge on the pale land in front.
+                        tone = min(tone, lerp(1.0, 0.97 * behind - 0.10 * (1.0 - back) * (1.0 - behind), rise * (2.0 - rise)));
+                        col += BbtsRangeCool(sky, lerp(0.24, lerp(0.34, 0.16, back), rise) * stands) * (lerp(1.0, tone, stands) * cover * open);
+                        open *= 1.0 - cover;
+                        if (open < 0.01)
+                        {
+                            break;
+                        }
+                    }
+
+                    before = tall;
+                }
+
+                // While the air closes the ring dissolves: an opaque ring in the sky's colour would cut its shape out of clouds, sun and moons.
+                clip(min(0.5 - open, saturate(_Sc_RangeLook.x * 2.5) - 0.999 * frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715))))));
+                return half4(lerp(sky, col / max(1.0 - open, 1e-3), saturate(_Sc_RangeLook.x * 1.5)), 1.0);
+            }
+            #endif
+
+            // A world without air: the light of its ground in the little dust above it, a thin band that is gone a hand's breadth over
+            // the horizon. It is added to the black, so every star above and in it stays.
+            half4 ThinGlow(float3 d)
+            {
+                float up = max(d.y, 0.0);
+                float band = exp(-14.0 * up) + 0.25 * exp(-4.0 * up);
+                band *= (1.0 - smoothstep(0.14, 0.30, d.y)) * exp(9.0 * min(d.y + 0.03, 0.0)); // below the horizon only a rim: beside a small body lies open space
+                return half4(_Sc_ThinGlow.rgb * band, 0.0);
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 d = normalize(i.dir);
                 if (_Ranges > 0.5)
                 {
+                    if (_Ranges > 1.5)
+                    {
+                        return ThinGlow(d);
+                    }
+
+                    // A real branch: `a ? b : c` works out both, and the clip of the one cut its shape out of the other.
+                    #ifdef BBTS_RANGE_ROWS
+                    [branch] if (_Sc_RangeStyle.x > 0.5) { return RangeRows(d, i.positionCS.xy); }
+                    #endif
                     return FarRanges(d, i.positionCS.xy);
                 }
 

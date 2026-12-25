@@ -80,9 +80,8 @@ namespace BlocksBeyondTheStars.Client
         {
             quarters = 0;
             int x = Mathf.FloorToInt(s.X), y = Mathf.FloorToInt(s.Y + 0.01f), z = Mathf.FloorToInt(s.Z);
-            bool onShip = !Game.LandedShipBlockAt(x, y, z, out var ship, out var local).IsAir;
-            bool known = onShip || (Game.World != null && Game.World.TryGetBlock(x, y, z, out var block) && !block.IsAir);
-            if (!known && !force)
+            Game.LandedShipBlockAt(x, y, z, out var ship, out var local);
+            if (!force && !CellKnown(x, y, z))
             {
                 return false;
             }
@@ -159,6 +158,11 @@ namespace BlocksBeyondTheStars.Client
 
             return id.IsAir || (content != null && content.BlockById(id) is { Solid: false });
         }
+
+        /// <summary>True once the cell of a station's marker block holds it (of a ship or of the world): before that the ship or
+        /// its chunk is not streamed and everything around reads as air.</summary>
+        private bool CellKnown(int x, int y, int z)
+            => !Game.LandedShipBlockAt(x, y, z, out _, out _).IsAir || (Game.World != null && Game.World.TryGetBlock(x, y, z, out var block) && !block.IsAir);
 
         /// <summary>#4434: true when the world cell holds a solid ship cell or a solid world block — the decor of a station
         /// under it has no room (<see cref="StationDecorForms.HasRoomAbove"/>). A cell not streamed yet reads as air.</summary>

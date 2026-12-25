@@ -248,6 +248,37 @@ namespace BlocksBeyondTheStars.Client
             m.Uvs.Add(new Vector2(rect.xMin + Mathf.Clamp01(u) * rect.width, rect.yMin + Mathf.Clamp01(v) * rect.height));
         }
 
+        private static readonly int[][] ArmChunks = { FaceChunks(BodyPaint.Arms, 0), FaceChunks(BodyPaint.Arms, 1) };
+
+        /// <summary>
+        /// Where the arms' atlas is read for a point on the avatar's hand (<paramref name="hand"/>) or forearm: the first-person
+        /// glove and sleeve (<see cref="HeldHandLook"/>) wear the same painting on many small pieces. <paramref name="share"/>
+        /// is the point in the segment's box (−½ … ½ per axis, the arm hanging down); beyond the forearm's top the upper arm
+        /// follows. <paramref name="side"/> is the way the surface looks (+x, −x, +y, −y, +z, −z); an end goes on with the arm's
+        /// outer side, as the caps go on with theirs (#3178). A quarter texel stays free at the borders of a chunk: the
+        /// neighbouring chunk is another side's painting.
+        /// </summary>
+        public static Vector2 PaintedArmUv(int row, bool hand, int side, Vector3 share)
+        {
+            const float border = 0.25f / BodyPaintKit.Face;
+            PaintedArmBox(out var min, out var max);
+            var p = (hand ? ArmHandCenter : ArmLowerCenter) + Vector3.Scale(share, hand ? ArmHandSize : ArmLowerSize);
+            if (ArmChunks[row][side] < 0)
+            {
+                side = row == 0 ? 1 : 0; // the outer side: −x on the left arm, +x on the right
+            }
+
+            float across = side switch
+            {
+                0 => Mathf.InverseLerp(min.z, max.z, p.z),
+                1 => Mathf.InverseLerp(max.z, min.z, p.z),
+                5 => Mathf.InverseLerp(min.x, max.x, p.x),
+                _ => Mathf.InverseLerp(max.x, min.x, p.x),
+            };
+            return RectUv(BodyPaintKit.ChunkRect(BodyPaint.Arms, ArmChunks[row][side]), Mathf.Clamp(across, border, 1f - border),
+                Mathf.Clamp(Mathf.InverseLerp(min.y, max.y, p.y), border, 1f - border));
+        }
+
         private static float XFrac(Vector3 p, Vector3 bbMin, Vector3 ext) => ext.x > 0f ? (p.x - bbMin.x) / ext.x : 0.5f;
 
         private static float YFrac(Vector3 p, Vector3 bbMin, Vector3 ext) => ext.y > 0f ? (p.y - bbMin.y) / ext.y : 0.5f;

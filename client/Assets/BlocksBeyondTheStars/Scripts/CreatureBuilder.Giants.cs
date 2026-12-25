@@ -27,6 +27,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var body = ColossusBody.For(c.GiantHeight, c.LegRatio, c.NeckLength);
             NewCoat(c, MoodOf(c, 0.2f, false, false), 1.4f, 1f); // a giant: a softer red cast, no sleep dim, an unlit belly
+            _coat.Big = !LookProbe.AnimalsOff && BigCoats.RoomFor(root);
             _bodyMat = _coat.Mat(CoatPart.Torso);
             var bellyMat = _coat.Mat(CoatPart.Belly);
             int idh = CreatureCoat.ProportionHash(c.SpeciesId, c.VoiceSeed);
@@ -35,16 +36,16 @@ namespace BlocksBeyondTheStars.Client
             var rig = new GameObject("BodyRig");
             rig.transform.SetParent(root.transform, false);
 
-            // The torso: a heavy barrel with a raised shoulder hump and a belly slab.
+            // The torso: a heavy barrel with a raised shoulder hump and a rounded belly under it.
             float tl = body.TorsoLength, tw = body.TorsoWidth, th = body.TorsoHeight;
             var torsoPos = new Vector3(0f, body.TorsoY, 0f);
             var torsoSize = new Vector3(tw, th, tl);
             var humpPos = new Vector3(0f, body.TorsoY + th * 0.35f, tl * 0.18f);
             var humpSize = new Vector3(tw * 0.9f, th * 0.55f, tl * 0.45f);
-            AddPart(rig, "Torso", torsoPos, torsoSize, _bodyMat);
-            AddPart(rig, "Hump", humpPos, humpSize, _bodyMat);
+            var torso = AddTaperedPart(rig.transform, "Torso", torsoPos, torsoSize, PartTaper.None, _bodyMat);
+            AddTaperedPart(rig.transform, "Hump", humpPos, humpSize, CreatureCoat.IsOverlay(_coat.Pattern) ? PartTaper.None : Slim(PartTaper.Top(0.72f, 0.6f)), _bodyMat); // a stripe or a saddle lies on the plain box
             _keepColliders = false;
-            AddPart(rig, "Belly", new Vector3(0f, body.TorsoY - th * 0.42f, 0f), new Vector3(tw * 0.92f, th * 0.3f, tl * 0.88f), bellyMat);
+            AddColossusBelly(torso, new Vector3(0f, body.TorsoY - th * 0.42f, 0f), new Vector3(tw * 0.92f, th * 0.3f, tl * 0.88f), bellyMat);
             _torsoBoxes.Add((torsoPos, torsoSize));
             _torsoBoxes.Add((humpPos, humpSize));
             AddCoatOverlays(rig.transform);
@@ -56,6 +57,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 var (hx, hy, hz) = body.Hip(leg);
                 _legs.Add(AddLeg(rig.transform, leg >> 1, leg & 1, 2, new Vector3(hx, hy, hz), body.LegLength, body.LegThickness));
+                ShapeColossusLeg(_legs[leg], body.LegThickness);
             }
 
             // Necks and heads — a hydra fans its necks out from the shoulders.
@@ -69,10 +71,8 @@ namespace BlocksBeyondTheStars.Client
                 parent.localRotation = Quaternion.Euler(-ColossusBody.NeckPitchDeg, fan * 22f, 0f);
                 for (int nk = 0; nk < body.NeckSegments; nk++)
                 {
-                    float taper = 1f - 0.12f * nk;
                     var seg = NewPivot(parent, "Neck" + nk, nk == 0 ? Vector3.zero : new Vector3(0f, 0f, body.NeckSegment));
-                    AddPartTo(seg, "NeckSeg" + nk, new Vector3(0f, 0f, body.NeckSegment * 0.5f),
-                        new Vector3(body.HeadSize * 0.6f * taper, body.HeadSize * 0.6f * taper, body.NeckSegment * 1.1f), _bodyMat);
+                    AddColossusNeckLink(seg, nk, body.HeadSize * 0.6f, body.NeckSegment, _bodyMat);
                     _neckChain.Add(seg);
                     parent = seg;
                 }
@@ -90,8 +90,8 @@ namespace BlocksBeyondTheStars.Client
                     for (int tk = 0; tk < tusks; tk++)
                     {
                         float tx = tusks == 1 ? 0f : Mathf.Lerp(-headUnit * 0.32f, headUnit * 0.32f, tk / (float)(tusks - 1));
-                        AddPartTo(_headPivot, "Tusk" + tk, new Vector3(tx, -headUnit * 0.25f, headUnit * 0.9f),
-                            new Vector3(headUnit * 0.12f, headUnit * 0.12f, headUnit * 0.8f), tuskMat);
+                        AddTaperedPart(_headPivot, "Tusk" + tk, new Vector3(tx, -headUnit * 0.25f, headUnit * 0.9f),
+                            new Vector3(headUnit * 0.12f, headUnit * 0.12f, headUnit * 0.8f), Slim(PartTaper.Front(0.35f, 0.35f, 1f)), tuskMat);
                     }
                 }
 
@@ -101,7 +101,7 @@ namespace BlocksBeyondTheStars.Client
             _keepColliders = false;
             if (c.HasTail)
             {
-                AddTail(rig.transform, new Vector3(0f, body.TorsoY + th * 0.15f, -tl * 0.5f), body.TailLength, body.LegThickness * 0.6f, 5, _coat.Mat(CoatPart.Tail));
+                AddColossusTail(rig.transform, new Vector3(0f, body.TorsoY + th * 0.15f, -tl * 0.5f), body.TailLength, body.LegThickness * 0.6f);
             }
 
             AddColossusBack(rig.transform, c, body, idh);
@@ -120,6 +120,7 @@ namespace BlocksBeyondTheStars.Client
                 _glow.shadows = LightShadows.None;
             }
 
+            LayBigCoat(rig.transform, tl / BigCoat.Reach, body.TorsoY + (th * 0.5f)); // one picture is as long as the trunk
             MakeGiantBody(root);
             var desc = Describe(c, rig.transform, body.LegLength * 0.25f, body.LegLength, idh);
             desc.Aquatic = false;
@@ -144,7 +145,8 @@ namespace BlocksBeyondTheStars.Client
                         {
                             float z = Mathf.Lerp(-tl * 0.4f, tl * 0.4f, i / 6f);
                             float h = body.TorsoHeight * (0.35f + 0.25f * Mathf.Sin(i / 6f * Mathf.PI));
-                            AddPartTo(rig, "Plate" + i, new Vector3(0f, top + h * 0.45f, z), new Vector3(body.TorsoWidth * 0.12f, h, tl * 0.1f), mat);
+                            AddBlade(rig, "Plate" + i, new Vector3(0f, top + h * 0.45f, z), new Vector3(body.TorsoWidth * 0.12f, h, tl * (LookProbe.AnimalsOff ? 0.1f : 0.14f)),
+                                PlateAxis.X, AnimalOutlines.GiantPlate, mat);
                         }
 
                         break;
@@ -157,7 +159,7 @@ namespace BlocksBeyondTheStars.Client
                         {
                             float z = Mathf.Lerp(-tl * 0.45f, tl * 0.45f, i / 11f);
                             float side = (i & 1) == 0 ? -1f : 1f;
-                            AddPartTo(rig, "Spike" + i, new Vector3(side * body.TorsoWidth * 0.18f, top + body.TorsoHeight * 0.25f, z),
+                            AddSpike(rig, "Spike" + i, new Vector3(side * body.TorsoWidth * 0.18f, top + body.TorsoHeight * 0.25f, z),
                                 new Vector3(body.LegThickness * 0.35f, body.TorsoHeight * 0.6f, body.LegThickness * 0.35f), mat);
                         }
 
@@ -173,7 +175,7 @@ namespace BlocksBeyondTheStars.Client
                             float h = body.TorsoHeight * (0.3f + (float)rng.NextDouble() * 0.5f);
                             var pivot = NewPivot(rig, "Crystal" + i, p);
                             pivot.localRotation = Quaternion.Euler((float)(rng.NextDouble() - 0.5) * 40f, (float)rng.NextDouble() * 90f, (float)(rng.NextDouble() - 0.5) * 40f);
-                            AddPartTo(pivot, "CrystalCore", new Vector3(0f, h * 0.5f, 0f), new Vector3(h * 0.3f, h, h * 0.3f), mat);
+                            AddTaperedPart(pivot, "CrystalCore", new Vector3(0f, h * 0.5f, 0f), new Vector3(h * 0.3f, h, h * 0.3f), Slim(PartTaper.Top(0.4f, 0.4f)), mat);
                         }
 
                         break;
@@ -190,7 +192,7 @@ namespace BlocksBeyondTheStars.Client
                             var p = new Vector3((float)(rng.NextDouble() - 0.5) * body.TorsoWidth * 0.7f, top, (float)(rng.NextDouble() - 0.5) * tl * 0.7f);
                             float h = 3f + (float)rng.NextDouble() * 4f;
                             AddPartTo(rig, "Trunk" + i, p + new Vector3(0f, h * 0.5f, 0f), new Vector3(0.6f, h, 0.6f), trunk);
-                            AddPartTo(rig, "Crown" + i, p + new Vector3(0f, h + 1.2f, 0f), new Vector3(2.8f, 2.4f, 2.8f), leaves);
+                            AddTaperedPart(rig, "Crown" + i, p + new Vector3(0f, h + 1.2f, 0f), new Vector3(2.8f, 2.4f, 2.8f), Slim(PartTaper.Top(0.66f, 0.66f)), leaves);
                         }
 
                         break;
@@ -203,8 +205,8 @@ namespace BlocksBeyondTheStars.Client
                 for (int i = 0; i < 6; i++)
                 {
                     float z = Mathf.Lerp(tl * 0.1f, tl * 0.48f, i / 5f);
-                    AddPartTo(rig, "Crest" + i, new Vector3(0f, top + body.TorsoHeight * 0.2f, z),
-                        new Vector3(body.LegThickness * 0.2f, body.TorsoHeight * 0.4f, tl * 0.04f), mat);
+                    AddCrestPlate(c, rig, "Crest" + i, new Vector3(0f, top + body.TorsoHeight * 0.2f, z),
+                        new Vector3(body.LegThickness * 0.2f, body.TorsoHeight * 0.4f, tl * (LookProbe.AnimalsOff ? 0.04f : 0.07f)), mat);
                 }
             }
         }
@@ -336,20 +338,16 @@ namespace BlocksBeyondTheStars.Client
             for (int i = 0; i < segCount; i++)
             {
                 float t = i / (float)(segCount - 1);
-                // Thickest a third of the way back, tapering to a narrow tail stock for the fluke.
-                float taper = Mathf.Lerp(0.8f, 1f, Mathf.Clamp01(t / 0.3f)) * Mathf.Lerp(1f, 0.32f, Mathf.Clamp01((t - 0.3f) / 0.7f) * Mathf.Clamp01((t - 0.3f) / 0.7f));
-                float g = girth * taper;
+                float step = 1f / (segCount - 1), g = girth * LeviathanGirth(t);
                 var seg = new GameObject("Seg" + i).transform;
                 seg.SetParent(root.transform, false);
                 _keepColliders = true;
-                AddPartTo(seg, "Core", Vector3.zero, new Vector3(g, g * 0.92f, segLen * 1.08f), _bodyMat);
+                AddTaperedPart(seg, "Core", Vector3.zero, new Vector3(g, g * 0.92f, segLen * 1.08f), TubePiece(g, girth * LeviathanGirth(t + step)), _bodyMat);
                 _keepColliders = false;
                 AddPartTo(seg, "Belly", new Vector3(0f, -g * 0.42f, 0f), new Vector3(g * 0.7f, g * 0.14f, segLen * 1.0f), bellyMat);
                 if (c.HasCrest && t > 0.15f && t < 0.5f)
                 {
-                    // The dorsal fin: tallest over the thickest part of the body, a thin blade.
-                    float fin = g * (0.55f + 0.5f * Mathf.Sin((t - 0.15f) / 0.35f * Mathf.PI));
-                    AddPartTo(seg, "Dorsal", new Vector3(0f, g * 0.46f + fin * 0.5f, 0f), new Vector3(g * 0.08f, fin, segLen * 0.9f), finMat);
+                    AddDorsalPiece(seg, t, step, g, segLen, finMat);
                 }
 
                 if (spineRows > 0 && t > 0.5f && i % 2 == 0)
@@ -357,7 +355,7 @@ namespace BlocksBeyondTheStars.Client
                     for (int s = 0; s < spineRows; s++)
                     {
                         float x = spineRows == 1 ? 0f : (s == 0 ? -g * 0.18f : g * 0.18f);
-                        AddPartTo(seg, "Spine" + s, new Vector3(x, g * 0.5f, 0f), new Vector3(g * 0.07f, g * 0.3f, g * 0.07f), spineMat);
+                        AddSpike(seg, "Spine" + s, new Vector3(x, g * 0.5f, 0f), new Vector3(g * 0.07f, g * 0.3f, g * 0.07f), spineMat);
                     }
                 }
 
@@ -379,8 +377,8 @@ namespace BlocksBeyondTheStars.Client
                 foreach (int side in new[] { -1, 1 })
                 {
                     var pivot = NewPivot(segments[at], "Fin" + p + (side < 0 ? "L" : "R"), new Vector3(side * g * 0.45f, -g * 0.1f, 0f));
-                    pivot.localRotation = Quaternion.Euler(0f, side * -35f, side * 18f);
-                    AddPartTo(pivot, "FinBlade", new Vector3(side * finLen * 0.5f, 0f, -finLen * 0.1f), new Vector3(finLen, g * 0.08f, g * 0.7f), finMat);
+                    pivot.localRotation = Quaternion.Euler(0f, SweptBack(side, 35f), SweptBack(side, -18f));
+                    AddSweptFinBlade(c, pivot, "FinBlade", side, new Vector3(side * finLen * 0.5f, 0f, -finLen * 0.1f), new Vector3(finLen, g * 0.08f, g * 0.7f), g * 0.22f, finMat);
                 }
             }
 
@@ -391,16 +389,16 @@ namespace BlocksBeyondTheStars.Client
             {
                 var pivot = NewPivot(tail, "Fluke" + (side < 0 ? "L" : "R"), new Vector3(0f, 0f, -segLen * 0.3f));
                 pivot.localRotation = Quaternion.Euler(0f, side * 28f, 0f);
-                AddPartTo(pivot, "FlukeBlade", new Vector3(side * girth * 0.7f, 0f, -girth * 0.25f), new Vector3(girth * 1.4f, tailG * 0.25f, girth * 0.8f), finMat);
+                AddFlukeBlade(pivot, side, new Vector3(side * girth * 0.7f, 0f, -girth * 0.25f), new Vector3(girth * 1.4f, tailG * 0.25f, girth * 0.8f), finMat);
             }
 
             // The head: a sleek snout, two eyes, and two hinged jaws with a row of teeth each.
             var head = new GameObject("WormHead").transform;
             head.SetParent(root.transform, false);
             _keepColliders = true;
-            AddPartTo(head, "Skull", new Vector3(0f, 0f, -girth * 0.05f), new Vector3(girth * 1.0f, girth * 0.85f, girth * 0.7f), _coat.Mat(CoatPart.Head));
+            AddTaperedPart(head, "Skull", new Vector3(0f, 0f, -girth * 0.05f), new Vector3(girth * 1.0f, girth * 0.85f, girth * 0.7f), Slim(PartTaper.Front(0.86f, 0.9f)), _coat.Mat(CoatPart.Head));
             _keepColliders = false;
-            AddPartTo(head, "Snout", new Vector3(0f, girth * 0.12f, girth * 0.45f), new Vector3(girth * 0.7f, girth * 0.4f, girth * 0.5f), _coat.Mat(CoatPart.Head));
+            AddTaperedPart(head, "Snout", new Vector3(0f, girth * 0.12f, girth * 0.45f), new Vector3(girth * 0.7f, girth * 0.4f, girth * 0.5f), Slim(PartTaper.Front(0.7f, 0.66f, -0.5f)), _coat.Mat(CoatPart.Head));
             var eyeMat = Unlit(c.Glows ? new Color(0.6f, 1f, 0.95f) : new Color(0.95f, 0.9f, 0.5f));
             AddPartTo(head, "EyeL", new Vector3(-girth * 0.42f, girth * 0.2f, girth * 0.25f), new Vector3(girth * 0.16f, girth * 0.16f, girth * 0.16f), eyeMat);
             AddPartTo(head, "EyeR", new Vector3(girth * 0.42f, girth * 0.2f, girth * 0.25f), new Vector3(girth * 0.16f, girth * 0.16f, girth * 0.16f), eyeMat);
@@ -415,13 +413,7 @@ namespace BlocksBeyondTheStars.Client
                 var rim = new Vector3(0f, Mathf.Sin(a) * girth * 0.24f - girth * 0.1f, girth * 0.3f);
                 var pivot = NewPivot(head, "Jaw" + k, rim);
                 pivot.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f);
-                AddPartTo(pivot, "Petal", new Vector3(0f, -girth * 0.12f, girth * 0.4f), new Vector3(girth * 0.7f, girth * 0.12f, girth * 0.85f), _coat.Mat(CoatPart.Jaw));
-                for (int tth = 0; tth < 5; tth++)
-                {
-                    float x = Mathf.Lerp(-girth * 0.26f, girth * 0.26f, tth / 4f);
-                    AddPartTo(pivot, "Tooth" + tth, new Vector3(x, -girth * 0.02f, girth * 0.25f + tth * girth * 0.12f), new Vector3(girth * 0.06f, girth * 0.14f, girth * 0.06f), toothMat);
-                }
-
+                AddLeviathanJaw(pivot, girth, toothMat);
                 jaws[k] = pivot;
             }
 
@@ -455,12 +447,11 @@ namespace BlocksBeyondTheStars.Client
             for (int i = 0; i < segCount; i++)
             {
                 float t = i / (float)(segCount - 1);
-                float taper = Mathf.Lerp(0.85f, 1f, Mathf.Clamp01(t / 0.25f)) * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01((t - 0.25f) / 0.75f));
-                float g = girth * taper;
+                float g = girth * SkyGiantGirth(t);
                 var seg = new GameObject("Seg" + i).transform;
                 seg.SetParent(root.transform, false);
                 _keepColliders = true;
-                AddPartTo(seg, "Core", Vector3.zero, new Vector3(g, g * 0.8f, segLen * 1.08f), _bodyMat);
+                AddTaperedPart(seg, "Core", Vector3.zero, new Vector3(g, g * 0.8f, segLen * 1.08f), TubePiece(g, girth * SkyGiantGirth(t + (1f / (segCount - 1)))), _bodyMat);
                 _keepColliders = false;
                 AddPartTo(seg, "Belly", new Vector3(0f, -g * 0.36f, 0f), new Vector3(g * 0.7f, g * 0.14f, segLen), bellyMat);
                 if (c.Glows && (i & 1) == 0)
@@ -482,7 +473,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     var pivot = NewPivot(segments[at], "Sail" + p + (side < 0 ? "L" : "R"), new Vector3(side * g * 0.18f, g * 0.35f, 0f));
                     pivot.localRotation = Quaternion.Euler(-18f, 0f, side * -28f);
-                    AddPartTo(pivot, "SailBlade", new Vector3(0f, sail * 0.5f, 0f), new Vector3(g * 0.06f, sail, segLen * 1.6f), sailMat);
+                    AddBlade(pivot, "SailBlade", new Vector3(0f, sail * 0.5f, 0f), new Vector3(g * 0.06f, sail, segLen * 1.6f), PlateAxis.X, OutlinesOf(c)?.BackFin, sailMat);
                     sails.Add(pivot);
                 }
             }
@@ -492,8 +483,8 @@ namespace BlocksBeyondTheStars.Client
             foreach (int side in new[] { -1, 1 })
             {
                 var pivot = NewPivot(segments[finAt], "Glide" + (side < 0 ? "L" : "R"), new Vector3(side * girth * 0.45f, -girth * 0.05f, 0f));
-                pivot.localRotation = Quaternion.Euler(0f, side * -20f, side * 8f);
-                AddPartTo(pivot, "GlideBlade", new Vector3(side * girth * 1.1f, 0f, -girth * 0.2f), new Vector3(girth * 2.2f, girth * 0.08f, girth * 0.9f), sailMat);
+                pivot.localRotation = Quaternion.Euler(0f, SweptBack(side, 20f), side * 8f);
+                AddSweptFinBlade(c, pivot, "GlideBlade", side, new Vector3(side * girth * 1.1f, 0f, -girth * 0.2f), new Vector3(girth * 2.2f, girth * 0.08f, girth * 0.9f), girth * 0.18f, sailMat);
             }
 
             var tail = segments[segCount - 1];
@@ -501,22 +492,22 @@ namespace BlocksBeyondTheStars.Client
             {
                 var pivot = NewPivot(tail, "Fluke" + (side < 0 ? "L" : "R"), new Vector3(0f, 0f, -segLen * 0.3f));
                 pivot.localRotation = Quaternion.Euler(0f, side * 30f, 0f);
-                AddPartTo(pivot, "FlukeBlade", new Vector3(side * girth * 0.6f, 0f, -girth * 0.2f), new Vector3(girth * 1.2f, girth * 0.06f, girth * 0.7f), sailMat);
+                AddFlukeBlade(pivot, side, new Vector3(side * girth * 0.6f, 0f, -girth * 0.2f), new Vector3(girth * 1.2f, girth * 0.06f, girth * 0.7f), sailMat);
             }
 
             // The head: a blunt skull, a short snout, two eyes; the mouth stays shut — it eats nobody.
             var head = new GameObject("SkyHead").transform;
             head.SetParent(root.transform, false);
             _keepColliders = true;
-            AddPartTo(head, "Skull", new Vector3(0f, 0f, 0f), new Vector3(girth * 0.95f, girth * 0.8f, girth * 0.8f), _coat.Mat(CoatPart.Head));
+            AddTaperedPart(head, "Skull", new Vector3(0f, 0f, 0f), new Vector3(girth * 0.95f, girth * 0.8f, girth * 0.8f), Slim(PartTaper.Front(0.84f, 0.88f)), _coat.Mat(CoatPart.Head));
             _keepColliders = false;
-            AddPartTo(head, "Snout", new Vector3(0f, -girth * 0.08f, girth * 0.5f), new Vector3(girth * 0.6f, girth * 0.4f, girth * 0.5f), _coat.Mat(CoatPart.Head));
+            AddTaperedPart(head, "Snout", new Vector3(0f, -girth * 0.08f, girth * 0.5f), new Vector3(girth * 0.6f, girth * 0.4f, girth * 0.5f), Slim(PartTaper.Front(0.74f, 0.66f, -0.5f)), _coat.Mat(CoatPart.Head));
             var eyeMat = Unlit(c.Glows ? new Color(0.7f, 1f, 0.95f) : new Color(0.95f, 0.85f, 0.45f));
             AddPartTo(head, "EyeL", new Vector3(-girth * 0.4f, girth * 0.18f, girth * 0.3f), new Vector3(girth * 0.15f, girth * 0.15f, girth * 0.15f), eyeMat);
             AddPartTo(head, "EyeR", new Vector3(girth * 0.4f, girth * 0.18f, girth * 0.3f), new Vector3(girth * 0.15f, girth * 0.15f, girth * 0.15f), eyeMat);
             if (c.HasCrest)
             {
-                AddPartTo(head, "Crest", new Vector3(0f, girth * 0.55f, -girth * 0.1f), new Vector3(girth * 0.08f, girth * 0.5f, girth * 0.6f), sailMat);
+                AddCrestPlate(c, head, "Crest", new Vector3(0f, girth * 0.55f, -girth * 0.1f), new Vector3(girth * 0.08f, girth * 0.5f, girth * 0.6f), sailMat);
             }
 
             MakeGiantBody(root);

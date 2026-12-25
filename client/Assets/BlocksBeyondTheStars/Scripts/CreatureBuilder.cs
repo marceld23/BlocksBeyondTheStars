@@ -72,6 +72,12 @@ namespace BlocksBeyondTheStars.Client
         /// pre-plan species still renders exactly as before.</summary>
         public void Build(GameObject root, NetCreature c)
         {
+            BuildBody(root, c);
+            MarkParts(root); // the finished body tells its parts where they sit on it (CreaturePartMarks)
+        }
+
+        private void BuildBody(GameObject root, NetCreature c)
+        {
             EnsureTextures();
             if (c.BodyPlan == "Medusa")
             {
@@ -161,6 +167,14 @@ namespace BlocksBeyondTheStars.Client
                 return; // #3355/#3359 the Sounder and the creatures of Soaniri (CreatureBuilder.Sounder.cs and its siblings)
             }
 
+            if (WearsBuild(c))
+            {
+                BuildStanced(root, c); // every rolled standard animal (CreatureBuilder.Stance.cs)
+                return;
+            }
+
+            // From here on: the authored animals on the standard plan, the hound and the flowerling — and every standard
+            // animal with the look switch animals=off, which must show the old body unchanged.
             float unit = 0.5f * Mathf.Clamp(c.Size, 0.4f, 3f);
             Color bellyColor = Rgb(c.BellyRgb);
 
@@ -245,10 +259,14 @@ namespace BlocksBeyondTheStars.Client
                 {
                     var hornMat = HornMaterial(c); // #2867: a horn tile and colour per species
                     float hornH = unit * 0.5f * headScale;
+
+                    // They stand on the skull. The old height counted the length of the LEGS in, so a long-legged animal's
+                    // horns floated over its head.
+                    float hornY = LookProbe.AnimalsOff ? unit * (0.5f * headScale + 0.25f * legLong) : CreatureHeadSpots.HornMiddle(unit * 0.85f * headScale, hornH);
                     for (int hn = 0; hn < horns; hn++)
                     {
                         float hxn = horns == 1 ? 0f : Mathf.Lerp(-unit * 0.30f * headScale, unit * 0.30f * headScale, hn / (float)(horns - 1));
-                        AddPartTo(_headPivot, "Horn" + hn, new Vector3(hxn, unit * (0.5f * headScale + 0.25f * legLong), unit * 0.05f),
+                        AddPartTo(_headPivot, "Horn" + hn, new Vector3(hxn, hornY, unit * 0.05f),
                             new Vector3(unit * 0.13f, hornH, unit * 0.13f), hornMat);
                     }
                 }
@@ -280,7 +298,7 @@ namespace BlocksBeyondTheStars.Client
             if (c.HasWings)
             {
                 // A feathered wing is longer and a little slimmer — the old slab's span is a bat's.
-                AddWings(body.transform, unit * 0.9f * (_feathered ? 1.45f : 1f), unit * 1.2f * (_feathered ? 0.92f : 1f), unit * 0.08f,
+                AddWings(c, body.transform, unit * 0.9f * (_feathered ? 1.45f : 1f), unit * 1.2f * (_feathered ? 0.92f : 1f), unit * 0.08f,
                     new Vector3(unit * 0.45f, bodyY + unit * 0.2f, 0f), _coat.Mat(CoatPart.Wing),
                     Mathf.Clamp(c.WingPairs, 1, 3), hipSpan + segLen * 0.1f);
             }
@@ -315,7 +333,7 @@ namespace BlocksBeyondTheStars.Client
                         float sx = f == 0 ? -1f : 1f;
                         var pec = NewPivot(body.transform, (f == 0 ? "FinL" : "FinR") + (row == 0 ? "" : row.ToString()),
                             new Vector3(sx * unit * 0.5f * bodyWide * TaperAt(fz, segLen, segments), bodyY - unit * 0.1f, fz));
-                        AddPartTo(pec, "FinBlade", new Vector3(sx * rowLen * 0.5f, 0f, -rowLen * 0.15f),
+                        AddSideFinBlade(c, pec, sx, new Vector3(sx * rowLen * 0.5f, 0f, -rowLen * 0.15f),
                             new Vector3(rowLen, unit * 0.07f, rowLen * 0.8f), accentMat);
                         _fins.Add(new FinRig { Pivot = pec, Kind = FinKind.Pectoral, Side = f, Row = row, Rows = finPairs });
                     }
@@ -332,14 +350,14 @@ namespace BlocksBeyondTheStars.Client
                 if (!c.HasCrest)
                 {
                     var dorsal = NewPivot(body.transform, "FinDorsal", new Vector3(0f, bodyY + unit * 0.45f, 0f));
-                    AddPartTo(dorsal, "FinDorsalBlade", new Vector3(0f, finLen * 0.4f, -finLen * 0.1f),
+                    AddBackFinBlade(c, dorsal, new Vector3(0f, finLen * 0.4f, -finLen * 0.1f),
                         new Vector3(unit * 0.07f, finLen * 0.8f, finLen), accentMat);
                     _fins.Add(new FinRig { Pivot = dorsal, Kind = FinKind.Dorsal });
                     if (finPairs >= 3)
                     {
                         // A three-paired body also carries a second, smaller dorsal toward the tail.
                         var dorsal2 = NewPivot(body.transform, "FinDorsal2", new Vector3(0f, bodyY + unit * 0.4f, finRear - segLen * 0.2f));
-                        AddPartTo(dorsal2, "FinDorsalBlade", new Vector3(0f, finLen * 0.28f, -finLen * 0.05f),
+                        AddBackFinBlade(c, dorsal2, new Vector3(0f, finLen * 0.28f, -finLen * 0.05f),
                             new Vector3(unit * 0.07f, finLen * 0.55f, finLen * 0.7f), accentMat);
                         _fins.Add(new FinRig { Pivot = dorsal2, Kind = FinKind.Dorsal });
                     }
@@ -361,7 +379,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     float t = fins == 1 ? 0.5f : f / (float)(fins - 1);
                     float finH = unit * (0.5f - 0.22f * Mathf.Abs(t - 0.32f)); // peak near the front
-                    AddPart(body, "Crest" + f, new Vector3(0f, topY, Mathf.Lerp(z0, z1, t)),
+                    AddCrestPlate(c, body.transform, "Crest" + f, new Vector3(0f, topY, Mathf.Lerp(z0, z1, t)),
                         new Vector3(unit * 0.10f, Mathf.Max(unit * 0.2f, finH), unit * 0.42f), crestMat);
                 }
             }
@@ -433,11 +451,16 @@ namespace BlocksBeyondTheStars.Client
                     float fx = stalks == 1 ? 0f : Mathf.Lerp(-spread2, spread2, e / (float)(stalks - 1));
                     float stalkH = unit * headScale * (0.45f + 0.12f * (e % 2));
                     var top = new Vector3(fx, unit * 0.45f * headScale + stalkH, unit * 0.15f * headScale);
-                    AddPartTo(_headPivot, "Stalk" + e, new Vector3(fx, unit * 0.45f * headScale + stalkH * 0.5f, unit * 0.15f * headScale),
-                        new Vector3(eyeSize * 0.28f, stalkH, eyeSize * 0.28f), skinMat);
+                    float foot = LookProbe.AnimalsOff ? 0f : unit * 0.06f * headScale; // down into the skull: they stood a gap above it
+                    AddPartTo(_headPivot, "Stalk" + e, new Vector3(fx, unit * 0.45f * headScale + (stalkH - foot) * 0.5f, unit * 0.15f * headScale),
+                        new Vector3(eyeSize * 0.28f, stalkH + foot, eyeSize * 0.28f), skinMat);
                     AddEye(_headPivot, "Eye" + e, top, eyeSize * 0.9f, Vector3.forward, eyeMat);
                     AddEyelid(top, eyeSize * 0.9f, skinMat);
                 }
+            }
+            else if (!LookProbe.AnimalsOff && eyes >= CreatureHeadSpots.CrowdedFrom && !float.IsNaN(_faceZ))
+            {
+                AddCrowdedEyes(eyes, unit, headScale, eyeSize, eyeMat, skinMat);
             }
             else
             {
@@ -457,6 +480,20 @@ namespace BlocksBeyondTheStars.Client
                     AddEye(_headPivot, "Eye" + e, pos, eyeSize, Vector3.forward, eyeMat);
                     AddEyelid(pos, eyeSize, skinMat);
                 }
+            }
+        }
+
+        /// <summary>Three and more eyes on a head box: one friendly pair, the others small in a row above it
+        /// (<see cref="CreatureHeadSpots"/>). The old row got wider with every eye, and the outer two of four hung in the air
+        /// beside the head.</summary>
+        private void AddCrowdedEyes(int eyes, float unit, float headScale, float size, Material eyeMat, Material skinMat)
+        {
+            var spots = CreatureHeadSpots.EyesFor(eyes, unit * 0.8f * headScale, unit * 0.75f * headScale, size); // inside the smallest head that has them (a worm's)
+            for (int e = 0; e < spots.Length; e++)
+            {
+                var pos = new Vector3(spots[e].X, spots[e].Y, _faceZ - (spots[e].Size * 0.12f));
+                AddEye(_headPivot, "Eye" + e, pos, spots[e].Size, Vector3.forward, eyeMat);
+                AddEyelid(pos, spots[e].Size, skinMat);
             }
         }
     }

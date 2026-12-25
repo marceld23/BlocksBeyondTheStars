@@ -82,6 +82,7 @@ namespace BlocksBeyondTheStars.Client
             _hotbarPitch = pitch;
             _slotActionBadge = UiText.Add(hbParent, x0, hy - 34f, sw, 20f, string.Empty, 12, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
             UiText.Style(_slotActionBadge, UiText.Look.Outline);
+            _quiet.Back(0.78f, _slotActionBadge); // small blue letters over a light floor were lost
 
             // Pickup feed anchors (#745): rows sit flush with the backplate's right edge, stacking upward
             // from just above it.
@@ -254,8 +255,8 @@ namespace BlocksBeyondTheStars.Client
             _quiet.MoveHeldName(HeldNameY());
 
             // Slot-action badge (#935): shown while the selected slot holds anything to act on (the ring
-            // also opens on an empty slot, but advertising that is noise). Bright while Colour/Form apply
-            // to the held material, dim while only Swap does. Touch has no key to press, so no badge. #3430: none while the
+            // also opens on an empty slot, but advertising that is noise). White while Colour/Form apply
+            // to the held material, blue while only Swap does. Touch has no key to press, so no badge. #3430: none while the
             // melody bar is up either — the badge's row (just above the cells) runs under the bar's bottom edge.
             if (_slotActionBadge != null)
             {
@@ -271,7 +272,7 @@ namespace BlocksBeyondTheStars.Client
                     var badgeRt = _slotActionBadge.rectTransform;
                     badgeRt.anchoredPosition = new Vector2(_hotbarX0 + selNow * _hotbarPitch, badgeRt.anchoredPosition.y);
                     _slotActionBadge.text = GlyphText(loc, InputAction.HotbarAction);
-                    _slotActionBadge.color = selQualifies ? UiKit.Cyan : UiKit.CyanDim;
+                    _slotActionBadge.color = selQualifies ? UiKit.TextCol : UiKit.Cyan;
                 }
             }
         }

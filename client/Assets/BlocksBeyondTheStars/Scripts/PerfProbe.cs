@@ -29,7 +29,8 @@ namespace BlocksBeyondTheStars.Client
     /// Results go to <c>&lt;out&gt;/perf_baseline_&lt;platform&gt;.json</c> plus a human-readable .txt and the
     /// log; the process exits when done, so a script can run this end-to-end. Flags: <c>-perfProbe</c>,
     /// <c>-perfOut &lt;dir&gt;</c>, <c>-seed &lt;n&gt;</c>, <c>-perfIdle &lt;sec&gt;</c>, <c>-perfWalk &lt;sec&gt;</c>,
-    /// <c>-perfOutdoor &lt;sec&gt;</c> (a third phase standing on open ground, PerfProbe.Outdoor.cs),
+    /// <c>-perfOutdoor &lt;sec&gt;</c> (a third phase standing on open ground, PerfProbe.Outdoor.cs), <c>-perfSweep</c>
+    /// (at that spot, each cost-bearing part off and on again in one run, PerfProbe.Sweep.cs),
     /// <c>-perfPreset &lt;name&gt;</c>, <c>-perfVd &lt;n&gt;</c>, and <c>-perfFeature "ssao=off|half|full,depth=off,
     /// smaa=off,scatter=off,softdist=off,shadowmap=2048,shadowdist=40"</c> (isolate one preset feature's cost — see #374;
     /// <c>softdist=off</c> drops the soft-distance blur of #3462).
@@ -321,6 +322,7 @@ namespace BlocksBeyondTheStars.Client
                 yield return Sample("outdoor", outdoorSeconds, x => r = x);
                 phases.Add(r);
                 yield return CompareInstancePaths(); // #4046 part b: buffers and arrays draw the same picture
+                yield return Sweep(boot, shell, phases); // -perfSweep: what each part costs here (PerfProbe.Sweep.cs)
             }
 
             if (!string.IsNullOrEmpty(_profilePath) && Debug.isDebugBuild)

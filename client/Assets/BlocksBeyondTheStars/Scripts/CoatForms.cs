@@ -18,8 +18,8 @@ namespace BlocksBeyondTheStars.Client
     /// own coat there, so stripes, spots, the mood tint and the glow pattern reach the fur by themselves.
     /// </para>
     /// <para>
-    /// Kept free of everything but vectors, colours, lists and <see cref="Mesh"/>, so the file compiles outside Unity.
-    /// The feathers live in <c>CoatForms.Feathers.cs</c>.
+    /// Kept free of everything but vectors, colours, lists, <see cref="Mesh"/> and the look switch, so the file compiles outside
+    /// Unity. The feathers live in <c>CoatForms.Feathers.cs</c>, the lie of the hair in tufts in <c>CoatForms.Tufts.cs</c>.
     /// </para>
     /// </summary>
     public static partial class CoatForms
@@ -54,7 +54,7 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>The front-most torso segment / the last tail link.</summary>
             public bool First, Last;
 
-            /// <summary>The species' strand places (<see cref="Mane"/> …).</summary>
+            /// <summary>The species' strand places (<see cref="Mane"/> …) and the lie of its coat (<see cref="Tufted"/>).</summary>
             public int Styles;
 
             public uint Seed;
@@ -73,6 +73,12 @@ namespace BlocksBeyondTheStars.Client
             /// coat follows the rounded surface (<see cref="RoundedCube"/>).</summary>
             public float Round;
 
+            /// <summary>The part's own shape inside its box: narrowed towards one end, or cut to an outline across
+            /// <see cref="Thin"/> (null = the box). The roots sit on that surface; a plate's rim stays bare.</summary>
+            public PartTaper Taper;
+            public PartOutline Outline;
+            public PlateAxis Thin;
+
             /// <summary>The eyes on the head's front face (x, y in the part's unit-cube space) and their radius there.</summary>
             public Vector2[] Eyes;
             public float EyeRadius;
@@ -84,7 +90,7 @@ namespace BlocksBeyondTheStars.Client
             public readonly List<Vector3> Verts = new List<Vector3>();
             public readonly List<Vector3> Normals = new List<Vector3>();
             public readonly List<Color> Colors = new List<Color>();
-            public readonly List<Vector4> Coat = new List<Vector4>(); // xy = coat texture coordinate, z = phase, w = 1 felt (fades with range)
+            public readonly List<Vector4> Coat = new List<Vector4>(); // xy = coat texture coordinate, z = phase, w over 0.5: felt (fades with range)
             public readonly List<Vector4> Root = new List<Vector4>(); // xyz = the blade's root (object space), w = a feather's fold angle
             public readonly List<int> Tris = new List<int>();
 
@@ -140,12 +146,14 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The strand places of a species: two or three of the six, by its seed. A shaggy coat wears strands all
-        /// over anyway and keeps one or two accents.</summary>
-        public static int StylesFor(uint seed, int kind)
+        /// over anyway and keeps one or two accents. With <see cref="Tufted"/>, unless the animals' look is off or the
+        /// animal is <paramref name="drawn"/>, made from somebody's drawing whose fur stays as it is.</summary>
+        public static int StylesFor(uint seed, int kind, bool drawn = false)
         {
+            int lay = drawn ? 0 : Lay;
             if (kind == Plumage)
             {
-                return 0;
+                return lay;
             }
 
             var rng = new System.Random(unchecked((int)(seed * 2654435761u) ^ 0x51ab3));
@@ -156,7 +164,7 @@ namespace BlocksBeyondTheStars.Client
                 styles |= 1 << rng.Next(6);
             }
 
-            return styles;
+            return styles | lay;
         }
 
         private static int Count(int bits)
@@ -196,12 +204,12 @@ namespace BlocksBeyondTheStars.Client
 
             for (int face = 0; face < 6; face++)
             {
-                if ((box.Skip & (1 << face)) != 0)
+                if ((box.Skip & (1 << face)) != 0 || (box.Outline != null && face / 2 != (int)box.Thin))
                 {
                     continue;
                 }
 
-                var f = new Face(data, face, box.Size, box.Round);
+                var f = new Face(data, face, box);
                 var rng = new System.Random(unchecked((int)(box.Seed ^ (uint)((box.Zone * 7919) + (face * 104729) + (box.First ? 31 : 0) + (box.Last ? 67 : 0)))));
                 if (felt)
                 {
@@ -225,12 +233,19 @@ namespace BlocksBeyondTheStars.Client
             public readonly Vector3 P00, EdgeU, EdgeV, Normal, Size;
             public readonly Vector2 Uv00, UvU, UvV;
             public readonly float LenU, LenV, Radius;
+            private readonly PartTaper _taper;
+            private readonly PartOutline _outline;
+            private readonly int _first, _second;
 
-            public Face(TiledCube.Data d, int face, Vector3 size, float radius)
+            public Face(TiledCube.Data d, int face, in Box box)
             {
                 Index = face;
+                var size = box.Size;
                 Size = size;
-                Radius = radius;
+                Radius = box.Outline == null ? box.Round : 0f; // a plate is flat up to its rim
+                _taper = box.Taper;
+                _outline = box.Outline;
+                PlateForm.Plane(box.Thin, out _first, out _second);
                 int v = face * 4;
                 P00 = Pos(d, v);
                 EdgeU = Pos(d, v + 1) - P00;
@@ -246,24 +261,63 @@ namespace BlocksBeyondTheStars.Client
             private static Vector3 Pos(TiledCube.Data d, int v)
                 => new Vector3(d.Positions[v * 3], d.Positions[(v * 3) + 1], d.Positions[(v * 3) + 2]);
 
+            /// <summary>The point of the plain box's face (what decides where on a part a strand grows).</summary>
             public Vector3 Point(float a, float b) => P00 + (EdgeU * a) + (EdgeV * b);
 
-            /// <summary>The point of the part's real surface over <see cref="Point"/> (unit cube) and the surface's
-            /// normal there (world): on a rounded part the rim of a face bends round the edge.</summary>
-            public Vector3 Surface(float a, float b, out Vector3 normal)
+            /// <summary><see cref="Point"/> where the part really has it (a tapered head's eyes sit on its front face).</summary>
+            public Vector3 Bent(float a, float b)
             {
-                var flat = Point(a, b);
-                if (Radius <= 0f)
-                {
-                    normal = Normal;
-                    return flat;
-                }
-
-                var at = RoundedCube.Round(Scale(flat, Size), Size * 0.5f, Radius, out normal);
-                return new Vector3(at.x / Size.x, at.y / Size.y, at.z / Size.z);
+                var at = Point(a, b);
+                _taper.Warp(ref at.x, ref at.y, ref at.z);
+                return at;
             }
 
-            public Vector2 Uv(float a, float b) => new Vector2(Uv00.x + (UvU.x * a) + (UvV.x * b), Uv00.y + (UvU.y * a) + (UvV.y * b));
+            /// <summary>False where a plate's outline has cut the face away.</summary>
+            public bool Grows(float a, float b)
+            {
+                if (_outline == null)
+                {
+                    return true;
+                }
+
+                var at = Point(a, b);
+                return _outline.Contains(at[_first], at[_second]);
+            }
+
+            /// <summary>The point of the part's real surface over <see cref="Point"/> (unit cube) and the surface's
+            /// normal there (world): on a rounded part the rim of a face bends round the edge, on a tapered one the face
+            /// leans.</summary>
+            public Vector3 Surface(float a, float b, out Vector3 normal)
+            {
+                var at = Point(a, b);
+                normal = Normal;
+                if (Radius > 0f)
+                {
+                    at = RoundedCube.Round(Scale(at, Size), Size * 0.5f, Radius, out normal);
+                    at = ToCube(at);
+                }
+
+                if (!_taper.IsNone)
+                {
+                    var n = Scale(normal, Size);
+                    _taper.Warp(ref at.x, ref at.y, ref at.z, ref n.x, ref n.y, ref n.z);
+                    normal = ToCube(n).normalized;
+                }
+
+                return at;
+            }
+
+            public Vector2 Uv(float a, float b)
+            {
+                if (!_taper.IsNone)
+                {
+                    var on = RoundedCube.OnFace(_taper, Point(a, b), P00, EdgeU, EdgeV);
+                    a = on.x;
+                    b = on.y;
+                }
+
+                return new Vector2(Uv00.x + (UvU.x * a) + (UvV.x * b), Uv00.y + (UvU.y * a) + (UvV.y * b));
+            }
 
             /// <summary>A world-space offset (metres) as an offset in the unit cube.</summary>
             public Vector3 ToCube(Vector3 metres) => new Vector3(metres.x / Size.x, metres.y / Size.y, metres.z / Size.z);
@@ -309,13 +363,19 @@ namespace BlocksBeyondTheStars.Client
             int nu = Mathf.Max(1, Mathf.RoundToInt(f.LenU / step));
             int nv = Mathf.Max(1, Mathf.RoundToInt(f.LenV / step));
             float length = FeltLength(box.Unit) * ZoneLength(box.Zone);
+            if ((box.Styles & Tufted) != 0)
+            {
+                TuftedFace(shape, box, f, step, length, rng);
+                return;
+            }
+
             for (int iv = 0; iv < nv; iv++)
             {
                 for (int iu = 0; iu < nu; iu++)
                 {
                     float a = (iu + Next(rng, 0.08f, 0.92f)) / nu;
                     float b = (iv + Next(rng, 0.08f, 0.92f)) / nv;
-                    float face = FaceFactor(box, f, a, b);
+                    float face = f.Grows(a, b) ? FaceFactor(box, f, a, b) : 0f;
                     if (face <= 0f)
                     {
                         continue;
@@ -347,7 +407,7 @@ namespace BlocksBeyondTheStars.Client
             float factor = 0.55f;
             if (box.Eyes != null)
             {
-                var p = f.Point(a, b);
+                var p = f.Bent(a, b);
                 for (int i = 0; i < box.Eyes.Length; i++)
                 {
                     float dx = (p.x - box.Eyes[i].x) * box.Size.x, dy = (p.y - box.Eyes[i].y) * box.Size.y;
@@ -428,6 +488,7 @@ namespace BlocksBeyondTheStars.Client
             int nu = Mathf.Max(1, Mathf.RoundToInt(f.LenU / spacing));
             int nv = Mathf.Max(1, Mathf.RoundToInt(f.LenV / spacing));
             float length = StrandLength(box.Unit);
+            Tufts locks = (box.Styles & Tufted) != 0 ? new Tufts(f, spacing * LockSpan, 0.24f, 0.14f, 0.06f, rng) : null;
             for (int iv = 0; iv < nv; iv++)
             {
                 for (int iu = 0; iu < nu; iu++)
@@ -436,12 +497,13 @@ namespace BlocksBeyondTheStars.Client
                     float b = (iv + Next(rng, 0.1f, 0.9f)) / nv;
                     var p = f.Point(a, b);
                     float share = StrandShare(box, f.Index, p, out Vector3 pull);
-                    if (share <= 0f)
+                    if (share <= 0f || !f.Grows(a, b))
                     {
                         continue;
                     }
 
-                    Strand(shape, f, a, b, pull, length * share * Next(rng, 0.7f, 1.25f), spacing, rng);
+                    float vary = locks != null ? Next(rng, 0.9f, 1.1f) : Next(rng, 0.7f, 1.25f);
+                    Strand(shape, f, a, b, pull, length * share * vary, spacing, rng, locks);
                 }
             }
         }
@@ -568,19 +630,31 @@ namespace BlocksBeyondTheStars.Client
             return box.Kind == Shaggy && !front ? 0.7f : 0f;
         }
 
-        /// <summary>One strand: a tapering ribbon of three joints that leaves the skin and then follows the pull.</summary>
-        private static void Strand(Shape shape, in Face f, float a, float b, Vector3 pull, float length, float spacing, System.Random rng)
+        /// <summary>One strand: a tapering ribbon of three joints that leaves the skin and then follows the pull. In
+        /// <paramref name="locks"/> it shares lie, length and tone with its neighbours and its end leans toward theirs.</summary>
+        private static void Strand(Shape shape, in Face f, float a, float b, Vector3 pull, float length, float spacing, System.Random rng, Tufts locks)
         {
             var root = f.Surface(a, b, out Vector3 skin);
             var uv = f.Uv(a, b);
             var grain = pull - (skin * Vector3.Dot(pull, skin));
             grain = grain.sqrMagnitude < 0.02f ? Grain(Torso, skin) : grain.normalized;
-            grain = Twist(grain, skin, Next(rng, -0.3f, 0.3f));
-            var dir = ((skin * 0.6f) + (grain * 0.8f)).normalized;
+            float twist = Next(rng, -0.3f, 0.3f), rise = 0.6f, tone = 1f;
+            if (locks != null)
+            {
+                var own = locks.At(a, b);
+                twist = own.Turn + (0.2f * twist);
+                length *= own.Length;
+                tone = own.Tone * (1f - (0.10f * own.Rim));
+                rise = 0.42f; // it lies closer to the body
+                pull += own.Inward * 0.45f;
+            }
+
+            grain = Twist(grain, skin, twist);
+            var dir = ((skin * rise) + (grain * 0.8f)).normalized;
             var side = Vector3.Cross(skin, grain).normalized;
             float w = spacing * Next(rng, 0.34f, 0.48f);
             float phase = (float)rng.NextDouble();
-            float tone = Next(rng, 0.90f, 1.08f);
+            tone *= locks != null ? Next(rng, 0.98f, 1.02f) : Next(rng, 0.90f, 1.08f);
             var coat = new Vector4(uv.x, uv.y, phase, 0f);
             var rootData = new Vector4(root.x, root.y, root.z, 0f);
             var normal = f.NormalToCube(((skin * 0.75f) + (dir * 0.3f)).normalized);

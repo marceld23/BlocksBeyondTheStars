@@ -31,6 +31,7 @@ namespace BlocksBeyondTheStars.Client
                 ? StarLight.OnHulls(_root.transform.TransformPoint(_starLocal) - shipWorld) // the hull is lit from the system's star
                 : Vector3.zero;
             StarLight.CalmHulls(true);
+            SpaceLook.Fly(_root != null ? _root.transform : null, shipWorld, Sky.SpaceSunDir);
             var vel = _hasLastShipWorld && Time.deltaTime > 1e-4f ? (shipWorld - _lastShipWorld) / Time.deltaTime : Vector3.zero;
             if (vel.sqrMagnitude > 400f * 400f)
             {
