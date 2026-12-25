@@ -42,7 +42,8 @@ Shader "BlocksBeyondTheStars/Wormhole"
                 half _Halo;
             CBUFFER_END
 
-            float _Sc_ScreenFx; // 1 when the opaque copy exists (Medium and above) — set by ClientSettings
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 when the opaque copy exists (Medium and above) — set by ClientSettings
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings

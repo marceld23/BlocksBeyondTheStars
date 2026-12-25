@@ -12,7 +12,8 @@
 #define BBTS_PLANT_FAR_INCLUDED
 
 TEXTURE2D(_Sc_LookPlantFar);
-float4 _Sc_LookPlantFarInfo; // x = cells per row, y = rows, z = 1 when on, w = the mip with one texel per cell
+#include "DesktopSwitch.hlsl"
+BBTS_DESKTOP_SWITCH(float4, _Sc_LookPlantFarInfo); // x = cells per row, y = rows, z = 1 when on, w = the mip with one texel per cell
 
 // True when this fragment's crossed picture has a baked far picture; farUv = where to sample it, farCell = its cell.
 bool BbtsPlantFarUv(float2 uv, float leafCode, out float2 farUv, out float2 farCell)

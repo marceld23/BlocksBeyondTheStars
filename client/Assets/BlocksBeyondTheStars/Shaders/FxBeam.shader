@@ -39,8 +39,9 @@ Shader "BlocksBeyondTheStars/FxBeam"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "FxCommon.hlsl"
 
-            float _Sc_ScreenFx;      // 1 when the depth texture exists (Medium+)
-            float _Sc_SoftParticles; // the player's switch for soft effects (0/1)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);      // 1 when the depth texture exists (Medium+)
+            BBTS_DESKTOP_SWITCH(float, _Sc_SoftParticles); // the player's switch for soft effects (0/1)
 
             // SRP Batcher (#573): every material property in UnityPerMaterial.
             CBUFFER_START(UnityPerMaterial)

@@ -53,7 +53,8 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
             float4 _Sc_SunDir;
             float4 _Sc_Sky;   // sky colour (set by Sky.cs) — water SSR sky fallback
             float _Sc_Indoor; // #3265: the interior fill (aboard, on a station, the home base) — lights sky-occluded panes
-            float _Sc_ScreenFx; // 1 when the depth+opaque textures exist (Medium+); 0 on Low → water uses the simple look
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 when the depth+opaque textures exist (Medium+); 0 on Low → water uses the simple look
             float4 _Sc_WaterTint; // #1758: per-world water colour (Sky.cs); read in mode 1
             float _Sc_WaterMode;  // #1758: 0 = the classic blue, 1 = tint, 2 = static rainbow bands by position
             // #2128: the gas tile's darkest / average / brightest tone (BlockTextureAtlas.PublishGasPalette; a>0.5 = set).
@@ -183,7 +184,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
             // The room the eye is in (RoomReflections.cs, High only): see BlockAtlas.shader.
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
-            float4 _Sc_RoomProbe;
+            BBTS_DESKTOP_SWITCH(float4, _Sc_RoomProbe);
             float4 _Sc_RoomMin;
             float4 _Sc_RoomMax;
 

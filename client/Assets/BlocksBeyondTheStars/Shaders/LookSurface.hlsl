@@ -11,11 +11,8 @@ float4 _Sc_LookSea;   // FarTerrainView.cs: x = 1 where the planet's own data na
 // calm may fade toward its mean, in between = a tile that is drawn calm already.
 TEXTURE2D(_Sc_LookTileMask);
 
-#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS)
-static const float4 _Sc_LookGround = float4(0.0, 0.0, 0.0, 0.0); // the browser, Low and Potato draw none of it, and their compiler is to know
-#else
-float4 _Sc_LookGround; // GameLook.Near.cs, Medium and High (0 elsewhere): x = how far pale ground in the sun is held below white (BbtsPaleKnee), y = 1: a plain of crystal is one body of ice-like stone instead of a field of tiles
-#endif
+#include "DesktopSwitch.hlsl"
+BBTS_FINE_SWITCH(float4, _Sc_LookGround); // GameLook.Near.cs, Medium and High (0 elsewhere): x = how far pale ground in the sun is held below white (BbtsPaleKnee), y = 1: a plain of crystal is one body of ice-like stone instead of a field of tiles
 
 // Pale ground in full sun, held back as a whole before the tone curve does it channel by channel: there yellow sand ran to nearly
 // white, and its grain, its ripples and its steps with it. `lit` = the light on the face's plane and `albedo` the colour of the

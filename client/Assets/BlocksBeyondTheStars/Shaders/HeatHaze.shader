@@ -29,7 +29,8 @@ Shader "BlocksBeyondTheStars/HeatHaze"
 
             float _HeatAmp;  // 0 = none .. 1 = full (global, set by HeatShimmer.cs)
             float4 _Sc_Fog;  // shared distance-haze global (x = fog start, y = fog end) — set by Sky.cs
-            float _Sc_ScreenFx; // 1 when the depth + opaque textures exist (Medium+), 0 on Potato/Low (#2391)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 when the depth + opaque textures exist (Medium+), 0 on Potato/Low (#2391)
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float4 screenPos : TEXCOORD0; };

@@ -171,7 +171,7 @@ public sealed class NearSurfaceTests
         string look = Read("Scripts", "GameLook.Near.cs");
         Assert.Contains("GroundVector => !FineLight || LookProbe.NearDetailOff ? Vector4.zero", look);
         Assert.Contains("Shader.SetGlobalVector(LookGroundId, GroundVector);", look);
-        Assert.Contains("static const float4 _Sc_LookGround = float4(0.0, 0.0, 0.0, 0.0);", Read("Shaders", "LookSurface.hlsl")); // the browser
+        Assert.Contains("BBTS_FINE_SWITCH(float4, _Sc_LookGround);", Read("Shaders", "LookSurface.hlsl")); // the browser
 
         string shader = Read("Shaders", "BlockAtlas.shader");
         Assert.Contains("float gem = crystal ? _Sc_LookGround.y *", shader);
@@ -218,12 +218,15 @@ public sealed class NearSurfaceTests
     public void LowAndPotato_DrawTheBlocksWithTheShortVersion()
     {
         Assert.Contains("#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS", Read("Shaders", "BlockAtlas.shader"));
-        foreach (var (file, name) in new[] { ("AtmosphereCommon.hlsl", "float4 _Sc_LookEdge"), ("NearSurface.hlsl", "float4 _Sc_LookNear"), ("LookSurface.hlsl", "float4 _Sc_LookGround") })
+        Assert.Contains("#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS)\n#define BBTS_FINE_SWITCH(type, name) static const type name = (type)0\n"
+            + "#else\n#define BBTS_FINE_SWITCH(type, name) type name\n#endif", Read("Shaders", "DesktopSwitch.hlsl"));
+        foreach (var (file, name) in new[]
         {
-            string text = Read("Shaders", file);
-            int zero = text.IndexOf("static const " + name + " =", StringComparison.Ordinal);
-            Assert.True(zero > 0, file);
-            Assert.Contains("|| defined(BBTS_PLAIN_BLOCKS)", text[text.LastIndexOf("#if ", zero, StringComparison.Ordinal)..zero]);
+            ("AtmosphereCommon.hlsl", "float4, _Sc_LookEdge"), ("NearSurface.hlsl", "float4, _Sc_LookNear"), ("NearSurface.hlsl", "float, _Sc_LookNearFine"),
+            ("LookSurface.hlsl", "float4, _Sc_LookGround"), ("BlockAtlas.shader", "float, _Sc_SpaceEdges"),
+        })
+        {
+            Assert.Contains($"BBTS_FINE_SWITCH({name});", Read("Shaders", file));
         }
 
         string look = Read("Scripts", "GameLook.Near.cs");

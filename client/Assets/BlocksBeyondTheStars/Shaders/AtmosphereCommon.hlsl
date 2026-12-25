@@ -88,7 +88,8 @@ float  _Sc_FlickerScale;
 float4 _Sc_Wind; // xz = wind direction × strength 0..1, y = world time (pauses with the world), w = sway on (0/1)
 float4 _Sc_Surface; // x = wet 0..1 (after rain), y = snow 0..1 (after snowfall), z = on (0/1), w unused (#2398)
 float4 _Sc_Underwater; // x = camera under water (0/1), y = the water surface's world Y there, z = time, w unused (#2401)
-float  _Sc_Caustics;   // the player's switch × preset (0/1)
+#include "DesktopSwitch.hlsl"
+BBTS_DESKTOP_SWITCH(float, _Sc_Caustics);   // the player's switch × preset (0/1)
 float  _Sc_SeaLevel;   // the sea surface's world Y (#2414): faces below it lie under the sea; -1e9 when the world has none
 float  _Sc_AtmoDebug;  // capture diagnostics (-atmoDebug N): 1 = show _Sc_Surface, 2 = skylight / up / cloud shade, 3 = haze amount
 float4 _Sc_IndoorColor; // #2814: the interior fill's colour (a > 0.5 = set)
@@ -143,17 +144,10 @@ float4 _Sc_LookMelt2;     // x = the lake's height, y = 1 / the band above it ov
 float4 _Sc_AirFar;        // clear air: see the header
 float4 _Sc_AirSky;        // clear air: see the header
 float4 _Sc_AirCool;       // clear air: see the header
-#if defined(SHADER_API_GLES3) // never on in a WebGL 2 tab, whose first start translates what stands behind a uniform all the same (#4622)
-static const float4 _Sc_AirLook = (float4)0;
-static const float4 _Sc_NightLook = (float4)0;
-static const float4 _Sc_NightAir = (float4)0;
-static const float4 _Sc_ThinGlow = (float4)0;
-#else
-float4 _Sc_AirLook;       // clean air: see the header
-float4 _Sc_NightLook;     // the night: see the header
-float4 _Sc_NightAir;      // the night: see the header
-float4 _Sc_ThinGlow;      // a world without air: see the header
-#endif
+BBTS_DESKTOP_SWITCH(float4, _Sc_AirLook);   // clean air: see the header
+BBTS_DESKTOP_SWITCH(float4, _Sc_NightLook); // the night: see the header
+BBTS_DESKTOP_SWITCH(float4, _Sc_NightAir);  // the night: see the header
+BBTS_DESKTOP_SWITCH(float4, _Sc_ThinGlow);  // a world without air: see the header
 float4 _Sc_AmbSky;
 float4 _Sc_AmbGround;
 float4 _Sc_LookSunHue;
@@ -168,11 +162,7 @@ float4 _Sc_CabinMax;
 // Medium and High (GameLook.Light.cs; 0 = as on every other tier). x = 1: an edge's light by where it comes from, y = the
 // glowing seam where dark rock meets melt and the light of a lake of it on its canyon's walls, z = crystal as a clear body, the
 // wide pools of lamps at night and the sheen of a lamp on metal and wet ground, w = a crown as one body with a cool top at night.
-#if defined(SHADER_API_GLES3) || defined(BBTS_PLAIN_BLOCKS)
-static const float4 _Sc_LookEdge = (float4)0;
-#else
-float4 _Sc_LookEdge;
-#endif
+BBTS_FINE_SWITCH(float4, _Sc_LookEdge);
 TEXTURE2D(_Sc_CloudNoise); SAMPLER(sampler_Sc_CloudNoise);
 
 // 1 inside a parked ship's cabin, 0 outside, over half a metre across its hull. A surface asks a little in front of its

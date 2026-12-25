@@ -44,8 +44,9 @@ Shader "BlocksBeyondTheStars/Particle"
             #include "Headlamp.hlsl"         // #3230: dust motes light up in the headlamp beam
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-            float _Sc_ScreenFx;      // 1 when the depth texture exists (Medium+): soft particles (#2403)
-            float _Sc_SoftParticles; // the player's switch (0/1)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);      // 1 when the depth texture exists (Medium+): soft particles (#2403)
+            BBTS_DESKTOP_SWITCH(float, _Sc_SoftParticles); // the player's switch (0/1)
 
             // SRP Batcher (#573): per-MATERIAL properties in UnityPerMaterial (texture handles stay outside).
             CBUFFER_START(UnityPerMaterial)

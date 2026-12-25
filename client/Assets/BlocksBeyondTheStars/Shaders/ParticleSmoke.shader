@@ -43,8 +43,9 @@ Shader "BlocksBeyondTheStars/ParticleSmoke"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             // _Sc_* globals stay outside UnityPerMaterial (#573): one value per frame for every material.
-            float _Sc_ScreenFx;      // 1 when the depth texture exists (Medium+): soft particles (#2403)
-            float _Sc_SoftParticles; // the player's switch (0/1)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);      // 1 when the depth texture exists (Medium+): soft particles (#2403)
+            BBTS_DESKTOP_SWITCH(float, _Sc_SoftParticles); // the player's switch (0/1)
             float4 _Sc_Light;        // sun colour x day brightness x weather dim (a > 0.5 = set) — Sky.cs
             float4 _Sc_SunDir;       // world direction TO the sun — Sky.cs (the system's star in the flight view)
             float _Sc_ModelLight;    // the models' share of the world light (#3265; 0 = unset → 1)

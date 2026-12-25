@@ -33,8 +33,15 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Bar fill 0..1: the time ramp over MinShow, or the creeping hold band while the bundled
         /// server — or, in the browser, the in-process host (#3450: the bar used to sit at 100 % for that whole boot) —
         /// still builds its world (<see cref="LoadingHandoffPolicy.Progress"/>).</summary>
-        public float Progress => LoadingHandoffPolicy.Progress(_elapsed, MinShow, _shell.LocalServerBooting || _shell.BrowserWorldBooting,
-            _shell.LocalServerBootProgress);
+        public float Progress => LoadingHandoffPolicy.Progress(_elapsed, MinShow, _shell.LocalServerBooting || BrowserHolds,
+            ShadersPending ? ShaderPrewarm.Share : _shell.LocalServerBootProgress);
+
+        /// <summary>#4622: a WebGL 2 tab needs seconds per shader variant on its first start. The screen stays until all of
+        /// them are warm, one per frame: the bar moves with them and the tab answers in between, instead of standing still
+        /// for the whole warm-up behind the world veil.</summary>
+        private static bool ShadersPending => ShaderPrewarm.WebGl2 && !ShaderPrewarm.Done;
+
+        private bool BrowserHolds => _shell.BrowserWorldBooting || ShadersPending;
 
         public LoadingScreen(AppShell shell) => _shell = shell;
 
@@ -62,7 +69,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #3261: the client's own preparation used to wait for the server and then run in one block behind the world
             // veil. Shader variants need no world — compile them a few per frame while the server generates.
-            if (_shell.LocalServerBooting && _elapsed >= WarmUpDelaySeconds)
+            if ((_shell.LocalServerBooting || ShadersPending) && _elapsed >= WarmUpDelaySeconds)
             {
                 ShaderPrewarm.WarmUpSome(WarmUpBudgetMs);
             }
@@ -75,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
             // rig's nameless "Loading world…" curtain for the rest of the boot (#1800). A server that never
             // reports ready is given up on at the policy's ceiling instead of pinning the screen forever.
             _elapsed += Time.deltaTime;
-            switch (LoadingHandoffPolicy.Next(_elapsed, MinShow, _shell.BrowserWorldBooting, _shell.LocalServerBooting))
+            switch (LoadingHandoffPolicy.Next(_elapsed, MinShow, BrowserHolds, _shell.LocalServerBooting))
             {
                 case LoadingHandoffPolicy.Verdict.Launch:
                     HandingOff = true; // one rendered frame with the client-prep line first, then LaunchGame (above)

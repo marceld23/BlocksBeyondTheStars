@@ -488,10 +488,11 @@ it is driven by `_Sc_LookNear`; at 0 — every other tier, and `neardetail=off` 
 numbers.
 
 Low, Potato and phones draw the blocks with a short version of the forward pass (`BBTS_PLAIN_BLOCKS`, set by
-`GameLook.PublishNearSurface`), in which `_Sc_LookEdge`, `_Sc_LookNear` and `_Sc_LookGround` are constants of 0. A uniform of 0 is not
+`GameLook.PublishNearSurface`), in which `_Sc_LookEdge`, `_Sc_LookNear`, `_Sc_LookGround` and `_Sc_SpaceEdges` are constants of 0. A uniform of 0 is not
 enough: the code behind the branch still claims its registers (47 instead of 37) and part of its sums (a fifth more
 instructions outside every branch), and a frame on Low took 1.1 ms longer for a picture that was the same. A new switch of the finer light
-that is 0 on those tiers belongs in the same `#if`. `PlainBlocksShaderStripper` leaves out the combinations nothing draws.
+that is 0 on those tiers is declared through `BBTS_FINE_SWITCH` (`Shaders/DesktopSwitch.hlsl`); one that is 0 in a browser only, or read by
+other shaders alone, through `BBTS_DESKTOP_SWITCH` ([WEBCLIENT_FEASIBILITY.md](WEBCLIENT_FEASIBILITY.md) § "Shader size on WebGL 2"). `PlainBlocksShaderStripper` leaves out the combinations nothing draws.
 
 - **Which material.** `NearSurfaceRules.Of` (Client.Core) reads it from the block's definition: granular terrain is sand,
   terrain that needs a drill rock, other terrain earth, an ore block ore; snow, the grass kinds, trunks and planks by key.

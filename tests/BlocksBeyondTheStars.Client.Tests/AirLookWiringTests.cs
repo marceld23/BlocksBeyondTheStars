@@ -64,10 +64,9 @@ public sealed class AirLookWiringTests
     [InlineData("AtmosphereCommon.hlsl", "_Sc_NightLook")]
     [InlineData("AtmosphereCommon.hlsl", "_Sc_NightAir")]
     [InlineData("AtmosphereCommon.hlsl", "_Sc_ThinGlow")]
-    [InlineData("AtmosphereCommon.hlsl", "_Sc_LookEdge")]
     [InlineData("Cloud.shader", "_Sc_CloudLook")]
     public void WebGl2_GetsTheDesktopSwitchesAsConstants(string file, string name)
-        => Assert.Contains($"static const float4 {name} = (float4)0;", Read("Shaders", file));
+        => Assert.Contains($"BBTS_DESKTOP_SWITCH(float4, {name});", Read("Shaders", file));
 
     /// <summary>With the globals at 0 the haze works with the numbers it had: the first value of every pair.</summary>
     [Theory]

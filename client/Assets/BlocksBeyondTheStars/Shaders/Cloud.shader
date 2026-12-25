@@ -49,12 +49,9 @@ Shader "BlocksBeyondTheStars/Cloud"
             #include "LookSurface.hlsl"      // the smooth noise at a cloud's outline
             #include "SkyDepth.hlsl"
 
-            float _Sc_ScreenFx;   // 1 on Medium and High: a cloud shades itself and its outline frays
-            #if defined(SHADER_API_GLES3) // never on in a WebGL 2 tab: see AtmosphereCommon.hlsl
-            static const float4 _Sc_CloudLook = (float4)0;
-            #else
-            float4 _Sc_CloudLook; // x = 1 on a desktop client there (AirLook.cs): a calm base, a brighter rim, more air before the far ones; y = 1 on High: small round heads on the broad ones
-            #endif
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);   // 1 on Medium and High: a cloud shades itself and its outline frays
+            BBTS_DESKTOP_SWITCH(float4, _Sc_CloudLook); // x = 1 on a desktop client there (AirLook.cs): a calm base, a brighter rim, more air before the far ones; y = 1 on High: small round heads on the broad ones
             float _Sc_ModelLight; // the world's light on models (Sky.Dark.cs; 0 = unset, read as 1)
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);

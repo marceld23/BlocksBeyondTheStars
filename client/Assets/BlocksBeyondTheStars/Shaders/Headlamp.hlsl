@@ -36,7 +36,8 @@ float4 _Sc_LampShape;
 float4 _Sc_RLampPos[BBTS_REMOTE_LAMPS];
 float4 _Sc_RLampDir[BBTS_REMOTE_LAMPS];
 float _Sc_RLampCount;
-float4 _Sc_LampVoxel;
+#include "DesktopSwitch.hlsl"
+BBTS_DESKTOP_SWITCH(float4, _Sc_LampVoxel);
 // The own lamp's scattered light (#4359, HeadlampScatter.cs): xyz = the spot the beam lights (a little off the block),
 // w = its strength relative to the beam (0 = none).
 float4 _Sc_LampBounce;
