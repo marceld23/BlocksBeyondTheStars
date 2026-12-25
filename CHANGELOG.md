@@ -11,6 +11,98 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.26] — 2026-12-25
+
+**New animals, new tools, and a key for your own door.** The second round of the new look is about the things you look at up
+close: animals with real bodies, faces and feet, a new model for every tool and weapon, lit windows at night and a great
+planet in the sky. You can **lock your own door** and give the key away. New cities can have a **cyborg trader** who sells
+cyber parts for your body. And whoever has lost every tool in **Hard Survival** can use the bare fist, but it hurts.
+
+ℹ️ **Compatibility:** the **save version stays at 30** and the **network protocol at version 15**, and the list of blocks is
+the same. The **terrain generation rises from 60 to 61**: **implant shops** are in **worlds you create from now on**, while a
+world you already have keeps its cities exactly as they are. **The new look, the door keys, the fist and all fixes come to
+every world, old and new.** A game on 2026.12.25 can still join a server on 2026.12.26, but it cannot make keys or lock doors,
+so please update the game. There are 35 new texts and 3 changed ones, all in 14 languages.
+
+### 🐾 Animals (#4641, #4642)
+
+- **The animals of the planets have new bodies:** eight builds, among them runners, grazers, jumpers, climbers and swimmers, each
+  with its own torso, face, ears and feet. Dog, cat, monkey, elephant, whale and dolphin are new too. An animal keeps its colours,
+  so you will recognise it, **but it looks different in the worlds you already have as well**.
+- **They move better:** legs used to beat too fast. Now the step fits the build, and animals breathe, look around, graze and
+  scratch themselves.
+- **Coats run over the whole body** instead of starting again on every box. Titans and colossi have a rounded belly and
+  broader feet.
+- The animals the children of the school club designed **keep their shape**.
+
+### 🔧 Tools and weapons (#4643)
+
+- **All 52 tools and weapons have a new model**, with round, tapered and slanted parts instead of boxes. Screens now point towards
+  you. On the *Potato* preset they stay simple boxes.
+
+### 🎨 The look, second round (#4626–#4640)
+
+- **On every preset and in the browser:** a **great pale planet or moon** stands low in the sky if the star system has one to show. It
+  rises and sets, so it is not always there. Crystals far away are cut stones instead of cones.
+- **On Medium and High (desktop) also:**
+  - **Ground and rock** have quiet steps that run through several blocks, and fine detail up close. The flagstones, ripples and cracks on
+    flat ground are gone.
+  - **The air is clear by day** and many skies are bluer. Rows of far mountains stand one behind the other. Evenings keep their gold.
+  - **At night** windows light up the street, and the moon brightens the sides turned towards it.
+  - **Water** mirrors the clouds, has crisp ripples and is clear near the shore, so you see the bottom.
+  - **Lava, lamps and crystals** light up what is around them, now also animals, figures and tools.
+  - **Small plants grow in groups** by rocks, trees and shores. Grass and flowers part when you or an animal walk through.
+  - **In space** ships have a sunny side and a dark side, and far planets are round, with coasts and clouds.
+  - **Your own hand** has a sleeve and a glove with fingers.
+- **What it costs:** measured on one laptop, the graphics card needs 13 to 19 % longer for each picture on *Medium* and 6 to 17 % longer
+  on *High*. *Low* takes about 3 % longer. *Potato* took 6 to 12 % longer, but we made it faster after that and have not measured it
+  again. If the game feels slow, choose a lower preset. Nobody has looked at the new picture in the browser, on Linux or on
+  macOS yet.
+
+### 🔑 A key for your door (#4620)
+
+- **Make a blank key** by hand from one iron ingot, hold it and press **E** at a **wooden** or **hinged door** you hung yourself. Give
+  the door a name. It floats over the door, and the key is called after it, for example *Workshop key*.
+- **With the key in your hand, E locks and unlocks the door.** A locked door stays shut for everybody without the key, you included.
+- **Whoever holds the key gets in.** Give it to a friend or make a spare one with another blank. If you lose it, make a new
+  one at your own door.
+- Only its owner or an admin can take a locked door down. Sliding doors, energy doors and the doors of ships and villages take no key.
+
+### 🦾 The cyborg trader (#4619)
+
+- **About every second city of a new world has an implant shop**, and Earth's big cities can have one too. Look for the big glowing
+  robot eye above the door.
+- **The cyborg trader** has robot joints and sometimes a robot eye. The shop sells tier I cyber parts: Night Eyes, Eagle Eyes, Reflex
+  Booster, Synthetic Muscles and Cyber Legs, one or two of them a day. They cost about 15,000 to 21,000 credits, but you
+  **do not need to research anything**.
+- **You can put the part in right there**, in the inventory under **Body**.
+
+### ✊ The bare fist in Hard Survival (#4621)
+
+- Without a tool you can now break hard blocks such as wood and stone with your **bare hand**. It is slow, and every hit
+  hurts, more the more cracks the block has. A log costs about 6 health, a stone about 21.
+- With 10 health left your hand refuses, so the fist never kills you. Harder material still needs its drill.
+
+### 🌐 The browser starts faster (#4622)
+
+- **In browsers without WebGPU** the last version prepared its picture for more than a minute before the first world. On our
+  computer this went from 74 to 5 seconds. From the second start on it takes less than a second.
+
+### 👕 New skin
+
+- **Maguett** (#4616), the team mate of Drayeck and Screelit, designed by Justus. It is free for everybody.
+
+### 🐛 Fixed
+
+- **Grass blocks with a broken edge** are no longer bald (#4615).
+- **Nobody can take a door out of somebody else's protected base any more** (#4617).
+- **Weather, festival and calendar notes** by the clock have a row each and no longer run out of the panel (#4618).
+- **The heat of hot worlds** no longer bends and blurs the whole picture (#4633).
+- **Photos of the camera** show exactly what you see (#4627).
+- **Bright dashes on wide ground** are gone (#4632).
+
+Thank you, Justus, for the key, the cyborg trader, the fist, the skin and the bald grass!
+
 ## [2026.12.25] — 2026-12-24
 
 **A new look, a restaurant in town, and a controller that does what you want.** The whole picture was reworked at once:
@@ -14417,7 +14509,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.25...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.26...HEAD
+[2026.12.26]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.25...v2026.12.26
 [2026.12.25]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.24...v2026.12.25
 [2026.12.24]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.23...v2026.12.24
 [2026.12.23]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.22...v2026.12.23
