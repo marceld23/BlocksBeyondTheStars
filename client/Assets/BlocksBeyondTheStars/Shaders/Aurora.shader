@@ -32,7 +32,8 @@ Shader "BlocksBeyondTheStars/Aurora"
                 float4 _Color;
             CBUFFER_END
 
-            float _Sc_ScreenFx; // 1 from Medium on
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 from Medium on
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };

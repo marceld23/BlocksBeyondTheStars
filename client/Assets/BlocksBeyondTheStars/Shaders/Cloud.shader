@@ -49,7 +49,8 @@ Shader "BlocksBeyondTheStars/Cloud"
             #include "LookSurface.hlsl"      // the smooth noise at a cloud's outline
             #include "SkyDepth.hlsl"
 
-            float _Sc_ScreenFx;   // 1 on Medium and High: a cloud shades itself and its outline frays
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);   // 1 on Medium and High: a cloud shades itself and its outline frays
             float _Sc_ModelLight; // the world's light on models (Sky.Dark.cs; 0 = unset, read as 1)
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);

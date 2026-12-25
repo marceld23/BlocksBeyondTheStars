@@ -27,6 +27,14 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🌐 Browser on WebGL 2: the first start prepares fewer and shorter shaders (#4622) — ⏳ in review 2026-12-25 (client + tests + docs; no picture change meant; the desktop shaders compile to the same code as before)
+
+- **Why:** a WebGL 2 tab translates the world shaders before its first world. The look package made that 141 s instead of 46 s, for Medium and High
+  parts a browser never shows.
+- Parts the browser never turns on are left out of the WebGL 2 shaders (`DesktopSwitch.hlsl`), the warm-up holds only the variants a browser
+  draws with, and it runs on the loading screen one variant per frame, so the tab keeps answering. WebGPU keeps its shaders.
+- ⏳ Open: the measurement of the finished browser build.
+
 ### 🔑 Justus' reports of 2026-12-24: grass, a skin, a cyborg trader, door keys, the bare fist (#4615–#4621) — ✅ merged 2026-12-24, PR #4623 (client + Client.Core + Shared + world generation + server + persistence + data + assets + tests + docs; new texts in 14 languages; terrain generation 61; save version 30 and protocol 15 unchanged, additive only)
 
 - ✅ **No more bald grass blocks (#4615)**: a grass block with a step cut into its edge kept its bare top (about every fifth one on a slope). The

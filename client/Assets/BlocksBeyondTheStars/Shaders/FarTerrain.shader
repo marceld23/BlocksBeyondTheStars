@@ -95,7 +95,8 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             float4 _Sc_Sky;
             float4 _Sc_WaterTint; // #1758/#2415: the world's water colour (Sky.cs), read in mode 1
             float _Sc_WaterMode;  // 0 = the classic blue, 1 = tint, 2 = static rainbow bands by position
-            float _Sc_ScreenFx;   // 1 on Medium and High
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);   // 1 on Medium and High
             #include "LookSurface.hlsl" // the smooth 2D noise, the water's mirror and the sun's path on it
             #include "FloraAccent.hlsl" // the season's turn of the leaves
             float _Sc_FarSeaWater; // #2415: 1 when this world's sea is water (FarTerrainView), 0 for a lava or gas sea

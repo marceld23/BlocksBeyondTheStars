@@ -769,11 +769,15 @@ the world's shader variants a few per frame (`ShaderPrewarm.WarmUpSome`, ~6 ms p
 world…", and the world's first frame logs where the client's own preparation went (illustrative numbers):
 
 ```
-[LaunchTiming] rig=310ms atlas=0ms shaders=2ms(0 here, 107 while waiting) visor=40ms total=520ms
+[LaunchTiming] rig=310ms atlas=0ms shaders=2ms(0 here, 107 while waiting: 2100ms) visor=40ms total=520ms
 ```
 
 (`rig` = `WorldRig.Build`, `atlas` = `BlockTextureAtlas.Acquire` — normally already built for the menu
-backdrop, `visor` = the visor HUD's render targets, `total` = `LaunchGame` to the world's first `Update`.)
+backdrop, `visor` = the visor HUD's render targets, `total` = `LaunchGame` to the world's first `Update`; the time after
+"while waiting" is what the loading screen spent on the variants before that.)
+
+A browser tab on WebGL 2 warms its variants on the loading screen too, and needs seconds for each on its first start — see
+[WEBCLIENT_FEASIBILITY.md](WEBCLIENT_FEASIBILITY.md) § "Shader size on WebGL 2" before adding code to a world shader.
 
 **Before the wait: the world picker (#3259).** The singleplayer world list is read off the main thread by
 `WorldListCache` (Client.Core; `LocalServerLauncher.WorldList`): the shell starts the scan when the main menu

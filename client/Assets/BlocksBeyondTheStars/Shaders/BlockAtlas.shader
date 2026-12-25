@@ -83,10 +83,11 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             TEXTURE2D(_HeightTex); SAMPLER(sampler_HeightTex); // #3055: per-texel height (1 = surface), High only
 
             // Globals fed by Sky/player via Shader.SetGlobal* — kept outside any per-material cbuffer.
-            float  _Sc_Relief;     // #3055: 1 = High-preset parallax on (desktop), else 0
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_Relief);     // #3055: 1 = High-preset parallax on (desktop), else 0
             // #3057: the room the camera stands in (RoomReflections.cs) — its cube, box and blend weight (w = 0: none).
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
-            float4 _Sc_RoomProbe;  // xyz = probe position (world), w = weight 0..1
+            BBTS_DESKTOP_SWITCH(float4, _Sc_RoomProbe);  // xyz = probe position (world), w = weight 0..1
             float4 _Sc_RoomMin;    // xyz = room box min (world)
             float4 _Sc_RoomMax;    // xyz = room box max (world), w = the cube's last mip
             float4 _Sc_Light;
@@ -98,7 +99,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             // Cabin light (LookCabinLight.cs): the brightest a white texel of a strong emitter under cover may get
             // (linear, before tone mapping); 0 = no limit.
             float  _Sc_LookCabin;
-            float  _Sc_ScreenFx; // 1 on Medium and High: the finer lava, ice and frost; 0 on Low, Potato and in the browser
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 on Medium and High: the finer lava, ice and frost; 0 on Low, Potato and in the browser
 
             // A ceiling of lamps burnt out to one white area — a lamp face reached ~4.5 (emission 3 ×
             // albedo + its own block light + the fill) and the bloom spread the excess over its dark rim and the panels

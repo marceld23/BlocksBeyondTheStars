@@ -64,7 +64,8 @@ Shader "BlocksBeyondTheStars/VolumetricLight"
         float4 _Sc_VolDust;
         float4 _Sc_VolLight;
         float4 _Sc_VolTexel;
-        float4 _Sc_RoomProbe; // the room the eye is in (RoomReflections.cs): w = 0 none
+        #include "DesktopSwitch.hlsl"
+        BBTS_DESKTOP_SWITCH(float4, _Sc_RoomProbe); // the room the eye is in (RoomReflections.cs): w = 0 none
         float4 _Sc_RoomMin;
         float4 _Sc_RoomMax;
 

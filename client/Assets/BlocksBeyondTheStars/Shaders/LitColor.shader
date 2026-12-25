@@ -69,7 +69,8 @@ Shader "BlocksBeyondTheStars/LitColor"
             // 0 = unset, read as 1). A global, outside UnityPerMaterial (SRP Batcher, #573).
             float _Sc_ModelLight;
             float _Sc_Indoor;     // the interior fill 0..1 (aboard, on a station, at home): polished parts mirror a room there
-            float _Sc_ModelGloss; // ModelGloss.cs: 1 on the desktop from Medium up; 0 (or unset) skips the gloss
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ModelGloss); // ModelGloss.cs: 1 on the desktop from Medium up; 0 (or unset) skips the gloss
             float4 _Sc_CoatSky;    // CreatureShade.cs: the plain light on an animal from above (luminance 1), a = 1 in the world
             float4 _Sc_CoatGround; // ... and from below
 
@@ -77,11 +78,11 @@ Shader "BlocksBeyondTheStars/LitColor"
             // which the new one replaces over a second. Read by furniture only (_Room).
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
             TEXTURECUBE(_Sc_RoomCubeLast);
-            float4 _Sc_RoomProbe; // xyz = where it was taken, w = its weight 0..1 (0 = no room)
+            BBTS_DESKTOP_SWITCH(float4, _Sc_RoomProbe); // xyz = where it was taken, w = its weight 0..1 (0 = no room)
             float4 _Sc_RoomMin;   // xyz = the room's box
             float4 _Sc_RoomMax;   // ... w = the cube's last mip
             float _Sc_RoomFresh;  // the new picture's share 0..1
-            float _Sc_Relief;     // 1 = High on the desktop with its relief on: the drawn plates
+            BBTS_DESKTOP_SWITCH(float, _Sc_Relief);     // 1 = High on the desktop with its relief on: the drawn plates
 
             // SRP Batcher (#573): every per-MATERIAL property (i.e. everything in the Properties block above)
             // must sit in this one cbuffer, and its layout must be IDENTICAL in every pass of this SubShader —

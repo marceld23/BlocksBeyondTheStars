@@ -78,7 +78,8 @@ float  _Sc_FlickerScale;
 float4 _Sc_Wind; // xz = wind direction × strength 0..1, y = world time (pauses with the world), w = sway on (0/1)
 float4 _Sc_Surface; // x = wet 0..1 (after rain), y = snow 0..1 (after snowfall), z = on (0/1), w unused (#2398)
 float4 _Sc_Underwater; // x = camera under water (0/1), y = the water surface's world Y there, z = time, w unused (#2401)
-float  _Sc_Caustics;   // the player's switch × preset (0/1)
+#include "DesktopSwitch.hlsl"
+BBTS_DESKTOP_SWITCH(float, _Sc_Caustics);   // the player's switch × preset (0/1)
 float  _Sc_SeaLevel;   // the sea surface's world Y (#2414): faces below it lie under the sea; -1e9 when the world has none
 float  _Sc_AtmoDebug;  // capture diagnostics (-atmoDebug N): 1 = show _Sc_Surface, 2 = skylight / up / cloud shade, 3 = haze amount
 float4 _Sc_IndoorColor; // #2814: the interior fill's colour (a > 0.5 = set)

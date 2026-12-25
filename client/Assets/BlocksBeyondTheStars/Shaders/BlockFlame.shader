@@ -54,8 +54,9 @@ Shader "BlocksBeyondTheStars/BlockFlame"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             // _Sc_* globals stay outside UnityPerMaterial (#573): one value per frame for every material.
-            float _Sc_ScreenFx;      // 1 when the depth texture exists (Medium+)
-            float _Sc_SoftParticles; // the player's switch (0/1)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);      // 1 when the depth texture exists (Medium+)
+            BBTS_DESKTOP_SWITCH(float, _Sc_SoftParticles); // the player's switch (0/1)
 
             // SRP Batcher (#573): per-material properties in UnityPerMaterial (the texture handle stays outside).
             CBUFFER_START(UnityPerMaterial)
