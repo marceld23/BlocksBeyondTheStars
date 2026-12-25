@@ -123,7 +123,17 @@ way, and the first start went from 46 s to 141 s although a browser offers Potat
 4. **It runs on the loading screen, one variant per frame**, so the bar moves and the tab keeps answering.
 
 To see what a start costs, open the page with `?bbsGpu=webgl2` in a fresh browser profile and read `[LaunchTiming]` in the
-console: `shaders=…(n here, m while waiting: … ms)`.
+console: `shaders=…(n here, m while waiting: … ms)`. Measured in one go on 2026-12-25 (headless Chromium, Windows laptop, AMD
+780M, ANGLE on Direct3D 11, one run each):
+
+| Shader warm-up | v2026.12.24 | v2026.12.25 | with these rules |
+|---|---|---|---|
+| WebGL 2, first start | 32.1 s | 73.7 s | 4.3 s |
+| WebGL 2, second start | not measured | 5.0 s (another day) | 0.6 s |
+| WebGPU, first start | 47 ms (another day) | 42 ms | 36 ms |
+
+The absolute times vary a lot with the load on the machine (the issue's own run gave 46 s and 141 s for the first two), so compare builds in one
+sitting only. The first variant of the block and the water shader is translated in the menu already and is not in these numbers.
 
 ## Memory at the start, and why tablets get a larger first block (2026-12, #4577, #4578)
 
