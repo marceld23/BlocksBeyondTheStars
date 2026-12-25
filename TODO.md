@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🖼️ Look, second round: picture, tools and animals (#4626–#4645, epic #4645) — ⏳ PR open (client + Client.Core + data + tests + docs; display only: no protocol, save-version or world-generation change)
+### 🖼️ Look, second round: picture, tools and animals (#4626–#4645, epic #4645) — ✅ merged 2026-12-25, PR #4646 (client + Client.Core + data + tests + docs; display only: no protocol, save-version or world-generation change)
 
 - **Why:** the first round was judged with pictures of a capture camera that has no traced light and no MSAA. Looked at through the player's own camera, High
   had lost its cool shade, flat ground showed punched slots, figures took no light from lamps, and most tools and all rolled animals still read as boxes.
