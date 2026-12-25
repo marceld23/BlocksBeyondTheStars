@@ -683,6 +683,7 @@ namespace BlocksBeyondTheStars.Client
             FxSpaceDust.Hide();
             Sky.SpaceSunDir = Vector3.zero;
             StarLight.CalmHulls(false);
+            SpaceLook.Leave();
             UrpScenePost.Instance?.SetMotion(0f);
             // Quitting the game while flying tears the scene down in any order: OnDestroy → Exit can run after the camera is
             // gone, and the restore threw a NullReferenceException into the crash reporter (#3137).

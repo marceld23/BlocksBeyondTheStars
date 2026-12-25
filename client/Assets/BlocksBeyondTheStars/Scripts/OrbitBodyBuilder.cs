@@ -179,16 +179,51 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>The fine structure for the graphics preset of the moment. The flight view asks for it every frame, so a globe
-        /// drops its noise as soon as the player lowers the preset.</summary>
+        /// <summary>The fine structure for the graphics preset of the moment, and in how many sizes noise shapes its coasts. The flight
+        /// view asks for it every frame, so a globe drops its noise as soon as the player lowers the preset.</summary>
         public static void FollowPreset(Material globe, PlanetType planet)
         {
             if (globe.HasProperty(DetailId))
             {
                 float detail = planet != null && planet.IsGasWorld ? 0.5f : 1f; // cloud bands have no coasts
                 globe.SetFloat(DetailId, HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? detail : 0f);
+                globe.SetFloat(OctavesId, SpaceLook.Octaves);
             }
         }
+
+        /// <summary>The same for the clouds: from Medium up on a desktop noise draws their edges (the cloud part of
+        /// <c>PlanetLimb.shader</c>), the others keep the plain shell of <c>Cloud.shader</c>. Both read the same weather texture.</summary>
+        public static void FollowPreset(Material clouds, Vector3 toStar)
+        {
+            clouds.SetVector(CloudSunDirId, toStar);
+            var wanted = SpaceLook.Fine ? DrawnClouds : PlainClouds;
+            if (wanted == null)
+            {
+                return;
+            }
+
+            if (clouds.shader != wanted)
+            {
+                clouds.shader = wanted;
+                clouds.renderQueue = CloudQueue; // a new shader brings its own
+                clouds.SetFloat(SunShadeId, 1f);
+                clouds.SetFloat(BulgeId, 0f);
+                clouds.SetFloat(CloudsId, 1f);
+                clouds.SetColor(WarmId, ShaderColor.Srgb(new Color(1f, 0.66f, 0.42f)));
+            }
+
+            clouds.SetVector(SunDirId, toStar);
+            clouds.SetFloat(OctavesId, SpaceLook.Octaves);
+        }
+
+        /// <summary>The air's rim: whether the star's light runs along it.</summary>
+        public static void FollowPreset(Material rim) => rim.SetFloat(SunlitId, SpaceLook.Fine ? 1f : 0f);
+
+        private static Shader _drawnClouds, _plainClouds;
+
+        private static Shader DrawnClouds => _drawnClouds != null ? _drawnClouds : _drawnClouds = Shader.Find("BlocksBeyondTheStars/PlanetLimb");
+
+        private static Shader PlainClouds => _plainClouds != null ? _plainClouds : _plainClouds = Shader.Find("BlocksBeyondTheStars/Cloud");
 
         /// <summary>The map the live weather is projected onto: always the small size, whatever the globe's picture has — the
         /// projection visits every cell on the main thread each time the weather moves. The baked map is shared through a cache,
@@ -231,6 +266,11 @@ namespace BlocksBeyondTheStars.Client
 
         private static readonly int AtmoId = Shader.PropertyToID("_Atmo");
         private static readonly int DetailId = Shader.PropertyToID("_Detail");
+        private static readonly int OctavesId = Shader.PropertyToID("_Octaves");
+        private static readonly int CloudsId = Shader.PropertyToID("_Clouds");
+        private static readonly int SunDirId = Shader.PropertyToID("_SunDir");
+        private static readonly int WarmId = Shader.PropertyToID("_Warm");
+        private static readonly int SunlitId = Shader.PropertyToID("_Sunlit");
 
         /// <summary>Stable per-body seed from its id/name so each planet's cloud shell pattern differs.</summary>
         public static int CloudSeed(string key)
@@ -337,6 +377,7 @@ namespace BlocksBeyondTheStars.Client
             mat.SetVector(CloudSunDirId, sunDir.sqrMagnitude > 1e-4f ? sunDir.normalized : Vector3.up);
             mat.SetFloat(SunShadeId, 1f);
             mat.SetFloat(BulgeId, 0f);
+            FollowPreset(mat, sunDir.sqrMagnitude > 1e-4f ? sunDir.normalized : Vector3.up);
 
             var mr = shell.GetComponent<Renderer>();
             mr.sharedMaterial = mat;
@@ -375,7 +416,8 @@ namespace BlocksBeyondTheStars.Client
             hMat.SetColor(ColorId, ShaderColor.Srgb(hCol));
             hMat.SetVector("_SunDir", sunDir);
             hMat.SetFloat("_Edge", Mathf.Sqrt(1f - (1f / (air * air))));
-            hMat.SetColor("_Warm", ShaderColor.Srgb(Color.Lerp(new Color(1f, 0.6f, 0.3f), sunHue, 0.4f)));
+            hMat.SetColor(WarmId, ShaderColor.Srgb(Color.Lerp(new Color(1f, 0.6f, 0.3f), sunHue, 0.4f)));
+            FollowPreset(hMat);
             var hMr = haze.GetComponent<Renderer>();
             hMr.sharedMaterial = hMat;
             hMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

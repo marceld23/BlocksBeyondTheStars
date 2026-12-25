@@ -50,7 +50,11 @@ millisecond faster on Unity 6.7 than it was on 6.6 (22.1 and 21.2 ms), and Potat
 5. **Its values are fixed, not settings** — the ones of the approved test build: the rays reach 96 m from the camera;
    Unity's light volume is 128 m with 4 cascades at its *High* quality; while the light is on, 35 % of the baked block
    light stays (glowing blocks light their surroundings through the rays then); below the horizon the sun sends no
-   bounce and the cool night fill stays.
+   bounce and the cool night fill stays. *Changed 2026-12-25 with the look:* at night 72 % of the baked light stays on natural
+   ground, except for melt's, because crystals and glowing plants are small and few and the rays alone lit no ground around
+   them (a white or a blue lamp there keeps as much; house walls and snow stay at 35 %); melt shines four times and, after
+   sunset and while the player is under rock, crystals and glowing plants 2.5 times as strong into the rays as their faces
+   look — not on worlds whose ground is crystal (`IndirectLightRules.MeltRayGain`, `NaturalRayGain`).
 6. **What the game's own maths can do goes to every tier instead.** The suit lamp's scattered light (#4359) is a few
    lines in the lamp shader and one block walk a frame, so it runs on every preset and in the browser.
 
@@ -82,6 +86,11 @@ millisecond faster on Unity 6.7 than it was on 6.6 (22.1 and 21.2 ms), and Potat
   light make way for it; the sun, its shadows, the lamps and the dark floor stay. Since #4371 the two fills keep
   30 % under the traced light, and the traced light gets half of the mesher's edge shade: alone it left shaded
   places — a forest floor most of all — far darker than they had been.
+- **The shade keeps the look's cool hue** (`IndirectLight.Look.cs`). The rays take their sky from the render settings' ambient
+  colour, which is the haze's: orange in the evening. For the frame of the gameplay camera alone it goes part of the way
+  (`IndirectLightRules.ShadeHueMost`) to the hue of the look's open shade at the same brightness, and the block shader leans the
+  traced light of open shade part of the way (`ShadeLean`) to that hue by day. Under roofs, in caves, near melt and at night the light stays as traced
+  ([LOOK.md](../LOOK.md) §1).
 
 ## Consequences
 

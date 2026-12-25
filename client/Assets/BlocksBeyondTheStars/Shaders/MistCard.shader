@@ -37,8 +37,9 @@ Shader "BlocksBeyondTheStars/MistCard"
             #include "AtmosphereCommon.hlsl" // the shared haze (#2408): far banks sink into the distance like the land
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-            float _Sc_ScreenFx;      // 1 when the depth texture exists (Medium+)
-            float _Sc_SoftParticles; // the player's switch (0/1)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);      // 1 when the depth texture exists (Medium+)
+            BBTS_DESKTOP_SWITCH(float, _Sc_SoftParticles); // the player's switch (0/1)
             float _Sc_MistFloor;     // the world Y of the low ground and the water the banks stand on (Sky.Mist.cs)
 
             // SRP Batcher (#573): per-material properties in UnityPerMaterial (the texture handle stays outside).

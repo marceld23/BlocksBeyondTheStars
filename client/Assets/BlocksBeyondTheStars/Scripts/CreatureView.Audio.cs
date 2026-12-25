@@ -188,6 +188,11 @@ namespace BlocksBeyondTheStars.Client
             bool fed = entry.PrevBegging && !c.Begging && !c.Hostile
                 && (entry.Root.transform.position - Game.PlayerPosition).sqrMagnitude < 36f;
             bool tamed = string.IsNullOrEmpty(entry.PrevOwner) && !string.IsNullOrEmpty(c.OwnerId);
+            if (fed || tamed)
+            {
+                entry.Animator?.Greet(); // glad: tail, ears and two small hops
+            }
+
             if ((fed || tamed) && entry.PulsesLeft <= 0)
             {
                 StartContent(entry, now);
@@ -498,6 +503,17 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A calm, awake animal standing still close by now and then chews (grazing) — quiet and rare.</summary>
         private void TickChew(Entry entry, NetCreature c, Vector3 pos, float dist, float now, ClientAudio audio)
         {
+            if (entry.Animator != null && entry.Animator.Lives)
+            {
+                // The living motion says when the jaw moves: once as it starts to nibble, once as it looks up and chews.
+                if (entry.Animator.TakeChew() && dist <= ChewRange && c.Size >= CreatureFoleyGate.MinSize && _foley.TryOneOff(c.Id, 1f, now))
+                {
+                    audio.AtTagged("eat", pos, Mathf.Clamp(1.2f - 0.15f * c.Size, 0.7f, 1.2f), 0.22f, AudioCategory.Foley);
+                }
+
+                return;
+            }
+
             bool still = entry.Vel.sqrMagnitude < 0.04f;
             entry.StillSince = still ? (entry.StillSince > 0f ? entry.StillSince : now) : 0f;
             if (!still || c.Hostile || c.Asleep || c.Size < CreatureFoleyGate.MinSize || dist > ChewRange

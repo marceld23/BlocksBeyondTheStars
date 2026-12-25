@@ -60,11 +60,14 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.That(HeldItem.For(null, "").tint, Is.EqualTo(arm));
         }
 
-        /// <summary>#2777: a held tool comes with the suit hand (forearm, cuff, fist, thumb) in the shared hand materials;
-        /// the bare hand and the gloves bring their own and get none. The muzzle stays the tool's tip, not the hand's.</summary>
-        [Test]
-        public void AHeldTool_IsHeldByTheSuitHand_AndKeepsItsMuzzle()
+        /// <summary>#2777: a held tool comes with the suit hand in the shared hand materials — from Medium up on a desktop as
+        /// one mesh each for sleeve, cuff and glove, elsewhere as the boxes of forearm, cuff, fist and thumb; the bare hand and
+        /// the gloves bring their own and get none. The muzzle stays the tool's tip, not the hand's.</summary>
+        [TestCase(true, 3)]
+        [TestCase(false, 4)]
+        public void AHeldTool_IsHeldByTheSuitHand_AndKeepsItsMuzzle(bool shaped, int handParts)
         {
+            HeldHandLook.Off = !shaped;
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // Object.Destroy logs outside play mode
             var root = new GameObject("HeldHandTestRoot");
             try
@@ -74,7 +77,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 HeldItem.AttachHand(drill, HeldItem.Kind.Drill, null, null);
                 var hand = drill.transform.Find("Hand");
                 Assert.That(hand, Is.Not.Null, "The drill is held by a hand.");
-                Assert.That(hand.childCount, Is.EqualTo(4), "Forearm, cuff, fist and thumb.");
+                Assert.That(hand.childCount, Is.EqualTo(handParts), shaped ? "Sleeve, cuff and glove." : "Forearm, cuff, fist and thumb.");
                 var a = hand.GetChild(0).GetComponent<Renderer>().sharedMaterial;
                 var b = HeldItem.Build(root.transform, HeldItem.Kind.Gun, Color.gray);
                 HeldItem.AttachHand(b, HeldItem.Kind.Gun, null, null);
@@ -92,6 +95,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             }
             finally
             {
+                HeldHandLook.Off = false;
                 Object.DestroyImmediate(root);
                 HeldItem.ReleasePartMaterials();
                 HeldItem.ReleaseHandAtlas();

@@ -316,12 +316,13 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>One texel per atlas tile: how strongly the block of that tile glows, 0..1. The variant and end-grain
-        /// tiles of a block take its value.</summary>
+        /// <summary>One texel per atlas tile: how strongly the block of that tile glows, 0..1, times what its kind of light is
+        /// stronger by to the rays (<c>IndirectLight.Look.cs</c>). The variant and end-grain tiles of a block take its value.</summary>
         private static void PublishGlow(GameContent content, BlockTextureAtlas atlas)
         {
             const int cols = BlockTextureAtlas.Cols, rows = BlockTextureAtlas.Rows;
-            var raw = new byte[cols * rows];
+            var raw = new float[cols * rows];
+            var kinds = new RayGlow[cols * rows];
             var glows = new bool[cols * rows];
             if (content != null)
             {
@@ -330,9 +331,11 @@ namespace BlocksBeyondTheStars.Client
                     byte level = (byte)Mathf.RoundToInt(Mathf.Clamp01(ChunkMesher.EmissionOf(content, def.NumericId)) * 255f);
                     if (level > 0)
                     {
+                        var kind = KindOf(def);
                         ForTilesOf(atlas, def.NumericId, raw.Length, slot =>
                         {
-                            raw[slot] = level;
+                            raw[slot] = level / 255f;
+                            kinds[slot] = kind;
                             glows[slot] = true;
                         });
                     }
@@ -340,10 +343,10 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _slotGlows = glows; // the mesh upload sorts the glowing faces out by the same table
-            _tileGlow = _tileGlow != null ? _tileGlow : NewTable("IndirectLightTileGlow", TextureFormat.R8);
-            _tileGlow.SetPixelData(raw, 0);
-            _tileGlow.Apply(updateMipmaps: false);
-            Shader.SetGlobalTexture(TileGlowId, _tileGlow);
+            _tileGlow = _tileGlow != null ? _tileGlow : NewTable("IndirectLightTileGlow", TextureFormat.RFloat);
+            _glowLevels = raw;
+            _glowKinds = kinds;
+            FillGlowTable();
             PublishWorldColours(null, null, null); // until a world sets its colours: every tile as painted
         }
 

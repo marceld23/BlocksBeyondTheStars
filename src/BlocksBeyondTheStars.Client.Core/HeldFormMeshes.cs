@@ -15,8 +15,9 @@ namespace BlocksBeyondTheStars.Client
     /// (Unity turns them by the inverse of the scale, which gives the true normal in metres). The UVs run in tiles of
     /// <see cref="HeldMaterialRules.TileMetres"/> like the cube's: flat faces planar on their own two axes, the cone's
     /// mantle a whole number of tiles around (the material tiles wrap, so there is no seam) and along its axis.
+    /// The tapered bar, the wedge, the soft box and the threaded bit are in <c>HeldFormMeshes.Solids.cs</c>.
     /// </summary>
-    public static class HeldFormMeshes
+    public static partial class HeldFormMeshes
     {
         /// <summary>The cut of a regular octagon, as a share of the cross side (1 − 1/√2).</summary>
         public const float RegularCut = 0.2929f;
@@ -37,15 +38,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var frame = new Frame(size, axis);
             float c = Math.Max(0.01f, Math.Min(0.45f, cut)) * Math.Min(frame.Su, frame.Sv);
-            float hu = frame.Su * 0.5f, hv = frame.Sv * 0.5f;
-
-            // The octagon in metres (u, v), counter-clockwise about the axis (u × v = axis).
-            var ring = new[]
-            {
-                new Vector2(hu, -hv + c), new Vector2(hu, hv - c), new Vector2(hu - c, hv), new Vector2(-hu + c, hv),
-                new Vector2(-hu, hv - c), new Vector2(-hu, -hv + c), new Vector2(-hu + c, -hv), new Vector2(hu - c, -hv),
-            };
-
+            var ring = Octagon(Vector2.Zero, frame.Su * 0.5f, frame.Sv * 0.5f, c);
             var mesh = new Builder(frame);
             for (int k = 0; k < ring.Length; k++)
             {
@@ -56,6 +49,15 @@ namespace BlocksBeyondTheStars.Client
             mesh.Cap(ring, -1);
             return mesh.Finish();
         }
+
+        /// <summary>The rectangle <paramref name="hu"/> × <paramref name="hv"/> (half sides, metres) round
+        /// <paramref name="centre"/> with its corners cut by <paramref name="c"/>, counter-clockwise about the axis (u × v =
+        /// axis).</summary>
+        private static Vector2[] Octagon(Vector2 centre, float hu, float hv, float c) => new[]
+        {
+            centre + new Vector2(hu, -hv + c), centre + new Vector2(hu, hv - c), centre + new Vector2(hu - c, hv), centre + new Vector2(-hu + c, hv),
+            centre + new Vector2(-hu, hv - c), centre + new Vector2(-hu, -hv + c), centre + new Vector2(-hu + c, -hv), centre + new Vector2(hu - c, -hv),
+        };
 
         /// <summary>
         /// A cone along <paramref name="axis"/> for a part <paramref name="size"/> metres big, narrowing toward the
@@ -137,7 +139,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Collects faces; every triangle is wound so cross(b − a, c − a) points along its normals.</summary>
-        private sealed class Builder
+        private sealed partial class Builder
         {
             private readonly Frame _f;
             private readonly List<Vector3> _positions = new List<Vector3>();
@@ -173,7 +175,7 @@ namespace BlocksBeyondTheStars.Client
                 foreach (var q in ring)
                 {
                     float u = side > 0f ? q.X + hu : hu - q.X; // seen from outside the cap, u × v points out
-                    Add(_f.Unit(ha, q), normal, new Vector2(u / HeldMaterialRules.TileMetres, (q.Y + hv) / HeldMaterialRules.TileMetres));
+                    Add(_f.Unit(ha, q), normal, new Vector2(Math.Max(0f, u), Math.Max(0f, q.Y + hv)) / HeldMaterialRules.TileMetres); // never a hair below 0
                 }
 
                 for (int k = 1; k + 1 < ring.Length; k++)

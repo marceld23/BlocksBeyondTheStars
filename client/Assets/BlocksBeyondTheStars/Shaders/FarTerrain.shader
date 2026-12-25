@@ -95,9 +95,12 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             float4 _Sc_Sky;
             float4 _Sc_WaterTint; // #1758/#2415: the world's water colour (Sky.cs), read in mode 1
             float _Sc_WaterMode;  // 0 = the classic blue, 1 = tint, 2 = static rainbow bands by position
-            float _Sc_ScreenFx;   // 1 on Medium and High
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);   // 1 on Medium and High
             #include "LookSurface.hlsl" // the smooth 2D noise, the water's mirror and the sun's path on it
+            #include "WaterSurface.hlsl" // the open surface of Medium and High, the same one the near water has
             #include "FloraAccent.hlsl" // the season's turn of the leaves
+            #include "FarAir.hlsl" // the mist the last land shares with the ranges behind it
             float _Sc_FarSeaWater; // #2415: 1 when this world's sea is water (FarTerrainView), 0 for a lava or gas sea
             float _Sc_FarAir;      // how much air lies over the land out there (FarHaze.EdgeAir): 1 = ordinary air, 0 = thin or none
 
@@ -117,7 +120,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 float4 color : TEXCOORD2;
                 float inner : TEXCOORD3;
                 float leaves : TEXCOORD4;
-                float air : TEXCOORD5;    // FarAir at the vertex: it changes slowly, so the pixel need not work it out
+                float2 air : TEXCOORD5;   // x = FarAir, y = FarFoot at the vertex: they change slowly, so the pixel need not work them out
             };
 
             // The vertex colours are the tiles' averages as authored (sRGB); the light is linear like everywhere else.
@@ -133,7 +136,8 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             // How much of the air's colour lies over the land between the end of the chunks and the end of the view, 0..1: it
             // starts at nothing, so the seam to the chunks does not show, grows steadily with the distance and is thicker over
             // low ground. How much of it there is follows the world's air: under a thin sky the land stays clear and only
-            // its very last stretch melts into the horizon, so no coast ends in a cut. (An airless world has no haze at all.)
+            // its very last stretch melts into the horizon, so no coast ends in a cut. (An airless world has only that
+            // last stretch, in the thin glow of its horizon, on Medium and High; elsewhere no haze at all.)
             float FarAir(float3 wp, float inner)
             {
                 float range = FarEnd(inner);
@@ -145,6 +149,23 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 return max(air, 0.95 * smoothstep(lerp(0.93, 0.80, _Sc_FarAir), 1.0, dist / range));
             }
 
+            // How far the last land has run into the mist at the foot of the ranges behind it, 0..1; nothing where open sea lies behind it.
+            // A landmark's silhouette takes it with the ground it stands on, or its foot is a pale block before that ground.
+            float FarFoot(float3 wp, float inner)
+            {
+                float foot = 0.0;
+                #ifdef BBTS_RANGE_ROWS
+                    if (_Sc_RangeLook.x > 0.0 && _Sc_RangeStyle.x > 0.5)
+                    {
+                        float2 to = wp.xz - _WorldSpaceCameraPos.xz;
+                        foot = smoothstep(0.60, 0.96, length(to) / FarEnd(inner)) * _Sc_RangeLook.x
+                            * BbtsRangeStands(BbtsRangeLand(BbtsRangeTurn(to)).x * _Sc_RangeLook.y);
+                    }
+                #endif
+
+                return foot;
+            }
+
             Varyings vert(Attributes v)
             {
                 Varyings o = (Varyings)0;
@@ -154,7 +175,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 o.color = v.color;
                 o.inner = v.uv.x;
                 o.leaves = v.uv.y;
-                o.air = FarAir(o.wp, o.inner);
+                o.air = float2(FarAir(o.wp, o.inner), FarFoot(o.wp, o.inner));
                 return o;
             }
 
@@ -164,6 +185,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 FarEdge(i.wp, i.inner, i.positionCS.xy);
 
                 float3 albedo = i.color.rgb;
+                float3 N = normalize(i.wn);
                 // The vertex alpha interpolates across a shore triangle (sea vertex 0.5 → land vertex 0), so the water
                 // weight ramps in over the last fifth of the slope only — a hard threshold at 0.25 painted rainbow
                 // skirts halfway up every far hillside. The world kind comes from a global, not from the alpha: on a
@@ -189,9 +211,20 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 }
 
                 float3 light = (_Sc_Light.a < 0.5) ? float3(1, 1, 1) : _Sc_Light.rgb;
-                float3 N = normalize(i.wn);
                 float3 sunDir = normalize(_Sc_SunDir.xyz);
                 float open = saturate(1.0 - water - lava);
+                #ifdef BBTS_RANGE_ROWS
+                // A crystal hill's steps draw dark lines on pale ground, and without air nothing pales them: far out, where a step is a
+                // pixel or two high, they stood like pencil strokes. With the distance they take the light and the tone of the ground on them.
+                float even = saturate(-_Sc_LookSea.w) * open * saturate(_Sc_ScreenFx) * (1.0 - abs(N.y));
+                [branch] if (even > 0.0)
+                {
+                    even *= smoothstep(160.0, 600.0, distance(i.wp, _WorldSpaceCameraPos));
+                    albedo /= lerp(1.0, 0.74, 0.85 * even); // FarPatchBuilder.RiserShade
+                    N = normalize(lerp(N, float3(0.0, 1.0, 0.0), 0.75 * even));
+                }
+                #endif
+
                 if (open > 0.0)
                 {
                     float3 land = FarLinear(albedo) * 0.92; // the joints and hollows the blocks near the eye have
@@ -216,7 +249,12 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 float ndl = BbtsSunFacing(saturate(dot(N, sunDir))) * cloudSun;
                 // Open sky everywhere out there: the block shader's sky-lit ambient + half-weight direct sun.
                 float3 col = albedo * (BbtsWorldLight(light, 0.78, ndl, N) + 0.05); // Classic = light * (0.78 + 0.5 * ndl)
-                col += albedo * BbtsNightFill(light, N, 1.0);
+                if (_Sc_LookGround.x > 0.0 && i.inner >= 0.0)
+                {
+                    // Pale land in the sun is held below white like the blocks before it, or it would lie whiter behind them. (Crystal ground is not.)
+                    col *= BbtsPaleKnee(albedo, light * (_Sc_Look.w * ndl) + _Sc_AmbSky.rgb * (0.78 * _Sc_Look.z), open * (1.0 - saturate(-_Sc_LookSea.w)));
+                }
+                col += BbtsNightBody(albedo) * BbtsNightFill(light, N, 1.0);
                 float coal = _Sc_LookMelt2.z * _Sc_LookDay.y * open;
                 if (coal > 0.001 && i.inner >= 0.0 && i.leaves < 0.5)
                 {
@@ -236,6 +274,9 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 float3 Vw = normalize(i.wp - _WorldSpaceCameraPos);
                 float eyeDist = distance(i.wp, _WorldSpaceCameraPos);
                 bool mirrors = _Sc_ScreenFx > 0.5 && _Sc_Underwater.x < 0.5;
+                #ifdef BBTS_SEA_SURFACE
+                bool openSea = mirrors && _Sc_LookWater.x > 1.5; // has to match the near water's switch, or a ring shows where the chunks end
+                #endif
                 float3 wave = float3(0.0, 0.0, 0.0);
                 if (water > 0.001)
                 {
@@ -243,8 +284,10 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                         * BbtsWaterLit(light, light, BbtsSunFacing(saturate(sunDir.y)) * cloudSun, 1.0);
                     if (mirrors)
                     {
-                        wave = BbtsWaterSlope(i.wp.xz, _Time.y, eyeDist, abs(Vw.y));
-                        sea *= BbtsWaterFacet(wave.xy, sunDir);
+                        #ifdef BBTS_SEA_SURFACE
+                        [branch] if (openSea) { wave = BbtsSeaSlope(i.wp.xz, _Time.y, eyeDist, abs(Vw.y)); sea = BbtsSeaBody(sea, waterHue, 20.0) * BbtsSeaFacet(wave.xy, sunDir, abs(Vw.y), eyeDist); } else
+                        #endif
+                        { wave = BbtsWaterSlope(i.wp.xz, _Time.y, eyeDist, abs(Vw.y)); sea *= BbtsWaterFacet(wave.xy, sunDir); }
                     }
 
                     col = lerp(col, sea, water);
@@ -258,11 +301,27 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                     float4 hz = BbtsHaze(i.wp, 1.0, lerp(1.0, 0.5, water)); // #3271/#3272: amount + colour in one pass
                     // The land grows paler toward the horizon whatever the weather, and its last stretch melts into the air: no
                     // coast stands as a bright line there.
-                    haze = max(hz.a, i.air);
+                    haze = max(hz.a, i.air.x);
                     float high = FarHigh(i.wp) * (1.0 - water) * _Sc_AirFar.w // keeps its own light and shade before the clouds
                         * smoothstep(_Sc_FarCenter.y, max(0.8 * _Sc_FarCenter.w, _Sc_FarCenter.y + 1.0), eyeDist); // nothing where the chunks end: the blocks do not know it
-                    haze = min(haze, lerp(1.0, 0.70, high));
-                    hz.rgb *= lerp(1.0, 0.86, high);
+                    #ifdef BBTS_RANGE_ROWS
+                    [branch] if (_Sc_RangeStyle.x > 0.5)
+                    {
+                        // It ends in the mist the first row of the ranges stands in. A mountain before a dark cloud is no paler than that
+                        // cloud, and one that has ranges behind it no paler than they are: pale slabs looked pasted on. An island has none
+                        // behind it and grows paler.
+                        float3 far = BbtsRangeMist(hz.rgb, i.air.y);
+                        float dim = high > 0.0 ? lerp(0.90, 0.80, i.air.y) * BbtsCloudBehind(Vw, dot(hz.rgb, float3(0.2126, 0.7152, 0.0722))) : 1.0;
+                        haze = min(haze, lerp(1.0, lerp(0.78, 0.70, i.air.y), high));
+                        hz.rgb = lerp(far, hz.rgb * dim, high);
+                    }
+                    else
+                    #endif
+                    {
+                        haze = min(haze, lerp(1.0, 0.70, high));
+                        hz.rgb *= lerp(1.0, 0.86, high);
+                    }
+
                     col = lerp(col, hz.rgb, haze);
                     col += albedo * lava * haze; // a lava glow still reads at the edge of the view
                 }
@@ -270,6 +329,9 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 if (water > 0.001 && _Sc_Underwater.x < 0.5)
                 {
                     float share = water * (1.0 - haze);
+                    #ifdef BBTS_SEA_SURFACE
+                    [branch] if (openSea) { col = BbtsSeaFar(col, _Sc_Sky.rgb, Vw, wave, waterHue, light, sunDir, i.wp, _Time.y, eyeDist, share); } else
+                    #endif
                     if (mirrors)
                     {
                         // Medium and High: the far sea mirrors the sky and the clouds and carries the sun's path.

@@ -84,7 +84,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The dense grass clumps on the carpet tops and the ground cover of bare ground, or none.</summary>
         private void ApplyGrassClumps(ChunkView view, ChunkCoord coord, ChunkMeshData data)
         {
-            if ((data.GrassTops != null && data.GrassTops.Count > 0) || data.ScrubTops.Count > 0)
+            if ((data.GrassTops != null && data.GrassTops.Count > 0) || data.ScrubTops.Count > 0 || data.GrowthCells.Count > 0)
             {
                 if (view.Clumps == null)
                 {
@@ -95,6 +95,7 @@ namespace BlocksBeyondTheStars.Client
                 var clumpOrigin = WorldConstants.ChunkOrigin(coord);
                 view.Clumps.Setup(data.GrassTops, data.GrassLight, data.GrassEdges,
                     new Vector3Int(clumpOrigin.X, clumpOrigin.Y, clumpOrigin.Z), data.ScrubTops, data.ScrubLight, data.GrassNotches);
+                view.Clumps.SetupGrowth(data.GrowthCells); // the small growth in groups, on any natural ground
             }
             else if (view.Clumps != null)
             {
@@ -161,6 +162,8 @@ namespace BlocksBeyondTheStars.Client
             var grass = Content.GetBlock("grass");
             GrassShells.SetFlowerPalette(grass != null ? grass.NumericId.Value : -1, colours);
             GrassClumps.SetPalette(colours); // The same flower colours are the grass clumps' accent slot
+            var (wr, wg, wb) = FloraTints.ForWood(_worldSeed, LocationName);
+            GrassClumps.UseWorld(Content, _floraPlanet == null || _floraPlanet.HasLife, ShaderColor.Srgb(new Color(wr, wg, wb)));
         }
     }
 }

@@ -99,6 +99,21 @@ namespace BlocksBeyondTheStars.Client
         // name shows nothing and logs a warning. cueSeconds = when.
         public string fxCue = "";
         public float cueSeconds = 0.1f;
+
+        // Item keys shown in the first-person hand, one per frame (ClipDirector.HeldItems.cs) — a sheet of every tool in one run:
+        // hud false, camera "static", fps × lengthSeconds = the number of items. Shown only, the inventory is not touched.
+        public string[] heldItems;
+
+        // camera "subject": every frame frames a wild species the clip has not shown yet (ClipDirector.Species.cs) — a sheet of
+        // a world's animals in one run; fps × lengthSeconds = how many. When none is left the frame shows the player's view.
+        public bool eachSpecies;
+
+        // Species parade (surface, camera "static"): a fixed row of animals the client builds itself, one per frame, alone on a
+        // flat spot near the player, three-quarter view, about 60 % of the frame height (SpeciesParade). "all" = the whole row,
+        // or the keys of single animals ("savanna_1", "bird_2", "titan", "cow", … or any key of data/creatures.json); add
+        // "twice" to show every animal first with the old body and then with the new one (frames 2n−1 and 2n). The row decides
+        // the number of frames, not lengthSeconds. Pick an open, dry planet and a narrow lens (fov 35–40).
+        public string[] parade;
     }
 
     /// <summary>

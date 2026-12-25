@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Client
     /// A player's log showed ~2 s there (09:20:06 → 09:20:08) with nothing saying where it went. <see cref="AppShell.LaunchGame"/>
     /// starts a measurement, each step notes its milliseconds (rig build, atlas, shader warm-up, visor RT), and the
     /// world's first <c>Update</c> writes it all as ONE line:
-    /// <c>[LaunchTiming] rig=310ms atlas=1ms shaders=12ms(3 left, 104 while waiting) visor=40ms total=520ms</c>.
+    /// <c>[LaunchTiming] rig=310ms atlas=1ms shaders=12ms(3 here, 104 while waiting: 2100ms) visor=40ms total=520ms</c>.
     /// Main thread only.
     /// </summary>
     public static class LaunchTiming

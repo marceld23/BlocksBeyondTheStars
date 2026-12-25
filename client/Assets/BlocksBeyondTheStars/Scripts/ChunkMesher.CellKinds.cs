@@ -150,6 +150,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Plant bodies: on a planet the leafy parts are recorded as bodies (AddBredPart).
             _bredStage = ctx.RecordPlants && ctx.FloraTint != null;
+            _bredCrystals = ctx.CrystalFarForms;
             _bredHash = cell.Hash;
             AddBredLayout(data, look.Layout, body, crown, in pose);
         }
@@ -272,8 +273,8 @@ namespace BlocksBeyondTheStars.Client
             float flSizeY = Mathf.Clamp(flBase * (1f + flSquash), 0.4f, 1f);
             float flSizeXZ = Mathf.Clamp(flBase * (1f - flSquash * 0.6f), 0.4f, 1f);
             // Plant bodies: a solid plant has a generated body too (PlantForms.Solid). Its plain form stays in the mesh — it
-            // is the far picture, marked like a crossed picture, and it is the COLLIDER, which is why the body is scaled
-            // exactly like it (width and height apart).
+            // is the far picture (a crystal: a few cut stones, ChunkMesher.CrystalFar.cs), marked like a crossed picture, and it
+            // is the COLLIDER, which is why the body is scaled exactly like it (width and height apart).
             float flCode = accentCode;
             if (ctx.RecordPlants && ctx.FloraTint != null && ctx.Traits.PlantFamilyOf(cell.Id) >= 0)
             {
@@ -292,7 +293,7 @@ namespace BlocksBeyondTheStars.Client
                 data.LeafUv, data.BlockLight, data.BlockLightDir,
                 ctx.Traits.SolidFloraShapeOf(cell.Id), 0, ShapeCode.UpPlusY, cell.Local, cell.Uv,
                 cell.MatR, cell.MatG, cell.Emission, flTint, flMode, flSky, flBl, flBlDir, flSizeXZ, flSizeY, animCode: cell.AnimCode,
-                leafCode: flCode);
+                leafCode: flCode, farForm: ctx.CrystalFarForms ? CrystalFar.Of(ctx.Traits.CrystalFarOf(cell.Id), cell.Hash) : null);
         }
 
         /// <summary>
@@ -455,14 +456,22 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>
-        /// #3964 terrain forms (ChunkMesher.TerrainForms.cs): a natural terrain cell drawn as its form, the collider faces by
-        /// the cube rule as for a formed device. False when the form is over its budget: the cell's collider faces are cleared
-        /// again and the cube path draws (and records) it.
+        /// #3964 terrain forms (ChunkMesher.TerrainForms.cs): a natural terrain cell drawn as its form (a terrain step:
+        /// ChunkMesher.TerrainSteps.cs), the collider faces by the cube rule as for a formed device. False when one of the older
+        /// forms is over its budget: the cell's collider faces are cleared again and the cube path draws (and records) it.
         /// </summary>
         private static bool AddTerrainCell(ChunkMeshData data, MeshBuild ctx, TerrainFormContext terrain, in MeshCell cell,
             in CubeLook look, bool collidable)
         {
             var c = ProbeFormFaces(ctx, in cell, collidable, out int exposed);
+            if (terrain.Steps)
+            {
+                ShareTerrainLight(c);
+                c.SetCubeTiles(ctx.Atlas, cell.Uv, look.HasCap, look.CapUv, look.UvRot, look.Tiles, -1);
+                AddTerrainStep(data, ctx, terrain, in cell, in look, c, exposed);
+                return true;
+            }
+
             if (!terrain.BuildFaces(cell.Wx, cell.Wy, cell.Wz, exposed))
             {
                 ctx.ColliderFaces[WorldConstants.LocalIndex(cell.X, cell.Y, cell.Z)] = 0; // over budget: the cube path records them again

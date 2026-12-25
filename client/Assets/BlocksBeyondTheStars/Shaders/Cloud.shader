@@ -49,7 +49,9 @@ Shader "BlocksBeyondTheStars/Cloud"
             #include "LookSurface.hlsl"      // the smooth noise at a cloud's outline
             #include "SkyDepth.hlsl"
 
-            float _Sc_ScreenFx;   // 1 on Medium and High: a cloud shades itself and its outline frays
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);   // 1 on Medium and High: a cloud shades itself and its outline frays
+            BBTS_DESKTOP_SWITCH(float4, _Sc_CloudLook); // x = 1 on a desktop client there (AirLook.cs): a calm base, a brighter rim, more air before the far ones; y = 1 on High: small round heads on the broad ones
             float _Sc_ModelLight; // the world's light on models (Sky.Dark.cs; 0 = unset, read as 1)
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -111,6 +113,29 @@ Shader "BlocksBeyondTheStars/Cloud"
                 return exp(-0.8 * blocked);
             }
 
+            // Small round heads on the broad ones: irregular cells of `q` (card heights), every one a cap that turns away from its own middle.
+            // Returns the lean of the surface there; its length is 0 in the middle of a head and largest in the crease between two.
+            float2 HeapHeads(float2 q)
+            {
+                const float2x2 turned = float2x2(0.86, -0.51, 0.51, 0.86); // no row of cells lies level
+                float2 p = mul(turned, q) * 8.0;
+                float2 c = floor(p);
+                float3 sum = float3(0.0, 0.0, 1e-4);
+                [unroll] for (int y = -1; y <= 1; y++)
+                {
+                    [unroll] for (int x = -1; x <= 1; x++)
+                    {
+                        float2 at = c + float2(x, y);
+                        float h = BbtsHash2(at + float2(3.7, 9.2));
+                        float2 off = p - at - 0.02 - 0.96 * float2(h, frac(h * 57.31));
+                        float w = exp(-8.0 * dot(off, off));
+                        sum += float3(off * w, w);
+                    }
+                }
+
+                return mul(sum.xy / sum.z, turned);
+            }
+
             // A billow cloud: a solid heap of heads. Its core hides the sky, only the outline is soft. Light falls on it in two sizes:
             // the cloud as a whole turns one side to the sun, and every head on it a little of its own, so it reads as one big soft
             // body and not as a pile of balls. The side toward the sun takes _Color, the far side and the flat base _ShadeColor;
@@ -127,6 +152,8 @@ Shader "BlocksBeyondTheStars/Cloud"
                 float2 whole = float2((i.uv.x - 0.5) * 1.5, (up - 0.35) * 1.1);
                 float inside = (t.a * 2.0 - 1.0) * HEAP_EDGE - (1.0 - grown) * 0.05; // to the outline, in card heights
                 float sun = 1.0, open = 1.0, ruffle = 0.0;
+                float fine = _Sc_ScreenFx > 0.5 ? _Sc_CloudLook.x : 0.0;
+                float calm = lerp(1.0, smoothstep(0.02, 0.24, up), fine); // 0 at the flat base: there the small forms ran down into vertical streaks
                 if (_Sc_ScreenFx > 0.5)
                 {
                     // Vapour: slow noise in three sizes moves the outline in and out and ruffles the light on the heads.
@@ -135,8 +162,8 @@ Shader "BlocksBeyondTheStars/Cloud"
                     float n1 = BbtsNoise2(q * 9.0 + drift).x - 0.5;
                     float n2 = BbtsNoise2(q * 24.0 - drift * 2.0).x - 0.5;
                     float n3 = BbtsNoise2(q * 60.0 + drift * 3.0).x - 0.5;
-                    inside += (n1 * 0.014 + n2 * 0.012 + n3 * 0.007);
-                    ruffle = n1 * 0.10 + n2 * 0.12;
+                    inside += n1 * lerp(0.034, 0.014, calm) + (n2 * 0.012 + n3 * 0.007) * lerp(0.60, 1.0, calm); // the base is flat, but no knife cut it
+                    ruffle = (n1 * 0.10 + n2 * 0.12) * calm;
 
                     // The mean of the heap around this point (a coarse mip): its slope is the cloud's own shape, and what lies
                     // below it is a fold that little sky reaches.
@@ -144,33 +171,53 @@ Shader "BlocksBeyondTheStars/Cloud"
                     whole = lerp(whole, around.rg * 2.0 - 1.0, 0.5);
                     open = smoothstep(-0.13, 0.05, t.b - around.b);
                     sun = HeapSun(i.uv, t.b, float3(sunCard.x * i.shape, sunCard.yz));
+                    if (fine > 0.0 && _Sc_CloudLook.y > 0.0)
+                    {
+                        // The balls a heap is built of are as wide as a hill, and one smooth ball in full light is a flat pale patch:
+                        // smaller heads swell on it, more in some places than in others. They turn the light only; the outline stays.
+                        float2 lump = HeapHeads(q) * (calm * lerp(0.35, 1.0, smoothstep(-0.20, 0.25, n1)));
+                        tn += lump;
+                        tn /= max(1.0, length(tn));
+                        float crease = smoothstep(0.10, 0.42, dot(lump, lump));
+                        open *= 1.0 - 0.55 * crease;
+                        sun *= 1.0 - 0.16 * crease;
+                    }
+
+                    // The flat base lies in one even shade: a shadow marched along it, and folds seen edge-on, only drew it into streaks.
+                    open = lerp(1.0, open, calm);
+                    sun = lerp(0.72, sun, calm);
                 }
 
                 float byDay = saturate(_Sc_LookDay.x);
                 float deep = max(inside, 0.0);
                 float thin = saturate(1.0 - deep / HEAP_EDGE); // 1 at the outline, 0 where the distance ends
 
-                float2 lean = lerp(whole, tn, lerp(0.25, 0.62, smoothstep(0.0, 0.5, up)));
+                float2 lean = lerp(whole, tn, lerp(0.25 * calm, 0.62, smoothstep(0.0, 0.5, up)));
                 float facing = dot(float3(lean, sqrt(saturate(1.0 - dot(lean, lean)))), sunCard) + ruffle;
-                float light = smoothstep(-0.30, 0.95, facing) * (0.30 + 0.70 * sun) * (0.12 + 0.88 * smoothstep(0.0, 0.85, up));
+                float light = smoothstep(-0.30, 0.95 + 0.28 * fine, facing) * (0.30 + 0.70 * sun) * (0.12 + 0.88 * smoothstep(0.0, 0.85, up));
                 light *= 1.0 - 0.16 * byDay * (1.0 - thin * thin * (3.0 - 2.0 * thin)); // the body lies a little deeper than its edges
 
                 // Light that goes deeper into a cloud loses its blue first and its red last: between the lit side and the shade
                 // lies a warm band in the light's own hue. A straight mix of a yellow light and a blue shade would pass through green.
                 float3 hue = _Color.rgb / max(max(_Color.r, max(_Color.g, _Color.b)), 1e-3);
                 float3 lit = exp(log(max(light, 1e-3)) * (1.05 + 0.9 * (1.0 - hue)));
-                float3 body = _ShadeColor.rgb * ((0.74 + 0.34 * up + 0.24 * tn.y) * (1.0 - 0.30 * (1.0 - open) * smoothstep(0.0, 0.3, up)));
+                float3 body = _ShadeColor.rgb * ((0.74 + 0.34 * up + 0.24 * tn.y * calm) * (1.0 - 0.30 * (1.0 - open) * smoothstep(0.0, 0.3, up)));
+                // Ground, sea and the low sky throw light back at the underside, by day more than at dusk: it is the paler part of the shade and
+                // no dark lid.
+                float under = fine * (1.0 - smoothstep(0.0, 0.50, up)) * lerp(0.35, 1.0, byDay);
+                body *= 1.0 + 0.55 * under;
                 float3 rgb = lerp(body, _Color.rgb, lit);
 
                 // The silver lining, and the glow of a cloud that stands before the sun. By day a band two to three times as wide
                 // carries most of the lining and fades softly into the body; a head in full sun is bright already and takes little of it,
                 // or the whole edge would burn out to one flat patch.
-                float toward = saturate(0.5 + 0.6 * dot(lerp(whole, tn, 0.7), sunCard.xy));
+                float toward = saturate(0.5 + 0.6 * dot(lerp(whole, tn, 0.7 * calm), sunCard.xy));
                 float through = saturate(-sunCard.z);
                 through *= through;
                 float rim = exp(-deep / 0.018) * toward * toward * lerp(0.95 + 2.6 * through, 0.45 + 1.7 * through, byDay)
                     + 0.60 * through * exp(-deep / 0.07) * toward;
                 rim += byDay * thin * sqrt(thin) * smoothstep(0.45, 0.98, toward) * (1.15 + 0.8 * through) * (1.0 - 0.7 * light);
+                rim *= lerp(1.0, 1.35 * max(calm, 0.5 * through), fine); // the lining follows the heads; the base has one only before the sun
                 rgb += _RimColor.rgb * (rim);
 
                 if (_Sc_Fog.w > 0.5)
@@ -183,10 +230,11 @@ Shader "BlocksBeyondTheStars/Cloud"
                     float3 air = (_Sc_ScreenFx > 0.5
                         ? BbtsMirrorSky(-toEye, _Sc_FogSky.rgb) + BbtsHorizonBand(-toEye, _Sc_FogSky.rgb, _Sc_LookSunHue.rgb * _Sc_LookSunHue.a)
                         : _Sc_FogSky.rgb) + veil;
-                    rgb = lerp(rgb + veil * 0.55, air, saturate(0.05 + 0.30 * low * low));
+                    float away = saturate((distance(i.wp, _WorldSpaceCameraPos) - 170.0) / 130.0) * fine; // a bank behind another one is paler than it
+                    rgb = lerp(rgb + veil * 0.55, air, saturate(0.05 + 0.30 * low * low + 0.16 * away * (0.4 + 0.6 * low) + 0.16 * under));
                 }
 
-                float soft = 0.005 + 0.020 * (1.0 - smoothstep(0.0, 0.25, up)); // the base dissolves further than the crown
+                float soft = 0.005 + lerp(0.020, 0.030, fine) * (1.0 - smoothstep(0.0, 0.25, up)); // the base dissolves further than the crown
                 float cover = smoothstep(-soft, soft, inside) * smoothstep(0.0, 0.3, grown);
                 cover *= _SkyDepth > 1.5 ? smoothstep(-0.004, 0.075, -toEye.y) : 1.0; // no base ends in a cut at the horizon
                 return half4(rgb, cover * smoothstep(0.0, 0.85, _Color.a) * (1.0 - BbtsSkyObjectHaze()));

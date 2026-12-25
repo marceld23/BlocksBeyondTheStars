@@ -10,8 +10,9 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
     /// Where the distance haze ends (#1822). Without far terrain the haze has to hide the edge of the streamed chunks,
     /// so it is clamped to the view distance. With far terrain behind the chunks the haze reaches out toward the far-view
     /// range — but per planet: the atmosphere's density decides how much of that range stays visible, so a thin or
-    /// airless sky shows a long crisp horizon and a soupy one closes in. Airless bodies keep fog off entirely (Sky), and
-    /// weather still pulls the haze in hard, measured against the streamed edge as before.
+    /// airless sky shows a long crisp horizon and a soupy one closes in. Airless bodies do not ask here: they have no fog, only
+    /// their far ground ends in a thin glow on a desktop client on Medium and High (Sky). Weather still pulls the haze in hard,
+    /// measured against the streamed edge as before.
     /// </summary>
     public static class FarHaze
     {
@@ -36,7 +37,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// <summary>How much of the far land's own haze a world's air carries, on top of the shared distance haze: 1 in
         /// ordinary air (0.4 and more), where the land grows paler all the way from the chunks to the horizon; 0 in thin air (0.15
         /// and less, a crystal world's 0 included), where only the very last stretch of the view melts into the horizon. An
-        /// airless world draws no haze at all.</summary>
+        /// airless world has at most that last stretch, in the thin glow of its horizon.</summary>
         /// <param name="airDensity">The world's atmosphere density, 0 (thin) … 1 (soupy).</param>
         public static float EdgeAir(float airDensity)
         {

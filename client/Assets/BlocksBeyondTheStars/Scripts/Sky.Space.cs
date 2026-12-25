@@ -10,11 +10,6 @@ namespace BlocksBeyondTheStars.Client
     /// nothing of the last planet's ambient colours, mirrored sky or shadow direction comes along.</summary>
     public sealed partial class Sky
     {
-        /// <summary>The ambient and the star's share on a hull (on a planet <see cref="GameLook.AmbShare"/> and
-        /// <see cref="GameLook.SunShare"/>) and the ambient from below: without air there is little to fill the shade, but every
-        /// panel on the side away from the star stays readable.</summary>
-        private const float SpaceAmbient = 0.86f, SpaceSun = 1.20f, SpaceBelow = 0.80f;
-
         /// <summary>The glow the shaded side takes at full strength (luminance about 1); the look slider sets how much of it.</summary>
         private static readonly Color SpaceShade = new Color(0.96f, 0.98f, 1.18f);
 
@@ -23,8 +18,8 @@ namespace BlocksBeyondTheStars.Client
             Vector3 toStar = (SpaceSunDir.sqrMagnitude > 1e-4f ? SpaceSunDir : new Vector3(0.4f, 0.7f, -0.55f)).normalized;
             var shade = Color.Lerp(Color.white, SpaceShade, Mathf.Clamp01(GameLook.AmbSatNow));
 
-            PublishLookLight(StarLight.Key, shade, 1f, SpaceAmbient, SpaceSun); // the same light as on the hull (_Sc_Light, Sky.Update)
-            Shader.SetGlobalVector(AmbGroundId, new Vector4(shade.r * SpaceBelow, shade.g * SpaceBelow, shade.b * SpaceBelow, 1f));
+            PublishLookLight(StarLight.Key, shade, 1f, SpaceLook.Ambient, SpaceLook.Sun); // the same light as on the hull (_Sc_Light, Sky.Update)
+            Shader.SetGlobalVector(AmbGroundId, new Vector4(shade.r * SpaceLook.Below, shade.g * SpaceLook.Below, shade.b * SpaceLook.Below, 1f));
             CloudShadeHue = shade;
             Shader.SetGlobalVector(SkyZenithId, Vector4.zero);
             Shader.SetGlobalVector(LookDayId, Vector4.zero);  // no day and no evening: the star lights by the plain cosine at every height

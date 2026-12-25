@@ -21,7 +21,8 @@ namespace BlocksBeyondTheStars.Client
     /// </list>
     /// The item stays exactly where it always sat; the hand is built under it. Everything is in the held model's frame
     /// (metres before the viewmodel's item scale, +Z forward, a RIGHT hand: its thumb on −X). Unity-free so the headless
-    /// suite pins it; <c>HeldItem.AttachHand</c> turns the boxes into the painted hand cubes.
+    /// suite pins it; <c>HeldItem.AttachHand</c> draws them: as sleeve, cuff and glove (<see cref="HandForms"/>) on a
+    /// desktop from Medium up, elsewhere as the painted cubes.
     /// </summary>
     public static class HeldHands
     {
@@ -141,6 +142,49 @@ namespace BlocksBeyondTheStars.Client
             return new Vector3(g.Position.X, top - FistHalfHeight - 0.005f, g.Position.Z);
         }
 
+        /// <summary>A fist that hides more than the rest of an item takes it from below instead (<see cref="FistPoint"/>).</summary>
+        private const float SeenShare = 0.54f;
+
+        /// <summary>
+        /// Where the fist closes on the model of <paramref name="parts"/>: on its handle (<see cref="HandlePoint"/>), unless it
+        /// has none and is so small that the fist round its origin swallows it — a flat remote control was gone altogether.
+        /// Such an item sits on top of the fist, its foot between the fingers.
+        /// </summary>
+        public static Vector3 FistPoint(IReadOnlyList<HeldItemShapes.Part>? parts)
+        {
+            var handle = HandlePoint(parts);
+            if (parts == null || parts.Count == 0 || handle != Vector3.Zero)
+            {
+                return handle;
+            }
+
+            float all = 0f, hidden = 0f;
+            Vector3 min = new Vector3(float.MaxValue), max = new Vector3(float.MinValue);
+            foreach (var p in parts)
+            {
+                min = Vector3.Min(min, p.Position - (p.Size * 0.5f));
+                max = Vector3.Max(max, p.Position + (p.Size * 0.5f));
+                all += Volume(p.Size);
+                hidden += Overlap(p, handle);
+            }
+
+            if (all <= 0f || hidden <= all * (1f - SeenShare))
+            {
+                return handle;
+            }
+
+            float foot = Math.Min(0.02f, 0.35f * (max.Y - min.Y));
+            return new Vector3((min.X + max.X) * 0.5f, min.Y + foot - FistHalfHeight, Math.Clamp((min.Z + max.Z) * 0.5f, -0.1f, 0.1f));
+        }
+
+        /// <summary>How much of <paramref name="part"/> (cubic metres) lies inside a fist centred on <paramref name="fist"/>.</summary>
+        internal static float Overlap(HeldItemShapes.Part part, Vector3 fist)
+        {
+            var low = Vector3.Max(part.Position - (part.Size * 0.5f), fist - (FistSize * 0.5f));
+            var high = Vector3.Min(part.Position + (part.Size * 0.5f), fist + (FistSize * 0.5f));
+            return Volume(Vector3.Max(Vector3.Zero, high - low));
+        }
+
         /// <summary>
         /// The hand for <paramref name="grip"/> under an item spanning <paramref name="min"/>..<paramref name="max"/> (its
         /// bounds in the held-model frame); <paramref name="parts"/> are the model's cubes for the fist's handle. Empty for a
@@ -151,7 +195,7 @@ namespace BlocksBeyondTheStars.Client
             var bottom = new Vector3((min.X + max.X) * 0.5f, min.Y, (min.Z + max.Z) * 0.5f);
             var hand = grip switch
             {
-                HeldGrips.Fist => Fist(HandlePoint(parts), ItemForearm),
+                HeldGrips.Fist => Fist(FistPoint(parts), ItemForearm),
                 HeldGrips.Palm => Palm(bottom, Math.Max(0f, (max.X - min.X) * 0.5f)),
                 HeldGrips.Pinch => Fist(bottom - new Vector3(0f, FistHalfHeight - PinchDepth, 0f), ItemForearm),
                 HeldGrips.Stem => Fist(bottom + new Vector3(0f, StemDepth - FistHalfHeight, 0f), ItemForearm),

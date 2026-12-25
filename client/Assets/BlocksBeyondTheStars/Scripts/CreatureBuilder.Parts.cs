@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A pair of two-panel wings: shoulder → inner panel → wrist → outer panel. The wrist is what
         /// makes a fold read as a fold — the single slab this replaces could only be rotated bodily up over
         /// the back, which is not what a bird does with its wings when it lands.</summary>
-        private void AddWings(Transform parent, float span, float chord, float thick, Vector3 shoulderPos, Material mat,
+        private void AddWings(NetCreature c, Transform parent, float span, float chord, float thick, Vector3 shoulderPos, Material mat,
             int pairs = 1, float zSpan = 0f)
         {
             float inner = span * 0.45f, outer = span - span * 0.45f;
@@ -43,16 +43,11 @@ namespace BlocksBeyondTheStars.Client
                     string side = w == 0 ? "WingL" : "WingR";
                     var shoulder = NewPivot(parent, row == 0 ? side : side + row,
                         new Vector3(sx * shoulderPos.x, shoulderPos.y, z));
-                    // On a feathered species the slab shrinks to the arm at the leading edge; the feathers
-                    // (CreatureBuilder.Coat3d.cs) take the rest of the wing.
-                    float armShare = _feathered ? CoatForms.ArmShare : 1f;
-                    float armZ = _feathered ? CoatForms.ArmCentre * chord : 0f;
-                    AddPartTo(shoulder, "WingInner", new Vector3(sx * inner * rowScale * 0.5f, 0f, armZ),
-                        new Vector3(inner * rowScale, thick, chord * armShare), mat);
 
+                    // The panels' shape, and on a feathered species only the arm at their leading edge: CreatureBuilder.Plates.cs.
+                    AddWingPanel(c, shoulder, false, sx, inner * rowScale, thick, chord, pairs, mat);
                     var wrist = NewPivot(shoulder, "WingWrist", new Vector3(sx * inner * rowScale, 0f, 0f));
-                    AddPartTo(wrist, "WingOuter", new Vector3(sx * outer * rowScale * 0.5f, 0f, armZ),
-                        new Vector3(outer * rowScale, thick * 0.8f, chord * 0.82f * armShare), mat);
+                    AddWingPanel(c, wrist, true, sx, outer * rowScale, thick, chord, pairs, mat);
                     if (_feathered)
                     {
                         _wingPanels.Add(new WingPanels
@@ -283,24 +278,7 @@ namespace BlocksBeyondTheStars.Client
             AddPartTo(foot, "Sole", new Vector3(0f, -thick * 0.26f, thick * 0.3f),
                 new Vector3(thick * 1.4f, thick * 0.52f, thick * 1.8f), lowerMat);
 
-            return new LegRig
-            {
-                Hip = hip,
-                Knee = knee,
-                Foot = foot,
-                Side = side,
-                Row = row,
-                Rows = rows,
-                UpperLen = upper,
-                LowerLen = lower,
-                // Positive folds the shin BACKWARDS (a +X rotation swings a downward-hanging segment toward
-                // -Z). Fore-limbs fold back like our elbow, hind-limbs forward like a stifle — a quadruped
-                // whose knees all bend the same way reads as a table, not an animal. Many-legged bodies fold
-                // uniformly back and stand splayed instead.
-                KneeSign = rows >= 3 ? 1 : row == 0 && rows >= 2 ? 1 : -1,
-                HipRest = hip.localRotation,
-                HipRestPos = hip.localPosition,
-            };
+            return LegRigOf(hip, knee, foot, row, side, rows, upper, lower);
         }
 
         /// <summary>Assembles the hand-over to the animator from whatever this build path collected.</summary>
@@ -341,14 +319,15 @@ namespace BlocksBeyondTheStars.Client
             };
 
         /// <summary>The head's pitch while lying down (<c>CreatureAnimator.PoseHead</c>: the head lowers and tucks aside).</summary>
-        private const float RestHeadPitch = 34f;
+        private const float RestHeadPitch = CreatureHeadRest.Full;
 
         /// <summary>
         /// #4419: the height above the ground (the root's y = 0, where the feet stand) of the body's lowest part as it lies
         /// down — every mesh under <paramref name="body"/> except the limbs that fold or curl as it comes down (legs, arms,
         /// tail, trunk, tentacles — <see cref="HangsFromALimb"/>); a part on a
         /// head is taken with the head lowered to its resting pitch, so a big head's chin limits the drop as much as the
-        /// belly does. Measured once on the built parts (the eight corners of every mesh's bounds).
+        /// belly does. Measured once on the built parts (the corners of every mesh, <see cref="RestCornersOf"/>: a tapered
+        /// part or a baked one is measured where it really is, not at its bounding box).
         /// </summary>
         private float LowestRestingPart(Transform body)
         {
@@ -369,11 +348,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var head = HeadOf(filter.transform, body);
-                var b = mesh.bounds;
-                for (int i = 0; i < 8; i++)
+                foreach (var corner in RestCornersOf(mesh))
                 {
-                    var corner = b.center + Vector3.Scale(b.extents,
-                        new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
                     var world = filter.transform.TransformPoint(corner);
                     if (head != null && head.parent != null)
                     {

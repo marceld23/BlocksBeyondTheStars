@@ -23,6 +23,8 @@ namespace BlocksBeyondTheStars.Client
     /// SkyDepth.hlsl): just in front of the far plane, still ordered among themselves (a moon before its planet, a
     /// disc before/behind its sphere), so terrain and clouds at any distance cover them. The ring discs moved from 3001
     /// to the end of the opaque queue (<see cref="RingBand.SkyRenderQueue"/>) so water is drawn over them too.</para>
+    /// <para>One of them is drawn as the great body of this sky, 16 to 28 degrees wide on a low path, with one moon beside it
+    /// (<see cref="GreatBodyRules"/>, <see cref="GreatSkyBody"/>): only on the ground of a planet or moon.</para>
     /// </summary>
     public sealed class SkyBodiesView : MonoBehaviour
     {
@@ -48,6 +50,9 @@ namespace BlocksBeyondTheStars.Client
             public float Size;           // world-space sphere scale at the fixed sky distance
             public string BodyId;        // #2177: keys the body's live weather snapshot (its time of day)
             public Transform Ring;       // the ring disc, held still while the sphere turns
+            public MeshRenderer RingDraw;
+            public MeshRenderer Draw;
+            public GreatSkyBody Great;   // set for the great body of this sky and the moon beside it
             public Quaternion RingBase;
             public BlocksBeyondTheStars.Shared.Definitions.PlanetType Planet;
         }
@@ -155,6 +160,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var cam = Camera.main;
+            bool ground = cam != null && AirLook.OnGround(Game) && !LookProbe.BigPlanetOff;
 
             foreach (var b in _bodies)
             {
@@ -177,7 +183,13 @@ namespace BlocksBeyondTheStars.Client
                 // Crosses ~once per local day (the planet's rotation), but its rise time drifts slowly by its
                 // orbital rate — so it rises a little earlier/later each day and, crucially, its angle to the
                 // sun sweeps through a full cycle once per |OrbitPeriodDays|, driving the visible phase change.
-                float drift = b.OrbitPeriodDays != 0f ? (float)(_sysDays / b.OrbitPeriodDays) : 0f;
+                // Only the part of a round counts. (On an old world a float of all rounds moved in steps, and a wide disc with it.)
+                float drift = b.OrbitPeriodDays != 0f ? (float)(_sysDays / b.OrbitPeriodDays % 1.0) : 0f;
+                if (b.Great != null && DrawGreat(b, cam, ground, drift, dayLen, sunDir))
+                {
+                    continue;
+                }
+
                 float c = Mathf.Repeat(_tod + b.Phase + drift, 1f);
                 float el = b.Peak * Mathf.Sin(c * Mathf.PI * 2f);
                 float az = b.BaseAz + (c - 0.25f) * b.Sweep;
@@ -206,16 +218,7 @@ namespace BlocksBeyondTheStars.Client
                 // now just an overall dim: bodies dominate the dark night sky and wash out toward day, fading at
                 // the horizon. (The lit/unlit split across the disc is the phase, handled in the shader.)
                 b.Mat.SetVector(PhaseSunDirId, sunDir);
-                // #2177: the disc turns to the body's own time of day — its day side faces the sun, as in orbit.
-                if (Game.SystemWeather.TryGet(b.BodyId, out var bodyWeather))
-                {
-                    PlanetWeatherVisuals.Spin(b.Go.transform, PlanetWeatherVisuals.TimeOfDay(Game, bodyWeather, b.Planet),
-                        transform.InverseTransformDirection(sunDir));
-                    if (b.Ring != null)
-                    {
-                        b.Ring.localRotation = Quaternion.Inverse(b.Go.transform.localRotation) * b.RingBase;
-                    }
-                }
+                TurnToItsDay(b, sunDir);
                 // Daytime the sun and every visible body share the upper sky, so the pure sun-lit phase only shows
                 // the body's unlit far side ("new moon") — a black silhouette against the bright day sky. Ramp the
                 // shader from its true phase (night) toward a fully front-lit disc (day) so bodies stay a visible
@@ -244,8 +247,60 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>(Re)builds the sky set for the current body's system: every OTHER landable body — planets,
-        /// moons, landable asteroids — with its own hashed sky-cycle parameters. Stations are never shown.</summary>
+        /// <summary>#2177: the disc turns to the body's own time of day — its day side faces the sun, as in orbit.</summary>
+        private void TurnToItsDay(SkyBody b, Vector3 sunDir)
+        {
+            if (Game.SystemWeather.TryGet(b.BodyId, out var bodyWeather))
+            {
+                PlanetWeatherVisuals.Spin(b.Go.transform, PlanetWeatherVisuals.TimeOfDay(Game, bodyWeather, b.Planet),
+                    transform.InverseTransformDirection(sunDir));
+                if (b.Ring != null)
+                {
+                    b.Ring.localRotation = Quaternion.Inverse(b.Go.transform.localRotation) * b.RingBase;
+                }
+            }
+        }
+
+        /// <summary>The great body of this sky and the moon beside it, by the same clock as the others. False where they are bodies like
+        /// the others: away from the ground of a planet or moon.</summary>
+        private bool DrawGreat(SkyBody b, Camera cam, bool ground, float drift, float dayLength, Vector3 sunDir)
+        {
+            if (b.RingDraw != null)
+            {
+                b.RingDraw.enabled = ground || b.Size >= LeastRingedSize; // a small disc wears no ring
+            }
+
+            if (!ground)
+            {
+                b.Great.Leave(b.Draw, b.Mat, b.RingDraw, b.RingMat);
+                return false;
+            }
+
+            float perDay = b.OrbitPeriodDays != 0f ? 1f + (dayLength / SystemDaySeconds / b.OrbitPeriodDays) : 1f;
+            float distance = Mathf.Clamp(cam.farClipPlane * 0.45f, 60f, GreatBodyRules.SizeDistance);
+            Vector3 eye = cam.transform.position;
+            bool up = b.Great.Place(b.Go.transform, eye, distance, _tod + b.Phase + drift, _tod, perDay);
+            if (b.Go.activeSelf != up)
+            {
+                b.Go.SetActive(up);
+            }
+
+            if (up)
+            {
+                TurnToItsDay(b, sunDir);
+                float sunHeight = Mathf.Sin((_tod - 0.25f) * Mathf.PI * 2f);
+                b.Great.Dress(b.Draw, b.Mat, b.Tint, eye, sunDir, sunHeight, Game, b.Planet);
+                b.Mat.SetFloat(SkyDepthId, SkyDepthByDistance);
+                if (b.RingMat != null)
+                {
+                    b.Great.DressRing(b.RingDraw, b.RingMat, b.Mat, b.RingTint, Shader.GetGlobalVector(SkyColorId), sunHeight);
+                    b.RingMat.SetFloat(SkyDepthId, SkyDepthByDistance);
+                }
+            }
+
+            return true;
+        }
+
         private void Clear()
         {
             foreach (var b in _bodies)
@@ -259,6 +314,8 @@ namespace BlocksBeyondTheStars.Client
             _bodies.Clear();
         }
 
+        /// <summary>(Re)builds the sky set for the current body's system: every OTHER landable body — planets,
+        /// moons, landable asteroids — with its own hashed sky-cycle parameters. Stations are never shown.</summary>
         private void Rebuild(StarMapData map)
         {
             _builtFor = map.ActiveLocationId;
@@ -274,11 +331,38 @@ namespace BlocksBeyondTheStars.Client
             var (current, anchorId) = FindSkyAnchor(map, system);
             var candidates = PickSkyCandidates(map, system, current, anchorId);
 
-            foreach (var body in candidates)
+            var (great, companion) = anchorId != map.ActiveLocationId ? (-1, -1) // aboard a station the sky stays as it is
+                : GreatBodyRules.Pick(candidates.ConvertAll(b => new GreatBodyRules.Candidate(
+                    b.Id, b.Kind == "Moon", WorldConstants.IsAsteroidType(b.PlanetType), Prominence(current, b))));
+            for (int i = 0; i < candidates.Count; i++)
             {
-                AddSkyBody(system, body, current, anchorId);
+                AddSkyBody(system, candidates[i], current, anchorId, i == great ? 1 : i == companion ? 2 : 0);
             }
         }
+
+        /// <summary>The great body's (<paramref name="part"/> 1) or its moon's (2) own drawing, null for every other body. The moon keeps
+        /// the bearing and the path it always had.</summary>
+        private static GreatSkyBody GreatPart(NetBody body, string anchorId, int part, float size, float bearing, int h)
+        {
+            if (part == 0 || LookProbe.BigPlanetOff)
+            {
+                return null;
+            }
+
+            float seen = GreatBodyRules.WidthOf(size);
+            if (part == 2)
+            {
+                return new GreatSkyBody(false, GreatBodyRules.CompanionWidth(anchorId, body.Id, seen), bearing, SweepOf(h), PeakOf(h));
+            }
+
+            float width = GreatBodyRules.GreatWidth(anchorId, body.Id, WorldConstants.IsAsteroidType(body.PlanetType), seen);
+            Debug.Log($"[SkyBodies] great body {body.Id} ({body.PlanetType}): {width:F0} degrees wide, bearing {Mathf.Repeat(bearing, 360f):F0}");
+            return new GreatSkyBody(true, width, bearing, GreatBodyRules.Sweep(anchorId, body.Id), GreatBodyRules.Peak(anchorId, body.Id, width));
+        }
+
+        private static float PeakOf(int h) => 28f + (h % 47); // 28..74° — well below the zenith, so arcs spread out
+
+        private static float SweepOf(int h) => 150f + ((h % 5) * 12f); // 150..198° east→up→west drift across the sky
 
         /// <summary>The system the player is currently in (null when the star map does not list the active location).</summary>
         private static NetStarSystem FindActiveSystem(StarMapData map)
@@ -368,7 +452,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>One body in the sky: its sphere, its material and map, its apparent size, rings and bearing, and its sky cycle.</summary>
-        private void AddSkyBody(NetStarSystem system, NetBody body, NetBody current, string anchorId)
+        private void AddSkyBody(NetStarSystem system, NetBody body, NetBody current, string anchorId, int part)
         {
             // Deterministic per (current planet, body): the sky choreography is unique to each world. A station
             // keys on its host, so its windows show the host's sky (#1856).
@@ -381,18 +465,19 @@ namespace BlocksBeyondTheStars.Client
 
             var (go, shader) = CreateSkyBodySphere(body);
 
-            var (sunHue, planet, tint, mat, washTint) = CreateSkyBodyMaterial(system, body, bodyCirc, shader);
+            float apparent = ApparentSkySize(body, current);
+            float baseAz = SkyAzimuth(body, current, h);
+            var great = GreatPart(body, anchorId, part, apparent, baseAz, h);
+
+            var (sunHue, planet, tint, mat, washTint) = CreateSkyBodyMaterial(system, body, bodyCirc, shader,
+                great != null ? great.MapWidth : OrbitBodyBuilder.MapWidth);
 
             var mr = go.GetComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
-            float apparent = ApparentSkySize(body, current);
-
-            var (ringMat, ringTint, ringTf) = AttachSkyRing(body, go, apparent, sunHue);
-
-            float baseAz = SkyAzimuth(body, current, h);
+            var (ringMat, ringTint, ringTf) = AttachSkyRing(body, go, great != null ? LeastRingedSize : apparent, sunHue);
 
             _bodies.Add(new SkyBody
             {
@@ -403,13 +488,16 @@ namespace BlocksBeyondTheStars.Client
                 RingTint = ringTint,
                 Ring = ringTf,
                 RingBase = ringTf != null ? ringTf.localRotation : Quaternion.identity,
+                RingDraw = ringTf != null ? ringTf.GetComponent<MeshRenderer>() : null,
+                Draw = mr,
+                Great = great,
                 // Initial rise-time offset spreads the bodies across the day; the authoritative per-system
                 // orbital period (signed) then drifts each one relative to the sun → its phase waxes/wanes.
                 Phase = (h >> 7) % 1000 / 1000f,
                 OrbitPeriodDays = body.OrbitPeriodDays,
                 BaseAz = baseAz,
-                Peak = 28f + (h % 47),          // 28..74° — well below the zenith, so arcs spread out
-                Sweep = 150f + (h % 5) * 12f,   // 150..198° east→up→west drift across the sky
+                Peak = PeakOf(h),
+                Sweep = SweepOf(h),
                 Size = apparent,
                 BodyId = body.Id,
                 Planet = planet,
@@ -437,7 +525,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The body's material: the data-driven flat colour washed toward the star's hue, then its real map when the bake is
         /// ready (#2172, #3128).</summary>
         private (Color sunHue, BlocksBeyondTheStars.Shared.Definitions.PlanetType planet, Color tint, Material mat, Color washTint)
-            CreateSkyBodyMaterial(NetStarSystem system, NetBody body, int bodyCirc, Shader shader)
+            CreateSkyBodyMaterial(NetStarSystem system, NetBody body, int bodyCirc, Shader shader, int mapWidth)
         {
             // Match the orbit/space view: a known planet type gets its REAL generated world map as a texture
             // (seas/ground/this world's vegetation), washed a touch toward the system star's hue, so the same body
@@ -457,7 +545,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 bool cratered = body.Kind == "Moon" && planet.IsAirless; // the server's rule for airless moons
                 var request = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locationKey, body.PlanetType,
-                    bodyCirc, 96, 48, body.Id, Game.Terrain, cratered);
+                    bodyCirc, mapWidth, mapWidth / 2, body.Id, Game.Terrain, cratered);
                 WorldMinimap.RequestGlobe(request, (tex, _) => // #3128: the map with polar caps, as in orbit
                 {
                     if (mat == null)
@@ -505,6 +593,9 @@ namespace BlocksBeyondTheStars.Client
             return apparent;
         }
 
+        /// <summary>The apparent size from which a ringed body shows its ring.</summary>
+        private const float LeastRingedSize = 14f;
+
         /// <summary>#596: the shared ring disc for a ringed body that looks large enough.</summary>
         private static (Material ringMat, Color ringTint, Transform ringTf) AttachSkyRing(NetBody body, GameObject go, float apparent,
             Color sunHue)
@@ -514,7 +605,7 @@ namespace BlocksBeyondTheStars.Client
             Material ringMat = null;
             Color ringTint = Color.clear;
             Transform ringTf = null;
-            if (body.RingSeed != 0 && apparent >= 14f)
+            if (body.RingSeed != 0 && apparent >= LeastRingedSize)
             {
                 var ringGo = PlanetRings.Attach(go.transform, body.RingSeed, sunHue, 0.6f, RingBand.SkyRenderQueue, out ringMat);
                 ringTf = ringGo != null ? ringGo.transform : null;

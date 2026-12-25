@@ -207,6 +207,14 @@ be compared with another. Graphics Jobs are a
 setting of the built player, not a switch: `BBS_GRAPHICS_JOBS=1` before `scripts/build-client.ps1` builds a player with
 them for such a comparison (never set by the release scripts; the player's log names the mode it runs in).
 
+`-perfSweep` itemises the preset in **one** run: after the outdoor phase the probe takes the parts of the picture away one
+at a time, each between two samples of the full picture (`PerfProbe.Sweep.cs`; the phases are named `sweep:base` and
+`sweep:<part>`). What a part costs is the mean of its two neighbours minus its own sample; how far the two neighbours lie
+apart says how much of that is noise. The parts of the look with a switch in `LookProbe` are in the list, together with
+half the pixels, MSAA, post-processing and the "Details (High)" extras. Missing are the parts that are built into meshes and
+figures (`bevel`, `animals`, `felt`, `hand`, `cabin`): they cannot be switched within a run, so compare two runs with `-lookOff`. Read `Player.log` for exceptions before trusting a
+sweep: a GPU time of 0.00 means that nothing was drawn.
+
 For the split of a thread's time, build a Development player (`BBS_DEV_BUILD=1` before `scripts/build-client.ps1`; never
 set by the release scripts) and add `-perfProfile <file>`: the probe writes a Unity Profiler capture of its idle and
 walk phases. Two editor tools read it headless — `ProfilerTimeReport.Run` (#4044: every profiler sample by name, self

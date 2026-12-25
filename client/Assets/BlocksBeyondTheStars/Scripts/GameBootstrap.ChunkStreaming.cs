@@ -352,7 +352,7 @@ namespace BlocksBeyondTheStars.Client
                 try
                 {
                     Data = ChunkMesher.BuildGeometry(Center, Content, Hood.BlockFn, Atlas, FloraTintFn, null, Lights, Hood.ShapeFn, DesignUv, Hood.LoadedFn,
-                        BiomePalette, terrainForms: true, worldDug: Hood.DugFn, flameLook: GameLook.FlameLook);
+                        BiomePalette, terrainForms: true, worldDug: Hood.DugFn, flameLook: GameLook.FlameLook, worldEdited: Hood.EditedFn);
                 }
                 catch (System.Exception ex)
                 {
@@ -805,7 +805,7 @@ namespace BlocksBeyondTheStars.Client
         private void OnBlockChanged(BlocksBeyondTheStars.Networking.Messages.BlockChanged m)
         {
             var oldId = World.GetBlock(m.X, m.Y, m.Z);
-            int oldLight = World.LightSourceAt(m.X, m.Y, m.Z), reachBefore = World.LightReachThrough(m.X, m.Y, m.Z); // #2951
+            int oldLight = World.LightSourceAt(m.X, m.Y, m.Z), reachBefore = World.LightReachThrough(m.X, m.Y, m.Z, ChunkMesher.WindowReachNow); // #2951
             if (!World.ApplyBlockChange(m.X, m.Y, m.Z, m.Block, m.Tint, m.Glow, m.Shape, out var coord))
             {
                 return;
@@ -899,7 +899,7 @@ namespace BlocksBeyondTheStars.Client
                         hood.Set(dx, dy, dz, nch, copy);
                     }
 
-            World.LightSourcesNear(coord, ChunkMesher.LightRadius, job.Lights);
+            World.LightSourcesNear(coord, ChunkMesher.LightRadius + ChunkMesher.WindowReachNow, job.Lights);
             job.FloraDict = _floraTintByBlock; // RebuildFloraTints REPLACES this map, so the captured ref is immutable
             job.Gen = (_meshGen.TryGetValue(coord, out var g) ? g : 0) + 1;
             _meshGen[coord] = job.Gen;

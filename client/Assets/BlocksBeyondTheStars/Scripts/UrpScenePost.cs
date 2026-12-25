@@ -508,6 +508,7 @@ namespace BlocksBeyondTheStars.Client
                 // Outdoors the dark tones are held up a little, more by day than at night, so shaded ground stays readable.
                 shadows.w = StyleShare * (1f - h) * Mathf.Lerp(0.08f, 0.18f, Mathf.Clamp01(Shader.GetGlobalVector(LookDayId).x));
                 _smh.shadows.Override(Vector4.Lerp(Vector4.Lerp(shadows, HomeShadows, h * 0.6f * homeWarmth), NeutralTone, _otherSide));
+                LiftHighlights(StyleShare * (1f - h) * (1f - _otherSide));
             }
 
             if (_bloom != null && !ShellMode)
@@ -529,7 +530,23 @@ namespace BlocksBeyondTheStars.Client
             // Lamps a touch stronger at the warm end of the slider (BlockAtlas multiplies the baked block light by it).
             Shader.SetGlobalFloat(CozyLightId, ShellMode ? 1f : 1f + 0.2f * glow + 0.1f * h);
             LookCabinLight.Publish(); // strong emitters under cover keep their tile
+            GameLook.PublishEdgeLight(); // on a planet and in the flight view alike
             ApplyExposure();
+        }
+
+        /// <summary>On a planet the brightest places rise above the end of the tone curve (<see cref="GameLook.HighlightLift"/>), so a
+        /// sunlit top stands apart from the middle tones around it. Only over an HDR buffer: an LDR frame has nothing up there. Not on
+        /// a crystal world: its whole ground glows and lies close to white already. At share 0 the range is the pipeline's own again
+        /// and the frame is graded as on every other tier.</summary>
+        private void LiftHighlights(float share)
+        {
+            bool on = share > 0f && GameLook.FineLight && !GameLook.HighlightsOff && _tonemap.mode.value == TonemappingMode.ACES
+                      && _activeMood != "crystal";
+            float lift = on ? GameLook.HighlightLift * share * Mathf.Clamp01(Shader.GetGlobalVector(LookDayId).y) : 0f;
+            _smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.95f, lift));
+            float up = lift / GameLook.HighlightLift;
+            _smh.highlightsStart.Override(Mathf.Lerp(0.55f, GameLook.HighlightStart, up));
+            _smh.highlightsEnd.Override(Mathf.Lerp(1f, GameLook.HighlightEnd, up));
         }
 
         /// <summary>The look slider reaches the world, not the menu around it.</summary>

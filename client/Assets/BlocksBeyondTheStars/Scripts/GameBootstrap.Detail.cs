@@ -84,6 +84,7 @@ namespace BlocksBeyondTheStars.Client
             float plants = PlantBodies.FrameReach(), crowns = CrownClusters.FrameReach();
             float reach = Mathf.Max(Mathf.Max(scatter, shells), Mathf.Max(clumps, Mathf.Max(plants, crowns)));
             var cam = reach > 0f && _detailViews.Count > 0 ? Camera.main : null;
+            GroundPush.Tick(this, cam, Mathf.Max(shells, Mathf.Max(clumps, plants))); // who the grass gives way to
             int inReach = 0;
             if (cam != null)
             {

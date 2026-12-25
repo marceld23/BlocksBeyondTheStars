@@ -119,12 +119,13 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Publishes the mask: 0 = a player painted the tile (the look leaves its pattern and its colours alone), 1 of 255
-        /// = a calm tile (only the calm leaves it alone), 255 = any other. Called after the build and after every repaint batch.</summary>
+        /// = a calm tile (only the calm leaves it alone), 255 = any other. The other channels carry the tile's material
+        /// (BlockTextureAtlas.Surfaces.cs). Called after the build and after every repaint batch.</summary>
         private void PublishCalmMask()
         {
             if (_calmMask == null)
             {
-                _calmMask = new Texture2D(Cols, Rows, TextureFormat.R8, mipChain: false, linear: true)
+                _calmMask = new Texture2D(Cols, Rows, TextureFormat.RGBA32, mipChain: false, linear: true)
                 {
                     name = "CalmTileMask",
                     filterMode = FilterMode.Point,
@@ -132,13 +133,7 @@ namespace BlocksBeyondTheStars.Client
                 };
             }
 
-            var raw = new byte[Cols * Rows];
-            for (int i = 0; i < raw.Length; i++)
-            {
-                raw[i] = _playerSlot[i] ? (byte)0 : _calmSlot[i] ? (byte)1 : (byte)255;
-            }
-
-            _calmMask.SetPixelData(raw, 0);
+            _calmMask.SetPixels32(TileCards());
             _calmMask.Apply(updateMipmaps: false);
             Shader.SetGlobalTexture(TileMaskId, _calmMask);
         }

@@ -146,15 +146,86 @@ public static class CreatureGait
         return 2f * len * (float)System.Math.Sin(amp);
     }
 
-    /// <summary>The cycle rate (strides per second) that keeps a planted foot still on the ground while the
-    /// body travels at <paramref name="speed"/>. Clamped so a crawling body still shows a slow idle beat and
-    /// a very fast one does not blur.</summary>
+    /// <summary>The classic beat (strides per second): speed over stride, clamped so a very fast body does not blur. It
+    /// takes the foot to be down for the whole cycle, so on its own it runs too fast — pass the duty factor as
+    /// <paramref name="cadenceScale"/> (the guardian giant does), or use <see cref="PlantedCycleRate"/>.</summary>
     public static float CycleRate(float speed, float strideLength, float cadenceScale = 1f)
     {
         float stride = strideLength < 0.05f ? 0.05f : strideLength;
         float scale = Clamp(cadenceScale, 0.1f, 4f);
         return Clamp(System.Math.Abs(speed) / stride * scale, 0f, 6f);
     }
+
+    /// <summary>The fastest beat a leg is ever drawn at (strides per second) — past this the feet only blur.</summary>
+    public const float MaxPlantedRate = 5f;
+
+    /// <summary>The beat above which a body lengthens its stride instead of drumming faster — what a running animal does.</summary>
+    public const float ComfortRate = 3f;
+
+    /// <summary>
+    /// The cycle rate that keeps a planted foot still, with the duty factor in it. A foot covers one stride length only
+    /// while it is DOWN, which is <paramref name="duty"/> of the cycle — so the body travels <c>stride ÷ duty</c> per
+    /// cycle and the beat is <c>speed · duty ÷ stride</c>. <see cref="CycleRate"/> leaves that share out and beats 1.6 to
+    /// 2.5 times too fast (the walk's 0.62, the bound's 0.4); it stays for the classic motion and for callers that pass
+    /// the duty themselves (the guardian giant).
+    /// </summary>
+    public static float PlantedCycleRate(float speed, float strideLength, float duty)
+    {
+        float stride = strideLength < 0.05f ? 0.05f : strideLength;
+        return Clamp(System.Math.Abs(speed) * Clamp(duty, 0.15f, 0.9f) / stride, 0f, MaxPlantedRate);
+    }
+
+    /// <summary>How far the leg swings out of the vertical (degrees) in each gait at a normalised speed. Every gait has
+    /// its own stride: a walk already takes full steps — with the honest beat a short step at a slow beat looks lazy —
+    /// and the bound reaches furthest. Many short legs take small steps, a paddling leg the smallest.</summary>
+    public static float AmplitudeDeg(Gait gait, float speedNorm)
+    {
+        float s = Clamp(speedNorm, 0f, 1f);
+        return gait switch
+        {
+            Gait.Walk => Blend(22f, 28f, s / 0.35f),
+            Gait.Trot => Blend(28f, 34f, (s - 0.35f) / 0.45f),
+            Gait.Bound => Blend(36f, 42f, (s - 0.8f) / 0.2f),
+            Gait.Tripod => Blend(24f, 30f, (s - 0.3f) / 0.7f),
+            Gait.Metachronal => Blend(18f, 22f, s / 0.3f),
+            _ => 16f, // Paddle
+        };
+    }
+
+    /// <summary>The amplitude a body really takes at this speed: past <see cref="ComfortRate"/> it reaches further (by at
+    /// most twelve degrees) before it beats faster, so short legs scurry instead of vibrating.</summary>
+    public static float StretchedAmplitudeDeg(float ampDeg, float speed, float legLength, float duty)
+    {
+        float len = legLength < 0.01f ? 0.01f : legLength;
+        float need = System.Math.Abs(speed) * Clamp(duty, 0.15f, 0.9f) / (2f * len * ComfortRate);
+        float deg = (float)System.Math.Asin(Clamp(need, 0f, 1f)) * RadToDeg;
+        return Clamp(deg, ampDeg, Clamp(ampDeg + 12f, ampDeg, 48f));
+    }
+
+    /// <summary>The furthest the legs swing (degrees) on a body whose height must not change — a giant the player bumps into and
+    /// whose hit volumes the server keeps at one height. With so short a stride <see cref="StanceDrop"/> stays within the room
+    /// those volumes leave under the torso, so the body rides that low all the time, standing or walking.</summary>
+    public const float LevelSwingDeg = 18f;
+
+    /// <summary>How far the hips ride below a dead-straight leg, in blocks: a leg that reaches out sideways
+    /// (<paramref name="splayDeg"/>) or forward and back (<paramref name="ampDeg"/>, faded in by
+    /// <paramref name="walk01"/>) needs the room, and a standing one keeps a little bend. Most of the stride's need is given;
+    /// the rest is the heel lifting at the end of the step.</summary>
+    public static float StanceDrop(float legLength, float ampDeg, float splayDeg, float walk01)
+    {
+        double reach = CreatureIk.MaxReachFraction * CreatureIk.MaxReachFraction;
+        double side = System.Math.Sin(Clamp(splayDeg, 0f, 60f) * DegToRad);
+        double swing = System.Math.Sin(Clamp(ampDeg, 0f, 60f) * DegToRad);
+        double standing = System.Math.Sqrt(System.Math.Max(0.1, reach - side * side));
+        double striding = System.Math.Sqrt(System.Math.Max(0.1, reach - side * side - swing * swing));
+        double drop = 1.0 - standing + 0.75 * (standing - striding) * Clamp(walk01, 0f, 1f);
+        return legLength * (float)System.Math.Max(0.0, drop);
+    }
+
+    /// <summary>The nose-down rocking of a bounding body over the cycle, in [-1,1]: down as the front pair lands, up as
+    /// the hind pair does. Every other gait keeps the back level.</summary>
+    public static float BodyRock(float phase01, Gait gait)
+        => gait == Gait.Bound ? (float)System.Math.Cos((Frac(phase01) - 0.1) * 2.0 * System.Math.PI) : 0f;
 
     /// <summary>The leg's pose at <paramref name="phase01"/> of its own cycle (0 = the foot plants forward).
     /// Stance sweeps linearly backwards — constant foot velocity, which is the whole point — and the swing
@@ -233,4 +304,6 @@ public static class CreatureGait
     }
 
     private static float Clamp(float v, float lo, float hi) => v < lo ? lo : v > hi ? hi : v;
+
+    private static float Blend(float from, float to, float t) => from + (to - from) * Clamp(t, 0f, 1f);
 }

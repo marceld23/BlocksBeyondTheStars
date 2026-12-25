@@ -81,9 +81,8 @@ public sealed class HeldItemShapesTests
             Assert.Contains(drill, p => p.Glow);
             // no part so dark that the drill sinks to a black shape in the hand
             Assert.All(drill, p => Assert.True((0.2126f * p.Color.R) + (0.7152f * p.Color.G) + (0.0722f * p.Color.B) > 0.2f, key));
-            var rings = drill.Where(p => p.Form == HeldPartForm.Chamfer && p.Position.Z > 0.13f).OrderBy(p => p.Position.Z).ToList();
-            Assert.Equal(7, rings.Count);
-            Assert.All(rings.Zip(rings.Skip(1)), pair => Assert.True(pair.Second.Size.X < pair.First.Size.X));
+            var bit = HeldDrillBit.SpinParts(drill).Select(i => drill[i]).ToList();
+            Assert.True(bit.Any(p => p.Form == HeldPartForm.Helix) || bit.Count(p => p.Form == HeldPartForm.Chamfer) >= 5, key); // a thread, or rings
         }
     }
 

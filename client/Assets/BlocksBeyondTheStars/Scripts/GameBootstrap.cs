@@ -317,7 +317,7 @@ namespace BlocksBeyondTheStars.Client
             // #3261: the desktop loading screen warms them while the server boots — this only finishes the rest.
             prepWatch.Restart();
             int warmedVariants = ShaderPrewarm.WarmUp();
-            LaunchTiming.Note("shaders", prepWatch.Elapsed.TotalMilliseconds, $"{warmedVariants} here, {ShaderPrewarm.WarmedEarly} while waiting");
+            LaunchTiming.Note("shaders", prepWatch.Elapsed.TotalMilliseconds, $"{warmedVariants} here, {ShaderPrewarm.WarmedEarly} while waiting: {ShaderPrewarm.WarmedEarlyMs:F0}ms");
             if (warmedVariants > 0)
             {
                 Debug.Log($"[Shaders] Prewarmed {warmedVariants} variants.");

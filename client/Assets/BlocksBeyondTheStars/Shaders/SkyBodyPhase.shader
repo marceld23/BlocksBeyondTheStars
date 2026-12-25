@@ -9,6 +9,10 @@
 // _SkyDepth (player report 2026-11-27, see SkyDepth.hlsl): in the SURFACE sky the body moves into a thin depth band just
 // in front of the far plane, so terrain at any distance covers it — a setting moon at 460 m stood in front of every
 // mountain the far view draws beyond that. 0 (the default) = real depth: the space view, the cockpit hologram.
+// _Round (the flight view on desktop presets from Medium up, the great body of a planet's sky on all of them): the globe's radius,
+// to draw it round at the side of a wide picture (OrbitBody.hlsl). 0 (the default) = the plain projection.
+// _Vista (GreatSkyBody.cs): the one wide body of a planet's sky and the moon beside it, blended over the finished sky (GreatBody
+// below). 0 (the default) = an opaque globe, as every other body and the whole space view are.
 Shader "BlocksBeyondTheStars/SkyBodyPhase"
 {
     Properties
@@ -29,6 +33,11 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
         _SkyDepth ("Sky depth (0 off, 1 by distance)", Float) = 0
         _Atmo ("Air over the disc (orbit view), a = density", Color) = (0, 0, 0, 0)
         _Detail ("Fine structure (orbit view)", Range(0, 1)) = 0
+        _Octaves ("Sizes of noise in the coasts (0 = the coarse bend)", Range(0, 4)) = 0
+        _Round ("Globe radius, drawn round at the picture's side (0 = off)", Float) = 0
+        _Vista ("Great body of a planet's sky: x 1 with air, 2 without, y covers the stars, z seen, w haze (0 = off)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _SrcBlend ("Source blend", Float) = 1
+        [HideInInspector] _DstBlend ("Destination blend", Float) = 0
     }
 
     // ---------------- URP ----------------
@@ -41,6 +50,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
+            Blend [_SrcBlend] [_DstBlend] // One Zero: a globe covers what is behind it. One OneMinusSrcAlpha: GreatBody
             // #3462: mark the body's pixels (stencil bit 64) so the soft distance (DistanceSoft.shader) leaves the moons and
             // planets of the surface sky sharp — they sit at 60–460 m, right inside the haze band it blurs. Nothing else in
             // the world pass uses the stencil (UiHolo's is the UI's own).
@@ -57,6 +67,8 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "FxCommon.hlsl" // #2153: hash for the planet-scanner resource dots
             #include "SkyDepth.hlsl"
+            #include "OrbitBody.hlsl"
+            #include "AtmosphereCommon.hlsl" // the parts of the sky, for GreatBody
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
@@ -75,9 +87,14 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 float4 _Atmo;
                 float4 _MainTex_TexelSize;
                 float _Detail;
+                float _Octaves;
+                float _Round;
+                float4 _Vista;
             CBUFFER_END
 
+            float4 _Sc_SkyZenith; // rgb = the sky's colour overhead (linear), a = the gradient's strength (Sky.Look.cs)
             float4 _Sc_Sky; // global: current sky colour (linear, set by Sky.cs) — daytime atmosphere wash
+            float4 _Sc_Light; // global: the star's light, as the dome takes it
 
             // #2153: the ship's planet scanner sweeps the body it scans (globals set by FxPlanetScan in the flight view).
             float4 _Sc_BodyScan;      // xyz world centre of the scanned body, w its radius (0 = no scan running)
@@ -143,6 +160,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 Varyings o;
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = BbtsSkyDepth(TransformWorldToHClip(wp), wp, _WorldSpaceCameraPos, _SkyDepth);
+                o.positionCS = BbtsRoundBody(o.positionCS, TransformObjectToWorld(float3(0.0, 0.0, 0.0)), _Round);
                 o.wn = TransformObjectToWorldNormal(v.normal);
                 o.wp = wp; // world position → world-space view dir for limb darkening
                 o.on = v.normal; // object space: the fine structure turns with the globe
@@ -150,12 +168,99 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 return o;
             }
 
+            // The ground of a globe seen from a ship, drawn from its small map. A cell of the map is 40 pixels wide when the ship is
+            // near, and a cell with a wood in it beside one without is a square on the globe. Noise in several sizes bends the lookup by
+            // more than a cell, so what was a square is an island with bays; the same noise gives the ground its uneven tone and tilts
+            // the light on it, which shows as hills along the evening line.
+            float3 OrbitGround(Varyings i, inout float3 N)
+            {
+                float3 on = normalize(i.on);
+                float3 at = on * (_MainTex_TexelSize.z * 0.058); // the widest wave is about three cells of the map
+                float3 w = OrbitFbm(at, max(length(ddx(at)), length(ddy(at))), _Octaves);
+                float2 uvDx = ddx(i.uv);
+                float2 uvDy = ddy(i.uv);
+                float2 t = i.uv * _MainTex_TexelSize.zw + w.xy * (3.0 * _Detail);
+
+                // Half a cell of blend keeps an edge that reads as a coast; a gas world's bands (half detail) keep the soft blend.
+                float2 blend = clamp((abs(uvDx) + abs(uvDy)) * _MainTex_TexelSize.zw * 1.5, 0.5, 1.0);
+                blend = lerp(float2(1.0, 1.0), blend, saturate(_Detail * 2.0 - 1.0));
+                float2 seam = floor(t + 0.5);
+                float2 uv = (seam + clamp((t - seam) / blend, -0.5, 0.5)) * _MainTex_TexelSize.xy;
+                float3 tex = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, uvDx, uvDy).rgb;
+                // The next coarser picture of the map mixed in: a single cell of another colour is a tint in the land, not a stain on it.
+                float3 land = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, uvDx + _MainTex_TexelSize.xy * float2(3.0, 0.0), uvDy).rgb;
+                tex = lerp(tex, land, 0.35 * saturate(_Detail * 2.0 - 1.0));
+                N = normalize(N + (w - dot(w, N) * N) * (0.42 * _Detail));
+                return tex * (1.0 + w.z * (0.42 * _Detail));
+            }
+
+            // The sky the dome shows in the direction d: SkyDome and Scatter in Atmosphere.shader, term by term. In the evening it is drawn
+            // over the finished sky; whatever it left out would be a dark disc in the afterglow. So the wide glow of the sun
+            // belongs to it as well: the great body keeps clear of the sun's disc, but not of that glow.
+            float3 SkyBehind(float3 d)
+            {
+                float3 sky = _Sc_Sky.rgb;
+                float halo = saturate(dot(d, normalize(_Sc_FogSunDir.xyz + float3(0.0, 1e-4, 0.0))));
+                float zenith = _Sc_SkyZenith.a * BbtsZenithRise(d.y) * (1.0 - pow(halo, 12.0));
+                float4 cool = BbtsSkyCool(d, sky);
+                float3 low = BbtsHorizonBand(d, sky, _Sc_Light.rgb) + BbtsSkyWarm(d, sky) + BbtsNightGlow(d);
+                low += _Sc_Light.rgb * BbtsLowSunTint(_Sc_FogSunDir.y) * (pow(halo, 8.0) * 0.5 + pow(halo, 64.0) * 1.2);
+                return (sky * (1.0 - zenith) + low) * (1.0 - cool.a) + cool.rgb * (cool.a * (1.0 - zenith)) + _Sc_SkyZenith.rgb * zenith;
+            }
+
+            // The great body of a planet's sky (GreatSkyBody.cs), blended over the finished sky. All the air lies before it, so by day it
+            // only adds the light it throws back: its shaded side is the sky, never a dark disc, and its lit side a pale picture of its
+            // own ground, in every sky by the same step brighter than that sky. As the stars come out it covers them
+            // (_Vista.y) and turns into the clear globe of the night. Low over the horizon it melts into the haze, and its rim is
+            // drawn just inside the mesh and a pixel soft, so no corner of the mesh shows.
+            half4 GreatBody(Varyings i, float3 tex, float3 N)
+            {
+                float3 w = float3(0.2126, 0.7152, 0.0722);
+                float3 look = normalize(i.wp - _WorldSpaceCameraPos);
+                float facing = saturate(-dot(normalize(i.wn), look));
+                float outward = sqrt(1.0 - facing * facing); // 0 in the middle of the disc, 1 at its rim
+                float seen = saturate((0.997 - outward) / max(1.3 * fwidth(outward), 1e-5));
+                seen *= smoothstep(-0.03, _Vista.w, look.y) * _Vista.z * (1.0 - BbtsSkyObjectHaze());
+
+                float3 ground = _Color.rgb * tex;
+                float ndl = dot(N, normalize(_PhaseSunDir.xyz));
+                float turned = smoothstep(-0.10, 0.12, ndl) * saturate(0.42 + 0.80 * ndl);
+                // Moonlight has little colour, and a disc this wide in its full daylight would outshine every lamp under it.
+                float3 clear = lerp(dot(ground, w).xxx * float3(0.90, 0.98, 1.16), ground, 0.60);
+                clear *= _Earthshine * 0.35 * float3(0.80, 0.94, 1.35) * (0.4 + 0.6 * facing) + 0.62 * turned;
+                if (_Vista.x > 1.5)
+                {
+                    return half4(clear * seen, seen); // no air: a globe before the black sky at every hour
+                }
+
+                float3 sky = SkyBehind(look);
+                float level = dot(sky, w);
+                float3 mean = _Color.rgb * SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, float2(0.5, 0.5), 9.0).rgb;
+                // Through all that air only the broad shapes of its land arrive: small stains and hills made marbled paper of the disc.
+                float3 broad = _Color.rgb * SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv, max(0.0, log2(_MainTex_TexelSize.z / 80.0))).rgb;
+                ground = lerp(ground, broad, 0.70);
+                ndl = lerp(ndl, dot(normalize(i.wn), normalize(_PhaseSunDir.xyz)), 0.75);
+                float3 pale = clamp(lerp(float3(1.0, 1.0, 1.0), ground / max(dot(mean, w), 0.02), 0.48), 0.25, 1.9);
+                pale *= lerp(float3(1.0, 1.0, 1.0), BbtsLowSunTint(_Sc_FogSunDir.y), 0.55) * lerp(float3(1.0, 1.0, 1.0), sky / max(level, 1e-3), 0.30);
+                float lit = smoothstep(-0.25, 0.85, ndl) * (1.0 + 0.55 * outward * outward * outward * outward); // its own air shines at the rim
+                // Under a dark day sky (a lava world, a storm) the same step would stand out twice as far, so there it is smaller.
+                float open = saturate(level * 5.0);
+                float3 day = pale * (lit * (level * (0.45 + 0.50 * open) + 0.04 * open));
+                return half4((sky * _Vista.y + lerp(clear, day, _DayLight)) * seen, _Vista.y * seen);
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 N = normalize(i.wn);
                 float3 L = normalize(_PhaseSunDir.xyz);
                 float3 tex;
-                if (_Detail > 0.0)
+                float termSoft = _TermSoft;
+                if (_Octaves > 0.0)
+                {
+                    tex = OrbitGround(i, N);
+                    termSoft = _Atmo.a > 0.0 ? 0.26 : 0.12; // air carries the light over into the night, bare rock hardly does
+                }
+                else if (_Detail > 0.0)
                 {
                     // The map is a few dozen texels across the disc. Bending the lookup by up to a texel turns its straight
                     // steps into coasts, and a fine grain and an uneven edge of night give the ground a scale.
@@ -180,10 +285,15 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                     tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
                 }
 
+                if (_Vista.x > 0.0)
+                {
+                    return GreatBody(i, tex, N);
+                }
+
                 float ndl = dot(N, L);
                 // Crisp terminator (the lit fraction of the visible disc IS the phase) over a soft wrap floor so
                 // the night side / day-time bodies read as a faint disc instead of a pure-black silhouette.
-                float lit = smoothstep(-_TermSoft, _TermSoft, ndl);
+                float lit = smoothstep(-termSoft, termSoft, ndl);
                 float wrap = saturate(ndl * 0.5 + 0.5);
                 float shade = max(lit, wrap * wrap * 0.35);
                 // Daytime: lift the sun-lit phase toward a fully front-lit disc so a back-lit body is a visible

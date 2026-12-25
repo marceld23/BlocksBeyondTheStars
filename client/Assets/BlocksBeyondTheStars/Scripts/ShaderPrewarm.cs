@@ -18,6 +18,9 @@ namespace BlocksBeyondTheStars.Client
     /// <para>#3261: the desktop loading screen now warms the same collection a few variants per frame while it waits
     /// for the bundled server (<see cref="WarmUpSome"/>); <see cref="WarmUp"/> in GameBootstrap then only finishes what
     /// is left — usually nothing. Caveat unchanged: on DX12/Vulkan a variant warm-up is not a full pipeline warm-up.</para>
+    /// <para>#4622: in a WebGL 2 tab one variant of a world shader takes the browser and its driver seconds to translate, so
+    /// there the set holds only what the browser's presets can draw with (<see cref="WebGl2"/>), and the loading screen
+    /// warms it one variant per frame.</para>
     /// </summary>
     public static class ShaderPrewarm
     {
@@ -58,12 +61,23 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The ground detail only ever draws GPU-instanced, so its variants carry INSTANCING_ON next to the sun-shadow
         /// keywords (#3063 tufts, #3056 meadow) — warmed so the first tuft or meadow in a tree's shade costs no hitch. The
-        /// meadow runs on desktop clients only, so the browser skips its shaders.</summary>
+        /// meadow runs on desktop clients only and the tufts from Medium up (<see cref="GroundScatter.FrameReach"/>), so the
+        /// browser skips them all. On WebGL 2 an instanced variant is the dearest kind: the engine builds it once per array
+        /// size, 17 programs each, and the tufts alone took a third of the first start (#4622).</summary>
         private static readonly (string Name, bool DesktopOnly)[] InstancedShaders =
         {
-            ("BlocksBeyondTheStars/ScatterLit", false),
+            ("BlocksBeyondTheStars/ScatterLit", true),
             ("BlocksBeyondTheStars/GrassShell", true),
             ("BlocksBeyondTheStars/MeadowFlower", true),
+        };
+
+        /// <summary>The shaders that read the traced light (<see cref="IndirectLight"/>). While it is on, every draw of the world carries
+        /// its keyword, so without these the first creature in view and the sun coming up would compile a variant mid-play.</summary>
+        private static readonly string[] TracedShaders =
+        {
+            "BlocksBeyondTheStars/BlockAtlas",
+            "BlocksBeyondTheStars/LitColor",
+            "BlocksBeyondTheStars/CreatureCoat",
         };
 
         /// <summary>#4518: the flame cards. One keyword of its own — the cheap path of Potato and the browser — and both
@@ -71,6 +85,7 @@ namespace BlocksBeyondTheStars.Client
         private const string FlameShader = "BlocksBeyondTheStars/BlockFlame";
 
         private static readonly string[] FlameKeywords = { null, "BBTS_FLAME_LITE" };
+        private static readonly string[] WebGl2FlameKeywords = { "BBTS_FLAME_LITE" }; // a browser never leaves the cheap path (FlameRules.Lite)
 
         /// <summary>#3462: full-screen passes without a LightMode tag (SRPDefaultUnlit) and without keywords, run only on desktop
         /// clients — warmed so the first frame on a world with air does not compile the soft distance mid-play.</summary>
@@ -82,11 +97,46 @@ namespace BlocksBeyondTheStars.Client
         // Keyword axes as declared by the shaders' multi_compile lines (only the modes the game actually sets:
         // Sky uses linear fog, WeatherFx3D switches to exponential-squared; screen-space shadows are unused).
         private static readonly string[] FogKeywords = { null, "FOG_LINEAR", "FOG_EXP2" };
-        private static readonly string[] ShadowKeywords = { null, "_MAIN_LIGHT_SHADOWS", "_MAIN_LIGHT_SHADOWS_CASCADE" };
-        private static readonly string[] SoftKeywords = { null, "_SHADOWS_SOFT" };
+        private static readonly string[][] ShadowKeywords =
+        {
+            System.Array.Empty<string>(),
+            new[] { "_SHADOWS_SOFT" },
+            new[] { "_MAIN_LIGHT_SHADOWS" },
+            new[] { "_MAIN_LIGHT_SHADOWS", "_SHADOWS_SOFT" },
+            new[] { "_MAIN_LIGHT_SHADOWS_CASCADE" },
+            new[] { "_MAIN_LIGHT_SHADOWS_CASCADE", "_SHADOWS_SOFT" },
+        };
+
+        // #4622: the same axes on WebGL 2, without the ones no frame there ever sets. The URP passes take the haze from
+        // AtmosphereCommon, not from a fog keyword. "No shadow" (Potato, night, indoors, space) is the single-cascade
+        // variant with an empty map, because URP strips the variant without a shadow keyword from a player; the sun's
+        // shadow (Low) always has two cascades and soft edges (ClientSettings.ApplyShadowTier, Sky).
+        private static readonly string[] WebGl2FogKeywords = { null };
+        private static readonly string[][] WebGl2ShadowKeywords =
+        {
+            new[] { "_MAIN_LIGHT_SHADOWS" },
+            new[] { "_MAIN_LIGHT_SHADOWS_CASCADE", "_SHADOWS_SOFT" },
+        };
+
+        private static string[] Fogs => WebGl2 ? WebGl2FogKeywords : FogKeywords;
+
+        private static string[][] Shadows => WebGl2 ? WebGl2ShadowKeywords : ShadowKeywords;
+
+        /// <summary>#4622: true in a browser tab that draws with WebGL 2 — the one place where a shader variant costs seconds. A
+        /// WebGPU tab and every desktop client answer false.</summary>
+        public static bool WebGl2 => SystemInfo.graphicsDeviceType == GraphicsDeviceType.OpenGLES3;
+
+        /// <summary>True once every variant is warm.</summary>
+        public static bool Done => _done;
+
+        /// <summary>The share of the set that is warm, 0..1 (0 before the first call).</summary>
+        public static float Share => _done ? 1f : _collection == null || _variants == 0 ? 0f : Mathf.Clamp01(_collection.warmedUpVariantCount / (float)_variants);
 
         /// <summary>Variants the loading screen warmed ahead of the world while it waited for the server (#3261).</summary>
         public static int WarmedEarly { get; private set; }
+
+        /// <summary>Milliseconds <see cref="WarmedEarly"/> took.</summary>
+        public static double WarmedEarlyMs { get; private set; }
 
         /// <summary>Warms the variant set once per process — whatever <see cref="WarmUpSome"/> has not warmed yet. Returns
         /// the number of variants this call warmed (0 on later calls, and when the server wait already warmed them all).</summary>
@@ -131,6 +181,7 @@ namespace BlocksBeyondTheStars.Client
             while (!all && watch.Elapsed.TotalMilliseconds < budgetMs);
 
             WarmedEarly = collection.warmedUpVariantCount;
+            WarmedEarlyMs += watch.Elapsed.TotalMilliseconds;
             if (all)
             {
                 Finish();
@@ -166,19 +217,17 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                foreach (var fog in FogKeywords)
-                    foreach (var shadow in ShadowKeywords)
-                        foreach (var soft in SoftKeywords)
+                foreach (var fog in Fogs)
+                    foreach (var shadow in Shadows)
+                    {
+                        keywords.Clear();
+                        if (fog != null) keywords.Add(fog);
+                        keywords.AddRange(shadow);
+                        if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
                         {
-                            keywords.Clear();
-                            if (fog != null) keywords.Add(fog);
-                            if (shadow != null) keywords.Add(shadow);
-                            if (soft != null) keywords.Add(soft);
-                            if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
-                            {
-                                added++;
-                            }
+                            added++;
                         }
+                    }
 
                 if (TryAdd(collection, shader, PassType.ShadowCaster, System.Array.Empty<string>()))
                 {
@@ -196,6 +245,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             added += AddInstanced(collection, keywords);
+            added += AddTraced(collection, keywords);
+            added += AddPlainBlocks(collection, keywords);
             added += AddDesktopPost(collection);
             added += AddFlames(collection);
             _variants = added;
@@ -215,18 +266,69 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                foreach (var shadow in ShadowKeywords)
-                    foreach (var soft in SoftKeywords)
+                foreach (var shadow in Shadows)
+                {
+                    keywords.Clear();
+                    keywords.Add("INSTANCING_ON");
+                    keywords.AddRange(shadow);
+                    if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
                     {
-                        keywords.Clear();
-                        keywords.Add("INSTANCING_ON");
-                        if (shadow != null) keywords.Add(shadow);
-                        if (soft != null) keywords.Add(soft);
-                        if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
-                        {
-                            added++;
-                        }
+                        added++;
                     }
+                }
+            }
+
+            return added;
+        }
+
+        /// <summary>Adds the shadow × soft-shadow variants of <see cref="TracedShaders"/> with the traced light's keyword, only while
+        /// that light is on.</summary>
+        private static int AddTraced(ShaderVariantCollection collection, List<string> keywords)
+        {
+            int added = 0;
+            foreach (var name in TracedShaders)
+            {
+                var shader = IndirectLight.Active ? Shader.Find(name) : null;
+                if (shader == null)
+                {
+                    continue;
+                }
+
+                foreach (var shadow in Shadows)
+                {
+                    keywords.Clear();
+                    keywords.Add("_SCREEN_SPACE_IRRADIANCE");
+                    keywords.AddRange(shadow);
+                    if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
+                    {
+                        added++;
+                    }
+                }
+            }
+
+            return added;
+        }
+
+        /// <summary>Adds the shadow × soft-shadow variants of the block shader's short version, only where the blocks are drawn with it
+        /// (<see cref="GameLook.PlainBlocks"/>).</summary>
+        private static int AddPlainBlocks(ShaderVariantCollection collection, List<string> keywords)
+        {
+            var shader = GameLook.PlainBlocks ? Shader.Find("BlocksBeyondTheStars/BlockAtlas") : null;
+            if (shader == null)
+            {
+                return 0;
+            }
+
+            int added = 0;
+            foreach (var shadow in Shadows)
+            {
+                keywords.Clear();
+                keywords.Add(GameLook.PlainBlocksKeyword);
+                keywords.AddRange(shadow);
+                if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
+                {
+                    added++;
+                }
             }
 
             return added;
@@ -253,7 +355,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var shader = Shader.Find(FlameShader);
             int added = 0;
-            foreach (var keyword in FlameKeywords)
+            foreach (var keyword in WebGl2 ? WebGl2FlameKeywords : FlameKeywords)
             {
                 var keywords = keyword != null ? new[] { keyword } : System.Array.Empty<string>();
                 if (shader != null && TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords))

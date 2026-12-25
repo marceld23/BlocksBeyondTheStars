@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using BlocksBeyondTheStars.Shared.Definitions;
@@ -46,9 +47,11 @@ namespace BlocksBeyondTheStars.Client
             }
 
             /// <summary>A part drawn as <paramref name="form"/> (<see cref="HeldPartForms"/>):
-            /// <paramref name="axis"/> (0 = x, 1 = y, 2 = z) is the axis the chamfered edges run along, or the cone's axis;
-            /// <paramref name="tip"/> (+1 or −1) the side of that axis the cone narrows toward.</summary>
-            public Part(Vector3 position, Vector3 size, Rgb color, bool glow, string? material, HeldPartForm form, int axis, int tip)
+            /// <paramref name="axis"/> (0 = x, 1 = y, 2 = z) is the axis the chamfered edges run along, or the axis of a form
+            /// that narrows; <paramref name="tip"/> (+1 or −1) the side of that axis it narrows toward; a wedge closes its side
+            /// <paramref name="across"/> to the middle (<paramref name="lean"/> 0) or onto its + or − face (±1).</summary>
+            public Part(Vector3 position, Vector3 size, Rgb color, bool glow, string? material, HeldPartForm form, int axis, int tip,
+                int across = 0, int lean = 0)
             {
                 Position = position;
                 Size = size;
@@ -58,6 +61,8 @@ namespace BlocksBeyondTheStars.Client
                 Form = form;
                 Axis = axis is >= 0 and <= 2 ? axis : 2;
                 Tip = tip < 0 ? -1 : 1;
+                Across = across is >= 0 and <= 2 && across != Axis ? across : (Axis + 1) % 3;
+                Lean = Math.Sign(lean);
             }
 
             public Vector3 Position { get; }
@@ -73,20 +78,26 @@ namespace BlocksBeyondTheStars.Client
             /// texture the client lays over <see cref="Color"/>.</summary>
             public string Material { get; }
 
-            /// <summary>What the part is drawn as: the box, a box with chamfered edges, or a cone.
+            /// <summary>What the part is drawn as (<see cref="HeldPartForm"/>): the box, a box with chamfered edges, a cone …
             /// Its size and centre stay the box's — the hand's measuring and the muzzle read the box.</summary>
             public HeldPartForm Form { get; }
 
-            /// <summary>The axis (0 = x, 1 = y, 2 = z) a <see cref="HeldPartForm.Chamfer"/>'s cut edges run along, or a
-            /// <see cref="HeldPartForm.Cone"/>'s axis.</summary>
+            /// <summary>The axis (0 = x, 1 = y, 2 = z) a <see cref="HeldPartForm.Chamfer"/>'s cut edges run along, or the axis
+            /// of a <see cref="HeldPartForm.Cone"/> and every other form that narrows.</summary>
             public int Axis { get; }
 
-            /// <summary>The side (+1 / −1) of <see cref="Axis"/> a cone narrows toward.</summary>
+            /// <summary>The side (+1 / −1) of <see cref="Axis"/> a cone, a taper, a wedge or a threaded bit narrows toward.</summary>
             public int Tip { get; }
 
+            /// <summary>The cross axis a <see cref="HeldPartForm.Wedge"/> closes; never <see cref="Axis"/>.</summary>
+            public int Across { get; }
+
+            /// <summary>Where a wedge's edge lies on <see cref="Across"/>: 0 = in the middle, ±1 = in the + or − face.</summary>
+            public int Lean { get; }
+
             /// <summary>This part drawn as <paramref name="form"/> about <paramref name="axis"/>.</summary>
-            public Part WithForm(HeldPartForm form, int axis, int tip)
-                => new Part(Position, Size, Color, Glow, Material, form, axis, tip);
+            public Part WithForm(HeldPartForm form, int axis, int tip, int across = 0, int lean = 0)
+                => new Part(Position, Size, Color, Glow, Material, form, axis, tip, across, lean);
         }
 
         private static readonly Rgb Metal = new Rgb(0.55f, 0.58f, 0.64f);
@@ -229,7 +240,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Turns model data into parts, dropping what cannot be drawn and everything past
         /// <see cref="HeldModelPart.MaxParts"/> — a model from a content pack or another player is not trusted. A part that
-        /// names its form (<see cref="HeldModelPart.F"/>) gets it (<see cref="HeldPartForms.Explicit"/>); every other part
+        /// names its form (<see cref="HeldModelPart.F"/>) gets it (<see cref="HeldPartForms.TryExplicit"/>); every other part
         /// is a box here — <see cref="Parts"/> runs the automatic rule over those.</summary>
         public static List<Part> FromModel(IReadOnlyList<HeldModelPart>? model, Rgb tint) => FromModel(model, tint, null);
 
@@ -282,17 +293,18 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>
         /// Mirrors parts across the holder's x = 0 plane (#2278): a right glove becomes the left one. Only the x of each
         /// centre flips — sizes, colours and glow stay — because every part is an axis-aligned box: no negative scale, so
-        /// no inside-out faces. Mirroring twice gives the parts back. A part keeps its form; a cone along x turns its tip
-        /// to the other side.
+        /// no inside-out faces. Mirroring twice gives the parts back. A part keeps its form; one that narrows along x turns its
+        /// tip to the other side, and a wedge that closes onto an x face closes onto the other one.
         /// </summary>
         public static List<Part> Mirror(IReadOnlyList<Part> parts)
         {
             var mirrored = new List<Part>(parts.Count);
             foreach (var p in parts)
             {
-                int tip = p.Form == HeldPartForm.Cone && p.Axis == 0 ? -p.Tip : p.Tip;
+                bool narrows = p.Form is not (HeldPartForm.Box or HeldPartForm.Chamfer or HeldPartForm.Soft);
+                int tip = narrows && p.Axis == 0 ? -p.Tip : p.Tip;
                 mirrored.Add(new Part(new Vector3(-p.Position.X, p.Position.Y, p.Position.Z), p.Size, p.Color, p.Glow, p.Material,
-                    p.Form, p.Axis, tip));
+                    p.Form, p.Axis, tip, p.Across, p.Across == 0 ? -p.Lean : p.Lean));
             }
 
             return mirrored;

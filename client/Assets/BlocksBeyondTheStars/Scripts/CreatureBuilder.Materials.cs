@@ -23,8 +23,8 @@ namespace BlocksBeyondTheStars.Client
         // spawned and despawned. Shared materials also let the SRP batcher group the parts.
         private static Shader _unlitShader, _litShader;
         private static readonly Dictionary<Color, Material> UnlitCache = new Dictionary<Color, Material>();
-        private static readonly Dictionary<(Color Color, Texture2D Tex, float Glow, Vector2 Gloss), Material> LitCache
-            = new Dictionary<(Color, Texture2D, float, Vector2), Material>();
+        private static readonly Dictionary<(Color Color, Texture2D Tex, float Glow, Vector2 Gloss, CreatureHideSkins.Skin Skin, float Metres), Material> LitCache
+            = new Dictionary<(Color, Texture2D, float, Vector2, CreatureHideSkins.Skin, float), Material>();
 
         /// <summary>#1999: the shared unlit colour material, for the view's own markers (the stomp ring).</summary>
         internal static Material UnlitMaterial(Color color) => Unlit(color);
@@ -132,8 +132,6 @@ namespace BlocksBeyondTheStars.Client
             return CoatTexture(normalized, "CreatureHide");
         }
 
-        /// <summary>A 64² coat texture from RGBA32 bytes: repeating, point-filtered, with mip-maps (#2860) so a fine hide
-        /// calms down at a distance instead of shimmering, the pixel look kept up close.</summary>
         /// <summary>Calmer hides: every texel of a hide tile moves a share of the way to the tile's mean
         /// colour (<see cref="GameLook.HideCalmNow"/>; 0 = no calming) — the hide keeps its pattern at a lower
         /// contrast, so a body reads as one soft surface instead of a busy picture. The alpha stays.</summary>
@@ -163,6 +161,8 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>A 64² coat texture from RGBA32 bytes: repeating, point-filtered, with mip-maps (#2860) so a fine hide
+        /// calms down at a distance instead of shimmering, the pixel look kept up close.</summary>
         private static Texture2D CoatTexture(byte[] rgba, string name)
         {
             var tex = new Texture2D(CoatMasks.Size, CoatMasks.Size, TextureFormat.RGBA32, true)
@@ -177,34 +177,21 @@ namespace BlocksBeyondTheStars.Client
             return tex;
         }
 
-        // #2866: the eye textures, one per (look, iris colour, glow).
-        private static readonly Dictionary<(EyeLook Look, int Iris, bool Glows), Texture2D> EyeTextures
-            = new Dictionary<(EyeLook, int, bool), Texture2D>();
+        // #2866: the eye textures, one per (look, iris colour, glow, drawn fine).
+        private static readonly Dictionary<(EyeLook Look, int Iris, bool Glows, bool Fine), Texture2D> EyeTextures
+            = new Dictionary<(EyeLook, int, bool, bool), Texture2D>();
 
         private static readonly Dictionary<Texture2D, Material> EyeMats = new Dictionary<Texture2D, Material>();
         private static Mesh _eyeSphere;
 
-        /// <summary>The eye material of a species (#2866): its eye look drawn on a small texture, lit flat (floor 1) so the
-        /// eye reads like the self-lit eyes it replaces; a shining iris adds its colour as glow.</summary>
+        /// <summary>The eye material of a species (#2866): its eye look drawn on a small texture; a shining iris adds its colour as
+        /// glow. The shader lights an eye by itself (<c>_Eye</c>): clear in every light, with one point of light on the side the
+        /// light comes from. With the animals' look off it is the old one: flat light (floor 1) and painted highlights.</summary>
         private static Material EyeFaceMaterial(NetCreature c)
         {
-            var look = CreatureEyes.LookFor(c);
-            int iris = CreatureEyes.IrisRgb(c);
+            bool fine = !LookProbe.AnimalsOff;
             bool glows = CreatureEyes.IrisGlows(c);
-            var key = (look, iris, glows);
-            if (!EyeTextures.TryGetValue(key, out var tex) || tex == null)
-            {
-                tex = new Texture2D(CreatureEyes.Size, CreatureEyes.Size, TextureFormat.RGBA32, false)
-                {
-                    name = "CreatureEye",
-                    wrapMode = TextureWrapMode.Clamp,
-                    filterMode = FilterMode.Point,
-                };
-                tex.LoadRawTextureData(CreatureEyes.Draw(look, iris, glows));
-                tex.Apply(false, true);
-                EyeTextures[key] = tex;
-            }
-
+            var tex = EyeTexture((CreatureEyes.LookFor(c), CreatureEyes.IrisRgb(c), glows, fine));
             if (EyeMats.TryGetValue(tex, out var cached) && cached != null)
             {
                 return cached;
@@ -223,9 +210,42 @@ namespace BlocksBeyondTheStars.Client
                 m.SetFloat("_Glow", glows ? GlowMasks.Strength : 0f);
             }
 
-            ModelGloss.Apply(m, ModelGloss.Glassy); // a wet eye carries a small light
+            if (fine && m.HasProperty("_Eye"))
+            {
+                m.SetFloat("_Eye", 1f);
+            }
+            else
+            {
+                ModelGloss.Apply(m, ModelGloss.Glassy); // a wet eye carries a small light
+            }
+
             EyeMats[tex] = m;
             return m;
+        }
+
+        /// <summary>The drawing of an eye. The fine one has mip maps: without them the small picture flickered on every animal a few
+        /// steps away.</summary>
+        private static Texture2D EyeTexture((EyeLook Look, int Iris, bool Glows, bool Fine) key)
+        {
+            if (EyeTextures.TryGetValue(key, out var tex) && tex != null)
+            {
+                return tex;
+            }
+
+            int size = key.Fine ? CreatureEyes.FineSize : CreatureEyes.Size;
+            tex = new Texture2D(size, size, TextureFormat.RGBA32, key.Fine)
+            {
+                name = "CreatureEye",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = key.Fine ? FilterMode.Trilinear : FilterMode.Point,
+                ignoreMipmapLimit = true,
+            };
+            tex.SetPixelData(key.Fine
+                ? CreatureEyes.DrawFine(key.Look, key.Iris, key.Glows)
+                : CreatureEyes.Draw(key.Look, key.Iris, key.Glows), 0);
+            tex.Apply(key.Fine, true);
+            EyeTextures[key] = tex;
+            return tex;
         }
 
         /// <summary>The eye sphere (#2866, <see cref="CreatureEyes.BuildSphere"/>): diameter 1 like Unity's sphere, but with
@@ -290,8 +310,8 @@ namespace BlocksBeyondTheStars.Client
         // destroyed: they live as long as the shared hide tiles. The cap keeps a marathon session bounded (~17 MB with the
         // mip chains); past it new species simply go unpatterned and unlit.
         private const int MaxBakedCoats = 768;
-        private static readonly Dictionary<(string Hide, CoatPattern Pattern, CoatMasks.Variant Variant, uint Seed, int Body, int Mark, GlowPattern Glow, int GlowRgb, CoatPart GlowPart), Texture2D> BakedCoats
-            = new Dictionary<(string, CoatPattern, CoatMasks.Variant, uint, int, int, GlowPattern, int, CoatPart), Texture2D>();
+        private static readonly Dictionary<(string Hide, CoatPattern Pattern, CoatMasks.Variant Variant, uint Seed, int Body, int Mark, GlowPattern Glow, int GlowRgb, CoatPart GlowPart, bool Calm), Texture2D> BakedCoats
+            = new Dictionary<(string, CoatPattern, CoatMasks.Variant, uint, int, int, GlowPattern, int, CoatPart, bool), Texture2D>();
 
         private static int Pack(Color c) => CreatureCoat.Pack(c.r, c.g, c.b);
 
@@ -364,7 +384,11 @@ namespace BlocksBeyondTheStars.Client
                 new Color(jr, jg, jb, 1f),
                 look.MaskSeed,
                 look.Glow,
-                Rgb(look.GlowRgb));
+                Rgb(look.GlowRgb),
+                CreatureHideSkins.GrainFor(c))
+            {
+                DeepFur = !AnimalOutlines.KeepsItsDrawing(c.SpeciesId),
+            };
         }
 
         /// <summary>
@@ -375,11 +399,11 @@ namespace BlocksBeyondTheStars.Client
         /// The sleep dim, the glow factor and the animal's jitter are the material colour's multiplier in every case. It also
         /// remembers, per material, the hide's repeat size (#2860) and whether the part maps v once (#2863).
         /// </summary>
-        private sealed class CoatKit
+        private sealed partial class CoatKit
         {
             private readonly CreatureHides.HideSet _hides;
             private readonly Color _body, _belly, _mark, _jitter, _glowColour;
-            private readonly float _bodyMul, _bellyMul;
+            private readonly float _bodyMul, _bellyMul, _grain;
             private readonly uint _maskSeed;
             private readonly Dictionary<CoatPart, Material> _mats = new Dictionary<CoatPart, Material>();
             private readonly Dictionary<(CoatMasks.Variant, CoatPart), float[]> _masks = new Dictionary<(CoatMasks.Variant, CoatPart), float[]>();
@@ -387,7 +411,7 @@ namespace BlocksBeyondTheStars.Client
             private readonly HashSet<Material> _pinned = new HashSet<Material>();
 
             public CoatKit(CoatPattern pattern, CreatureHides.HideSet hides, Color body, Color belly, Color mark,
-                float bodyMul, float bellyMul, Color jitter, uint maskSeed, GlowPattern glow, Color glowColour)
+                float bodyMul, float bellyMul, Color jitter, uint maskSeed, GlowPattern glow, Color glowColour, float grain)
             {
                 Pattern = pattern;
                 _hides = hides;
@@ -400,9 +424,13 @@ namespace BlocksBeyondTheStars.Client
                 _maskSeed = maskSeed;
                 Glow = glow;
                 _glowColour = glowColour;
+                _grain = grain;
             }
 
             public CoatPattern Pattern { get; }
+
+            /// <summary>Its fur is dark and rich between the hairs. An animal made from somebody's drawing keeps the fur it had.</summary>
+            public bool DeepFur { get; set; }
 
             /// <summary>#2862: the species' glow pattern (None unless it glows).</summary>
             public GlowPattern Glow { get; }
@@ -428,47 +456,24 @@ namespace BlocksBeyondTheStars.Client
                     return cached;
                 }
 
+                if (BigMat(part) is { } big)
+                {
+                    return big; // a titan's or a colossus' own picture (CreatureBuilder.BigCoat.cs); null for every other animal
+                }
+
                 string hide = _hides.For(part);
-                Vector2 gloss = GlossOfHide(hide);
                 bool accent = part is CoatPart.Belly or CoatPart.Ornament;
                 var (own, mul) = accent ? (_belly, _bellyMul) : (_body, _bodyMul);
-                Material m = null;
-                bool bakedMaterial = false;
                 var coverage = CreatureCoat.Coverage(Pattern, part);
-                if (GlowMasks.Coverage(Glow, part) != CoatCoverage.None)
-                {
-                    // #2862: a glowing part always bakes — the pattern (if any) and the glow mask in one coat.
-                    var baked = Baked(part, hide, own, coverage);
-                    if (baked != null)
-                    {
-                        m = Lit(Scaled(Color.white, mul), baked, GlowMasks.Strength, gloss);
-                        bakedMaterial = true;
-                    }
-                }
+                bool glows = GlowMasks.Coverage(Glow, part) != CoatCoverage.None;
 
-                if (m == null)
-                {
-                    switch (coverage)
-                    {
-                        case CoatCoverage.Full:
-                            m = Lit(Scaled(_mark, mul), HideTex(hide), gloss: gloss);
-                            break;
-                        case CoatCoverage.Masked:
-                            var baked = Baked(part, hide, own, coverage);
-                            if (baked != null)
-                            {
-                                m = Lit(Scaled(Color.white, mul), baked, gloss: gloss);
-                                bakedMaterial = true;
-                            }
-
-                            break;
-                    }
-                }
-
-                if (m == null)
-                {
-                    m = Lit(Scaled(own, mul), HideTex(hide), gloss: gloss);
-                }
+                // #2862: a glowing part always bakes — the pattern (if any) and the glow mask in one coat. Past the bake cap the
+                // part wears its plain colour.
+                var baked = glows || coverage == CoatCoverage.Masked ? Baked(part, hide, own, coverage) : null;
+                bool bakedMaterial = baked != null;
+                var m = bakedMaterial
+                    ? Worn(Scaled(Color.white, mul), hide, baked, glows ? GlowMasks.Strength : 0f)
+                    : Worn(Scaled(coverage == CoatCoverage.Full ? _mark : own, mul), hide, HideTex(hide));
 
                 _metres[m] = CreatureHides.TileMetresOf(hide);
                 if (bakedMaterial && CreatureCoat.PinsV(Pattern, part))
@@ -482,9 +487,34 @@ namespace BlocksBeyondTheStars.Client
                 return m;
             }
 
+            /// <summary>The eyelids: the skull's own hide and the body's colour, a shade darker, and never the coat's pattern. In the
+            /// jaw's colour, which a pattern may paint, half shut lids read as red blocks or as glasses.</summary>
+            public Material Lid
+            {
+                get
+                {
+                    string hide = _hides.For(CoatPart.Head);
+                    var m = BigPlain(hide, _body, _bodyMul * 0.86f) ?? Worn(Scaled(_body, _bodyMul * 0.86f), hide, HideTex(hide));
+                    _metres[m] = CreatureHides.TileMetresOf(hide);
+                    return m;
+                }
+            }
+
             /// <summary>An accent colour that follows the crest band: the pattern colour on a crest-banded species, else
             /// <paramref name="normal"/> (the giants' fixed plate, fin and sail tones).</summary>
             public Color Accent(Color normal) => Pattern == CoatPattern.CrestBand ? _mark * _bodyMul : normal;
+
+            /// <summary>A colour in a hide, on <paramref name="tile"/> (the hide's own or a baked coat). On the desktop from Medium up
+            /// a hide other than fur brings its own surface: a calm tile, a relief for the light and its own shine.</summary>
+            public Material Worn(Color color, string hide, Texture2D tile, float glow = 0f)
+            {
+                var skin = SkinOf(hide);
+                return skin == null
+                    ? Lit(color, tile, glow, GlossOfHide(hide))
+                    : Lit(color, glow > 0f || tile != HideTex(hide) ? tile : skin.Tile, glow, skin.Gloss, skin, skin.Finish.Metres * _grain);
+            }
+
+            private CreatureHideSkins.Skin SkinOf(string hide) => _grain > 0f ? CreatureHideSkins.Of(hide) : null;
 
             private Color Scaled(Color c, float mul)
                 => new Color(c.r * mul * _jitter.r, c.g * mul * _jitter.g, c.b * mul * _jitter.b, 1f);
@@ -496,7 +526,8 @@ namespace BlocksBeyondTheStars.Client
                 // The glow mask depends on the part's orientation and role: key it by the part when the part glows.
                 var glowPart = glowCoverage == CoatCoverage.None ? CoatPart.Torso : part;
                 var glow = glowCoverage == CoatCoverage.None ? GlowPattern.None : Glow;
-                var key = (hide ?? string.Empty, Pattern, variant, _maskSeed, Pack(own), Pack(_mark), glow, Pack(_glowColour), glowPart);
+                var skin = SkinOf(hide);
+                var key = (hide ?? string.Empty, Pattern, variant, _maskSeed, Pack(own), Pack(_mark), glow, Pack(_glowColour), glowPart, skin != null);
                 if (BakedCoats.TryGetValue(key, out var tex) && tex != null)
                 {
                     return tex;
@@ -524,7 +555,7 @@ namespace BlocksBeyondTheStars.Client
                     _masks[(CoatMasks.Variant.None, part)] = glowMask;
                 }
 
-                byte[] hideBytes = hide != null && NormalizedHides.TryGetValue(hide, out var norm) ? norm : null;
+                byte[] hideBytes = skin != null ? skin.Texels : hide != null && NormalizedHides.TryGetValue(hide, out var norm) ? norm : null;
                 tex = CoatTexture(CoatBake.Bake(hideBytes, own.r, own.g, own.b, _mark.r, _mark.g, _mark.b, mask,
                     glowMask, _glowColour.r, _glowColour.g, _glowColour.b), "CreatureCoat");
                 BakedCoats[key] = tex;
@@ -544,10 +575,11 @@ namespace BlocksBeyondTheStars.Client
         private const float CreatureFill = 0.3f;
 
         /// <summary>The shared material of a body part. <paramref name="gloss"/> (<see cref="ModelGloss"/>: x = gloss, y =
-        /// metal) is part of what it is made of: horn and scales shine, a mouth, a nose or fur does not (the default).</summary>
-        private static Material Lit(Color color, Texture2D tex, float glow = 0f, Vector2 gloss = default)
+        /// metal) is part of what it is made of: horn and scales shine, a mouth, a nose or fur does not (the default).
+        /// <paramref name="skin"/> = the surface of its hide, one repeat every <paramref name="metres"/>.</summary>
+        private static Material Lit(Color color, Texture2D tex, float glow = 0f, Vector2 gloss = default, CreatureHideSkins.Skin skin = null, float metres = 0f)
         {
-            var key = (color, tex, glow, gloss);
+            var key = (color, tex, glow, gloss, skin, metres);
             if (LitCache.TryGetValue(key, out var cached) && cached != null)
             {
                 return cached;
@@ -581,12 +613,18 @@ namespace BlocksBeyondTheStars.Client
                 ModelGloss.Apply(m, gloss);
             }
 
+            CreatureHideSkins.Apply(m, skin, metres);
             LitCache[key] = m;
             return m;
         }
 
-        /// <summary>A part in a named hide (a giant's plates, a crystal's bright facets) with that hide's shine.</summary>
-        private static Material LitHide(Color color, string hide) => Lit(color, HideOr(hide), gloss: GlossOfHide(hide));
+        /// <summary>A part in a named hide (a giant's plates, a crystal's bright facets) with that hide's surface and shine.</summary>
+        private Material LitHide(Color color, string hide)
+            => _coat != null ? _coat.Worn(color, hide, HideOr(hide)) : Lit(color, HideOr(hide), gloss: GlossOfHide(hide));
+
+        /// <summary>Tells the parts of the finished body where they sit on it, for the shade of the whole animal
+        /// (<see cref="CreaturePartMarks"/>). A body it is not called for is shaded part by part.</summary>
+        private void MarkParts(GameObject root) => CreaturePartMarks.Mark(root, _renderers, _coat != null && _coat.DeepFur);
 
         /// <summary>Horns, beaks, claws, teeth, tusks and hooves.</summary>
         private static readonly Vector2 HornGloss = new Vector2(0.34f, 0f);

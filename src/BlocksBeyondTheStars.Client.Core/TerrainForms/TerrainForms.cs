@@ -133,7 +133,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Rough and calm regions: 0 on about a fifth of the ground, up to 2 in the heart of a rough region.</summary>
-        private static float Zone(int wx, int wz, long salt)
+        internal static float Zone(int wx, int wz, long salt)
         {
             const int Period = 24;
             int x0 = FloorDiv(wx, Period), z0 = FloorDiv(wz, Period);
@@ -146,7 +146,7 @@ namespace BlocksBeyondTheStars.Client
             return System.Math.Max(0f, (v - 0.2f) / 0.8f) * 2f;
         }
 
-        private static float WorldStrength(long salt) => 0.6f + (0.8f * ((Mix((ulong)salt ^ 0x51A7E5u) & 0xFFFF) / 65535f));
+        internal static float WorldStrength(long salt) => 0.6f + (0.8f * ((Mix((ulong)salt ^ 0x51A7E5u) & 0xFFFF) / 65535f));
 
         private static float Lattice(int x, int z, long salt) => (Mix((ulong)salt ^ ((ulong)(uint)x * 0x9E3779B1u) ^ ((ulong)(uint)z << 32) ^ 0x2Bu) & 0xFFFF) / 65535f;
 
@@ -154,7 +154,7 @@ namespace BlocksBeyondTheStars.Client
 
         private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
 
-        private static ulong Hash(int x, int y, int z, long salt)
+        internal static ulong Hash(int x, int y, int z, long salt)
             => Mix((ulong)salt ^ ((ulong)(uint)x * 0x9E3779B97F4A7C15UL) ^ ((ulong)(uint)y * 0xC2B2AE3D27D4EB4FUL) ^ ((ulong)(uint)z * 0x165667B19E3779F9UL));
 
         private static ulong Mix(ulong z)

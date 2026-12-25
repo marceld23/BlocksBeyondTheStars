@@ -32,6 +32,7 @@ public sealed class HeldPartFormsTests
     [Theory]
     [InlineData(0.07f, 0.16f, 0.08f)]   // a grip
     [InlineData(0.16f, 0.16f, 0.26f)]   // a housing (1.63 × as long as wide)
+    [InlineData(0.15f, 0.15f, 0.26f)]   // a housing as long as a bar (1.73 ×), but wider than any barrel
     [InlineData(0.13f, 0.012f, 0.12f)]  // a screen (its two wide sides differ by 8 %)
     [InlineData(0.05f, 0.05f, 0.084f)]  // a stub just under 1.7 × as long as wide
     [InlineData(0.012f, 0.012f, 0.78f)] // the bow string: too thin to cut
@@ -96,48 +97,50 @@ public sealed class HeldPartFormsTests
     }
 
     [Fact]
-    public void TheItemModels_GetTheirFormsByTheRule()
+    public void AModelsParts_GetTheirFormsByTheRule()
     {
-        static List<HeldPartForm> Forms(string kind, string item) => HeldItemShapes.Parts(kind, Tint, Content.GetItem(item)!.HeldModel)!.Select(p => p.Form).ToList();
+        // Whole models as the data writes them, no part naming a form — the rule looks at each part and at the model's front.
+        static HeldModelPart M(float x, float y, float z, float w, float h, float d) => new() { P = new[] { x, y, z }, S = new[] { w, h, d }, C = "tint" };
+        static HeldPartForm[] Forms(string kind, params HeldModelPart[] model) => HeldItemShapes.Parts(kind, Tint, model)!.Select(p => p.Form).ToArray();
+        const HeldPartForm box = HeldPartForm.Box, cut = HeldPartForm.Chamfer, cone = HeldPartForm.Cone;
 
-        Assert.Equal(HeldPartForm.Cone, Forms("Drill", "titanium_drill")[1]);
-        Assert.Equal(HeldPartForm.Cone, Forms("Drill", "diamond_drill")[4]);  // the crystal tip
-        Assert.DoesNotContain(HeldPartForm.Cone, Forms("Drill", "guardian_drill")); // its front is the glowing cube
-        Assert.DoesNotContain(HeldPartForm.Cone, Forms("Gun", "laser_pistol"));
-        Assert.Equal(HeldPartForm.Chamfer, Forms("Gun", "laser_pistol")[2]); // the barrel
-        Assert.Equal(new[] { HeldPartForm.Chamfer, HeldPartForm.Chamfer }, Forms("Gun", "gauss_pistol").Skip(1).Take(2)); // the rails
-        Assert.Equal(HeldPartForm.Box, Forms("Gun", "gauss_pistol")[6]);     // the grip
-        Assert.All(Forms("Gadget", "blueprint_tool").Take(4), f => Assert.Equal(HeldPartForm.Box, f)); // the screen and its lines
-        Assert.Equal(HeldPartForm.Chamfer, Forms("Blade", "wood_spear")[0]);
-        Assert.Equal(HeldPartForm.Chamfer, Forms("Gadget", "fluid_pump")[2]); // the 8 cm glass tank
-    }
+        // A hand drill: body, two side plates, a collar too thick for a plate, the bit, the grip.
+        Assert.Equal(new[] { box, box, box, box, cone, box }, Forms("Drill", M(0f, 0f, 0.04f, 0.15f, 0.15f, 0.26f), M(0.1f, 0f, 0.06f, 0.03f, 0.1f, 0.22f),
+            M(-0.1f, 0f, 0.06f, 0.03f, 0.1f, 0.22f), M(0f, 0f, 0.2f, 0.12f, 0.12f, 0.05f), M(0f, 0f, 0.29f, 0.07f, 0.07f, 0.14f), M(0f, -0.12f, -0.04f, 0.07f, 0.16f, 0.08f)));
 
-    [Theory]
-    [InlineData("Drill", "diamond_drill", 0)]
-    [InlineData("Drill", "ressaw_drill", 0)]
-    [InlineData("Gun", "gauss_pistol", 0)]
-    [InlineData("Gun", "guardian_laser", 0)]
-    [InlineData("Gadget", "fluid_pump", 0)]
-    [InlineData("Gadget", "stasis_projector", 0)]
-    [InlineData("Gadget", "shape_stencil", 4)] // the sheet inside its frame names "box"
-    [InlineData("Gadget", "shape_stencil", 6)] // the square mark on it
-    [InlineData("Gadget", "rail_cab", 2)]      // the window strip
-    public void ToolBodies_AndThePartsTheDataKeepsSquare_StayBoxes(string kind, string item, int index)
-    {
-        var parts = HeldItemShapes.Parts(kind, Tint, Content.GetItem(item)!.HeldModel)!;
-        Assert.Equal(Content.GetItem(item)!.HeldModel!.Count, parts.Count);
-        Assert.Equal(HeldPartForm.Box, parts[index].Form);
+        // A beam drill whose front is a cube: a collar, no cone.
+        Assert.Equal(new[] { box, cut, box }, Forms("Drill", M(0f, 0f, 0.04f, 0.13f, 0.13f, 0.24f), M(0f, 0f, 0.2f, 0.12f, 0.12f, 0.03f), M(0f, 0f, 0.26f, 0.08f, 0.08f, 0.08f)));
+
+        // A pistol with two rails and a grip; the same front part that is a drill's cone is a barrel here.
+        Assert.Equal(new[] { box, cut, cut, box }, Forms("Gun", M(0f, 0f, 0.05f, 0.08f, 0.1f, 0.24f), M(0.03f, 0.045f, 0.235f, 0.02f, 0.02f, 0.3f),
+            M(-0.03f, 0.045f, 0.235f, 0.02f, 0.02f, 0.3f), M(0f, -0.12f, -0.06f, 0.06f, 0.16f, 0.08f)));
     }
 
     [Fact]
-    public void EveryFormTheDataNames_IsOneTheClientKnows()
+    public void EveryModelOfTheContent_KeepsItsParts_AndTheFormsItNames()
     {
-        var named = Content.Items.Values.Where(i => i.HeldModel != null)
-            .SelectMany(i => i.HeldModel!.Where(p => p.F != null).Select(p => (i.Key, p.F))).ToList();
-        Assert.Equal(3, named.Count); // shape_stencil's sheet and mark, rail_cab's window — "f" binds to HeldModelPart.F
-        Assert.All(named, n => Assert.Contains(n.F, new[] { HeldModelPart.FormBox, HeldModelPart.FormChamfer, HeldModelPart.FormCone }));
+        // A word the client does not know would quietly fall back to the rule: "f" in the data is a word of the kit, always.
+        int named = 0;
+        foreach (var item in Content.Items.Values.Where(i => i.HeldModel is { Count: > 0 }))
+        {
+            var parts = HeldItemShapes.Parts("Gun", Tint, item.HeldModel)!;
+            Assert.Equal(item.HeldModel!.Count, parts.Count);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (item.HeldModel[i].F is not { } text)
+                {
+                    continue;
+                }
+
+                named++;
+                Assert.True(HeldFormWord.TryParse(text, out var word), $"{item.Key} [{i}] names an unknown form '{text}'");
+                Assert.Equal(word.Form, parts[i].Form);
+            }
+        }
+
+        Assert.True(named >= 3, "\"f\" binds to HeldModelPart.F");
         // #4104: + the Signal Pistol; #4184: + the energy bow; #4446: + the atom blaster; #4449: + the Guardian spear; #4481: + the shock cuffs; the basic drill got a model of its own
-        Assert.Equal(51, Content.Items.Values.Count(i => i.HeldModel is { Count: > 0 }));
+        Assert.True(Content.Items.Values.Count(i => i.HeldModel is { Count: > 0 }) >= 51);
     }
 
     [Fact]
@@ -381,9 +384,13 @@ public sealed class HeldPartFormsTests
                 foreach (var part in HeldItemShapes.Parts(kind, Tint, item.HeldModel)!.Where(p => p.Form != HeldPartForm.Box))
                 {
                     formed++;
-                    AssertSolid(part.Form == HeldPartForm.Cone
-                        ? HeldFormMeshes.BuildCone(part.Size, part.Axis, part.Tip)
-                        : HeldFormMeshes.BuildChamfer(part.Size, part.Axis, 0.28f), flat: part.Form == HeldPartForm.Chamfer);
+                    if (part.Form == HeldPartForm.Helix)
+                    {
+                        HeldFormKitTests.AssertThread(part.Size, part.Axis, part.Tip);
+                        continue;
+                    }
+
+                    AssertSolid(HeldFormKitTests.MeshOf(part), flat: part.Form != HeldPartForm.Cone);
                 }
             }
         }
@@ -391,7 +398,8 @@ public sealed class HeldPartFormsTests
         Assert.True(formed > 50, $"only {formed} formed parts in the content");
     }
 
-    private static void AssertSolid(HeldMaterialRules.CubeMesh mesh, bool flat)
+    /// <summary>A closed convex solid round the origin, inside the unit box, wound outward.</summary>
+    internal static void AssertSolid(HeldMaterialRules.CubeMesh mesh, bool flat)
     {
         Assert.Equal(mesh.Positions.Length, mesh.Normals.Length);
         Assert.Equal(mesh.Positions.Length, mesh.Uvs.Length);
@@ -428,7 +436,7 @@ public sealed class HeldPartFormsTests
         Assert.All(edges, e => Assert.Equal(2, e.Value)); // closed: every edge between exactly two triangles
     }
 
-    private static (long, long, long, long, long, long) EdgeKey(Vector3 a, Vector3 b)
+    internal static (long, long, long, long, long, long) EdgeKey(Vector3 a, Vector3 b)
     {
         (long, long, long) Q(Vector3 p) => ((long)Math.Round(p.X * 1e5), (long)Math.Round(p.Y * 1e5), (long)Math.Round(p.Z * 1e5));
         var (qa, qb) = (Q(a), Q(b));

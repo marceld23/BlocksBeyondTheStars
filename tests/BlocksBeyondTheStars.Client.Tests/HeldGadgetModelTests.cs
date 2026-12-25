@@ -64,7 +64,7 @@ public sealed class HeldGadgetModelTests
     {
         var model = Content.GetItem(key)!.HeldModel;
         Assert.NotNull(model);
-        Assert.InRange(model!.Count, 4, 14);
+        Assert.InRange(model!.Count, 4, HeldModelPart.MaxParts);
         Assert.True(model.Count <= HeldModelPart.MaxParts);
         Assert.All(model, p => Assert.True(p.IsValid(), $"{key} has a part the game cannot draw"));
         Assert.All(model, p => Assert.True(HeldMaterials.IsKnown(p.M), $"{key}: every gadget part names its material"));

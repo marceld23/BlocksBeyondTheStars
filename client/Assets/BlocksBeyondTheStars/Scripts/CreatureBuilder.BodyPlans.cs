@@ -16,9 +16,17 @@ namespace BlocksBeyondTheStars.Client
     {
         /// <summary>The titan plan (#638): elephant/giraffe-scale megafauna — a heavy multi-segment torso on
         /// four pillar legs, an optional stacked neck (≥2 reads giraffe) or hanging trunk (elephant), ears,
-        /// and the species' horns worn as forward tusks. Size runs to 6 here (the standard path stays at 3).</summary>
+        /// and the species' horns worn as forward tusks. Size runs to 6 here (the standard path stays at 3).
+        /// <para>This is the old body of equal boxes, kept for the look switch <c>animals=off</c>; the titan of today is
+        /// <see cref="BuildShapedTitan"/> on the same rig.</para></summary>
         private void BuildTitan(GameObject root, NetCreature c)
         {
+            if (!LookProbe.AnimalsOff)
+            {
+                BuildShapedTitan(root, c);
+                return;
+            }
+
             float unit = 0.5f * Mathf.Clamp(c.Size, 0.4f, 8f); // past the standard clamp — titans are the point
             NewCoat(c, MoodOf(c, 0.25f, true, true), 1.6f, 1.4f);
             _bodyMat = _coat.Mat(CoatPart.Torso);
@@ -200,13 +208,22 @@ namespace BlocksBeyondTheStars.Client
             float abdomenZ = -(thoraxL * 0.5f + abdomenL * 0.42f);
 
             _keepColliders = true;
-            AddPart(body, "Thorax", new Vector3(0f, bodyY, 0f), new Vector3(thoraxW, thoraxH, thoraxL), _bodyMat);
+            // A shield: only the flanks lean in, so the head in front and the abdomen behind stay as close as they were. The
+            // collider stays the box.
+            var thorax = AddTaperedPart(body.transform, "Thorax", new Vector3(0f, bodyY, 0f), new Vector3(thoraxW, thoraxH, thoraxL), Slim(PartTaper.Top(0.78f, 1f)), _bodyMat);
             // The abdomen: a sphere behind the thorax, a little higher and a little wider — the spider read.
             AddPartTo(body.transform, "Abdomen", new Vector3(0f, bodyY + unit * 0.15f, abdomenZ),
                 new Vector3(unit * 2.3f * bodyWide, unit * 1.7f, abdomenL), _bodyMat, PrimitiveType.Sphere);
             _keepColliders = false;
-            AddPart(body, "Belly", new Vector3(0f, bodyY - thoraxH * 0.42f, 0f),
-                new Vector3(thoraxW * 0.9f, unit * 0.3f, thoraxL * 0.9f), bellyMat);
+            if (!LookProbe.AnimalsOff)
+            {
+                // A short neck, low enough to end inside a pyramid head too: a small head floated in front of the body.
+                BakeOnto(thorax, new BakedPart(new Vector3(0f, bodyY - unit * 0.08f, unit * 0.85f), new Vector3(0.5f, 0.36f, 0.5f) * unit, _bodyMat,
+                    new PartForm(PartTaper.Front(0.85f, 0.6f, -1f))));
+            }
+
+            AddTaperedPart(body.transform, "Belly", new Vector3(0f, bodyY - thoraxH * 0.42f, 0f),
+                new Vector3(thoraxW * 0.9f, unit * 0.3f, thoraxL * 0.9f), Slim(PartTaper.Bottom(0.84f, 0.84f)), bellyMat);
             // A belly patch under the abdomen too, so the two-tone reads from every side.
             AddPartTo(body.transform, "AbdomenBelly", new Vector3(0f, bodyY - unit * 0.5f, abdomenZ),
                 new Vector3(unit * 1.6f * bodyWide, unit * 0.4f, abdomenL * 0.7f), bellyMat, PrimitiveType.Sphere);
@@ -217,8 +234,8 @@ namespace BlocksBeyondTheStars.Client
                 for (int i = 0; i < 4; i++)
                 {
                     float z = -(thoraxL * 0.5f + abdomenL * (0.15f + 0.18f * i));
-                    AddPart(body, "Crest" + i, new Vector3(0f, bodyY + unit * (0.95f - 0.08f * i), z),
-                        new Vector3(unit * 0.16f, unit * 0.32f, unit * 0.22f), _coat.Mat(CoatPart.Ornament));
+                    AddCrestPlate(c, body.transform, "Crest" + i, new Vector3(0f, bodyY + unit * (0.95f - 0.08f * i), z),
+                        new Vector3(unit * 0.16f, unit * 0.32f, unit * (LookProbe.AnimalsOff ? 0.22f : 0.34f)), _coat.Mat(CoatPart.Ornament));
                 }
             }
 
@@ -232,6 +249,8 @@ namespace BlocksBeyondTheStars.Client
                 float z = Mathf.Lerp(thoraxL * 0.42f, -thoraxL * 0.42f, row / (float)(Rows - 1));
                 _legs.Add(AddLeg(body.transform, row, 0, Rows, new Vector3(-hipX, legH, z), legH, legThick));
                 _legs.Add(AddLeg(body.transform, row, 1, Rows, new Vector3(hipX, legH, z), legH, legThick));
+                StandOnFoot(_legs[_legs.Count - 2]);
+                StandOnFoot(_legs[_legs.Count - 1]);
             }
 
             // The head on a neck pivot in front of the thorax: the classic box with its hinged jaw, or a pyramid mesh
@@ -265,8 +284,16 @@ namespace BlocksBeyondTheStars.Client
                     float x = (f == 0 ? -1f : 1f) * headW * 0.22f;
                     var fang = NewPivot(_headPivot, "Fang" + f, new Vector3(x, -headH * 0.45f, headZ + headD * 0.35f));
                     fang.localRotation = Quaternion.Euler(-28f, 0f, (f == 0 ? 1f : -1f) * 8f);
-                    AddPartTo(fang, "FangBox", new Vector3(0f, -unit * 0.22f, 0f), new Vector3(unit * 0.13f, unit * 0.45f, unit * 0.13f), fangMat);
-                    AddPartTo(fang, "FangTip", new Vector3(0f, -unit * 0.5f, 0f), new Vector3(unit * 0.08f, unit * 0.14f, unit * 0.08f), fangMat);
+                    var feeler = AddTaperedPart(fang, "FangBox", new Vector3(0f, -unit * 0.22f, 0f), new Vector3(unit * 0.13f, unit * 0.45f, unit * 0.13f), Slim(PartTaper.Bottom(0.62f, 0.62f)), fangMat);
+                    var tip = new BakedPart(new Vector3(0f, -unit * 0.5f, 0f), new Vector3(unit * 0.08f, unit * 0.14f, unit * 0.08f), fangMat, new PartForm(PartTaper.Bottom(0.6f, 0.6f)));
+                    if (LookProbe.AnimalsOff)
+                    {
+                        AddPartTo(fang, "FangTip", tip.Pos, tip.Size, fangMat);
+                    }
+                    else
+                    {
+                        BakeOnto(feeler, tip);
+                    }
                 }
             }
 
@@ -302,6 +329,15 @@ namespace BlocksBeyondTheStars.Client
         /// tail. Small and peaceful: render-only, no colliders.</summary>
         private void BuildBiped(GameObject root, NetCreature c)
         {
+            if (!LookProbe.AnimalsOff && c.SpeciesId == MonkeySpecies)
+            {
+                BuildMonkey(root, c); // CreatureBuilder.Monkey.cs
+                return;
+            }
+
+            // A rolled biped gets a figure (narrow shoulders, limbs that thin out, a tail to a point); Mini-Michi-Paul stays as drawn.
+            bool shaped = !LookProbe.AnimalsOff && !AnimalOutlines.KeepsItsDrawing(c.SpeciesId);
+            var limb = shaped ? PartTaper.Bottom(0.8f, 0.8f) : PartTaper.None;
             float s = Mathf.Clamp(c.Size, 0.3f, 2.5f);                      // the size IS the standing scale in blocks
             float headRatio = c.HeadRatio > 0f ? c.HeadRatio : 1.6f;
             float unit = 0.5f * s;
@@ -321,9 +357,9 @@ namespace BlocksBeyondTheStars.Client
             float torsoH = s * BipedRules.TorsoShare;
             float torsoW = s * 0.40f * bodyWide, torsoD = s * 0.30f;
             float torsoY = legH + torsoH * 0.5f;
-            AddPart(body, "Torso", new Vector3(0f, torsoY, 0f), new Vector3(torsoW, torsoH, torsoD), _bodyMat);
-            AddPartTo(body.transform, "Belly", new Vector3(0f, torsoY - torsoH * 0.08f, torsoD * 0.5f),
-                new Vector3(torsoW * 0.7f, torsoH * 0.7f, s * 0.03f), bellyMat);
+            AddTaperedPart(body.transform, "Torso", new Vector3(0f, torsoY, 0f), new Vector3(torsoW, torsoH, torsoD), shaped ? PartTaper.Top(0.82f, 0.88f, 1f) : PartTaper.None, _bodyMat);
+            AddTaperedPart(body.transform, "Belly", new Vector3(0f, torsoY - torsoH * 0.08f, torsoD * 0.5f),
+                new Vector3(torsoW * 0.7f, torsoH * 0.7f, s * 0.03f), shaped ? PartTaper.Top(0.76f, 1f) : PartTaper.None, bellyMat);
             // A little hip block, so the legs hang from a pelvis rather than from the torso's corners.
             AddPartTo(body.transform, "Hips", new Vector3(0f, legH + s * 0.02f, 0f), new Vector3(torsoW * 0.85f, s * 0.07f, torsoD * 0.9f), _bodyMat);
 
@@ -334,24 +370,29 @@ namespace BlocksBeyondTheStars.Client
                 float x = (side == 0 ? -1f : 1f) * torsoW * 0.26f;
                 var leg = AddLeg(body.transform, 0, side, 1, new Vector3(x, legH, 0f), legH, legThick);
                 leg.KneeSign = 1;
+                if (shaped)
+                {
+                    StandOnFoot(leg);
+                }
+
                 _legs.Add(leg);
             }
 
             // Two arms from the shoulders: upper arm → elbow → forearm → a hand in the belly tone.
             float armLen = s * BipedRules.ArmShare;
-            float armThick = s * 0.08f;
+            float armThick = s * BipedArms.Thick;
             float upper = armLen * 0.5f, lower = armLen * 0.5f;
             var handMat = accentMat;
             for (int side = 0; side < 2; side++)
             {
                 float sx = side == 0 ? -1f : 1f;
                 var shoulder = NewPivot(body.transform, side == 0 ? "ArmL" : "ArmR",
-                    new Vector3(sx * (torsoW * 0.5f + armThick * 0.55f), legH + torsoH * 0.88f, 0f));
-                AddPartTo(shoulder, "UpperArm", new Vector3(0f, -upper * 0.5f, 0f), new Vector3(armThick, upper, armThick), limbMat);
+                    new Vector3(sx * (shaped ? s * BipedArms.ShoulderX(bodyWide) : torsoW * 0.5f + armThick * 0.55f), legH + torsoH * 0.88f, 0f));
+                AddTaperedPart(shoulder, "UpperArm", new Vector3(0f, -upper * 0.5f, 0f), new Vector3(armThick, upper, armThick) * (shaped ? 1.12f : 1f), limb, limbMat);
                 var elbow = NewPivot(shoulder, "Elbow", new Vector3(0f, -upper, 0f));
-                AddPartTo(elbow, "Forearm", new Vector3(0f, -lower * 0.5f, 0f), new Vector3(armThick * 0.9f, lower, armThick * 0.9f), limbMat);
-                AddPartTo(elbow, "Hand", new Vector3(0f, -lower - armThick * 0.45f, 0f), Vector3.one * (armThick * 1.35f), handMat);
-                shoulder.localRotation = Quaternion.Euler(0f, 0f, -sx * 6f);    // the arms hang a touch away from the body
+                AddTaperedPart(elbow, "Forearm", new Vector3(0f, -lower * 0.5f, 0f), new Vector3(armThick * 0.9f, lower * (shaped ? 1.1f : 1f), armThick * 0.9f), limb, limbMat);
+                AddTaperedPart(elbow, "Hand", new Vector3(0f, -lower - armThick * 0.45f, 0f), Vector3.one * (s * BipedArms.HandSize), shaped ? PartTaper.Top(0.74f, 0.74f) : PartTaper.None, handMat);
+                shoulder.localRotation = Quaternion.Euler(0f, 0f, sx * (shaped ? BipedArms.Lean(bodyWide) : -6f)); // the arms hang a touch away from the body (the old sign swung them in)
                 _arms.Add(new ArmRig
                 {
                     Shoulder = shoulder,
@@ -386,7 +427,15 @@ namespace BlocksBeyondTheStars.Client
 
             if (c.HasTail)
             {
-                AddTail(body.transform, new Vector3(0f, legH + s * 0.04f, -torsoD * 0.45f), s * 0.22f, s * 0.07f, 2, _coat.Mat(CoatPart.Tail));
+                var tailAt = new Vector3(0f, legH + s * 0.04f, -torsoD * 0.45f);
+                if (shaped)
+                {
+                    AddTaperedTail(body.transform, tailAt, s * 0.22f, new[] { s * 0.09f, s * 0.07f, s * 0.03f }, _coat.Mat(CoatPart.Tail));
+                }
+                else
+                {
+                    AddTail(body.transform, tailAt, s * 0.22f, s * 0.07f, 2, _coat.Mat(CoatPart.Tail));
+                }
             }
 
             if (c.Glows)
@@ -448,18 +497,18 @@ namespace BlocksBeyondTheStars.Client
             // with the link count, so a twelve-link worm is a long one.
             int links = Mathf.Clamp(c.BodySegments, 6, 12);
             float length = unit * 0.3f * links;
-            AddTail(body.transform, new Vector3(0f, bodyY, girth * 0.2f), length, girth, links, _coat.Mat(CoatPart.Tail)); // the body IS the tail chain: tail rings band the whole worm
+            AddWormBody(body.transform, new Vector3(0f, bodyY, girth * 0.2f), length, girth, links); // the body IS the tail chain: tail rings band the whole worm
 
             // A paler belly stripe and, on a crested species, a dorsal ridge — both on the first few links so the ridge rides
             // the wave with the body.
             for (int i = 0; i < Mathf.Min(_tailChain.Count, 4); i++)
             {
-                float w = girth * (1f - 0.22f * i);
+                float w = LookProbe.AnimalsOff ? girth * (1f - 0.22f * i) : WormGirth(i, links, girth);
                 float linkLen = length / links;
-                AddPartTo(_tailChain[i], "Belly" + i, new Vector3(0f, -w * 0.42f, -linkLen * 0.5f), new Vector3(w * 0.8f, w * 0.14f, linkLen * 0.95f), bellyMat);
+                AddPartTo(_tailChain[i], "Belly" + i, new Vector3(0f, -w * (LookProbe.AnimalsOff ? 0.42f : 0.44f), -linkLen * 0.5f), new Vector3(w * 0.8f, w * 0.14f, linkLen * 0.95f), bellyMat);
                 if (c.HasCrest)
                 {
-                    AddPartTo(_tailChain[i], "Ridge" + i, new Vector3(0f, w * 0.52f, -linkLen * 0.5f), new Vector3(w * 0.18f, w * 0.22f, linkLen * 0.7f), _coat.Mat(CoatPart.Ornament));
+                    AddBlade(_tailChain[i], "Ridge" + i, new Vector3(0f, w * 0.52f, -linkLen * 0.5f), new Vector3(w * 0.18f, w * 0.22f, linkLen * 0.7f), PlateAxis.X, PartOutline.Spike, _coat.Mat(CoatPart.Ornament));
                 }
             }
 
@@ -549,16 +598,15 @@ namespace BlocksBeyondTheStars.Client
 
             int segments = Mathf.Clamp(c.BodySegments, 1, 2);
             float length = unit * (1.7f + 0.5f * (segments - 1));
-            float halfW = unit * 0.8f * wide;
-            float thick = unit * 0.32f;
+            float halfW = unit * AnimalOutlines.RayDiscHalf * wide;
+            float thick = unit * AnimalOutlines.RayDiscThick;
             float bodyY = unit * 0.7f;
-            AddPart(body, "Disc", new Vector3(0f, bodyY, 0f), new Vector3(halfW * 2f, thick, length), _bodyMat);
-            AddPart(body, "Belly", new Vector3(0f, bodyY - thick * 0.45f, 0f), new Vector3(halfW * 1.9f, thick * 0.3f, length * 0.92f), bellyMat);
+            AddRayDisc(body.transform, new Vector3(0f, bodyY, 0f), new Vector3(halfW * 2f, thick, length), bellyMat);
 
             // The wing panels: three per side, nested, each a little shorter in chord than the one inboard of it,
             // so the silhouette is the classic diamond.
-            float panelW = unit * 0.7f * wide;
-            float panelThick = unit * 0.1f;
+            float panelW = unit * AnimalOutlines.RayPanelWidth * wide;
+            float panelThick = unit * (LookProbe.AnimalsOff ? 0.1f : AnimalOutlines.RayPanelThick); // thick at the disc, thin at the tip
             for (int side = 0; side < 2; side++)
             {
                 float sx = side == 0 ? -1f : 1f;
@@ -566,11 +614,9 @@ namespace BlocksBeyondTheStars.Client
                 var parent = body.transform;
                 for (int k = 0; k < 3; k++)
                 {
-                    float chord = length * (k == 0 ? 0.95f : k == 1 ? 0.72f : 0.42f);
                     var pivot = NewPivot(parent, (side == 0 ? "RayWingL" : "RayWingR") + k,
                         k == 0 ? new Vector3(sx * halfW, bodyY, 0f) : new Vector3(sx * panelW, 0f, 0f));
-                    AddPartTo(pivot, "Panel", new Vector3(sx * panelW * 0.5f, 0f, -length * 0.02f * k),
-                        new Vector3(panelW, panelThick, chord), _bodyMat);
+                    AddRayPanel(pivot, k, sx, panelW, panelThick, length);
                     chain[k] = pivot;
                     parent = pivot;
                 }
@@ -579,7 +625,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // The whip tail: five thin links off the rear edge.
-            AddTail(body.transform, new Vector3(0f, bodyY, -length * 0.5f), unit * 2.2f, unit * 0.14f, 5, _coat.Mat(CoatPart.Ornament)); // the accent tone, as the fins
+            AddRayTail(body.transform, new Vector3(0f, bodyY, -length * 0.5f), unit);
 
             // Eyes on the top surface, up front; the pivot lets the head-idle nod and the gaze work on them.
             float headScale = 0.6f;
@@ -593,8 +639,8 @@ namespace BlocksBeyondTheStars.Client
                 for (int l = 0; l < 2; l++)
                 {
                     float sx = l == 0 ? -1f : 1f;
-                    AddPart(body, "Lobe" + l, new Vector3(sx * halfW * 0.55f, bodyY, length * 0.5f + unit * 0.2f),
-                        new Vector3(unit * 0.22f, thick * 0.8f, unit * 0.45f), _coat.Mat(CoatPart.Ornament));
+                    AddTaperedPart(body.transform, "Lobe" + l, new Vector3(sx * halfW * (LookProbe.AnimalsOff ? 0.55f : 0.36f), bodyY, length * 0.5f + unit * 0.2f),
+                        new Vector3(unit * 0.22f, thick * 0.8f, unit * 0.45f), Slim(PartTaper.Front(0.5f, 0.6f, 0f, sx * -0.75f)), _coat.Mat(CoatPart.Ornament));
                 }
             }
 

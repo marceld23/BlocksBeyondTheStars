@@ -62,6 +62,10 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             // #4361: Unity's real-time indirect light, resolved per screen pixel (desktop High; IndirectLight.hlsl).
             // Every build without the technique strips this variant.
             #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
+            // Low, Potato and phones: the version without the finer light, the near relief and the ground's knee. Their globals
+            // are 0 there anyway, but behind a branch the shader still kept their registers and part of their sums, about a fifth
+            // of a frame on Low. GameLook.Near.cs sets it; the browser has the zeros as constants and is built without it.
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
             // Staged crowns: the instanced variant draws the near micro-block clusters (CrownClusters.cs).
             // Everything it adds sits behind the two instancing variants (arrays, or #4046's buffer on the graphics
             // card) — the chunk meshes' variant is unchanged.
@@ -75,6 +79,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             #include "FloraAccent.hlsl" // #2834: the flora re-tint with the accent colours of blossoms and berries
             #include "Headlamp.hlsl"    // #3229: the suit headlamps (own + other players'), with the High occupancy shadows
             #include "LookSurface.hlsl" // the mirrored sky, the lava's crust and which tiles stay as painted
+            #include "NearSurface.hlsl" // the material up close: fine relief, calm joints, ground patches, worn metal
             #include "FailingLamp.hlsl" // #4444: the stutter of a wreck's failing lamp (tint mode 8)
 
             TEXTURE2D(_MainTex);   SAMPLER(sampler_MainTex);
@@ -83,22 +88,28 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             TEXTURE2D(_HeightTex); SAMPLER(sampler_HeightTex); // #3055: per-texel height (1 = surface), High only
 
             // Globals fed by Sky/player via Shader.SetGlobal* — kept outside any per-material cbuffer.
-            float  _Sc_Relief;     // #3055: 1 = High-preset parallax on (desktop), else 0
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_Relief);     // #3055: 1 = High-preset parallax on (desktop), else 0
             // #3057: the room the camera stands in (RoomReflections.cs) — its cube, box and blend weight (w = 0: none).
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
-            float4 _Sc_RoomProbe;  // xyz = probe position (world), w = weight 0..1
+            BBTS_DESKTOP_SWITCH(float4, _Sc_RoomProbe);  // xyz = probe position (world), w = weight 0..1
             float4 _Sc_RoomMin;    // xyz = room box min (world)
             float4 _Sc_RoomMax;    // xyz = room box max (world), w = the cube's last mip
             float4 _Sc_Light;
             float4 _Sc_SunDir;
+            // Desktop High with the traced light only (IndirectLight.Look.cs; all 0 = the traced light as it comes). x = how far it takes
+            // the shade's hue in the open, y = the share of a crystal's and a glowing plant's baked light that stays on natural ground at
+            // night, z = 1: dark rock takes the traced glow of melt and crystals with its lifted colour.
+            float4 _Sc_IndirectLight2;
             float  _Sc_SpaceCalm; // how far a hull's texture fades to its mean colour in the flight view (StarLight.CalmHulls), 0 elsewhere
+            BBTS_FINE_SWITCH(float, _Sc_SpaceEdges); // how much of a far block's lit edge stays in the flight view (SpaceLook), 0 elsewhere
             float4 _Sc_Sky;
             float  _Sc_Indoor;
             float4 _Sc_FloraTint;
             // Cabin light (LookCabinLight.cs): the brightest a white texel of a strong emitter under cover may get
             // (linear, before tone mapping); 0 = no limit.
             float  _Sc_LookCabin;
-            float  _Sc_ScreenFx; // 1 on Medium and High: the finer lava, ice and frost; 0 on Low, Potato and in the browser
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 on Medium and High: the finer lava, ice and frost; 0 on Low, Potato and in the browser
 
             // A ceiling of lamps burnt out to one white area — a lamp face reached ~4.5 (emission 3 ×
             // albedo + its own block light + the fill) and the bloom spread the excess over its dark rim and the panels
@@ -161,7 +172,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float4 normal : NORMAL;  // xyz = face normal, w = parallax relief 0..1 (#3055; 0 on meshes without it)
+                float4 normal : NORMAL;  // xyz = face normal, w = parallax relief 0..1 (#3055; 0 on meshes without it), -1 = the cut edge of a terrain step
                 float4 tangent : TANGENT;
                 float2 uv : TEXCOORD0;
                 float2 sky : TEXCOORD1;  // x = skylight, y = tint mode (1 flora, 2 hull paint, 3 player dye, 4 bark)
@@ -178,7 +189,9 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                // Centroid: with multisampling a pixel whose middle lies just outside its face took its colour from the neighbour tile
+                // of the atlas. Seen at a flat angle that is a third of a block away: wide ground had rows of bright dashes and dots.
+                centroid float2 uv : TEXCOORD0;
                 float3 wn : TEXCOORD1;
                 float3 wp : TEXCOORD2;
                 float4 wt : TEXCOORD3;
@@ -187,7 +200,8 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float4 mat : TEXCOORD6;
                 float3 bl : TEXCOORD7;
                 float3 blDir : TEXCOORD8;
-                float3 form : TEXCOORD9; // xy = the place along the tile's two axes in the mesh's own metres, z = 1 on a chamfer strip
+                centroid float3 form : TEXCOORD9; // xy = the place along the tile's two axes in the mesh's own metres, z = 1 on a chamfer strip; centroid like uv: BbtsBlockForm compares the two, and half a pixel between them read as a free edge (a dash on every block border, rings on a far frozen lake)
+                float2 uvMid : TEXCOORD10; // the same tile position at the pixel's middle: only for the size of a pixel (a centroid jumps)
             };
 
             // #1957 animated tiles. TEXCOORD1.y = tint mode (low 4 bits) + 16*frames + 256*speedIndex + 1024*stripStart
@@ -213,14 +227,15 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             // What the fragment stage needs to know a block's rounded edges (BbtsBlockForm). The mesher pulls a face in by 6 cm
             // along every edge that stands free and closes the cut with a slanted strip (ChunkMesher.BevelAmount), while the tile
             // still runs across the whole face: where the tile's place and the place in the cell differ, the edge is a free one.
-            // A strip is known by its slant and by a corner 6 cm away from the cell's border, which a ramp does not have.
-            float3 BbtsFormCoord(float3 pos, float3 normal, float4 tangent)
+            // A strip is known by its slant and by a corner 6 cm away from the cell's border, which a ramp does not have; the strips
+            // of a terrain step lie anywhere in the cell, so the mesher marks them (ChunkMeshData.MarkCut: normal.w = -1).
+            float3 BbtsFormCoord(float3 pos, float4 normal, float4 tangent)
             {
-                float3 bitangent = cross(normal, tangent.xyz) * tangent.w;
-                float3 a = abs(normal);
+                float3 bitangent = cross(normal.xyz, tangent.xyz) * tangent.w;
+                float3 a = abs(normal.xyz);
                 float3 f = frac(pos);
                 float3 inset = abs(min(f, 1.0 - f) - 0.06);
-                float strip = max(a.x, max(a.y, a.z)) < 0.9 && min(inset.x, min(inset.y, inset.z)) < 0.004 ? 1.0 : 0.0;
+                float strip = normal.w < -0.5 || (max(a.x, max(a.y, a.z)) < 0.9 && min(inset.x, min(inset.y, inset.z)) < 0.004) ? 1.0 : 0.0;
                 return float3(dot(pos, tangent.xyz), dot(pos, bitangent), strip);
             }
 
@@ -260,6 +275,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
                 float tintMode;
                 o.uv = BbtsAnimatedUv(v.uv, v.sky.y, tintMode);
+                o.uvMid = o.uv;
                 // #2397: leaves and plants sway in the wind (the tile's v = 0 root … 1 tip for a plant quad).
                 // #2519: torches and lanterns stand rigid, sheltered plants stand still (BbtsBlockSway).
                 wp += BbtsBlockSway(wp, v.leaf.x, tintMode, v.sky.x, frac(v.uv.y * 32.0));
@@ -286,13 +302,13 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 o.wp = wp;
                 // The fragment stage sees the plain tint mode. Relief is packed at 114/127 of its value (ChunkMeshData.
                 // ReliefScale): a mesh built with 3-component normals reads w = 1 here and must stay flat.
-                o.skyl = float3(v.sky.x, tintMode, v.normal.w > 0.95 ? 0.0 : v.normal.w * (127.0 / 114.0));
+                o.skyl = float3(v.sky.x, tintMode, v.normal.w > 0.95 ? 0.0 : max(v.normal.w, 0.0) * (127.0 / 114.0));
                 o.leaf = v.leaf;
                 o.mat = v.color;
                 o.bl = v.bl;
                 o.blDir = v.blDir;
                 #if !defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
-                    o.form = BbtsFormCoord(v.positionOS.xyz, v.normal.xyz, v.tangent);
+                    o.form = BbtsFormCoord(v.positionOS.xyz, v.normal, v.tangent);
                 #endif
                 return o;
             }
@@ -366,6 +382,15 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 return SAMPLE_TEXTURECUBE_LOD(_Sc_RoomCube, sampler_Sc_RoomCube, dir, rough * _Sc_RoomMax.w).rgb;
             }
 
+            // The room in brushed metal: its fine rows draw every lamp out into a soft streak across the brush. `across` = the
+            // surface's own axis the streaks run along.
+            float3 BbtsRoomBrushed(float3 wp, float3 R, float3 across, float rough)
+            {
+                return 0.40 * BbtsRoomReflection(wp, R, rough)
+                     + 0.30 * BbtsRoomReflection(wp, normalize(R + 0.15 * across), rough)
+                     + 0.30 * BbtsRoomReflection(wp, normalize(R - 0.15 * across), rough);
+            }
+
             // A closed crown face drawn as rows of small round puffs — every puff a shade of its own (a hash of
             // the puff and its block), every other row shifted by half a puff, dark between them, and a dome-like tilt
             // of the normal so the light models each one. A stand-in for real small bodies: it shows how a closed,
@@ -381,6 +406,13 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float r2 = dot(f, f) * 4.0; // 0 at the puff's centre, 1 at its cell's edge, 2 in the corner
                 float shade = lerp(0.84, 1.12, h) * lerp(1.0, 0.60, smoothstep(0.55, 1.25, r2));
                 return float3(shade, f * (1.5 * saturate(1.0 - r2 * 0.35)));
+            }
+
+            // How much of the small cubes' own tones is left (Medium, High): all of it near the eye, seven tenths far out. With only a
+            // third left a wood was a stack of smooth slabs, as if cut from card; its leaves are what makes it a wood.
+            float BbtsCrownCalm(float dist)
+            {
+                return 1.0 - 0.30 * smoothstep(24.0, 75.0, dist);
             }
 
             // Staged crowns: the far picture of a crown cell — the closed cube face painted as 4 × 4 small
@@ -403,8 +435,20 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
 
                 float shade = h < 0.14 ? 0.60 : lerp(0.78, 1.1, h2);
                 shade *= lerp(1.0, lerp(0.84, 1.14, frac(wp.y * 4.0)), 1.0 - abs(n.y));
-                float detail = 1.0 - smoothstep(60.0, 130.0, distance(_WorldSpaceCameraPos, wp));
+                float dist = distance(_WorldSpaceCameraPos, wp);
+                float detail = 1.0 - smoothstep(60.0, 130.0, dist);
+                detail *= lerp(1.0, BbtsCrownCalm(dist), _Sc_LookEdge.w);
                 return float3(lerp(0.90, shade, detail), (float2(h2, frac(h * 23.7)) - 0.5) * (1.1 * detail));
+            }
+
+            // A crown as one body (Medium, High): the light a leaf takes by which way it is turned — tops the most, undersides little —
+            // and by the bough it belongs to: a slow map of lighter and darker clumps about five metres wide, and a slower one that parts
+            // one tree from the next. The small cubes' own tones alone made one noisy mass of a whole forest.
+            float BbtsCrownBody(float3 wp, float up)
+            {
+                float clump = BbtsNoise2(wp.xz * 0.19 + wp.y * float2(0.13, -0.17)).x;
+                float tree = BbtsNoise2(wp.xz * 0.07 + 17.0).x;
+                return lerp(0.92, up > 0.0 ? 1.28 : 0.60, abs(up)) * lerp(0.80, 1.20, clump) * lerp(0.88, 1.12, tree);
             }
 
             // Soft blocks — every block reads as a solid, softly rounded body. A free edge (BbtsFormCoord) rounds off: the normal
@@ -423,8 +467,9 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float whole;  // 1 where the face runs on into its neighbours on every side: the inside of a plain
             };
 
-            // `ground` = 1 on flat natural ground: there the joints hardly tilt the light, or a beach reads as a tiled floor.
-            BbtsForm BbtsBlockForm(float2 uv, float3 form, float3 wp, float3 gN, float3 T, float3 B, float px, float mode, float ground)
+            // `ground` = 1 on flat natural ground: there the joints hardly tilt the light, or a beach reads as a tiled floor. `keep` = what
+            // is left of the joints (BbtsNearJoint); the free edges stay whole.
+            BbtsForm BbtsBlockForm(float2 uv, float3 form, float3 wp, float3 gN, float3 T, float3 B, float px, float mode, float ground, float keep)
             {
                 BbtsForm o;
                 float2 t = saturate((frac(uv * 32.0) - 0.032) / 0.936); // the atlas keeps 3.2 % of a tile clear at its border
@@ -447,9 +492,9 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float fit = width / wide;
                 float2 k = saturate(1.0 - d / wide);
                 float2 fine = saturate(1.0 - d / max(width * 0.6, px * 1.5)) * saturate(width * 0.6 / max(px * 1.5, 1e-4));
-                o.tilt = side * k * k * lerp(0.35 * joint * (1.0 - 0.70 * ground), 0.95, open) * fit;
+                o.tilt = side * k * k * lerp(0.35 * keep * joint * (1.0 - 0.70 * ground), 0.95, open) * fit;
                 float2 crease = fine * fine * (3.0 - 2.0 * fine) * joint * (1.0 - open);
-                o.crease = max(crease.x, crease.y);
+                o.crease = max(crease.x, crease.y) * keep;
                 float2 lit = k * k * open;
                 o.edge = max(lit.x, lit.y) * fit;
                 o.cap = abs(gN.y) < 0.5 && side.y > 0.0 ? open.y * saturate(1.0 - d.y * 3.0) : 0.0;
@@ -508,6 +553,13 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             {
                 float lum = max(dot(tile, float3(0.2126, 0.7152, 0.0722)), 1e-3);
                 float3 deep = tile * tile * tile / (lum * lum) * float3(0.10, 0.14, 0.14);
+                // The tile's hue to the third power has no red left and lay between the snow as a sheet of blue paint. So more than half of
+                // it is the slate blue of the far ice (FarTerrainView), and the wind draws veils of snow over the sheet.
+                float slate = step(1.5, _Sc_LookWater.x);
+                deep = lerp(deep, dot(deep, float3(0.2126, 0.7152, 0.0722)) * float3(0.65, 1.0, 1.44), 0.60 * slate);
+                float2 along = float2(0.92 * wp.x + 0.39 * wp.z, -0.39 * wp.x + 0.92 * wp.z);
+                float veil = smoothstep(0.50, 0.90, 0.72 * BbtsNoise2(along / float2(46.0, 11.0)).x + 0.28 * BbtsNoise2(along / float2(9.0, 2.3) + 5.0).x);
+                veil *= slate * 0.42 * (1.0 - smoothstep(120.0, 300.0, dist));
                 float tone = lerp(0.85, 1.15, BbtsNoise2(wp.xz / 31.0).x); // whole reaches lie a shade darker or lighter
                 tone = lerp(tone, 1.0, smoothstep(140.0, 340.0, dist)); // far out one even tone instead of flicker
                 float cloud = inside > 0.0 ? lerp(0.5, BbtsNoise2(wp.xz * 0.9 - V.xz * 0.5).x, inside) : 0.5;
@@ -518,14 +570,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     split = (1.0 - smoothstep(0.0, 0.003 + 0.0006 * dist, gap)) * (1.0 - smoothstep(5.0, 13.0, dist)) * 0.30;
                 }
 
-                frost = saturate(0.45 * bank * bank + split);
+                frost = saturate(0.45 * bank * bank + split + veil);
                 float3 top = lerp(deep * (tone * lerp(0.85, 1.20, cloud)), lerp(lum.xxx, tile, 0.35) * 1.15, frost);
                 // The mirrored sky as a share of the light that falls on the ice: the caller lights this colour like any surface.
                 float3 d = normalize(reflect(-V, float3(0.0, 1.0, 0.0)) + float3(0.0, 0.12, 0.0));
                 float3 sky = BbtsMirrorClouds(BbtsMirrorSky(d, _Sc_FogSky.rgb), _Sc_FogSky.rgb, d);
                 // The far ice (FarTerrainView) carries one plain colour: the mirror fades before it begins.
                 float mirror = lerp(0.06, 0.62, pow(1.0 - saturate(V.y), 3.0)) * (1.0 - 0.8 * frost) * lerp(0.25, 1.0, BbtsNearWater(dist));
-                return lerp(top, min(sky * float3(0.60, 0.95, 1.03) / max(_Sc_LookSunHue.a, 0.05), 1.0), mirror * open * saturate(_Sc_FogSky.a * 2.0)); // no sky under a roof or in a cave
+                return lerp(top, min(sky * float3(lerp(0.60, 0.82, slate), 0.95, 1.03) / max(_Sc_LookSunHue.a, 0.05), 1.0), mirror * open * saturate(_Sc_FogSky.a * 2.0)); // no sky under a roof or in a cave
             }
 
             // The surface of a lava lake at `p` (metres): bright melt under a thin skin that has torn into small plates, the seams
@@ -594,6 +646,66 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 return add * (room / (room + max(dot(add, w), 0.0) + 1e-5));
             }
 
+            // How far a rounded edge really faces the light `L`: it has to be turned toward it, and more so than its face, or every
+            // side of a block would get the same bright line and the picture a wire mesh. A chamfer (`strip` 1) is a face of its own.
+            float BbtsEdgeFacing(float3 N, float3 gN, float3 L, float strip)
+            {
+                float turned = dot(N, L);
+                return smoothstep(0.10, 0.65, turned) * max(strip, saturate(0.20 + 3.0 * (turned - dot(gN, L))));
+            }
+
+            // How much of an edge can be drawn at all: it fades out before it is thinner than a pixel and a half, where its light would
+            // crawl along every step of a far hill. `wide` = the edge in metres.
+            float BbtsEdgeSeen(float wide, float eyeDist)
+            {
+                float pixel = eyeDist * 2.0 / max(_ScaledScreenParams.y * abs(UNITY_MATRIX_P._m11), 1.0);
+                return smoothstep(1.5, 3.0, wide / max(pixel, 1e-5));
+            }
+
+            // The traced light in open shade: as bright as it is, but in the hue the shade has everywhere else (BbtsWorldLight). What the
+            // sand before a wall throws back is orange, and with it the shade of a whole plain had the colour of its sunlit side.
+            // `shade` = that light at this point (BbtsShadeLight).
+            float3 BbtsOpenShade(float3 gi, float3 shade, float lean)
+            {
+                const float3 w = float3(0.2126, 0.7152, 0.0722);
+                return lerp(gi, shade * (dot(gi, w) / max(dot(shade, w), 1e-4)), lean);
+            }
+
+            // The hue of that light as the block's colour can take it. A cool light has little red, and what red ground gives back of it is grey:
+            // under it golden sand turned to clay and a red trunk to mud. So on warm ground the light keeps its red and only loses strength; the
+            // ground stays itself, darker and a little cooler. White things mirror every hue there is, and a violet or deep blue one would dye
+            // them: on them the shade is a faint blue at most.
+            float3 BbtsShadeOn(float3 albedo, float3 shade)
+            {
+                float white = smoothstep(0.55, 0.80, min(albedo.r, min(albedo.g, albedo.b)) / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3));
+                float warm = smoothstep(1.05, 1.50, albedo.r / max(albedo.g, 1e-3));
+                float red = lerp(shade.r, max(shade.r, 2.0 * shade.g), warm);
+                return float3(lerp(red, min(shade.r, shade.g), white), shade.g, min(shade.b, 1.25 * shade.g));
+            }
+
+            // The light of the open sky on a side turned to `N`: the sky's own hue from above, a quarter of the ground's on a wall. (The flat
+            // fill gives a wall half of the ground's; the traced light brings the ground's part itself.)
+            float3 BbtsShadeLight(float3 N)
+            {
+                return lerp(_Sc_AmbGround.rgb, _Sc_AmbSky.rgb, saturate(N.y * 0.5 + 0.75));
+            }
+
+            // The seam where dark rock meets a lake of melt: the last half metre of the stone glows. `bl` = the baked light, `raw` = its
+            // brightest channel. With the reach melt has on Medium and High (GameLook.EmitterLight) that is 1.05 at the foot of a wall that
+            // stands in the lake, 0.98 one block up and at the rim of a shore level with the lake, 0.75 a block behind it.
+            // Fire plants give as much of nearly the same light and stand all along the shores, but they are no melt. On a wall the
+            // place tells: melt is solid and closes the foot of the wall (`closed` 0..1), and its light does not come from above, as it
+            // does in a plant's own cell (`toLight` = where the light comes from). On a level shore only the colour does: a plant's light still
+            // has a trace of blue where melt's has none left. A crystal close by takes the seam off such a shore, too.
+            float BbtsMeltSeam(float3 bl, float raw, float3 toLight, float closed, float flatTop, float3 wp)
+            {
+                float near = smoothstep(0.95, 1.07, raw + 0.08 * flatTop);
+                float wall = smoothstep(0.10, 0.55, closed) * (1.0 - smoothstep(0.15, 0.38, toLight.y));
+                float shore = 1.0 - smoothstep(0.004, 0.012, bl.b / max(raw, 1e-3));
+                return near * near * lerp(wall, shore, flatTop) * saturate(_Sc_LookMelt.a * 1.5)
+                    * (1.0 - smoothstep(3.0, 6.0, abs(wp.y - _Sc_LookMelt2.x)));
+            }
+
             // How much of a baked light comes from melt or fire: 1 at a deep orange or red, 0 at everything whiter, greener or bluer.
             float BbtsMolten(float3 light)
             {
@@ -613,6 +725,24 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 glow.g += 0.12 * glow.r * hot * foot;
                 return glow * (saturate(_Sc_LookGlowHaze.a) * low * low * saturate(0.5 - 0.6 * N.y) * 0.55 * lerp(1.0, lerp(0.60, 1.90, foot), hot));
             }
+
+            // How far this place stands in the light of a lake of melt (Medium and High), by its height over that lake: in full at
+            // the lake, half five blocks up, a quarter at ten, and a last trace up to 24, under the rims of the plateaus. The mean of all
+            // lights (above) is no measure: crystals and fire plants up there pulled the glow off the foot. Nothing without a lake.
+            // `open` 0..1 = how surely that light finds a way here at all: by the height alone a sealed tunnel glowed too. It is gone where
+            // the streamed blocks end, for the far land has none.
+            float BbtsLakeLight(float3 wp, float open)
+            {
+                float high = wp.y - _Sc_LookMelt2.x;
+                float rest = saturate(1.0 - max(high, 0.0) / 24.0);
+                return _Sc_LookEdge.y * saturate(_Sc_LookMelt.a * 1.5) * open * (1.0 - smoothstep(3.0, 9.0, -high))
+                    * BbtsNearWater(distance(wp.xz, _WorldSpaceCameraPos.xz))
+                    * (0.30 * exp(-max(high, 0.0) / 4.0) + 0.70 * rest * rest);
+            }
+
+            // The colour of melt's light on dark stone. The lava's own light has next to no green, and what little of it black rock gives
+            // back came out of the tone curve as blood red; the eye takes a glowing wall for orange.
+            static const float3 BbtsMeltHue = float3(1.0, 0.29, 0.06);
 
             // Black rock and coal give back so little that by night or beside a lava lake a cliff or a path is one flat hole. The
             // darker a texel, the more it is lifted, never to one level, so the stone keeps its pattern. In the dark only bare
@@ -646,6 +776,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             float3 BbtsMeltOnRock(float3 bl, float raw, float up, float share)
             {
                 float3 hue = _Sc_LookGlowHaze.rgb / max(max(_Sc_LookGlowHaze.r, max(_Sc_LookGlowHaze.g, _Sc_LookGlowHaze.b)), 1e-4);
+                hue = lerp(hue, BbtsMeltHue, _Sc_LookEdge.y);
                 float warm = saturate(1.8 * (bl.r - bl.b) / max(bl.r, 1e-4)) * share;
                 bl = lerp(bl, max(bl.r, max(bl.g, bl.b)) * hue, 0.75 * warm);
                 return bl * lerp(1.0, lerp(0.22, 1.0, smoothstep(0.08, 0.60, raw)), up * warm);
@@ -667,6 +798,42 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 return lerp(1.0, (0.50 + over / (1.0 + over / 0.40)) / (0.50 + over), weight);
             }
 
+            // The block a point of a face belongs to, counted in the mesh's own frame: it turns with a rock in space and travels with a wagon.
+            float3 BbtsOwnCell(float3 wp, float3 gN)
+            {
+                #if !defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                    return floor(TransformWorldToObject(wp - gN * 0.5) + 0.001);
+                #else
+                    return floor(wp - gN * 0.5);
+                #endif
+            }
+
+            // A block of crystal is a clear body with light in it, in the deep colour of its stone (Medium, High): two cuts through each
+            // face part it into light and dark planes, the light gathers in the middle, and the rounded edges are the palest part,
+            // still in its hue. As one even glow over the whole tile it was a white box. `side` 0..1 = an upright face; a top is far
+            // calmer and darker, because on a crystal world the whole ground is one. `calm` 0..1 = how far this face belongs to such a
+            // ground: side by side the cuts and the bright middles drew the grid again. `px` = a pixel's width in tiles. Returns
+            // the colour it shines in, at full emission.
+            float3 BbtsCrystalGlow(float3 albedo, float2 uv, float3 cell, float side, float edge, float px, float calm)
+            {
+                float peak = max(max(albedo.r, max(albedo.g, albedo.b)), 0.02);
+                float3 hue = albedo / peak;
+                float2 f = frac(uv * 32.0) - 0.5;
+                float own = BbtsHash3(cell + 1.7);
+                float turn = own * 6.2832;
+                float2 a = float2(cos(turn), sin(turn));
+                float2 b = float2(cos(turn + 2.0), sin(turn + 2.0));
+                float w = max(px, 0.012);
+                float planes = 0.55 + 0.55 * smoothstep(-w, w, dot(f, a) + 0.12) + 0.45 * smoothstep(-w, w, dot(f, b) - 0.08);
+                planes = lerp(1.0, planes, (1.0 - smoothstep(0.10, 0.35, px)) * (1.0 - calm)); // smaller than a few pixels it would only flicker
+                float2 off = abs(f) * 2.0;
+                float heart = lerp(1.0 - smoothstep(0.1, 1.0, max(off.x, off.y)), 0.35, calm);
+                float glow = lerp(0.42 * lerp(1.0, planes, 0.30), planes * (0.90 + 0.70 * heart) * lerp(lerp(0.75, 1.20, frac(own * 7.3)), 1.0, 0.5 * calm), side);
+                float milk = lerp(0.12, 0.06 + 0.16 * heart * heart * planes, side); // light seen through much stone is pale
+                float3 deep = hue * hue * (peak * glow) + float3(0.70, 0.90, 1.00) * (peak * milk);
+                return lerp(deep, (hue * 0.80 + 0.12) * (peak * lerp(0.9, 2.6, side)), 0.75 * edge * edge);
+            }
+
             // The lens of a round ceiling lamp, at the screen's resolution: the tile's circle is 64 texels wide and stood in large
             // steps right over the head. From the middle outward: hot glass that dims toward its edge, a dark groove, a metal
             // ring with a bright and a dark side, the plate it sits on. The glass takes its colours from the tile; a = 1 on the glass, 0 on the metal.
@@ -681,6 +848,16 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float3 lens = lerp(core, glass * 0.62, smoothstep(0.30, 0.86, r));
                 // A ship's lamps burn warm: cream in the middle and amber toward the ring.
                 lens *= lerp(float3(1.0, 1.0, 1.0), lerp(float3(1.0, 0.90, 0.72), float3(0.92, 0.56, 0.27), smoothstep(0.15, 0.84, r)), aboard);
+                // Cut glass, like the lamp of a lighthouse: a clear eye in the middle and eight steps round it, each bright on its
+                // inner edge and falling to a dark groove, with fine ribs across. As one smooth disc the lens burnt out to a blank
+                // white plate. Steps finer than the screen melt into their mean, so a far lamp keeps its brightness and does not flicker.
+                // The grooves are shallow: dark ones made a shooting target of the lamp.
+                float step8 = frac(saturate((r - 0.20) / 0.60) * 8.0);
+                float cut = lerp(1.0, 0.60, step8) * lerp(0.32, 1.0, smoothstep(0.0, 0.24, step8) * (1.0 - 0.5 * smoothstep(0.90, 1.0, step8)));
+                float ribs = 0.5 + 0.5 * cos(atan2(p.y, abs(p.x) + 1e-4) * 28.0);
+                cut *= 1.0 - 0.16 * ribs * (1.0 - smoothstep(0.10, 0.35, 4.5 * px / max(r, 0.05)));
+                cut = lerp(cut, 0.68, max(0.78 * _Sc_LookEdge.z, smoothstep(0.25, 0.70, 13.3 * px))) * (0.88 - 0.10 * smoothstep(0.62, 0.80, r));
+                lens *= lerp(cut, 1.0, 1.0 - smoothstep(0.15, 0.25, r));
                 // The ring is a round bar of polished steel: its inner flank catches the glass, its outer one the room, and a
                 // thin highlight runs along the side toward the light. Four screws hold the plate.
                 float across = clamp((r - 0.905) / 0.08, -1.0, 1.0);
@@ -691,15 +868,17 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float plate = 0.055 + 0.035 * (1.0 - smoothstep(0.028 - px, 0.028 + px, screw));
                 float3 col = lerp(lens, float3(0.02, 0.02, 0.022), smoothstep(0.80 - px, 0.80 + px, r));
                 col = lerp(col, ring * float3(0.95, 1.0, 1.05), smoothstep(0.825 - px, 0.825 + px, r));
-                col = lerp(col, plate * float3(0.95, 1.0, 1.05), smoothstep(0.985 - px, 0.985 + px, r));
+                // The plate next to the ring catches a little of the glass's light.
+                float3 spill = glass * lerp(float3(1.0, 1.0, 1.0), float3(1.0, 0.70, 0.40), aboard) * (0.07 * exp(-7.0 * max(0.0, r - 0.985)));
+                col = lerp(col, plate * float3(0.95, 1.0, 1.05) + spill, smoothstep(0.985 - px, 0.985 + px, r));
                 return float4(col, 1.0 - smoothstep(0.80 - px, 0.80 + px, r));
             }
 
             half4 frag(Varyings i) : SV_Target
             {
                 // Explicit gradients from the mesh UV: the parallax offset below must not change the mip selection.
-                float2 dUx = ddx(i.uv);
-                float2 dUy = ddy(i.uv);
+                float2 dUx = ddx(i.uvMid);
+                float2 dUy = ddy(i.uvMid);
                 float2 uv = i.uv;
                 // #3461: inside the distance haze (worlds with air only) the texture detail softens — 0 nearby and on
                 // airless worlds. The relief and the normal map calm down by the same share.
@@ -741,13 +920,19 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // metal (0.75 and up), so the fronts of machines stay sharp.
                 float built = _Sc_ScreenFx > 0.5 && i.mat.g > 0.74 && i.mat.a < 0.01 && i.leaf.x < 0.5 && (i.skyl.y < 0.5 || (i.skyl.y > 2.5 && i.skyl.y < 3.5))
                     ? _Sc_Look.x * (1.0 - BbtsCabin(i.wp)) * lerp(0.55, 1.0, smoothstep(3.0, 12.0, distance(i.wp, _WorldSpaceCameraPos))) : 0.0;
-                float tileMask = 1.0;
-                if (natural > 0.001 || built > 0.0 || lampLens || ice || fineLava || crystal)
+                bool worn = _Sc_LookNear.w > 0.0 && i.mat.g > 0.3 && i.mat.a < 0.01; // metal that shows its wear
+                bool oreSheen = _Sc_LookNear.x > 0.0 && i.mat.g > 0.3 && i.mat.a > 0.01 && i.mat.a < 0.35 && i.skyl.y < 0.5; // iron, copper and titanium ore: no natural face, but rock
+                float4 card = float4(1.0, 0.0, 128.0 / 255.0, 0.0);
+                if (natural > 0.001 || built > 0.0 || lampLens || ice || fineLava || crystal || worn || oreSheen)
                 {
-                    tileMask = BbtsPaintDesign() ? 0.0 : BbtsTileMask(uv);
+                    card = BbtsTileCard(uv);
+                    card = BbtsPaintDesign() ? float4(0.0, 0.0, card.ba) : card;
                 }
 
+                float tileMask = card.r;
                 float held = BbtsTileHeld(tileMask);
+                float kind = BbtsNearKind(card); // which natural material the tile is (0 = none)
+                worn = worn && held > 0.5 && card.g < 0.002; // a bare plate: neither rock nor a tile with a picture on it
                 built *= held;
                 lampLens = lampLens && held > 0.5;
                 ice = ice && held > 0.5;
@@ -799,6 +984,22 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float ribs = i.skyl.y > 3.5 && i.skyl.y < 4.5 && _Sc_ScreenFx > 0.5 ? natural * held : 0.0;
                 labCalm = max(labCalm, max(0.5 * ribs, i.form.z * natural * held * _Sc_ScreenFx));
                 labCalm = max(labCalm, 0.68 * built);
+                // On open ground the same tile lies side by side to the horizon. Before the feet it is the picture of the block; further out
+                // it only tells of the tiles, so loose ground fades to nearly its mean there and the patches draw it instead.
+                float plain = _Sc_LookNear.y > 0.0 && kind > 0.5 ? saturate(_Sc_LookNear.y) * natural * held * smoothstep(0.70, 0.90, i.wn.y) : 0.0;
+                if (plain > 0.0)
+                {
+                    labCalm = max(labCalm, 0.45 * plain * BbtsNearLoose(kind) * smoothstep(8.0, 26.0, distance(i.wp, _WorldSpaceCameraPos)));
+                }
+
+                // The top of a block on a world whose whole ground is crystal: there the tile, its joints and its relief step back for the
+                // large forms (BbtsCrystalPlain), and steps, shadows and crystals draw the land.
+                float gem = crystal ? _Sc_LookGround.y * saturate(-_Sc_LookSea.w) * smoothstep(0.70, 0.90, i.wn.y) : 0.0;
+                if (gem > 0.0)
+                {
+                    labCalm = max(labCalm, gem * lerp(0.60, 0.92, smoothstep(3.0, 14.0, distance(i.wp, _WorldSpaceCameraPos))));
+                }
+
                 float colourSoft = closedCrown ? 1.0 : max(soft, labCalm);
                 // Leaf picture: the small cubes of a near cluster show the leaf tile at a share of its strength
                 // (_Sc_LookLeaf.x) instead of the tile's mean alone. A cube stays whole: where the tile has a hole — the
@@ -814,6 +1015,8 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                         leafGap = 1.0 - _Sc_LookLeaf.w * leafShare * (1.0 - leafSolid);
                     }
                 #endif
+                float3 drawn = float3(1.0, 1.0, 1.0);    // the tile's picture at this point …
+                float3 tileMean = float3(1.0, 1.0, 1.0); // … and the tile as a whole
                 if (colourSoft > 0.001)
                 {
                     // #3461: fade toward the tile's average colour instead of a coarser mip: the point-filtered mips would
@@ -831,6 +1034,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
 
                     float3 meanRgb = i.leaf.x > 0.5 ? saturate(mean.rgb / max(mean.a, 0.25)) : mean.rgb;
                     texel.rgb = lerp(texel.rgb, meanRgb, colourSoft);
+                    drawn = texel.rgb;
+                    tileMean = meanRgb;
+                }
+
+                if (plain > 0.0)
+                {
+                    // The ground's variant tiles are a shade darker and lighter than its own: beyond the first steps that is a chequerboard.
+                    texel.rgb *= lerp(1.0, 1.0 / BbtsTileTone(card), plain * smoothstep(4.0, 10.0, distance(i.wp, _WorldSpaceCameraPos)));
                 }
 
                 texel.rgb *= leafGap;
@@ -908,6 +1119,21 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     albedo = BbtsFloraTint(albedo, tint, i.leaf.x); // #2834: blossoms and berries in their own colours
                 }
 
+                if (closedCrown && _Sc_LookEdge.w > 0.0 && i.skyl.y < 1.5) // leaves a player dyed keep their colour as it is
+                {
+                    #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                        // The cube's own tone came with its tint (CrownClusters.CrownFaceLook: 1.14 - 0.07 for each step of its class). A crown in
+                        // its painted colours (blossoms, mode 0) never took it.
+                        if (i.skyl.y > 0.5 && _Sc_FloraTint.a > 0.5)
+                        {
+                            albedo *= lerp(0.96 / (1.14 - 0.07 * min(i.mat.r * 255.0, 5.0)), 1.0, BbtsCrownCalm(distance(i.wp, _WorldSpaceCameraPos)));
+                        }
+                    #endif
+                    // The darkest leaves (the giant trees') give back a little more, or their crowns are black shapes in any light.
+                    float leaves = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+                    albedo *= BbtsCrownBody(i.wp, normalize(i.wn).y) * (1.0 + 1.2 * saturate(1.0 - leaves / 0.09));
+                }
+
                 // The strongest colours of natural faces are held back a little (the look slider; none at candy). A painted hull
                 // (mode 2), a dyed block or flower (mode 3) and a painted tile keep the colour their player gave them, a glowing
                 // one its light (`hold` is 0 there).
@@ -924,6 +1150,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 }
 
                 albedo = BbtsPaleGround(albedo, natural * held);
+                UNITY_BRANCH
+                if (_Sc_LookNear.z > 0.0 && natural * held > 0.0 && i.leaf.x < 0.5 && i.skyl.y < 1.5 && kind > 0.5 && (kind < 4.5 || kind > 7.5))
+                {
+                    // Ground and rock change slowly from place to place, as the far land behind them does.
+                    float around = BbtsNearWater(distance(i.wp.xz, _WorldSpaceCameraPos.xz));
+                    albedo *= lerp(float3(1.0, 1.0, 1.0), BbtsGroundPatches(i.wp, i.wn.y, around), natural * held);
+                }
+
                 float3 light = (_Sc_Light.a < 0.5) ? float3(1, 1, 1) : _Sc_Light.rgb;
 
                 float3 gN = normalize(i.wn);
@@ -945,6 +1179,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // Black rock keeps a trace of colour to catch the light with, by day and by night; without it a cliff is one flat hole.
                 // (Coal has a trace of metal and counts as natural by half only: the doubled share takes it in full.)
                 float murk = 0.0;
+                float ownLum = dot(albedo, float3(0.2126, 0.7152, 0.0722)); // the stone as it is, for the glow of a lake of melt
                 if (natural * held > 0.0)
                 {
                     albedo = BbtsRockLift(albedo, i.skyl.y, saturate(2.0 * natural) * held, murk);
@@ -958,7 +1193,24 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 if (formed)
                 {
                     float ground = max(0.8 * built, smoothstep(0.7, 0.9, gN.y) * (ice ? 1.0 : natural * held * BbtsJointShare(i.skyl.y, i.mat)));
-                    form = BbtsBlockForm(i.uv, i.form, i.wp, gN, T, B, max(length(dUx), length(dUy)) * 32.0, i.skyl.y, ground);
+                    float keep = 1.0;
+                    if (_Sc_LookNear.y > 0.0 && natural * held > 0.0)
+                    {
+                        keep = lerp(1.0, BbtsNearJoint(smoothstep(0.70, 0.90, gN.y), eyeDist), natural * held * BbtsJointShare(i.skyl.y, i.mat));
+                    }
+
+                    keep *= 1.0 - 0.55 * gem; // a trace of the joints stays, or the plain is a sheet without a scale
+
+                    form = BbtsBlockForm(i.uv, i.form, i.wp, gN, T, B, max(length(dUx), length(dUy)) * 32.0, i.skyl.y, ground, keep);
+                }
+
+                // Far ice takes its tile's own mean: the atlas's small mips mix the tile with its neighbours, and the lake's deep
+                // colour, a power of it, made brown bands and rings of that.
+                UNITY_BRANCH
+                if (ice && _Sc_LookWater.x > 1.5 && eyeDist > 14.0)
+                {
+                    float3 ownMean = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, (floor(uv * 32.0) + 0.5) / 32.0, max(_Sc_DistSoft.w, _Sc_Look2.x)).rgb;
+                    albedo = lerp(albedo, ownMean, smoothstep(14.0, 40.0, eyeDist));
                 }
 
                 // Upright faces differ a little from block to block, so a wall of one material is a pile of stones, not one sheet.
@@ -999,6 +1251,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     frost = lerp(hillFrost, lakeFrost, lake);
                 }
 
+                UNITY_BRANCH
+                if (gem > 0.0)
+                {
+                    float4 stone = BbtsCrystalPlain(albedo, i.wp.xz);
+                    albedo = lerp(albedo, stone.rgb, gem);
+                    frost = stone.w * gem;
+                }
+
                 // Far out a tile's relief is smaller than a pixel: the read is saved there (explicit gradients, so it may sit in a branch).
                 float4 nrm = float4(0.5, 0.5, 1.0, 0.94);
                 float reliefFar = smoothstep(30.0, 45.0, eyeDist);
@@ -1018,12 +1278,19 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // With the ribs' colour calmed, their relief at full strength would stand as black and white bars, so it calms along.
                 // The seams and rivets of a built wall go the same way.
                 float ribCalm = (i.skyl.y > 3.5 && i.skyl.y < 4.5) ? max(0.65 * labCalm, 0.45 * ribs) : 0.70 * built;
+                ribCalm = max(ribCalm, 0.60 * gem);
                 tn.xy *= 1.0 - ribCalm;
                 nrm.a = lerp(nrm.a, 1.0, ribCalm);
                 // A closed crown takes its puffs' tilt instead of the leaf tile's relief; every other opaque
                 // face gets the block's rounded border and its joints (BbtsBlockForm) on top of its own relief.
                 float jointShade = 1.0;
                 float edgeLift = form.edge; // how far the point lies on a block's rounded border
+                if (crystal)
+                {
+                    // On a world of crystal a bright rim round every step was a white line drawn on the ground.
+                    edgeLift *= 1.0 - 0.6 * _Sc_LookGround.y * saturate(-_Sc_LookSea.w);
+                }
+
                 if (closedCrown)
                 {
                     tn.xy = puff.yz;
@@ -1045,16 +1312,97 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 }
 
                 float3 N = normalize(tn.x * T + tn.y * B + tn.z * gN);
-                // Fine grain on natural faces (the tile gives the colour, the grain the surface).
+                float nearShown = 0.0;  // how much of the fine relief up close stands here
+                float nearPolish = 0.0; // what it adds to the gloss
+                float nearWide = 0.0;   // a pixel in metres on a face that wears the relief, 0 on any other
+                #if !defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                    float wide = max(length(dUx), length(dUy)) * 32.0; // a pixel in metres
+                    float2 reach = _Sc_LookNear.x > 0.0 && formed && kind > 0.5 ? BbtsNearShare(eyeDist) : float2(0.0, 0.0);
+                    nearWide = _Sc_LookNear.x > 0.0 && formed && kind > 0.5 ? wide : 0.0;
+                    UNITY_BRANCH
+                    if (reach.y > 0.0)
+                    {
+                        // Snow that has fallen on the ground hides what is under it; a rounded edge is rubbed smooth.
+                        float snowed = _Sc_Surface.z > 0.5 ? 0.8 * smoothstep(0.25, 0.70, _Sc_Surface.y * saturate(gN.y)) : 0.0;
+                        bool ore = abs(kind - BBTS_NEAR_ORE) < 0.5 && i.skyl.y < 0.5; // with its metal and its sheen it is no natural face, or half of one
+                        float much = held * (ore ? 1.0 : natural) * (1.0 - soft) * (1.0 - snowed);
+                        // A material that has no grain of its own here (the short version, grown ground) keeps half of the old one.
+                        bool grained = kind < 1.5 || (_Sc_LookNearFine > 0.5 && kind < 8.5);
+                        nearShown = much * reach.x * saturate(_Sc_LookNear.x) * (grained ? 1.0 : 0.5);
+                        // The pattern lies in the world, so it runs on from block to block and round corners. Wood follows its own tile, and
+                        // what may move takes the place in its own mesh.
+                        bool wood = kind > 4.5 && kind < 7.5;
+                        bool rests = BbtsNearRests();
+                        bool top = abs(gN.y) > 0.6;
+                        float2 at = i.form.xy;
+                        float3 along = T;
+                        float3 rise = B;
+                        if (rests && wood)
+                        {
+                            at = float2(dot(i.wp, T), dot(i.wp, B));
+                        }
+                        else if (rests)
+                        {
+                            at = top ? i.wp.xz : float2(i.wp.x + i.wp.z, i.wp.y);
+                            along = top ? float3(1.0, 0.0, 0.0) : float3(1.0, 0.0, 1.0);
+                            rise = top ? float3(0.0, 0.0, 1.0) : float3(0.0, 1.0, 0.0);
+                        }
+
+                        BbtsNear near = BbtsNearRelief(kind, at, wide, reach, top ? 1.0 : 0.0);
+                        much *= _Sc_LookNear.x * (1.0 - 0.6 * form.edge) * (1.0 - 0.7 * form.crease); // calm along a joint, or it could not be seen
+                        float3 lean = near.slope.x * along + near.slope.y * rise;
+                        N = normalize(N - (lean - gN * dot(lean, gN)) * much);
+                        albedo *= 1.0 + near.tone * much;
+                        nrm.a *= 1.0 - 0.5 * saturate(near.pit * much);
+                        nearPolish = near.polish * much;
+                        // Black rock on a world of melt is glassy in places and looks wet.
+                        float glassy = _Sc_LookMelt2.z * (abs(kind - BBTS_NEAR_ROCK) < 0.5 ? 1.0 : 0.0);
+                        if (glassy > 0.0)
+                        {
+                            float black = 1.0 - smoothstep(0.03, 0.12, dot(albedo, float3(0.2126, 0.7152, 0.0722)));
+                            nearPolish += 0.24 * glassy * black * much * reach.y * smoothstep(0.45, 0.75, BbtsNoise2(at * 1.1 + 13.0).x);
+                        }
+                    }
+
+                    UNITY_BRANCH
+                    if (worn && formed)
+                    {
+                        float2 at = BbtsNearRests() ? float2(dot(i.wp, T), dot(i.wp, B)) : i.form.xy;
+                        float2 wear = BbtsMetalWear(at, wide, form.edge, 1.0 - smoothstep(0.25, 0.60, nrm.a), eyeDist); // real grooves only
+                        nearPolish = wear.x;
+                        albedo *= i.skyl.y < 0.5 ? 1.0 + wear.y : 1.0; // a hull's paint and a dye keep their colour
+                    }
+                #endif
+                // Fine grain on natural faces (the tile gives the colour, the grain the surface). Up close the relief above takes its place.
                 if (_Sc_Look3.z > 0.0)
                 {
-                    albedo *= BbtsLookGrain(i.wp - gN * 0.01, 1.6 * _Sc_Look3.z * BbtsLookNatural(i.skyl.y, i.mat), distance(_WorldSpaceCameraPos, i.wp));
+                    float grain = 1.6 * _Sc_Look3.z * BbtsLookNatural(i.skyl.y, i.mat) * (1.0 - nearShown);
+                    UNITY_BRANCH
+                    if (nearWide > 0.0)
+                    {
+                        albedo *= BbtsNearGrain(i.wp - gN * 0.01, grain, eyeDist, nearWide);
+                    }
+                    else
+                    {
+                        albedo *= BbtsLookGrain(i.wp - gN * 0.01, grain, distance(_WorldSpaceCameraPos, i.wp));
+                    }
                 }
 
                 float3 L = normalize(_Sc_SunDir.xyz);
                 float3 V = normalize(_WorldSpaceCameraPos - i.wp);
                 float ndl = saturate(dot(N, L));
                 float sky = saturate(i.skyl.x);
+                float3 shadowAt = i.wp;
+                if (edgeLift > 0.0 && _Sc_LookEdge.x > 0.5 && _Sc_SpaceEdges <= 0.0)
+                {
+                    // The rounded border of a top leans outward, so on every side but the sun's own it lost its sun: a step was bright at one
+                    // block and dark at the next. The top's border keeps what the top gets, and the slanted strip under it half of that where it
+                    // is turned away: there the rim is a little darker, not black. The strip asks for the shadow at the top's height, or the
+                    // block it belongs to would shade it.
+                    float slant = step(0.5, i.form.z) * step(0.3, gN.y);
+                    ndl = max(ndl, max(saturate(dot(gN, L)), 0.5 * slant * saturate(L.y)) * smoothstep(0.3, 0.7, gN.y));
+                    shadowAt.y += 0.08 * slant;
+                }
 
                 // #2398: wet ground after rain, snow caps after snowfall — upward, skylit faces only (not the lava
                 // surface, whose glow is the point). Adjusts the albedo and the material gloss in place.
@@ -1073,6 +1421,11 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     }
                 }
 
+                if (nearPolish != 0.0)
+                {
+                    glossIn = BbtsNearGloss(glossIn, nearPolish * (1.0 - snowCap));
+                }
+
                 // Sun shadow map (URP main light): 1 where lit, →0 in shadow. Only the direct-sun terms are
                 // shadowed (ambient/sky fill + emissive stay), so shadowed faces dim but never go black.
                 // #1518: the lookup only feeds terms multiplied by ndl*sky, so a face turned away from the sun
@@ -1081,13 +1434,20 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // #1612: blended toward "lit" by the URP shadow-distance fade, so the shadow map's edge dissolves
                 // instead of marching across the terrain as a hard line at the preset distance (40/70/110 m).
                 float shadow = (ndl * sky > 0.0)
-                    ? lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(i.wp)), 1.0, GetMainLightShadowFade(i.wp))
+                    ? lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(shadowAt)), 1.0, GetMainLightShadowFade(i.wp))
                       * BbtsCloudShade(i.wp) // #2394: drifting cloud shadows ride the same direct-sun term
                     : 0.0;
 
                 // Per-vertex AO (mesher, in .b) widened to a visible contact-shadow range, then multiplied by
                 // the texture-scale cavity AO (normal map alpha). Diffuse-only — spec/reflection stay crisp.
                 float faceAo = lerp(0.62, 1.0, i.mat.b) * lerp(1.0, closedCrown ? 1.0 : nrm.a, 0.6) * jointShade;
+                if (gem > 0.0)
+                {
+                    // Light from within that knows no shadow and no corner made the plain flat: a trace of both. The shadow's part goes with
+                    // the sun's height, or the whole plain would darken at once in the moment the sun sets.
+                    shines *= lerp(1.0, lerp(1.0, lerp(0.82, 1.0, shadow), smoothstep(0.0, 0.25, L.y)) * faceAo, gem);
+                }
+
                 // #1457 (open sky 0.70 → 0.78), #1611 (sealed end 0.26 → 0.32), #3265: the sky ambient ramp of AtmosphereCommon —
                 // unchanged from the shade floor up, almost nothing in a sealed cave or tunnel (0.02), where the flat dark
                 // floor below, the lamps and the torches are what is left. Dark, never pitch black.
@@ -1120,6 +1480,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float giBlockLight = 1.0;
                 float giKeep = 1.0;
                 float3 giLight = float3(0.0, 0.0, 0.0);
+                float giCool = 0.0; // how far this point lies in open shade
                 #if defined(_SCREEN_SPACE_IRRADIANCE)
                     // The rays do not know a parked ship's hull: they would light its cabin like open ground, so there is none of it there.
                     giShare = saturate(_Sc_IndirectLight.x) * (1.0 - cabin);
@@ -1128,6 +1489,27 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     // Everything below is multiplied by faceAo; the traced light gets lerp(faceAo, 1, spare) instead.
                     giLight = SampleScreenSpaceGI(i.positionCS.xy, GetInvPreExposureMultiplier())
                         * (giShare * lerp(faceAo, 1.0, saturate(_Sc_IndirectLight.w)) / max(faceAo, 0.05));
+                    if (_Sc_IndirectLight2.x > 0.0)
+                    {
+                        // Light and shade part in hue, as they do on the tiers without the rays: by day the traced light of open shade
+                        // leans to the shade's hue. It keeps the colour it brings where that is the picture's strength: under a roof and in
+                        // a cave, in a corner close to what throws it back, on undersides and near melt.
+                        // Leaves keep it as well: a crown is one body with its own light and shade.
+                        float corner = saturate((1.0 - i.mat.b / BbtsFaceShade(gN)) / 0.45) * (1.0 - i.form.z);
+                        float glowing = max(BbtsMolten(i.bl) * saturate(3.0 * i.bl.r), BbtsMolten(giLight) * saturate(_Sc_LookGlowHaze.a * 1.5));
+                        giCool = _Sc_LookDay.x * _Sc_Look.x * smoothstep(0.60, 0.95, sky) * lerp(0.4, 1.0, saturate(gN.y + 1.0))
+                            * (1.0 - 0.6 * corner) * (1.0 - glowing) * (1.0 - 0.85 * smoothstep(0.02, 0.20, ndl) * sunOpen * shadow) * (i.leaf.x > 0.5 ? 0.0 : _Sc_IndirectLight2.x);
+                        giLight = BbtsOpenShade(giLight, BbtsShadeOn(albedo, BbtsShadeLight(gN)), giCool);
+                    }
+
+                    if (_Sc_IndirectLight2.z > 0.0)
+                    {
+                        // Melt shines four times as strong into the rays (IndirectLightRules.MeltRayGain). Pale sand beside a lake of melt gives
+                        // the day back already and would burn into a yellow hole.
+                        float inDay = BbtsLampDay() * _Sc_Look.x * smoothstep(0.40, 0.95, sky);
+                        giLight *= 1.0 - 0.65 * inDay * smoothstep(0.06, 0.30, dot(albedo, float3(0.2126, 0.7152, 0.0722)))
+                            * BbtsMolten(giLight) * saturate(_Sc_LookGlowHaze.a * 1.5);
+                    }
                 #endif
                 // By day the sides of a block part: in the shade the ones toward the sun's half of the sky get more of its light and
                 // the ones turned away less, whatever the sun does not reach lies a tenth deeper in it, and an upright face in the sun
@@ -1140,13 +1522,37 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float sunForm = 1.0 + byDay * 0.24 * upright;
                 float3 col = albedo * (BbtsWorldLight(light, amb * giKeep * skyForm, BbtsSunFacing(ndl) * sunOpen * shadow * sunForm, gN) + giLight + BbtsDarkFloor() * lerp(float3(1, 1, 1), indoorCol, saturate(indoorShare))) * faceAo;
                 col += albedo * indoorCol * (indoorShare * 0.5 * giKeep) * faceAo;
+                #if defined(_SCREEN_SPACE_IRRADIANCE)
+                    if (giCool > 0.0)
+                    {
+                        // The light of the open sky lies on a surface as a thin veil that has little of the surface's own colour: yellow sand gives
+                        // back hardly any blue, and without the veil its shade was orange in the coolest light. A trace of it only, or the
+                        // shade is chalk beside the gold of the sunlit sand. Natural faces alone: what a player dyed or painted, and all
+                        // metal, keeps its colour in the shade.
+                        float3 grey = dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx;
+                        col += (grey - albedo) * (BbtsShadeLight(gN) * (amb * giKeep * skyForm * _Sc_Look.z) + giLight) * (0.16 * giCool * natural * held * faceAo);
+                    }
+                #endif
+                if (_Sc_LookGround.x > 0.0 && natural * held > 0.0)
+                {
+                    float3 lit = light * (_Sc_Look.w * BbtsSunFacing(saturate(dot(gN, L))) * sunOpen * shadow * sunForm) + _Sc_AmbSky.rgb * (amb * giKeep * skyForm * _Sc_Look.z);
+                    // How pale the ground is, the whole tile says: texel by texel the lighter ones would lose more, and the pattern with them.
+                    float3 lumW = float3(0.2126, 0.7152, 0.0722);
+                    col *= BbtsPaleKnee(albedo * (dot(tileMean, lumW) / max(dot(drawn, lumW), 1e-3)), lit, natural * held);
+                }
 
                 // Night/atmosphere ambient floor: a faint cool fill on open-sky faces, strongest when the sun
                 // light is weak (night/storm) and fading out toward day, so worlds read as dim atmospheric blue
                 // at night instead of crushing to pure black. Independent of the (near-black) night sky colour
                 // and the sun tint; gated by skylight so caves/interiors stay dark and still need a lamp.
                 float3 nightFill = BbtsNightFill(light, N, sky);
-                col += albedo * nightFill * faceAo;
+                col += BbtsNightBody(albedo) * nightFill * faceAo;
+                if (closedCrown && _Sc_LookEdge.w > 0.0)
+                {
+                    // Leaves have a skin: under the moon the tops of a crown lie in a cool sheen and its sides and undersides stay dark,
+                    // so it is a round body in the night and no hole.
+                    col += float3(0.050, 0.072, 0.070) * nightFill * (faceAo * lerp(0.25, 1.0, saturate(gN.y)) * saturate(1.0 + gN.y));
+                }
                 col += BbtsBlackStoneSky(albedo, N.y, i.skyl.y, byDay) * (murk * sky * faceAo);
 
                 // perceptual smoothness (0 = matte .. 1 = mirror), wet/snow-adjusted (#2398); candy polishes what already shines
@@ -1198,7 +1604,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 }
 
                 if (_Sc_ScreenFx > 0.5 && eyeDist < 25.0 && ndl * shadow > 0.0
-                    && (snowCap > 0.3 || ((ice || snow) && gN.y > 0.5)))
+                    && (snowCap > 0.3 || gem > 0.5 || ((ice || snow) && gN.y > 0.5)))
                 {
                     col += light * (BbtsFrostGlint(i.wp - gN * 0.01, V, eyeDist) * 0.9 * ndl * shadow * sunOpen);
                 }
@@ -1209,11 +1615,21 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 {
                     float rim = pow(1.0 - saturate(dot(N, V)), 3.0) * (0.35 + 0.65 * saturate(dot(-V, L) * 0.5 + 0.5));
                     col += albedo * light * (_Sc_Look3.w * rim) * sunOpen * sky;
+                    // … and seen against the sun a little of its light comes through the leaves, yellower than they are.
+                    float through = _Sc_LookEdge.w * pow(saturate(dot(-V, L)), 3.0) * saturate(0.75 - 0.75 * dot(gN, L)) * sunOpen * sky;
+                    if (through > 0.002)
+                    {
+                        // These leaves lie in their own crown's shadow, so the sun is asked for five metres on toward it: what stands before it
+                        // there is a thick crown, a tower or a mountain.
+                        float reached = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(i.wp + L * 5.0)), 1.0, GetMainLightShadowFade(i.wp)) * BbtsCloudShade(i.wp);
+                        col += albedo * light * float3(1.25, 1.10, 0.55) * (0.38 * through * lerp(0.2, 1.0, reached));
+                    }
                 }
 
                 // A rounded edge catches the light: the sun where it is turned to it — warm and strongest looking into a low sun — and
                 // the open sky everywhere else, so a block keeps its outline in the shade too.
                 float3 edgeCol = EdgePale(albedo, natural * held);
+                float edgeSeen = 1.0; // how much of an edge is left at this distance
                 if (edgeLift > 0.0)
                 {
                     const float3 lumW = float3(0.2126, 0.7152, 0.0722);
@@ -1221,10 +1637,47 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     float3 glowHue = _Sc_FogSun.rgb / max(dot(_Sc_FogSun.rgb, lumW), 1e-3) * dot(light, lumW);
                     float3 edgeSun = lerp(light, glowHue, 0.5 * into * into * saturate(_Sc_FogSun.a * 2.0));
                     float gain = _Sc_Look3.w * edgeLift;
-                    float3 add = edgeCol * edgeSun * (gain * 1.5 * (1.0 + 0.9 * into * into)
-                        * smoothstep(0.05, 0.60, BbtsSunFacing(ndl)) * shadow * sunOpen);
-                    add += edgeCol * _Sc_AmbSky.rgb * (gain * 1.2 * sky * lerp(0.35, 1.0, byDay) * saturate(0.65 + 0.35 * N.y));
-                    col += BbtsEdgeLight(add, col, albedo, (ice ? 0.5 : 1.0));
+                    float catches = smoothstep(0.05, 0.60, BbtsSunFacing(ndl)); // how much of the sun this edge gets
+                    float3 add = edgeCol * edgeSun * (gain * 1.5 * (1.0 + 0.9 * into * into) * shadow * sunOpen);
+                    float3 addSky = edgeCol * _Sc_AmbSky.rgb * (gain * 1.2 * sky * lerp(0.35, 1.0, byDay) * saturate(0.65 + 0.35 * N.y));
+                    if (_Sc_LookEdge.x > 0.5)
+                    {
+                        // Two lights with two limits: the sun may draw a bright line where the edge is turned to it, the sky from everywhere
+                        // only a faint one, or every block would stand in a frame of the same strength all round.
+                        float strip = step(0.5, i.form.z);
+                        float grown = natural * held;
+                        float lifted = 0.0; // how far the sun's line may be the bright one of a step in the ground
+                        catches *= BbtsEdgeFacing(N, gN, L, strip);
+                        if (_Sc_SpaceEdges > 0.0)
+                        {
+                            // Out in space only its edges tell the blocks of a rock or a station apart, and no far hillside crawls there:
+                            // the band is never finer than a pixel (BbtsBlockForm), so it may stay until a block is a few pixels wide.
+                            edgeSeen = max(BbtsEdgeSeen(strip > 0.5 ? 0.085 : max(_Sc_Look3.x, 0.01), eyeDist), _Sc_SpaceEdges * BbtsEdgeSeen(0.22, eyeDist));
+                        }
+                        else
+                        {
+                            // The border of a top in the sun shines all round the step, whichever way its side looks. By the side alone only the few
+                            // pieces turned right at the sun lit up, and a step was a row of loose white dashes. On grown ground the line is a
+                            // warm lift of the ground's own colour; the work of hands keeps its fainter one, and so does black rock, which would
+                            // stand in a wire frame. At a flat view the slanted strip is all that is left of the line, a pixel wide at some 50 m
+                            // (1080 lines): it is whole up to 45 m, half at 60 m and gone at 90 m.
+                            lifted = grown * smoothstep(0.04, 0.16, dot(albedo, lumW));
+                            catches = max(catches, smoothstep(0.3, 0.7, gN.y) * smoothstep(0.02, 0.30, BbtsSunFacing(saturate(dot(gN, L)))) * lerp(0.4, 1.0, lifted));
+                            edgeSeen = BbtsEdgeSeen(0.16, eyeDist);
+                        }
+
+                        float3 warmth = (max(albedo.r, max(albedo.g, albedo.b)) - albedo) * (0.30 * grown * smoothstep(0.05, 0.35, dot(albedo, lumW)));
+                        add *= catches * (edgeCol + warmth) / max(edgeCol, 1e-3);
+                        float3 face = col;
+                        col += BbtsEdgeLight(add, face, albedo, ice ? 1.2 : lerp(2.6, 6.0, lifted)) * edgeSeen;
+                        // The side in the shade by day stays a little darker than the lit one: there the sky's line is a trace on grown ground.
+                        col += BbtsEdgeLight(addSky, face, albedo, ice ? 0.4 : lerp(0.6, 0.25, grown * byDay)) * edgeSeen;
+                    }
+                    else
+                    {
+                        add *= catches;
+                        col += BbtsEdgeLight(add + addSky, col, albedo, (ice ? 0.5 : 1.0));
+                    }
                 }
 
                 // Environment reflection of the sky colour, roughness-aware: metals reflect strongly (tinted by
@@ -1247,7 +1700,18 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     float roomW = BbtsRoomWeight(i.wp);
                     if (roomW > 0.0)
                     {
-                        envCol = lerp(envCol, BbtsRoomReflection(i.wp, mirrorDir, rough), roomW);
+                        float3 room;
+                        UNITY_BRANCH
+                        if (worn && _Sc_LookNearFine > 0.5)
+                        {
+                            room = BbtsRoomBrushed(i.wp, mirrorDir, B, rough * lerp(1.0, 0.6, _Sc_LookEdge.z * cabin)); // sharp enough to show the lamps
+                        }
+                        else
+                        {
+                            room = BbtsRoomReflection(i.wp, mirrorDir, rough);
+                        }
+
+                        envCol = lerp(envCol, room, roomW);
                         envShare = lerp(sky, 1.0, roomW);
                         envGain = lerp(envGain, 1.0, roomW); // a polished floor carries the lamps and light strips above it
                     }
@@ -1266,7 +1730,8 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     float3 lampsAbove = i.bl * (0.10 + 0.55 * smoothstep(-0.2, 0.9, mirrorDir.y));
                     envCol = lerp(envCol, lampsAbove, cabin * (1.0 - known));
                     envShare = lerp(envShare, 1.0, cabin);
-                    Fr += 0.16 * cabin * saturate(metal * 1.4) * float3(0.96, 0.98, 1.0);
+                    float deck = worn ? 1.0 + 0.35 * saturate(gN.y) : 1.0; // the floor is looked at the flattest and shows the lamps best
+                    Fr += lerp(0.16, 0.24, _Sc_LookEdge.z) * cabin * saturate(metal * 1.4) * deck * float3(0.96, 0.98, 1.0);
                 }
 
                 col += envCol * Fr * (saturate(gloss) * envShare * envGain);
@@ -1355,6 +1820,15 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     float heart = upright * (1.0 - smoothstep(0.1, 1.0, max(off.x, off.y)));
                     glowCol = lerp(albedo, saturate(albedo * 1.3 + 0.22), max(0.55 * edgeLift, 0.20 * heart));
                     lavaGlow = 1.0 + 0.2 * upright + 0.15 * heart + 0.35 * edgeLift;
+                    if (_Sc_LookEdge.z > 0.5)
+                    {
+                        // Its light is all in it: the sun and the sky add half of what they give to stone, or they wash it white.
+                        // Where the whole ground is crystal its tops lose the cuts altogether and the risers of its steps most of them.
+                        float calm = saturate(-_Sc_LookSea.w) * lerp(smoothstep(0.70, 0.90, gN.y), 0.7, upright);
+                        glowCol = BbtsCrystalGlow(albedo, i.uv, BbtsOwnCell(i.wp, gN), upright, edgeLift, max(length(dUx), length(dUy)) * 32.0, calm);
+                        lavaGlow = 1.0;
+                        col *= lerp(0.80, 0.50, upright);
+                    }
                 }
 
                 #if !defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
@@ -1386,6 +1860,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     * (1.0 - smoothstep(0.08, 0.26, dot(albedo, float3(0.2126, 0.7152, 0.0722))));
                 float molten = BbtsMolten(bl); // asked before the hue is evened out: a fire plant's light is no lake of melt
                 meltRock *= 1.0 - BbtsLampHue(i.bl).a; // a torch or a lantern keeps its own gold and its reach
+                float onMelt = 0.0, lakeHere = 0.0;
+                if (_Sc_LookEdge.y > 0.0 && meltRock > 0.0)
+                {
+                    // How surely this rock sees melt, by the baked light and the rays; a lake's glow comes in from there or from the open sky.
+                    onMelt = max(saturate(3.0 * i.bl.r * BbtsMolten(i.bl)), saturate(4.0 * giLight.r * BbtsMolten(giLight)));
+                    lakeHere = BbtsLakeLight(i.wp, max(smoothstep(0.05, 0.40, sky), onMelt));
+                }
+
                 bl = BbtsMeltOnRock(bl, max(i.bl.r, max(i.bl.g, i.bl.b)), flatTop, meltRock);
                 // Under the open sky the day outshines a lamp, a crystal and a glowing plant: they leave a hint of their colour at their
                 // foot and no more, or a few mushrooms dye a whole hill. Melt stays strong at any hour. At night the light of all
@@ -1393,7 +1875,17 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float openDay = BbtsLampDay() * _Sc_Look.x * smoothstep(0.40, 0.95, sky);
                 float openNight = (1.0 - BbtsLampDay()) * _Sc_LookDay.y * _Sc_Look.x * smoothstep(0.40, 0.95, sky);
                 float blPeak = max(bl.r, max(bl.g, bl.b));
-                bl *= lerp(1.0, lerp(0.32, 1.0, molten), openDay);
+                float dayShare = lerp(0.32, 1.0, molten);
+                if (_Sc_LookEdge.z > 0.5 && openDay > 0.0 && !crystal)
+                {
+                    // The two or three blocks of ground right around a crystal or a glowing plant keep more of its light, in its deep hue, so by day
+                    // as well something shines there. Further out the hint stays a hint.
+                    float close = wildGround * (1.0 - molten) * (1.0 - BbtsLampHue(i.bl).a) * smoothstep(0.35, 0.65, max(i.bl.r, max(i.bl.g, i.bl.b)));
+                    bl = lerp(bl, bl * bl / max(blPeak, 1e-4), 0.6 * close * openDay);
+                    dayShare = lerp(dayShare, 0.70 * max(giBlockLight, 0.70) / max(giBlockLight, 1e-3), close); // the traced light hardly knows such a small thing
+                }
+
+                bl *= lerp(1.0, dayShare, openDay);
                 // Pale sand beside melt and fire plants already gives the day back: the full glow on top would burn into a yellow hole.
                 float paleDay = openDay * smoothstep(0.06, 0.30, dot(albedo, float3(0.2126, 0.7152, 0.0722)));
                 bl *= lerp(float3(1.0, 1.0, 1.0), float3(1.0, 0.55, 0.60) / (1.0 + 7.0 * blPeak), paleDay * saturate(bl.r / max(blPeak, 1e-4)));
@@ -1401,10 +1893,39 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float golden = max(BbtsLampHue(i.bl).a, BbtsLampRim(i.bl) * openNight);
                 // The traced light knows no pool either: a small lamp is too weak in it to stand out against the night.
                 bl *= lerp(1.0, max(giBlockLight, 0.80) / max(giBlockLight, 1e-3), openNight * golden);
+                if (_Sc_LookEdge.z > 0.5 && openNight > 0.0)
+                {
+                    // The cold light of a crystal and of a glowing plant lies on the ground in its deep hue, not as a pale veil.
+                    float peak = max(bl.r, max(bl.g, bl.b));
+                    bl = lerp(bl, bl * bl / max(peak, 1e-4), 0.6 * openNight * wildGround * (1.0 - golden) * (1.0 - molten));
+                }
+
+                if (crystal)
+                {
+                    bl *= lerp(1.0, 0.5, _Sc_LookEdge.z); // most of the light on a crystal is its own, and it shows that already
+                }
+                #if defined(_SCREEN_SPACE_IRRADIANCE)
+                    // Nor do crystals and glowing plants stand out in it: they are small and few. Melt fills half the sky of the rock beside
+                    // it and needs no help. The baked light does not say what it comes from, and a white or a blue lamp is as cold as a
+                    // crystal: so this goes for natural ground alone, where the crystals stand, and house walls keep the light of their
+                    // lamps as it was. Snow gives back too much to need more, and ground of crystal shines itself.
+                    float pale = smoothstep(0.30, 0.60, dot(albedo, float3(0.2126, 0.7152, 0.0722)));
+                    float shown = 1.0 + openNight * (1.0 - golden) * (1.0 - molten) * wildGround * (1.0 - pale)
+                        * max(_Sc_IndirectLight2.y * giShare - giBlockLight, 0.0) / max(giBlockLight, 1e-3);
+                    bl *= shown;
+                    blPeak *= shown;
+                #endif
                 bl *= 1.0 + openNight * 1.3 * saturate(1.15 - 1.6 * blPeak) * (1.0 - golden)
                     + lerp(0.45 * saturate(_Sc_LookGlowHaze.a * 1.5), lerp(1.10, 0.25, flatTop), meltRock) * molten; // rock beside a lake takes it on its walls
                 // The joints and the relief shade lamp light as they shade the sky's, and in a cabin the closed-in corners do.
-                bl *= jointShade * lerp(1.0, closedCrown ? 1.0 : nrm.a, 0.35) * lerp(1.0, lerp(0.62, 1.0, i.mat.b), cabin);
+                bl *= jointShade * lerp(1.0, closedCrown ? 1.0 : nrm.a, 0.35) * lerp(1.0, lerp(lerp(0.62, 0.55, _Sc_LookEdge.z), 1.0, i.mat.b), cabin);
+                if (cabin * _Sc_LookEdge.z > 0.0)
+                {
+                    // Under its lamps a cabin has warm pools: the lamps stand so close that one even light lay on everything. The rest hardly
+                    // gets darker, or its corners would be black holes.
+                    float under = smoothstep(0.40, 0.90, max(i.bl.r, max(i.bl.g, i.bl.b)));
+                    bl *= lerp(float3(1.0, 1.0, 1.0), lerp(float3(0.94, 0.95, 0.98), float3(1.50, 1.39, 1.20), under), cabin);
+                }
                 bl.g += 0.12 * bl.r * saturate(bl.r * 1.6) * molten; // close to the melt its light turns from red to orange
                 // Black rock shows the colour of such light on its rough, dusty skin although it gives back hardly any light of its own.
                 float3 blAlbedo = albedo;
@@ -1415,6 +1936,18 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     blAlbedo += max(0.15 - dot(albedo, float3(0.2126, 0.7152, 0.0722)), 0.0) * wild * around;
                     blAlbedo *= 1.0 + 0.8 * wild * sky * byDay * saturate(1.0 - paleDay);
                 }
+
+                #if defined(_SCREEN_SPACE_IRRADIANCE)
+                    // The rays bring the glow of melt and crystals too, and nearly black rock gives none of it back either. Within the reach of the
+                    // baked light it takes them with the same lifted colour; farther off it stays dark rock.
+                    // The rays also know which walls look down on a lake of melt, far above where the baked light ends.
+                    float glowing = BbtsMolten(giLight);
+                    float onLake = meltRock * lakeHere * glowing;
+                    float3 lifted = max(blAlbedo - albedo, saturate(4.0 * onLake) * max(0.15 - dot(albedo, float3(0.2126, 0.7152, 0.0722)), 0.0)) * _Sc_IndirectLight2.z;
+                    float beside = saturate(max(i.bl.r, max(i.bl.g, i.bl.b)));
+                    beside = max(beside * beside, onLake);
+                    col += lifted * lerp(giLight, giLight.r * BbtsMeltHue, meltRock * glowing * _Sc_LookEdge.y) * (faceAo * beside * max(glowing, 1.0 - openDay));
+                #endif
 
                 // The eye takes a golden lamp for white light as soon as a surface has a colour of its own: an orange wall and brown
                 // earth keep theirs in it instead of turning red. Grey stone and steel take the gold.
@@ -1442,7 +1975,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     col += blAlbedo * bl * (blFill + (1.0 - blFill) * blNdl) * 2.0;
                     // The rounded edge catches a lamp, a lava lake or a crystal as it catches the sun.
                     float3 blEdge = bl * (edgeCol + (blAlbedo - albedo) * 0.5) * (_Sc_Look3.w * 1.5 * edgeLift * smoothstep(0.05, 0.60, blNdl));
-                    col += BbtsEdgeLight(blEdge, col, albedo, lerp(1.0, 5.0, molten));
+                    float blMore = lerp(1.0, 5.0, molten);
+                    if (_Sc_LookEdge.x > 0.5)
+                    {
+                        blEdge *= BbtsEdgeFacing(N, gN, blL, step(0.5, i.form.z)) * edgeSeen;
+                        blMore = lerp(2.6, 7.0, molten);
+                    }
+
+                    col += BbtsEdgeLight(blEdge, col, albedo, blMore);
 
                     float3 blH = normalize(blL + V);
                     float blNh = saturate(dot(N, blH));
@@ -1450,6 +1990,22 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     float blDterm = blNh * blNh * (r2 - 1.0) + 1.00001;
                     float blSpec = r2 / ((blDterm * blDterm) * max(0.1, blLh * blLh) * (rough * 4.0 + 2.0));
                     col += bl * F0 * (blSpec * blNdl);
+                    if (_Sc_LookEdge.z > 0.5 && gloss > 0.12)
+                    {
+                        // The lamp in the surface: a wide, soft sheen on brushed metal, drawn out from top to bottom on a wall, and on wet or
+                        // polished ground at night. The glint above is a dot, and the picture of the room (High) an even grey.
+                        // The direction is one per face: on a floor and a ceiling it cut the sheen off at the joints of the plates, so there the
+                        // light, which runs on from corner to corner, draws it alone, and on a wall the direction has half its say.
+                        float plate = cabin * saturate(metal * 1.4);
+                        float level = smoothstep(0.5, 0.9, abs(gN.y));
+                        float3 toLamp = normalize(lerp(blL, gN, lerp(0.5, 1.0, level)));
+                        float3 flatN = normalize(lerp(N, gN, 0.6));
+                        float3 streak = toLamp + V;
+                        streak.y *= lerp(1.0, 0.45, plate * upright);
+                        float blSheen = pow(saturate(dot(flatN, normalize(streak + flatN * 1e-3))), lerp(lerp(8.0, 40.0, gloss * gloss), 4.0, level));
+                        float3 shine = F0 + 0.34 * plate * float3(0.96, 0.98, 1.00) + 0.55 * openNight * gloss * pow(1.0 - saturate(dot(gN, V)), 2.0);
+                        col += bl * shine * (blSheen * saturate(1.5 * dot(gN, toLamp)) * lerp(1.0, 1.4, plate) * lerp(0.7, 0.55, level));
+                    }
                 }
                 else
                 {
@@ -1460,9 +2016,39 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 {
                     float hot = BbtsMolten(_Sc_LookGlowHaze.rgb);
                     float reach = lerp(1.0, lerp(0.20, 1.0, hot), openDay) * (1.0 + 0.8 * hot) * (1.0 - cabin); // a parked ship's hull keeps it out
-                    col += blAlbedo * GlowFromBelow(i.wp, N) * (faceAo * reach * (1.0 - 0.45 * hot));
+                    float3 below = GlowFromBelow(i.wp, N) * (reach * (1.0 - 0.45 * hot));
                     // The edges take it from any side: the rims of a cliff over a lava lake stand out in its colour.
-                    col += lerp(edgeCol, blAlbedo, 0.6) * GlowFromBelow(i.wp, float3(0.0, 0.0, 0.0)) * (edgeLift * hot * 1.8 * (1.0 - cabin));
+                    float3 belowEdge = GlowFromBelow(i.wp, float3(0.0, 0.0, 0.0)) * (hot * 1.8 * (1.0 - cabin));
+                    float3 belowAlbedo = blAlbedo;
+                    float canyon = meltRock * _Sc_LookEdge.y * saturate(_Sc_LookMelt.a * 1.5);
+                    if (canyon > 0.0)
+                    {
+                        // The walls of the lake's own canyon. The rays (High, as far out as they go) and the baked light say which of them look
+                        // at the melt; the others are left with a trace. The lift for black rock evens the stone's pattern out: it comes
+                        // back in this light, taken from the stone as it was against its tile's mean, so the wall is no brighter for it.
+                        float known = giShare * (1.0 - smoothstep(40.0, 60.0, eyeDist));
+                        float faces = lerp(lerp(0.35, 0.17, known), lerp(0.85, 1.20, known), onMelt);
+                        float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+                        float3 tile = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, (floor(uv * 32.0) + 0.5) / 32.0, max(_Sc_DistSoft.w, _Sc_Look2.x)).rgb;
+                        float stone = clamp(ownLum / max(dot(tile, float3(0.2126, 0.7152, 0.0722)), 0.004), 0.55, 1.60);
+                        float lake = lakeHere * faces * (1.0 - cabin);
+                        belowAlbedo = lerp(blAlbedo, albedo + max(0.15 - lum, 0.0), canyon); // at any hour
+                        below = lerp(below, BbtsMeltHue * (4.0 * lake * stone * saturate(1.0 - 1.15 * N.y)), canyon);
+                        belowEdge = lerp(belowEdge, BbtsMeltHue * (2.4 * lake * saturate(1.0 - 0.90 * N.y)), canyon);
+                    }
+
+                    col += belowAlbedo * below * faceAo;
+                    col += lerp(edgeCol, belowAlbedo, 0.6) * belowEdge * (edgeLift * edgeSeen);
+                }
+
+                if (_Sc_LookEdge.y > 0.0 && meltRock > 0.0)
+                {
+                    // Where the stone stands in the melt it is hot itself: a glowing seam, uneven like the stone. `i.bl` has the melt's hue.
+                    float raw = max(i.bl.r, max(i.bl.g, i.bl.b));
+                    float closed = max(saturate((1.0 - i.mat.b / BbtsFaceShade(gN)) / 0.45), i.form.z); // a slanted edge has no corner shade
+                    float seam = BbtsMeltSeam(i.bl, raw, i.blDir, closed, flatTop, i.wp) * meltRock * BbtsMolten(i.bl) * _Sc_LookEdge.y;
+                    float3 hot = i.bl / max(raw, 1e-3) + float3(0.0, 0.10 + 0.22 * seam, 0.02);
+                    col += hot * (seam * lerp(0.55, 1.25, nrm.a) * 0.42); // less than the cracks in the melt itself
                 }
 
                 // #3229: the suit headlamps — an LED beam with inverse-square falloff and the surface's own glint.
@@ -1470,6 +2056,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
 
                 // VFX overhaul (#2152): muzzle flashes, plasma bolts and explosions light the terrain (8 FX lights).
                 col += BbtsFxLights(i.wp, N, albedo);
+                #if defined(BBTS_HULL_LIGHT)
+                    // The big hull beside the ship in the flight view takes more light from around, by its direction; its closed rooms do not.
+                    UNITY_BRANCH
+                    if (_Sc_HullLight[0].w > 0.0)
+                    {
+                        col += albedo * BbtsHullLight(i.wp, N) * (faceAo * saturate(sky / BBTS_SHADE_FLOOR));
+                    }
+                #endif
 
                 // #4348: snow never glares — the light on a snowed face is limited; what the block itself emits is not.
                 if (snowCap > 0.0)
@@ -1937,7 +2531,8 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 UnityMetaInput m;
                 ZERO_INITIALIZE(UnityMetaInput, m);
                 m.Albedo = albedo;
-                // The forward pass shows an emitter as albedo x emission x 3.
+                // The forward pass shows an emitter as albedo x emission x 3. (The table holds the emission times what the kind of light is
+                // stronger by to the rays, so it may be above 1: IndirectLightRules.RayGain.)
                 m.Emission = albedo * (glow * 3.0);
                 return UnityMetaFragment(m);
             }

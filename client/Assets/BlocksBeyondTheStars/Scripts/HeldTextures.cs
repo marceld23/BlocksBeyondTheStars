@@ -217,14 +217,14 @@ namespace BlocksBeyondTheStars.Client
             return mesh;
         }
 
-        // ---------------------------------------------------------------- Chamfered parts and the cone (#3934)
+        // ---------------------------------------------------------------- Parts with a form of their own (#3934)
 
-        private static readonly Dictionary<(int X, int Y, int Z, HeldPartForm Form, int Axis, int Tip, int Cut), Mesh> FormMeshes =
-            new Dictionary<(int X, int Y, int Z, HeldPartForm Form, int Axis, int Tip, int Cut), Mesh>();
+        private static readonly Dictionary<(int X, int Y, int Z, int Form, int Cut), Mesh> FormMeshes =
+            new Dictionary<(int X, int Y, int Z, int Form, int Cut), Mesh>();
 
         /// <summary>The mesh of a held tool part and the far stage's share for it (<see cref="RoundLod.Assign"/>): the form
         /// it is shown as (<see cref="HeldPartForms.Shown"/> under <see cref="GameLook.ToolFormsMode"/>) — a box keeps
-        /// <see cref="PartMesh"/> and <see cref="GameLook.ToolRoundShare"/>; a chamfered part or a cone gets
+        /// <see cref="PartMesh"/> and <see cref="GameLook.ToolRoundShare"/>; every other form (a chamfered part, a cone, a wedge …) gets
         /// its own unit mesh (<see cref="FormMesh"/>) and the share whose corner gap matches its cut
         /// (<see cref="HeldPartForms.LodShare"/>).</summary>
         public static Mesh ToolPartMesh(HeldItemShapes.Part part, out float share)
@@ -240,24 +240,21 @@ namespace BlocksBeyondTheStars.Client
             return FormMesh(part, form);
         }
 
-        /// <summary>The chamfered (<see cref="HeldFormMeshes.BuildChamfer"/>, cut by <see cref="GameLook.ToolChamferShare"/>)
-        /// or cone (<see cref="HeldFormMeshes.BuildCone"/>) unit mesh of <paramref name="part"/>, built for its own
-        /// proportions and shared by every part of that size, form, axis and tip.</summary>
+        /// <summary>The unit mesh of <paramref name="part"/> drawn as <paramref name="form"/> (<see cref="HeldFormMeshes"/>;
+        /// chamfers and tapers are cut by <see cref="GameLook.ToolChamferShare"/>), built for its own proportions and shared by
+        /// every part of that size, form and direction.</summary>
         public static Mesh FormMesh(HeldItemShapes.Part part, HeldPartForm form)
         {
             float cut = GameLook.ToolChamferShare;
             var abs = new Vector3(Mathf.Abs(part.Size.X), Mathf.Abs(part.Size.Y), Mathf.Abs(part.Size.Z));
-            int tip = form == HeldPartForm.Cone ? part.Tip : 1;
-            var key = (Mathf.RoundToInt(abs.x * 2000f), Mathf.RoundToInt(abs.y * 2000f), Mathf.RoundToInt(abs.z * 2000f), form, part.Axis, tip,
-                form == HeldPartForm.Chamfer ? Mathf.RoundToInt(cut * 1000f) : 0);
+            var key = (Mathf.RoundToInt(abs.x * 2000f), Mathf.RoundToInt(abs.y * 2000f), Mathf.RoundToInt(abs.z * 2000f), FormKey(part, form),
+                form is HeldPartForm.Chamfer or HeldPartForm.Taper ? Mathf.RoundToInt(cut * 1000f) : 0);
             if (FormMeshes.TryGetValue(key, out var mesh) && mesh != null)
             {
                 return mesh;
             }
 
-            var built = form == HeldPartForm.Cone
-                ? HeldFormMeshes.BuildCone(part.Size, part.Axis, tip)
-                : HeldFormMeshes.BuildChamfer(part.Size, part.Axis, cut);
+            var built = Build(part, form, cut);
             var verts = new Vector3[built.Positions.Length];
             var normals = new Vector3[built.Normals.Length];
             var uvs = new Vector2[built.Uvs.Length];
@@ -268,7 +265,7 @@ namespace BlocksBeyondTheStars.Client
                 uvs[i] = new Vector2(built.Uvs[i].X, built.Uvs[i].Y);
             }
 
-            mesh = new Mesh { name = form == HeldPartForm.Cone ? "HeldPart cone" : "HeldPart chamfer" };
+            mesh = new Mesh { name = "HeldPart " + form.ToString().ToLowerInvariant() };
             mesh.vertices = verts;
             mesh.normals = normals;
             mesh.uv = uvs;
@@ -277,6 +274,20 @@ namespace BlocksBeyondTheStars.Client
             FormMeshes[key] = mesh;
             return mesh;
         }
+
+        /// <summary>A part's form and its direction as one number: two parts of the same size and number have the same mesh.</summary>
+        public static int FormKey(HeldItemShapes.Part part, HeldPartForm form)
+            => ((int)form * 1000) + (part.Axis * 100) + (part.Across * 10) + ((part.Lean + 1) * 2) + (part.Tip > 0 ? 1 : 0);
+
+        private static HeldMaterialRules.CubeMesh Build(HeldItemShapes.Part part, HeldPartForm form, float cut) => form switch
+        {
+            HeldPartForm.Cone => HeldFormMeshes.BuildCone(part.Size, part.Axis, part.Tip),
+            HeldPartForm.Taper => HeldFormMeshes.BuildTaper(part.Size, part.Axis, part.Tip, cut),
+            HeldPartForm.Wedge => HeldFormMeshes.BuildWedge(part.Size, part.Axis, part.Tip, part.Across, part.Lean),
+            HeldPartForm.Soft => HeldFormMeshes.BuildSoft(part.Size),
+            HeldPartForm.Helix => HeldFormMeshes.BuildHelix(part.Size, part.Axis, part.Tip),
+            _ => HeldFormMeshes.BuildChamfer(part.Size, part.Axis, cut),
+        };
 
         /// <summary>The cache key of a material's tile: a glowing part has a copy of its own.</summary>
         private static string TextureSlot(string material, bool glow) => glow ? material + "+glow" : material;

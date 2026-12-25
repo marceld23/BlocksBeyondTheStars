@@ -70,7 +70,10 @@ namespace BlocksBeyondTheStars.Client
         private float _bandCover;         // eased cover (CloudBandCover01)
         private bool _bandEased;          // false until the first band frame on this world (snaps)
         private float _bandBaseY, _bandTopY;
-        private float _inCloud;           // 0..1 the camera stands in the band: the sky behind turns cloud, the sun dims
+        private static float _inCloud;    // 0..1 the camera stands in the band: the sky behind turns cloud, the sun dims
+
+        /// <summary>How far the camera stands inside a cloud (0..1), for what hangs in the sky behind it (GreatSkyBody).</summary>
+        internal static float InCloud01 => _inCloud;
         private Color _bandColorSrgb = Color.white;
         private MistRgb _tintColor = new MistRgb(1f, 1f, 1f); // the weather's haze colour (#3270), eased
         private float _tintSky, _tintMist;                    // ... and its eased weights
@@ -129,13 +132,14 @@ namespace BlocksBeyondTheStars.Client
 
             if (!fog)
             {
-                SetFog(FogOff); // distance haze off
                 SetCloudShadow(Vector4.zero);
                 ClearMist();
+                SetFog(ThinAir(seenDay)); // off, but for the far ground of an airless world
                 PublishSkyVeil(true, 0f, 1f, 0f); // #4089: a space sky never gets the water's veil — the stars stay
                 return;
             }
 
+            AirLook.PublishThinGlow(Color.clear); // the haze would take the last moon's glow for its colour
             var env = Game?.Environment;
             float airDensity = env?.AtmosphereDensity ?? 0.4f;
             float tod = env != null ? Game.LocalTimeOfDay : 0.5f;
@@ -153,7 +157,7 @@ namespace BlocksBeyondTheStars.Client
             // The actual visible haze: an explicit distance blend the shaders apply. Reaches FULL opacity at the far edge, so
             // the last ring dissolves completely into the sky colour before it appears; per-world character lives in WHERE the
             // haze sits, not how opaque it gets. Faded out indoors via _indoor so the cabin never hazes.
-            float maxHaze = (FogEnabled ? 1f : 0f) * (1f - _indoor); // 0 indoors or when the player disabled fog
+            float maxHaze = (FogEnabled ? 1f : 0f) * Mathf.Clamp01(1f - _indoor); // 0 indoors (aboard at dusk the share went past 1: a negative haze) or when the player disabled fog
             ApplyUnderwater(sky, seenDay, airDensity, ref fogStart, ref far, ref maxHaze);
             SetFog(new Vector4(fogStart, far, maxHaze, (FogEnabled || _submerged > 0.001f) ? 1f : 0f));
             PublishSkyVeil(spaceSky, fogStart, far, maxHaze);
@@ -167,6 +171,37 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(MistCamId, _mistCam);
             float cover = ApplyCloudShadows(env, weatherIntensity, day, exposure);
             LogAtmosphere(fogStart, far, maxHaze, mist, exposure, tod, cover);
+        }
+
+        /// <summary>A world without air has no haze, but its far ground falls off into the thin glow along the horizon
+        /// (<see cref="AirLook.ThinGlow"/>, drawn by <see cref="FarRanges"/>): bright ground that ran on to the last block unchanged stood
+        /// like a wall before the black sky. The near and middle ground stays razor-sharp, over a lava lake too. Nothing where there is no
+        /// ground (<see cref="AirLook.AirlessGround"/>), and neither glow nor fall-off with the haze switched off: a band behind ground that
+        /// runs on unchanged is the same wall.</summary>
+        private Vector4 ThinAir(float day)
+        {
+            var env = Game?.Environment;
+            Color glow = FogEnabled && AirLook.AirlessGround(Game) ? AirLook.ThinGlow(env.SkyColor, _glowNow, day) : Color.clear;
+            AirLook.PublishThinGlow(glow);
+            if (glow.a <= 0f)
+            {
+                return FogOff;
+            }
+
+            // The haze blends toward the glow here (BbtsHazeMix); _Sc_FogSky stays the black sky, for hulls, crystals and ice mirror it.
+            // Neither the last world's mist may lie in it nor the hot mist of a lava lake, which goes by the exposure in w: at 0 there
+            // is none, and a face takes the glow by its own skylight, so caves stay dark.
+            Shader.SetGlobalVector(FogHeightId, new Vector4(0f, 1f, 0f, 0f));
+            float end = Mathf.Max(Mathf.Max(32f, ViewChunks * 16f), Game.FarView != null ? Game.FarView.ActiveRange : 0f);
+            return new Vector4(Mathf.Min(140f, 0.45f * end), end, 0.8f * (1f - Mathf.Clamp01(_indoor)), 1f);
+        }
+
+        /// <summary>How clean the day's air is (<see cref="AirLook"/>): under a high sun in calm weather, and less of it the more fog, dust
+        /// or standing mist the air of this world holds. A misty world keeps part of its mist at noon too.</summary>
+        private void SetCleanAir(float sunHeight, float weatherIntensity, Color star, bool none)
+        {
+            float standing = Mathf.Max(PersistentMist(Game?.Environment), 0.4f * Ramp(0.5f, 0.9f, MistStrength01));
+            AirLook.SetDay(!none, sunHeight, weatherIntensity, Mathf.Max(standing, Mathf.Max(_airStorm, _tintSky)), PaintedSky(Game), PlainStar(star));
         }
 
         /// <summary>
@@ -208,6 +243,8 @@ namespace BlocksBeyondTheStars.Client
         /// <para>With it go the light the haze ends in — the sky dome's own along the horizon, so land and sky meet without a
         /// line —, how much the ground mist may hide in clear air (the mistiest worlds keep more of theirs) and the sky's second,
         /// cooler hue across from the sun. A sky painted in the data keeps its one colour.</para>
+        /// <para>Under a high sun the air is clean (<see cref="AirLook"/>): the ground mist hides less, the star's side of the sky warms
+        /// hardly more than any other, and the second hue is cooler and reaches further around.</para>
         /// </summary>
         private void PublishAir(WorldEnvironment env, Color sky, float renderDist, float far, float airDensity, float weatherIntensity, float seenDay, float mist)
         {
@@ -226,24 +263,27 @@ namespace BlocksBeyondTheStars.Client
 
             bool painted = PaintedSky(Game);
             float hides = Mathf.Lerp(0.55f, 0.9f, Mathf.InverseLerp(0.3f, 0.8f, mist));
-            Shader.SetGlobalVector(AirSkyId, new Vector4(above, clear, hides, painted ? 0f : 1f));
+            Shader.SetGlobalVector(AirSkyId, new Vector4(above, clear, AirLook.MistHides(hides), painted ? 0f : AirLook.WarmSide));
+            AirLook.PublishAir(sky, above);
 
-            Color cool = CoolSide(sky);
-            float share = painted ? 0f : 0.5f * (GameLook.HazeHueNow / 0.7f) * (1f - (0.6f * GlowField)) * clear;
+            (float turn, float sat, float side) = AirLook.CoolSide(sky);
+            Color cool = CoolSide(sky, turn, sat);
+            float share = painted ? 0f : side * (GameLook.HazeHueNow / 0.7f) * (1f - (0.6f * GlowField)) * clear;
             Shader.SetGlobalVector(AirCoolId, new Vector4(cool.r, cool.g, cool.b, share));
         }
 
         /// <summary>The sky's second hue (linear, luminance 1): its own hue turned a part of the way toward violet and greyer, so an
         /// orange sky runs into mauve across from the sun and a green one into blue. Nothing but this world's sky decides it. A hue
-        /// about as far from violet either way (yellow-green) turns less, so no change of the light makes it jump.</summary>
-        private static Color CoolSide(Color sky)
+        /// about as far from violet either way (yellow-green) turns less, so no change of the light makes it jump.
+        /// <paramref name="most"/> = the widest turn (degrees), <paramref name="cap"/> = the most colour it takes over from the sky.</summary>
+        private static Color CoolSide(Color sky, float most, float cap)
         {
             const float Violet = 270f;
             Color.RGBToHSV(sky, out float hue, out float sat, out _);
             float way = Mathf.DeltaAngle(hue * 360f, Violet);
-            float turn = Mathf.Min(Mathf.Abs(way), 55f, (180f - Mathf.Abs(way)) * 1.5f);
+            float turn = Mathf.Min(Mathf.Abs(way), most, (180f - Mathf.Abs(way)) * 1.5f);
             hue = Mathf.Repeat((hue * 360f) + (Mathf.Sign(way) * turn), 360f) / 360f;
-            return HueOf(ShaderColor.Srgb(Color.HSVToRGB(hue, Mathf.Min(sat * 0.8f, 0.26f) + 0.04f, 1f)));
+            return HueOf(ShaderColor.Srgb(Color.HSVToRGB(hue, Mathf.Min(sat * 0.8f, cap) + 0.04f, 1f)));
         }
 
         /// <summary>Where the distance haze is complete (metres): the far-view range by the air's thinness, pulled in by storms,
@@ -591,6 +631,7 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(AirFarId, Vector4.zero);
             Shader.SetGlobalVector(AirSkyId, Vector4.zero);
             Shader.SetGlobalVector(AirCoolId, Vector4.zero);
+            AirLook.AirGone();
             DistanceBlur01 = 0f; // #3461/#3462: no distance softness without a haze
             Shader.SetGlobalVector(DistSoftId, Vector4.zero);
             Shader.SetGlobalVector(DistSoftRangeId, Vector4.zero); // #3481
@@ -609,7 +650,7 @@ namespace BlocksBeyondTheStars.Client
 
             _nextAtmosphereLog = Time.unscaledTime + 2f;
             Vector4 height = Shader.GetGlobalVector(FogHeightId);
-            Debug.Log($"[Atmosphere] fog start={fogStart:F1} end={far:F1} max={maxHaze:F2} | mist={mist:F2} floor={height.x:F1} k={height.y:F3} exposure={exposure:F2} wisp={Shader.GetGlobalVector(MistWispId)} cam={_mistCam} mistColor={MistColorLit} | band cover={_bandCover:F2} inCloud={_inCloud:F2} y={_bandBaseY:F0}..{_bandTopY:F0} | tint sky={_tintSky:F2} mist={_tintMist:F2} | distSoft={Shader.GetGlobalVector(DistSoftId)} | air far={Shader.GetGlobalVector(AirFarId)} sky={Shader.GetGlobalVector(AirSkyId)} cool={Shader.GetGlobalVector(AirCoolId)} glow={GlowField:F2} melt={_melt} | adaptEv={(Probe != null ? Probe.AdaptationEv : 0f):F2} modelLight={_modelLight:F2} biome={Game.Environment?.Biome} tod={tod:F2} | cloud cover={cover:F2} strength={_cloudShadowVector.w:F2} | wet={_wet:F2} snow={_snow:F2} submerged={_submerged:F2} | aboard={Game.Aboard} station='{Game.StationName}' sky={Game.ExposedToSky} indoor={_indoor:F2} pos={Game.PlayerPosition} | globals surface={Shader.GetGlobalVector(SurfaceId)} height={height} cloud={Shader.GetGlobalVector(CloudShadowId)} noise={(Shader.GetGlobalTexture(CloudNoiseId) != null)} | lights={Game.World?.LightSourceCount ?? -1} natural={Game.World?.NaturalLightSourceCount ?? -1} emitters={BlocksBeyondTheStars.Client.ClientWorld.NaturalEmittersLight}");
+            Debug.Log($"[Atmosphere] fog start={fogStart:F1} end={far:F1} max={maxHaze:F2} | mist={mist:F2} floor={height.x:F1} k={height.y:F3} exposure={exposure:F2} wisp={Shader.GetGlobalVector(MistWispId)} cam={_mistCam} mistColor={MistColorLit} | band cover={_bandCover:F2} inCloud={_inCloud:F2} y={_bandBaseY:F0}..{_bandTopY:F0} | tint sky={_tintSky:F2} mist={_tintMist:F2} | distSoft={Shader.GetGlobalVector(DistSoftId)} | air far={Shader.GetGlobalVector(AirFarId)} sky={Shader.GetGlobalVector(AirSkyId)} cool={Shader.GetGlobalVector(AirCoolId)} clean={AirLook.Clean:F2}/{AirLook.SkyClean:F2} glow={GlowField:F2} melt={_melt} | adaptEv={(Probe != null ? Probe.AdaptationEv : 0f):F2} modelLight={_modelLight:F2} biome={Game.Environment?.Biome} tod={tod:F2} | cloud cover={cover:F2} strength={_cloudShadowVector.w:F2} | wet={_wet:F2} snow={_snow:F2} submerged={_submerged:F2} | aboard={Game.Aboard} station='{Game.StationName}' sky={Game.ExposedToSky} indoor={_indoor:F2} pos={Game.PlayerPosition} | globals surface={Shader.GetGlobalVector(SurfaceId)} height={height} cloud={Shader.GetGlobalVector(CloudShadowId)} noise={(Shader.GetGlobalTexture(CloudNoiseId) != null)} | lights={Game.World?.LightSourceCount ?? -1} natural={Game.World?.NaturalLightSourceCount ?? -1} emitters={BlocksBeyondTheStars.Client.ClientWorld.NaturalEmittersLight}");
         }
 
         private static MistRgb ToRgb(Color c) => new MistRgb(c.r, c.g, c.b);

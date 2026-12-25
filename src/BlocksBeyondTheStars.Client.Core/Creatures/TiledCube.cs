@@ -64,7 +64,8 @@ namespace BlocksBeyondTheStars.Client
 
         private static int Clamp(int r) => r < 1 ? 1 : r > MaxRepeats ? MaxRepeats : r;
 
-        /// <summary>Plain mesh arrays (Unity-free): 24 vertices (4 per face), 12 triangles.</summary>
+        /// <summary>Plain mesh arrays (Unity-free): 24 vertices (4 per face), 12 triangles for a cube; a plate
+        /// (<see cref="PlateForm"/>) has as many as its outline needs.</summary>
         public sealed class Data
         {
             public Data(float[] positions, float[] normals, float[] uvs, int[] triangles)
@@ -168,6 +169,50 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return new Data(pos, nrm, uv, tri);
+        }
+
+        /// <summary>The same cube narrowed towards one end (<see cref="PartTaper"/>). The hide is not squeezed with the
+        /// face: every corner reads the texture straight under it, where the plain cube's face has it, so the texel
+        /// density stays even and a pinned band stays at its height — the narrow end simply shows less of the tile.</summary>
+        public static Data Tapered(Data cube, PartTaper taper)
+        {
+            if (taper.IsNone)
+            {
+                return cube;
+            }
+
+            if (!taper.Soft.IsNone)
+            {
+                return SoftBox.Build(cube, taper); // a bent side needs rows between its corners
+            }
+
+            var pos = (float[])cube.Positions.Clone();
+            var nrm = (float[])cube.Normals.Clone();
+            var uv = (float[])cube.Uvs.Clone();
+            for (int v = 0; v < pos.Length / 3; v++)
+            {
+                int k = v * 3;
+                taper.Warp(ref pos[k], ref pos[k + 1], ref pos[k + 2], ref nrm[k], ref nrm[k + 1], ref nrm[k + 2]);
+                int face = v / 4 * 4;
+                Along(cube.Positions, face, pos[k], pos[k + 1], pos[k + 2], out float a, out float b);
+                for (int c = 0; c < 2; c++)
+                {
+                    float start = cube.Uvs[(face * 2) + c];
+                    uv[(v * 2) + c] = start + (a * (cube.Uvs[((face + 1) * 2) + c] - start)) + (b * (cube.Uvs[((face + 2) * 2) + c] - start));
+                }
+            }
+
+            return new Data(pos, nrm, uv, cube.Triangles);
+        }
+
+        /// <summary>Where a point lies along the u and the v edge of the face whose first vertex is
+        /// <paramref name="face"/> (0..1 across the plain cube's face).</summary>
+        private static void Along(float[] corners, int face, float x, float y, float z, out float a, out float b)
+        {
+            int o = face * 3;
+            float dx = x - corners[o], dy = y - corners[o + 1], dz = z - corners[o + 2];
+            a = (dx * (corners[o + 3] - corners[o])) + (dy * (corners[o + 4] - corners[o + 1])) + (dz * (corners[o + 5] - corners[o + 2]));
+            b = (dx * (corners[o + 6] - corners[o])) + (dy * (corners[o + 7] - corners[o + 1])) + (dz * (corners[o + 8] - corners[o + 2]));
         }
     }
 }

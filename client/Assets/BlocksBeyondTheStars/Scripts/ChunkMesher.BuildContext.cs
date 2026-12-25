@@ -55,8 +55,14 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>The tier lets the terrain forms run (GameLook.TerrainFormsNow; the caller still asks for them).</summary>
             public bool TerrainForms;
 
+            /// <summary>The terrain forms are the calm steps with cut edges (ChunkMesher.TerrainSteps.cs), else the older ones.</summary>
+            public bool TerrainSteps;
+
             /// <summary>Player forms and device forms get soft edges (<see cref="BlockShapeGeometry.SoftTierAllows"/>).</summary>
             public bool SoftEdges;
+
+            /// <summary>A crystal plant is drawn as cut stones, not as the cone it collides with (ChunkMesher.CrystalFar.cs).</summary>
+            public bool CrystalFarForms;
 
             /// <summary>
             /// Collider faces are collected as per-cell direction bits and greedy-merged AFTER the main loop: the collider
@@ -120,6 +126,8 @@ namespace BlocksBeyondTheStars.Client
                 CrownFarTier = GameLook.CrownFarFormsTier;
                 CrownForms = CrownFarTier != GameLook.CrownFarNone && Atlas != null && FloraTint != null;
                 TerrainForms = GameLook.TerrainFormsNow;
+                TerrainSteps = TerrainForms && !LookProbe.BevelOff;
+                CrystalFarForms = !LookProbe.BevelOff;
                 SoftEdges = BlockShapeGeometry.SoftTierAllows;
                 int n = WorldConstants.ChunkSize;
                 ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
@@ -254,7 +262,7 @@ namespace BlocksBeyondTheStars.Client
             // light blocks), baked per-vertex so placed lights actually illuminate their surroundings (in caves/at night),
             // independent of the sun + flora tint. Cost is proportional to the lit volume — chunks with no light nearby pay
             // nothing. The skylight of the air cell a face looks into: ChunkMesher.Skylight.cs.
-            b.Light.Begin(BuildBlockLight(chunk, content, worldBlock, origin, WorldConstants.ChunkSize, lights),
+            b.Light.Begin(BuildBlockLight(chunk, content, worldBlock, origin, WorldConstants.ChunkSize, lights, GameLook.WindowLevel),
                 BeginSkylight(worldBlock, traits, origin), origin);
 
             var wetWaterDef = content.GetBlock("water");
@@ -315,8 +323,10 @@ namespace BlocksBeyondTheStars.Client
                     return Vector3.zero;
                 }
 
+                // From the open a pane always shows its room: the light it throws out itself (LightWindows) may be brighter than what is left in there.
                 Vector3 behind = BlockLightAt(wx - dir.X, wy - dir.Y, wz - dir.Z);
-                return behind.sqrMagnitude > BlockLightAt(wx + dir.X, wy + dir.Y, wz + dir.Z).sqrMagnitude ? behind : Vector3.zero;
+                return Skylight(wx + dir.X, wy + dir.Y, wz + dir.Z) > Skylight(wx - dir.X, wy - dir.Y, wz - dir.Z) + 0.05f
+                    || behind.sqrMagnitude > BlockLightAt(wx + dir.X, wy + dir.Y, wz + dir.Z).sqrMagnitude ? behind : Vector3.zero;
             }
 
             /// <summary>Dominant direction TOWARD the block-light source at a cell: the gradient of the light field's luminance

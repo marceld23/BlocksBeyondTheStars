@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int WindowGlowId = Shader.PropertyToID("_Sc_WindowGlow");
 
         /// <summary>A trace by day, the full glow at night; <paramref name="day"/> is the seen daylight, 0…1. The flight view
-        /// and the menu set the global to 0.</summary>
+        /// has its own strength (<see cref="SpaceLook.WindowGlow"/>), the menu sets the global to 0.</summary>
         private static void PublishWindowGlow(float day)
             => Shader.SetGlobalFloat(WindowGlowId, Mathf.Lerp(1f, 0.10f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(day * 1.5f))));
     }

@@ -93,6 +93,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The colour an attacker blinks toward (#2564): a warm, soft red.</summary>
         private static readonly Color AttackerRed = new Color(1f, 0.16f, 0.12f);
 
+        private static readonly List<Material> Slots = new List<Material>(8);
+
         /// <summary>#2564: the creature, machine or bandit that just hurt the player blinks soft red twice, so the eye finds
         /// the attacker the HUD's damage marker points at. A colour blink only — no squash, nothing gory — through a
         /// <c>_Color</c> property block (creature and robot bodies are LitColor; parts without <c>_Color</c> keep their
@@ -117,35 +119,50 @@ namespace BlocksBeyondTheStars.Client
             {
                 // sin² rises and falls smoothly and is 0 at both ends, so the blink never snaps on or off.
                 float s = Mathf.Sin(t * Mathf.PI * pulses);
-                float f = s * s * peak;
                 foreach (var r in renderers)
                 {
-                    if (r == null || r is ParticleSystemRenderer || r is LineRenderer)
-                    {
-                        continue;
-                    }
-
-                    var m = r.sharedMaterial;
-                    if (m == null || !m.HasProperty(ColorId))
-                    {
-                        continue;
-                    }
-
-                    var b = FxKit.Block;
-                    b.Clear();
-                    b.SetColor(ColorId, Color.Lerp(m.color, AttackerRed, f));
-                    r.SetPropertyBlock(b);
+                    Redden(r, s * s * peak);
                 }
             }, () =>
             {
                 foreach (var r in renderers)
                 {
-                    if (r != null)
-                    {
-                        r.SetPropertyBlock(null);
-                    }
+                    Redden(r, 0f);
                 }
             }, root);
+        }
+
+        /// <summary>Leans every colour of a renderer <paramref name="share"/> of the way to the attacker's red; 0 gives it back its own.
+        /// Slot by slot: an animal's belly, mouth and nose are materials of the same renderer, each with its own colour.</summary>
+        private static void Redden(Renderer r, float share)
+        {
+            if (r == null || r is ParticleSystemRenderer || r is LineRenderer)
+            {
+                return;
+            }
+
+            r.GetSharedMaterials(Slots);
+            bool one = Slots.Count == 1; // a coat keeps its lean in the renderer's own block (CoatMotion), and a slot's block would hide it
+            for (int i = 0; i < Slots.Count; i++)
+            {
+                var m = Slots[i];
+                if (m == null || !m.HasProperty(ColorId))
+                {
+                    continue;
+                }
+
+                var b = share > 0f ? FxKit.Block : null;
+                b?.Clear();
+                b?.SetColor(ColorId, Color.Lerp(m.color, AttackerRed, share));
+                if (one)
+                {
+                    r.SetPropertyBlock(b);
+                }
+                else
+                {
+                    r.SetPropertyBlock(b, i);
+                }
+            }
         }
 
         /// <summary>Breaks a defeated model apart: up to <see cref="MaxParts"/> of its cube parts are detached and tumble

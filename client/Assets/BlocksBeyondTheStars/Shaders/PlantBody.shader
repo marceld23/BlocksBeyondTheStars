@@ -12,7 +12,8 @@
 //   dark   = stems and twigs: toward the world's wood colour.
 // Each slot is a small ramp, not grey times one colour: the dark end is cooler, the light end warmer.
 // Every part moves for itself in the wind: the whole plant bows from its root (by the height of each part), and each
-// leaf tip, ball and cube trembles with its own phase. A ball or a cube moves as one piece.
+// leaf tip, ball and cube trembles with its own phase. A ball or a cube moves as one piece. The plant leans away from
+// whoever walks through it (GroundPush.hlsl); a cactus, a cap and a crystal have no bend and stand.
 // Lit like a block face with its own normal (the world light of AtmosphereCommon), thin parts let the sun through.
 // Casts its own shadow near the eye; beyond, the crossed picture casts (the block shader switches at the same distance).
 // URP only.
@@ -34,6 +35,8 @@ Shader "BlocksBeyondTheStars/PlantBody"
         #include "AtmosphereCommon.hlsl" // wind, weather traces, haze and the look's globals
         #include "LookSurface.hlsl"      // the smooth noise inside a crystal and the sky its facets mirror
         #include "FloraAccent.hlsl"      // the season's turn of a plant tint and the accent colours' hue maths
+        #include "FigureLight.hlsl"      // which way the lamps lie from here
+        #include "GroundPush.hlsl"       // who the plants give way to
 
         // Per instance (MaterialPropertyBlock arrays):
         //   _PbTile   xy unused, z = skylight of the plant's cell,
@@ -89,6 +92,9 @@ Shader "BlocksBeyondTheStars/PlantBody"
             float4 bl : TEXCOORD6;     // rgb = placed block light, a = dark weight
             float4 inner : TEXCOORD7;  // xyz = from the foot of its own part (a cluster's single crystal) to here (m), a = the plant's own glow
             float hold : TEXCOORD8;    // how firmly the strongest colours are held back: 0 for a plant in colours of its own (a dyed flower)
+        #ifdef BBTS_FIGURE_LIGHT
+            float4 aim : TEXCOORD9;    // xyz = the way to the lamps from the plant's cell, w = how much there is one
+        #endif
         };
 
         // The species' accent colour: the hue of its tint turned by a species-dependent amount, three related picks
@@ -142,6 +148,11 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 wp += float3(dir.x, 0.2, dir.y) * (wave * 0.011 * v.part.w * (0.4 + 0.6 * saturate(wind)) * lerp(0.25, 1.0, shelter));
             }
 
+            // It leans away from whoever walks through it: read at the part's pivot, so no ball or petal is pulled out of shape.
+            // Here and nowhere else, so the picture, the depth and the shadow lean together. A strand in water or from a ceiling
+            // runs on through several cells, each a body with a root of its own: pushed, it would tear at every joint, so it stays.
+            bool runsOn = tint.a > 1.5 || TransformObjectToWorld(float3(0.0, 1.0, 0.0)).y < root.y;
+            wp += BbtsGroundPush(pivot, root.y, runsOn ? 0.0 : bend, 0.15, 0.12);
             return true;
         }
 
@@ -158,9 +169,8 @@ Shader "BlocksBeyondTheStars/PlantBody"
             return BbtsPlantNearShare(cell, eye) >= 0.5;
         }
 
-        BodyVaryings BbtsBodyVert(BodyAttributes v)
+        void BbtsBodyFill(BodyAttributes v, inout BodyVaryings o)
         {
-            BodyVaryings o = (BodyVaryings)0;
             UNITY_SETUP_INSTANCE_ID(v);
             float4 tile = UNITY_ACCESS_INSTANCED_PROP(BbtsPlantBodyProps, _PbTile);
             float4 tint = UNITY_ACCESS_INSTANCED_PROP(BbtsPlantBodyProps, _PbTint);
@@ -171,7 +181,7 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 || !BbtsBodyIsNear(_WorldSpaceCameraPos))
             {
                 o.positionCS = float4(2.0, 2.0, 2.0, 1.0); // collapsed to one point outside the view: no fragments
-                return o;
+                return;
             }
 
             o.positionCS = TransformWorldToHClip(wp);
@@ -202,6 +212,28 @@ Shader "BlocksBeyondTheStars/PlantBody"
             o.bl = float4(light.rgb, v.part.y);
             o.inner = float4(rest - TransformObjectToWorld(v.pivot), light.a);
             o.hold = tile.w > 7.5 ? 0.0 : _Sc_LookStyle.x;
+        }
+
+        BodyVaryings BbtsBodyVert(BodyAttributes v)
+        {
+            BodyVaryings o = (BodyVaryings)0;
+            BbtsBodyFill(v, o);
+            return o;
+        }
+
+        // The same for the picture itself: with the way to the lamps, which the depth passes have no use for.
+        BodyVaryings BbtsBodyVertLit(BodyAttributes v)
+        {
+            BodyVaryings o = (BodyVaryings)0;
+            BbtsBodyFill(v, o);
+        #ifdef BBTS_FIGURE_LIGHT
+            o.aim = float4(0.0, 1.0, 0.0, 0.0);
+            UNITY_BRANCH
+            if (dot(o.bl.rgb, float3(1.0, 1.0, 1.0)) > 0.002) // most plants stand in no lamp's light
+            {
+                o.aim = BbtsFigureAim(TransformObjectToWorld(float3(0.0, 0.4, 0.0))); // one answer for the whole plant
+            }
+        #endif
             return o;
         }
 
@@ -267,7 +299,7 @@ Shader "BlocksBeyondTheStars/PlantBody"
             Name "PlantBodyForward"
             Tags { "LightMode" = "UniversalForward" }
             HLSLPROGRAM
-            #pragma vertex BbtsBodyVert
+            #pragma vertex BbtsBodyVertLit
             #pragma fragment frag
             #pragma multi_compile_instancing
             #pragma instancing_options procedural:BbtsPlantBodyInstance
@@ -336,7 +368,7 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 float3 col = albedo * (BbtsWorldLight(onBody, amb * skyForm, BbtsSunFacing(ndl) * sunOpen * shadow * sunForm, N) + BbtsDarkFloor());
 
                 // The night floor: a faint cool fill on open-sky surfaces while the sun light is weak.
-                col += albedo * BbtsNightFill(light, N, sky);
+                col += BbtsNightBody(albedo) * BbtsNightFill(light, N, sky);
 
                 // Thin parts let the sun through when it stands behind them (the plants' #2403 term).
                 float back = pow(saturate(dot(-V, L)), 3.0);
@@ -376,7 +408,13 @@ Shader "BlocksBeyondTheStars/PlantBody"
 
                 // Placed lights and the headlamp.
                 float3 lampHere = BbtsLampLight(i.bl.rgb, i.wp, BbtsLampSky(i.bl.rgb, sky, 1.0 - BbtsCabin(i.wp))); // no redder than the ground under it
-                col += albedo * lampHere * (1.5 * BbtsOpenDayGlow(lampHere, sky)); // about what the block beside it gets
+                float lampShare = 1.5; // about what the block beside it gets
+                #ifdef BBTS_FIGURE_LIGHT
+                    // Beside a lamp or a pool of lava a ball, a stem and a leaf show their round form: lit toward it, dim behind.
+                    float lampWrap = saturate((dot(N, i.aim.xyz) + 0.35) / 1.35);
+                    lampShare = lerp(lampShare, lerp(0.75, 2.1, lampWrap), i.aim.w * (1.0 - 0.5 * thin));
+                #endif
+                col += albedo * lampHere * (lampShare * BbtsOpenDayGlow(lampHere, sky));
                 col += BbtsHeadlamps(i.wp, N, V, albedo, float3(0.04, 0.04, 0.04), 0.8);
                 col = BbtsSnowLight(col, albedo, snowCap); // #4348: snow on a plant never glares either
 

@@ -109,9 +109,10 @@ namespace BlocksBeyondTheStars.Client
         public bool HasData => _ready;
 
         /// <summary>How far a chunk's tufts can reach this frame, measured to the chunk: the draw range plus a chunk — 0 with
-        /// the ground details off or on a preset below Medium.</summary>
+        /// the ground details off or on a preset below Medium, and where the growth in groups stands in for this even
+        /// sprinkle (<see cref="GameLook.Growth"/>).</summary>
         public static float FrameReach()
-            => Enabled && (UrpScenePost.Instance == null || UrpScenePost.Instance.Preset >= QualityPreset.Medium)
+            => Enabled && !GameLook.Growth && (UrpScenePost.Instance == null || UrpScenePost.Instance.Preset >= QualityPreset.Medium)
                 ? MaxDistance + WorldConstants.ChunkSize
                 : 0f;
 

@@ -17,7 +17,10 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   `URP_MIGRATION.md`.
 - **SSAO resolution per preset** (#374, #4369): High full, Medium half, Low/Potato/browser none. Since URP 17.7 the SSAO
   reads its settings only from the volume stack; the values on the renderer assets' features do nothing. Shared values:
-  `client/Assets/DefaultVolumeProfile.asset`. `SsaoResolution.cs` puts a copy with downsampling on into the scene's global
+  `client/Assets/DefaultVolumeProfile.asset`: radius 0.22 m and the interleaved-gradient pattern, whose regular dots the
+  blur evens out; the blue noise left grainy smudges on light furniture and flickered. The pattern reaches farther than the
+  noise did, so over the noise's 0.3 m corners came out half as dark again; over 0.22 m they are as before, outdoors and in caves.
+  `calmcorners=off` brings the noise back for a comparison. `SsaoResolution.cs` puts a copy with downsampling on into the scene's global
   volume and switches it with the renderer the preset selects (`ClientSettings.ApplyCameraLook`).
 - **Post stack + emissive** (Phase 1): bloom + ACES tonemap + vignette + SSAO (preset-gated) plus
   emissive blocks (ores / crystals / lava / lights / glowing flora glow via the atlas vertex-alpha + a
@@ -410,6 +413,7 @@ day and gives the open night a cool fill of its own ([LOOK.md](LOOK.md) §1), an
   (`DarkLightRules.ModelLight`, set per camera in `Sky.OnBeginCamera` — previews and the menu keep 1): the world light's
   luma from 0.12 (moonless night) to 1 (noon), sinking toward 0.15 while the camera is underground, lifted by an interior
   fill. The glow pattern, the headlamps and the FX lights stay on top, so a hostile in the dark stays visible.
+  On Medium and High on the desktop the figure's own place decides instead of the camera's ([LOOK.md](LOOK.md) §25).
 - **Cosy grade:** the place factor of `Sky.CozyPlaceTarget` × `lerp(0.3, 1, camera exposure)` unless fixtures light the
   spot (`LampLight > 0.3`) — a dark cave gets no shadow lift, a lit camp in a cave stays cosy. Home is unchanged.
 - **Own base:** a room of the player's own base (`AtHome`, not aboard) gets a gentle interior fill of 0.3
@@ -697,11 +701,14 @@ holds the decision and the tier rule.
   stays at 0.3. Unity's own light keeps its strength. The eye adaptation works from block data, not from the picture;
   aboard a ship or a station it counts the indoor fill only by the share that is left
   (`IndirectLightRules.InteriorFillShare`, `AtmosphereProbe`). The maintainer chose the values in a test build that
-  switched between both states.
+  switched between both states. By day the rays' sky and the traced light of open shade take the hue of the look's shade
+  (`IndirectLight.Look.cs`, [LOOK.md](LOOK.md) §1).
 - **A parked ship's cabin** gets none of the traced light (`BbtsCabin` in `BlockAtlas.shader`): the rays do not know the
   hull and would light the cabin like open ground.
 - **Fixed values:** reach 96 m, light volume 128 m with 4 cascades at Unity's *High* quality, baked block light share
-  0.35, classic fill share 0.3 (0.45 on an open day), edge shade spare 0.5.
+  0.35 (0.72 at night on natural ground, except for melt's light), melt 4 times and, after sunset and while the player is
+  under rock, crystals and glowing plants 2.5 times as strong to the rays as their faces look, but not on worlds whose ground
+  is crystal (`IndirectLightRules.RayGain`, `GlowDay`, in `_Sc_IndirectTileGlow`), classic fill share 0.3 (0.45 on an open day), edge shade spare 0.5.
 - **Limits.** Only block faces (the chunk meshes) read the traced light. Plant bodies, grass, creatures, players and
   particles keep their classic light and neither shade nor bounce the rays; water and glass let the rays through;
   terrain beyond 96 m does neither; rainbow, palette and bred plants, dyed blocks and painted hulls show the rays

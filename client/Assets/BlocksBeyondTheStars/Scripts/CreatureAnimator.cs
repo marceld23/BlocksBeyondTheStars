@@ -131,7 +131,6 @@ namespace BlocksBeyondTheStars.Client
 
         // Motion class + vertical state from the server (#1333). Defaults read as a grounded walker, which is
         // what a legacy server (no fields) sends.
-        private string _motion = "walker";
         private MotionClass _motionClass = MotionClass.Walker;
         private bool _airborne;
         private bool _perched;
@@ -146,6 +145,8 @@ namespace BlocksBeyondTheStars.Client
         private Gait _prevGait = Gait.Walk;
         private float _gaitFade = 1f;    // 1 = fully on _gait
         private float _walk;             // gait phase, in CYCLES (not radians)
+
+        private CreatureLife _life; // the living motion (CreatureAnimator.Lively.cs); null = the classic one (look switch animals=off)
 
         private float _phase;     // per-creature offset so they don't move in lockstep
         private Vector3 _lastPos;
@@ -232,6 +233,9 @@ namespace BlocksBeyondTheStars.Client
                 : t.Contains("passive") || t.Contains("docile") || t.Contains("calm") || t.Contains("placid") ? Idle.Graze
                 : Idle.Breathe;
             _gestureTimer = Random.Range(1.5f, 4f);
+
+            // Last, while every joint still has the builder's pose: the living motion measures the body.
+            _life = LookProbe.AnimalsOff ? null : new CreatureLife(transform, _rig, _legs, _heads, _wingRows, _feet);
         }
 
         /// <summary>Feeds the streamed motion class ("walker" | "crawler" | "flier" | "hoverer" | "swimmer"),
@@ -241,8 +245,7 @@ namespace BlocksBeyondTheStars.Client
         public void SetMotion(string motion, bool airborne, bool perched, bool asleep = false, bool gliding = false)
         {
             _gliding = gliding;
-            _motion = string.IsNullOrEmpty(motion) ? "walker" : motion;
-            _motionClass = CreatureMotion.Parse(_motion);
+            _motionClass = CreatureMotion.Parse(string.IsNullOrEmpty(motion) ? "walker" : motion);
             _asleep = asleep;
             if (_prevAirborne && !airborne && (_motionClass == MotionClass.Walker || _motionClass == MotionClass.Crawler))
             {
@@ -327,33 +330,61 @@ namespace BlocksBeyondTheStars.Client
             {
                 enabled = true;
                 _hasPrev = false; // the root moved while we were off; do not read that as speed
+                _life?.Wake();
             }
         }
 
         private void Update()
         {
-            float dt = Time.deltaTime;
-            if (dt <= 0f)
+            // The living motion stops with the world (pause, stasis); the classic one ran on the frame's own time.
+            float dt = _life == null ? Time.deltaTime : _life.FrameTime();
+            if (dt <= 0f || !TakesFrame(ref dt))
             {
                 return;
             }
 
-            // Far away, pose every third frame with the banked time. The gait is a function of phase, and the
-            // phase advances by the same amount either way, so the walk stays in step — it just updates
-            // coarsely, which at that distance is a few pixels.
-            if (_lod == CreatureLod.Far)
+            float speed = MeasureMotion(dt);
+            float moving = Mathf.Clamp01(speed / 3f);
+            float t = (_life == null ? Time.time : _life.Clock) + _phase;
+            StepStates(dt);
+            if (_life == null)
             {
-                _lodAccum += dt;
-                if (++_lodSkip < 3)
-                {
-                    return;
-                }
-
-                _lodSkip = 0;
-                dt = _lodAccum;
-                _lodAccum = 0f;
+                PoseClassic(dt, t, speed, moving);
+            }
+            else
+            {
+                PoseLively(dt, t, speed, moving);
             }
 
+            PoseHound(dt, t, moving); // #3327: the Schuppenhund's head, tail and ears while it prowls and charges
+            PoseSounders(dt, t, moving); // #3355/#3359/#3366: four wavy arms, a floating Echo, a raised tail, the bud, the curl
+        }
+
+        /// <summary>Far away, pose every third frame with the banked time. The gait is a function of phase, and the phase
+        /// advances by the same amount either way, so the walk stays in step — it just updates coarsely, which at that
+        /// distance is a few pixels.</summary>
+        private bool TakesFrame(ref float dt)
+        {
+            if (_lod != CreatureLod.Far)
+            {
+                return true;
+            }
+
+            _lodAccum += dt;
+            if (++_lodSkip < 3)
+            {
+                return false;
+            }
+
+            _lodSkip = 0;
+            dt = _lodAccum;
+            _lodAccum = 0f;
+            return true;
+        }
+
+        /// <summary>Reads the drawn motion off the root: returns the smoothed ground speed and keeps the smoothed velocity.</summary>
+        private float MeasureMotion(float dt)
+        {
             var pos = transform.position;
             float speed = 0f;
             var rawVel = Vector3.zero;
@@ -378,24 +409,33 @@ namespace BlocksBeyondTheStars.Client
             float lowPass = 1f - Mathf.Exp(-dt / SpeedSmoothTau);
             _speedSmooth += (Mathf.Min(speed, 40f) - _speedSmooth) * lowPass;
             _velSmooth += (Vector3.ClampMagnitude(rawVel, 40f) - _velSmooth) * lowPass;
-            speed = _speedSmooth;
             _rootVel = _velSmooth;
+            return _speedSmooth;
+        }
 
-            bool crawler = _motionClass == MotionClass.Crawler;
-            bool flier = _motionClass == MotionClass.Flier;
-            bool hoverer = _motionClass == MotionClass.Hoverer;
-            bool undulates = _aquatic || (crawler && !_rig.LeggedCrawler); // swimmers and land crawlers both move by the body, not the legs — the arachnid strides (#2009)
-
-            float moving = Mathf.Clamp01(speed / 3f);
-            float t = Time.time + _phase;
-
-            // Lying down / getting up. Ground movers only — a sleeping flier is on a perch and a hoverer
-            // never touches down, so neither has anywhere to lie.
+        /// <summary>Lying down and getting up, the ambush crouch and the begging pose, each eased in and out.</summary>
+        private void StepStates(float dt)
+        {
+            // Ground movers only — a sleeping flier is on a perch and a hoverer never touches down, so neither has
+            // anywhere to lie.
             bool canRest = _motionClass == MotionClass.Walker || _motionClass == MotionClass.Crawler;
             float restTarget = _asleep && canRest && !_airborne ? 1f : 0f;
             _rest = Mathf.MoveTowards(_rest, restTarget, dt / (restTarget > _rest ? 1.2f : 0.6f));
             _lurk = Mathf.MoveTowards(_lurk, _lurking && !_airborne && _rest < 0.5f ? 1f : 0f, dt / 0.5f); // #2009
             _beg = Mathf.MoveTowards(_beg, _begging && _rest < 0.5f ? 1f : 0f, dt / 0.4f); // #2018
+        }
+
+        /// <summary>Swimmers and land crawlers both move by the body, not the legs — the arachnid strides (#2009).</summary>
+        private bool Undulates => _aquatic || (_motionClass == MotionClass.Crawler && !_rig.LeggedCrawler);
+
+        /// <summary>The older motion, whole and unchanged: the look switch <c>animals=off</c> shows it beside the living one
+        /// (<see cref="PoseLively"/>).</summary>
+        private void PoseClassic(float dt, float t, float speed, float moving)
+        {
+            bool crawler = _motionClass == MotionClass.Crawler;
+            bool flier = _motionClass == MotionClass.Flier;
+            bool hoverer = _motionClass == MotionClass.Hoverer;
+            bool undulates = Undulates;
 
             // Long-idle flourishes: only once an animal has genuinely settled, and only close enough to see.
             // An ambusher (#2009) never fidgets — a tail swat would give the rock away. A beggar (#2018) has no idle either.
@@ -438,20 +478,27 @@ namespace BlocksBeyondTheStars.Client
                 PoseEars(dt, t);
                 PoseTrunk(t, neckShare);
             }
-
-            PoseHound(dt, t, moving); // #3327: the Schuppenhund's head, tail and ears while it prowls and charges
-            PoseSounders(dt, t, moving); // #3355/#3359/#3366: four wavy arms, a floating Echo, a raised tail, the bud, the curl
         }
 
-        /// <summary>Advances the gait phase. The rate is <c>speed ÷ stride length</c> — that division is the
-        /// whole anti-skate mechanism — and a gait change is held off until the speed is clear of the
-        /// transition band, then cross-faded so the re-phased legs do not pop.</summary>
+        /// <summary>Advances the classic gait: the rate is <c>speed ÷ stride length</c> — that division is the whole anti-skate
+        /// mechanism, though it leaves out the share of the cycle a foot is down (see <see cref="StepStride"/>).</summary>
         private float StepGait(float dt, float speed, float moving, bool undulates)
         {
             float ampScale = undulates ? UndulateAmpScale : 1f;
             float amp = Mathf.Lerp(IdleAmpDeg, WalkAmpDeg, moving) * ampScale;
-            float speedNorm = Mathf.Clamp01(speed / Mathf.Max(1f, 2f + _rig.Size));
+            StepGaitChoice(dt, SpeedNorm(speed));
+            _stride = CreatureGait.StrideLength(_rig.LegLength, amp);
+            AdvanceWalk(dt, CreatureGait.CycleRate(speed, _stride, CadenceScale));
+            return amp;
+        }
 
+        /// <summary>The speed as a share of what this body can do.</summary>
+        private float SpeedNorm(float speed) => Mathf.Clamp01(speed / Mathf.Max(1f, 2f + _rig.Size));
+
+        /// <summary>Picks the gait. A change is held off until the speed is clear of the transition band, then cross-faded so
+        /// the re-phased legs do not pop.</summary>
+        private void StepGaitChoice(float dt, float speedNorm)
+        {
             var want = CreatureGait.Select(_motionClass, _rig.LegCount, _rig.Giant, speedNorm);
             if (want != _gait
                 && CreatureGait.Select(_motionClass, _rig.LegCount, _rig.Giant, Mathf.Clamp01(speedNorm - CreatureGait.TransitionHysteresis)) == want
@@ -463,16 +510,16 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _gaitFade = Mathf.Min(1f, _gaitFade + dt / GaitFadeDuration);
+        }
 
-            _stride = CreatureGait.StrideLength(_rig.LegLength, amp);
-            _cycleRate = CreatureGait.CycleRate(speed, _stride, CadenceScale);
+        private void AdvanceWalk(float dt, float rate)
+        {
+            _cycleRate = rate;
             _walk += dt * _cycleRate;
             if (_walk > 1f)
             {
                 _walk -= Mathf.Floor(_walk); // keep the accumulator in [0,1) — it runs for the whole session
             }
-
-            return amp;
         }
 
         /// <summary>Legs: each one runs the shared cycle at its own offset. Standing still, the gait is faded
@@ -600,7 +647,9 @@ namespace BlocksBeyondTheStars.Client
 
                 float sx = arm.Side == 0 ? -1f : 1f;
                 // The opposite leg's swing, a little smaller: the counter-swing of a walk.
-                float swing = CreatureGait.Evaluate(_walk + CreatureGait.PhaseOffset(_gait, 1 - arm.Side, 0, 1), duty, amp).SwingDeg * 0.8f;
+                // (+ pitch swings an arm back, + SwingDeg is a leg forward: the classic pose left the sign out, on arms and legs alike.)
+                float swing = CreatureGait.Evaluate(_walk + CreatureGait.PhaseOffset(_gait, 1 - arm.Side, 0, 1), duty, amp).SwingDeg
+                    * (_life == null ? 0.8f : -0.8f);
                 float idle = Mathf.Sin(t * 1.3f + arm.Side * 1.7f) * 3f;
                 float pitch = Mathf.Lerp(idle, swing, gaitWeight);
                 float roll = 0f;
@@ -788,26 +837,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            float weave = 0f, roll = 0f, glide = 0f, bodyPitch = 0f;
-            if (undulates)
-            {
-                float sp = t * 3.4f;
-                weave = Mathf.Sin(sp - 0.7f) * Mathf.Lerp(5f, 15f, moving); // body lags the tail beat
-                roll = Mathf.Sin(sp - 1.2f) * Mathf.Lerp(2f, 7f, moving);
-                glide = _aquatic ? Mathf.Sin(t * 1.1f) * 0.05f : 0f;    // slow rise/sink bob
-                if (_ray)
-                {
-                    weave *= 0.25f; // #1778: a disc glides; the wing wave carries the life, not a fish weave
-                    roll *= 0.6f;
-                }
-
-                if (_fluked)
-                {
-                    bodyPitch = weave * 0.25f; // #3975: a cetacean's body rocks nose-to-tail with the fluke, barely side to side
-                    weave *= 0.15f;
-                    roll *= 0.3f;
-                }
-            }
+            Weave(t, moving, undulates, out float weave, out float roll, out float glide, out float bodyPitch);
 
             // The gait's weight shift. Scaled by how much of the gait is actually showing, so a standing
             // animal does not bob on the spot.
@@ -821,13 +851,6 @@ namespace BlocksBeyondTheStars.Client
             if (_flourish == Flourish.WeightShift)
             {
                 roll += Mathf.Sin(Mathf.Clamp01(_flourishT / _flourishDur) * Mathf.PI) * 3f * _restSide;
-            }
-
-            float squash = 0f;
-            if (_squashT < SquashDuration)
-            {
-                _squashT += dt;
-                squash = Mathf.Sin(Mathf.Clamp01(_squashT / SquashDuration) * Mathf.PI) * 0.12f; // 0 → 0.12 → 0
             }
 
             // Lying down drops the body onto the ground; the tucked legs (PoseLegs) raise the feet to meet it. A perched bird
@@ -851,10 +874,54 @@ namespace BlocksBeyondTheStars.Client
 
             _body.localRotation = Quaternion.Euler(bodyPitch - footPitch, weave, roll);
             _body.localPosition = new Vector3(0f, glide + bob - restDrop + footLift, 0f);
-            // #4419: a lying sleeper breathes with its body — a slow 2 % stretch (the whole figure used to bob up and down,
-            // CreatureView.UpdateSleep). The clearance margin covers the low point of the breath.
+            _body.localScale = LandingScale(dt, t);
+        }
+
+        /// <summary>The undulation of a swimmer or a crawler: a yaw weave (the tail leads, the body follows a beat behind), a
+        /// gentle counter-roll and a slow vertical glide (swimmers only).</summary>
+        private void Weave(float t, float moving, bool undulates, out float weave, out float roll, out float glide, out float bodyPitch)
+        {
+            weave = 0f;
+            roll = 0f;
+            glide = 0f;
+            bodyPitch = 0f;
+            if (!undulates)
+            {
+                return;
+            }
+
+            float sp = t * 3.4f;
+            weave = Mathf.Sin(sp - 0.7f) * Mathf.Lerp(5f, 15f, moving); // body lags the tail beat
+            roll = Mathf.Sin(sp - 1.2f) * Mathf.Lerp(2f, 7f, moving);
+            glide = _aquatic ? Mathf.Sin(t * 1.1f) * 0.05f : 0f;    // slow rise/sink bob
+            if (_ray)
+            {
+                weave *= 0.25f; // #1778: a disc glides; the wing wave carries the life, not a fish weave
+                roll *= 0.6f;
+            }
+
+            if (_fluked)
+            {
+                bodyPitch = weave * 0.25f; // #3975: a cetacean's body rocks nose-to-tail with the fluke, barely side to side
+                weave *= 0.15f;
+                roll *= 0.3f;
+            }
+        }
+
+        /// <summary>The landing squash (#1333), and #4419: a lying sleeper breathes with its body — a slow 2 % stretch (the
+        /// whole figure used to bob up and down, CreatureView.UpdateSleep). The clearance margin covers the low point of the
+        /// breath.</summary>
+        private Vector3 LandingScale(float dt, float t)
+        {
+            float squash = 0f;
+            if (_squashT < SquashDuration)
+            {
+                _squashT += dt;
+                squash = Mathf.Sin(Mathf.Clamp01(_squashT / SquashDuration) * Mathf.PI) * 0.12f; // 0 → 0.12 → 0
+            }
+
             float breath = _rest * Mathf.Sin(t * 1.6f) * 0.02f;
-            _body.localScale = new Vector3(1f + squash * 0.6f, 1f - squash + breath, 1f + squash * 0.6f);
+            return new Vector3(1f + squash * 0.6f, 1f - squash + breath, 1f + squash * 0.6f);
         }
 
         /// <summary>Head: breathing + a per-temperament idle gesture (graze / alert / lunge) while stationary.

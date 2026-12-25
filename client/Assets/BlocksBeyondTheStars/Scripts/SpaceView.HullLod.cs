@@ -41,7 +41,17 @@ namespace BlocksBeyondTheStars.Client
 
             int[] xs = m.X, ys = m.Y, zs = m.Z, tints = m.Tint;
             ushort[] blocks = m.Block;
-            vs.LodTask = System.Threading.Tasks.Task.Run(() => HullSilhouette.Build(xs, ys, zs, blocks, tints));
+            bool formed = SpaceLook.Fine;
+            vs.LodTask = System.Threading.Tasks.Task.Run(() =>
+            {
+                var skin = HullSilhouette.Build(xs, ys, zs, blocks, tints);
+                if (formed)
+                {
+                    _ = skin.Form; // the slow half of the skin's light, done here and not in the frame that shows it
+                }
+
+                return skin;
+            });
         }
 
         /// <summary>The browser's skin: built inline from the kept design, once the hull is far (never on arrival).</summary>
@@ -119,7 +129,10 @@ namespace BlocksBeyondTheStars.Client
         private void CreateHullLodObject(VoxStruct vs)
         {
             bool lit = HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
-            vs.LodMesh = HullLodMesh(vs.LodData, vs.Id, lit ? StarLight.OnHulls(_hasStar ? _starLocal - vs.Pos : SunDir) : Vector3.zero);
+            Vector3 toStar = StarFrom(vs.Pos);
+            vs.LodMesh = SpaceLook.Fine
+                ? HullSkinLight.Build(vs.LodData, vs.Id, LitHullPalette(vs.LodData), LightOnHull(vs.Pos))
+                : HullLodMesh(vs.LodData, vs.Id, lit ? StarLight.OnHulls(toStar) : Vector3.zero);
             vs.Lod = new GameObject("HullSkin");
             vs.Lod.transform.SetParent(vs.Root.transform, false);
             vs.Lod.transform.localPosition = new Vector3(vs.LodData.MinX, vs.LodData.MinY, vs.LodData.MinZ) - vs.Centre;
@@ -130,6 +143,63 @@ namespace BlocksBeyondTheStars.Client
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        /// <summary>The light where a hull hangs: the star's, the gas clouds' and that of the worlds around, as strong as they are
+        /// there.</summary>
+        private HullLight LightOnHull(Vector3 at)
+        {
+            var worlds = default(WorldShine);
+            foreach (var ob in _orbitBodies)
+            {
+                if (ob.Sphere != null)
+                {
+                    worlds.Add(ob.Pos - at, ob.Sphere.localScale.x * 0.5f, SpaceLook.HueOf(ob.Atmosphere, ob.Map), ob.SunLocal);
+                }
+            }
+
+            return SpaceLook.OnHull(StarFrom(at), worlds);
+        }
+
+        private Vector3 StarFrom(Vector3 at) => _hasStar ? _starLocal - at : SunDir;
+
+        /// <summary>Gives the blocks of the big hull nearest to <paramref name="viewer"/> the light its far skin has, or it would turn flat
+        /// and much darker in the moment they take over.</summary>
+        private void LightNearHull(Vector3 viewer)
+        {
+            if (!SpaceLook.Fine)
+            {
+                return; // SpaceLook.Leave has taken it back
+            }
+
+            VoxStruct near = null;
+            foreach (var vs in _structs.Values)
+            {
+                if (vs.BigHull && !vs.Far && vs.Root != null && (near == null || (vs.Pos - viewer).sqrMagnitude < (near.Pos - viewer).sqrMagnitude))
+                {
+                    near = vs;
+                }
+            }
+
+            if (near == null)
+            {
+                HullSkinLight.OnBlocks(null, default, _root.transform, Vector3.zero, Vector3.one);
+                return;
+            }
+
+            HullSkinLight.OnBlocks(near.Id, LightOnHull(near.Pos), _root.transform, near.Pos, near.Half + Vector3.one);
+        }
+
+        /// <summary>A world's map has arrived, and with it the colour of the light it throws back. The skins that carry the light of a
+        /// world near by are made anew; one far off gives a hull no light to speak of.</summary>
+        private void RetintHullSkins(OrbitBody ob, Color before)
+        {
+            Color now = SpaceLook.HueOf(ob.Atmosphere, ob.Map);
+            bool other = Mathf.Abs(now.r - before.r) + Mathf.Abs(now.g - before.g) + Mathf.Abs(now.b - before.b) > 0.06f;
+            if (SpaceLook.Fine && other && ob.Pos.magnitude < ob.Diameter * 3f)
+            {
+                DropHullSkins();
+            }
         }
 
         /// <summary>Frees the skin's object and mesh (the skin's data stays for the next time it is needed).</summary>
@@ -181,16 +251,8 @@ namespace BlocksBeyondTheStars.Client
             var normals = new Vector3[n];
             var colors = new Color32[n];
             var size = new Vector3(lod.Model.Width, lod.Model.Height, lod.Model.Length) * lod.Step;
-            var palette = HullLodPalette(lod.Model);
             bool lit = toStar.sqrMagnitude > 1e-6f;
-            if (lit)
-            {
-                CalmHullPalette(palette, geo.Palette);
-                for (int p = 0; p < palette.Length; p++)
-                {
-                    palette[p] = ShaderColor.Srgb(palette[p]); // the atlas's averages are sRGB, the shader takes a vertex colour as linear
-                }
-            }
+            var palette = lit ? LitHullPalette(lod) : HullLodPalette(lod.Model);
 
             for (int i = 0; i < n; i++)
             {
@@ -212,6 +274,20 @@ namespace BlocksBeyondTheStars.Client
             mesh.SetTriangles(geo.Triangles, 0, calculateBounds: false);
             mesh.bounds = new Bounds(size * 0.5f, size);
             return mesh;
+        }
+
+        /// <summary>The colours of a skin that lies in the star's light: calm, and linear as the shader takes a vertex colour (the
+        /// atlas's averages are sRGB).</summary>
+        private Color[] LitHullPalette(HullSilhouette lod)
+        {
+            var palette = HullLodPalette(lod.Model);
+            CalmHullPalette(palette, lod.Mesh.Palette);
+            for (int p = 0; p < palette.Length; p++)
+            {
+                palette[p] = ShaderColor.Srgb(palette[p]);
+            }
+
+            return palette;
         }
 
         /// <summary>Pulls the colours of a hull's grey and rusty blocks toward their common mean, so that from afar it is one body with

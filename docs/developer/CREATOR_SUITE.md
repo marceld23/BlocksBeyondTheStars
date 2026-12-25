@@ -177,8 +177,9 @@ What the slots and the chamfer do in the world: [LOOK.md](LOOK.md) §13.
 ## 6. Tool models as data (#1962) and player tool looks (#1963)
 
 `ItemDefinition.HeldModel` (`data/items.json`, `heldModel`): boxes `{ p:[x,y,z], s:[w,h,d], c:"#rrggbb"|"tint",
-g?:true, f?:"box"|"chamfer"|"cone" }`, ≤ 32, validated (`HeldModelPart.IsValid`); `f` only changes how the client draws
-the box ([HELD_ITEMS.md](HELD_ITEMS.md) "Part forms"). The eleven tools that had a look of their own in code
+g?:true, m?:"metal"|…, f?:"box"|"soft"|"chamfer"|"taper"|"cone"|"wedge"|"helix" }`, ≤ 32, validated
+(`HeldModelPart.IsValid`); `f` only changes how the client draws the box, and may name a direction (`"taper-z"`,
+`"wedge+z:y"`; [HELD_ITEMS.md](HELD_ITEMS.md) "Part forms"). The eleven tools that had a look of their own in code
 carry it as data; `HeldItemShapes` keeps only the model every item of a KIND falls back to. `HeldItem` resolves
 through `ModelResolver`, draws glowing parts fully lit and shares one material per (colour, glow).
 

@@ -460,8 +460,8 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             }
         }
 
-        /// <summary>#2755: the first-person hand (forearm, fist, thumb) wears the avatar's own painted arm, turned onto the
-        /// raised arm: every painted face reads as painted, with the painting's top toward the shoulder (−Z in the hand's
+        /// <summary>#2755: the first-person hand as the low tiers draw it (forearm, fist, thumb as boxes) wears the avatar's
+        /// own painted arm, turned onto the raised arm: every painted face reads as painted, with the painting's top toward the shoulder (−Z in the hand's
         /// frame), the outer chunk on top as the hero face, and the arm's own chunks on the other sides.</summary>
         [TestCase(false)]
         [TestCase(true)]
@@ -469,6 +469,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         {
             LogAssert.ignoreFailingMessages = true; // the part builder calls Object.Destroy, which logs outside play mode
             HeldItem.HandPaintResolver = () => new string('1', BodyPaint.ExpectedLength(BodyPaint.Arms));
+            HeldHandLook.Off = true;
             var root = new GameObject("FirstPersonHandTest");
             try
             {
@@ -556,8 +557,69 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             finally
             {
                 Object.DestroyImmediate(root);
+                HeldHandLook.Off = false;
                 HeldItem.HandPaintResolver = null;
                 HeldItem.ReleaseHandAtlas();
+                LogAssert.ignoreFailingMessages = false;
+            }
+        }
+
+        /// <summary>The shaped hand (sleeve, cuff, glove) wears the same painting: every surface faces outward and reads the
+        /// chunk of the side it looks to — the outer side on top, the front toward the body — inside this arm's own row, for
+        /// both hands.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TheShapedHand_WearsTheArmsPainting_OnTheRightSides(bool left)
+        {
+            LogAssert.ignoreFailingMessages = true;
+            int row = left ? 0 : 1;
+            var root = new GameObject("ShapedHandTest");
+            var plain = new Material(Shader.Find("Hidden/InternalErrorShader"));
+            try
+            {
+                var hand = HandForms.Dress(HeldHands.Fist(new System.Numerics.Vector3(0f, 0f, 0.07f)), HandForms.Curl.Bare);
+                HeldHandLook.Build(root.transform, hand, left, painted: true, _ => plain);
+                var filters = root.GetComponentsInChildren<MeshFilter>();
+                Assert.That(filters.Length, Is.EqualTo(3), "Sleeve, cuff and glove: one mesh each.");
+                foreach (var filter in filters)
+                {
+                    var mesh = filter.sharedMesh;
+                    var verts = mesh.vertices;
+                    var normals = mesh.normals;
+                    var uv = mesh.uv;
+                    var tris = mesh.triangles;
+                    for (int t = 0; t < tris.Length; t += 3)
+                    {
+                        // Through the part's own scale, as the renderer sees it.
+                        Vector3 a = filter.transform.TransformPoint(verts[tris[t]]), b = filter.transform.TransformPoint(verts[tris[t + 1]]), c = filter.transform.TransformPoint(verts[tris[t + 2]]);
+                        var flat = Vector3.Cross(b - a, c - a);
+                        if (flat.sqrMagnitude < 1e-16f)
+                        {
+                            continue;
+                        }
+
+                        Vector3 s = filter.transform.localScale, n0 = normals[tris[t]];
+                        Assert.That(Vector3.Dot(flat, new Vector3(n0.x / s.x, n0.y / s.y, n0.z / s.z)), Is.GreaterThan(0f), "Every face faces outward.");
+                        int chunk = ChunkOf(BodyPaint.Arms, (uv[tris[t]] + uv[tris[t + 1]] + uv[tris[t + 2]]) / 3f);
+                        Assert.That(chunk / 4, Is.EqualTo(row), "The arm's own row.");
+                        var n = flat.normalized;
+                        string label = BodyPaintKit.ColumnKeys(BodyPaint.Arms)[chunk % 4];
+                        if (Mathf.Abs(n.x) > 0.99f)
+                        {
+                            Assert.That(label, Is.EqualTo((n.x < 0f) != left ? "ui.paint.body.front" : "ui.paint.body.back"));
+                        }
+                        else if (Mathf.Abs(n.z) < 0.99f && Mathf.Abs(n.y) > 0.99f)
+                        {
+                            Assert.That(label, Is.EqualTo(n.y > 0f ? "ui.paint.body.outer" : "ui.paint.body.inner"));
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(plain);
+                HeldHandLook.Release();
                 LogAssert.ignoreFailingMessages = false;
             }
         }
@@ -785,12 +847,14 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             }
         }
 
-        /// <summary>#3178: the first-person cuff is a darker shade of the painted arm's colour, not of the blue suit under it.</summary>
+        /// <summary>#3178: the first-person cuff of the low tiers is a darker shade of the painted arm's colour, not of the blue
+        /// suit under it.</summary>
         [Test]
         public void TheFirstPersonCuff_TakesThePaintedArmsColour()
         {
             LogAssert.ignoreFailingMessages = true; // the part builder calls Object.Destroy, which logs outside play mode
             HeldItem.HandPaintResolver = () => new string(FacePalette.SymbolOf(8), BodyPaint.ExpectedLength(BodyPaint.Arms)); // red
+            HeldHandLook.Off = true;
             var root = new GameObject("FirstPersonCuffTest");
             try
             {
@@ -812,6 +876,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             finally
             {
                 Object.DestroyImmediate(root);
+                HeldHandLook.Off = false;
                 HeldItem.HandPaintResolver = null;
                 HeldItem.ReleaseHandAtlas();
                 LogAssert.ignoreFailingMessages = false;

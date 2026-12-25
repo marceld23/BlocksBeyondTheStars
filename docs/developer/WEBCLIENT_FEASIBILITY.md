@@ -96,6 +96,46 @@ before it loads the engine and hides `navigator.gpu` on any failure, which makes
 The console says which path was taken (`[BBS] graphics: …`); `?bbsGpu=webgl2` on the URL forces WebGL 2 for
 an A/B check without a rebuild.
 
+## Shader size on WebGL 2: what a look costs before the first world (2026-12, #4622)
+
+A shader variant reaches the graphics card of a WebGL 2 tab as GLSL, which the browser translates again and hands to the
+driver's compiler (on Windows Direct3D's, through ANGLE). For a world shader that takes seconds, it grows faster than the
+shader does, and it happens before the first world of a browser profile (`ShaderPrewarm`); later starts read the browser's
+own cache. WebGPU is not affected.
+
+Measured program by program in v2026.12.25 (headless Chromium on Windows): the block shader and the water shader took 6–11 s
+for each of their four variants (1–1.4 s before the look package), and the ground tufts, which no browser preset draws, a third
+of the whole warm-up.
+
+**A part that is switched off by a uniform is translated all the same.** The look package added its Medium and High parts that
+way, and the first start went from 46 s to 141 s although a browser offers Potato and Low only. Four rules keep it down:
+
+1. **A switch the browser never turns on is declared through `BBTS_DESKTOP_SWITCH`** (`Shaders/DesktopSwitch.hlsl`): a plain
+   uniform everywhere, a constant 0 on WebGL 2, so its part is dropped there. It is meant for globals that are 0 on Potato, on Low
+   and on every client that is not desktop class. `WebGl2ShaderSizeTests` holds the list and the gates behind it. The desktop
+   and WebGPU shaders do not change. What the block shader draws from Medium up takes `BBTS_FINE_SWITCH` from the same file: the constant is
+   there for Low, Potato and phones too ([LOOK.md](LOOK.md) §4) and for WebGPU.
+2. **The warm-up holds only what the browser draws with** (`ShaderPrewarm`, the `WebGl2…` tables): two shadow states instead of
+   six, no fog keywords (the URP passes have none), the cheap flame. A variant that is missing there is translated in the middle of
+   the game, so a new shadow or quality state of the browser belongs in those tables.
+3. **No instanced shader without need.** WebGL 2 keeps the instances in a uniform array of a fixed size, so the engine
+   builds an instanced variant once per size: 17 programs for one variant. The tufts and the meadow start at Medium or on the desktop and are not warmed in a
+   browser.
+4. **It runs on the loading screen, one variant per frame**, so the bar moves and the tab keeps answering.
+
+To see what a start costs, open the page with `?bbsGpu=webgl2` in a fresh browser profile and read `[LaunchTiming]` in the
+console: `shaders=…(n here, m while waiting: … ms)`. Measured in one go on 2026-12-25 (headless Chromium, Windows laptop, AMD
+780M, ANGLE on Direct3D 11, one run each):
+
+| Shader warm-up | v2026.12.24 | v2026.12.25 | with these rules |
+|---|---|---|---|
+| WebGL 2, first start | 32.1 s | 73.7 s | 4.3 s |
+| WebGL 2, second start | not measured | 5.0 s (another day) | 0.6 s |
+| WebGPU, first start | 47 ms (another day) | 42 ms | 36 ms |
+
+The absolute times vary a lot with the load on the machine (the issue's own run gave 46 s and 141 s for the first two), so compare builds in one
+sitting only. The first variant of the block and the water shader is translated in the menu already and is not in these numbers.
+
 ## Memory at the start, and why tablets get a larger first block (2026-12, #4577, #4578)
 
 The build starts with 256 MiB of wasm memory (`webGLInitialMemorySize`) and grows in steps of 20 % up to 2048 MiB. It

@@ -223,7 +223,8 @@ which is what the pad captions and the surface use, never changes; only the draw
 - **Flight view (`SpaceView`)**
   - Each body is an `OrbitBody`. Its cloud shell is a 128×64 RGBA texture composed on the CPU from a cached fBm
     pattern × the projected cover, with the tint in the colour channel. The Cloud shader only adds the star light
-    and the night shade, so there is no new shader and no extra draw call.
+    and the night shade. On a desktop from Medium up the shell is drawn by `PlanetLimb` instead, which reads the same
+    texture and lets noise draw the clouds' edges ([LOOK.md](LOOK.md) §24). Neither costs an extra draw call.
   - The shell drifts slowly with the wind relative to its planet. Composition counter-shifts the weather, so a storm
     stays over its land.
   - It is recomposed when a snapshot arrives, and in between every 1.5 s for a planet you are near and every 6 s for

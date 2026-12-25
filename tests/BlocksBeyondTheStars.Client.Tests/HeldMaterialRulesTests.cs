@@ -125,8 +125,8 @@ public sealed class HeldMaterialRulesTests
         Assert.All(named, t => Assert.True(HeldMaterials.IsKnown(t.M), $"{t.Key}: material '{t.M}'"));
 
         // The data's own choice is kept: the plasma sword's blade is energy, the diamond drill's bit crystal.
-        Assert.Equal(HeldMaterials.Energy, HeldItemShapes.FromModel(Content.GetItem("plasma_sword")!.HeldModel, Hex("#000000"))[2].Material);
-        Assert.Equal(HeldMaterials.Crystal, HeldItemShapes.FromModel(Content.GetItem("diamond_drill")!.HeldModel, Hex("#000000"))[4].Material);
+        Assert.Contains(HeldItemShapes.FromModel(Content.GetItem("plasma_sword")!.HeldModel, Hex("#000000")), p => p.Material == HeldMaterials.Energy);
+        Assert.Contains(HeldItemShapes.FromModel(Content.GetItem("diamond_drill")!.HeldModel, Hex("#000000")), p => p.Material == HeldMaterials.Crystal);
     }
 
     [Fact]

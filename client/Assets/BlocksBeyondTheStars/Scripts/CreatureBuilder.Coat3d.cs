@@ -23,6 +23,21 @@ namespace BlocksBeyondTheStars.Client
             public Vector3 Scale;
             public Material Mat;
             public bool Pinned;
+            public PartForm Form; // the fur grows on the tapered or cut surface, not on the box round it
+        }
+
+        /// <summary>Where a part's coat comes from when the part's name does not say it (<see cref="WearCoatOf"/>).</summary>
+        private readonly struct CoatRole
+        {
+            public readonly int Zone, Skip;
+            public readonly CoatPart Part;
+
+            public CoatRole(int zone, CoatPart part, int skip)
+            {
+                Zone = zone;
+                Part = part;
+                Skip = skip;
+            }
         }
 
         private struct WingPanels
@@ -32,6 +47,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private List<CoatPartRecord> _coatParts; // non-null while a body that may wear a coat is being built
+        private readonly Dictionary<GameObject, CoatRole> _coatRoles = new Dictionary<GameObject, CoatRole>();
         private readonly List<WingPanels> _wingPanels = new List<WingPanels>();
         private bool _feathered;
         private bool _coatEveryone;
@@ -69,10 +85,24 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                for (int k = 0; k < 3; k++)
+                var size = new Vector3(legThick * 0.43f, legThick * 0.42f, legThick * 0.62f);
+                var toes = new BakedPart[3];
+                for (int k = 0; k < toes.Length; k++)
                 {
-                    AddPartTo(leg.Foot, "Toe" + k, new Vector3((k - 1) * legThick * 0.47f, -legThick * 0.31f, soleFront + (legThick * 0.14f)),
-                        new Vector3(legThick * 0.43f, legThick * 0.42f, legThick * 0.62f), toeMat);
+                    toes[k] = new BakedPart(new Vector3((k - 1) * legThick * 0.47f, -legThick * 0.31f, soleFront + (legThick * 0.14f)), size, toeMat);
+                }
+
+                // One renderer per foot: the toes are part of the sole's mesh.
+                var sole = LookProbe.AnimalsOff ? null : leg.Foot.Find("Sole");
+                if (sole != null)
+                {
+                    BakeOnto(sole.gameObject, toes);
+                    continue;
+                }
+
+                for (int k = 0; k < toes.Length; k++)
+                {
+                    AddPartTo(leg.Foot, "Toe" + k, toes[k].Pos, size, toeMat);
                 }
             }
         }
@@ -85,6 +115,7 @@ namespace BlocksBeyondTheStars.Client
             _feathered = false;
             _coatEveryone = false;
             _wingPanels.Clear();
+            _coatRoles.Clear();
             if (!GameLook.Coats || !(string.IsNullOrEmpty(c.BodyPlan) || c.BodyPlan == "Standard"))
             {
                 return;
@@ -102,12 +133,38 @@ namespace BlocksBeyondTheStars.Client
             _coatParts = new List<CoatPartRecord>();
         }
 
-        private void RecordCoatPart(GameObject go, Vector3 scale, Material mat)
+        private void RecordCoatPart(GameObject go, Vector3 scale, Material mat, PartForm form = default)
         {
             if (_coatParts != null)
             {
-                _coatParts.Add(new CoatPartRecord { Go = go, Scale = scale, Mat = mat, Pinned = _pinV || (_coat != null && _coat.Pins(mat)) });
+                _coatParts.Add(new CoatPartRecord { Go = go, Scale = scale, Mat = mat, Pinned = Pinned(mat), Form = form });
             }
+        }
+
+        /// <summary>Lets a part wear the species' coat although its name is none the coat knows (<see cref="Classify"/>): a
+        /// new muzzle, a neck, an ear plate. <paramref name="zone"/> is what the box is on the body (<c>CoatForms.Head</c>,
+        /// <c>CoatForms.Slab</c> …: the lie of the hair and where strands grow), <paramref name="part"/> whose hide decides
+        /// whether there is fur at all, <paramref name="skip"/> the faces hidden against a neighbour
+        /// (<c>CoatForms.FaceBack</c> …). Without a coat on this tier nothing happens.</summary>
+        private void WearCoatOf(GameObject go, int zone, CoatPart part, int skip = 0)
+        {
+            if (_coatParts != null && go != null)
+            {
+                _coatRoles[go] = new CoatRole(zone, part, skip);
+            }
+        }
+
+        /// <summary><see cref="Classify"/>, unless the part was given its place on the body by hand.</summary>
+        private bool Place(GameObject go, int segments, int links, out int zone, out bool first, out bool last, out int skip, out CoatPart role)
+        {
+            if (!_coatRoles.TryGetValue(go, out var given))
+            {
+                return Classify(go.name, segments, links, out zone, out first, out last, out skip, out role);
+            }
+
+            (zone, skip, role) = (given.Zone, given.Skip, given.Part);
+            first = last = false;
+            return true;
         }
 
         /// <summary>Hangs the coat on the noted parts. <paramref name="unit"/> is this animal's unit; the meshes are
@@ -138,7 +195,7 @@ namespace BlocksBeyondTheStars.Client
             uint seed = CreatureCoat.SpeciesSeed(c.SpeciesId, c.VoiceSeed);
             float speciesUnit = 0.5f * Mathf.Clamp(c.SpeciesSize > 0f ? c.SpeciesSize : c.Size, 0.4f, 3f);
             int baseKind = _feathered ? CoatForms.Plumage : FurKind(_coat.HideOf(CoatPart.Torso));
-            int styles = CoatForms.StylesFor(seed, baseKind < 0 ? CoatForms.Felt : baseKind);
+            int styles = CoatForms.StylesFor(seed, baseKind < 0 ? CoatForms.Felt : baseKind, AnimalOutlines.KeepsItsDrawing(c.SpeciesId));
             Color accent = _coat.Mat(CoatPart.Ornament).color;
             TiledCube.Placement(_placement, out float du, out float dv, out bool mirror);
             var entries = new List<CoatMotion.Entry>();
@@ -192,7 +249,7 @@ namespace BlocksBeyondTheStars.Client
             CoatPartRecord? lastTail = null;
             foreach (var p in parts)
             {
-                if (p.Go == null || !Classify(p.Go.name, segments, links, out int zone, out bool first, out bool last, out int skip, out CoatPart role))
+                if (p.Go == null || !Place(p.Go, segments, links, out int zone, out bool first, out bool last, out int skip, out CoatPart role))
                 {
                     continue;
                 }
@@ -241,12 +298,15 @@ namespace BlocksBeyondTheStars.Client
                 Rz = TiledCube.Repeats(Mathf.Abs(p.Scale.z), metres),
                 PinV = p.Pinned,
                 Skip = skip,
+                Taper = p.Form.Taper,
+                Outline = p.Form.Outline,
+                Thin = p.Form.Thin,
             };
             box.Round = Rounds(p.Scale) ? RoundedCube.Radius(box.Size, GameLook.RoundShare) : 0f;
             string eyes = zone == CoatForms.Head ? Eyes(p, speciesUnit / unit, ref box) : string.Empty;
-            key = string.Format(CultureInfo.InvariantCulture, "fur|{0}|{1}|{2}|{3}{4}|{5}|{6}|{7}{8}{9}{10}|{11:F3},{12:F3},{13:F3}|{14:F3}|{15:F2}|{16}|{17:F4}",
+            key = string.Format(CultureInfo.InvariantCulture, "fur|{0}|{1}|{2}|{3}{4}|{5}|{6}|{7}{8}{9}{10}|{11:F3},{12:F3},{13:F3}|{14:F3}|{15:F2}|{16}|{17:F4}|{18}",
                 seed, kind, zone, first ? 1 : 0, last ? 1 : 0, styles, skip, box.Rx, box.Ry, box.Rz, box.PinV ? 1 : 0,
-                box.Size.x, box.Size.y, box.Size.z, speciesUnit, box.Density, eyes, box.Round);
+                box.Size.x, box.Size.y, box.Size.z, speciesUnit, box.Density, eyes, box.Round, p.Form.Key);
             return box;
         }
 

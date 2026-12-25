@@ -39,4 +39,18 @@ public sealed class SsaoResolutionWiringTests
         Assert.Contains("  m_Quality:\n    m_OverrideState: 1\n    m_Value: 3\n", ssao);
         Assert.Contains("  m_Downsample:\n    m_OverrideState: 1\n    m_Value: 0\n", ssao);
     }
+
+    /// <summary>With the blue noise (0) the few samples of a near thing stand apart by more pixels than the blur reaches: the edges
+    /// of the furniture and the sleeve of the own arm were covered with dark, grainy smudges. The gradient pattern (1) repeats
+    /// within the blur's own width, so the same samples come out as an even shade.</summary>
+    [Fact]
+    public void TheSharedSettings_TakeThePatternTheBlurEvensOut()
+    {
+        string profile = Read("DefaultVolumeProfile.asset").Replace("\r\n", "\n", StringComparison.Ordinal);
+        string ssao = profile.Substring(profile.IndexOf("m_Name: ScreenSpaceAmbientOcclusionVolumeOverride", StringComparison.Ordinal));
+        Assert.Contains("  m_Method:\n    m_OverrideState: 1\n    m_Value: 1\n", ssao);
+        Assert.Contains("  m_BlurQuality:\n    m_OverrideState: 1\n    m_Value: 2\n", ssao);
+        Assert.Contains("  m_Radius:\n    m_OverrideState: 1\n    m_Value: 0.22\n", ssao); // over 0.3 m it darkens corners half as much again
+        Assert.Contains("case \"calmcorners\": SsaoResolution.FormerPattern = true; return true;", Script("LookProbe.cs"));
+    }
 }

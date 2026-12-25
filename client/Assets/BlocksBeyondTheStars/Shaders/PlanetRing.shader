@@ -15,6 +15,8 @@ Shader "BlocksBeyondTheStars/PlanetRing"
         _SkyDepth ("Sky depth (0 off, 1 by distance, 2 nearest sky layer)", Float) = 0
         _RingSun ("To the star (xyz), planet radius (w); 0 = unlit", Vector) = (0, 0, 0, 0)
         _Fine ("Fine strands (0 = the band picture alone)", Range(0, 1)) = 0
+        _Sunlit ("The light's course over the ring, its divisions and its grain", Range(0, 1)) = 0
+        _Round ("Globe radius, drawn round at the picture's side (0 = off)", Float) = 0
         _SkyWash ("Sky light in front of the ring by day (linear rgb)", Vector) = (0, 0, 0, 0)
         _Horizon ("Sine of the height where the ring is fully there (0 = down to the horizon)", Range(0, 1)) = 0
     }
@@ -35,6 +37,7 @@ Shader "BlocksBeyondTheStars/PlanetRing"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "SkyDepth.hlsl"
             #include "FxCommon.hlsl" // the noise
+            #include "OrbitBody.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
@@ -45,9 +48,13 @@ Shader "BlocksBeyondTheStars/PlanetRing"
                 float _SkyDepth;
                 float4 _RingSun;
                 float _Fine;
+                float _Sunlit;
+                float _Round;
                 float4 _SkyWash;
                 float _Horizon;
             CBUFFER_END
+
+            float4 _Sc_FogSunDir; // global: the direction to the sun
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 rel : TEXCOORD1; float3 wp : TEXCOORD2; };
@@ -56,11 +63,51 @@ Shader "BlocksBeyondTheStars/PlanetRing"
             {
                 Varyings o;
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
+                float3 middle = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
                 o.positionCS = BbtsSkyDepth(TransformWorldToHClip(wp), wp, _WorldSpaceCameraPos, _SkyDepth);
+                o.positionCS = BbtsRoundBody(o.positionCS, middle, _Round);
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 o.wp = wp;
-                o.rel = wp - TransformObjectToWorld(float3(0.0, 0.0, 0.0));
+                o.rel = wp - middle;
                 return o;
+            }
+
+            // What the star does with a ring of ice and dust, for a ship that flies beside it. x = light, y = cover.
+            // The side toward the star shines, the far side lies dim; thin divisions part the bands; up close the ring is a
+            // stream of lumps, and here and there a clean face of ice throws the star back. `hue` leans each band a little to warm or cold.
+            float2 RingLight(Varyings i, float3 look, float shadow, out float3 hue)
+            {
+                float3 star = _RingSun.xyz;
+                float side = dot(normalize(i.rel), star);
+                float light = lerp(0.36, 1.85, smoothstep(-0.25, 1.0, side));
+
+                float row = _RingSun.w * 3.1; // no two rings share their bands
+                float across = fwidth(i.uv.x);
+                float2 held = saturate(1.4 - across * float2(23.0, 71.0) * 1.6); // on a far ring the hues of its bands run together
+                float tone = (BbtsNoise(float2(i.uv.x * 23.0, row + 5.0)) - 0.5) * held.x + (BbtsNoise(float2(i.uv.x * 71.0, row + 7.0)) - 0.5) * 0.6 * held.y;
+                hue = 1.0 + tone * float3(0.16, 0.0, -0.26);
+
+                float cut = smoothstep(0.10, 0.26, BbtsNoise(float2(i.uv.x * 58.0, row + 31.0)));
+                cut = lerp(1.0, cut, saturate(1.4 - across * 58.0 * 1.6));
+                light *= lerp(0.55, 1.0, cut);
+
+                // Lumps, longer along the stream than across it, in two sizes; each melts away before it is finer than a pixel.
+                float2 lumps = float2(i.uv.x * 170.0, i.uv.y * 1150.0);
+                float2 dust = lumps * 3.1 + 17.0;
+                float2 step1 = fwidth(lumps);
+                float coarse = max(step1.x, step1.y);
+                float2 seen = saturate(1.35 - 0.9 * float2(coarse, coarse * 3.1));
+                light *= 1.0 + (BbtsNoise(lumps) - 0.5) * 0.30 * seen.x + (BbtsNoise(dust) - 0.5) * 0.28 * seen.y;
+
+                float2 cell = seen.y > 0.0 ? dust : lumps;
+                float spark = smoothstep(0.978, 1.0, BbtsHash21(floor(cell))) * (1.0 - smoothstep(0.08, 0.42, length(frac(cell) - 0.5)));
+                light += spark * (0.5 + 2.6 * pow(saturate(dot(look, star)), 2.0) + 0.9 * saturate(side)) * max(seen.x, seen.y) * shadow;
+
+                // Its inner and outer rim thin out softly, and seen flat along its plane it is a thin veil, not a wall.
+                float rim = smoothstep(0.0, 0.085, i.uv.x) * (1.0 - smoothstep(0.930, 0.998, i.uv.x));
+                float3 axis = normalize(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21));
+                float veil = lerp(0.50, 1.0, smoothstep(0.02, 0.32, abs(dot(look, axis))));
+                return float2(light, lerp(0.30, 1.0, cut) * rim * veil);
             }
 
             half4 frag(Varyings i) : SV_Target
@@ -85,6 +132,13 @@ Shader "BlocksBeyondTheStars/PlanetRing"
                     float along = dot(i.rel, _RingSun.xyz);
                     float off = length(i.rel - _RingSun.xyz * along);
                     float shadow = along < 0.0 ? smoothstep(_RingSun.w * 0.97, _RingSun.w * 1.035, off) : 1.0;
+                    if (_Sunlit > 0.0 && along < 0.0)
+                    {
+                        // The star is a disc and the planet has air: the farther behind the planet, the wider the shadow's edge.
+                        float wide = 0.03 + 0.10 * saturate(along / (-2.2 * _RingSun.w));
+                        shadow = smoothstep(1.0 - wide, 1.0 + wide, off / _RingSun.w);
+                    }
+
                     float toward = dot(look, _RingSun.xyz);
                     float glow = 1.05 + 1.1 * pow(saturate(toward), 5.0);
                     if (_Fine > 0.0)
@@ -113,6 +167,16 @@ Shader "BlocksBeyondTheStars/PlanetRing"
                         a *= 1.0 - (beyond > 0.0 ? 0.75 * _Fine * exp(-max(over, 0.0) / 0.014) : 0.0);
                     }
 
+                    if (_Sunlit > 0.0)
+                    {
+                        float3 hue;
+                        float2 sunlit = RingLight(i, look, shadow, hue);
+                        col *= hue;
+                        glow *= sunlit.x;
+                        a *= sunlit.y;
+                        col += col * float3(0.55, 0.12, -0.15) * (shadow * (1.0 - shadow) * 1.6); // the last light through the planet's air is red
+                    }
+
                     // The shadow keeps a trace of cool light from the ring's lit rest, so the ring is not cut off there.
                     col *= lerp(float3(0.105, 0.12, 0.155), float3(1.0, 1.0, 1.0), shadow) * glow;
                 }
@@ -123,6 +187,7 @@ Shader "BlocksBeyondTheStars/PlanetRing"
                 if (_Horizon > 0.0)
                 {
                     a *= smoothstep(0.0, _Horizon, look.y);
+                    a *= 1.0 - smoothstep(0.970, 0.995, dot(look, _Sc_FogSunDir.xyz)); // no ring is seen in the glare of the sun
                 }
 
                 return half4(col, saturate(a));

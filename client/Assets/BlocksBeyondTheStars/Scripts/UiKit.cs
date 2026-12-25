@@ -962,16 +962,30 @@ namespace BlocksBeyondTheStars.Client
             return t;
         }
 
-        /// <summary>Draws the title as a layered "logo": a cyan glow + a 3D extruded depth + a bright white face.</summary>
+        /// <summary>The size from which a title carries the logo's full glow and depth (<see cref="AddLogo"/>).</summary>
+        private const float FullLogoSize = 54f;
+
+        /// <summary>Below this size a title is plain white letters on one dark edge.</summary>
+        private const int SmallTitleSize = 40;
+
+        /// <summary>Draws the title as a layered "logo": a cyan glow + a 3D extruded depth + a bright white face. Glow and
+        /// depth belong to the letters' size. A small heading has none: however near, the copies stood beside its thin strokes
+        /// as a second, blurred line of text.</summary>
         public static void AddLogo(Transform parent, float x, float y, float w, float h, string text, int size)
         {
-            var glow = new Color(0.30f, 0.75f, 1f, 0.35f);
-            AddText(parent, x - 4f, y, w, h, text, size, glow, TextAnchor.MiddleLeft, FontStyle.Bold);
-            AddText(parent, x + 4f, y, w, h, text, size, glow, TextAnchor.MiddleLeft, FontStyle.Bold);
-
-            for (int d = 7; d >= 1; d--)
+            bool small = size < SmallTitleSize;
+            float share = Mathf.Min(1f, size / FullLogoSize);
+            if (!small)
             {
-                float k = d / 7f;
+                var glow = new Color(0.30f, 0.75f, 1f, 0.35f);
+                AddText(parent, x - (4f * share), y, w, h, text, size, glow, TextAnchor.MiddleLeft, FontStyle.Bold);
+                AddText(parent, x + (4f * share), y, w, h, text, size, glow, TextAnchor.MiddleLeft, FontStyle.Bold);
+            }
+
+            int layers = small ? 1 : Mathf.Max(2, Mathf.RoundToInt(7f * share));
+            for (int d = layers; d >= 1; d--)
+            {
+                float k = d / (float)layers;
                 var depth = new Color(0.06f, 0.16f * (1f - k) + 0.06f, 0.30f * (1f - k) + 0.08f, 1f);
                 AddText(parent, x + d, y + d, w, h, text, size, depth, TextAnchor.MiddleLeft, FontStyle.Bold);
             }

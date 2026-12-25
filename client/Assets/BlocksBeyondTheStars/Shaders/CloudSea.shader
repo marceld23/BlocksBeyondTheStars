@@ -40,7 +40,8 @@ Shader "BlocksBeyondTheStars/CloudSea"
             #include "AtmosphereCommon.hlsl" // the shared haze (#2408): the deck dissolves into the horizon
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-            float _Sc_ScreenFx; // 1 when the depth texture exists (Medium+)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 when the depth texture exists (Medium+)
 
             // SRP Batcher (#573): per-material properties in UnityPerMaterial (the texture handle stays outside).
             CBUFFER_START(UnityPerMaterial)

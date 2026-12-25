@@ -195,7 +195,7 @@ namespace BlocksBeyondTheStars.Client
         /// (a lamp switched on or off lights its neighbours, and a face at a chunk border changes the chunk next door).</summary>
         private static HashSet<ChunkCoord> AffectedChunks(HashSet<Vector3i> cells)
         {
-            int cs = WorldConstants.ChunkSize, r = ChunkMesher.LightRadius;
+            int cs = WorldConstants.ChunkSize, r = ChunkMesher.LightRadius + ChunkMesher.WindowReachNow; // through a cabin window it goes on
             int FloorDiv(int a, int b) => (a >= 0 ? a : a - (b - 1)) / b;
             var result = new HashSet<ChunkCoord>();
             foreach (var c in cells)

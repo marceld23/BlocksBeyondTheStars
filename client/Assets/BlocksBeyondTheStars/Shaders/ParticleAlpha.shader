@@ -2,7 +2,8 @@
 // bits rather than additive glow: mining debris/dust, weather rain/snow/ash, smoke. Sibling of
 // BlocksBeyondTheStars/Particle (which is additive). SrcAlpha/OneMinusSrcAlpha, ZWrite Off, Cull Off, Transparent
 // queue. Dual-pipeline (URP + Built-in RP); the default ParticleSystem vertex streams feed it directly.
-// With _Glow on, a card is not a picture but a ball of lit air around a light source (GlowHalos.cs).
+// With _Glow on, a card is not a picture but a ball of lit air around a light source (GlowHalos.cs): 1 = laid over the picture,
+// 2 = added to it, with the blend that goes with that (its colour is multiplied by its cover already).
 Shader "BlocksBeyondTheStars/ParticleAlpha"
 {
     Properties
@@ -10,6 +11,8 @@ Shader "BlocksBeyondTheStars/ParticleAlpha"
         _MainTex ("Texture", 2D) = "white" {}
         _Glow ("Lit air around a light source", Float) = 0
         [HideInInspector] _KeepSharp ("Stencil bits written", Float) = 64
+        [HideInInspector] _SrcBlend ("Source blend", Float) = 5
+        [HideInInspector] _DstBlend ("Destination blend", Float) = 10
     }
 
     // ---------------- URP ----------------
@@ -18,7 +21,7 @@ Shader "BlocksBeyondTheStars/ParticleAlpha"
         Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderPipeline" = "UniversalPipeline" }
         Cull Off
         ZWrite Off
-        Blend SrcAlpha OneMinusSrcAlpha
+        Blend [_SrcBlend] [_DstBlend] // SrcAlpha OneMinusSrcAlpha; the glows that are added: One OneMinusSrcAlpha
 
         Pass
         {
@@ -40,8 +43,9 @@ Shader "BlocksBeyondTheStars/ParticleAlpha"
             #include "AtmosphereCommon.hlsl" // atmosphere package (#2408): far dust and smoke sink into the haze (#2393)
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-            float _Sc_ScreenFx;   // 1 when the depth texture exists (Medium+): soft particles (#2403)
-            float _Sc_SoftParticles; // the player's switch (0/1)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);   // 1 when the depth texture exists (Medium+): soft particles (#2403)
+            BBTS_DESKTOP_SWITCH(float, _Sc_SoftParticles); // the player's switch (0/1)
 
             // SRP Batcher (#573): per-MATERIAL properties in UnityPerMaterial (texture handles stay outside).
             CBUFFER_START(UnityPerMaterial)
@@ -120,12 +124,22 @@ Shader "BlocksBeyondTheStars/ParticleAlpha"
                 // The plant itself stands in the middle and would cut its own glow in two: what lies just before it lets light by.
                 back = lerp(back, front, 0.35 * smoothstep(-1.0, 0.0, behind));
                 float lit = (front + back) * core * edge;
-
-                // The pool of light on whatever lies in the ball: the ground, a wall, the leaves beside it.
-                float3 there = ray * seen - i.ball.xyz;
-                float pool = saturate(1.0 - sqrt(dot(there, there)) * inv);
                 float strength = i.color.a * (1.0 - i.haze.a * i.haze.a);
-                float cover = 1.0 - exp(-strength * (lerp(0.012, 0.024, distant) * lit + 0.28 * pool * pool));
+                float cover;
+                bool added = _Glow > 1.5;
+                if (added)
+                {
+                    // Lit air alone, and gone well before the rim. The light on the ground and the rock around is the block shader's:
+                    // a pool of colour here lay over their own colours like milk, in the outline of every block it met.
+                    cover = 1.0 - exp(-strength * lerp(0.016, 0.024, distant) * lit * edge);
+                }
+                else
+                {
+                    // The pool of light on whatever lies in the ball: the ground, a wall, the leaves beside it.
+                    float3 there = ray * seen - i.ball.xyz;
+                    float pool = saturate(1.0 - sqrt(dot(there, there)) * inv);
+                    cover = 1.0 - exp(-strength * (lerp(0.012, 0.024, distant) * lit + 0.28 * pool * pool));
+                }
 
                 // Deep in colour in the wide, paler only close around the source, and nearly white in it.
                 float top = max(i.color.r, max(i.color.g, i.color.b));
@@ -133,6 +147,12 @@ Shader "BlocksBeyondTheStars/ParticleAlpha"
                 float3 air = lerp(i.color.rgb, i.color.rgb * 0.45 + top * 0.55, 0.6 * pale * pale);
                 float heart = i.away.w * exp(-h2 * 278.0) * smoothstep(-0.35, -0.20, behind) * (1.0 - i.haze.a * i.haze.a);
                 float3 source = (i.color.rgb / max(top, 1e-3) * 0.40 + 0.60) * 1.9;
+                if (added)
+                {
+                    // What lies behind stays, and the light comes on top of it. Only a trace is taken away, or many glows behind each other
+                    // would add up to white; in its hue the light still shows on snow, which has room left above it before the tone curve.
+                    return half4(air * cover + source * heart, saturate(0.15 * cover + 0.6 * heart));
+                }
 
                 float alpha = 1.0 - (1.0 - cover) * (1.0 - heart);
                 float3 col = (air * (cover * (1.0 - heart)) + source * heart) / max(alpha, 1e-4);

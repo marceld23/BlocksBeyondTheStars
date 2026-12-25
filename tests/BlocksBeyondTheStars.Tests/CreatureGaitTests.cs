@@ -243,6 +243,102 @@ public sealed class CreatureGaitTests
         Assert.True(titan < sheep * 0.5f, "a titan must stride far slower than a sheep at the same speed");
     }
 
+    // --- the honest beat: a foot is only down for its share of the cycle ---
+
+    [Theory]
+    [InlineData(Gait.Walk, 0.8f)]
+    [InlineData(Gait.Trot, 2f)]
+    [InlineData(Gait.Bound, 3f)]
+    [InlineData(Gait.Tripod, 1.5f)]
+    [InlineData(Gait.Metachronal, 0.5f)]
+    public void PlantedCycleRate_LeavesAPlantedFootWhereItIs(Gait gait, float speed)
+    {
+        const float Leg = 0.5f;
+        float duty = CreatureGait.DutyFactor(gait);
+        float amp = CreatureGait.AmplitudeDeg(gait, 0.5f);
+        float rate = CreatureGait.PlantedCycleRate(speed, CreatureGait.StrideLength(Leg, amp), duty);
+
+        // Over the middle of the stance the body moves forward by exactly what the foot moves back under it.
+        float from = 0.1f * duty, to = 0.9f * duty;
+        float back = FootX(CreatureGait.Evaluate(from, duty, amp), Leg) - FootX(CreatureGait.Evaluate(to, duty, amp), Leg);
+        float forward = speed * (to - from) / rate;
+        Assert.InRange(back / forward, 0.98f, 1.02f);
+    }
+
+    [Fact]
+    public void PlantedCycleRate_IsSlowerThanTheClassicBeat_AndNeverBlurs()
+    {
+        float classic = CreatureGait.CycleRate(2f, 0.6f);
+        float planted = CreatureGait.PlantedCycleRate(2f, 0.6f, CreatureGait.DutyFactor(Gait.Bound));
+        Assert.InRange(classic / planted, 2.4f, 2.6f);
+        Assert.Equal(0f, CreatureGait.PlantedCycleRate(0f, 0.6f, 0.5f));
+        Assert.InRange(CreatureGait.PlantedCycleRate(500f, 0.01f, 0.5f), 0f, CreatureGait.MaxPlantedRate);
+    }
+
+    [Fact]
+    public void EveryGait_HasItsOwnStride_AndTheFastOnesReachFurther()
+    {
+        float walk = CreatureGait.AmplitudeDeg(Gait.Walk, 0.2f);
+        float trot = CreatureGait.AmplitudeDeg(Gait.Trot, 0.6f);
+        float bound = CreatureGait.AmplitudeDeg(Gait.Bound, 0.95f);
+        Assert.True(walk < trot && trot < bound);
+        foreach (Gait gait in Enum.GetValues<Gait>())
+        {
+            Assert.InRange(CreatureGait.AmplitudeDeg(gait, 0f), 12f, 45f);
+            Assert.True(CreatureGait.AmplitudeDeg(gait, 1f) >= CreatureGait.AmplitudeDeg(gait, 0f));
+        }
+    }
+
+    [Fact]
+    public void ShortLegs_ReachFurther_BeforeTheyBeatFaster()
+    {
+        float calm = CreatureGait.StretchedAmplitudeDeg(30f, speed: 1f, legLength: 1f, duty: 0.5f);
+        float hurried = CreatureGait.StretchedAmplitudeDeg(30f, speed: 4f, legLength: 0.4f, duty: 0.5f);
+        Assert.Equal(30f, calm);
+        Assert.InRange(hurried, 31f, 42.01f);
+        Assert.InRange(CreatureGait.StretchedAmplitudeDeg(30f, 100f, 0.1f, 0.5f), 41f, 42.01f);
+    }
+
+    [Fact]
+    public void TheHips_ComeDown_ForALongStrideAndAWideStance_ButNotFar()
+    {
+        float standing = CreatureGait.StanceDrop(1f, 30f, 0f, walk01: 0f);
+        float walking = CreatureGait.StanceDrop(1f, 30f, 0f, walk01: 1f);
+        float running = CreatureGait.StanceDrop(1f, 42f, 0f, walk01: 1f);
+        float wide = CreatureGait.StanceDrop(1f, 30f, 16f, walk01: 0f);
+        Assert.InRange(standing, 0f, 0.05f);
+        Assert.True(standing < walking && walking < running && running < 0.3f);
+        Assert.True(wide > standing);
+        Assert.InRange(CreatureGait.StanceDrop(2f, 42f, 0f, 1f) / running, 1.99f, 2.01f); // it grows with the leg
+    }
+
+    /// <summary>The colossus's hit volumes stay at one height on the server. Drawn, it rides a little lower on its legs — but
+    /// never below the volume under its torso.</summary>
+    [Fact]
+    public void AColossus_StaysWithinItsHitVolume_OnBentLegs()
+    {
+        foreach (float height in new[] { 40f, 50f, 60f })
+        {
+            foreach (float legs in new[] { 0.8f, 1f, 1.3f })
+            {
+                var body = ColossusBody.For(height, legs, 2);
+                float room = (Math.Max(body.TorsoHeight, body.TorsoWidth) - body.TorsoHeight) * 0.5f;
+                float drop = CreatureGait.StanceDrop(body.LegLength, CreatureGait.LevelSwingDeg, 0f, walk01: 1f);
+                Assert.InRange(drop, 0f, room);
+            }
+        }
+    }
+
+    [Fact]
+    public void OnlyABound_RocksTheBack()
+    {
+        foreach (Gait gait in Enum.GetValues<Gait>())
+        {
+            float most = Enumerable.Range(0, 50).Max(i => Math.Abs(CreatureGait.BodyRock(i / 50f, gait)));
+            Assert.InRange(most, gait == Gait.Bound ? 0.95f : 0f, gait == Gait.Bound ? 1f : 0f);
+        }
+    }
+
     // --- gait selection ---
 
     [Fact]

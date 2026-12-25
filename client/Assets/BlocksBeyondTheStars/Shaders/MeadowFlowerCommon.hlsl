@@ -32,6 +32,8 @@ void BbtsMeadowFlowerInstance()
     #endif
 }
 
+#include "GroundPush.hlsl" // who the flowers give way to
+
 TEXTURE2D(_FlowerTex); SAMPLER(sampler_FlowerTex);
 
 // The material's one property, in the same cbuffer layout in both passes (this file) as URP expects.
@@ -76,6 +78,8 @@ FlowerVaryings BbtsFlowerVert(FlowerAttributes v)
 
     float3 wp = TransformObjectToWorld(v.positionOS.xyz * grow);
     wp += BbtsWindSway(wp, false, true, saturate(v.positionOS.y)) * (BBTS_FLOWER_SWAY * BbtsSwayShelter(info.x) * grow);
+    // It gives way as one piece above its root: a blossom that parted in its middle would tear.
+    wp += BbtsGroundPush(float3(root.x, wp.y, root.z), root.y, saturate(v.positionOS.y), 0.16, 0.35);
     o.positionCS = TransformWorldToHClip(wp);
     o.uv = v.uv;
     o.wp = wp;

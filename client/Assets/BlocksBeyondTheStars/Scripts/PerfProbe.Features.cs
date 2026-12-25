@@ -30,8 +30,10 @@ namespace BlocksBeyondTheStars.Client
     ///   reflections), <c>decals</c>, <c>volumetric</c>, <c>lampshadows</c>, <c>indirectlight</c> (the traced light,
     ///   #4361): the player's switches of the High preset.</item>
     ///   <item><b>The look's near drawers</b> — <c>crowns</c>, <c>clumps</c>, <c>plants</c>, <c>felt</c>,
-    ///   <c>nearshadows</c> (crowns and plants cast none of their own), <c>grassshadow=single</c>, <c>dof</c>
-    ///   (<see cref="LookProbe"/>).</item>
+    ///   <c>nearshadows</c> (crowns and plants cast none of their own), <c>grassshadow=single</c>, <c>dof</c>,
+    ///   <c>glows</c>, <c>ranges</c>, <c>clouds</c>, <c>edgelight</c>, <c>figurelight</c>, <c>neardetail</c>, <c>shallows</c>, <c>bigplanet</c>,
+    ///   <c>coolshade</c>, <c>meltlight</c>, <c>highlights</c>, <c>brightglows</c>, <c>calmjoints</c>, <c>patches</c>, <c>metalwear</c>, <c>growth</c>, <c>push</c>,
+    ///   <c>water</c>, <c>cleanair</c>, <c>rangelayers</c>, <c>cloudlight</c>, <c>thinglow</c>, <c>nightrim</c>, <c>hand</c>, <c>cabin</c>, <c>calmcorners</c> (<see cref="SsaoResolution"/>), <c>space</c> (the flight view's <see cref="SpaceLook"/>; <see cref="LookProbe"/>).</item>
     ///   <item><b>World and screen</b> — <c>cloudshadow</c>, <c>fog</c>, <c>texsoft</c> (texture softening), <c>cloudsea</c>,
     ///   <c>mist</c> (fog banks), <c>farview</c>, <c>lensflare</c>, <c>visor</c> (the visor HUD pipeline).</item>
     /// </list>
@@ -166,22 +168,19 @@ namespace BlocksBeyondTheStars.Client
 
         private static bool ApplyNearDrawerFeature(string key, string val, List<string> tags)
         {
-            switch (key)
+            _ = val;
+            if (key == "grassshadow")
             {
-                case "crowns": LookProbe.CrownsOff = true; break;
-                case "clumps": LookProbe.ClumpsOff = true; break;
-                case "plants": LookProbe.PlantsOff = true; break;
-                case "felt": LookProbe.FeltOff = true; break;
-                case "nearshadows": LookProbe.NearShadowsOff = true; break;
-                case "dof": LookProbe.FocusBlurOff = true; break;
-                case "grassshadow":
-                    LookProbe.GrassShadowSingle = true;
-                    tags.Add("grassShadow1");
-                    return true;
-                default: return false;
+                LookProbe.GrassShadowSingle = true;
+                tags.Add("grassShadow1");
+                return true;
             }
 
-            _ = val;
+            if (!LookProbe.SwitchOff(key))
+            {
+                return false;
+            }
+
             tags.Add(key + "Off");
             return true;
         }

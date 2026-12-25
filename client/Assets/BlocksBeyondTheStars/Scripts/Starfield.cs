@@ -251,12 +251,9 @@ namespace BlocksBeyondTheStars.Client
                     dir = (dir - (BandAxis * (off * 0.82f))).normalized; // two in five crowd into the band
                 }
 
-                // The fine sky: many faint pinpricks, few bright ones — equal blurred dots read as snow, not as a sky.
                 float roll = (float)rng.NextDouble();
-                float cube = roll * roll * roll;
                 float big = Mathf.Clamp01((roll - 1f + BigShare) / BigShare);
-                float radius = 0.64f + (0.32f * cube) + (0.45f * big);
-                float bright = 0.38f + (1.35f * cube) + (2.6f * big);
+                var (radius, bright) = FineStarSize(roll * roll * roll, big);
                 float h = 0.006f + 0.007f * roll; // angular half-size of a plain star
                 Color tint = fine ? FineStarColor(rng) : StarColor(rng);
                 float phase = (float)(rng.NextDouble() * Mathf.PI * 2f);
@@ -291,6 +288,12 @@ namespace BlocksBeyondTheStars.Client
             return mesh;
         }
 
+        /// <summary>The fine sky: many faint pinpricks, few bright ones — equal blurred dots read as snow, not as a sky. The radius is
+        /// in pixels. Without <see cref="SpaceLook"/> the stars are more alike; a sky keeps the stars it was built with.</summary>
+        private static (float Radius, float Bright) FineStarSize(float cube, float big) => SpaceLook.Off
+            ? (0.64f + (0.32f * cube) + (0.45f * big), 0.38f + (1.35f * cube) + (2.6f * big))
+            : (0.56f + (0.42f * cube) + (0.62f * big), 0.30f + (1.75f * cube) + (3.0f * big));
+
         private static void PlaceQuad(Vector3[] verts, Vector2[] uvs, int v, Vector3 dir, float h)
         {
             Vector3 up = Mathf.Abs(dir.y) > 0.9f ? Vector3.right : Vector3.up;
@@ -320,11 +323,20 @@ namespace BlocksBeyondTheStars.Client
         private static Color FineStarColor(System.Random rng)
         {
             double roll = rng.NextDouble();
-            return roll < 0.45 ? new Color(1f, 1f, 1f)
-                : roll < 0.67 ? new Color(0.70f, 0.82f, 1f)
-                : roll < 0.85 ? new Color(1f, 0.83f, 0.62f)
-                : roll < 0.95 ? new Color(1f, 0.62f, 0.36f)
-                : new Color(0.48f, 0.62f, 1f);
+            if (SpaceLook.Off)
+            {
+                return roll < 0.45 ? new Color(1f, 1f, 1f)
+                    : roll < 0.67 ? new Color(0.70f, 0.82f, 1f)
+                    : roll < 0.85 ? new Color(1f, 0.83f, 0.62f)
+                    : roll < 0.95 ? new Color(1f, 0.62f, 0.36f)
+                    : new Color(0.48f, 0.62f, 1f);
+            }
+
+            return roll < 0.38 ? new Color(1f, 1f, 1f)
+                : roll < 0.63 ? new Color(0.66f, 0.80f, 1f)
+                : roll < 0.83 ? new Color(1f, 0.81f, 0.57f)
+                : roll < 0.94 ? new Color(1f, 0.58f, 0.32f)
+                : new Color(0.44f, 0.59f, 1f);
         }
 
         /// <summary>Mostly white stars with a scattering of warm + cool tints, at varied brightness.</summary>

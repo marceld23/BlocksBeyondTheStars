@@ -165,7 +165,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary><paramref name="box"/> in the colour and material of <paramref name="of"/>.</summary>
         private static HeldItemShapes.Part Dressed(HeldItemShapes.Part box, HeldItemShapes.Part of)
-            => new HeldItemShapes.Part(box.Position, box.Size, of.Color, of.Glow, of.Material, box.Form, box.Axis, box.Tip);
+            => new HeldItemShapes.Part(box.Position, box.Size, of.Color, of.Glow, of.Material, box.Form, box.Axis, box.Tip, box.Across, box.Lean);
 
         private static Material MaterialOf(HeldItemShapes.Part p)
             => HeldTextures.MaterialFor(new Color(p.Color.R, p.Color.G, p.Color.B), p.Glow, p.Material);
@@ -292,7 +292,7 @@ namespace BlocksBeyondTheStars.Client
                 Mix(ref key, p.Size.X);
                 Mix(ref key, p.Size.Y);
                 Mix(ref key, p.Size.Z);
-                Mix(ref key, ((int)p.Form * 100) + (p.Axis * 10) + p.Tip);
+                Mix(ref key, HeldTextures.FormKey(p, p.Form));
             }
 
             return key;

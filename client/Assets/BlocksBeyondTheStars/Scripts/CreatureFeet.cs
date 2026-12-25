@@ -20,8 +20,11 @@ namespace BlocksBeyondTheStars.Client
     /// blindly: creature positions arrive at ~2 Hz and are lerped and dead-reckoned (<see cref="CreatureView"/>),
     /// so a foot planted in world space would drag or pop every time a correction landed. Targets are
     /// re-planted once they slip too far, and a teleport-sized jump resets every foot.
+    ///
+    /// Two planners share the feet: <see cref="Walk"/> (<c>CreatureFeet.Stride.cs</c>) is the one in use, <see cref="Plan"/>
+    /// the older one, kept for the look switch <c>animals=off</c>.
     /// </summary>
-    public sealed class CreatureFeet
+    public sealed partial class CreatureFeet
     {
         /// <summary>Finds the ground under a scene position: scans down at most <c>maxDrop</c> and reports the
         /// surface Y. Returns false when there is nothing to stand on (an unloaded chunk, deep water, a hole).</summary>
@@ -77,6 +80,7 @@ namespace BlocksBeyondTheStars.Client
             _standHeight = Mathf.Max(0.05f, legLength * 0.92f); // a standing leg keeps a slight bend
             // #1999: a 30-block leg cannot swing in 0.6 s — the longest swing grows with the leg.
             _maxSwing = Mathf.Max(MaxSwingSeconds, legLength * 0.08f);
+            _legLength = Mathf.Max(0.05f, legLength);
         }
 
         /// <summary>#1999: a stomp — the foot lifts high and comes down on <paramref name="target"/> after
@@ -114,8 +118,8 @@ namespace BlocksBeyondTheStars.Client
             _hasRoot = false;
         }
 
-        /// <summary>Decides plant/swing for every foot this frame and derives the body's tilt from the result.
-        /// Call before the body and the legs are posed.</summary>
+        /// <summary>The classic planner (look switch <c>animals=off</c>): decides plant/swing for every foot this frame and
+        /// derives the body's tilt from the result. Call before the body and the legs are posed.</summary>
         public void Plan(Transform root, float dt, Gait gait, float walkPhase, float cycleRate,
             float stride, Vector3 velocity, bool enabled)
         {

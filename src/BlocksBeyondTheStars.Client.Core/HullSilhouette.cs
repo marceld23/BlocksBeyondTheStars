@@ -25,6 +25,8 @@ public sealed class HullSilhouette
     /// <summary>The most model cells along an axis — a bigger structure takes a larger step instead.</summary>
     public const int MaxCellsPerAxis = 96;
 
+    private HullForm? _form;
+
     private HullSilhouette(NetLandmark model, LandmarkSilhouetteMesh mesh, int minX, int minY, int minZ)
     {
         Model = model;
@@ -42,6 +44,10 @@ public sealed class HullSilhouette
 
     /// <summary>Blocks per model cell.</summary>
     public int Step => Model.Step;
+
+    /// <summary>The rounded body behind the skin, for its light. Read on first use: whoever wants it asks on the thread that built
+    /// the skin.</summary>
+    public HullForm Form => _form ??= HullForm.Of(this);
 
     /// <summary>The design cell of the model's (0, 0, 0) corner.</summary>
     public int MinX { get; }

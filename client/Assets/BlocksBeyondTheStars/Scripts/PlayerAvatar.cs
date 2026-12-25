@@ -503,13 +503,19 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         public static Mesh PaintedArmMesh(int row, bool hand)
         {
-            var min = Vector3.Min(Vector3.Min(ArmUpperCenter - ArmUpperSize * 0.5f, ArmLowerCenter - ArmLowerSize * 0.5f),
-                ArmHandCenter - ArmHandSize * 0.5f);
-            var max = Vector3.Max(Vector3.Max(ArmUpperCenter + ArmUpperSize * 0.5f, ArmLowerCenter + ArmLowerSize * 0.5f),
-                ArmHandCenter + ArmHandSize * 0.5f);
+            PaintedArmBox(out var min, out var max);
             return hand
                 ? BuildPaintedMesh(ArmHandCenter, ArmHandSize, min, max, BodyPaint.Arms, row)
                 : BuildPaintedMesh(ArmLowerCenter, ArmLowerSize, min, max, BodyPaint.Arms, row);
+        }
+
+        /// <summary>The rest-pose box of a whole arm (shoulder frame), which its painting is laid over.</summary>
+        private static void PaintedArmBox(out Vector3 min, out Vector3 max)
+        {
+            min = Vector3.Min(Vector3.Min(ArmUpperCenter - ArmUpperSize * 0.5f, ArmLowerCenter - ArmLowerSize * 0.5f),
+                ArmHandCenter - ArmHandSize * 0.5f);
+            max = Vector3.Max(Vector3.Max(ArmUpperCenter + ArmUpperSize * 0.5f, ArmLowerCenter + ArmLowerSize * 0.5f),
+                ArmHandCenter + ArmHandSize * 0.5f);
         }
 
         private Transform AddLeg(string name, float x, out Transform knee, out Transform ankle)

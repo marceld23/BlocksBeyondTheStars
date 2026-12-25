@@ -276,13 +276,14 @@ namespace BlocksBeyondTheStars.Client
                 Headlamp.AllOff(); // #3229: no suit lamp (own or another player's) in the flight view
                 ResetDarkGlobals(); // #3265: no planet's night dims the hull in the flight view
                 PublishSpaceLook(); // the star's light and the gas clouds' glow (Sky.Space.cs)
-                Shader.SetGlobalFloat(WindowGlowId, 0f); // the hull's panes carry no lamp light (Sky.Windows.cs)
+                Shader.SetGlobalFloat(WindowGlowId, SpaceLook.WindowGlow); // lamps behind a hull's panes shine out; 0 on the lower presets
                 Shader.SetGlobalFloat(IndoorId, 0f);
                 Shader.SetGlobalColor(IndoorColorId, Color.white);
                 Shader.SetGlobalColor(FloraTintId, new Color(0f, 0f, 0f, 0f)); // no planet flora tint in space
                 SetFog(FogOff); // distance haze off in space
                 SetCloudShadow(Vector4.zero);
                 ClearMist(); // #3271/#3272: no mist, no cloud band, Unity's legacy fog off (Sky.Mist.cs)
+                AirLook.Off();
                 if (_sunDisc != null)
                 {
                     _sunDisc.gameObject.SetActive(false);
@@ -418,6 +419,7 @@ namespace BlocksBeyondTheStars.Client
             // HEIGHT, its real-time length scales with each planet's day length on its own: a long day gets a long,
             // lazy dusk, a short day a quick one — no per-planet tuning needed. Smoothstepped into a soft ramp so
             // there's no hard edge where the band begins.
+            SetCleanAir(sunHeight, weatherIntensity, sunColor, spaceSky || constantLight); // Sky.Mist.cs: how clean the day's air is
             float twilight = spaceSky ? 0f : Mathf.Clamp01(1f - Mathf.Abs(sunHeight) / GameLook.TwilightBand(TwilightBand)); // a wider band
             twilight = twilight * twilight * (3f - 2f * twilight);
 
@@ -487,6 +489,7 @@ namespace BlocksBeyondTheStars.Client
             // for grazing-angle environment reflections (glossy/metallic blocks).
             Color sky;
             Color lookZenithBase = new Color(0f, 0f, 0f); // the sky before the golden-hour glow (Sky.Look.cs)
+            Color cleanBase = lookZenithBase;             // … and as clean air shows it: the shade keeps its hue from the other one
             if (spaceSky)
             {
                 // Airless body (asteroid): the sky stays space-black even on the surface.
@@ -505,6 +508,8 @@ namespace BlocksBeyondTheStars.Client
                 // Tint the daytime sky toward the system star's hue, so a warm / red star gives a warmer sky and a
                 // blue-white star a cooler one (B37). Kept moderate (0.4, #3125: was 0.3, 0.2 before #3077) so the per-world
                 // atmosphere colour above reads through. The directional sun light + block diffuse already use the star colour.
+                // In clean air under a high sun it is far less (AirLook.StarTint): there the tint was a film, not a mood.
+                Color cleanDay = Color.Lerp(daySky, daySky * sunHue, AirLook.StarTint(0.4f));
                 daySky = Color.Lerp(daySky, daySky * sunHue, 0.4f);
 
                 // Night sky: a dark base nudged toward the world's atmosphere hue, so a green/red-skied world also
@@ -514,6 +519,7 @@ namespace BlocksBeyondTheStars.Client
                 // The day has left the sky long before midnight: a share of a pale day in it made a clear night look overcast.
                 sky = Color.Lerp(nightSky, daySky, seenDay * Ramp(0.10f, 0.42f, seenDay));
                 lookZenithBase = sky;
+                sky = cleanBase = Color.Lerp(nightSky, cleanDay, seenDay * Ramp(0.10f, 0.42f, seenDay));
 
                 // Golden-hour horizon glow: a warm sunset amber (star-hue biased), washed out by heavy weather.
                 // Blended over the day/night lerp so dusk and dawn read as a real colour change that lifts the sky
@@ -525,15 +531,18 @@ namespace BlocksBeyondTheStars.Client
 
                 // #3270: a fog, dust or ion-storm episode tints the sky — and with it the haze — toward its colour (Sky.Mist.cs).
                 sky = WeatherHazeSky(sky, weatherIntensity);
-                sky = LuminousSky(sky, seenDay, weatherIntensity); // a day's sky is a source of light (Sky.Look.cs)
-                lookZenithBase = LuminousSky(lookZenithBase, seenDay, weatherIntensity);
+                sky = LuminousSky(sky, seenDay, weatherIntensity, AirLook.SkyClean); // a day's sky is a source of light (Sky.Look.cs)
+                lookZenithBase = LuminousSky(lookZenithBase, seenDay, weatherIntensity, 0f);
+                cleanBase = LuminousSky(cleanBase, seenDay, weatherIntensity, AirLook.SkyClean);
             }
             sky.a = 1f;
             // The shader global gets the linear value; the engine-managed consumers below (ambient, camera
             // background, fog) keep the sRGB-composed `sky` — Unity converts those itself.
             Shader.SetGlobalColor(SkyId, ShaderColor.Srgb(sky));
             Shader.SetGlobalColor(FogSkyId, ShaderColor.Srgb(sky)); // the haze's own copy (AtmosphereCommon)
-            Color shade = PublishLook(tint, litSun, lookZenithBase, seenDay, weatherIntensity, spaceSky, constantLight); // Sky.Look.cs
+            Color shade = PublishLook(tint, litSun, lookZenithBase, cleanBase, seenDay, weatherIntensity, spaceSky, constantLight); // Sky.Look.cs
+            float sunY = _sun != null ? -_sun.transform.forward.y : sunHeight; // the tilted path stands a little lower than its curve
+            AirLook.PublishNight(ShaderColor.Srgb(sky), sunY, seenDay, AirLook.OnGround(Game), spaceSky ? 0f : weatherIntensity, spaceSky ? 0f : 1f - _submerged);
             IndirectLight.SetOpenDay(spaceSky ? 0f : IndirectLightRules.OpenDay(sunHeight, interiorFill, Probe != null ? Probe.UndergroundFactor : 0f));
 
             // #2406: looking toward a low sun, the haze warms to the star's golden-hour colour (in-scatter); strongest in

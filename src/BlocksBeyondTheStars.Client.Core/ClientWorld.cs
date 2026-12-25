@@ -534,8 +534,10 @@ namespace BlocksBeyondTheStars.Client
         /// cell, the largest of them; −1 when no light gets there. A change of that cell — a lamp placed or mined on it, a
         /// wall set into the light, a block mined out of its way — can only alter the light of cells that many steps
         /// around it (<see cref="LightReach.ChunksTouched"/>). Measured the short way round both wrap seams.
+        /// <paramref name="beyond"/> = how many cells a lamp's light goes on behind a window (the mesher's WindowReach, 0 where
+        /// windows give none); only lights of the full reach have it.
         /// </summary>
-        public int LightReachThrough(int wx, int wy, int wz)
+        public int LightReachThrough(int wx, int wy, int wz, int beyond = 0)
         {
             if (_lightSources.Count == 0)
             {
@@ -546,7 +548,7 @@ namespace BlocksBeyondTheStars.Client
             var coord = WorldConstants.WorldToChunk(pos);
             int best = -1;
 
-            // A reach is at most BlockLight.DefaultRadius (9) < ChunkSize, so the 3×3×3 chunks around hold every
+            // A reach is at most BlockLight.DefaultRadius (9) plus the few cells behind a window < ChunkSize, so the 3×3×3 chunks around hold every
             // source whose light can get here (a tiny world may visit one chunk twice — harmless for a maximum).
             for (int cx = -1; cx <= 1; cx++)
                 for (int cy = -1; cy <= 1; cy++)
@@ -563,7 +565,7 @@ namespace BlocksBeyondTheStars.Client
                             int steps = System.Math.Abs(WorldConstants.WrapDeltaX(kv.Key.X - pos.X, _circumference))
                                 + System.Math.Abs(kv.Key.Y - pos.Y)
                                 + System.Math.Abs(WorldConstants.WrapDeltaZ(kv.Key.Z - pos.Z, _circumference));
-                            best = System.Math.Max(best, BlockLight.RadiusFrom(kv.Value) - 1 - steps);
+                            best = System.Math.Max(best, ReachOf(kv.Value, beyond) - 1 - steps);
                         }
                     }
 
@@ -571,8 +573,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#2951: every chunk the light sources stored in <paramref name="coord"/> can reach — a freshly stored
-        /// chunk's lamps relight its edge and corner neighbours too, not only the six it shares a face with.</summary>
-        public void ChunksLitFrom(ChunkCoord coord, ICollection<ChunkCoord> into)
+        /// chunk's lamps relight its edge and corner neighbours too, not only the six it shares a face with. <paramref name="beyond"/> as
+        /// for <see cref="LightReachThrough"/>.</summary>
+        public void ChunksLitFrom(ChunkCoord coord, ICollection<ChunkCoord> into, int beyond = 0)
         {
             if (!_lightSources.TryGetValue(WorldConstants.CanonicalChunk(coord, _circumference), out var bucket))
             {
@@ -581,8 +584,14 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var kv in bucket)
             {
-                LightReach.ChunksTouched(kv.Key.X, kv.Key.Y, kv.Key.Z, BlockLight.RadiusFrom(kv.Value) - 1, _circumference, into);
+                LightReach.ChunksTouched(kv.Key.X, kv.Key.Y, kv.Key.Z, ReachOf(kv.Value, beyond) - 1, _circumference, into);
             }
+        }
+
+        private static int ReachOf(int packed, int beyond)
+        {
+            int reach = BlockLight.RadiusFrom(packed);
+            return reach >= BlockLight.DefaultRadius ? reach + beyond : reach;
         }
 
         /// <summary>Re-indexes a chunk's light sources (placed glow blocks + dedicated light blocks) into the

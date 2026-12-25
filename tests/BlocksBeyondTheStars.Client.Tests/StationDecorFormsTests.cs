@@ -28,6 +28,7 @@ public sealed class StationDecorFormsTests
     [InlineData(Kind.Cockpit, 1f)]
     [InlineData(Kind.Terminal, 1f)]
     [InlineData(Kind.Medbay, 1.55f)] // the heal capsule has always reached y 1.5; its cap sits on it
+    [InlineData(Kind.MedbayPosts, 1.55f)]
     public void EveryBoxStaysInItsCell(Kind kind, float top)
     {
         foreach (var b in BoxesOf(kind))
@@ -88,15 +89,15 @@ public sealed class StationDecorFormsTests
         Assert.True(Highest(high) < Highest(frame));
     }
 
-    /// <summary>#4054: the console is low, so the map over it floats at eye height instead of under the cabin ceiling.
+    /// <summary>#4054: the console is low, so the map floats just above eye height over it instead of under the cabin ceiling.
     /// A figure's eyes are 1.6 blocks over the cabin floor and the marker block is one block high: 0.6 in this frame.</summary>
     private const float EyeHeight = 0.6f;
 
     [Fact]
-    public void TheCockpitConsoleIsLow_AndItsMapFloatsAtEyeHeight()
+    public void TheCockpitConsoleIsLow_AndItsMapFloatsJustAboveEyeHeight()
     {
         Assert.True(BoxesOf(Kind.Cockpit).Max(Highest) <= 0.65f, "the console's top edge stays at or below 1.65 blocks over the cabin floor");
-        Assert.InRange(HoloMapHeight, EyeHeight - 0.1f, EyeHeight + 0.05f);
+        Assert.InRange(HoloMapHeight, EyeHeight, EyeHeight + 0.2f);
         Assert.Equal(HoloMapHeight, HoloMapPoint(0f, 0f).Y, 5);
     }
 
@@ -145,13 +146,30 @@ public sealed class StationDecorFormsTests
         }
 
         Assert.True(closest >= 0.015f, $"the sheet comes within {closest} of the console");
-        Assert.True(closest <= 0.06f, $"the map floats {closest} over the console — it should lie just over it");
+        Assert.True(closest <= 0.2f, $"the map floats {closest} over the console — it still belongs to it");
+    }
+
+    /// <summary>Seen by a pilot who stands behind the console, the planets' orbits pass over the screen's top edge, not across
+    /// the screen: with the map lower and wider they seemed to run through the console's back.</summary>
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(1.5f)]
+    [InlineData(2.5f)]
+    public void ThePlanetsPassOverTheScreen_NotAcrossIt(float distance)
+    {
+        var eye = new Vector3(0f, EyeHeight, distance);
+        var nearest = HoloMapPoint(0f, HoloMapChartRadius);
+        var screen = BoxesOf(Kind.Cockpit).Single(b => b.Surface == Surface.Screen);
+        float t = (screen.Centre.Z - eye.Z) / (nearest.Z - eye.Z);
+        float behind = eye.Y + ((nearest.Y - eye.Y) * t); // where the pilot's line past the nearest planet meets the screen
+        Assert.True(behind > Highest(screen), $"the nearest planet stands before the screen at {behind}, its top edge is at {Highest(screen)}");
     }
 
     [Theory]
     [InlineData(Kind.Cockpit)]
     [InlineData(Kind.Terminal)]
     [InlineData(Kind.Medbay)]
+    [InlineData(Kind.MedbayPosts)]
     public void HousingAndDeckBoxesAreSixteenthsOfABlock(Kind kind)
     {
         foreach (var b in BoxesOf(kind).Where(b => b.Surface != Surface.Screen))
@@ -176,6 +194,27 @@ public sealed class StationDecorFormsTests
 
         // The cap covers the capsule's tip.
         Assert.True(BoxesOf(Kind.Medbay).Max(Highest) >= 1.5f);
+    }
+
+    /// <summary>Without the capsule nothing joined the heal tank's foot and its cap: the posts stand on the plinth and end
+    /// inside the cap's lip, clear of the light between them.</summary>
+    [Fact]
+    public void ThePostsCarryTheHealTanksCap()
+    {
+        var medbay = BoxesOf(Kind.Medbay);
+        var plinth = medbay.OrderBy(b => b.Centre.Y).First();
+        var lip = medbay.Where(b => b.Centre.Y > 1f).OrderBy(b => b.Centre.Y).First();
+        var posts = BoxesOf(Kind.MedbayPosts);
+        Assert.Equal(4, posts.Length);
+        foreach (var post in posts)
+        {
+            Assert.Equal(Highest(plinth), Lowest(post), 4);
+            Assert.InRange(Highest(post), Lowest(lip) + 0.01f, Highest(lip) - 0.01f);
+            Assert.True(Math.Abs(post.Centre.X) + (post.Size.X * 0.5f) < (lip.Size.X * 0.5f) - 0.005f, "no side of a post in the plane of the lip's");
+            Assert.True(Math.Abs(post.Centre.Z) + (post.Size.Z * 0.5f) < (lip.Size.Z * 0.5f) - 0.005f, "no side of a post in the plane of the lip's");
+            float inner = new Vector2(Math.Abs(post.Centre.X) - (post.Size.X * 0.5f), Math.Abs(post.Centre.Z) - (post.Size.Z * 0.5f)).Length();
+            Assert.True(inner >= 0.275f, $"a post's inner edge stands {inner} from the axis");
+        }
     }
 
     [Theory]

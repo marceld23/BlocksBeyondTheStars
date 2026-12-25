@@ -146,7 +146,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>How brightly a face of a hull's far skin is lit (a factor on its colour): full light on the side of the star, the
         /// gas clouds' cool light on the rest, a little less of it from below. The skin's shader multiplies the star's hue
-        /// in, so the shade takes it out again. The shaded side is lighter than near by: from afar a dark hull before black space is lost.</summary>
+        /// in, so the shade takes it out again. The shaded side is lighter than near by: from afar a dark hull before black space is
+        /// lost. Only without <see cref="SpaceLook"/>, whose skins have <see cref="HullSkinLight"/>.</summary>
         internal static Color OnSkin(Vector3 normal, Vector3 toStar, float height)
         {
             float direct = 1.40f * Mathf.Max(0f, Vector3.Dot(normal, toStar));

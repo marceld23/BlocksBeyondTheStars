@@ -67,7 +67,7 @@ namespace BlocksBeyondTheStars.Client
         private Sky _sky;              // the smoothed day fraction (sits on the same rig object)
         private bool _skyLooked;
         private float _lowFade = 1f;   // #3272: how much of the LOW clouds stays at the camera's height (cirrus unaffected)
-        private readonly CloudMirror _mirror = new CloudMirror(); // the deck as the water shows it
+        private readonly CloudMirror _mirror = new CloudMirror(MaxClouds); // the deck as the water shows it
         private float _fair;           // how far the star itself lights the deck (WeatherLook.Fair, eased like the deck)
 
         private void Awake()
@@ -121,6 +121,7 @@ namespace BlocksBeyondTheStars.Client
             bool heap = texIndex < Heaps;
             mat.SetFloat(BillowId, heap ? 1f + (i * 0.17f) : 0f);
             mat.SetFloat(BulgeId, !heap ? 1f : texIndex < 6 ? CumulusBase : BankBase);
+            _mirror.Shape(i, texIndex, !heap ? 0f : texIndex < 6 ? CumulusBase : BankBase);
             var mr = quad.GetComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -211,7 +212,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var env = Game != null ? Game.Environment : null;
-            bool show = env != null && !env.SpaceSky && !Game.SpaceViewActive && env.CloudDensity > 0.001f;
+            bool show = env != null && !env.SpaceSky && !Game.SpaceViewActive && env.CloudDensity > 0.001f && !LookProbe.CloudsOff;
             if (!show)
             {
                 HideAll();
@@ -238,6 +239,7 @@ namespace BlocksBeyondTheStars.Client
             opacity *= 1f - Sky.UnderwaterSkyCover(0.5f);
             _clear = 1f - Sky.UnderwaterSkyCover(0.5f);
 
+            AirLook.PublishClouds();
             Vector4 sunDir = LightDirection(tint, env);
             Vector3 camPos = Camera.transform.position;
             // #3272: climbing through the world's cloud band, the low clouds fade out — they no longer hover overhead while
@@ -249,7 +251,7 @@ namespace BlocksBeyondTheStars.Client
                 PlaceCloud(i, camPos, t, look, opacity, sunDir);
             }
 
-            _mirror.Publish(_paint.Lit.linear, _paint.Shade.linear);
+            _mirror.Publish(_paint.Lit.linear, _paint.Shade.linear, sunDir);
         }
 
         /// <summary>World-space direction toward the light on the clouds, so each has a lit and a shadowed side: the sun's (shared with
@@ -406,7 +408,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             ColourCloud(i, alpha, body, sunDir);
-            _mirror.Add(dir, 0.5f * s * _aspect[i] / _dist[i], 0.5f * s * vs / _dist[i], alpha * body * (_high[i] ? 0.4f : 1f));
+            _mirror.Add(i, dir, 0.5f * s * _aspect[i] / _dist[i], 0.5f * s * vs / _dist[i], alpha * body * (_high[i] ? 0.4f : 1f));
         }
 
         /// <summary>The colour step of <see cref="PlaceCloud"/>: cloud <paramref name="i"/>'s lit and shaded colour at
@@ -474,7 +476,9 @@ namespace BlocksBeyondTheStars.Client
         /// hue of this world's shade: about a third of the lit side by day, deeper in the evening, darker on a dark body, never a
         /// hole in the sky behind. The lower the star stands, the further the two hues part — the light toward peach, the shade
         /// toward mauve: a yellow light over a blue shade would meet in olive. The rim is the light itself, by day in a deeper shade
-        /// of the star's own hue, or it would melt into the lit side behind it.</summary>
+        /// of the star's own hue, or it would melt into the lit side behind it. In clean air under a high sun
+        /// (<see cref="AirLook.SkyClean"/>) a cloud is white rather than the star's yellow, and its shade takes the clear blue
+        /// overhead.</summary>
         private static DeckPaint DayPaint(Color cloud, Color sky, float sunHeight)
         {
             float direct = Ramp(-0.16f, 0.12f, sunHeight), high = Ramp(-0.02f, 0.5f, sunHeight), evening = 1f - Ramp(0.08f, 0.55f, sunHeight);
@@ -482,11 +486,14 @@ namespace BlocksBeyondTheStars.Client
             float shadeLum = Mathf.Max(skyLum * Mathf.Lerp(0.6f, Mathf.Lerp(0.34f, 0.42f, high), direct), (0.05f + (0.28f * high)) * direct);
             shadeLum *= Mathf.Lerp(0.18f, 1f, cloud.a);
 
-            Color shade = Color.Lerp(Hue(sky), Hue(Sky.CloudShadeHue), 0.6f) * Color.Lerp(Color.white, Mauve, evening);
+            float clean = AirLook.SkyClean * AirLook.CloudLight;
+            Vector4 overhead = Shader.GetGlobalVector(SkyZenithId);
+            Color around = Color.Lerp(Hue(sky), Hue(new Color(overhead.x, overhead.y, overhead.z)), 0.7f * clean);
+            Color shade = Color.Lerp(around, Hue(Sky.CloudShadeHue), 0.6f) * Color.Lerp(Color.white, Mauve, evening);
             shade = Color.Lerp(Color.white, Hue(cloud), 0.4f) * Color.Lerp(shade, Color.white, 0.35f);
             shade *= shadeLum / Mathf.Max(Luminance(shade), 1e-3f);
 
-            Color warm = Color.Lerp(Color.white, Hue(Sky.PlainSunHue), 0.75f) * Color.Lerp(Color.white, Peach, evening);
+            Color warm = Color.Lerp(Color.white, Hue(Sky.PlainSunHue), Mathf.Lerp(0.75f, 0.40f, clean)) * Color.Lerp(Color.white, Peach, evening);
             Color lit = shade + (cloud * warm * (1.4f * direct));
             Color edge = Color.Lerp(warm, warm * warm, 0.8f * (1f - evening));
             Color rim = (edge * (Mathf.Lerp(1f, cloud.a, 0.4f) * Mathf.Lerp(1.35f, 1.25f, evening) * direct)) + (sky * Mathf.Lerp(0.4f, 0.5f, evening));
@@ -535,6 +542,7 @@ namespace BlocksBeyondTheStars.Client
         private static float Luminance(Color c) => (0.2126f * c.r) + (0.7152f * c.g) + (0.0722f * c.b);
 
         private static readonly int SkyColorId = Shader.PropertyToID("_Sc_Sky");
+        private static readonly int SkyZenithId = Shader.PropertyToID("_Sc_SkyZenith");
 
         private void HideAll()
         {
@@ -608,8 +616,8 @@ namespace BlocksBeyondTheStars.Client
 
     /// <summary>The cloud deck as still water shows it. The clouds are see-through cards, so the colour copy and the depth the
     /// water's mirror is marched through do not know them; the eight that fill the most sky go to the water shader instead:
-    /// where each stands, how large it looks, how dense it is, and the deck's two colours (<c>BbtsMirrorClouds</c> in
-    /// LookSurface.hlsl). Only on the presets whose water has a mirror.</summary>
+    /// where each stands, how large it looks, how dense it is, and the deck's two colours (<c>BbtsSeaSky</c> in
+    /// WaterSurface.hlsl). Only on the presets whose water has a mirror.</summary>
     internal sealed class CloudMirror
     {
         private const int Cards = 8; // BBTS_MIRROR_CLOUDS
@@ -618,16 +626,27 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int CardSizeId = Shader.PropertyToID("_Sc_CloudCardSize");
         private static readonly int LitId = Shader.PropertyToID("_Sc_CloudLit");
         private static readonly int ShadeId = Shader.PropertyToID("_Sc_CloudShade");
+        private static readonly int FromId = Shader.PropertyToID("_Sc_CloudFrom");
 
         private readonly Vector4[] _where = new Vector4[Cards]; // xyz = the direction it stands in, w = its cover
-        private readonly Vector4[] _size = new Vector4[Cards];  // xy = 1 / its half width and height
+        private readonly Vector4[] _size = new Vector4[Cards];  // xy = 1 / its half width and height, zw = its shape
         private readonly float[] _sky = new float[Cards + 1];   // the sky each covers, largest first; the last one just misses
+        private readonly Vector2[] _shape; // of every cloud: x = its silhouette (a slice of CloudShapes), y = where its flat base lies on the card
         private int _count;
         private bool _shown;
 
+        /// <param name="clouds">How many clouds the deck has.</param>
+        public CloudMirror(int clouds)
+        {
+            _shape = new Vector2[clouds];
+        }
+
+        /// <summary>Which silhouette <paramref name="cloud"/> has and where its flat base lies (0..1 up the card).</summary>
+        public void Shape(int cloud, int silhouette, float flatBase) => _shape[cloud] = new Vector2(silhouette, flatBase);
+
         /// <summary>One cloud of this frame: its direction from the camera, half its width and height over its distance, and
         /// its opacity.</summary>
-        public void Add(Vector3 dir, float halfWidth, float halfHeight, float alpha)
+        public void Add(int cloud, Vector3 dir, float halfWidth, float halfHeight, float alpha)
         {
             float sky = halfWidth * halfHeight * alpha;
             int at = _count;
@@ -655,15 +674,16 @@ namespace BlocksBeyondTheStars.Client
             if (at < Cards)
             {
                 _where[at] = new Vector4(dir.x, dir.y, dir.z, Mathf.Clamp01(alpha));
-                _size[at] = new Vector4(1f / Mathf.Max(halfWidth, 0.01f), 1f / Mathf.Max(halfHeight, 0.01f), 0f, 0f);
+                _size[at] = new Vector4(1f / Mathf.Max(halfWidth, 0.01f), 1f / Mathf.Max(halfHeight, 0.01f), _shape[cloud].x, _shape[cloud].y);
             }
 
             _count = Mathf.Min(_count + 1, Cards + 1);
         }
 
-        /// <summary>Hands this frame's clouds and the deck's two colours (linear) to the water and starts the next frame. A cloud
-        /// about to lose its place to a larger one fades out of the mirror first, so none pops.</summary>
-        public void Publish(Color lit, Color shade)
+        /// <summary>Hands this frame's clouds, the deck's two colours (linear) and the direction it is lit <paramref name="from"/> to the
+        /// water and starts the next frame. A cloud about to lose its place to a larger one fades out of the mirror first, so none
+        /// pops.</summary>
+        public void Publish(Color lit, Color shade, Vector4 from)
         {
             if (FxKit.Preset < QualityPreset.Medium)
             {
@@ -681,6 +701,7 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVectorArray(CardSizeId, _size);
             Shader.SetGlobalVector(LitId, new Vector4(lit.r, lit.g, lit.b, 1f));
             Shader.SetGlobalVector(ShadeId, new Vector4(shade.r, shade.g, shade.b, 1f));
+            Shader.SetGlobalVector(FromId, from);
             _count = 0;
             _shown = true;
         }

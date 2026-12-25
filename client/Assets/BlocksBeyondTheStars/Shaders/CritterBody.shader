@@ -58,6 +58,7 @@ Shader "BlocksBeyondTheStars/CritterBody"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "FxCommon.hlsl"
             #include "AtmosphereCommon.hlsl"
+            #include "FigureLight.hlsl" // lamps, lava and the sky by the place the critter is in
 
             CBUFFER_START(UnityPerMaterial)
                 float _Ambient;
@@ -65,6 +66,7 @@ Shader "BlocksBeyondTheStars/CritterBody"
 
             float4 _Sc_Light;  // global day/night × sun colour (a > 0.5 = set)
             float4 _Sc_SunDir; // global world-space direction to the sun
+            float _Sc_ModelLight; // the models' light where the camera is (Sky.Dark.cs)
 
             struct Attributes
             {
@@ -81,6 +83,10 @@ Shader "BlocksBeyondTheStars/CritterBody"
                 float3 wn : TEXCOORD0;
                 float3 wp : TEXCOORD1;
                 float4 color : COLOR;
+            #ifdef BBTS_FIGURE_LIGHT
+                float4 lamp : TEXCOORD2; // the light of its place, asked once per vertex: rgb = lamps, a = share of the world's light
+                float4 aim : TEXCOORD3;  // xyz = the way to the lamps, w = how much there is one
+            #endif
             };
 
             Varyings vert(Attributes v)
@@ -94,6 +100,12 @@ Shader "BlocksBeyondTheStars/CritterBody"
                 o.wn = TransformObjectToWorldNormal(n);
                 o.wp = wp;
                 o.color = v.color;
+            #ifdef BBTS_FIGURE_LIGHT
+                BbtsFigure here = BbtsFigureAt(wp, 1.0);
+                // A moth in a cave is not lit like the noon outside.
+                o.lamp = float4(here.lamp, lerp(1.0, max(BbtsSkyLightScale(here.sky), 0.15), here.known));
+                o.aim = here.aim;
+            #endif
                 return o;
             }
 
@@ -104,7 +116,14 @@ Shader "BlocksBeyondTheStars/CritterBody"
                 float3 L = (dot(_Sc_SunDir.xyz, _Sc_SunDir.xyz) > 0.01) ? normalize(_Sc_SunDir.xyz) : normalize(float3(0.4, 0.8, -0.45));
                 float ndl = saturate(dot(N, L));
                 float3 albedo = i.color.rgb;
-                float3 col = albedo * light * (_Ambient + (1.0 - _Ambient) * ndl * BbtsCloudShade(i.wp));
+                float3 there = light * (_Ambient + (1.0 - _Ambient) * ndl * BbtsCloudShade(i.wp));
+            #ifdef BBTS_FIGURE_LIGHT
+                // Out of the sky's reach it keeps the light a creature keeps in a cave (x = that light as a multiple of the models'),
+                // at any hour: a share of the night outside would leave it darker than the rock behind it.
+                there = max(there * i.lamp.a, _Ambient * (1.0 - i.lamp.a) * _Sc_FigureShade.x * _Sc_ModelLight);
+                there += BbtsFigureLamp(i.lamp.rgb, i.aim, N, there);
+            #endif
+                float3 col = albedo * there;
                 col += BbtsFxLights(i.wp, N, albedo);
                 col += albedo * (i.color.a * 2.0);
                 col = BbtsApplyHaze(col, i.wp, 1.0);

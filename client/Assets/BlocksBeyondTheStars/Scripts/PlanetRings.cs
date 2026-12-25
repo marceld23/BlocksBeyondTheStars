@@ -89,7 +89,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Lights a ring from its star and gives it the planet's shadow, on the desktop presets from Medium up also the
-        /// strands too fine for the band picture (the orbit view; the rings in a planet's own sky are not lit this way).</summary>
+        /// strands too fine for the band picture, the light's course from the side toward the star to the far one, thin divisions and
+        /// grain (the orbit view; the rings in a planet's own sky are not lit this way).</summary>
         public static void LightFrom(Material ring, Vector3 toStar, float planetRadius)
         {
             if (ring != null && ring.HasProperty(RingSunId) && toStar.sqrMagnitude > 1e-6f)
@@ -97,11 +98,13 @@ namespace BlocksBeyondTheStars.Client
                 var d = toStar.normalized;
                 ring.SetVector(RingSunId, new Vector4(d.x, d.y, d.z, planetRadius));
                 ring.SetFloat(FineId, HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? 1f : 0f);
+                ring.SetFloat(SunlitId, SpaceLook.Fine ? 1f : 0f);
             }
         }
 
         private static readonly int RingSunId = Shader.PropertyToID("_RingSun");
         private static readonly int FineId = Shader.PropertyToID("_Fine");
+        private static readonly int SunlitId = Shader.PropertyToID("_Sunlit");
 
         /// <summary>The shared flat unit annulus in the XZ plane; u runs radially across the ring (the
         /// band texture's axis), v around it. Single-sided geometry — the shader culls off.</summary>

@@ -89,6 +89,25 @@ public sealed class LightReachTests
     }
 
     [Fact]
+    public void BehindAWindow_ALampReachesFurther()
+    {
+        // Medium and High: a lit pane sends the lamp's light five cells on (ChunkMesher.WindowReach); 0 everywhere else.
+        var w = World(new ChunkCoord(0, 0, 0), new ChunkCoord(1, 0, 0));
+        Assert.True(w.ApplyBlockChange(10, 4, 3, block: 1, tint: 0, glow: Lamp, out _));
+        Assert.Equal(4, w.LightReachThrough(19, 4, 3, beyond: 5));
+        Assert.Equal(-1, w.LightReachThrough(24, 4, 3, beyond: 5));
+
+        // Seen from a freshly stored chunk: with windows the chunk on the other side counts too.
+        var near = new HashSet<ChunkCoord>();
+        w.ChunksLitFrom(new ChunkCoord(0, 0, 0), near);
+        var far = new HashSet<ChunkCoord>();
+        w.ChunksLitFrom(new ChunkCoord(0, 0, 0), far, beyond: 5);
+        var behind = WorldConstants.CanonicalChunk(new ChunkCoord(-1, 0, 0), Circ);
+        Assert.DoesNotContain(behind, near);
+        Assert.Contains(behind, far);
+    }
+
+    [Fact]
     public void LightReachThrough_WithoutAnyLight_IsMinusOne()
     {
         var w = World(new ChunkCoord(0, 0, 0));

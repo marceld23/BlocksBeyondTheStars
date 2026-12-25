@@ -426,8 +426,10 @@ namespace BlocksBeyondTheStars.Client
             };
             var body = OrbitBodyBuilder.Build(spec, _root.transform, name, pos, diameter, sunDir, _orbitOwned, b =>
             {
+                Color hue = SpaceLook.HueOf(ob.Atmosphere, ob.Map);
                 ob.Map = OrbitBodyBuilder.WeatherMap(b.Map);
                 ob.SeenVersion = -1; // project the weather onto the fresh map
+                RetintHullSkins(ob, hue);
             });
             if (!string.IsNullOrEmpty(bodyId))
             {
@@ -677,7 +679,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _sun.localPosition = Camera.transform.localPosition + dir.normalized * 1500f;
-            _sun.rotation = Quaternion.LookRotation(_sun.position - Camera.transform.position, Vector3.up);
+            // A disc turned to the eye is drawn out to an egg at the side of a wide picture; one that lies in the picture's own plane
+            // stays a circle there.
+            _sun.rotation = SpaceLook.Fine ? Camera.transform.rotation : Quaternion.LookRotation(_sun.position - Camera.transform.position, Vector3.up);
             _sun.localScale = Vector3.one;
         }
 
@@ -713,6 +717,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 LightBody(ob, cam, radius);
+                SpaceLook.LightOf(ob.Sphere, radius, SpaceLook.HueOf(ob.Atmosphere, ob.Map), _root.transform.TransformDirection(ob.SunLocal));
                 bool hasWeather = PlanetWeatherVisuals.TryBodyWeather(Game, ob.BodyId, out var bw);
 
                 // #2177: the lit side is the day side — the noon meridian faces the star. A running clock turns the
@@ -771,10 +776,13 @@ namespace BlocksBeyondTheStars.Client
             {
                 StormFx(nearest);
             }
+
+            SpaceLook.ShineWorlds();
         }
 
         /// <summary>Lights a body for where the ship is now (<see cref="StarLight.OnGlobe"/>): globe, clouds, rim and ring from the
-        /// same side. The plain tiers keep the true direction.</summary>
+        /// same side, and drawn round where the wide picture would stretch them. The plain tiers keep the true direction and the
+        /// lens' own picture.</summary>
         private void LightBody(OrbitBody ob, Vector3 cam, float radius)
         {
             bool turned = HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
@@ -784,31 +792,37 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            float round = SpaceLook.Round(radius);
             if (ob.Sphere.TryGetComponent<Renderer>(out var globe))
             {
                 globe.sharedMaterial.SetVector(GlobeSunId, toStar);
+                globe.sharedMaterial.SetFloat(RoundId, round);
                 OrbitBodyBuilder.FollowPreset(globe.sharedMaterial, ob.Planet);
             }
 
             if (ob.ShellMat != null)
             {
-                ob.ShellMat.SetVector(CloudSunId, toStar);
+                OrbitBodyBuilder.FollowPreset(ob.ShellMat, toStar);
+                ob.ShellMat.SetFloat(RoundId, round);
             }
 
             if (ob.HazeMat != null)
             {
                 ob.HazeMat.SetVector(RimSunId, toStar);
+                ob.HazeMat.SetFloat(RoundId, round);
+                OrbitBodyBuilder.FollowPreset(ob.HazeMat);
             }
 
             if (ob.Ring != null && ob.Ring.TryGetComponent<Renderer>(out var ring))
             {
                 PlanetRings.LightFrom(ring.sharedMaterial, toStar, radius);
+                ring.sharedMaterial.SetFloat(RoundId, round);
             }
         }
 
         private static readonly int GlobeSunId = Shader.PropertyToID("_PhaseSunDir");
-        private static readonly int CloudSunId = Shader.PropertyToID("_CloudSunDir");
         private static readonly int RimSunId = Shader.PropertyToID("_SunDir");
+        private static readonly int RoundId = Shader.PropertyToID("_Round");
 
         /// <summary>The haze rim under the body's world-level weather: fog thickens it, a heatwave warms it.</summary>
         private static void UpdateHaze(OrbitBody ob)
@@ -845,7 +859,7 @@ namespace BlocksBeyondTheStars.Client
                 int i = ob.StormPixels[Random.Range(0, ob.StormPixels.Count)];
                 int px = i % ob.Map.Width, py = i / ob.Map.Width;
                 var local = PlanetWeatherVisuals.LocalPoint((px + Random.value) / ob.Map.Width, (py + Random.value) / ob.Map.Height) * 1.05f;
-                var at = ob.Sphere.TransformPoint(local);
+                var at = SpaceLook.OnRound(Camera, ob.Sphere.TransformPoint(local), ob.Sphere.position, radius);
                 FxKit.Flash(at, new Color(0.82f, 0.88f, 1f) * FxKit.FlashScale, radius * 0.09f, 0.12f);
                 _nextLightning = Time.time + Random.Range(0.35f, 1.6f) * (FxKit.ReduceFlashes ? 3f : 1f);
             }
@@ -855,6 +869,8 @@ namespace BlocksBeyondTheStars.Client
                 Vector3 center = ob.Sphere.position;
                 Vector3 from = center + Random.onUnitSphere * radius * 1.7f;
                 Vector3 to = center + (from - center).normalized * radius * 1.02f + Random.insideUnitSphere * radius * 0.2f;
+                from = SpaceLook.OnRound(Camera, from, center, radius);
+                to = SpaceLook.OnRound(Camera, to, center, radius);
                 const float life = 0.6f;
                 FxKit.Emit(FxKit.Kind.Sparks, from, (to - from) / life, radius * 0.03f, life, new Color(1f, 0.8f, 0.55f));
                 _nextMeteor = Time.time + Random.Range(0.4f, 1.2f);

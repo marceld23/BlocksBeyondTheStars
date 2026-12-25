@@ -41,6 +41,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The selection frame warms towards this orange with the mining progress.</summary>
         private static readonly Color OutlineHot = new Color(1f, 0.45f, 0.12f);
 
+        /// <summary>How strongly the frame is drawn round a cell E has nothing to do with (<see cref="FrameShare"/>).</summary>
+        private const float QuietFrame = 0.4f;
+
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int ShimmerId = Shader.PropertyToID("_Shimmer");
 
@@ -48,6 +51,7 @@ namespace BlocksBeyondTheStars.Client
         private Material _outlineMat;
         private Mesh _outlineMesh;
         private float _outlineTint = -1f;    // the mining fraction last written to the material (-1 = never)
+        private float _outlineShare = 1f;    // how strongly the frame is drawn, last written with it
         private float _outlineShimmer = -1f; // the _Shimmer value last written (-1 = never)
         private bool _subscribed;
 
@@ -91,18 +95,22 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Hologram blue at rest, warming towards orange with the mining progress <paramref name="frac"/>; the
         /// shimmer is frozen under Reduce flashes or Reduced effects. Writes the material only when a value changes
-        /// (no per-frame allocations, no per-frame uploads while nothing happens).</summary>
-        private void TintOutline(float frac)
+        /// (no per-frame allocations, no per-frame uploads while nothing happens). <paramref name="share"/> fades the whole
+        /// frame (<see cref="FrameShare"/>).</summary>
+        private void TintOutline(float frac, float share = 1f)
         {
             if (_outlineMat == null)
             {
                 return;
             }
 
-            if (!Mathf.Approximately(frac, _outlineTint))
+            if (!Mathf.Approximately(frac, _outlineTint) || !Mathf.Approximately(share, _outlineShare))
             {
                 _outlineTint = frac;
-                _outlineMat.SetColor(ColorId, FxKit.Lin(Color.Lerp(OutlineIdle, OutlineHot, frac)));
+                _outlineShare = share;
+                var colour = Color.Lerp(OutlineIdle, OutlineHot, frac);
+                colour.a *= share;
+                _outlineMat.SetColor(ColorId, FxKit.Lin(colour));
             }
 
             float shimmer = FxKit.ReduceFlashes || FxKit.ReducedEffects ? 0f : 1f;
@@ -178,7 +186,7 @@ namespace BlocksBeyondTheStars.Client
                 // Crack + tint while this block is being worked (fresh progress for this very cell).
                 bool working = bx == _crackX && by == _crackY && bz == _crackZ && Time.time - _crackAt < 0.6f;
                 float frac = working ? _crackFrac : 0f;
-                TintOutline(frac);
+                TintOutline(frac, working ? 1f : FrameShare(bx, by, bz));
                 ShowCrack(working, center);
             }
             else
@@ -187,6 +195,16 @@ namespace BlocksBeyondTheStars.Client
                 ShowCrack(false, default);
             }
         }
+
+        /// <summary>
+        /// The frame marks the cell the next click works on; the line under the crosshair names what E does. Mostly that is the
+        /// same thing. In a cramped cabin E also takes the station one merely stands beside, and then the hint read "workshop"
+        /// under a brightly framed ceiling lamp. The frame stays — a drill would hit that lamp — but steps back behind the hint.
+        /// </summary>
+        private float FrameShare(int x, int y, int z)
+            => CabinLook.On && Game.Interaction == InteractKind.NearStation && !Game.LandedShipBlockAt(x, y, z, out _, out _).IsAir
+                ? QuietFrame
+                : 1f;
 
         private void ShowCrack(bool on, Vector3 center)
         {

@@ -429,11 +429,29 @@ namespace BlocksBeyondTheStars.Client
         private static void HandCubes(Transform holder, Color tint, bool left)
         {
             // The bare fist is HeldHands.Fist (#2777) at z 0.07 — the hand every held item now comes with.
-            foreach (var box in HeldHands.Fist(new System.Numerics.Vector3(0f, 0f, 0.07f)))
+            HandBoxes(holder, HeldHands.Fist(new System.Numerics.Vector3(0f, 0f, 0.07f)), HandForms.Curl.Bare, null, tint, left);
+        }
+
+        /// <summary>A suit hand made of <paramref name="boxes"/>: with sleeve, cuff and glove where the tier shows them
+        /// (<see cref="HeldHandLook"/>), else the boxes themselves.</summary>
+        private static void HandBoxes(Transform parent, System.Collections.Generic.List<HeldHands.Box> boxes, HandForms.Curl curl,
+            System.Collections.Generic.List<HeldItemShapes.Part> parts, Color tint, bool left)
+        {
+            if (HeldHandLook.On)
             {
-                HandBox(holder, box, tint, left);
+                var atlas = HandPaintAtlas(tint);
+                HeldHandLook.Build(parent, HandForms.Dress(boxes, curl, parts), left, atlas != null, cloth => HandMaterial(
+                    atlas != null ? Color.white : cloth == HandForms.Cloth.Cuff ? CuffShade(tint) : tint, atlas, cloth == HandForms.Cloth.Glove));
+                return;
+            }
+
+            foreach (var box in boxes)
+            {
+                HandBox(parent, box, tint, left);
             }
         }
+
+        private static Color CuffShade(Color under) => new Color(under.r * 0.7f, under.g * 0.7f, under.b * 0.7f);
 
         /// <summary>
         /// #2777: the first-person suit hand holding <paramref name="held"/> — the holder <see cref="Build"/> returned — in the
@@ -493,10 +511,7 @@ namespace BlocksBeyondTheStars.Client
             var tint = HandTintResolver?.Invoke() ?? DefaultGlove;
             var boxes = HeldHands.For(tag.Grip, parts, new System.Numerics.Vector3(min.x, min.y, min.z),
                 new System.Numerics.Vector3(max.x, max.y, max.z));
-            foreach (var box in boxes)
-            {
-                HandBox(hand.transform, box, tint, left: false);
-            }
+            HandBoxes(hand.transform, boxes, HandForms.CurlOf(tag.Grip, parts, HeldHands.PalmCentre(boxes), tag.HandTurn != Quaternion.identity), parts, tint, left: false);
 
             var p = HeldHands.SwingPivot(boxes);
             var pivot = new Vector3(p.X, p.Y, p.Z);
@@ -596,8 +611,8 @@ namespace BlocksBeyondTheStars.Client
             var renderer = go.GetComponent<Renderer>();
             if (box.Piece == HeldHands.Piece.Cuff)
             {
-                var under = HandCuffColor(tint); // #3178: a painted arm's own colour, not the blue tint under the painting
-                renderer.sharedMaterial = HandMaterial(new Color(under.r * 0.7f, under.g * 0.7f, under.b * 0.7f), null);
+                // #3178: a painted arm's own colour, not the blue tint under the painting
+                renderer.sharedMaterial = HandMaterial(CuffShade(HandCuffColor(tint)), null);
                 return;
             }
 
@@ -637,8 +652,8 @@ namespace BlocksBeyondTheStars.Client
         {
             if (forearm)
             {
-                HandBox(holder, new HeldHands.Box(HeldHands.Piece.Forearm, new System.Numerics.Vector3(0.02f, -0.06f, -0.17f),
-                    new System.Numerics.Vector3(0.11f, 0.11f, 0.28f)), suit, left);
+                var arm = new HeldHands.Box(HeldHands.Piece.Forearm, new System.Numerics.Vector3(0.02f, -0.06f, -0.17f), new System.Numerics.Vector3(0.11f, 0.11f, 0.28f));
+                HandBoxes(holder, new System.Collections.Generic.List<HeldHands.Box> { arm }, HandForms.Curl.Bare, null, suit, left);
             }
 
             var parts = HeldItemShapes.Glove(model, new HeldItemShapes.Rgb(0.45f, 0.85f, 0.95f));
@@ -680,10 +695,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var holder = new GameObject(left ? "CarryArmLeft" : "CarryArmRight");
             holder.transform.SetParent(parent, false);
-            foreach (var box in HeldHands.Fist(new System.Numerics.Vector3(0f, 0f, 0.07f), BlockCarryPose.ViewForearm))
-            {
-                HandBox(holder.transform, box, tint, left);
-            }
+            HandBoxes(holder.transform, HeldHands.Fist(new System.Numerics.Vector3(0f, 0f, 0.07f), BlockCarryPose.ViewForearm), HandForms.Curl.Bare, null, tint, left);
 
             return holder;
         }
@@ -746,6 +758,7 @@ namespace BlocksBeyondTheStars.Client
         /// Texture2D / Mesh is never swept by <c>Resources.UnloadUnusedAssets</c> while this class still references it.</summary>
         public static void ReleaseHandAtlas()
         {
+            HeldHandLook.Release();
             ReleaseHandMaterials(paintedOnly: false); // #2777: the shared hand materials too
             BlockCubeFaces.DestroyAsset(_handAtlas);
             _handAtlas = null;
@@ -778,31 +791,38 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
-            string key = pixels + "#" + ColorUtility.ToHtmlStringRGB(baseColor);
+            bool cloth = HeldHandLook.On; // the plain boxes keep the painting's own dots
+            string key = pixels + (cloth ? "#cloth" : "#") + ColorUtility.ToHtmlStringRGB(baseColor);
             if (_handAtlasKey != key || _handAtlas == null)
             {
                 ReleaseHandMaterials(paintedOnly: true); // they sample the atlas that goes now
                 BlockCubeFaces.DestroyAsset(_handAtlas);
                 _handAtlas = BodyPaintKit.BuildAtlas(BodyPaint.Arms, pixels, baseColor);
+                if (cloth)
+                {
+                    _handAtlas = HeldHandLook.Woven(_handAtlas);
+                }
+
                 _handAtlasKey = key;
             }
 
             return _handAtlas;
         }
 
-        // #2777: one lifted material per (colour, painting) for every suit hand. The hand now comes with every held item and
+        // #2777: one lifted material per (colour, painting, glove or cloth) for every suit hand. The hand now comes with every held item and
         // is rebuilt on every hotbar switch; a material per part per rebuild (as the bare hand had) would pile up.
-        private static readonly System.Collections.Generic.Dictionary<(int Rgb, bool Painted), Material> HandMaterials =
-            new System.Collections.Generic.Dictionary<(int Rgb, bool Painted), Material>();
+        private static readonly System.Collections.Generic.Dictionary<(int Rgb, bool Painted, bool Glove), Material> HandMaterials =
+            new System.Collections.Generic.Dictionary<(int Rgb, bool Painted, bool Glove), Material>();
 
         /// <summary>The shared hand material in <paramref name="color"/>, or over the painting <paramref name="painting"/>
         /// (white: its true colours — the mesh's UVs already sit in the atlas). Lifted to the avatar's ambient floor + fill
         /// (see <c>PlayerAvatar.Lit</c>): the hand is suit-coloured like the avatar, and LitColor's fixed key light plus
-        /// Linear colour space would sink a dark tint to a black silhouette without it (#1427).</summary>
-        private static Material HandMaterial(Color color, Texture2D painting)
+        /// Linear colour space would sink a dark tint to a black silhouette without it (#1427). A <paramref name="glove"/> shines
+        /// a little, sleeve and cuff are matt cloth.</summary>
+        private static Material HandMaterial(Color color, Texture2D painting, bool glove = false)
         {
             var c32 = (Color32)color;
-            var key = (((c32.r << 16) | (c32.g << 8) | c32.b), painting != null);
+            var key = (((c32.r << 16) | (c32.g << 8) | c32.b), painting != null, glove);
             if (HandMaterials.TryGetValue(key, out var cached) && cached != null
                 && (painting == null || cached.mainTexture == painting))
             {
@@ -824,13 +844,18 @@ namespace BlocksBeyondTheStars.Client
                 material.SetFloat("_Fill", 0.3f);
             }
 
+            if (glove)
+            {
+                ModelGloss.Apply(material, ModelGloss.Glove);
+            }
+
             HandMaterials[key] = material;
             return material;
         }
 
         private static void ReleaseHandMaterials(bool paintedOnly)
         {
-            var drop = new System.Collections.Generic.List<(int Rgb, bool Painted)>();
+            var drop = new System.Collections.Generic.List<(int Rgb, bool Painted, bool Glove)>();
             foreach (var kv in HandMaterials)
             {
                 if (!paintedOnly || kv.Key.Painted)

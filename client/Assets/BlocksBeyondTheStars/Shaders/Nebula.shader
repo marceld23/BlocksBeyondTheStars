@@ -15,6 +15,7 @@ Shader "BlocksBeyondTheStars/Nebula"
     {
         _Brightness ("Brightness", Float) = 1
         _Detail ("The drawn sky of the cube map, and how much of deep space's blue (0 = the plain clouds)", Range(0, 1)) = 0
+        _Depth ("Thin gas sinks back, dense gas stands out (deep space only)", Range(0, 1)) = 0
         [NoScaleOffset] _NebulaTex ("The system's sky, drawn by the NebulaBake pass", Cube) = "black" {}
     }
 
@@ -37,6 +38,7 @@ Shader "BlocksBeyondTheStars/Nebula"
             CBUFFER_START(UnityPerMaterial)
                 float _Brightness;
                 float _Detail;
+                float _Depth;
             CBUFFER_END
 
             TEXTURECUBE(_NebulaTex); SAMPLER(sampler_NebulaTex);
@@ -88,7 +90,10 @@ Shader "BlocksBeyondTheStars/Nebula"
                     // Out in space the gas is a quiet backdrop for ships and planets: about half as bright, its brightest swirls held
                     // back the most. Over a planet (_Detail 0.2) the night sky keeps it as it is.
                     float peak = max(glow.r, max(glow.g, glow.b));
-                    glow *= lerp(1.0, 0.52 / (1.0 + 1.6 * peak), saturate(_Detail * 1.25 - 0.25));
+                    float held = 0.52 / (1.0 + 1.6 * peak);
+                    // One even veil has no near and far: the thin gas sinks back into the dark and the dense banks stand out before it.
+                    held = lerp(held, 0.68 * smoothstep(-0.08, 0.34, peak) / (1.0 + 1.5 * peak), _Depth);
+                    glow *= lerp(1.0, held, saturate(_Detail * 1.25 - 0.25));
                     // _Detail is how much of deep space's own blue shows: the void is never black, but over a planet the night sky has
                     // its own colour already.
                     glow += float3(0.022, 0.034, 0.056) * _Detail;
@@ -124,6 +129,7 @@ Shader "BlocksBeyondTheStars/Nebula"
             CBUFFER_START(UnityPerMaterial)
                 float _Brightness;
                 float _Detail;
+                float _Depth;
             CBUFFER_END
 
             float4 _GasAt[6];   // xyz = where the cloud lies, w = how tight it is

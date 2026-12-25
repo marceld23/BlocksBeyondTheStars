@@ -277,7 +277,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Capture-only (#2765): while true the first-person hand (<see cref="Viewmodel"/>) and the block selection
         /// frame (<see cref="MiningFx"/>) are hidden, so a capture shows the world and nothing in front of it. Set by the
-        /// capture directors; never true in normal play.</summary>
+        /// capture directors, and by the camera item for the one or two frames of a photo (<see cref="CameraTool"/>).</summary>
         public bool CaptureCleanView { get; set; }
 
         private float? _captureLocalTime = 0.5f;

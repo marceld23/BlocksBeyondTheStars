@@ -1,5 +1,6 @@
-// Heat-haze shimmer (HeatShimmer): a full-screen, camera-parented quad that re-displays the opaque scene with a
-// faint animated UV warp — the air boiling over hot worlds. Distortion fades IN with distance (sampled from the
+// Heat-haze shimmer (HeatShimmer): a full-screen, camera-parented quad that lays the opaque scene with a faint animated
+// UV warp over the frame — the air boiling over hot worlds. It is laid OVER the frame and never replaces it: the opaque
+// copy has half the frame's resolution, and drawn in full it made every hot world look out of focus. Distortion fades IN with distance (sampled from the
 // depth texture) so only the far field shimmers, never the player's hands/feet. Amount is driven by the global
 // _HeatAmp (HeatShimmer.cs sets it from the air temperature) and the quad is disabled when there is no heat, so
 // this writes nothing on normal worlds. URP only (samples _CameraOpaqueTexture/_CameraDepthTexture, both of which
@@ -15,7 +16,7 @@ Shader "BlocksBeyondTheStars/HeatHaze"
         Cull Off
         ZWrite Off
         ZTest Always
-        Blend One Zero // opaque replace: re-draw the (warped) scene colour
+        Blend SrcAlpha OneMinusSrcAlpha, Zero One // only the trembling patches: the frame itself stays sharp
 
         Pass
         {
@@ -28,7 +29,8 @@ Shader "BlocksBeyondTheStars/HeatHaze"
 
             float _HeatAmp;  // 0 = none .. 1 = full (global, set by HeatShimmer.cs)
             float4 _Sc_Fog;  // shared distance-haze global (x = fog start, y = fog end) — set by Sky.cs
-            float _Sc_ScreenFx; // 1 when the depth + opaque textures exist (Medium+), 0 on Potato/Low (#2391)
+            #include "DesktopSwitch.hlsl"
+            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 when the depth + opaque textures exist (Medium+), 0 on Potato/Low (#2391)
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float4 screenPos : TEXCOORD0; };
@@ -58,27 +60,34 @@ Shader "BlocksBeyondTheStars/HeatHaze"
                 // to shimmer. Falls back to a sane range if the fog global isn't set.
                 float raw = SampleSceneDepth(uv);
                 float eye = LinearEyeDepth(raw, _ZBufferParams);
-                float rampEnd = max(12.0, _Sc_Fog.x); // fog start ≈ where haze begins to swallow the scene
-                float distFade = saturate((eye - 3.0) / (rampEnd - 3.0));
+                float rampEnd = max(60.0, _Sc_Fog.x); // fog start ≈ where haze begins to swallow the scene
+                float distFade = smoothstep(10.0, rampEnd, eye);
 
                 float amount = _HeatAmp * distFade;
-                if (amount <= 0.0001)
+                if (amount <= 0.01)
                 {
-                    return half4(SampleSceneColor(uv), 1.0); // untouched
+                    discard; // untouched
                 }
 
-                // Layered sines → a soft, rising, organic wobble (no texture needed).
+                // Fine ripples that rise, in drifting patches. They are sized in pixels of a 1080-line picture and stay under
+                // three of them: a warp of the frame's own size (it was 23 pixels once, in waves of 170) bends towers and
+                // the horizon like rubber instead of letting the air over them tremble.
                 float t = _Time.y;
+                float patchy = 0.55 + 0.45 * sin(uv.x * 17.0 + 2.0 * sin(uv.y * 9.0 - t * 0.8) + t * 0.6);
                 float2 off;
-                off.x = sin(uv.y * 38.0 + t * 3.0) * 0.6
-                      + sin(uv.y * 71.0 - t * 2.1) * 0.3
-                      + sin(uv.x * 53.0 + t * 1.7) * 0.2;
-                off.y = sin(uv.x * 44.0 + t * 2.6) * 0.5
-                      + sin(uv.y * 60.0 + t * 4.0) * 0.3;
+                off.x = sin(uv.y * 190.0 - t * 7.0) * 0.6
+                      + sin(uv.y * 310.0 - t * 9.0 + uv.x * 40.0) * 0.4;
+                off.y = sin(uv.x * 160.0 + t * 2.6) * 0.35
+                      + sin(uv.y * 240.0 - t * 8.0) * 0.35;
 
-                float2 uvd = uv + off * amount * 0.012;
-                half3 col = SampleSceneColor(uvd);
-                return half4(col, 1.0);
+                float2 uvd = uv + off * (amount * patchy * 2.6 * (_ScreenParams.y / 1080.0)) / _ScreenParams.xy;
+                // Something near must not smear into the trembling distance beside it.
+                if (LinearEyeDepth(SampleSceneDepth(uvd), _ZBufferParams) < eye * 0.7)
+                {
+                    discard;
+                }
+
+                return half4(SampleSceneColor(uvd), 0.75 * saturate(amount * patchy * 1.4));
             }
             ENDHLSL
         }

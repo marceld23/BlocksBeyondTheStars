@@ -184,6 +184,10 @@ namespace BlocksBeyondTheStars.Client
         /// measured by the builder on the built parts (<see cref="CreatureRestPose.LieDownLimit"/>). Unlimited by default.</summary>
         public float LieDownLimit = float.MaxValue;
 
+        /// <summary>How far the head is lowered when the animal lies down (degrees). The standard body measures it on its own head
+        /// (<see cref="CreatureHeadRest"/>), and <see cref="LieDownLimit"/> was measured with it.</summary>
+        public float RestHeadPitch = CreatureHeadRest.Full;
+
         /// <summary>Stable per-species hash, so per-individual variation stays deterministic across clients.</summary>
         public int IdHash;
 
