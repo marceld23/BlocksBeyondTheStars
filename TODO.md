@@ -33,6 +33,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   parts a browser never shows.
 - Parts the browser never turns on are left out of the WebGL 2 shaders (`DesktopSwitch.hlsl`), the warm-up holds only the variants a browser
   draws with, and it runs on the loading screen one variant per frame, so the tab keeps answering. WebGPU keeps its shaders.
+- The ground tufts are out of the browser's warm-up: no browser preset draws them, and WebGL 2 built 85 programs for them.
 - ⏳ Open: the measurement of the finished browser build.
 
 ### 🔑 Justus' reports of 2026-12-24: grass, a skin, a cyborg trader, door keys, the bare fist (#4615–#4621) — ✅ merged 2026-12-24, PR #4623 (client + Client.Core + Shared + world generation + server + persistence + data + assets + tests + docs; new texts in 14 languages; terrain generation 61; save version 30 and protocol 15 unchanged, additive only)

@@ -61,10 +61,12 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The ground detail only ever draws GPU-instanced, so its variants carry INSTANCING_ON next to the sun-shadow
         /// keywords (#3063 tufts, #3056 meadow) — warmed so the first tuft or meadow in a tree's shade costs no hitch. The
-        /// meadow runs on desktop clients only, so the browser skips its shaders.</summary>
+        /// meadow runs on desktop clients only and the tufts from Medium up (<see cref="GroundScatter.FrameReach"/>), so the
+        /// browser skips them all. On WebGL 2 an instanced variant is the dearest kind: the engine builds it once per array
+        /// size, 17 programs each, and the tufts alone took a third of the first start (#4622).</summary>
         private static readonly (string Name, bool DesktopOnly)[] InstancedShaders =
         {
-            ("BlocksBeyondTheStars/ScatterLit", false),
+            ("BlocksBeyondTheStars/ScatterLit", true),
             ("BlocksBeyondTheStars/GrassShell", true),
             ("BlocksBeyondTheStars/MeadowFlower", true),
         };

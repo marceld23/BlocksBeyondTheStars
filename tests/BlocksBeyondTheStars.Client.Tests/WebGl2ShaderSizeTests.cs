@@ -96,4 +96,17 @@ public sealed class WebGl2ShaderSizeTests
         Assert.Contains("urp.shadowCascadeCount = desktopHigh ? 4 : 2;", Script("ClientSettings.HighDetails.cs"));
         Assert.Contains("_sun.shadows = urp ? LightShadows.Soft : LightShadows.None;", Script("Sky.cs"));
     }
+
+    /// <summary>WebGL 2 builds an instanced variant once per array size (17 programs). The browser draws no ground detail: the
+    /// tufts start at Medium. A tuft on Low there needs its shader back in the warm-up.</summary>
+    [Fact]
+    public void TheWarmUp_LeavesTheInstancedGroundDetailToTheDesktop()
+    {
+        string prewarm = Script("ShaderPrewarm.cs");
+        int at = prewarm.IndexOf("InstancedShaders =", StringComparison.Ordinal);
+        string list = prewarm.Substring(at, prewarm.IndexOf("};", at, StringComparison.Ordinal) - at);
+        Assert.Contains("\", true)", list);
+        Assert.DoesNotContain("\", false)", list);
+        Assert.Contains("UrpScenePost.Instance.Preset >= QualityPreset.Medium", Script("GroundScatter.cs"));
+    }
 }
