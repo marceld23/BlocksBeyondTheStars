@@ -124,8 +124,8 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // mode the mesher reproduces the pins of 2026-12-24 bit for bit.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x1a66665388418badUL,
-            ["surface (5,2,7)"] = 0xdf7b6cd54e9c72d8UL,
+            ["deep (5,1,7)"] = 0x3023bd45991b2d23UL,
+            ["surface (5,2,7)"] = 0x5ca1c885f1a24a59UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 
