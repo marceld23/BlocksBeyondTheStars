@@ -41,6 +41,8 @@ public sealed class VentGroundRulesTests
         Assert.Equal("ore", Block(key).Category);
         Assert.Contains(key, Surfaces);
         Assert.True(VentGroundRules.MayWear(Block(key), Surfaces));
+        Assert.True(VentGroundRules.OnlyNatural(Block(key)), "a placed one beside a vent in a meadow would be worn");
+        Assert.False(VentGroundRules.OnlyNatural(Block("grass")));
     }
 
     [Theory]

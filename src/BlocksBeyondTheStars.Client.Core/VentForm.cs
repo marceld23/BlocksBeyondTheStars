@@ -130,6 +130,29 @@ namespace BlocksBeyondTheStars.Client
             return c == 'H' ? -1 : c == '.' ? 0 : c - '0';
         }
 
+        /// <summary>A place over the hole of a variant, in blocks across the cell, for two random numbers of 0..1: the first picks the
+        /// raster cell and the place along x in it, the second the place along z. What rises from the vent starts here, so nothing
+        /// is born inside a stone of the rim.</summary>
+        public static (float X, float Z) InHole(int variant, float pick, float along)
+        {
+            int holes = 0;
+            for (int i = 0; i < Grid * Grid; i++)
+            {
+                holes += CellAt(variant, i % Grid, i / Grid) < 0 ? 1 : 0;
+            }
+
+            float at = Math.Clamp(pick, 0f, 0.9999f) * holes;
+            int left = (int)at, cell = 0;
+            while (CellAt(variant, cell % Grid, cell / Grid) >= 0 || left-- > 0)
+            {
+                cell++;
+            }
+
+            return ((cell % Grid + Within(at - (int)at)) / Grid, (cell / Grid + Within(along)) / Grid);
+
+            static float Within(float share) => 0.05f + (0.9f * Math.Clamp(share, 0f, 1f)); // off the cell's border, where a stone may stand
+        }
+
         /// <summary>How much of the stone's colour the shaft keeps at a height: a third right under the rim, next to nothing on the
         /// floor. The daylight alone cannot do it: with traced light the shader asks for the light that really falls in.</summary>
         public static float Tint(float y) => Mix(0.08f, 0.35f, y);

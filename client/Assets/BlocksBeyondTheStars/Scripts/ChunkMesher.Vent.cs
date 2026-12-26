@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Client
     {
         private sealed partial class BlockTraits
         {
-            private bool[] _ventHost;
+            private byte[] _ventHost; // 0 = no, 1 = yes, 2 = only where the world itself put it
             private int _vent = -1;
 
             /// <summary>The geyser vent's block id, 0 when the content has none. Looked up once.</summary>
@@ -39,26 +39,29 @@ namespace BlocksBeyondTheStars.Client
             }
 
             /// <summary>Whether a vent may wear this block: natural ground (<see cref="VentGroundRules.MayWear"/>) that fills
-            /// its cell — opaque, no liquid and no plant. Built lazily (a benign race between worker threads builds the same
+            /// its cell — opaque, no liquid and no plant — and, for an ore, that no player placed
+            /// (<see cref="VentGroundRules.OnlyNatural"/>). Built lazily (a benign race between worker threads builds the same
             /// array twice).</summary>
-            public bool HostsVent(BlockId id)
+            public bool HostsVent(MeshBuild ctx, BlockId id, int wx, int wy, int wz)
             {
                 var host = _ventHost ?? BuildVentHosts();
-                return id.Value < host.Length && host[id.Value];
+                byte kind = id.Value < host.Length ? host[id.Value] : (byte)0;
+                return kind == 1 || (kind == 2 && !ctx.Edited(wx, wy, wz));
             }
 
-            private bool[] BuildVentHosts()
+            private byte[] BuildVentHosts()
             {
-                var host = new bool[_flags.Length];
+                var host = new byte[_flags.Length];
                 var surfaces = VentGroundRules.WorldSurfaces(Content);
                 for (int i = 1; i < host.Length; i++)
                 {
                     var id = new BlockId((ushort)i);
                     var def = Content.BlockById(id);
-                    host[i] = VentGroundRules.MayWear(def, surfaces)
+                    bool fits = VentGroundRules.MayWear(def, surfaces)
                         && !ExposesOpaqueFace(id)
                         && (FlagsOf(id) & (TraitTransparent | TraitFlora | TraitFoliage | TraitSlimProp | TraitFluid | TraitWood)) == 0
                         && (FlagsOf(id) & TraitCollidable) != 0;
+                    host[i] = !fits ? (byte)0 : VentGroundRules.OnlyNatural(def) ? (byte)2 : (byte)1;
                 }
 
                 _ventHost = host;
@@ -69,14 +72,14 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The ground a vent at (wx, wy, wz) wears: the most common ground block among its four neighbours on
         /// its own level, else among the four one level lower (a vent on a ledge), else the block right below it. Air
         /// when there is none — the vent then keeps its own tile.</summary>
-        private static BlockId VentHost(BlockTraits traits, System.Func<int, int, int, BlockId> worldBlock, int wx, int wy, int wz)
+        private static BlockId VentHost(MeshBuild ctx, int wx, int wy, int wz)
         {
             for (int drop = 0; drop <= 1; drop++)
             {
                 ushort best = 0;
                 int bestCount = 0;
-                ushort a = HostAt(traits, worldBlock, wx + 1, wy - drop, wz), b = HostAt(traits, worldBlock, wx - 1, wy - drop, wz);
-                ushort c = HostAt(traits, worldBlock, wx, wy - drop, wz + 1), d = HostAt(traits, worldBlock, wx, wy - drop, wz - 1);
+                ushort a = HostAt(ctx, wx + 1, wy - drop, wz), b = HostAt(ctx, wx - 1, wy - drop, wz);
+                ushort c = HostAt(ctx, wx, wy - drop, wz + 1), d = HostAt(ctx, wx, wy - drop, wz - 1);
                 Tally(a, a, b, c, d, ref best, ref bestCount);
                 Tally(b, a, b, c, d, ref best, ref bestCount);
                 Tally(c, a, b, c, d, ref best, ref bestCount);
@@ -87,13 +90,13 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            return new BlockId(HostAt(traits, worldBlock, wx, wy - 1, wz));
+            return new BlockId(HostAt(ctx, wx, wy - 1, wz));
         }
 
-        private static ushort HostAt(BlockTraits traits, System.Func<int, int, int, BlockId> worldBlock, int wx, int wy, int wz)
+        private static ushort HostAt(MeshBuild ctx, int wx, int wy, int wz)
         {
-            var id = worldBlock(wx, wy, wz);
-            return !id.IsAir && traits.HostsVent(id) ? id.Value : (ushort)0;
+            var id = ctx.World(wx, wy, wz);
+            return !id.IsAir && ctx.Traits.HostsVent(ctx, id, wx, wy, wz) ? id.Value : (ushort)0;
         }
 
         /// <summary>Counts how often <paramref name="candidate"/> occurs among the four and keeps the most common one;
@@ -118,7 +121,7 @@ namespace BlocksBeyondTheStars.Client
         /// world; one with no ground beside or below it keeps its own tile (false).</summary>
         private static bool TakeVentHost(MeshBuild ctx, int wx, int wy, int wz, ref BlockId id)
         {
-            var host = VentHost(ctx.Traits, ctx.World, wx, wy, wz);
+            var host = VentHost(ctx, wx, wy, wz);
             if (host.IsAir)
             {
                 return false;

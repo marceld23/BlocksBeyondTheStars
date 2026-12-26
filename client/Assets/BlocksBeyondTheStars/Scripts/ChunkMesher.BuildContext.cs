@@ -33,6 +33,9 @@ namespace BlocksBeyondTheStars.Client
             public System.Func<int, int, int, int> Shape;
             public System.Func<BlockId, Color> FloraTint;
 
+            /// <summary>The placed cells of the other chunks; null = none known.</summary>
+            public System.Func<int, int, int, bool> WorldEdited;
+
             /// <summary>Device forms (ChunkMesher.DeviceForms.cs) are drawn: an atlas build.</summary>
             public bool DeviceForms;
 
@@ -104,7 +107,14 @@ namespace BlocksBeyondTheStars.Client
                 World = null;
                 Shape = null;
                 FloraTint = null;
+                WorldEdited = null;
             }
+
+            /// <summary>Whether a world cell holds a stored edit: this chunk's own mark, or what the caller knows of the others.</summary>
+            public bool Edited(int wx, int wy, int wz)
+                => WorldConstants.WorldToChunk(new Vector3i(wx, wy, wz)) == Chunk.Coord
+                    ? Chunk.IsEditedLocal(WorldConstants.LocalIndex(wx & 15, wy & 15, wz & 15))
+                    : WorldEdited != null && WorldEdited(wx, wy, wz);
 
             /// <summary>A bred plant's packed form (#2209), resolved once per distinct form per build
             /// (<see cref="ResolveBredLook"/>).</summary>

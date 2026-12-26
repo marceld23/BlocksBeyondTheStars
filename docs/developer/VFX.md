@@ -531,10 +531,9 @@ browser tab has not been measured** — the browser values are the reduced path 
     the edge (bigger puffs far away), leaning with the wind under open sky, dying before a roof (the headroom over the
     vent, up to 10 cells; a smothered vent stays quiet). It calms while the vent erupts. Beside a
     vent the ambience plays the `vent_hiss` bed, under fire and lava, over water (`ClientAudio.QuietBed`).
-  - *Out of the opening*: every puff is born within 0.22 blocks of the vent's middle along x and z
-    (`VentRules.SteamSpread`), droplets and embers within 0.15 — inside the shaft's half width of 0.25
-    ([LOOK.md](LOOK.md), the geyser's opening), so nothing rises from the stone rim. Only the start is that narrow; the
-    column widens above it.
+  - *Out of the opening*: every puff, droplet and ember is born over a raster cell of the hole this vent shows
+    (`VentForm.InHole`, the variant from the same cell hash the mesher uses; [LOOK.md](LOOK.md), the geyser's opening),
+    so nothing starts inside a stone of the rim. Only the start is that narrow; the column widens above it.
   - *Eruptions* within 48 blocks (`VentRules.EruptionRange`) and with at least 4 free cells overhead, at random:
     `VentSchedule` (Client.Core, tested) cuts the world time into 24 s slots, each holding one eruption at a hashed
     offset in its first 16 s with a hashed strength (0.4..1, big ones rarer) — so 8–40 s apart, deterministic per vent

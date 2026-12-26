@@ -39,9 +39,14 @@ namespace BlocksBeyondTheStars.Client
             => def != null && !def.Liquid && def.Key is not ("water" or "lava") && string.IsNullOrEmpty(def.TileKind)
                 && (def.Category == "terrain" || (def.Category != "building" && worldSurfaces.Contains(def.Key)));
 
-        /// <summary>The block the opening on a ground is made of. A cover of living plants is a skin on the earth (the world generator
-        /// lays dirt under each of them): a rim and a shaft of grass would be a hedge. Any other ground goes on downwards as it is,
-        /// moss stone too, which is rock.</summary>
+        /// <summary>Whether a block <see cref="MayWear"/> accepts counts only where the world itself put it: an ore. Every world accepts
+        /// the ores that are some world's ground, so a crystal a player set down as decoration beside a vent in a meadow would turn the
+        /// vent into a crystal.</summary>
+        public static bool OnlyNatural(BlockDefinition def) => def.Category != "terrain";
+
+        /// <summary>The block the opening on a ground is made of. A cover of living plants is a skin on the earth (dirt lies under nearly
+        /// all of them; the few biomes with peat, mud or stone below open in dirt too): a rim and a shaft of grass would be a hedge. Any
+        /// other ground goes on downwards as it is, moss stone too, which is rock.</summary>
         public static string OpeningOf(string ground)
             => ground is "grass" or "alien_grass" or "mycelium" or "chime_moss" ? "dirt" : ground;
     }

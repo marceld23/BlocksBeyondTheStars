@@ -346,7 +346,7 @@ namespace BlocksBeyondTheStars.Client
             bool terrainForms = false, // #3964 terrain forms (ChunkMesher.TerrainForms.cs): planet streaming only
             System.Func<int, int, int, bool> worldDug = null, // #4011: dug cells of the neighbour chunks (the forms stay off them)
             int flameLook = 0, // #4519: what the flame view draws flames for (GameLook.FlameLook; ChunkMesher.Fire.cs): world streaming only
-            System.Func<int, int, int, bool> worldEdited = null) // placed cells of the neighbour chunks (the small growth stays off the ground beside them)
+            System.Func<int, int, int, bool> worldEdited = null) // placed cells of the neighbour chunks (small growth beside them, the ground a vent wears)
         {
             // Pooled output buffers: every build used to allocate ~13 fresh List<>s whose backing arrays are
             // large (a dense chunk's vertex list alone runs to six figures of bytes), making chunk (re)meshing
@@ -382,6 +382,7 @@ namespace BlocksBeyondTheStars.Client
             // the build cannot give one chunk two tiers) and the collider face bits. Read through locals in the loop below;
             // the rare cell kinds (ChunkMesher.CellKinds.cs) take the context itself.
             var build = BeginMeshBuild(data, chunk, content, atlas, traits, worldBlock, worldShape, floraTint, worldLoaded, origin, lights);
+            build.WorldEdited = worldEdited;
             var colliderFaces = build.ColliderFaces;
             var light = build.Light;
             var occlusion = build.Ao;

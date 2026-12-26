@@ -425,9 +425,10 @@ because the calm one- and two-colour rocks read as flat paint.
   are softened. A painted sandstone tile stays on all six sides.
 - **The geyser vent** (`Scripts/ChunkMesher.Vent.cs`) is drawn as the ground block beside it: the most common natural
   full ground block among its four neighbours, else one row lower, else the block below. Natural ground is every terrain
-  block and whatever else a world type has as its surface (crystal and carbon are ores in the data, #4710), never a building
-  block (`VentGroundRules` in Client.Core, tested over all world types). No grass carpet grows on it. For the server, the
-  steam and collision it stays a geyser.
+  block and whatever else a world type has as its surface (crystal and carbon are ores in the data, #4710; such an
+  ore counts only where the world put it, not where a player placed it), never a building block (`VentGroundRules` in
+  Client.Core, tested over all world types). No grass carpet grows on it. For the server, the steam and collision it stays a
+  geyser.
 - **The geyser's opening** (`VentForm` in Client.Core, `Scripts/ChunkMesher.VentForm.cs`, #4709). Where air lies over the
   vent, the mesher cuts the square 0.25 … 0.75 out of the ground's top face (four quads around it, the outer edge as before)
   and builds an irregular shaft about half a block wide and three quarters of a block deep into the vent's own cell, with a
@@ -435,7 +436,7 @@ because the calm one- and two-colour rocks read as flat paint.
   a small form's (`ShapeChamfer`). Four drawn outlines in four quarter turns, picked by a hash of the cell, built once and
   kept: 289–351 triangles per vent and four quads of ground instead of one; a chunk without a vent pays nothing.
   - *Stone.* Rim and shaft wear the ground's own tile, under a cover of living plants (`grass`, `alien_grass`, `mycelium`,
-    `chime_moss`) the dirt below it. The `stone` tile would be the same grey on every world.
+    `chime_moss`) dirt, which lies below nearly all of them. The `stone` tile would be the same grey on every world.
   - *Dark.* The shaft is drawn in tint mode 2 with a grey that falls from 0.35 under the rim to 0.08 on the floor, and with a
     falling share of the daylight (0.5 → 0) and the lamp light (0.3 → 0) over the vent. The tint does the most: it multiplies
     the tile before any light on every path of the shader, while traced light does not ask for the vertex's daylight. Below

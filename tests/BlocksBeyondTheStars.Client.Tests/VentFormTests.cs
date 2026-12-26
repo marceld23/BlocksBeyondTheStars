@@ -147,10 +147,23 @@ public sealed class VentFormTests
         }
     }
 
-    [Fact]
-    public void TheSteam_StartsInsideTheOpening()
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void TheSteam_StartsOverTheHole_AndOverAllOfIt(int variant)
     {
-        Assert.True(VentRules.SteamSpread > 0f && VentRules.SteamSpread < (VentForm.CutHigh - VentForm.CutLow) * 0.5f);
+        var used = new HashSet<(int X, int Z)>();
+        for (int i = 0; i <= 200; i++)
+        {
+            for (int j = 0; j <= 20; j++) // both ends too: Unity's random value includes 1
+            {
+                var (x, z) = VentForm.InHole(variant, i / 200f, j / 20f);
+                var cell = ((int)(x * VentForm.Grid), (int)(z * VentForm.Grid));
+                Assert.True(VentForm.CellAt(variant, cell.Item1, cell.Item2) < 0, $"({x}, {z}) lies over the rim");
+                used.Add(cell);
+            }
+        }
+
+        Assert.Equal(Cells().Count(c => VentForm.CellAt(variant, c.X, c.Z) < 0), used.Count);
     }
 
     private static IEnumerable<(int X, int Z)> Cells()

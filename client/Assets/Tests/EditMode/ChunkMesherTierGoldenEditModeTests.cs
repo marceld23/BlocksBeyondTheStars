@@ -380,14 +380,15 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         private static bool InVent(ChunkMeshData d, float low, float high)
             => d.Verts.Exists(v => v.x > 1.1f && v.x < 1.9f && v.z > 1.1f && v.z < 1.9f && v.y > low && v.y < high);
 
-        /// <summary>Whether a triangle of the vent's ground top lies over a point of its shaft (off the diagonals of the cell).</summary>
-        private static bool VentTopIsWhole(ChunkMeshData d)
+        /// <summary>Whether a triangle of the vent's ground top lies over a point of its shaft (off the diagonals of the cell).
+        /// (<paramref name="x"/>, <paramref name="top"/>, <paramref name="z"/>) = the low corner of that top in the chunk.</summary>
+        internal static bool VentTopIsWhole(ChunkMeshData d, int x = 1, int top = 5, int z = 1)
         {
-            var p = new Vector2(1.52f, 1.47f);
+            var p = new Vector2(x + 0.52f, z + 0.47f);
             for (int t = 0; t + 2 < d.OpaqueTris.Count; t += 3)
             {
                 Vector3 a = d.Verts[d.OpaqueTris[t]], b = d.Verts[d.OpaqueTris[t + 1]], c = d.Verts[d.OpaqueTris[t + 2]];
-                if (Mathf.Abs(a.y - 5f) + Mathf.Abs(b.y - 5f) + Mathf.Abs(c.y - 5f) < 0.001f
+                if (Mathf.Abs(a.y - top) + Mathf.Abs(b.y - top) + Mathf.Abs(c.y - top) < 0.001f
                     && Side(a, b, p) == Side(b, c, p) && Side(b, c, p) == Side(c, a, p))
                 {
                     return true;
