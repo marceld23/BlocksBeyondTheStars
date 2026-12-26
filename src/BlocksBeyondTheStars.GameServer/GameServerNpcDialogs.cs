@@ -242,7 +242,7 @@ public sealed partial class GameServer
 
         EndNpcConversation(session, tellClient: true);
         EndRobotConversation(session, tellClient: false); // #3405: talking to a person ends the talk with the robot
-        if (npc.Pose == 2)
+        if (npc.Pose == 2 && npc.Phase != NpcPhase.Sick) // somebody ill in bed is awake and answers below
         {
             // #1867: someone asleep in bed mumbles and stays there — no dialogue, no job talk at midnight.
             // #2593: a bubble of its own (id) — the client mumbles it lower and quieter.
@@ -280,6 +280,13 @@ public sealed partial class GameServer
         // reminder (it sends the welcome bubble first itself); then "seen", as on every path below.
         if (TryWishConversation(session, npc, npcKey, welcomeBack))
         {
+            StampNpcSeen(session.State, npcKey);
+            return;
+        }
+
+        if (npc.Phase == NpcPhase.Sick)
+        {
+            SaySickLine(session, npc); // the ordinary talk waits until it is well
             StampNpcSeen(session.State, npcKey);
             return;
         }

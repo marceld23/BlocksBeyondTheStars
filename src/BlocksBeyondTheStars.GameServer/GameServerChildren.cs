@@ -19,7 +19,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// there — tag), to a grown-up of the place, to a spot on the plaza. In the rain it goes home; in the evening it is home
 /// before everybody else and in bed earlier.</item>
 /// <item><b>A child goes to school</b> where there is one (#4682): in the morning it sits in class, rain or not, and at noon it
-/// runs out into the yard (<see cref="SchoolDaySystem"/>).</item>
+/// runs out into the yard (<see cref="SchoolDaySystem"/>). A child with a cold stays at home that day
+/// (<see cref="SickDaySystem"/>).</item>
 /// <item><b>A child is not a counterpart for the game's systems.</b> Role <see cref="ChildRole"/>, no person key: no wish,
 /// no trade, no mission, no present, no friendship or standing, no rail trip, no visit to a base, no authored story face,
 /// no night watch, no startle — and never an AI line. It answers a player with one of its own written lines and waves.</item>
@@ -328,9 +329,14 @@ public sealed partial class GameServer
     }
 
     /// <summary>The locale key of a child's next answer: its written ones in turn, every third one about school where there is
-    /// a school.</summary>
+    /// a school — and on a sick day the ill people's.</summary>
     private string NextChildLineKey(ServerNpc npc)
     {
+        if (npc.Phase == NpcPhase.Sick)
+        {
+            return SickDaySystem.NextLineKey(npc);
+        }
+
         if (_schoolDaySystem.NextSchoolLineKey(npc) is { } aboutSchool)
         {
             return aboutSchool;

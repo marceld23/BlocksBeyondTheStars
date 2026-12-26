@@ -432,7 +432,7 @@ public sealed partial class GameServer
             case NpcArrival.LieInBed when npc.Bed is { } bed:
                 LieDown(npc, bed);
                 break;
-            case NpcArrival.SitOnSeat when npc.Seat is { } seat:
+            case NpcArrival.SitOnSeat when (npc.SickSeat ?? npc.Seat) is { } seat:
                 SitDown(npc, seat);
                 break;
         }

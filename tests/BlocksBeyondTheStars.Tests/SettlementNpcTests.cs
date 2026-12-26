@@ -47,6 +47,7 @@ public sealed class SettlementNpcTests : IDisposable
         };
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
+        server.SetSickShareForTest(0); // somebody ill stays indoors instead of strolling (SickDayTests)
         return server;
     }
 

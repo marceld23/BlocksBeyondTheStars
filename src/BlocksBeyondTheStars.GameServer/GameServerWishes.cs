@@ -135,11 +135,12 @@ public sealed partial class GameServer
            && npc.PersonKey.Length > 0 && Array.IndexOf(WishTemplate.EligibleJobs, npc.Job) >= 0;
 
     /// <summary>Whether a villager asks for a NEW wish right now: not while celebrating at the festival (#2604 — everybody
-    /// is busy cheering) and not while away visiting a base (#2602 — hidden at home). Their lane keeps them (the coin does
-    /// not move on to somebody else); the "!" and the offer simply wait. A held wish is still handed over. #3446: nor while
-    /// away on a train trip (or riding as a passenger) — the offer waits for them to be home again.</summary>
+    /// is busy cheering), not on a sick day (SickDaySystem.cs) and not while away visiting a base (#2602 — hidden
+    /// at home). Their lane keeps them (the coin does not move on to somebody else); the "!" and the offer simply wait. A held
+    /// wish is still handed over. #3446: nor while away on a train trip (or riding as a passenger) — the offer waits for them
+    /// to be home again.</summary>
     private static bool WishOfferPaused(ServerNpc npc)
-        => npc.Phase == NpcPhase.Festival || npc.VisitingAway || npc.Trip is not null || npc.TrainId.Length > 0;
+        => npc.Phase is NpcPhase.Festival or NpcPhase.Sick || npc.VisitingAway || npc.Trip is not null || npc.TrainId.Length > 0;
 
     /// <summary>A hamlet's villagers have one wish at a time, every larger place two.</summary>
     private static int WishLaneCount(SettlementInstance s) => s.Tier == "hamlet" ? 1 : 2;
@@ -825,9 +826,9 @@ public sealed partial class GameServer
 
                 if (plan.Held is null)
                 {
-                    if (plan.Giver.Phase == NpcPhase.Festival)
+                    if (plan.Giver.Phase is NpcPhase.Festival or NpcPhase.Sick)
                     {
-                        continue; // celebrating — no new "!" until they are back to their day
+                        continue; // celebrating or ill — no new "!" until they are back to their day
                     }
 
                     offers.Add(face.Id); // #2617: away visiting the base → on the guest, whose "Can I help?" takes it
@@ -877,12 +878,13 @@ public sealed partial class GameServer
             refresh = here.Length > 0;
         }
 
-        // A festival starting or ending in the village the player stands in pauses / brings back the "!" (#2604).
-        bool celebrating = hereSettlement is not null
-            && _npcs.Any(n => n.Phase == NpcPhase.Festival && n.Settlement == hereSettlement.Name);
-        if (celebrating != session.Npc.WishFestivalHere)
+        // A festival starting or ending in the village the player stands in, or somebody there falling ill or getting well,
+        // pauses / brings back the "!" (#2604).
+        int paused = hereSettlement is null ? 0
+            : _npcs.Count(n => n.Phase is NpcPhase.Festival or NpcPhase.Sick && n.Settlement == hereSettlement.Name);
+        if (paused != session.Npc.WishPausedHere)
         {
-            session.Npc.WishFestivalHere = celebrating;
+            session.Npc.WishPausedHere = paused;
             refresh = true;
         }
 

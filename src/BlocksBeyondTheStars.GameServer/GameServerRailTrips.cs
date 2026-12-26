@@ -215,11 +215,11 @@ public sealed partial class GameServer
         => n.BaseId != 0 && n.Job.Length == 0 && n.CharacterId.Length == 0 && MayLeaveForTrip(n);
 
     /// <summary>The part both share: routine on, not away, not on a trip, awake and standing, not talking or celebrating,
-    /// not in a player's dialogue, not holding any player's wish.</summary>
+    /// not in a player's dialogue, not holding any player's wish, not ill today.</summary>
     private bool MayLeaveForTrip(ServerNpc n)
         => n.RoutineEnabled && !n.VisitingAway && n.Trip is null && n.TrainId.Length == 0 && n.Pose == 0
            && n.TalkWith is null && _uptime >= n.TalkHoldUntil && n.Phase != NpcPhase.Festival
-           && !NpcInPlayerDialog(n) && !HoldsAWish(n);
+           && !NpcInPlayerDialog(n) && !HoldsAWish(n) && !_sickDaySystem.IsIllToday(n);
 
     /// <summary>Whether a player on this world holds a wish of this villager — they would look for it at home.</summary>
     private bool HoldsAWish(ServerNpc n)

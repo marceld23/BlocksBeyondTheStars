@@ -156,11 +156,12 @@ public sealed partial class GameServer
     private static bool ChildAtHome(ServerNpc npc)
         => npc.IsChild && npc.Pose != 2 && !npc.VisitingAway && npc.Trip is null && npc.TrainId.Length == 0;
 
+    /// <summary>The child whose kite it is: one that is well (nobody flies a kite with a cold).</summary>
     private ServerNpc? ChildAtHomeOf(SettlementInstance s)
     {
         foreach (var npc in _npcs)
         {
-            if (ChildAtHome(npc) && string.Equals(npc.Settlement, s.Name, StringComparison.Ordinal))
+            if (ChildAtHome(npc) && !_sickDaySystem.IsIllToday(npc) && string.Equals(npc.Settlement, s.Name, StringComparison.Ordinal))
             {
                 return npc;
             }
@@ -331,7 +332,8 @@ public sealed partial class GameServer
             SetIncidentSite(inc, child.Pos, KiteChildMarker);
         }
 
-        if (ChildAtHome(child) && WrapDistSq(carrier.State.Position, child.Pos) <= (double)KiteHandOverRange * KiteHandOverRange)
+        // A child that fell ill meanwhile takes its kite too, in bed as well — the event outlasts a day.
+        if ((ChildAtHome(child) || child.Phase == NpcPhase.Sick) && WrapDistSq(carrier.State.Position, child.Pos) <= (double)KiteHandOverRange * KiteHandOverRange)
         {
             HandKiteOver(inc, carrier, child);
         }

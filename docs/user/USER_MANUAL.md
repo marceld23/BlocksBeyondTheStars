@@ -2972,7 +2972,9 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   lantern. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
   miss nothing for good, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
-  have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. One or two households keep a **small tame animal** that walks along with its
+  have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. Now and then somebody
+  without a post, or a child, **is ill**: just a cold. They stay at home that day, on a chair or in bed, and are well again the
+  next morning. You need not do anything, but they are happy about a visit. One or two households keep a **small tame animal** that walks along with its
   person.
 - **Entering a place.** When you walk into a village, a town or aboard a station, a small banner names it: what kind of
   place it is, its name and what it offers. You hear the place too — a quiet murmur on the plaza by day, the tavern in

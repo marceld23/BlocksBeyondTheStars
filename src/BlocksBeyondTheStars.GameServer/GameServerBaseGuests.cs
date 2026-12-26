@@ -584,14 +584,14 @@ public sealed partial class GameServer
             .FirstOrDefault(pl => pl.Held is null && pl.Def is not null && pl.Template is not null && pl.GiverKey == villager.PersonKey);
 
     /// <summary>See <see cref="PickVisitingNeighbour"/>. Never someone celebrating at a running village festival (#2604) —
-    /// they are in the ring around the square.</summary>
+    /// they are in the ring around the square — and never someone ill today.</summary>
     private bool MayVisitAsNeighbour(ServerNpc n)
         => n.BaseId == 0 && n.CharacterId.Length == 0 && n.PersonKey.Length > 0 && n.Role == "settler"
            && n.Job is "" or "gardener" or "craftsman"
            && !n.VisitingAway && n.RoutineEnabled && n.Pose == 0 && n.Goal is null && n.TalkWith is null
            && n.Trip is null && n.TrainId.Length == 0 // #3446: not while away on a train trip
            && (_festivalRuns.Count == 0 || FestivalPlaceOf(n) is null)
-           && !NpcInPlayerDialog(n) && !AnyPlayerWithin(n.Pos, BaseGuestSourceUnseenRange);
+           && !NpcInPlayerDialog(n) && !AnyPlayerWithin(n.Pos, BaseGuestSourceUnseenRange) && !_sickDaySystem.IsIllToday(n);
 
     /// <summary>The face seed the client derives for an NPC without a fixed one (<c>NpcView</c>: id × 486187739 ^ the
     /// name's hash) — a neighbour guest carries its villager's, so it is the same face and voice at the base.</summary>

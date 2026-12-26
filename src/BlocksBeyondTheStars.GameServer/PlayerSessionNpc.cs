@@ -55,9 +55,9 @@ public sealed class PlayerSessionNpc
     /// the markers and warms the offers' AI wording ("" = none).</summary>
     public string WishPlaceKey { get; set; } = string.Empty;
 
-    /// <summary>Whether a festival was running in the settlement the player stood in at the last wish check — its start
-    /// and end re-send the markers (no new "!" while everybody celebrates).</summary>
-    public bool WishFestivalHere { get; set; }
+    /// <summary>How many people of the settlement the player stood in were celebrating a festival or ill at the last wish
+    /// check — a change re-sends the markers (no new "!" from any of them).</summary>
+    public int WishPausedHere { get; set; }
 
     /// <summary>#2593: uptime before which no NPC greets this player in passing again (4 s, 8 s in a crowd).</summary>
     public double PassingGreetReadyAt { get; set; }
