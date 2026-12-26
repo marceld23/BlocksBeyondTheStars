@@ -367,6 +367,13 @@
   // Grain + mushroom seeds (#1204): the same hand-sown deal — one greenhouse harvest starts your own bed.
   { "key": "seed_grain",   "station": "hand", "inputs": [ { "item": "grain", "count": 3 } ],       "outputs": [ { "item": "grain_seed", "count": 2 } ] },
   { "key": "seed_shroom",  "station": "hand", "inputs": [ { "item": "mushroom_cap", "count": 2 } ], "outputs": [ { "item": "shroom_seed", "count": 2 } ] },
+  // The growth forms (generation 62): each is grown from about what picking it gives, so a garden pays with time and never by
+  // planting and picking alone. The crystal seed above grows the crystal group.
+  { "key": "seed_orb",     "station": "hand", "inputs": [ { "item": "berries", "count": 1 }, { "item": "plant_fiber", "count": 1 } ], "outputs": [ { "item": "orb_seed", "count": 1 } ] },
+  { "key": "seed_tuft",    "station": "hand", "inputs": [ { "item": "plant_fiber", "count": 3 } ], "outputs": [ { "item": "tuft_seed", "count": 1 } ] },
+  { "key": "cutting_ledgevine", "station": "hand", "inputs": [ { "item": "plant_fiber", "count": 4 } ], "outputs": [ { "item": "ledgevine_cutting", "count": 4 } ] },
+  { "key": "fragment_coral", "station": "hand", "inputs": [ { "item": "salt", "count": 2 } ], "outputs": [ { "item": "coral_fragment", "count": 1 } ] },
+  { "key": "cutting_blossomvine", "station": "hand", "inputs": [ { "item": "berries", "count": 1 }, { "item": "plant_fiber", "count": 1 } ], "outputs": [ { "item": "blossomvine_cutting", "count": 1 } ] },
   // Saplings (#1774): a log and some fibre make two young trees by hand — leaves drop one now and then as well.
   { "key": "sapling",      "station": "hand", "inputs": [ { "item": "wood_log", "group": "logs", "count": 1 }, { "item": "plant_fiber", "count": 2 } ], "outputs": [ { "item": "sapling", "count": 2 } ] },
   // The conifer sapling (#2978): a log, a handful of needles and some fibre; pine needles drop one now and then as well.

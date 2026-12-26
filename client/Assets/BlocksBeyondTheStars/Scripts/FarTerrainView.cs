@@ -140,6 +140,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void Start()
         {
+            gameObject.AddComponent<GiantTreeEdgeView>().Game = Game; // the giant trees where the real chunks end
             var shader = Shader.Find("BlocksBeyondTheStars/FarTerrain");
             if (shader == null)
             {
@@ -306,19 +307,18 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private FarTreePlan _trees;
-        private bool _rich; // the patches are built with trees and in steps
+        private bool _rich, _evenTrees; // the patches are built with trees and in steps; the trees lie evenly over the land
 
         /// <summary>Trees on the horizon, hills in steps and islands with a belly: Medium and High on a desktop. Low, Potato and
         /// the browser keep the smooth height field.</summary>
         private static bool RichNow => HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
 
-        /// <summary>A preset change across Low builds every patch anew.</summary>
+        /// <summary>A preset change across Low builds every patch anew, and so does the look switch of the far woods.</summary>
         private void FollowPreset()
         {
-            if (_rich != RichNow)
+            if (_rich != RichNow || _evenTrees != LookProbe.FarGrovesOff)
             {
-                PrepareTrees();
-                InvalidateBlockColors();
+                InvalidateBlockColors(); // it prepares the trees too
             }
         }
 
@@ -328,8 +328,9 @@ namespace BlocksBeyondTheStars.Client
         {
             _trees = null;
             _rich = RichNow;
+            _evenTrees = LookProbe.FarGrovesOff;
             var planet = _source?.Planet;
-            if (planet == null || !_rich)
+            if (planet == null || !_rich || _info is { NoPlants: true })
             {
                 return;
             }
@@ -355,7 +356,7 @@ namespace BlocksBeyondTheStars.Client
             var stemBlock = Game.Content.GetBlock(mushrooms ? "mushroom_stem" : "wood_log");
             Color crown = crownBlock == null ? _floraWash : mushrooms ? BlockColor(crownBlock.NumericId.Value) : LeafColor(crownBlock.NumericId.Value);
             Color trunk = stemBlock != null ? BlockColor(stemBlock.NumericId.Value) * 0.8f : new Color(0.3f, 0.22f, 0.16f);
-            _trees = new FarTreePlan(density, ground, Pack(crown), Pack(trunk), unchecked((int)Game.WorldSeed), mushrooms);
+            _trees = new FarTreePlan(density, ground, Pack(crown), Pack(trunk), unchecked((int)Game.WorldSeed), mushrooms, inWoods: !mushrooms && !_evenTrees);
         }
 
         /// <summary>The leaf tile recoloured as the block shader does it (FloraAccent.hlsl: the tile's brightness × the world's leaf
@@ -728,7 +729,7 @@ namespace BlocksBeyondTheStars.Client
                         return null;
                     }
 
-                    return new FarPatchBuilder(key, ActiveRange, source, _epoch);
+                    return new FarPatchBuilder(key, ActiveRange, source, _epoch, _trees);
                 }
             }
 

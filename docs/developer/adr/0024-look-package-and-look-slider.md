@@ -86,3 +86,23 @@ Judged through the player's own camera (`-clipLiveView`), some of its choices an
 - **Every visible part has a switch** for look checks (`LookProbe.SwitchOff`), so it can be judged and taken back alone.
 - **Cost**, graphics card per frame on a laptop with 8 GB, outdoors: High 29.2 → 32.7 ms, Medium 12.5 → 14.1 ms,
   Low 6.2 → 6.4 ms. Medium pays 13 to 19 % more, which is more than intended.
+
+## Amendment: the third round (decided 2026-12-25)
+
+A walk that turns once around on the spot, instead of the prettiest direction of a scene, showed that part of what was
+missing could not be drawn: the foreground was empty and the land was strewn evenly.
+
+| Earlier rule | Now |
+| --- | --- |
+| Display only: nothing here may change world generation or saves | Still true for every existing world. **New** worlds are laid out in groups and grow six large plants (terrain generation 62, save version 31, each raised once) |
+| Near relief is calculated noise | Ten height pictures give the form of sand, earth, rock, snow, ice, crystal, bark and wood; the colour stays the block's |
+| A block takes one light value per face | Lamp light and daylight run out from corner to corner (Medium and High) |
+| Clouds lie in the water as their outlines | The mirror breaks into streaks and fades before one's feet |
+| A sleeping animal keeps the height it fell asleep at | One that walks lies on the ground (every tier); one that flies or hovers stays where it is |
+
+- **What an area gives stays about equal.** Groups, plants and trees are balanced against the old worlds, wood within a few
+  percent. A change to `data/growth.json` or to a rule of generation 62 after its release needs a new generation.
+- **Forms, not kinds:** small creatures and the particles of the weather got bodies; there is no new creature, no new weather
+  and nothing new in the air. Crowns, kinds of trees and the furniture of the ship keep their form.
+- **Cost**, graphics card per frame on a laptop with 8 GB, Medium, 1920×1080, outdoors: 14.1 → 12.8 ms, walking 12.6 → 11.7 ms, aboard
+  8.9 → 8.2 ms. The outdoor spot is a new world, and its more open land has a part in that. High was not measured again.

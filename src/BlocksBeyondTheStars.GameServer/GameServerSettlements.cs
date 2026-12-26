@@ -2124,10 +2124,14 @@ public sealed partial class GameServer
                 // #2850/#2851/#2853 (generation 29): the pale bark, the two more leaf slots, the blossom crown, the saguaro
                 // and the lantern tree's fruit
                 "wood_log_b", "tree_leaves_b", "tree_leaves_c", "blossom_leaves", "saguaro", BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.LanternFruitKey,
+                BlocksBeyondTheStars.Shared.World.GrowthForms.BlossomVineKey, // generation 62: the strands under a crown go with the tree
             },
             System.Linq.Enumerable.Concat(
                 BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.FruitKeys(),               // #2038: the fruit under a crown goes with the tree
                 BlocksBeyondTheStars.Shared.Definitions.FifiPlant.PartKeys))));                 // #2085: so does a Fifi plant (generation 16)
+
+    /// <summary>Test seam: whether a stamp that takes a tree away takes this block with it.</summary>
+    internal bool IsTreePartForTest(string key) => _content.GetBlock(key) is { } block && SettlementVegetationIds.Contains(block.NumericId.Value);
 
     /// <summary>Whether the settlement's own layout puts a block at this world cell — the greenhouse frame,
     /// a stilt pile, a wall — as opposed to whatever else happens to stand inside its box.</summary>

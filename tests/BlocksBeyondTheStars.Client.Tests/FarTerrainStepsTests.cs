@@ -141,6 +141,41 @@ public sealed class FarTerrainStepsTests
         Assert.True(steps > 0, "the rocky hills must have steps");
     }
 
+    /// <summary>Snow is one block deep: a far step is white, but the higher a side, the more of it shows the rock. White from
+    /// top to foot, the snowy mountains stood as pale slabs on the horizon.</summary>
+    [Fact]
+    public void AHighSideUnderSnow_ShowsTheRock_AndAStepStaysWhite()
+    {
+        const uint White = 0x00FFFFFFu;
+        var source = Source("boreal"); // cold enough for snow on nearly all of its land
+        ushort snow = Content.GetBlock("snow")!.NumericId.Value;
+        var overlay = new FarTerrainOverlay();
+        overlay.Reset(Circumference);
+        int steps = 0, cliffs = 0;
+        for (int p = 0; p < 256 && (steps == 0 || cliffs == 0); p++)
+        {
+            var key = new FarPatchKey(0, p % 16, (p / 16) - 8);
+            var geo = new FarPatchBuilder(key, 512, source).BuildGeometry(overlay, (s, e, t) => s.Block == snow ? White : 0u, null, stepped: true);
+            for (int v = 0; v < geo.GridVertexCount; v += 4)
+            {
+                var (min, max) = Quad(geo, v);
+                bool atTheBorder = min.X == max.X ? min.X % (Cells * CellSize) == 0f : min.Z % (Cells * CellSize) == 0f; // with a skirt under it
+                if (geo.Normals[(v * 3) + 1] != 0f || atTheBorder || geo.Colors[v] == 0u)
+                {
+                    continue;
+                }
+
+                float drop = max.Y - min.Y, step = FarPatchBuilder.StepHeight(0);
+                float white = 255f * 0.74f * Math.Min(1f, step / drop);
+                Assert.InRange(geo.Colors[v] & 0xFF, white - 1.6f, white + 1.6f);
+                steps += drop <= step ? 1 : 0;
+                cliffs += drop > step ? 1 : 0;
+            }
+        }
+
+        Assert.True(steps > 0 && cliffs > 0, $"a cold world with hills has both: {steps} steps, {cliffs} cliffs");
+    }
+
     /// <summary>Two patches that meet, one of them on the negative side of the origin, know the same columns along their seam: the
     /// walls of both end equally deep under the lower of the two tops.</summary>
     [Fact]

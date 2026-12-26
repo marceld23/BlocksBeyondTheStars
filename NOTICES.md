@@ -203,7 +203,12 @@ screens' and the item frame's `item_flat_screen`, `item_holo_screen` and `item_i
 `item_nebula_smoothie`), the photo frame's `item_photo_frame` (#4584), the pinboard's `item_pinboard` (#4585) and the holo
 computer's `item_holo_computer` (#4583) (all 2026-12-23, the same way, one take each). Block-backed materials reuse their in-game block atlas tile instead — except the energy
 fence, whose former block tile (the AI-generated pylon picture of `gen_textures.py`, same OpenAI usage terms) stays its
-inventory icon as `client/Assets/Resources/icons/block_energy_fence.png` (#3085, 2026-11-01).
+inventory icon as `client/Assets/Resources/icons/block_energy_fence.png` (#3085, 2026-11-01). The growth forms' icons
+`block_flora_prismcluster.png`, `block_flora_orbcluster.png`, `block_flora_bigtuft.png`, `block_flora_ledgevine.png`,
+`block_flora_fingercoral.png` and `block_flora_blossomvine.png`, their six tiles of the same names without `block_`, and the
+icons of what they are grown from — `item_ledgevine_cutting`, `item_coral_fragment`, `item_blossomvine_cutting`,
+`item_orb_seed` and `item_tuft_seed` — (all 2026-12-25) are renderings of the game's own plant bodies
+(`PlantForms.Growth*.cs`) and of simple shapes built by a script, no model.
 
 **The calm tile set (2026-11-22).** Every bundled tile in `client/Assets/Resources/textures/*.bytes` except the 16 coat
 pattern masks `creature_pattern_*` and the 5 horn ramps `creature_horn_*` (pure data, unchanged) was replaced by a tile in
@@ -322,6 +327,13 @@ the lit tile)) are
 **AI-generated** with the same **OpenAI** image API (`gpt-image-1-mini`, 64px pixel-art tiles — see
 `tools/ai-assets/gen_textures.py`, bundled as raw bytes by `bundle_textures.py`), loaded into the
 block atlas at runtime via `Texture2D.LoadRawTextureData`; same OpenAI usage terms.
+
+**Surface forms:** `client/SurfaceForms/form_*.bytes` (ten raw 512 x 512 height pictures of ground, rock, bark and wood, read
+by the desktop client on Medium and High for the relief up close). Nine — `sand`, `earth`, `rock`, `layered_rock`,
+`coarse_rock`, `snow`, `ice`, `bark`, `wood` — are **AI-generated** from text with the **OpenAI** image API
+(`gpt-image-2.6-sunburst`, quality medium, 2026-12-25, one take each, prompts in
+`tools/ai-assets/surface_forms/gen_surface_forms.py`) and then made to wrap, denoised and levelled by
+`build_surface_forms.py`; same OpenAI usage terms. `form_crystal` is **calculated by that script**, no model call.
 
 **Codex circuit diagrams:** `data/wiki/img/circuit_*.png` (#2259) are composed by `tools/wiki/gen_circuit_diagrams.py`
 (Pillow) from the AI-generated item icons above plus drawn grid, wire, lamp and door shapes; same OpenAI usage terms

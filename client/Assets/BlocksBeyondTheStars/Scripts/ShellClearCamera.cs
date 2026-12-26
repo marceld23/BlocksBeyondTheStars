@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -38,6 +39,7 @@ namespace BlocksBeyondTheStars.Client
             cam.useOcclusionCulling = false;
             cam.allowHDR = false;
             cam.allowMSAA = false;
+            cam.GetUniversalAdditionalCameraData().SetRenderer(1); // it only clears: the default renderer would run the ambient occlusion over an empty picture
 
             var clear = go.AddComponent<ShellClearCamera>();
             clear._cam = cam;

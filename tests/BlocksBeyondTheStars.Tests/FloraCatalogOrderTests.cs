@@ -41,6 +41,8 @@ public sealed class FloraCatalogOrderTests
         "flora_pumpkin", // #3005 (generation 32)
         "flora_marigold", // #3024 (authored — in no roster, no greenhouse)
         "chime_reed", "bell_bloom", "bell_bloom_open", "harp_vine", "echo_flower", // #3358 Soaniri's singing plants (authored)
+        "flora_prismcluster", "flora_orbcluster", "flora_bigtuft", // the growth forms (generation 62)
+        "flora_ledgevine", "flora_fingercoral", "flora_blossomvine",
         "flora_cropberry", "flora_cropgrain", "flora_cropshroom",
     };
 
@@ -56,7 +58,7 @@ public sealed class FloraCatalogOrderTests
     public void All_KeysAreInTheExactCatalogOrder()
     {
         Assert.Equal(ExpectedOrder, FloraCatalog.All.Select(s => s.Key).ToArray());
-        Assert.Equal(75, FloraCatalog.All.Count); // #3005: the pumpkin; #3024: the marigold; #3358: the five singing plants
+        Assert.Equal(81, FloraCatalog.All.Count); // #3005: the pumpkin; #3024: the marigold; #3358: the five singing plants; generation 62: the six growth forms
         Assert.Equal(FloraCatalog.All.Count, FloraCatalog.All.Select(s => s.Key).Distinct(StringComparer.Ordinal).Count());
     }
 
@@ -91,6 +93,7 @@ public sealed class FloraCatalogOrderTests
             Assert.Equal(sp.Rainbow, FloraCatalog.IsRainbow(sp.Key));
             Assert.Equal(sp.Fruit, FloraCatalog.IsFruit(sp.Key));
             Assert.Equal(sp.Authored, FloraCatalog.IsAuthored(sp.Key));
+            Assert.Equal(sp.Growth, FloraCatalog.IsGrowth(sp.Key));
             Assert.Equal(sp.Light, FloraCatalog.LightOf(sp.Key));
             Assert.Equal(sp.Cultivated || sp.Authored, FloraCatalog.KeepsOwnColour(sp.Key));
         }
@@ -111,6 +114,7 @@ public sealed class FloraCatalogOrderTests
             Assert.False(FloraCatalog.IsRainbow(key));
             Assert.False(FloraCatalog.IsFruit(key));
             Assert.False(FloraCatalog.IsAuthored(key));
+            Assert.False(FloraCatalog.IsGrowth(key));
             Assert.False(FloraCatalog.KeepsOwnColour(key));
             Assert.Equal(0f, FloraCatalog.LightOf(key));
         }

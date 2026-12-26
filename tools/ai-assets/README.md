@@ -133,6 +133,9 @@ track's prompt and its pool).
 
 ## Notes
 
+- **Surface forms** (`surface_forms/`): ten seamless height pictures of 2 x 2 m for the near relief of the desktop client on
+  Medium and High. `gen_surface_forms.py` is the paid step, `build_surface_forms.py` the free one that writes
+  `client/SurfaceForms/form_*.bytes` — see [surface_forms/README.md](surface_forms/README.md).
 - Outputs default under `out/` (git-ignored). Move chosen assets into the game (`data/…` or the
   Unity client) deliberately, and log each in `NOTICES.md` with its source + licence/terms.
 - The tools never run on import and make **no** network calls unless you invoke them with a prompt.

@@ -497,7 +497,7 @@ namespace BlocksBeyondTheStars.Client
             // with the link count, so a twelve-link worm is a long one.
             int links = Mathf.Clamp(c.BodySegments, 6, 12);
             float length = unit * 0.3f * links;
-            AddWormBody(body.transform, new Vector3(0f, bodyY, girth * 0.2f), length, girth, links); // the body IS the tail chain: tail rings band the whole worm
+            AddWormBody(body.transform, new Vector3(0f, bodyY, girth * 0.2f), length, girth, links, unit); // the body IS the tail chain: tail rings band the whole worm
 
             // A paler belly stripe and, on a crested species, a dorsal ridge — both on the first few links so the ridge rides
             // the wave with the body.

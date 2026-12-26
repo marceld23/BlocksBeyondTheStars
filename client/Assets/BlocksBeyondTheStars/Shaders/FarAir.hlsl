@@ -8,7 +8,8 @@
 float4 _Sc_RangeLook;     // x = how much of the ranges shows (0 while there are none), y = their height, z = this world's own turn 0..1, w = 0 flat-topped .. 1 peaks
 float4 _Sc_RangeLand[16]; // 64 directions around the player: how high the land behind the far view stands there (0 = open sea)
 float4 _Sc_RangeEdge[16]; // the same directions: how far the last land the far view shows lies over the level line, or below it (a slope)
-float4 _Sc_RangeStyle;    // AirLook.cs: x = the number of closed rows (0 = the former three ranges)
+#include "DesktopSwitch.hlsl"
+BBTS_FINE_SWITCH(float4, _Sc_RangeStyle); // AirLook.cs: x = the number of closed rows (0 = the former three ranges)
 
 // The rows of Medium and High. The browser never draws them and need not compile them: its shaders are built as the game starts.
 #if !defined(SHADER_API_GLES3) && !defined(SHADER_API_WEBGPU)

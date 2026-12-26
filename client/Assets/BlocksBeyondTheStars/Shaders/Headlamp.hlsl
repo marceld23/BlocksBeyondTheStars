@@ -37,7 +37,7 @@ float4 _Sc_RLampPos[BBTS_REMOTE_LAMPS];
 float4 _Sc_RLampDir[BBTS_REMOTE_LAMPS];
 float _Sc_RLampCount;
 #include "DesktopSwitch.hlsl"
-BBTS_DESKTOP_SWITCH(float4, _Sc_LampVoxel);
+BBTS_FINE_SWITCH(float4, _Sc_LampVoxel);
 // The own lamp's scattered light (#4359, HeadlampScatter.cs): xyz = the spot the beam lights (a little off the block),
 // w = its strength relative to the beam (0 = none).
 float4 _Sc_LampBounce;
@@ -185,11 +185,17 @@ void BbtsLampTerm(float3 lampPos, float3 axis, float range, float3 wp, float3 N,
 }
 
 // Every lit headlamp (the own one and the other players') on a surface: albedo × diffuse + F0 × glint, in the LED colour.
-// `rough` is the perceptual roughness (1 - gloss). Costs one uniform compare per lamp kind when no lamp is lit.
+// `rough` is the perceptual roughness (1 - gloss). Costs one branch when no lamp is lit.
 float3 BbtsHeadlamps(float3 wp, float3 N, float3 V, float3 albedo, float3 F0, float rough)
 {
     float3 diffuse = float3(0.0, 0.0, 0.0);
     float3 spec = float3(0.0, 0.0, 0.0);
+    UNITY_BRANCH
+    if (_Sc_LampColor.a <= 0.5 && _Sc_RLampCount < 1.0)
+    {
+        return diffuse; // no lamp is lit
+    }
+
     rough = clamp(rough, 0.045, 1.0);
     if (_Sc_LampColor.a > 0.5)
     {

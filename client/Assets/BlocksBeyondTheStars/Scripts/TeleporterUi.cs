@@ -173,7 +173,7 @@ namespace BlocksBeyondTheStars.Client
             var allies = AlliesHere();
             if (allies.Count == 0)
             {
-                AddRowGo(40f, go => UiKit.AddText(go.transform, 12f, 4f, 540f, 32f, L("ui.tp.no_allies"), 16, UiKit.CyanDim, TextAnchor.MiddleLeft));
+                AddRowGo(52f, go => UiKit.AddText(go.transform, 12f, 4f, 540f, 44f, L("ui.tp.no_allies"), 16, UiKit.CyanDim, TextAnchor.MiddleLeft).horizontalOverflow = HorizontalWrapMode.Wrap);
                 return;
             }
 

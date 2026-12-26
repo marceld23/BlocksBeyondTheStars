@@ -240,7 +240,7 @@ public sealed partial class GameServer
         ushort GetCell(Vector3i p) => src.Get(p).Value;
         foreach (var kv in src.Cells)
         {
-            if (IsFlora(kv.Value.Value) && FloraCellOpensToVoid(GetCell, kv.Key))
+            if (IsFlora(kv.Value.Value) && FloraCellOpensToVoid(GetCell, kv.Key, IsHangingGrowth(kv.Value.Value)))
             {
                 continue;
             }

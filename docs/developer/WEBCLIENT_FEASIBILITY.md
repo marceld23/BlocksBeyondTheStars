@@ -111,10 +111,11 @@ of the whole warm-up.
 way, and the first start went from 46 s to 141 s although a browser offers Potato and Low only. Four rules keep it down:
 
 1. **A switch the browser never turns on is declared through `BBTS_DESKTOP_SWITCH`** (`Shaders/DesktopSwitch.hlsl`): a plain
-   uniform everywhere, a constant 0 on WebGL 2, so its part is dropped there. It is meant for globals that are 0 on Potato, on Low
-   and on every client that is not desktop class. `WebGl2ShaderSizeTests` holds the list and the gates behind it. The desktop
-   and WebGPU shaders do not change. What the block shader draws from Medium up takes `BBTS_FINE_SWITCH` from the same file: the constant is
-   there for Low, Potato and phones too ([LOOK.md](LOOK.md) §4) and for WebGPU.
+   uniform everywhere, a constant 0 on WebGL 2, so its part is dropped there. It is meant for globals that are 0 in every
+   browser tab. `WebGl2ShaderSizeTests` holds the list and the gates behind it. The desktop
+   and WebGPU shaders do not change. What the blocks, the water, the models, the far land, the sky and the clouds draw from Medium up takes
+   `BBTS_FINE_SWITCH` from the same file: the constant is there for Low and Potato on the desktop too ([LOOK.md](LOOK.md) §4) and for
+   WebGPU. On the desktop that is a keyword; `PlainBlocksShaderStripper` takes it out of a browser build, so it adds no variant there.
 2. **The warm-up holds only what the browser draws with** (`ShaderPrewarm`, the `WebGl2…` tables): two shadow states instead of
    six, no fog keywords (the URP passes have none), the cheap flame. A variant that is missing there is translated in the middle of
    the game, so a new shadow or quality state of the browser belongs in those tables.

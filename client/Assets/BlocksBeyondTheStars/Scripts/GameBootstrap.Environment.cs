@@ -88,6 +88,7 @@ namespace BlocksBeyondTheStars.Client
             IndirectLight.PublishWorldColours(Content, Atlas, WorldTintOf); // #4363: the rays see the plants in this world's colours
             ChunkMesher.LinearColorSpace = QualitySettings.activeColorSpace == ColorSpace.Linear; // main thread: the mesher may run on a worker
             ChunkMesher.GroveCircumference = Circumference; // #2856: the grove colour drift wraps with this world's seams
+            ChunkMesher.UseGrowthGlow(Content, GrowthGlow.LevelOf(_floraPlanet, _worldSeed, LocationId, TerrainGeneration)); // before the world's chunks are built
             RebuildPlantLights();
 
             // #2835: the ground-scatter tufts take the world's grass-tuft colour (ScatterLit), like the grass billboards.

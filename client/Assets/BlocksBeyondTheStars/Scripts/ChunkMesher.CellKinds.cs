@@ -313,7 +313,7 @@ namespace BlocksBeyondTheStars.Client
             float shTintMode = designId != 0 ? 0f : cell.Dyed ? 3f : isWood ? 4f : cell.FloraTinted ? 1f : 0f; // 3 dye, 4 bark, 1 flora (matches cubes)
             // #3287: a shaped see-through block (a glass stair or sphere) goes to the transparent submesh like a glass cube
             // does, and clear glass keeps its clear-pane code — otherwise it would be drawn opaque.
-            int firstPane = data.TransparentTris.Count;
+            int firstPane = data.TransparentTris.Count, firstVert = data.Verts.Count;
             AddShapedBlock(data.Verts, designId != 0 ? data.PaintTris : transparent ? data.TransparentTris : data.OpaqueTris, data.ColliderTris,
                 data.ColliderVerts, data.Colors, data.Uvs, data.Tangents, data.SkyUv, data.LeafUv, data.BlockLight, data.BlockLightDir,
                 ShapeCode.ShapeOf(shapeDesc), ShapeCode.OrientationOf(shapeDesc), ShapeCode.UpFaceOf(shapeDesc), cell.Local,
@@ -325,6 +325,10 @@ namespace BlocksBeyondTheStars.Client
                 colourSlots: designId == 0 && !transparent, // Painted and see-through forms as today
                 softEdges: ctx.SoftEdges); // #4304: the build's tier, not the preset of the moment
             LightShapedPane(data, ctx.Light, in cell, firstPane);
+            if (!transparent || designId != 0)
+            {
+                SmoothFormLight(data, ctx, in cell, firstVert, shBl, shBlDir); // ChunkMesher.LampLight.cs
+            }
 
             // Flower pot (#809): a small cross-billboard flower sits on the shaped planter, tinted like wild flora on this
             // world (per-world species hue). Purely visual — no collider. A bred plant planted in the pot (#2209 — the cell
@@ -430,6 +434,7 @@ namespace BlocksBeyondTheStars.Client
                 // Open sides only: a side against a wall would take the light from beyond the wall's edge.
                 c.Lit[f] = open && light.NearLit(ox, oy, oz)
                     && ctx.Ao.FaceCornerBlockLight(c.CornerLight, c.CornerLightDir, cell.Wx, cell.Wy, cell.Wz, f, c.Light[f], c.LightDir[f]);
+                c.SkyVaries[f] = open && ctx.SmoothLamp && ctx.Ao.FaceCornerSky(c.CornerSky, f * 4, cell.Wx, cell.Wy, cell.Wz, f, c.Sky[f]);
             }
 
             return c;

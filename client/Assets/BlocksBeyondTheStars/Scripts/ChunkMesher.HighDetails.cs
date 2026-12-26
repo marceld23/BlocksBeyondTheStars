@@ -154,7 +154,8 @@ namespace BlocksBeyondTheStars.Client
                     table[i] = PlantFamilyOf(new BlockId((ushort)i)) switch
                     {
                         PlantForms.Flower or PlantForms.Bush or PlantForms.Sapling or PlantForms.Bloom => 2,
-                        PlantForms.Rosette or PlantForms.Tuft or PlantForms.Strand or PlantForms.Pitcher => 1,
+                        PlantForms.Rosette or PlantForms.Tuft or PlantForms.Strand or PlantForms.Pitcher
+                            or PlantForms.OrbHeads or PlantForms.ThickTuft => 1,
                         _ => 0,
                     };
                 }

@@ -10,7 +10,8 @@
 //     (TEXCOORD2.x: 0.1 / 0.2 / 0.3 on top of 0 solid, 3 plant, 4 aquatic) — every other test of that channel is a ±0.5
 //     window, so the codes keep their meaning. A meadow of one species shows a mix (pink, violet and pale lupines).
 // The analysis runs on gamma-encoded values (sqrt of the linear albedo), so the thresholds read like the tile's art.
-// Also here because both block passes include this file: the daylight fade of the plants' self-glow (#2858, below).
+// Also here because both block passes include this file: the daylight fade of the plants' self-glow (#2858, below) and the
+// soft glow of the growth forms.
 // Plain float HLSL — included by the URP pass (HLSLPROGRAM) and the Built-in pass (CGPROGRAM) alike.
 #ifndef BBTS_FLORA_ACCENT_INCLUDED
 #define BBTS_FLORA_ACCENT_INCLUDED
@@ -125,6 +126,44 @@ float BbtsPlantGlowDaylight(float sunHeight, float skylight)
 {
     float day = smoothstep(0.05, 0.35, sunHeight) * saturate(skylight);
     return lerp(1.0, 0.25, day);
+}
+
+// The soft glow of the growth forms (GrowthGlow.cs): the crystal group, the finger coral's tips and the blossoms of the blossom
+// vine shine in the dark, on the worlds that have glowing plants at all. An emission under this limit marks it; every other
+// glowing plant starts above. It lights nothing around it. Under the second limit only a part of the form shines, and its
+// emission is written divided by the scale (GrowthGlow.PartLimit and PartScale).
+#define BBTS_SOFT_GLOW 0.25
+#define BBTS_SOFT_GLOW_PART 0.08
+#define BBTS_SOFT_GLOW_PART_SCALE 4.0
+
+// How much of the soft glow shows: nothing by day, half as much again as its strength in the dark, like the other glowing plants.
+// A cell under a crown, a ledge or a roof keeps a skylight of 0.55 (the mesher's shade floor) and still counts as day: these
+// plants stand in the foreground of many worlds, and by day they look the same on all of them.
+float BbtsSoftGlow(float sunHeight, float skylight)
+{
+    float dark = 1.0 - smoothstep(0.05, 0.35, sunHeight) * smoothstep(0.30, 0.55, skylight);
+    return dark * (1.0 + 0.55 * saturate(dark * 1.3333 - 0.3333));
+}
+
+// The part of a growth form's picture that shines: all of the crystal, the blossoms of a plant that has some, the tips of any
+// other. `texel` = the picture's own colour, `emission` = what its corners carry, `up` = 0 at its foot, 1 at its tip.
+float BbtsSoftGlowPart(float3 texel, float emission, float leafCode, float up)
+{
+    if (emission > BBTS_SOFT_GLOW_PART)
+    {
+        return 1.0;
+    }
+
+    if (BbtsAccentPick(leafCode) < 0.5)
+    {
+        return BBTS_SOFT_GLOW_PART_SCALE * smoothstep(0.35, 0.95, up);
+    }
+
+#ifdef UNITY_COLORSPACE_GAMMA
+    return BBTS_SOFT_GLOW_PART_SCALE * BbtsBlossomMask(texel);
+#else
+    return BBTS_SOFT_GLOW_PART_SCALE * BbtsBlossomMask(sqrt(max(texel, 0.0)));
+#endif
 }
 
 #endif

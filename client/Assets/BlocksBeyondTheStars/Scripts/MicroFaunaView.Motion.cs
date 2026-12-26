@@ -17,13 +17,14 @@ namespace BlocksBeyondTheStars.Client
             Vector3 camPos = Camera.transform.position;
             Vector3 camUp = Camera.transform.up;
             Vector3 camRight = Camera.transform.right;
+            CritterGlows.Begin(camPos, Game.ExposedToSky || _underwater);
 
             foreach (var c in _alive)
             {
                 if (c.HiveBound)
                 {
                     MoveHive(c, dt); // #4271: round its beehive (the Hives part)
-                    Render(c, camPos, camUp, camRight);
+                    Render(c, dt, camPos, camUp, camRight);
                     continue;
                 }
 
@@ -40,8 +41,10 @@ namespace BlocksBeyondTheStars.Client
                     case CritterMotion.Pulse: MovePulse(c, dt); break;
                 }
 
-                Render(c, camPos, camUp, camRight);
+                Render(c, dt, camPos, camUp, camRight);
             }
+
+            CritterGlows.Draw();
         }
 
         private void MoveFly(Critter c, float dt)
@@ -262,9 +265,15 @@ namespace BlocksBeyondTheStars.Client
 
         private static Vector3 Heading(Critter c) => new(Mathf.Cos(c.Heading), 0f, Mathf.Sin(c.Heading));
 
-        private void Render(Critter c, Vector3 camPos, Vector3 camUp, Vector3 camRight)
+        private void Render(Critter c, float dt, Vector3 camPos, Vector3 camUp, Vector3 camRight)
         {
             Vector3 sp = Game.ScenePos(c.WorldPos.x, c.WorldPos.y, c.WorldPos.z);
+            if (c.Fine != null)
+            {
+                c.Fine.Pose(c.Go.transform, sp, c.WorldPos, c.Heading, c.Airborne, CrawlSurfaceY - 1f, dt);
+                return;
+            }
+
             c.Go.transform.position = sp;
             if (c.Body)
             {

@@ -56,6 +56,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int AirCoolId = Shader.PropertyToID("_Sc_AirCool");
         private static readonly int CabinMinId = Shader.PropertyToID("_Sc_CabinMin");
         private static readonly int CabinMaxId = Shader.PropertyToID("_Sc_CabinMax");
+        private static readonly int CabinLampsId = Shader.PropertyToID("_Sc_CabinLamps");
         private static readonly int TileMaskId = Shader.PropertyToID("_Sc_LookTileMask");
 
         private static readonly int[] VectorIds =
@@ -63,7 +64,7 @@ namespace BlocksBeyondTheStars.Client
             LookId, Look2Id, Look3Id, Look4Id, LookPlantId, LookLeafId, AmbSkyId, AmbGroundId, LookSunHueId, LookSunDirId,
             LightId, SunDirId, SkyId, FloraTintId, SurfaceId, UnderwaterId, DistSoftId, RoomProbeId, WindId, GlowHazeId,
             FogSkyId, FogSunId, FogSunDirId, SkyZenithId, LookStyleId, LookDayId, AirSkyId, AirCoolId, CabinMinId, CabinMaxId,
-            MeltId, Melt2Id,
+            MeltId, Melt2Id, CabinLampsId,
         };
 
         private static readonly int[] FloatIds = { LookModelId, ModelLightId, IndoorId };
@@ -237,6 +238,7 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(AirCoolId, Vector4.zero);
             Shader.SetGlobalVector(CabinMinId, Vector4.zero);
             Shader.SetGlobalVector(CabinMaxId, Vector4.zero);
+            Shader.SetGlobalVector(CabinLampsId, Vector4.zero);
         }
 
         /// <summary>What the block shader reads besides: a clear day with no weather, no water, no room and no staged

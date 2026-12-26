@@ -787,9 +787,9 @@ public sealed partial class GameContent
     {
         foreach (var species in BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.All)
         {
-            if (species.Fruit)
+            if (species.Fruit || (species.Growth && species.Hanging))
             {
-                continue; // #2038: a fruit hangs from a leaf — foliage is no ground the player plants on
+                continue; // #2038: a fruit hangs from a leaf — foliage is no ground the player plants on; nor is a vine's crown or wall
             }
 
             foreach (var hostKey in species.Hosts)

@@ -35,10 +35,12 @@ namespace BlocksBeyondTheStars.Client
         private static volatile bool _worldLatched;
 
         /// <summary>Takes the preset on the main thread (<see cref="ClientSettings.Apply"/>: at start and after every
-        /// settings change): the device class for the mesher's threads, and — at the first call — the figures' tier.</summary>
+        /// settings change): the device class for the mesher's threads, the shaders' version, and — at the first call — the
+        /// figures' tier.</summary>
         public static void ConfigureTier(QualityPreset preset)
         {
             _desktopClass = HighDetails.DesktopClass;
+            PublishPlainBlocks(); // in the same step as the globals it stands for, or a picture lies between them
             if (!_figuresFixed)
             {
                 _figuresFixed = true;

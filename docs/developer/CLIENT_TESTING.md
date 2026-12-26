@@ -207,13 +207,35 @@ be compared with another. Graphics Jobs are a
 setting of the built player, not a switch: `BBS_GRAPHICS_JOBS=1` before `scripts/build-client.ps1` builds a player with
 them for such a comparison (never set by the release scripts; the player's log names the mode it runs in).
 
-`-perfSweep` itemises the preset in **one** run: after the outdoor phase the probe takes the parts of the picture away one
-at a time, each between two samples of the full picture (`PerfProbe.Sweep.cs`; the phases are named `sweep:base` and
-`sweep:<part>`). What a part costs is the mean of its two neighbours minus its own sample; how far the two neighbours lie
-apart says how much of that is noise. The parts of the look with a switch in `LookProbe` are in the list, together with
-half the pixels, MSAA, post-processing and the "Details (High)" extras. Missing are the parts that are built into meshes and
-figures (`bevel`, `animals`, `felt`, `hand`, `cabin`): they cannot be switched within a run, so compare two runs with `-lookOff`. Read `Player.log` for exceptions before trusting a
-sweep: a GPU time of 0.00 means that nothing was drawn.
+`-perfSweep [list]` itemises the preset in **one** run: after the outdoor phase the probe takes the parts of the picture away
+one at a time, each between two samples of the full picture (`PerfProbe.Sweep.cs`; the phases are named `sweep:base` and
+`sweep:<part>`). What a part costs is the mean of its two neighbours minus its own sample.
+
+- **The list** names the parts, separated by commas; a dot joins parts that are switched off together
+  (`-perfSweep msaa,crowns,msaa.crowns`). `medium` stands for the parts Medium could save (`SweepPlan.MediumList`) and can be
+  mixed with others (`medium,post`). Without a list every part of the preset is measured, which takes longer than a game day. A
+  part the preset does not have is logged and skipped. With a list every part is switched off and on once before the first
+  sample, so that no pipeline is built inside one.
+- **Rounds**: `-perfSweepRounds <1-5>` measures the list several times, every second round backwards, so a slow drift of the
+  machine cancels out. Count about 10 s per part and round. Three rounds are meant to tell 0.15 ms from nothing.
+- **The scene is held** while the sweep runs (`PerfProbe.SweepScene.cs`): clear weather, one hour of the day, `godmode` for the
+  player. The phases before it are not, so compare a part with the `sweep:base` samples and never with `outdoor`. When the player
+  is more than 4 m from the spot, the last sample is marked `(invalid)` and the sweep ends there. An aborted run leaves
+  `godmode` on in the probe's world; the next sweep notices.
+- **The cost table** closes the report in the log, the text file and the JSON file (`sweepCosts`): per part the GPU saving, its
+  smallest and largest round, and what the main thread saves. `within noise` means less than 0.15 ms, or rounds that do not
+  agree on the sign. A negative number says that the picture without the part is dearer.
+
+The parts of the look with a switch in `LookProbe` are in the list, together with half the pixels, MSAA, a shorter shadow
+distance (`shadow50`), post-processing and the "Details (High)" extras. Missing are the parts that are built into meshes and
+figures, or read when a thing is made (`bevel`, `animals`, `felt`, `hand`, `cabin`, `critters`, `sleepers`, `faces`, `fargroves`), and three
+that the sweep's scene does not show: `cabinlamps` and `cabinstrips` light nothing outdoors, `weatherbits` has nothing to draw in the clear
+weather the sweep holds. For all of them compare two runs, one of them with `-lookOff <part,part>`; for the cabin lamps look at the idle
+phase, which stands aboard the ship. No option holds bad weather, so two runs tell the cost of `weatherbits` only if the same weather falls
+in both. The probe reads that switch before the world starts, names the parts in the log and in the file name, and
+leaves them out of a sweep. (Until December 2026 only the clip recorder read it: two probe runs with and without `-lookOff` were the
+same run twice.) Read `Player.log` for exceptions before trusting a sweep: a GPU time of 0.00 means that nothing was drawn, and such
+a sample does not count into the table.
 
 For the split of a thread's time, build a Development player (`BBS_DEV_BUILD=1` before `scripts/build-client.ps1`; never
 set by the release scripts) and add `-perfProfile <file>`: the probe writes a Unity Profiler capture of its idle and

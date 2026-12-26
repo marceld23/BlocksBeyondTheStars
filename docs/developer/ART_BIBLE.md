@@ -30,6 +30,9 @@ inside a block's cell (rule 1).
    of a larger built object shows no whole object and no seam per block; a tile used on a formed device keeps its
    pattern on the micro-cube raster (one eighth of a block = 8 texels) or has no motif — a picture of a whole object
    belongs only on a whole face.
+   The desktop on Medium and High adds a **surface form** up close: ten seamless height pictures of 2 x 2 m
+   (`client/SurfaceForms/form_*.bytes`, made by `tools/ai-assets/surface_forms`) that carry form only — ripples, plates,
+   drifts, facets, grain. Large calm shapes first; no colour, no painted light, no spot that shows the repetition.
 3. **Glass is milky/frosted, never clear** — base `(0.82, 0.91, 0.95)`, you can tell it's glass
    (`BlockTextureAtlas.BaseColor`, project rule). Frosted, not opaque: the transparent shader draws a plain pane at
    alpha 0.58 with a light white frost (+0.10 × light), so shapes behind it show through (#4041). By day it is teal and

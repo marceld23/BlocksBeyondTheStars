@@ -526,7 +526,8 @@ public sealed partial class WorldGenerator
     /// ground and the giant cactus on sand.</summary>
     private readonly struct GiantFloraKind
     {
-        public GiantFloraKind(string name, string host, string stem, string cap, long salt, double density, int gen)
+        public GiantFloraKind(string name, string host, string stem, string cap, long salt, double density, int gen,
+            PropStand stand = PropStand.Free)
         {
             Name = name;
             Host = host;
@@ -535,8 +536,10 @@ public sealed partial class WorldGenerator
             Salt = salt;
             Density = density;
             Generation = gen;
+            Stand = stand;
         }
 
+        public readonly PropStand Stand; // generation 62: what the row leans on inside the stands
         public readonly string Name, Host, Stem, Cap;
         public readonly long Salt;
         public readonly double Density;
@@ -546,8 +549,8 @@ public sealed partial class WorldGenerator
     private static readonly GiantFloraKind[] GiantFloraKinds =
     {
         new("giant-fern", "mud", "wood_log", "tree_leaves", 0x6F3A0, 0.006, 1),
-        new("giant-crystal", "crystal", "crystal", "crystal", 0x6C570, 0.004, 1),
-        new("giant-cactus", "sand", "tree_leaves", "tree_leaves", 0x6CAC0, 0.0025, 1), // the saguaro body from generation 29 (#2850)
+        new("giant-crystal", "crystal", "crystal", "crystal", 0x6C570, 0.004, 1, PropStand.Crystals),
+        new("giant-cactus", "sand", "tree_leaves", "tree_leaves", 0x6CAC0, 0.0025, 1, PropStand.Trunk), // the saguaro body from generation 29 (#2850)
         // School club wave 3 (#1764): Lena's Paul flower — a flower as tall as a tree on grass, rare, generation 5.
         new("giant-paul", "grass", "paul_stem", "paul_petals", 0x9A01F, 0.0008, 5),
     };
@@ -560,7 +563,7 @@ public sealed partial class WorldGenerator
     {
         var origin = WorldConstants.ChunkOrigin(coord);
         int cs = WorldConstants.ChunkSize;
-        const int maxR = 3;
+        const int maxR = GiantFloraReach;
 
         void SetCell(int wx, int wy, int wz, BlockId block, bool overwrite)
         {
@@ -570,29 +573,24 @@ public sealed partial class WorldGenerator
                 return;
             }
 
-            if (!overwrite && !chunk.Get(lx, ly, lz).IsAir)
+            if (overwrite || chunk.Get(lx, ly, lz).IsAir)
             {
-                return;
+                chunk.Set(lx, ly, lz, block);
             }
-
-            chunk.Set(lx, ly, lz, block);
         }
 
-        var calib = CalibFor(planet);
-        var waterId = _content.GetBlock("water")?.NumericId ?? BlockId.Air;
+        if (LandStandsActive)
+        {
+            StampGiantStands(planet, seed, coord, biomes, fluidLevel, SetCell);
+            return; // generation 62: its own scan, WorldGenerator.PropGroupsGen62.cs
+        }
+
+        System.Action<int, int, int, BlockId, bool> set = SetCell;
         foreach (var row in GiantFloraKinds)
         {
-            if (row.Generation > _terrainGeneration)
+            if (!GiantFloraGrowsHere(row, biomes, out var hostId, out var stemId, out var capId))
             {
-                continue; // a row of a later wave (#1764: generation 5) never grows on an older world
-            }
-
-            var hostId = _content.GetBlock(row.Host)?.NumericId ?? BlockId.Air;
-            var stemId = _content.GetBlock(GiantFloraBlockKey(row, row.Stem))?.NumericId ?? BlockId.Air;
-            var capId = _content.GetBlock(GiantFloraBlockKey(row, row.Cap))?.NumericId ?? BlockId.Air;
-            if (hostId.IsAir || stemId.IsAir || capId.IsAir || !biomes.Exists(b => b.Surface == hostId))
-            {
-                continue; // this world has no such ground
+                continue;
             }
 
             for (int wx = origin.X - maxR; wx < origin.X + cs + maxR; wx++)
@@ -610,146 +608,181 @@ public sealed partial class WorldGenerator
                         continue;
                     }
 
-                    var surf = biomes[biomes.Count <= 1 ? 0 : BiomeIndex(calib, seed, wx, wz, biomes.Count, sy)].Surface;
-                    if (surf != hostId || TempAt(calib, sy) < TreeLineC)
+                    if (!GiantFloraRootsAt(planet, seed, biomes, hostId, wx, wz, sy, fluidLevel))
                     {
                         continue;
                     }
 
-                    if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
-                        || SurfaceGen1WaterDepth(planet, wx, wz) > 0
-                        || DryBeachAt(planet, calib, seed, RiverFieldFor(planet), waterId, wx, wz, sy) || OilSeepNear(planet, wx, wz)
-                        || RuneShrineClaims(planet, wx, wz, maxR) || TunnelOpensGround(planet, wx, wz, sy))
-                    {
-                        continue; // #3416: and never into a rune shrine; #4402: never over a cave mouth
-                    }
-
-                    double sizeF = SizeFactor(seed + row.Salt + 1, wx, wz, 0.30);
-                    double hJit = SizeFactor(seed + row.Salt + 2, wx, wz, 0.12);
-                    int shapeHash = (int)(Noise.Value01(seed + row.Salt + 3, cx, 41, Wz(wz)) * 997);
-                    switch (row.Name)
-                    {
-                        case "giant-fern":
-                            {
-                                int height = System.Math.Clamp((int)System.Math.Round(5.0 * sizeF * hJit), 4, 7);
-                                int topY = sy + height;
-                                for (int ty = sy + 1; ty <= topY; ty++)
-                                {
-                                    SetCell(wx, ty, wz, stemId, true);
-                                }
-
-                                // a flat fan of fronds, the tips drooping one cell
-                                int[,] dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
-                                for (int i = 0; i < 8; i++)
-                                {
-                                    SetCell(wx + dirs[i, 0], topY, wz + dirs[i, 1], capId, false);
-                                    SetCell(wx + dirs[i, 0] * 2, topY, wz + dirs[i, 1] * 2, capId, false);
-                                    SetCell(wx + dirs[i, 0] * 3, topY - 1, wz + dirs[i, 1] * 3, capId, false);
-                                }
-
-                                SetCell(wx, topY + 1, wz, capId, false);
-                                break;
-                            }
-
-                        case "giant-crystal":
-                            {
-                                int height = System.Math.Clamp((int)System.Math.Round(6.0 * sizeF * hJit), 4, 9);
-                                for (int ty = sy + 1; ty <= sy + height; ty++)
-                                {
-                                    SetCell(wx, ty, wz, stemId, true);
-                                    if (ty <= sy + 2)
-                                    {
-                                        SetCell(wx + 1, ty, wz, stemId, true);
-                                        SetCell(wx, ty, wz + 1, stemId, true);
-                                    }
-                                }
-
-                                // satellite spikes
-                                SetCell(wx + 2, sy + 1, wz, capId, false);
-                                SetCell(wx + 2, sy + 2, wz, capId, false);
-                                SetCell(wx - 1, sy + 1, wz - 1, capId, false);
-                                if ((shapeHash & 1) == 0)
-                                {
-                                    SetCell(wx - 1, sy + 2, wz - 1, capId, false);
-                                }
-
-                                break;
-                            }
-
-                        case "giant-paul":
-                            {
-                                // #1764: a stem 6–10 tall, four leaf slabs of radius 3 between 40 % and 70 % of the
-                                // height, and a petal crown of radius 2 on top with a stem cell at its heart.
-                                var leafId = _content.GetBlock("paul_leaf")?.NumericId ?? capId;
-                                int height = System.Math.Clamp((int)System.Math.Round(8.0 * sizeF * hJit), 6, 10);
-                                int topY = sy + height;
-                                for (int ty = sy + 1; ty <= topY; ty++)
-                                {
-                                    SetCell(wx, ty, wz, stemId, true);
-                                }
-
-                                int[,] leafDirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
-                                for (int i = 0; i < 4; i++)
-                                {
-                                    int ly = sy + 2 + (int)System.Math.Round(height * (0.4 + 0.1 * i)) - 2;
-                                    int ldx = leafDirs[i, 0], ldz = leafDirs[i, 1];
-                                    for (int r = 1; r <= 3; r++)
-                                    {
-                                        int side = r >= 2 ? 1 : 0; // the leaf widens to 3 across from the second cell out
-                                        for (int sdx = -side; sdx <= side; sdx++)
-                                        {
-                                            int px = wx + ldx * r + (ldx == 0 ? sdx : 0);
-                                            int pz = wz + ldz * r + (ldz == 0 ? sdx : 0);
-                                            SetCell(px, ly + (r == 3 ? 1 : 0), pz, leafId, false);
-                                        }
-                                    }
-                                }
-
-                                for (int pdx = -2; pdx <= 2; pdx++)
-                                    for (int pdz = -2; pdz <= 2; pdz++)
-                                    {
-                                        int ring = System.Math.Abs(pdx) + System.Math.Abs(pdz);
-                                        if (ring > 3 || (pdx == 0 && pdz == 0))
-                                        {
-                                            continue; // a rounded crown, the heart stays stem
-                                        }
-
-                                        SetCell(wx + pdx, topY + (ring <= 1 ? 1 : 0), wz + pdz, capId, false);
-                                        if (ring <= 1)
-                                        {
-                                            SetCell(wx + pdx, topY, wz + pdz, capId, false);
-                                        }
-                                    }
-
-                                SetCell(wx, topY + 1, wz, stemId, true);
-                                SetCell(wx, topY + 2, wz, capId, false);
-                                break;
-                            }
-
-                        default: // giant-cactus
-                            {
-                                int height = System.Math.Clamp((int)System.Math.Round(6.0 * sizeF * hJit), 4, 9);
-                                for (int ty = sy + 1; ty <= sy + height; ty++)
-                                {
-                                    SetCell(wx, ty, wz, stemId, true);
-                                }
-
-                                int armY = sy + System.Math.Max(2, height / 2);
-                                for (int i = 0; i < 2; i++)
-                                {
-                                    int ax = i == 0 ? 1 : -1;
-                                    int len = 2 + ((shapeHash >> i) & 1);
-                                    SetCell(wx + ax, armY + i, wz, stemId, true);
-                                    for (int k = 1; k <= len; k++)
-                                    {
-                                        SetCell(wx + ax, armY + i + k, wz, stemId, true);
-                                    }
-                                }
-
-                                break;
-                            }
-                    }
+                    BuildGiantFloraRow(row, seed, wx, sy, wz, stemId, capId, set);
                 }
+        }
+    }
+
+    /// <summary>The widest a giant-flora shape grows beside its stem — the scan margin.</summary>
+    private const int GiantFloraReach = 3;
+
+    /// <summary>Whether a row grows on this world — its generation, its blocks, its ground among the biomes — and the blocks.</summary>
+    private bool GiantFloraGrowsHere(in GiantFloraKind row, List<BiomeResolved> biomes, out BlockId hostId, out BlockId stemId, out BlockId capId)
+    {
+        hostId = stemId = capId = BlockId.Air;
+        if (row.Generation > _terrainGeneration)
+        {
+            return false; // a row of a later wave (#1764: generation 5) never grows on an older world
+        }
+
+        var host = hostId = _content.GetBlock(row.Host)?.NumericId ?? BlockId.Air;
+        stemId = _content.GetBlock(GiantFloraBlockKey(row, row.Stem))?.NumericId ?? BlockId.Air;
+        capId = _content.GetBlock(GiantFloraBlockKey(row, row.Cap))?.NumericId ?? BlockId.Air;
+        return !hostId.IsAir && !stemId.IsAir && !capId.IsAir && biomes.Exists(b => b.Surface == host);
+    }
+
+    /// <summary>Whether a giant plant roots at a column: its own ground below the tree line, dry, no beach, no tar, never in a rune
+    /// shrine (#3416) nor over a cave mouth (#4402).</summary>
+    private bool GiantFloraRootsAt(PlanetType planet, long seed, List<BiomeResolved> biomes, BlockId hostId, int wx, int wz, int sy, int fluidLevel)
+    {
+        var calib = CalibFor(planet);
+        var surf = biomes[biomes.Count <= 1 ? 0 : BiomeIndex(calib, seed, wx, wz, biomes.Count, sy)].Surface;
+        return surf == hostId && TempAt(calib, sy) >= TreeLineC && sy + 1 > fluidLevel
+            && SurfacePondDepth(planet, wx, wz) <= 0 && SurfaceRiverDepth(planet, wx, wz) <= 0 && SurfaceGen1WaterDepth(planet, wx, wz) <= 0
+            && !DryBeachAt(planet, calib, seed, RiverFieldFor(planet), _content.GetBlock("water")?.NumericId ?? BlockId.Air, wx, wz, sy)
+            && !OilSeepNear(planet, wx, wz) && !RuneShrineClaims(planet, wx, wz, GiantFloraReach) && !TunnelOpensGround(planet, wx, wz, sy);
+    }
+
+    /// <summary>Builds one giant plant of a row; its size and its form come from the column it stands in.</summary>
+    private void BuildGiantFloraRow(in GiantFloraKind row, long seed, int wx, int sy, int wz, BlockId stemId, BlockId capId,
+        System.Action<int, int, int, BlockId, bool> set)
+    {
+        double sizeF = SizeFactor(seed + row.Salt + 1, wx, wz, 0.30);
+        double hJit = SizeFactor(seed + row.Salt + 2, wx, wz, 0.12);
+        int shapeHash = (int)(Noise.Value01(seed + row.Salt + 3, WorldConstants.WrapX(wx, _circumference), 41, Wz(wz)) * 997);
+        GiantStampedForTest?.Invoke(row.Name, wx, wz);
+        switch (row.Name)
+        {
+            case "giant-fern": BuildGiantFern(wx, sy, wz, sizeF, hJit, stemId, capId, set); break;
+            case "giant-crystal": BuildGiantCrystal(wx, sy, wz, sizeF, hJit, shapeHash, stemId, capId, set); break;
+            case "giant-paul": BuildGiantPaul(wx, sy, wz, sizeF, hJit, stemId, _content.GetBlock("paul_leaf")?.NumericId ?? capId, capId, set); break;
+            default: BuildGiantCactus(wx, sy, wz, sizeF, hJit, shapeHash, stemId, set); break;
+        }
+    }
+
+    /// <summary>A giant fern: a tall stem under a flat fan of fronds.</summary>
+    private static void BuildGiantFern(int wx, int sy, int wz, double sizeF, double hJit, BlockId stemId, BlockId capId,
+        System.Action<int, int, int, BlockId, bool> set)
+    {
+        int height = System.Math.Clamp((int)System.Math.Round(5.0 * sizeF * hJit), 4, 7);
+        int topY = sy + height;
+        for (int ty = sy + 1; ty <= topY; ty++)
+        {
+            set(wx, ty, wz, stemId, true);
+        }
+
+        // a flat fan of fronds, the tips drooping one cell
+        int[,] dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+        for (int i = 0; i < 8; i++)
+        {
+            set(wx + dirs[i, 0], topY, wz + dirs[i, 1], capId, false);
+            set(wx + dirs[i, 0] * 2, topY, wz + dirs[i, 1] * 2, capId, false);
+            set(wx + dirs[i, 0] * 3, topY - 1, wz + dirs[i, 1] * 3, capId, false);
+        }
+
+        set(wx, topY + 1, wz, capId, false);
+    }
+
+    /// <summary>A giant crystal: a spire on a thick foot with satellite spikes.</summary>
+    private static void BuildGiantCrystal(int wx, int sy, int wz, double sizeF, double hJit, int shapeHash, BlockId stemId, BlockId capId,
+        System.Action<int, int, int, BlockId, bool> set)
+    {
+        int height = System.Math.Clamp((int)System.Math.Round(6.0 * sizeF * hJit), 4, 9);
+        for (int ty = sy + 1; ty <= sy + height; ty++)
+        {
+            set(wx, ty, wz, stemId, true);
+            if (ty <= sy + 2)
+            {
+                set(wx + 1, ty, wz, stemId, true);
+                set(wx, ty, wz + 1, stemId, true);
+            }
+        }
+
+        // satellite spikes
+        set(wx + 2, sy + 1, wz, capId, false);
+        set(wx + 2, sy + 2, wz, capId, false);
+        set(wx - 1, sy + 1, wz - 1, capId, false);
+        if ((shapeHash & 1) == 0)
+        {
+            set(wx - 1, sy + 2, wz - 1, capId, false);
+        }
+    }
+
+    /// <summary>Lena's Paul flower (#1764).</summary>
+    private static void BuildGiantPaul(int wx, int sy, int wz, double sizeF, double hJit, BlockId stemId, BlockId leafId, BlockId capId,
+        System.Action<int, int, int, BlockId, bool> set)
+    {
+        // #1764: a stem 6–10 tall, four leaf slabs of radius 3 between 40 % and 70 % of the
+        // height, and a petal crown of radius 2 on top with a stem cell at its heart.
+        int height = System.Math.Clamp((int)System.Math.Round(8.0 * sizeF * hJit), 6, 10);
+        int topY = sy + height;
+        for (int ty = sy + 1; ty <= topY; ty++)
+        {
+            set(wx, ty, wz, stemId, true);
+        }
+
+        int[,] leafDirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+        for (int i = 0; i < 4; i++)
+        {
+            int ly = sy + 2 + (int)System.Math.Round(height * (0.4 + 0.1 * i)) - 2;
+            int ldx = leafDirs[i, 0], ldz = leafDirs[i, 1];
+            for (int r = 1; r <= 3; r++)
+            {
+                int side = r >= 2 ? 1 : 0; // the leaf widens to 3 across from the second cell out
+                for (int sdx = -side; sdx <= side; sdx++)
+                {
+                    int px = wx + ldx * r + (ldx == 0 ? sdx : 0);
+                    int pz = wz + ldz * r + (ldz == 0 ? sdx : 0);
+                    set(px, ly + (r == 3 ? 1 : 0), pz, leafId, false);
+                }
+            }
+        }
+
+        for (int pdx = -2; pdx <= 2; pdx++)
+            for (int pdz = -2; pdz <= 2; pdz++)
+            {
+                int ring = System.Math.Abs(pdx) + System.Math.Abs(pdz);
+                if (ring > 3 || (pdx == 0 && pdz == 0))
+                {
+                    continue; // a rounded crown, the heart stays stem
+                }
+
+                set(wx + pdx, topY + (ring <= 1 ? 1 : 0), wz + pdz, capId, false);
+                if (ring <= 1)
+                {
+                    set(wx + pdx, topY, wz + pdz, capId, false);
+                }
+            }
+
+        set(wx, topY + 1, wz, stemId, true);
+        set(wx, topY + 2, wz, capId, false);
+    }
+
+    /// <summary>A giant cactus: a column with two up-turned arms.</summary>
+    private static void BuildGiantCactus(int wx, int sy, int wz, double sizeF, double hJit, int shapeHash, BlockId stemId,
+        System.Action<int, int, int, BlockId, bool> set)
+    {
+        int height = System.Math.Clamp((int)System.Math.Round(6.0 * sizeF * hJit), 4, 9);
+        for (int ty = sy + 1; ty <= sy + height; ty++)
+        {
+            set(wx, ty, wz, stemId, true);
+        }
+
+        int armY = sy + System.Math.Max(2, height / 2);
+        for (int i = 0; i < 2; i++)
+        {
+            int ax = i == 0 ? 1 : -1;
+            int len = 2 + ((shapeHash >> i) & 1);
+            set(wx + ax, armY + i, wz, stemId, true);
+            for (int k = 1; k <= len; k++)
+            {
+                set(wx + ax, armY + i + k, wz, stemId, true);
+            }
         }
     }
 
@@ -760,6 +793,10 @@ public sealed partial class WorldGenerator
         => row.Name == "giant-cactus" && _terrainGeneration >= WorldDescription.TreeVarietyGeneration && _content.GetBlock(SaguaroKey) != null
             ? SaguaroKey
             : key;
+
+    /// <summary>Called with every giant plant that reaches into a generated chunk (its row, its stem's column) — a test hook, null in
+    /// the game.</summary>
+    internal System.Action<string, int, int>? GiantStampedForTest { get; set; }
 
     /// <summary>The giant-flora rows active on this world (tests).</summary>
     internal string[] GiantFloraForTest(PlanetType planet)

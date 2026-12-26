@@ -71,10 +71,14 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// <summary>The far-terrain epoch this build belongs to (a world change discards older builds).</summary>
         public int Epoch { get; }
 
-        public bool Sampled => _next >= _samples.Length;
+        public bool Sampled => _next >= _samples.Length + (_greatWanted ? 1 : 0);
 
-        public FarPatchBuilder(FarPatchKey key, int range, FarTerrainSource source, int epoch = 0)
+        /// <summary><paramref name="trees"/>: the plan the caller will draw. Its woods are sampled along with the ground, so that its trees
+        /// gather where the real ones do (<see cref="FarTreePlan.InWoods"/>), and the lone great trees are looked up with the samples.
+        /// Null where the patch gets no trees: nothing is looked up then.</summary>
+        public FarPatchBuilder(FarPatchKey key, int range, FarTerrainSource source, int epoch = 0, FarTreePlan? trees = null)
         {
+            _greatWanted = trees != null;
             Key = key;
             Range = range;
             Epoch = epoch;
@@ -89,6 +93,11 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             _floats = new FarFloat[_side * _side * FarTerrainSource.MaxFloats];
             _floatCount = new byte[_side * _side];
             _builtFloat = new sbyte[_side * _side];
+            if (trees != null && trees.Any && trees.InWoods)
+            {
+                _woodPlan = trees;
+                _woods = new float[_side * _side];
+            }
         }
 
         /// <summary>Samples one terrain point. Call until <see cref="Sampled"/>. A caller with a frame budget asks the clock after
@@ -100,12 +109,24 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
                 return;
             }
 
+            if (_next == _samples.Length)
+            {
+                GreatTrees();
+                _next++;
+                return;
+            }
+
             int idx = _next, i = idx % _side, j = idx / _side;
             int x = Key.OriginX + (i - 1) * _cell, z = Key.OriginZ + (j - 1) * _cell;
             var floats = new Span<FarFloat>(_floats, idx * FarTerrainSource.MaxFloats, FarTerrainSource.MaxFloats);
             bool owned = i > 0 && i <= _n && j > 0 && j <= _n;
             _samples[idx] = _source.Sample(x, z, Key.Level == 0, floats, out int count, _caps, _cell, owned);
             _floatCount[idx] = (byte)count;
+            if (owned && _woodPlan != null)
+            {
+                SampleWood(_woodPlan, idx);
+            }
+
             _next++;
         }
 
@@ -129,6 +150,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             if (trees != null && trees.Any)
             {
                 AppendTrees(geo, trees);
+                AppendGreatTrees(geo, trees);
             }
 
             return geo;

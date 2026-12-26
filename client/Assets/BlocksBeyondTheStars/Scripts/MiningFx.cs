@@ -179,15 +179,17 @@ namespace BlocksBeyondTheStars.Client
 
             if (AimVoxel(out int bx, out int by, out int bz))
             {
-                var center = new Vector3(bx + 0.5f, by + 0.5f, bz + 0.5f);
+                float high = GrowthOutline.HeightAt(Game, bx, by, bz); // a bundle taller than its cell is framed as a whole
+                var center = new Vector3(bx + 0.5f, by + GrowthOutline.MiddleAt(Game, bx, by, bz, high), bz + 0.5f);
                 _outline.transform.position = center;
+                _outline.transform.localScale = new Vector3(1f, high, 1f);
                 _outline.SetActive(true);
 
                 // Crack + tint while this block is being worked (fresh progress for this very cell).
                 bool working = bx == _crackX && by == _crackY && bz == _crackZ && Time.time - _crackAt < 0.6f;
                 float frac = working ? _crackFrac : 0f;
                 TintOutline(frac, working ? 1f : FrameShare(bx, by, bz));
-                ShowCrack(working, center);
+                ShowCrack(working, center, high);
             }
             else
             {
@@ -206,7 +208,7 @@ namespace BlocksBeyondTheStars.Client
                 ? QuietFrame
                 : 1f;
 
-        private void ShowCrack(bool on, Vector3 center)
+        private void ShowCrack(bool on, Vector3 center, float high = 1f)
         {
             float dt = Time.deltaTime;
             bool hot = Time.time < _heatUntil;
@@ -244,7 +246,7 @@ namespace BlocksBeyondTheStars.Client
             _crackShown = Mathf.MoveTowards(_crackShown, _crackFrac, dt * 3f);
             _wobble = Mathf.MoveTowards(_wobble, 0f, dt * 6f);
             _crack.transform.position = center;
-            _crack.transform.localScale = Vector3.one * (1.004f + 0.025f * _wobble);
+            _crack.transform.localScale = new Vector3(1f, high, 1f) * (1.004f + 0.025f * _wobble);
             _crackMat.SetFloat("_Progress", _crackShown);
             _crackMat.SetFloat("_Heat", _heat);
             _crackMat.SetFloat("_Seed", (_crackX * 7 + _crackY * 13 + _crackZ * 31) % 97);

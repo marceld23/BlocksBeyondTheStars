@@ -45,7 +45,7 @@ namespace BlocksBeyondTheStars.Client
                 case "flora_pitcher": return Pitcher;
                 case "flora_pumpkin": return Pumpkin;
                 case "flora_emberbloom": return Bloom;
-                default: return -1;
+                default: return GrowthFamilyOf(key);
             }
         }
 

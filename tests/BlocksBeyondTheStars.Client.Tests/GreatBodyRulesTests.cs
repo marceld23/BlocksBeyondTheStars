@@ -180,12 +180,54 @@ public sealed class GreatBodyRulesTests
         Assert.Contains(behind, Read("Shaders", "SkyBodyPhase.shader"));
     }
 
+    /// <summary>By day the disc was lit from the eye and stood in the sky as a flat plate. On Medium and High the light comes from where the
+    /// sun stands, and the shaded side takes the sky's own colour: added to it, never darker. Low, Potato and the browser keep theirs.</summary>
+    [Theory]
+    [InlineData("Scripts", "GreatSkyBody.cs", "bool fine = HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;")]
+    [InlineData("Scripts", "GreatSkyBody.cs", "Vector3 light = fine && air ? LightFrom(sunDir, to.normalized, day) : (sunDir - (to.normalized * (0.80f * day))).normalized;")]
+    [InlineData("Scripts", "GreatSkyBody.cs", "lit = Mathf.Lerp(lit, least, day);")] // the true phase at night
+    [InlineData("Shaders", "SkyBodyPhase.shader", "bool shaded = _Octaves > 0.0;")]
+    [InlineData("Shaders", "SkyBodyPhase.shader", "float lit = shaded ? smoothstep(-0.20, 0.70, ndl) : smoothstep(-0.25, 0.85, ndl);")]
+    [InlineData("Shaders", "SkyBodyPhase.shader", "float3 hazy = shaded ? sky * ((0.06 + 0.12 * rim) * (1.0 - lit)) : float3(0.0, 0.0, 0.0);")]
+    public void ByDay_TheDiscHasAShadedSide_InTheColourOfTheSky(string folder, string file, string line) => Assert.Contains(line, Read(folder, file));
+
     [Theory]
     [InlineData("LookProbe.cs", "case \"bigplanet\": BigPlanetOff = true; return true;")]
     [InlineData("PerfProbe.Sweep.cs", "yield return (\"bigplanet\", on => LookProbe.BigPlanetOff = !on);")]
     [InlineData("GreatSkyBody.cs", "if (!_planned || (!sphere.gameObject.activeSelf && GreatBodyRules.OtherPassage(rise, _rise)))")] // one search a passage, unseen
     [InlineData("SkyBodiesView.cs", "&& AirLook.OnGround(Game) && !LookProbe.BigPlanetOff;")] // nothing changes in a station and in space
     public void TheSwitch_AndThePlace(string script, string line) => Assert.Contains(line, Read("Scripts", script));
+
+    /// <summary>The small discs stand one before the other, each wholly in front of the next: blended discs have no other way to cover each
+    /// other. The sky holds at most 14 bodies; even if all the small ones were six degrees wide there is room for them.</summary>
+    [Fact]
+    public void TheSmallDiscs_StandOneBeforeTheOther()
+    {
+        float share = 1f;
+        for (int i = 0; i < 13; i++)
+        {
+            const float Width = 6f;
+            float next = SkyDiscRow.Before(share, Width);
+            Assert.True(next < share && next > SkyDiscRow.Nearest);
+            Assert.True(next <= (share * (1f - MathF.Sin(Width * 0.5f * (float)Deg))) + 1e-5f); // its rim lies before the foremost point of the one behind
+            share = next;
+        }
+
+        Assert.Equal(SkyDiscRow.Nearest, SkyDiscRow.Before(SkyDiscRow.Nearest, 20f)); // never into the camera
+    }
+
+    /// <summary>Low, Potato, the browser and a sky without air keep the opaque globes, and so does everything with the switch off. The planet's
+    /// own ring stays in front of all of them.</summary>
+    [Theory]
+    [InlineData("SkyBodiesView.cs", "=> !LookProbe.SmallMoonsOff && HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium && !Game.Environment.SpaceSky;")]
+    [InlineData("SkyBodiesView.cs", "if (!ground || (b.Great.IsSmall && !SmallDiscsLieInTheSky))")]
+    [InlineData("SkyBodiesView.cs", "GreatSkyBody.LineUp(_bodies.ConvertAll(b => b.Great));")]
+    [InlineData("GreatSkyBody.cs", "private const int MoonOrder = 20, BodyOrder = 21, RingOrder = 22;")]
+    [InlineData("GreatSkyBody.cs", "internal const int BandOrder = 23;")]
+    [InlineData("RingBand.cs", "mr.sortingOrder = GreatSkyBody.BandOrder;")]
+    [InlineData("LookProbe.cs", "case \"smallmoons\": SmallMoonsOff = true; return true;")]
+    [InlineData("PerfProbe.Sweep.cs", "yield return (\"smallmoons\", on => LookProbe.SmallMoonsOff = !on);")]
+    public void TheSmallDiscs_AreForTheDesktop_FromMediumUp(string script, string line) => Assert.Contains(line, Read("Scripts", script));
 
     /// <summary>The direction to the sun as <c>GameLook.SunRotation</c> turns it: an arc that leans by 32 degrees.</summary>
     private static Vector3 ToSun(float time)

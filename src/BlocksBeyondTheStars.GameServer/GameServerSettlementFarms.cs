@@ -64,12 +64,23 @@ public sealed partial class GameServer
     private bool IsPenAnimal(CombatEntity c) => c.OwnerId.StartsWith(PenOwnerPrefix, System.StringComparison.Ordinal);
 
     /// <summary>How long a harvested plant takes to grow back at a cell: a fruit its own while, a bred plant longer than a wild
-    /// one, a crop on a village field (#3596) <see cref="FieldRegrowSeconds"/>, everything else the flora's half minute.</summary>
+    /// one, a crop on a village field (#3596) <see cref="FieldRegrowSeconds"/>, a growth form with a pace of its own (generation 62:
+    /// a crystal group, a coral, a blossom vine) that pace — bred or wild —, everything else the flora's half minute.</summary>
     private double RegrowSecondsAt(Vector3i pos, ushort floraId)
         => _fruitIds.Contains(floraId) ? FruitRules.RegrowSeconds
+            : GrowthForms.RegrowSeconds(PlantBodyAt(pos, floraId)) is > 0.0 and var own ? own
             : IsBredPlant(floraId) ? BredRegrowSeconds
             : InSettlementField(pos) ? FieldRegrowSeconds
             : FloraRegrowSeconds;
+
+    /// <summary>Whether the plant of a cell is a crystal group or a coral, wild or bred from one: a stone, whatever pot it stands in.</summary>
+    private bool IsMineralGrowth(Vector3i pos, ushort floraId) => GrowthForms.IsMineral(PlantBodyAt(pos, floraId));
+
+    /// <summary>The block whose body the plant of a cell has: its own, or the one a bred plant was bred from.</summary>
+    private string PlantBodyAt(Vector3i pos, ushort floraId)
+        => (IsBredPlant(floraId)
+            ? BioEntry(BredSeedAt(pos))?.Flora?.BodyBlock
+            : _content.BlockById(new BlocksBeyondTheStars.Shared.Primitives.BlockId(floraId))?.Key) ?? string.Empty;
 
     /// <summary>Test seam (#3596): the regrow time at a cell for a plant block.</summary>
     internal double RegrowSecondsForTest(Vector3i pos, string floraKey)

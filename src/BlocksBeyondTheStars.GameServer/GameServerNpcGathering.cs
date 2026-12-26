@@ -211,8 +211,9 @@ public sealed partial class GameServer
     }
 
     /// <summary>Whether a gatherer picks this flora on the active world: a crop always; a wild land species only when this
-    /// world's roster did not roll it toxic; never a sapling, a bred plant, an authored plant, a seabed or cave plant, nor
-    /// a hanging plant other than a tree's fruit.</summary>
+    /// world's roster did not roll it toxic; never a sapling, a bred plant, an authored plant, a seabed or cave plant, a
+    /// crystal group (generation 62: they gather food and fibre, the stones stay for the player), nor a hanging plant other
+    /// than a tree's fruit.</summary>
     private bool IsGatherableFlora(ushort id)
     {
         if (!IsFlora(id) || IsSapling(id) || IsBredPlant(id) || _content.BlockById(new BlocksBeyondTheStars.Shared.Primitives.BlockId(id)) is not { } def
@@ -226,7 +227,7 @@ public sealed partial class GameServer
             return true; // a crop is edible on every world (FloraCatalog: never rolled toxic)
         }
 
-        if (sp.Authored || sp.Aquatic || sp.Habitat == FloraHabitat.Cave || (sp.Hanging && !sp.Fruit))
+        if (sp.Authored || sp.Aquatic || sp.Habitat == FloraHabitat.Cave || (sp.Hanging && !sp.Fruit) || GrowthForms.IsMineral(def.Key))
         {
             return false;
         }

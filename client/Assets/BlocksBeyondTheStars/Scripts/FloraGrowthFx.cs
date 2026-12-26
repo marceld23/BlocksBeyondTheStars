@@ -3,7 +3,9 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -79,7 +81,7 @@ namespace BlocksBeyondTheStars.Client
         private void OnBlockChanged(BlockChanged m)
         {
             var cell = new Vector3Int(m.X, m.Y, m.Z);
-            if (m.Block != 0)
+            if (m.Block != 0 && !GrowsOnUnder(cell, m.Block))
             {
                 RemoveSprout(cell);
             }
@@ -91,6 +93,29 @@ namespace BlocksBeyondTheStars.Client
 
             RemoveIfRootedIn(cell + Vector3Int.up, m.Block, hanging: false);
             RemoveIfRootedIn(cell + Vector3Int.down, m.Block, hanging: true);
+            for (int side = 2; side <= 5; side++)
+            {
+                RemoveIfOffItsWall(cell - Vector3Int.RoundToInt(ChunkMesher.WallInto(side)));
+            }
+        }
+
+        /// <summary>A coral broken off under water: the water runs into its cell, and it grows back in there (the server's rule,
+        /// FloraMayRegrowInto).</summary>
+        private bool GrowsOnUnder(Vector3Int cell, ushort block)
+            => IsFluid(block) && _sprouts.TryGetValue(cell, out var sprout) && sprout != null
+                && sprout.PlantKey == GrowthForms.FingerCoralKey && Game?.Content?.BlockById(new BlockId(block))?.Key == "water";
+
+        /// <summary>Drops the sprout of a plant that holds on to the block beside it once none of the four holds it any more.</summary>
+        private void RemoveIfOffItsWall(Vector3Int cell)
+        {
+            cell.x = WorldConstants.WrapX(cell.x, Game.Circumference);
+            cell.z = WorldConstants.WrapZ(cell.z, Game.Circumference);
+            if (_sprouts.TryGetValue(cell, out var sprout) && sprout != null && sprout.PlantKey != null
+                && FloraCatalog.Clings(sprout.PlantKey)
+                && ChunkMesher.VineWallAt(Game.Content, Game.World.GetBlock, cell.x, cell.y, cell.z) == 0)
+            {
+                RemoveSprout(cell);
+            }
         }
 
         /// <summary>#2532: drops the sprout in <paramref name="cell"/> when its plant rooted in the neighbour that just
@@ -104,14 +129,13 @@ namespace BlocksBeyondTheStars.Client
             }
 
             string key = sprout.PlantKey;
-            bool plantHangs = key != null && BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.IsHanging(key);
-            if (plantHangs != hanging)
+            if ((key != null && PlantForms.Hangs(key)) != hanging || (key != null && FloraCatalog.Clings(key)))
             {
-                return;
+                return; // rooted on the other side, or beside itself (RemoveIfOffItsWall)
             }
 
             if (hostBlock != 0 && key != null
-                && BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.Find(key) is { } species
+                && FloraCatalog.Find(key) is { } species
                 && System.Array.IndexOf(species.Hosts, Game?.Content?.BlockById(new BlockId(hostBlock))?.Key) >= 0)
             {
                 return; // rooted in this very fluid
@@ -151,6 +175,7 @@ namespace BlocksBeyondTheStars.Client
 
         private const float PlantFrom = 0.15f;
         private const float PlantTo = 0.85f;
+        private const float PictureHeight = 0.9f; // the crossed planes of a picture stand-in
 
         private Sprout SpawnPlant(Vector3Int cell, BlockId block, string key, float seconds)
         {
@@ -163,44 +188,73 @@ namespace BlocksBeyondTheStars.Client
             int mode = ChunkMesher.WorldTintMode(Game.Content, block);
             Color tint = mode == 1 ? Game.WorldTintOf(block) : Color.black;
             bool own = mode != 1 || tint.r + tint.g + tint.b <= 0.01f; // the mesher's rule for a plant's own colours
-            float glow = ChunkMesher.EmissionFor(Game.Content, block);
-            bool hanging = BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.IsHanging(key);
+            float glow = ChunkMesher.WithGrowthGlow(block, !own, ChunkMesher.EmissionFor(Game.Content, block));
+            int wall = 0, step = GrowthForms.StepAt(key, cell.x, cell.y, cell.z);
+            if (PlantForms.FamilyOf(key) == PlantForms.WallVine)
+            {
+                step = ChunkMesher.WallVineAt(Game.Content, Game.World.GetBlock, block, cell.x, cell.y, cell.z, out wall);
+            }
+
             int hash = unchecked((cell.x * 92837111) ^ (cell.y * 689287499) ^ (cell.z * 283923481)); // the mesher's plant hash
 
+            float accentCode = def.Accent && !own ? ChunkMesher.AccentCodeAt(cell.x, cell.z) : 0f;
             Mesh owned = null;
             GameObject body = null;
             if (GameLook.PlantRangeNow > 0f)
             {
-                int accent = def.Accent && !own ? Mathf.RoundToInt(ChunkMesher.AccentCodeAt(cell.x, cell.z) * 10f) : 0;
-                body = PlantBodies.CreateStandIn(block, hash, tint, own, accent, 1f, glow);
+                body = PlantBodies.CreateStandIn(block, hash, tint, own, Mathf.RoundToInt(accentCode * 10f), 1f, glow, step);
             }
 
-            body ??= PictureStandIn(Game.Content, Game.Atlas, Game.ChunkMaterial, block, own ? Color.black : tint, own ? 0f : 1f, glow, out owned);
+            body ??= PictureStandIn(Game.Content, Game.Atlas, Game.ChunkMaterial, block, own ? Color.black : tint, own ? 0f : 1f, glow, accentCode, wall != 0, out owned);
             if (body == null)
             {
                 return null;
             }
 
+            if (owned != null)
+            {
+                body.transform.localScale = new Vector3(1f, GrowthOutline.PictureStretch(key, cell, PictureHeight), 1f);
+            }
+
             var root = new GameObject("FloraSprout");
-            var at = Game.ScenePos(cell.x + 0.5f, cell.y + (hanging ? 1f : 0f), cell.z + 0.5f);
-            root.transform.position = at;
+            bool hanging = PlantForms.Hangs(key);
+            root.transform.position = Game.ScenePos(cell.x + 0.5f, cell.y + (hanging ? 1f : 0f), cell.z + 0.5f);
             if (hanging)
             {
                 root.transform.rotation = Quaternion.Euler(180f, 0f, 0f); // it grows down from the cell's ceiling
             }
 
             body.transform.SetParent(root.transform, false);
+            if (wall != 0)
+            {
+                GrowOutOfWall(root.transform, body.transform, ChunkMesher.WallInto(wall), ChunkMesher.WallVineMirrored(ChunkMesher.PlantColumn(cell.x, cell.z)));
+            }
+
             var sprout = root.AddComponent<Sprout>();
             sprout.OwnedMesh = owned;
             sprout.Grow(Vector3.one * PlantFrom, Vector3.one * PlantTo, seconds);
             return sprout;
         }
 
+        /// <summary>Moves the point a ledge vine's sprout grows from to its wall (a small one would float before it otherwise) and
+        /// turns its back there, as PlantBodies places the grown one.</summary>
+        private static void GrowOutOfWall(Transform root, Transform body, Vector3 into, bool mirrored)
+        {
+            root.position += into * 0.5f;
+            root.rotation = Quaternion.LookRotation(-into) * root.rotation;
+            body.localPosition = new Vector3(0f, 0f, -0.5f);
+            if (mirrored)
+            {
+                body.localScale = Vector3.Scale(body.localScale, new Vector3(-1f, 1f, 1f));
+            }
+        }
+
         /// <summary>The stand-in where plants are pictures: the species' tile on two crossed planes (both sides — the chunk
-        /// shader culls back faces), or on a slim column for a tile without holes (a solid plant form). In the chunk
-        /// shader's channels: full skylight and the tint mode, the plant's cutout code and world colour, its glow.</summary>
+        /// shader culls back faces), on one before its wall (<paramref name="onWall"/>), or on a slim column for a tile without
+        /// holes (a solid plant form). In the chunk shader's channels: full skylight and the tint mode, the plant's cutout code
+        /// and world colour, its glow.</summary>
         public static GameObject PictureStandIn(BlocksBeyondTheStars.Shared.Content.GameContent content, BlockTextureAtlas atlas,
-            Material chunkMaterial, BlockId block, Color tint, float tintMode, float glow, out Mesh mesh)
+            Material chunkMaterial, BlockId block, Color tint, float tintMode, float glow, float accentCode, bool onWall, out Mesh mesh)
         {
             mesh = null;
             if (atlas == null || chunkMaterial == null || content == null)
@@ -209,17 +263,30 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool cutout = ChunkMesher.IsCutoutPlant(content, block);
-            var geometry = new PictureGeometry(atlas.TileUv(block.Value));
-            if (cutout)
+            string key = content.BlockById(block)?.Key ?? string.Empty;
+            int family = PlantForms.FamilyOf(key);
+            Rect uv = atlas.TileUv(block.Value);
+            if (onWall)
             {
-                geometry.CrossedPlanes();
+                uv = new Rect(uv.xMax, uv.y, -uv.width, uv.height); // seen from its front, the strands stand where the body's do
+            }
+
+            var geometry = new PictureGeometry(uv, cutout && PlantForms.Hangs(key));
+            if (onWall)
+            {
+                geometry.WallPlane();
+            }
+            else if (cutout)
+            {
+                geometry.CrossedPlanes(PlantForms.IsGrowth(family) ? PlantForms.ReachOf(family) : 0.42f);
             }
             else
             {
                 geometry.Column();
             }
 
-            mesh = geometry.ToMesh(content, block, cutout, tint, tintMode, glow);
+            float code = !cutout ? 0f : ChunkMesher.StandsStill(family) ? ChunkMesher.LeafCodeStone : ChunkMesher.LeafCodePlant + accentCode;
+            mesh = geometry.ToMesh(content, block, code, tint, tintMode, glow);
             var go = new GameObject("PlantPicture");
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
@@ -237,16 +304,19 @@ namespace BlocksBeyondTheStars.Client
             private readonly List<Vector2> _uvs = new List<Vector2>();
             private readonly List<int> _tris = new List<int>();
             private readonly Rect _uv;
+            private readonly bool _rootUp;
 
-            public PictureGeometry(Rect uv)
+            /// <param name="rootUp">A hanging plant's tile is painted as it hangs, its root in the top row.</param>
+            public PictureGeometry(Rect uv, bool rootUp)
             {
                 _uv = uv;
+                _rootUp = rootUp;
             }
 
             /// <summary>Two crossed planes, each drawn from both sides (the chunk shader culls back faces).</summary>
-            public void CrossedPlanes()
+            public void CrossedPlanes(float w)
             {
-                const float w = 0.42f, h = 0.9f;
+                const float h = PictureHeight;
                 for (int plane = 0; plane < 2; plane++)
                 {
                     Vector3 across = plane == 0 ? Vector3.right : Vector3.forward;
@@ -254,6 +324,13 @@ namespace BlocksBeyondTheStars.Client
                     Quad(a, b, b + up, a + up);
                     Quad(b, a, a + up, b + up);
                 }
+            }
+
+            /// <summary>One plane across the whole cell where a ledge vine's stems hang, seen from its open side.</summary>
+            public void WallPlane()
+            {
+                Vector3 a = new Vector3(0.5f, 0f, PlantForms.WallVineDepth), b = new Vector3(-0.5f, 0f, PlantForms.WallVineDepth);
+                Quad(a, b, b + (Vector3.up * PictureHeight), a + (Vector3.up * PictureHeight));
             }
 
             /// <summary>A slim column with a lid, for a tile without holes (a solid plant form).</summary>
@@ -273,7 +350,7 @@ namespace BlocksBeyondTheStars.Client
 
             private void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
-                // a, b = the lower corners, c, d = the upper ones above b and a; the tile runs root (v = 0) to tip.
+                // a, b = the lower corners, c, d = the upper ones above b and a; the tile runs root to tip.
                 int i = _verts.Count;
                 Vector3 n = Vector3.Cross(b - a, d - a).normalized;
                 _verts.Add(a); _verts.Add(b); _verts.Add(c); _verts.Add(d);
@@ -282,14 +359,15 @@ namespace BlocksBeyondTheStars.Client
                     _normals.Add(n);
                 }
 
-                _uvs.Add(new Vector2(_uv.xMin, _uv.yMin)); _uvs.Add(new Vector2(_uv.xMax, _uv.yMin));
-                _uvs.Add(new Vector2(_uv.xMax, _uv.yMax)); _uvs.Add(new Vector2(_uv.xMin, _uv.yMax));
+                float root = _rootUp ? _uv.yMax : _uv.yMin, tip = _rootUp ? _uv.yMin : _uv.yMax;
+                _uvs.Add(new Vector2(_uv.xMin, root)); _uvs.Add(new Vector2(_uv.xMax, root));
+                _uvs.Add(new Vector2(_uv.xMax, tip)); _uvs.Add(new Vector2(_uv.xMin, tip));
                 _tris.Add(i); _tris.Add(i + 1); _tris.Add(i + 2); _tris.Add(i); _tris.Add(i + 2); _tris.Add(i + 3);
             }
 
             /// <summary>The mesh, in the chunk shader's channels: full skylight and the tint mode, the plant's cutout code
             /// and world colour, its material and glow.</summary>
-            public Mesh ToMesh(BlocksBeyondTheStars.Shared.Content.GameContent content, BlockId block, bool cutout, Color tint,
+            public Mesh ToMesh(BlocksBeyondTheStars.Shared.Content.GameContent content, BlockId block, float leafCode, Color tint,
                 float tintMode, float glow)
             {
                 var material = ChunkMesher.MaterialFor(content, block);
@@ -302,7 +380,7 @@ namespace BlocksBeyondTheStars.Client
                 for (int i = 0; i < count; i++)
                 {
                     sky.Add(new Vector2(1f, tintMode));
-                    leaf.Add(new Vector4(cutout ? ChunkMesher.LeafCodePlant : 0f, tint.r, tint.g, tint.b));
+                    leaf.Add(new Vector4(leafCode, tint.r, tint.g, tint.b));
                     zero.Add(Vector4.zero);
                     colors.Add(new Color(material.x, material.y, 1f, glow));
                     tangents.Add(new Vector4(1f, 0f, 0f, 1f));

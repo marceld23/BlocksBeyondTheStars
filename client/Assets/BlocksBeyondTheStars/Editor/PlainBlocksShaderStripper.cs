@@ -10,25 +10,19 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client.EditorTools
 {
     /// <summary>
-    /// Leaves out the versions of the block shader that no device ever draws: the short one of Low and Potato
+    /// Leaves out the versions of the world's shaders that no device ever draws: the short one of Low and Potato
     /// (<see cref="GameLook.PlainBlocksKeyword"/>) together with the traced light, which is High's alone, and in the browser the
-    /// short one altogether, because there every version is short already.
+    /// short one altogether, because there every version is short already. So a browser build has no variant more for the keyword.
     /// </summary>
     public sealed class PlainBlocksShaderStripper : IPreprocessShaders
     {
-        private const string BlockShader = "BlocksBeyondTheStars/BlockAtlas";
         private const string TracedKeyword = "_SCREEN_SPACE_IRRADIANCE";
 
         public int callbackOrder => 0;
 
         public void OnProcessShader(Shader shader, ShaderSnippetData snippet, IList<ShaderCompilerData> data)
         {
-            if (shader.name != BlockShader)
-            {
-                return;
-            }
-
-            var plain = shader.keywordSpace.FindKeyword(GameLook.PlainBlocksKeyword);
+            var plain = shader.keywordSpace.FindKeyword(GameLook.PlainBlocksKeyword); // not valid = a shader without a short version
             var traced = shader.keywordSpace.FindKeyword(TracedKeyword);
             bool browser = EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL;
             for (int i = data.Count - 1; plain.isValid && i >= 0; i--)

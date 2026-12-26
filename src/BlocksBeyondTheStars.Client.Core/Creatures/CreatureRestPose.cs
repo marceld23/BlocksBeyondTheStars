@@ -33,6 +33,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#2009: share of the leg length an ambusher flattens itself by.</summary>
         public const float LurkShare = 0.3f;
 
+        /// <summary>How far a lying foot stands out from under its hip, to the side its knee goes, as a share of the leg: with
+        /// the foot straight below the hip the knee of a body this low would be in the ground.</summary>
+        public const float LieReach = 0.25f;
+
         /// <summary>The gap the lowest part keeps above the ground: a share of the body unit, at least 2 cm — enough that
         /// the body's slow breathing (a 2 % stretch) never touches the ground.</summary>
         public static float Margin(float unit) => Math.Max(0.02f, 0.04f * unit);
@@ -54,6 +58,20 @@ namespace BlocksBeyondTheStars.Client
 
             drop += lurk * legLength * LurkShare;
             return Math.Min(drop, Math.Max(0f, limit));
+        }
+
+        /// <summary>Where a lying foot goes, forward (+) or back (−) of where it stands. The leg itself is solved from there like
+        /// a standing one, so the sole is on the ground whatever the body's height, and the knee folds the way it was built
+        /// (<paramref name="kneeSign"/>). The fixed angles used before (thigh 70°, knee 105°, the thigh's side taken from the
+        /// row) put the feet of a body with room 16 % of the leg into the ground, left them in the air under a body without,
+        /// and stood the shins of two-legged figures and of the back rows of many-leggers upright behind the back.</summary>
+        /// <param name="hipHeight">The hip above the ground now: a body that had no room to come down keeps its legs nearly
+        /// stretched, and its feet go out only as far as they still reach the ground.</param>
+        public static float FootShift(float rest, float legLength, float hipHeight, int kneeSign)
+        {
+            float stretched = 0.97f * legLength;
+            float reach = (float)Math.Sqrt(Math.Max(0f, (stretched * stretched) - (hipHeight * hipHeight)));
+            return rest * Math.Min(legLength * LieReach, reach) * (kneeSign >= 0 ? 1f : -1f);
         }
     }
 }

@@ -167,6 +167,8 @@ public sealed class FootstepSurfaceTests
         var flower = new Grid().World(0, 0, 0, "snow").World(0, 1, 0, "flora_flower");
         Assert.Equal("step_snow", flower.CueStandingOnCellZero()); // a flower adds nothing: the floor speaks
 
+        Assert.Equal("step_grass", FootstepSurface.CoverCueFor("flora_bigtuft"));
+        Assert.Equal("step_grass", FootstepSurface.CoverCueFor("flora_grasstuft"));
         Assert.Null(FootstepSurface.CoverCueFor("air"));
         Assert.Null(FootstepSurface.CoverCueFor(null));
         Assert.Null(FootstepSurface.CoverCueFor("water_spout")); // a machine, not water

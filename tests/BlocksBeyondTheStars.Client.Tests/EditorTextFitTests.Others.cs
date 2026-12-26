@@ -54,10 +54,6 @@ public sealed partial class EditorTextFitTests
             "ui.settings.show_all_objectives_hint", "ui.settings.third_person_view_hint"),
         Label("Settings: soft distance label (390 px at 20, #3462)", 390f, 20, "ui.settings.distance_softness"),
         Label("Settings: third-person view label (390 px at 20, #4027)", 390f, 20, "ui.settings.third_person_view"),
-        // #3615: the giant wrecks — the travel screen's paragraph (CraftingTechShipUI.Map.cs, 600 × 150 at 18: seven lines) and
-        // the planet map's legend slot (WorldMap.cs, 140 px slot − 36 for the icon, at 15).
-        // #3902: an escort cruiser's wreck shows its ship text in the same box (GiantWreckText.DerelictDetail).
-        Wrap("Travel screen: giant wreck detail (600 × 150 at 18)", 600f, 7, 18, "ui.map.giantwreck_detail", "giantship.escort_cruiser.desc"),
         // #4039: the New-world form's mode box narrowed to the first three cards (MyWorldsLayout.ModeBoxW = 707, hints 150 high
         // at 15: eight lines; the Sandbox hint shares them with the flight line) and "World options…" under the fourth card.
         Wrap("New world: Hard Survival hint (707 × 150 at 15)", 707f, 8, 15, "ui.save.hard_hint"),
@@ -70,6 +66,7 @@ public sealed partial class EditorTextFitTests
         FitLine("Browser menu: desktop hint kicker (upper case, 592 px)", 592f * FaceKickerShare, 13, 16, "ui.menu.desktop_hint_title"),
         Wrap("Browser menu: desktop hint line (628 × 60 at 15)", 628f, 3, 15, "ui.menu.desktop_hint_body"),
         FitLine("Browser menu: desktop hint link (400 px, 18 → 13)", 400f, 13, 18, "ui.menu.desktop_hint_link"),
+        // #3615: the planet map's legend slot (WorldMap.cs, 140 px slot − 36 for the icon, at 15).
         Label("Planet map legend: giant wreck (104 px at 15)", 104f, 15, "ui.map.kind_giant_wreck"),
         Label("Planet map legend: lost civilization (104 px at 15, #3642)", 104f, 15, "ui.map.kind_civilization"),
         Label("Planet map legend: guardian giant (104 px at 15, #3676)", 104f, 15, "ui.map.kind_guardian_giant"),

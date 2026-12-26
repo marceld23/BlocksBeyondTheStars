@@ -77,7 +77,7 @@ namespace BlocksBeyondTheStars.Client
                 return LeavesCue;
             }
 
-            return Has(k, "grass") || Has(k, "clover") ? GrassCue : null;
+            return Has(k, "grass") || Has(k, "clover") || Has(k, "tuft") || Has(k, "vine") ? GrassCue : null;
         }
 
         /// <summary>The footstep clip for a block key (key heuristic) — the floor underfoot, or the wall a climber's hands and

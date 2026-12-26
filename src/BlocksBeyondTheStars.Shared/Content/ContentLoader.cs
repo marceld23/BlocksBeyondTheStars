@@ -247,6 +247,16 @@ public static partial class ContentLoader
         // The credit market (epic #4243) is optional the same way: no market.json → nothing has a value and no counter trades.
         content.SetMarket(LoadOptional<MarketDefinition>(Path.Combine(dataDir, "market.json")));
 
+        // The growth forms (terrain generation 62) are optional the same way: no growth.json → no world grows any.
+        // Said aloud all the same: a server without the file grows another world from the same seed.
+        string growthFile = Path.Combine(dataDir, "growth.json");
+        if (!File.Exists(growthFile))
+        {
+            warn?.Invoke("growth.json is missing: no world grows crystal groups, ball plants or thick tufts.");
+        }
+
+        content.SetGrowth(LoadOptional<GrowthTable>(growthFile));
+
         content.Validate();
         content.WarnAuthoredCreatureHomes(warn); // #3973: a home on a type this content does not have
         SetPlanetMaps(content, Path.Combine(dataDir, PlanetMapCodec.DataFolder), warn);

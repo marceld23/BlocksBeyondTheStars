@@ -26,6 +26,8 @@ namespace BlocksBeyondTheStars.Client
     /// a gale ("dust") or a sandstorm is thin streaks in the ground's colour (white spindrift on frozen worlds), varied
     /// per grain, fading in, at the edge and near the camera, and dimmed by the world light at night — the rules live in
     /// <see cref="WindGrit"/> (Client.Core), the grit-only parts in <c>WeatherFx3D.Grit.cs</c>.</para>
+    /// <para>On desktop clients from Medium up <see cref="WeatherBits"/> draws the same drops with forms of their own
+    /// (<c>WeatherFx3D.Bits.cs</c>); the streaks and dots described here are what Low, Potato and the browser show.</para>
     /// </summary>
     public sealed partial class WeatherFx3D : MonoBehaviour
     {
@@ -53,11 +55,14 @@ namespace BlocksBeyondTheStars.Client
         private string _styledPrecip;         // the precipitation kind the renderer is currently set up for (mode, material, stretch)
         private readonly System.Random _rng = new System.Random(13);
         private System.Func<int, int, int, bool> _stopsDrops; // StopsDrops as one delegate: the path check runs per drop and frame
+        private System.Func<int, int, int, bool> _columnOpen; // ColumnOpen and
+        private System.Func<int, int, int, bool> _isBlock;    // IsBlock for SporeRise, likewise made once
 
         // Per-cell "open sky above?" cache so per-drop spawn checks stay cheap; cleared once a second so block edits and
         // freshly streamed chunks are picked up. Keyed by the spawn CELL, not the column: the answer depends on the height
         // (a probe above a roof is open, one below it is not) — a per-column key let grit spawn inside houses (#3203 review).
         private readonly Dictionary<(int X, int Y, int Z), bool> _skyOpen = new Dictionary<(int X, int Y, int Z), bool>(512);
+        private readonly Dictionary<(int X, int Y, int Z), int> _riseFrom = new Dictionary<(int X, int Y, int Z), int>(512); // the same for SporeRise.Start
         private float _skyCacheTimer;
         private string _loggedPrecip = "none"; // diagnostics: last precipitation kind written to the log
 
@@ -69,6 +74,8 @@ namespace BlocksBeyondTheStars.Client
             _age = new float[Pool];
             _particles = new ParticleSystem.Particle[Pool];
             _stopsDrops = StopsDrops;
+            _columnOpen = ColumnOpen;
+            _isBlock = IsBlock;
             for (int i = 0; i < Pool; i++)
             {
                 _speed[i] = 26f + (float)_rng.NextDouble() * 16f;
@@ -100,6 +107,7 @@ namespace BlocksBeyondTheStars.Client
             _psr.lengthScale = 1f;
             _psr.sharedMaterial = FxKit.StreakMaterial();
             _ps.Play();
+            WeatherBits.For(ref _bits, transform, Pool); // starts drawing its sheet of forms long before the first weather
         }
 
         private void OnEnable() => GameBootstrap.CaptureSnap += OnCaptureSnap;
@@ -194,6 +202,7 @@ namespace BlocksBeyondTheStars.Client
             public Color Drop;      // linear vertex colour, alpha incl. the envelope (everything but grit)
             public Color Styled;    // sRGB style colour for the splashes
             public int Count;
+            public WeatherBitLook Look; // the finer look, or null: dots and bars
         }
 
         /// <summary>Moves and draws one frame of <paramref name="precip"/>: the pool integrates its own positions and feeds the
@@ -205,10 +214,12 @@ namespace BlocksBeyondTheStars.Client
             {
                 _skyCacheTimer = 1f;
                 _skyOpen.Clear();
+                _riseFrom.Clear();
             }
 
             var f = new DropFrame { S = StyleFor(precip, env.Weather == "storm"), Precip = precip, Dt = Time.deltaTime, T = Time.time };
-            LogPrecipitation(env, precip);
+            f.Look = FinerLook(env, precip);
+            LogPrecipitation(env, precip, f.Look != null);
             // #2399: flakes (snow, hail, ash, spores) are round soft-dot billboards; everything else a streak stretched along
             // its motion. #3203: the blown grit (a gale's dust, a sandstorm) gets its per-world colour and per-grain variation.
             f.Flakes = precip is "snow" or "hail" or "ash" or "spores";
@@ -223,7 +234,7 @@ namespace BlocksBeyondTheStars.Client
             f.Drop.a = (precip is "snow" or "ash" or "spores" ? 0.85f : 0.9f) * _envelope;
             if (f.Grit)
             {
-                UpdateGritColours(env);
+                UpdateGritColours(env, litByShader: f.Look != null);
             }
 
             // Intensity comes from the SMOOTHED client value (#900), so an episode's swell and fade shows as a ramp in the
@@ -249,7 +260,7 @@ namespace BlocksBeyondTheStars.Client
                 StepDrop(i, in f, ref live);
             }
 
-            _ps.SetParticles(_particles, live);
+            Show(live, f.Look != null);
             LogDrops(live, f.Count, strength, f.CamPos);
         }
 
@@ -272,9 +283,7 @@ namespace BlocksBeyondTheStars.Client
                 _alive[i] = true;
             }
 
-            float wobble = Mathf.Sin(f.T * 2.2f + i) * f.S.Drift; // flakes/embers/sand swirl across the wind
-            float vertical = _speed[i] * f.S.Fall * (f.S.Rises ? 1f : -1f);
-            Vector3 step = (f.Drive + f.Across * wobble + new Vector3(0f, vertical, 0f)) * f.Dt;
+            Vector3 step = Velocity(i, in f) * f.Dt;
             Vector3 p = _pos[i] + step;
             // Rising motes leave upward; falling ones die below the camera or on the first block in their way (#4350: the whole
             // way of this frame counts — a fast drop used to jump over a thin ceiling and fall on inside the room).
@@ -291,7 +300,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (hit && !f.S.Rises && Particles && !f.Flakes)
             {
-                Splash(_pos[i] + step * way, step, f.CamPos, f.Styled, f.Precip);
+                Splash(_pos[i] + step * way, step, in f);
             }
 
             if (gone || hit || (p - f.CamPos).sqrMagnitude > KillRadius * KillRadius)
@@ -321,10 +330,15 @@ namespace BlocksBeyondTheStars.Client
             part.position = p;
             part.velocity = f.Dt > 1e-5f ? step / f.Dt : Vector3.down; // stretch direction + length (streaks)
             part.startSize = f.Grit ? f.Size * WindGrit.GrainSize(i) : f.Size;
-            part.startColor = f.Grit ? GritColour(i, p, f.CamPos) : f.Drop;
+            part.startColor = f.Grit ? GritColour(i, p, in f) : f.Drop;
             part.startLifetime = 1000f;
             part.remainingLifetime = 1000f;
             part.rotation = 0f;
+            if (f.Look != null)
+            {
+                part.startSize = WeatherBitRules.Size(f.Look, i);
+                part.remainingLifetime = 1000f * (1f - WeatherBitRules.SlotAge(i)); // the age tells the shader the slot
+            }
         }
 
         /// <summary>Per precipitation kind (the first rain of a session included — this used to key on the flake/streak flip
@@ -347,12 +361,12 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Playtest 2026-09-05 ("no rain in a thunderstorm"): one line per precipitation change so the Player.log
         /// says what the client was told and how many drops it tried to show.</summary>
-        private void LogPrecipitation(BlocksBeyondTheStars.Networking.Messages.WorldEnvironment env, string precip)
+        private void LogPrecipitation(BlocksBeyondTheStars.Networking.Messages.WorldEnvironment env, string precip, bool finer)
         {
             if (!ReferenceEquals(precip, _loggedPrecip) && precip != _loggedPrecip)
             {
                 _loggedPrecip = precip;
-                Debug.Log($"[Weather3D] precipitation '{precip}' (weather {env.Weather}, intensity {env.Intensity:0.00}, exposed {Game?.ExposedToSky})");
+                Debug.Log($"[Weather3D] precipitation '{precip}' (weather {env.Weather}, intensity {env.Intensity:0.00}, exposed {Game?.ExposedToSky}, {(finer ? "forms" : "dots and bars")})");
             }
         }
 
@@ -365,19 +379,21 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _nextDropLog = Time.unscaledTime + 2f;
-            var b = _psr.bounds;
-            Debug.Log($"[Weather3D] drops live={live} count={count} strength={strength:F2} envelope={_envelope:F2} psCount={_ps.particleCount} playing={_ps.isPlaying} "
-                      + $"visible={_psr.isVisible} enabled={_psr.enabled} active={_ps.gameObject.activeInHierarchy} layer={_ps.gameObject.layer} "
-                      + $"mat={(_psr.sharedMaterial != null ? _psr.sharedMaterial.shader.name : "null")} bounds={b.center}/{b.size} cam={camPos} first={(live > 0 ? _particles[0].position : Vector3.zero)}");
+            var ps = _shown ?? _ps;
+            var psr = ps.GetComponent<ParticleSystemRenderer>();
+            var b = psr.bounds;
+            Debug.Log($"[Weather3D] drops live={live} count={count} strength={strength:F2} envelope={_envelope:F2} psCount={ps.particleCount} playing={ps.isPlaying} "
+                      + $"visible={psr.isVisible} enabled={psr.enabled} active={ps.gameObject.activeInHierarchy} layer={ps.gameObject.layer} "
+                      + $"mat={(psr.sharedMaterial != null ? psr.sharedMaterial.shader.name : "null")} bounds={b.center}/{b.size} cam={camPos} first={(live > 0 ? _particles[0].position : Vector3.zero)}");
         }
 
         private float _nextDropLog;
 
         /// <summary>A small splash where a drop meets the ground within sight of the camera (#2399): a puff for rain,
         /// a brighter one for acid, nothing for the dry forms. Every fourth hit, so the dust budget is never flooded.</summary>
-        private void Splash(Vector3 at, Vector3 step, Vector3 camPos, Color drop, string precip)
+        private void Splash(Vector3 at, Vector3 step, in DropFrame f)
         {
-            if (precip is "sandstorm" or "dust" or "meteor" || (at - camPos).sqrMagnitude > SplashRadius * SplashRadius
+            if (f.Precip is "sandstorm" or "dust" or "meteor" || (at - f.CamPos).sqrMagnitude > SplashRadius * SplashRadius
                 || _rng.Next(4) != 0)
             {
                 return;
@@ -385,7 +401,13 @@ namespace BlocksBeyondTheStars.Client
 
             // `at` is where the drop met the block; a touch back, so the puff sits on the surface and not in it.
             Vector3 surface = at - step.normalized * 0.05f;
-            Color c = precip == "acid" ? new Color(0.7f, 1f, 0.5f, 0.6f) : new Color(drop.r, drop.g, drop.b, 0.45f);
+            Color c = f.Precip == "acid" ? new Color(0.7f, 1f, 0.5f, 0.6f) : new Color(f.Styled.r, f.Styled.g, f.Styled.b, 0.45f);
+            if (f.Look != null)
+            {
+                FinerSplash(at, surface, c);
+                return;
+            }
+
             FxKit.Emit(FxKit.Kind.Dust, surface, Vector3.up * 0.6f, 0.22f, 0.28f, c);
         }
 
@@ -396,7 +418,7 @@ namespace BlocksBeyondTheStars.Client
         {
             for (int attempt = 0; attempt < 3; attempt++)
             {
-                // Falling weather appears above the camera; rising motes (spores) come up from below it.
+                // Falling weather appears above the camera; rising motes (spores) come up from below it, or from the ground.
                 float y = rises
                     ? -4f - (float)_rng.NextDouble() * 4f
                     : SpawnUp + (float)_rng.NextDouble() * 6f;
@@ -404,7 +426,7 @@ namespace BlocksBeyondTheStars.Client
                     (float)(_rng.NextDouble() * 2 - 1) * SpawnRadius,
                     y,
                     (float)(_rng.NextDouble() * 2 - 1) * SpawnRadius);
-                if (InSpawnSphere(p, camPos) && ColumnOpen(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z)))
+                if (rises ? FindRise(ref p, camPos) : InSpawnSphere(p, camPos) && ColumnOpen(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z)))
                 {
                     _pos[i] = p;
                     _age[i] = 0f;
@@ -413,6 +435,25 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return false;
+        }
+
+        /// <summary>Lifts the start of a rising mote onto the ground where the ground is higher (<see cref="SporeRise"/>). False = it has no
+        /// open sky here.</summary>
+        private bool FindRise(ref Vector3 p, Vector3 camPos)
+        {
+            int x = Mathf.FloorToInt(p.x), low = Mathf.FloorToInt(p.y), z = Mathf.FloorToInt(p.z);
+            if (!_riseFrom.TryGetValue((x, low, z), out int y))
+            {
+                y = SporeRise.Start(_columnOpen, _isBlock, x, z, low, Mathf.FloorToInt(camPos.y + SpawnUp));
+                _riseFrom[(x, low, z)] = y;
+            }
+
+            if (y > low)
+            {
+                p.y = y + ((float)_rng.NextDouble() * SporeRise.Lift);
+            }
+
+            return y != SporeRise.None && InSpawnSphere(p, camPos);
         }
 
         /// <summary>True when a drop moving between two points meets a block on its way; <paramref name="way"/> is the share of
@@ -427,6 +468,8 @@ namespace BlocksBeyondTheStars.Client
             var w = Game?.World;
             return w != null && (!w.GetBlock(x, y, z).IsAir || !Game.LandedShipBlockAt(x, y, z, out _, out _).IsAir);
         }
+
+        private bool IsBlock(int x, int y, int z) => Game?.World != null && !Game.World.GetBlock(x, y, z).IsAir;
 
         /// <summary>True when a spawn point lies well inside the sphere the drops live in (<see cref="KillRadius"/> less a
         /// margin) — a corner of the spawn box outside it would be recycled on its very next frame, a one-frame flicker.</summary>
@@ -490,6 +533,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 _ps.SetParticles(_particles, 0);
             }
+
+            _bits?.Hide(_particles);
         }
     }
 }

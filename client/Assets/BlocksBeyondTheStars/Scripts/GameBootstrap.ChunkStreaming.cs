@@ -43,6 +43,7 @@ namespace BlocksBeyondTheStars.Client
             public Mesh PendingCollider;  // #1529: built but not cooked — the chunk was beyond collider range
             public int PendingColliderGen;
             public bool DistanceVisible = true; // #1823: inside the renderer cull distance (RepositionChunks)
+            public bool? AtEdge; // a giant tree at that distance decides otherwise (GiantTreeEdgeView); null = the distance alone
             public bool ShadowsOnly;            // #1823: hidden by the visibility walk but still casting
 
             // #4046: the chunk's drawers (null until a build brings data for one) and its slot in the detail pass.
@@ -471,7 +472,7 @@ namespace BlocksBeyondTheStars.Client
                 // range. Frustum culling Unity does for free once the per-chunk bounds are correct.
                 // #1823: combined with the visibility walk (ApplyRendererState) — a chunk behind solid rock stays hidden
                 // even inside the draw distance.
-                view.DistanceVisible = distSq <= cullSq;
+                view.DistanceVisible = view.AtEdge ?? distSq <= cullSq;
                 if (view.Renderer != null)
                 {
                     ApplyRendererState(kv.Key, view, distSq, shadowSq);
@@ -1031,7 +1032,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 uploads++;
-                // The upload copied everything into the Unity meshes (+ GroundScatter's matrices), so the
+                // The upload copied everything into the Unity meshes (+ GroundScatter's copy of the points), so the
                 // pooled geometry buffers can go back for the next build.
                 built.Data.Release();
                 RecycleJob(job);

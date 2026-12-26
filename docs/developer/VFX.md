@@ -344,6 +344,35 @@ the shader side):
   average atlas colour or white spindrift on frozen worlds (`WindGrit.LookFor`), varied per grain, faded in, at the
   pool edge and near the camera, and multiplied by the `_Sc_Light` block light so it does not glow at night
   (`WeatherFx3D.Grit.cs`); it spawns through the air upwind and skims along the ground instead of dying on it.
+  Spores rise: they start 4 to 8 m below the eye, or on top of the ground where that is higher (`SporeRise`, Client.Core).
+- **Weather drops with forms** (`WeatherBits`, `WeatherBit.shader`; desktop, Medium and High): the same pool — the same
+  number of drops at the same places and speeds — drawn with a form each. Low, Potato and the browser keep the streaks and
+  dots above, in looks and in cost.
+  - *What each kind is* (`WeatherBitRules.LookFor`, Client.Core): snow = three six-armed flakes and a clump of small ones; hail =
+    cut ice grains with a glint; ash = crumbs of dull grey and black char, whose edge glows in thin patches close by, two in five of
+    them warm dots far away; spores = a
+    small ball with a rough skin and short hairs; rain, drizzle, sleet, acid, meteors = a slim line with a bright round head and
+    a tail that runs out, half to two thirds as wide as the old bar and about twice as long; grit = of twenty grains seven stones
+    (splinters of ice as spindrift), eight fine lines, five wide faint wisps.
+  - *The forms* are cells of one sheet (`WeatherForms`, 4 × 4 cells, 512², light and dark only — the colour stays the weather's or
+    the world's). It is drawn once per run on another thread, some tens of milliseconds; until it is there the plain look draws.
+  - *The shader* places the corners of every card itself: flakes turn and rock, lines lie along their velocity. It tells one drop
+    from another by its pool slot, which travels in the particle's age (`WeatherBitRules.SlotAge`). A form smaller than about
+    14 pixels goes over into a soft dot. A line's card is never narrower than 2.6 pixels, and a line thinner than one pixel gets
+    fainter; a grain of blown grit is never smaller than 5 pixels. Close by a line is never wider than `Slim` times its distance
+    (about 15 pixels at 1080 lines), so no drop becomes a broad bar. Right in front of the eye nothing is drawn
+    (`NearFrom`, `NearTo`); for a line its nearest point counts, because the tail of a drop that has fallen past still hangs there.
+  - *Light:* the world's light, the lamps and crystals of the place (LOOK.md §25), headlamps and flashes, once per corner. Water,
+    snow and hail never get darker than `Night` (0.85): the plain drops take no light at all, and a night's rain should stay as
+    visible as it was. Blown grit follows the world's light down, as the plain grit does. Ash, spores and meteors shine by
+    themselves, as they always did.
+  - *Sway:* flakes swing across and along the wind and hang at each turn (`WeatherBitRules.Sway`); on average they go nowhere.
+  - *Splashes:* as many as before, now five droplets thrown up and a ring that runs outward. On water the ring has its full
+    strength; on land it is faint (0.35) and shows only where something lies right below it. One particle system of its own (48 at
+    most), two cards a splash.
+  - *Reduced effects* thins the pool and drops the splashes as before; *Reduce flashes* takes the sparkle of the facets to 0.35.
+  - `weatherbits=off` (`-lookOff`, `PerfProbe`) brings the plain look back on every tier. The Player.log line
+    `[Weather3D] precipitation …` ends with `forms` or `dots and bars`.
 - **Cloud deck** (`Clouds`): the drift is accumulated per world step and the look eases toward the weather over
   ~10 s (`CloudDeck`, Client.Core, #3202) — the old `world time × wind` placement jumped whenever the wind changed.
 - **Shooting stars** (`ShootingStars`): a stretched particle on the night dome every 45–110 s (2–5 s in a meteor
@@ -591,6 +620,11 @@ and the lower presets never create one.
 | High | 1.0 | 8 | |
 
 *Reduced effects* halves the density and drops the optional layers (`FxKit.Rich`).
+
+The weather's drops: 280 at most, times the density and the weather's own strength, on every preset. With forms (Medium and High)
+they are one draw call and four vertices a drop as before, plus a second draw call while splashes are alive (48 at most, eight
+vertices each). One moment each at 1920 × 1080, the cards cover this much of the picture (dots and bars before): snow 0.3 % (0.8), rain 1.9 % (1.6),
+a thunderstorm 4.0 % (3.4), meteors 5.9 % (4.9), a sandstorm 6.2 % (2.8, its wisps are wide and faint).
 
 Emitter caps per kind are in `FxKit.BaseBudget`. Full breaks are limited to 6 per frame. The space dust is 900 quads at High, scaled down with density.
 The ambient motes (15/s outdoors, 2.5/s lamplight, 160 at most) and the campfires (6 fires; Low 3, Potato 2) scale

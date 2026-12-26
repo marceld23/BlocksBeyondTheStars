@@ -31,11 +31,15 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// <summary>The surface block's numeric id (ground), 0 for fluids or when unknown.</summary>
         public readonly ushort Block;
 
-        public FarSample(int top, FarSurface surface, ushort block)
+        /// <summary>The rock under a thin cover of snow, which the steep sides of such a column show; 0 = no cover.</summary>
+        public readonly ushort Under;
+
+        public FarSample(int top, FarSurface surface, ushort block, ushort under = 0)
         {
             Top = top;
             Surface = surface;
             Block = block;
+            Under = under;
         }
     }
 
@@ -127,6 +131,11 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// the streamed volcano is.</summary>
         public void VolcanoCratersNear(int worldX, int worldZ, int radius, List<VolcanoCrater> result)
             => _generator.VolcanoCratersNear(Planet, worldX, worldZ, radius, result);
+
+        /// <summary>The lone great trees (terrain generation 62) that root in a square of columns, in the square's own frame — the
+        /// generator's own answer (<see cref="WorldGenerator.LoneGreatTreesIn"/>), so each stands where its chunk will show it.</summary>
+        public void LoneGreatTreesIn(int x0, int z0, int size, List<LoneGreatTree> result)
+            => _generator.LoneGreatTreesIn(Planet, x0, z0, size, result);
 
         /// <summary>#3275: whether this world's geyser vents are volcanic (ash, embers) rather than water geysers
         /// (<see cref="WorldGenerator.VentsAreVolcanic"/>).</summary>
@@ -240,7 +249,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// <summary>The column's own top without any band: the sea (or its ice), a pond or river, or the covered land.</summary>
         private FarSample GroundSample(int worldX, int worldZ, int ground, bool detail)
         {
-            if (SeaLevel != int.MinValue && ground <= SeaLevel) // the generator's own sea-column test
+            if (SeaLevel != int.MinValue && ground < SeaLevel) // the generator's own sea-column test: ground exactly at sea level is dry shore
             {
                 // #2956: a frozen sea is ice from afar, as it is in the chunks — every column asks the chunks' own freeze
                 // rule (the ragged freeze edge, a hot zone's open water), on both levels, so they agree at their seam; a
@@ -264,7 +273,12 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             // #2956: the land wears the column pass's altitude snow and ice, not the bare biome surface.
             string? key = detail ? _generator.BiomeSurfaceKeyAt(Planet, worldX, worldZ) : null;
             var bare = new BlockId(BlockIdOf(key ?? Planet.SurfaceBlock));
-            return new FarSample(ground + 1, FarSurface.Ground, _generator.AltitudeClimateSurface(Planet, bare, ground).Value);
+            ushort cover = _generator.AltitudeClimateSurface(Planet, bare, ground).Value;
+
+            // Snow is one block deep in the chunks, on a snow biome as above the snow line: a cliff there is rock with a white rim. (Ice goes
+            // further down, and so does the blanket of a type that names its depth.)
+            ushort under = cover == BlockIdOf("snow") && Planet.SnowCoverDepth <= 1 ? BlockIdOf(Planet.DeepBlock) : (ushort)0;
+            return new FarSample(ground + 1, FarSurface.Ground, cover, under);
         }
 
         /// <summary>What a band's top reads as from afar (#2333): a pond or a fluid band is the sea's fluid, an ice

@@ -17,6 +17,34 @@ public sealed class LandscapePreviewTests
 {
     private static readonly GameContent Content = TestContent.Shared;
 
+    /// <summary>A world made with the option for plant life off grows no tree, so the horizon may not show one.</summary>
+    [Theory]
+    [InlineData(Frequency.Off, false)]
+    [InlineData(Frequency.VeryRare, true)]
+    public void AWorldMadeWithoutPlants_ShowsNoGreatTreeFromAfar(Frequency plants, bool shown)
+    {
+        using var h = new ClientServerHarness(Content, c =>
+        {
+            c.Seed = 11;
+            c.StartPlanet = "savanna";
+            c.World.FloraDensity = plants;
+        });
+        FarTerrainWorldInfo? far = null;
+        h.Client.FarTerrainWorldInfoReceived += m => far = m;
+        h.Join();
+        Assert.True(h.PumpUntil(() => far != null, 30), "the far terrain's world info must arrive");
+        Assert.Equal(!shown, far!.NoPlants);
+
+        var trees = new System.Collections.Generic.List<LoneGreatTree>();
+        FarTerrainSource.Create(Content, h.JoinAccepted!.WorldSeed, far)!.LoneGreatTreesIn(0, 0, 2000, trees);
+        Assert.Equal(shown, trees.Count > 0);
+        if (!shown)
+        {
+            h.Server.World.Generator.LoneGreatTreesIn(h.Server.World.Planet, 0, 0, 2000, trees);
+            Assert.Empty(trees); // the chunks say the same
+        }
+    }
+
     [Fact]
     public void TheStartPlanet_LooksTheSame_OnTheMapInTheFarViewAndUnderYourFeet()
     {

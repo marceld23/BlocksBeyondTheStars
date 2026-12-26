@@ -79,9 +79,11 @@ public sealed class WorldMetadata
     /// <c>light_green_flicker</c>, <c>strip_light_warm_flicker</c>, <c>strip_light_cyan_flicker</c> and the
     /// <c>alien_slime</c>. 30 = the furnishings from the players' wishes (#4583, #4586, #4587): the lamps <c>neon_tube</c>,
     /// <c>light_panel</c>, <c>ring_lamp</c> with their <c>_off</c> twins, the holo computer's four displays
-    /// (<c>holo_computer</c>, <c>_lava</c>, <c>_paint</c>, <c>_gpt</c>) and the <c>light_switch</c>.</para>
+    /// (<c>holo_computer</c>, <c>_lava</c>, <c>_paint</c>, <c>_gpt</c>) and the <c>light_switch</c>. 31 = the growth forms
+    /// (terrain generation 62: <c>flora_prismcluster</c>, <c>flora_orbcluster</c>, <c>flora_bigtuft</c>, <c>flora_ledgevine</c>,
+    /// <c>flora_fingercoral</c>, <c>flora_blossomvine</c>).</para>
     /// </summary>
-    public const int CurrentSaveVersion = 30;
+    public const int CurrentSaveVersion = 31;
 
     /// <summary>The save version of the build that last opened this world — see <see cref="CurrentSaveVersion"/>.
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>

@@ -161,8 +161,7 @@ namespace BlocksBeyondTheStars.Client
             y += 30f;
             foreach (string line in lines)
             {
-                UiKit.AddText(_detail, 20, y, 608, 26, line, 18, UiKit.TextCol, TextAnchor.UpperLeft);
-                y += 28f;
+                y = AddWrappedDetailLine(line, y, 26f, 18, UiKit.TextCol, 20f, 608f) + 2f;
             }
 
             return y + 6f;
@@ -192,8 +191,7 @@ namespace BlocksBeyondTheStars.Client
                     string value = L(row.ValueKey) + (string.IsNullOrEmpty(row.Extra) ? string.Empty : " (" + row.Extra + ")")
                                    + (string.IsNullOrEmpty(row.DetailKey) ? string.Empty : " · " + L(row.DetailKey));
                     UiKit.AddText(_detail, 38, y, 150, 26, L("ui.overview.topic." + row.Topic), 17, UiKit.CyanDim, TextAnchor.UpperLeft);
-                    UiKit.AddText(_detail, 190, y, 440, 26, value, 17, col, TextAnchor.UpperLeft);
-                    y += 28f;
+                    y = AddWrappedDetailLine(value, y, 26f, 17, col, 190f, 440f) + 2f;
                 }
 
                 y += 8f;
@@ -228,8 +226,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 Color col = ore.Abundance >= 2 ? UiKit.Cyan : ore.Abundance == 1 ? UiKit.TextCol : UiKit.CyanDim;
-                UiKit.AddText(_detail, 20, y, 608, 26, line, 18, col, TextAnchor.UpperLeft);
-                y += 28f;
+                y = AddWrappedDetailLine(line, y, 26f, 18, col, 20f, 608f) + 2f;
             }
 
             y += 6f;
@@ -287,13 +284,13 @@ namespace BlocksBeyondTheStars.Client
             if (!isCurrent)
             {
                 bool knownSystem = Game.KnowsSystem(sys.Id);
-                UiKit.AddText(_listContent, 8, y, 760, 56, L(knownSystem ? "ui.map.system_known_jump" : "ui.map.system_unexplored"), 19, UiKit.CyanDim, TextAnchor.UpperLeft);
-                y += 64f;
+                UiKit.AddMeasuredText(_listContent, 8, y, 760, L(knownSystem ? "ui.map.system_known_jump" : "ui.map.system_unexplored"), 19, UiKit.CyanDim, out float hintH);
+                y += Mathf.Max(56f, hintH) + 8f;
                 y = AddSystemJumpButton(_listContent, 0, y, 760, sys.Id);
                 if (HasClientLane(CurrentSystemId(), sys.Id))
                 {
-                    UiKit.AddText(_listContent, 8, y, 760, 24, "⇄ " + L("ui.map.lane_hint"), 16, UiKit.Cyan, TextAnchor.UpperLeft);
-                    y += 30f;
+                    UiKit.AddMeasuredText(_listContent, 8, y, 760, "⇄ " + L("ui.map.lane_hint"), 16, UiKit.Cyan, out float laneH);
+                    y += Mathf.Max(24f, laneH) + 6f;
                 }
 
                 if (!knownSystem)
@@ -492,15 +489,14 @@ namespace BlocksBeyondTheStars.Client
             // read on approach and its plating carved in flight. Say so instead of silently offering nothing.
             if (body.Kind == "Wreck")
             {
-                UiKit.AddText(_detail, 8, y, 600, 90, HudUi.ExpandKeyTokens(Game?.Localizer, L(body.Salvaged ? "ui.map.wreck_salvaged_detail" : "ui.map.wreck_detail")), 18, new Color(1f, 0.8f, 0.45f), TextAnchor.UpperLeft); // "flight chart ({key:FlightMap})" (#2502)
-                return y + 98f;
+                string wreck = HudUi.ExpandKeyTokens(Game?.Localizer, L(body.Salvaged ? "ui.map.wreck_salvaged_detail" : "ui.map.wreck_detail")); // "flight chart ({key:FlightMap})" (#2502)
+                return AddWrappedDetailLine(wreck, y, 26f, 18, new Color(1f, 0.8f, 0.45f)) + 8f;
             }
 
             // A debris field (#2353): the same kind of place — flown to, read on approach, carved and pulled in flight.
             if (body.Kind == "DebrisField")
             {
-                UiKit.AddText(_detail, 8, y, 600, 110, HudUi.ExpandKeyTokens(Game?.Localizer, L("ui.map.debris_detail")), 18, new Color(0.95f, 0.7f, 0.45f), TextAnchor.UpperLeft);
-                return y + 118f;
+                return AddWrappedDetailLine(HudUi.ExpandKeyTokens(Game?.Localizer, L("ui.map.debris_detail")), y, 26f, 18, new Color(0.95f, 0.7f, 0.45f)) + 8f;
             }
 
             return AddTravelRow(map, body, here, y);
@@ -562,14 +558,12 @@ namespace BlocksBeyondTheStars.Client
         private float AddStationDetail(NetBody body, bool here, float y)
         {
             // #2632: a derelict station — what it is and what waits aboard (no air where the hull is broken).
-            // #3615: a giant ship wreck has its own, longer paragraph (seven lines of room) — and so has an escort
-            // cruiser's wreck (#3902), which is no "old station" either.
+            // #3615: a giant ship wreck has its own, longer paragraph — and so has an escort cruiser's wreck (#3902), which
+            // is no "old station" either.
             if (BlocksBeyondTheStars.Client.Core.SpaceTargeting.IsDerelictId(body.Id))
             {
-                float h = BlocksBeyondTheStars.Client.Core.GiantWreckText.IsShipWreck(body.Id) ? GiantWreckDetailH : 110f;
-                UiKit.AddText(_detail, 8, y, 600, h, L(BlocksBeyondTheStars.Client.Core.GiantWreckText.DerelictDetail(body.Id)), 18,
-                    new Color(0.85f, 0.65f, 0.35f), TextAnchor.UpperLeft);
-                y += h + 8f;
+                y = AddWrappedDetailLine(L(BlocksBeyondTheStars.Client.Core.GiantWreckText.DerelictDetail(body.Id)), y, 26f, 18,
+                    new Color(0.85f, 0.65f, 0.35f)) + 8f;
             }
 
             bool mine = !string.IsNullOrEmpty(body.OwnerName) && body.OwnerName == Game.LocalPlayerId;
@@ -595,8 +589,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else
                 {
-                    UiKit.AddText(_detail, 8, y, 600, 50, L("ui.map.visit_to_unlock"), 18, new Color(1f, 0.8f, 0.45f), TextAnchor.UpperLeft);
-                    y += 58f;
+                    y = AddWrappedDetailLine(L("ui.map.visit_to_unlock"), y, 26f, 18, new Color(1f, 0.8f, 0.45f)) + 8f;
                 }
             }
 
@@ -660,10 +653,8 @@ namespace BlocksBeyondTheStars.Client
                 {
                     // A relay jump lane waives the generator (#1125 F-2) — say so instead of demanding one.
                     bool lane = destSystem != null && HasClientLane(CurrentSystemId(), destSystem.Id);
-                    UiKit.AddText(_detail, 8, y, 620, 24,
-                        lane ? "⇄ " + L("ui.map.lane_hint") : L("ui.map.hyperjump_hint"),
-                        16, lane ? UiKit.Cyan : UiKit.CyanDim, TextAnchor.UpperLeft);
-                    y += 30f;
+                    y = AddWrappedDetailLine(lane ? "⇄ " + L("ui.map.lane_hint") : L("ui.map.hyperjump_hint"), y, 24f, 16,
+                        lane ? UiKit.Cyan : UiKit.CyanDim) + 6f;
                 }
             }
             else
@@ -673,8 +664,7 @@ namespace BlocksBeyondTheStars.Client
                 // so a world you've only ever seen from orbit still has a way back onto the screen.
                 var lockedSystem = map.Systems.FirstOrDefault(s => s.Bodies.Any(b => b.Id == body.Id));
                 bool lockedCrossSystem = lockedSystem != null && lockedSystem.Id != CurrentSystemId();
-                UiKit.AddText(_detail, 8, y, 600, 56, L(lockedCrossSystem ? "ui.map.locked_cross_hint" : "ui.map.locked_hint"), 18, new Color(1f, 0.8f, 0.45f), TextAnchor.UpperLeft);
-                y += 64f;
+                y = AddWrappedDetailLine(L(lockedCrossSystem ? "ui.map.locked_cross_hint" : "ui.map.locked_hint"), y, 26f, 18, new Color(1f, 0.8f, 0.45f)) + 8f;
                 if (lockedCrossSystem)
                 {
                     y = AddSystemJumpButton(_detail, 8, y, 280, lockedSystem.Id);
@@ -746,8 +736,7 @@ namespace BlocksBeyondTheStars.Client
             int pct = req > 0 ? Mathf.Clamp(Mathf.RoundToInt(100f * got / req), 0, 100) : 0;
             UiKit.AddText(_detail, 8, y, 620, 28, L("ui.relay.title").Replace("{pct}", pct.ToString()), 20, UiKit.Cyan, TextAnchor.UpperLeft);
             y += 32f;
-            UiKit.AddText(_detail, 8, y, 620, 44, L("ui.relay.hint"), 16, UiKit.CyanDim, TextAnchor.UpperLeft);
-            y += 50f;
+            y = AddWrappedDetailLine(L("ui.relay.hint"), y, 44f, 16, UiKit.CyanDim) + 6f;
 
             for (int i = 0; i < relay.Items.Length && i < relay.Required.Length && i < relay.Contributed.Length; i++)
             {

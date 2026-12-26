@@ -188,6 +188,9 @@ namespace BlocksBeyondTheStars.Client
         /// (<see cref="CreatureHeadRest"/>), and <see cref="LieDownLimit"/> was measured with it.</summary>
         public float RestHeadPitch = CreatureHeadRest.Full;
 
+        /// <summary>An upright figure (every body with arms): its head stands on the neck, so it only nods in its sleep.</summary>
+        public bool Upright;
+
         /// <summary>Stable per-species hash, so per-individual variation stays deterministic across clients.</summary>
         public int IdHash;
 

@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -93,11 +94,14 @@ public static class FloraGenerator
                 Id = "fl" + i,
                 Name = NameGenerator.Flora(rng),
                 BlockKey = archetype.Key,
-                Toxic = rng.NextDouble() < 0.3,  // most flora is benign; a notable minority is toxic
+                // Most flora is benign; a notable minority is toxic — never a stone (a crystal group, generation 62).
+                Toxic = rng.NextDouble() < 0.3 && !GrowthForms.IsMineral(archetype.Key),
                 Aquatic = archetype.Aquatic,
                 // A species of a later wave (#1756, MinGeneration) draws its roll like every other — the draw keeps
                 // the rng stream identical — but stays inactive on a world whose generation predates it.
-                Active = rng.NextDouble() < chance && archetype.MinGeneration <= terrainGeneration,
+                // A growth form (generation 62) stands where the table names the world, whatever it rolled.
+                Active = (rng.NextDouble() < chance || archetype.Growth) && archetype.MinGeneration <= terrainGeneration
+                    && (!archetype.Growth || planet.Growth?.Grows(archetype.Key) == true),
             });
             i++;
         }
@@ -470,9 +474,9 @@ public static class FloraGenerator
     }
 
     /// <summary>Whether a species can be what keeps a SURFACE host planted: a cave-only species (generation 11) grows
-    /// underground and the rainbow class only in rare clusters, so neither may stand in for a surface's plant life.
-    /// Both are new in generation 11, so no older roster ever met them here.</summary>
-    private static bool SurfaceCover(FloraCatalog.Species sp) => sp.OnSurface && !sp.Rainbow;
+    /// underground, the rainbow class only in rare clusters and a growth form (generation 62) only in the hearts of its own
+    /// pass, so none of them may stand in for a surface's plant life. Left out here, their hosts also change no older roster.</summary>
+    private static bool SurfaceCover(FloraCatalog.Species sp) => sp.OnSurface && !sp.Rainbow && !sp.Growth;
 
     private static bool SurfaceCover(string blockKey) => FloraCatalog.Find(blockKey) is { } sp && SurfaceCover(sp);
 

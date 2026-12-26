@@ -118,10 +118,14 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // Re-pinned 2026-12-24 (the look package): new gloss values of the materials and the light of the chamfers, both vertex
         // data. Geometry did not change (15423 verts, 6997 + 140 tris, 2886 collider tris); deep and sky unchanged. With the
         // changes switched off the mesher reproduces the pins of 2026-12-23 bit for bit.
+        // Re-pinned 2026-12-26 (the third look round): six more blocks (the growth forms) shifted the block ids and atlas slots,
+        // and a plant's crossed picture states the colour of its body. Geometry did not change (19330 / 15423 verts, 8744 + 306 /
+        // 6997 + 140 tris, 3316 / 2886 collider tris); sky unchanged. With the content of 2026-12-25 and the pictures' old colour
+        // mode the mesher reproduces the pins of 2026-12-24 bit for bit.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x655ebd5c61ce6d39UL,
-            ["surface (5,2,7)"] = 0x35e9ebdddc6738a8UL,
+            ["deep (5,1,7)"] = 0x1a66665388418badUL,
+            ["surface (5,2,7)"] = 0xdf7b6cd54e9c72d8UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 

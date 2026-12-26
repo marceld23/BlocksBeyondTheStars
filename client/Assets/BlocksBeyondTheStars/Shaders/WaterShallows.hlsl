@@ -19,6 +19,15 @@ float BbtsShallowWay(float deep, float ray)
     return deep + 0.35 * max(ray - deep, 0.0);
 }
 
+// The same way, longer or shorter by how far from the bank it lies: `shore` = 1 at the waterline, 0 three blocks out, smooth over the
+// blocks' corners (the mesher's water.y). The bed goes down in whole blocks, and pale sand met deep blue there in one hard cut. So the
+// sand turns turquoise on its way out before the step, and behind it, or under a steep bank, the deep begins lighter. What lies
+// just below the surface keeps its colour, and so does the deep farther out.
+float BbtsShallowShore(float way, float shore)
+{
+    return way + 0.35 * clamp(lerp(4.5, 1.0, shore) - way, -4.0 * shore, 2.0 * min(way, 1.0));
+}
+
 // How much of the bed's light comes through `way` metres, per channel. The first metre takes little (of blue water's bed a third
 // of the red and a sixth of the blue); from the second on every metre takes its full share, so the bed is gone at about the same depth as in BbtsWaterClear. That one takes its
 // first share at once, and the bed lay under a coloured glaze from the waterline on. The colours far from the water's own go

@@ -47,6 +47,20 @@ namespace BlocksBeyondTheStars.Client
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
         }
 
+        /// <summary>The URP renderer without ambient occlusion (the one of Low and Potato).</summary>
+        private const int PlainRendererIndex = 1;
+
+        /// <summary>The HUD camera draws flat canvases and nothing else. Without URP data of its own it took the pipeline's default
+        /// renderer: full ambient occlusion over an empty depth and a search for shadow casters, every frame, neither of which can
+        /// show in the HUD. The depth texture stays: without it URP draws straight into the HUD texture, and that has no stencil
+        /// for the canvases' masks in the Editor and in development builds.</summary>
+        public static void KeepPlain(Camera hudCamera)
+        {
+            var data = hudCamera.GetUniversalAdditionalCameraData();
+            data.SetRenderer(PlainRendererIndex);
+            data.renderShadows = false;
+        }
+
         /// <summary>The HUD render texture as an RTHandle (imported into the render graph each frame so the glow
         /// chain can read it). Null = composite only, no glow.</summary>
         public void SetHud(RTHandle hud)

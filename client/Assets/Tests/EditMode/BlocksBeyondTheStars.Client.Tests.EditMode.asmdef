@@ -18,6 +18,7 @@
     "BlocksBeyondTheStars.Client.Core.dll",
     "BlocksBeyondTheStars.Shared.dll",
     "BlocksBeyondTheStars.Networking.dll",
+    "BlocksBeyondTheStars.WorldGeneration.dll",
     "Concentus.dll"
   ],
   "autoReferenced": false,

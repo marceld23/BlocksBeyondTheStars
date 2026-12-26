@@ -6,9 +6,9 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The material of the blocks close to the player, on a desktop client on Medium and High (<c>NearSurface.hlsl</c>): the fine
-    /// relief of sand, earth, rock, snow and wood, the calmer joints and the soft patches of open ground, and the wear of
-    /// metal. Medium draws a short version of the relief and of the wear; the joints and the patches are the same there. Low,
+    /// The material of the blocks close to the player, on a desktop client on Medium and High (<c>NearSurface.hlsl</c>): the
+    /// forms of sand, earth, rock, snow, ice, crystal and wood (<see cref="SurfaceForms"/>), the calmer joints and the soft patches of open
+    /// ground, and the wear of metal. On Medium the forms end sooner and the wear is shorter; the joints and the patches are the same there. Low,
     /// Potato, the browser and phones get zeros, and with them the plain faces they always had; so does
     /// <see cref="LookProbe.NearDetailOff"/>.
     /// </summary>
@@ -32,12 +32,12 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int LookNearFineId = Shader.PropertyToID("_Sc_LookNearFine");
         private static readonly int LookGroundId = Shader.PropertyToID("_Sc_LookGround");
 
-        /// <summary>What the block shader draws of it at the slider's setting: x = the relief (candy keeps smooth faces), y = how calm the
+        /// <summary>What the block shader draws of it at the slider's setting: x = the forms (candy keeps smooth faces; 0 while there are none to show), y = how calm the
         /// joints of flat ground are, z = the ground patches, w = the wear of metal (candy polishes it). All 0 = none.</summary>
         public static Vector4 NearVector => !FineLight || LookProbe.NearDetailOff
             ? Vector4.zero
             : new Vector4(
-                Styled(1.25f, 1f, 0.25f),
+                SurfaceForms.Shown ? Styled(1.25f, 1f, 0.25f) : 0f,
                 CalmJointsOff ? 0f : Styled(1f, 1f, 0.7f),
                 GroundPatchesOff ? 0f : Styled(0.6f, GroundPatches, 0.4f),
                 MetalWearOff ? 0f : Styled(1.2f, 1f, 0.4f));
@@ -46,22 +46,31 @@ namespace BlocksBeyondTheStars.Client
         /// sun is held below white, y = a plain of crystal is drawn as one body of stone instead of a field of tiles. All 0 = none.</summary>
         public static Vector4 GroundVector => !FineLight || LookProbe.NearDetailOff ? Vector4.zero : new Vector4(1f, 1f, 0f, 0f);
 
-        /// <summary>The block shader's version for the devices without the finer light: the same picture, but the compiler knows that
-        /// everything of it is 0 and leaves it out. The browser has those zeros built in and is built without this version.</summary>
+        /// <summary>The short version of the world's shaders for Low and Potato (blocks, water and glass, models, far land, sky and
+        /// clouds): the same picture, but the compiler knows that what starts at Medium is 0 and leaves it out. The browser has those
+        /// zeros built in and is built without this version.</summary>
         public const string PlainBlocksKeyword = "BBTS_PLAIN_BLOCKS";
 
-        /// <summary>This device and preset draw the blocks with the short version.</summary>
-        public static bool PlainBlocks => !FineLight && Application.platform != RuntimePlatform.WebGLPlayer;
+        /// <summary>This preset draws with the short version. It hangs on the preset alone: the water's screen effects start at Medium on
+        /// every device, and the short version has none.</summary>
+        public static bool PlainBlocks => (FxKit.Preset < QualityPreset.Medium || LookProbe.FineBlocksOff) && Application.platform != RuntimePlatform.WebGLPlayer;
 
-        /// <summary>Tells the block shader about it, every frame with the finer light.</summary>
-        private static void PublishNearSurface()
+        /// <summary>Turns the version on or off, with every change of the preset (<see cref="ConfigureTier"/>) and every frame with the
+        /// finer light, for the probe's switch.</summary>
+        private static void PublishPlainBlocks()
         {
             if (Shader.IsKeywordEnabled(PlainBlocksKeyword) != PlainBlocks)
             {
                 if (PlainBlocks) Shader.EnableKeyword(PlainBlocksKeyword);
                 else Shader.DisableKeyword(PlainBlocksKeyword);
             }
+        }
 
+        /// <summary>Tells the block shader about the material up close, every frame with the finer light.</summary>
+        private static void PublishNearSurface()
+        {
+            PublishPlainBlocks();
+            SurfaceForms.Keep(FineLight);
             Shader.SetGlobalVector(LookNearId, NearVector);
             Shader.SetGlobalVector(LookGroundId, GroundVector);
             Shader.SetGlobalFloat(LookNearFineId, FxKit.Preset >= QualityPreset.High ? 1f : 0f);

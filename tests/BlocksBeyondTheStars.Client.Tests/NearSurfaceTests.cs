@@ -32,16 +32,28 @@ public sealed class NearSurfaceTests
     [InlineData("red_sand", NearSurface.Sand)]
     [InlineData("black_sand", NearSurface.Sand)]
     [InlineData("ash", NearSurface.Sand)]
+    [InlineData("salt", NearSurface.Sand)]
+    [InlineData("scree", NearSurface.Sand)]
     [InlineData("snow", NearSurface.Snow)]
+    [InlineData("ice", NearSurface.Ice)]
     [InlineData("dirt", NearSurface.Soil)]
     [InlineData("mud", NearSurface.Soil)]
     [InlineData("tainted_soil", NearSurface.Soil)]
     [InlineData("grass", NearSurface.Turf)]
     [InlineData("mycelium", NearSurface.Turf)]
     [InlineData("stone", NearSurface.Rock)]
-    [InlineData("basalt", NearSurface.Rock)]
-    [InlineData("sandstone", NearSurface.Rock)]
-    [InlineData("bedrock", NearSurface.Rock)]
+    [InlineData("deepslate", NearSurface.Rock)]
+    [InlineData("granite", NearSurface.Rock)]
+    [InlineData("tainted_stone", NearSurface.Rock)]
+    [InlineData("sandstone", NearSurface.LayeredRock)]
+    [InlineData("red_rock", NearSurface.LayeredRock)]
+    [InlineData("sulfur_stone", NearSurface.LayeredRock)]
+    [InlineData("dripstone", NearSurface.LayeredRock)]
+    [InlineData("basalt", NearSurface.CoarseRock)]
+    [InlineData("bedrock", NearSurface.CoarseRock)]
+    [InlineData("coral_rock", NearSurface.CoarseRock)]
+    [InlineData("moss_stone", NearSurface.CoarseRock)]
+    [InlineData("crystal", NearSurface.Crystal)]
     [InlineData("iron_ore", NearSurface.Ore)]
     [InlineData("wood_log", NearSurface.Bark)]
     [InlineData("giant_log", NearSurface.Bark)]
@@ -54,10 +66,9 @@ public sealed class NearSurfaceTests
     [Theory]
     [InlineData("water")]
     [InlineData("lava")]
-    [InlineData("ice")]
     [InlineData("oil")]
-    [InlineData("crystal")]
     [InlineData("gas")]
+    [InlineData("obsidian")]
     [InlineData("alien_slime")]
     [InlineData("scrap_metal")]
     [InlineData("paul_petals")]
@@ -76,8 +87,45 @@ public sealed class NearSurfaceTests
     public void ATileWithAPicture_ShowsNeitherReliefNorWornMetal(string key)
     {
         Assert.Equal(NearSurface.Picture, NearSurfaceRules.Of(LoadContent().Blocks[key]));
-        Assert.Contains("return kind > BBTS_NEAR_TURF ? 0.0 : kind;", Read("Shaders", "NearSurface.hlsl"));
+        Assert.Contains("return abs(kind - BBTS_NEAR_PICTURE) < 0.5 || kind > BBTS_NEAR_COARSE_ROCK ? 0.0 : kind;", Read("Shaders", "NearSurface.hlsl"));
         Assert.Contains("worn = worn && held > 0.5 && card.g < 0.002;", Read("Shaders", "BlockAtlas.shader"));
+    }
+
+    /// <summary>The shader asks for the form only on faces that are natural to it (<c>BbtsLookNatural</c>): not on a mirror, on metal or on what
+    /// glows. Obsidian had a form in the table and never one in the game.</summary>
+    [Fact]
+    public void EveryBlockWithAForm_HasAMaterialTheShaderTakesForNatural()
+    {
+        string mesher = Read("Scripts", "ChunkMesher.cs");
+        string table = mesher[mesher.IndexOf("Vector2 BlockMaterialSlow(", StringComparison.Ordinal)..mesher.IndexOf("float BlockEmissionSlow(", StringComparison.Ordinal)];
+        int seen = 0;
+        foreach (var (key, def) in LoadContent().Blocks)
+        {
+            var form = NearSurfaceRules.Of(def);
+            if (form is NearSurface.None or NearSurface.Picture or NearSurface.Ore or NearSurface.Ice or NearSurface.Crystal)
+            {
+                continue; // the last three are asked for by their own look
+            }
+
+            var row = Regex.Match(table, "case \"" + Regex.Escape(key) + "\":[^\n]*?new Vector2\\((?<gloss>\\d\\.\\d+)f, (?<metal>\\d\\.\\d+)f\\)", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+            float gloss = def.Gloss ?? (row.Success ? float.Parse(row.Groups["gloss"].Value, CultureInfo.InvariantCulture) : 0.05f);
+            float metal = def.Metal ?? (row.Success ? float.Parse(row.Groups["metal"].Value, CultureInfo.InvariantCulture) : 0f);
+            Assert.True(gloss <= 0.35f && metal <= 0f, $"{key}: {form}, but gloss {gloss} and metal {metal}");
+            seen++;
+        }
+
+        Assert.True(seen > 20, $"only {seen} blocks with a form");
+    }
+
+    /// <summary>What ends with the form ends slowly: only its own lean may touch a crystal's inner light, or it jumps in a ring round the
+    /// player.</summary>
+    [Fact]
+    public void ACrystalsLight_FollowsTheFormAlone()
+    {
+        string shader = Read("Shaders", "BlockAtlas.shader");
+        Assert.Contains("nearGlow = clamp(1.0 + much * (0.35 * near.high - 0.9 * dot(lean, ", shader);
+        Assert.Contains("at.x += rests && !wood && abs(gN.x) > 0.6 ? 0.83 : 0.0;", shader); // no mirrored picture at a corner
+        Assert.Contains("much *= 1.0 - 0.5 * gem;", shader);
     }
 
     [Fact]
@@ -160,7 +208,8 @@ public sealed class NearSurfaceTests
         Assert.Contains("float plain = _Sc_LookNear.y > 0.0 && kind > 0.5 ?", shader);
         Assert.Contains("if (_Sc_LookNear.z > 0.0 && natural * held > 0.0", shader);
         Assert.Contains("if (_Sc_LookNear.y > 0.0 && natural * held > 0.0)", shader);
-        Assert.Contains("float2 reach = _Sc_LookNear.x > 0.0 && formed && kind > 0.5 ? BbtsNearShare(eyeDist) : float2(0.0, 0.0);", shader);
+        Assert.Contains("if (_Sc_LookNear.x > 0.0 && i.leaf.x < 0.5)", shader);
+        Assert.Contains("if (_Sc_LookNear.x > 0.0 && formed && formShown > 0.0)", shader);
         Assert.Contains("if (nearPolish != 0.0)", shader);
         Assert.Contains("float keep = 1.0;", shader);
     }
@@ -178,6 +227,39 @@ public sealed class NearSurfaceTests
         Assert.Contains("if (_Sc_LookGround.x > 0.0 && natural * held > 0.0)", shader); // what a player painted keeps its brightness
         Assert.Contains("BbtsPaleKnee(albedo * (dot(tileMean, lumW)", shader); // the whole tile is weighed, so its pattern keeps its contrast
         Assert.Contains("lerp(0.82, 1.0, shadow), smoothstep(0.0, 0.25, L.y))", shader); // no jump of the crystal plain when the sun sets
+    }
+
+    /// <summary>The plain of crystal was a sheet under clouds: its joints had no dark line at all, its clear and frosted areas ran on
+    /// over the blocks, and its blocks had no form of their own. Everything that brings the blocks back hangs on <c>gem</c>, which is 0
+    /// on Low, on Potato and in the browser.</summary>
+    [Fact]
+    public void ThePlainOfCrystal_ShowsItsBlocks_NearTheEyeOnly()
+    {
+        string shader = Read("Shaders", "BlockAtlas.shader");
+        Assert.Contains("float share = ice ? 0.0 : crystal ? 2.2 * gem : lerp(", shader); // a cleft, on the plain alone: no wall of crystal gets one
+        Assert.Contains("keep *= 1.0 - gem * lerp(0.10, 0.75, smoothstep(14.0, 45.0, eyeDist));", shader); // far out they were a raster
+        Assert.Contains("ground = max(ground, 0.8 * gem);", shader); // no bright line beside the dark one
+        Assert.Contains("calm *= 1.0 - 0.55 * gem * (1.0 - smoothstep(8.0, 26.0, eyeDist));", shader);
+
+        // One answer for the whole block, from its place alone: an area whose place followed the camera would crawl along with the player.
+        Assert.Contains("BbtsCrystalPlain(albedo, floor(i.wp.xz - gN.xz * 0.5) + 0.5, 1.0 - smoothstep(18.0, 50.0, eyeDist))", shader);
+        string near = Read("Shaders", "NearSurface.hlsl");
+        string plain = near[near.IndexOf("float4 BbtsCrystalPlain(", StringComparison.Ordinal)..];
+        plain = plain[..plain.IndexOf("\n}", StringComparison.Ordinal)];
+        Assert.Contains("BbtsNoise2(block * 0.13 + 17.0)", plain);
+        Assert.Contains("0.24 * near * (BbtsHash2(block) - 0.5)", plain);
+        Assert.Equal(2, Regex.Matches(plain, @"\bnear\b", RegexOptions.None, TimeSpan.FromSeconds(5)).Count); // the head and that one line
+    }
+
+    /// <summary>Snow is let off the limit that keeps pale ground below white — in white light. In a strongly coloured sun the tone curve
+    /// washed the colour out of it, so there a part of the exemption goes; sand, which never had one, is not touched.</summary>
+    [Fact]
+    public void Snow_KeepsTheColourOfAStronglyColouredSun()
+    {
+        string look = Read("Shaders", "LookSurface.hlsl");
+        Assert.Contains("white *= 1.0 - 0.35 * (1.0 - smoothstep(0.30, 0.65, min(lit.r, min(lit.g, lit.b)) / max(max(lit.r, max(lit.g, lit.b)), 1e-3)));", look);
+        Assert.Contains("* (1.0 - 0.85 * white) *", look);
+        Assert.Contains("BbtsPaleKnee(", Read("Shaders", "FarTerrain.shader")); // near and far land ask the same function: no seam
     }
 
     [Fact]
@@ -211,19 +293,25 @@ public sealed class NearSurfaceTests
         }
     }
 
-    /// <summary>On Low and Potato all of this is 0, but behind a branch it still cost a fifth of a frame. There the blocks are drawn with
-    /// a version of the shader whose compiler knows the zeros. The traced light is High's alone, and in the browser the zeros
+    /// <summary>On Low and Potato all of this is 0, but behind a branch it still cost a fifth of a frame. There the world is drawn with
+    /// versions of its shaders whose compiler knows the zeros. The traced light is High's alone, and in the browser the zeros
     /// are built in, so neither is built with it.</summary>
     [Fact]
-    public void LowAndPotato_DrawTheBlocksWithTheShortVersion()
+    public void LowAndPotato_DrawTheWorldWithTheShortVersion()
     {
-        Assert.Contains("#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS", Read("Shaders", "BlockAtlas.shader"));
+        foreach (string shader in new[] { "BlockAtlas", "BlockAtlasTransparent", "LitColor", "FarTerrain", "Atmosphere", "Cloud" })
+        {
+            Assert.Single(Regex.Matches(Read("Shaders", shader + ".shader"), "#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS", RegexOptions.None, TimeSpan.FromSeconds(5)));
+        }
+
         Assert.Contains("#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS)\n#define BBTS_FINE_SWITCH(type, name) static const type name = (type)0\n"
             + "#else\n#define BBTS_FINE_SWITCH(type, name) type name\n#endif", Read("Shaders", "DesktopSwitch.hlsl"));
         foreach (var (file, name) in new[]
         {
             ("AtmosphereCommon.hlsl", "float4, _Sc_LookEdge"), ("NearSurface.hlsl", "float4, _Sc_LookNear"), ("NearSurface.hlsl", "float, _Sc_LookNearFine"),
-            ("LookSurface.hlsl", "float4, _Sc_LookGround"), ("BlockAtlas.shader", "float, _Sc_SpaceEdges"),
+            ("LookSurface.hlsl", "float4, _Sc_LookGround"), ("BlockAtlas.shader", "float, _Sc_SpaceEdges"), ("BlockAtlas.shader", "float, _Sc_Relief"),
+            ("BlockAtlas.shader", "float, _Sc_ScreenFx"), ("BlockAtlasTransparent.shader", "float, _Sc_ScreenFx"), ("FarTerrain.shader", "float, _Sc_ScreenFx"),
+            ("Cloud.shader", "float, _Sc_ScreenFx"),
         })
         {
             Assert.Contains($"BBTS_FINE_SWITCH({name});", Read("Shaders", file));
@@ -231,9 +319,24 @@ public sealed class NearSurfaceTests
 
         string look = Read("Scripts", "GameLook.Near.cs");
         Assert.Contains("PlainBlocksKeyword = \"BBTS_PLAIN_BLOCKS\";", look);
-        Assert.Contains("PlainBlocks => !FineLight && Application.platform != RuntimePlatform.WebGLPlayer;", look);
+        Assert.Contains("PlainBlocks => (FxKit.Preset < QualityPreset.Medium || LookProbe.FineBlocksOff) && Application.platform != RuntimePlatform.WebGLPlayer;", look);
+        string tiers = Read("Scripts", "GameLook.Tiers.cs"); // with the preset itself, or the old version stays until the next frame of the world
+        int configure = tiers.IndexOf("public static void ConfigureTier(", StringComparison.Ordinal);
+        Assert.True(tiers.IndexOf("PublishPlainBlocks();", configure, StringComparison.Ordinal) > configure);
         Assert.Contains("keywords.IsEnabled(plain) && (browser || (traced.isValid && keywords.IsEnabled(traced)))", Read("Editor", "PlainBlocksShaderStripper.cs"));
     }
+
+    /// <summary>What gives nothing on a pixel is left out by a real branch, on every tier: the lamps where no lamp's light reaches, the
+    /// sun's shadow on a face turned away from it or behind the last cascade, the grain below the size of a pixel, a lamp that is off.</summary>
+    [Theory]
+    [InlineData("BlockAtlas.shader", "if (max(i.bl.r, max(i.bl.g, i.bl.b)) > 0.0 || _Sc_LookGlowHaze.a > 0.0)")]
+    [InlineData("BlockAtlas.shader", "if (beyond < 1.0)")]
+    [InlineData("Headlamp.hlsl", "if (_Sc_LampColor.a <= 0.5 && _Sc_RLampCount < 1.0)")]
+    [InlineData("NearSurface.hlsl", "BbtsNearFit(0.2, px)")]
+    [InlineData("WaterSurface.hlsl", "continue; // outside the circle around its card")]
+    [InlineData("FarTerrain.shader", "if (high > 0.0)")]
+    public void WhatGivesNothingOnAPixel_IsNotWorkedOut(string file, string rule)
+        => Assert.Contains(rule, Read("Shaders", file));
 
     [Fact]
     public void NearAndFarGround_WearTheSamePatches()

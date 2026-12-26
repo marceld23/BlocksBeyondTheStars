@@ -760,6 +760,7 @@ namespace BlocksBeyondTheStars.Client
                     float plantSky = light.Skylight(wx, hangingPlant ? wy - 1 : wy + 1, wz); // open sky above the plant (below a hanging one)
                     Vector3 plantBl = light.BlockLightAt(wx, wy, wz);  // coloured block-light reaching the plant
                     Vector3 plantBlDir = light.BlockLightDirAt(wx, wy, wz); // dominant light direction at the plant
+                    emission = WithGrowthGlow(id, floraTint != null, emission); // on worlds with glowing plants some growth forms shine softly (ChunkMesher.GrowthGlow.cs)
                     var plantCol = new Color(matR, matG, 0.9f, emission);
                     // Per-plant size variance (a grass field is tall + short tufts, not a uniform lawn): a
                     // deterministic bell scale from the world cell, so all clients agree. Height varies more
@@ -790,6 +791,10 @@ namespace BlocksBeyondTheStars.Client
                         (CrossPlantScale(wx, 0, wz, 0x10, 1f) - 1f) * 0.13f,
                         (CrossPlantScale(wx, 0, wz, 0x20, 1f) - 1f) * 0.13f);
                     float plantSpin = (CrossPlantScale(wx, 0, wz, 0x40, 1f) - 1f) * 30f;
+                    int plantFamily = traits.PlantFamilyOf(id);
+                    byte growthStep = GrowthCard(plantFamily, wx, wy, wz, ref plantH, ref plantW, ref plantLean, ref plantJitter); // ChunkMesher.Growth.cs
+                    int vineWall = 0;
+                    growthStep = plantFamily == PlantForms.WallVine ? WallVineAt(content, worldBlock, id, wx, wy, wz, out vineWall) : growthStep;
 
                     // A torch/lantern is manufactured, not grown: no size variance, no lean, no offset and no
                     // spin, so a row of them along a wall reads as deliberate lighting rather than a wonky hedge.
@@ -819,7 +824,7 @@ namespace BlocksBeyondTheStars.Client
                     // surrounds (kelp, seagrass, a flooded reed — the same WetProp rule that draws its cell's
                     // water) keeps swaying under cover as if in a current (LeafCodeAquatic).
                     float propMode = dyed ? 3f : emission > 0f ? 7f : 0f;
-                    float plantCode = isTorchProp ? LeafCodeRigid : (propWet ? LeafCodeAquatic : LeafCodePlant) + accentCode;
+                    float plantCode = isTorchProp ? LeafCodeRigid : StandsStill(plantFamily) ? LeafCodeStone : (propWet ? LeafCodeAquatic : LeafCodePlant) + accentCode;
 
                     // #2683: a torch or lantern placed against a WALL hangs on it, and a lantern placed under a ceiling
                     // hangs from it — the mount is stamped in the cell's descriptor (PropShapes.LightMountOf). A standing
@@ -851,10 +856,10 @@ namespace BlocksBeyondTheStars.Client
                         {
                             Local = new Vector3(x, y, z), Block = id.Value,
                             Hash = unchecked((wx * 92837111) ^ (wy * 689287499) ^ (wz * 283923481)),
-                            Column = unchecked((wx * 668265263) ^ (wz * 1013904223)),
+                            Column = PlantColumn(wx, wz), Wall = (byte)vineWall,
                             Tint = dyed ? dye : speciesTint, Accent = dyed ? 0 : Mathf.RoundToInt(accentCode * 10f),
                             Size = FloraScale(wx, wy, wz, 0x1, 0.35f) * plantOutlier,
-                            Lean = plantLean, Jitter = plantJitter, Sky = plantSky, Light = plantBl, Emission = emission,
+                            Lean = plantLean, Jitter = plantJitter, Sky = plantSky, Light = plantBl, Emission = emission, Step = growthStep,
                             Flags = (byte)((hangingPlant ? PlantCell.Hanging : 0) | (propWet ? PlantCell.Aquatic : 0)
                                 | (ownColour ? PlantCell.OwnColour : 0) | (goesOn ? PlantCell.Continues : 0)
                                 | (dyedBlossom ? PlantCell.DyedBlossom : 0)), // #4012: the dye on the blossom only
@@ -862,11 +867,23 @@ namespace BlocksBeyondTheStars.Client
                         plantCode += PlantBodies.StagedMark;
                     }
 
+                    if (vineWall != 0)
+                    {
+                        AddWallVineCard(data, new Vector3(x, y, z), vineWall, growthStep, PlantColumn(wx, wz), uv, plantCol, plantSky, speciesTint,
+                            plantBl, plantBlDir, 1f + animCode, plantCode);
+                        continue;
+                    }
+
+                    // The picture wears the body's colour, or a plant changes colour where the one gives way to the other: the
+                    // cell's own (a dyed flower, #4012; a tree's fruit, #2038), its species', or - a crop, an authored plant,
+                    // #1716 - its tile's. A dyed blossom needs the dye mode; every other dyed plant takes the flora mode with
+                    // its dye, for the season turns its body too. Aboard a ship (no flora tint) a dye is a dye.
+                    float pictureMode = dyed ? (dyedBlossom || floraTint == null ? 3f : 1f) : floraTinted ? 1f : 0f;
                     AddCrossPlant(verts, tris, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
-                        new Vector3(x, y, z), plantCol, uv, plantSky, isTorchProp && dyed ? dye : speciesTint,
+                        new Vector3(x, y, z), plantCol, uv, plantSky, dyed ? dye : speciesTint,
                         plantBl, plantBlDir, plantLean,
                         plantJitter, plantSpin, plantH, plantW,
-                        (isTorchProp ? propMode : 1f) + animCode, // 7 = flame flicker (no tint); 3 = dye; 1 = flora
+                        (isTorchProp ? propMode : pictureMode) + animCode, // 7 = flame flicker (no tint); 3 = dye; 1 = flora; 0 = own tile
                         hangingPlant,
                         plantCode);
                     continue;
@@ -972,7 +989,7 @@ namespace BlocksBeyondTheStars.Client
                     if (vine != 0 && worldBlock(wx, wy - 1, wz).IsAir)
                     {
                         uint vh = unchecked((uint)clHash * 2654435761u);
-                        if ((vh >> 8) % 6u == 0u)
+                        if ((vh >> 8) % 6u == 0u && !BlossomVineNear(traits, worldBlock, wx, wy - 1, wz))
                         {
                             int length = 1 + (int)((vh >> 16) % 3u);
                             Color vineTint = floraTint(new BlockId(vine));
@@ -1284,8 +1301,7 @@ namespace BlocksBeyondTheStars.Client
                     }
                     else
                     {
-                        skyUv.Add(new Vector2(sky, faceMode)); skyUv.Add(new Vector2(sky, faceMode));
-                        skyUv.Add(new Vector2(sky, faceMode)); skyUv.Add(new Vector2(sky, faceMode));
+                        AddFaceSky(skyUv, build, !transparent, wx, wy, wz, f, sky, faceMode); // corner by corner (ChunkMesher.SkyCorners.cs)
                         // Coloured block-light reaching the air cell this face looks into (same cell the skylight
                         // samples) — placed lights illuminate the wall regardless of sun/skylight. A chunk with no
                         // light nearby has no field and keeps the flat (all-zero) value without the corner probes.
@@ -1300,7 +1316,7 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                     Vector3 faceBlDir = light.BlockLightDirAt(nx, ny, nz);
-                    blockLightDir.Add(faceBlDir); blockLightDir.Add(faceBlDir); blockLightDir.Add(faceBlDir); blockLightDir.Add(faceBlDir);
+                    occlusion.AddFaceLightDir(data, build.SmoothLamp && !transparent, wx, wy, wz, f, faceBlDir); // corner by corner like the light itself
                     // Water top faces carry the water-body data instead of the (always-zero-for-water)
                     // flora tint; only the transparent shader ever reads these vertices. Every channel is
                     // CORNER-smoothed (x = 1 + open, y = foam, z = brook along X, w = brook along Z) so the
@@ -1358,7 +1374,7 @@ namespace BlocksBeyondTheStars.Client
                     ushort bevSlot = cubeTiles != null ? cubeTiles.SlotOf(FaceSide.Side) : (ushort)0;
                     EmitBevel(verts, tris, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
                         new Vector3(x, y, z), openMask, bevSlot != 0 ? atlas.TileUv(bevSlot) : uv, matR, matG, emission, floraFlag, bevLeaf,
-                        light, new Vector3i(wx, wy, wz),
+                        light, ChamferSky.For(build, light, wx, wy, wz), new Vector3i(wx, wy, wz),
                         BevelCapMask(build, terrainCtx, designUv, wx, wy, wz, openMask)); // #4358, ChunkMesher.BevelCaps.cs
                 }
 
@@ -1662,7 +1678,7 @@ namespace BlocksBeyondTheStars.Client
             // stays inside the cell — only the existing top lean ever crosses a cell border, as before.
             // #1759: a HANGING plant is the same rosette mirrored — its root line is the cell's ceiling and the
             // tip hangs down, with the tile's root end kept at the top (the V axis flips with it).
-            float half = Mathf.Clamp(0.42f * widthScale, 0.18f, 0.49f);
+            float half = Mathf.Clamp(PlantCardHalfWidth * widthScale, 0.18f, 0.49f);
             half = Mathf.Min(half, Mathf.Max(0.15f, 0.49f - centerJitter.magnitude));
             float cx = cell.x + 0.5f + centerJitter.x, cz = cell.z + 0.5f + centerJitter.y, cy = hanging ? cell.y + 1f : cell.y;
             var up = new Vector3(lean.x, hanging ? -heightScale : heightScale, lean.y); // top tilts by the per-plant lean
@@ -2372,13 +2388,14 @@ namespace BlocksBeyondTheStars.Client
             {
                 // Plant bodies: a leafy part is the body of the species it is drawn from, in the plant's own
                 // colour and at the part's size and place; its crossed picture stays as the far picture.
-                float partCode = LeafCodePlant;
+                float partCode = StandsStill(part.Family) ? LeafCodeStone : LeafCodePlant;
                 if (_bredStage && part.Family >= 0)
                 {
                     int partHash = unchecked(_bredHash++ * 16777619);
+                    float partSize = BredGrowthSize(part.Family, height, out byte partStep); // ChunkMesher.Growth.cs
                     data.PlantCells.Add(new PlantCell
                     {
-                        Local = cell, Block = part.Block, Hash = partHash, Column = partHash, Tint = part.Tint, Size = height,
+                        Local = cell, Block = part.Block, Hash = partHash, Column = partHash, Tint = part.Tint, Size = partSize, Step = partStep,
                         Lean = lean, Jitter = offset, Sky = sky, Light = bl, Emission = part.Emission,
                         Flags = (byte)(PlantCell.Exact | (part.TintMode < 0.5f || part.Tint == Color.black ? PlantCell.OwnColour : 0)),
                     });
@@ -2923,7 +2940,7 @@ namespace BlocksBeyondTheStars.Client
                     if (key != null && TallFlora.Contains(key)) f |= TraitTallFlora;
                     if (key != null && SolidFlora.Contains(key)) f |= TraitSolidFlora;
                     if (key != null && BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.KeepsOwnColour(key)) f |= TraitCultivated;
-                    if (key != null && BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.IsHanging(key)) f |= TraitHangingFlora;
+                    if (PlantForms.Hangs(key)) f |= TraitHangingFlora;
                     if (key != null && BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.IsRainbow(key)) f |= TraitRainbowFlora;
                     if (key is "water" or "gas" or "gas_dense" || LiquidLook.GlowsStill(key)) f |= TraitWater; // #2112: the gas sea meshes like water (a see-through surface); #3335/#3644: Ressaw and the red fluid too
                     if (key == "gas") f |= TraitGas; // #2128: …but is shaded as a drifting haze
@@ -3171,14 +3188,16 @@ namespace BlocksBeyondTheStars.Client
         /// exposed convex EDGE (both faces sharing it open) and a small triangle for every exposed convex CORNER
         /// (all three faces open). Windings are fixed so each polygon's geometric normal faces outward. Carries a
         /// representative attribute snapshot of the block and the light of the faces it lies between
-        /// (<see cref="ChamferLight"/>; <paramref name="w"/> = the cube's world cell).</summary>
+        /// (<see cref="ChamferLight"/>; <paramref name="w"/> = the cube's world cell; <paramref name="soft"/> = their daylight point
+        /// by point, null where a face has one value).</summary>
         private static void EmitBevel(List<Vector3> verts, List<int> tris, List<Color> colors, List<Vector2> uvs,
             List<Vector4> tangents, List<Vector2> skyUv, List<Vector4> leafUv, List<Vector3> blockLight, List<Vector3> blockLightDir,
             Vector3 cell, int openMask, Rect uv, float matR, float matG, float emission, float tintMode, Vector4 leaf,
-            MeshLight light, Vector3i w, int capMask = 0)
+            MeshLight light, ChamferSky soft, Vector3i w, int capMask = 0)
         {
             float b = BevelAmount;
-            float sky = 0f; // the light of the strip or corner being added
+            int lit = 0; // the faces the strip or corner being added lies between, and their light
+            float sky = 0f;
             Vector3 bl = Vector3.zero, blDir = Vector3.zero;
             bool Open(int axis, int sign) => (openMask & (1 << FaceIndexFor(axis, sign))) != 0;
 
@@ -3214,7 +3233,7 @@ namespace BlocksBeyondTheStars.Client
                     var uvv = new Vector2(uv.xMin + Mathf.Clamp01(loc[uAxis]) * uv.width,
                                           uv.yMin + Mathf.Clamp01(loc[vAxis]) * uv.height);
                     verts.Add(p); colors.Add(col); uvs.Add(uvv); tangents.Add(tan);
-                    skyUv.Add(new Vector2(sky, tintMode)); leafUv.Add(leaf); blockLight.Add(bl); blockLightDir.Add(blDir);
+                    skyUv.Add(new Vector2(soft != null ? soft.At(lit, loc) : sky, tintMode)); leafUv.Add(leaf); blockLight.Add(bl); blockLightDir.Add(blDir);
                 }
 
                 if (isQuad)
@@ -3253,7 +3272,8 @@ namespace BlocksBeyondTheStars.Client
                     Vector3 pAhi = AxisVec(axisA, aMain, axisB, bInset, axisC, tHi);
                     Vector3 pBlo = AxisVec(axisB, bMain, axisA, aInset, axisC, tLo);
                     Vector3 pBhi = AxisVec(axisB, bMain, axisA, aInset, axisC, tHi);
-                    ChamferLight(light, (1 << FaceIndexFor(axisA, sa)) | (1 << FaceIndexFor(axisB, sb)), w, out sky, out bl, out blDir);
+                    lit = (1 << FaceIndexFor(axisA, sa)) | (1 << FaceIndexFor(axisB, sb));
+                    ChamferLight(light, lit, w, out sky, out bl, out blDir);
                     AddPoly(pAlo, pAhi, pBhi, true, pBlo, AxisVec(axisA, sa, axisB, sb, axisC, 0f));
 
                     // Caps (#4358, ChunkMesher.BevelCaps.cs): the strip ends flush against a neighbour without this chamfer —
@@ -3287,8 +3307,8 @@ namespace BlocksBeyondTheStars.Client
                 Vector3 pX = new(sx > 0 ? 1f : 0f, yI, zI);
                 Vector3 pY = new(xI, sy > 0 ? 1f : 0f, zI);
                 Vector3 pZ = new(xI, yI, sz > 0 ? 1f : 0f);
-                ChamferLight(light, (1 << FaceIndexFor(0, sx)) | (1 << FaceIndexFor(1, sy)) | (1 << FaceIndexFor(2, sz)), w,
-                    out sky, out bl, out blDir);
+                lit = (1 << FaceIndexFor(0, sx)) | (1 << FaceIndexFor(1, sy)) | (1 << FaceIndexFor(2, sz));
+                ChamferLight(light, lit, w, out sky, out bl, out blDir);
                 AddPoly(pX, pY, pZ, false, Vector3.zero, new Vector3(sx, sy, sz));
             }
         }

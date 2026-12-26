@@ -79,8 +79,7 @@ namespace BlocksBeyondTheStars.Client
             public GameObject Nameplate; // floating name label shown above a tamed companion
             public TextMesh NameText;    // the label's text component (updated on rename)
             public MeshRenderer TagRing; // #3035: the name tag's projector ring under the label (a child of it)
-            public GameObject Zzz;       // floating "z z z" shown above a sleeping (off-phase) creature
-            public TextMesh ZzzText;     // the sleep label's text component
+            public SleepSign Sleep;      // floating "z z z" shown above a sleeping (off-phase) creature (CreatureView.Sleep.cs)
             public CreatureAnimator Animator; // the rig's animator, looked up once at build (#1368) — not per frame
             public RobotGearLook Gear;        // #3398/#3399: the hunter robot's weapon, jetpack and flame (CreatureView.RobotGear.cs)
 
@@ -121,7 +120,7 @@ namespace BlocksBeyondTheStars.Client
             for (int i = root.transform.childCount - 1; i >= 0; i--)
             {
                 var child = root.transform.GetChild(i).gameObject;
-                if (child == entry.Nameplate || child == entry.Zzz || child == entry.Stasis)
+                if (child == entry.Nameplate || child == entry.Stasis)
                 {
                     continue;
                 }
@@ -436,6 +435,7 @@ namespace BlocksBeyondTheStars.Client
             var root = new GameObject("Creature_" + c.SpeciesId);
             root.transform.SetParent(transform, true); // under the game root → destroyed on teardown (not leaked into menus/editors)
             root.transform.position = Game.ScenePos(pos.x, pos.y, pos.z); // seam-aware (longitude wraps)
+            var facing = StartFacing(root.transform, c);
             new CreatureBuilder { Ground = ProbeGround, Planets = PlanetOf }.Build(root, c);
             if (c.Habitat != "Water" && c.Size <= 4f)
             {
@@ -456,8 +456,8 @@ namespace BlocksBeyondTheStars.Client
                 Pitch = CreatureVoicePitch.For(voice, c.BodyPlan, c.Size), // #3359/#3973: a recorded voice keeps its own pitch
                 NextCall = now + Random.Range(2f, 6f),
                 Settled = pos,
-                FaceDir = Vector3.forward,
-                PrevFaceDir = Vector3.forward,
+                FaceDir = facing,
+                PrevFaceDir = facing,
                 Interp = new MotionInterpolator(initialInterval: 0.15, minDelay: 0.12, maxDelay: 0.8),
                 PrevHostile = c.Hostile,
                 PrevSpecies = c.SpeciesId,
@@ -544,10 +544,7 @@ namespace BlocksBeyondTheStars.Client
                 var want = new Vector3(Mathf.Cos(entry.ServerYaw), 0f, Mathf.Sin(entry.ServerYaw));
                 entry.FaceDir = Vector3.Slerp(entry.FaceDir.sqrMagnitude > 1e-4f ? entry.FaceDir : want, want, 1f - Mathf.Exp(-3f * dt));
                 entry.PrevFaceDir = entry.FaceDir;
-                entry.PitchDeg = Mathf.Lerp(entry.PitchDeg, 0f, 1f - Mathf.Exp(-6f * dt));
-                entry.RollDeg = Mathf.Lerp(entry.RollDeg, 0f, 1f - Mathf.Exp(-6f * dt));
-                entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up)
-                    * Quaternion.Euler(-entry.PitchDeg, 0f, entry.RollDeg);
+                LevelOut(entry, dt);
             }
             else if (vel.sqrMagnitude > MovingSpeedSq)
             {
@@ -586,6 +583,20 @@ namespace BlocksBeyondTheStars.Client
                         * Quaternion.Euler(-entry.PitchDeg, 0f, entry.RollDeg);
                 }
             }
+            else if (c.GiantHeight <= 0f && Mathf.Abs(entry.PitchDeg) + Mathf.Abs(entry.RollDeg) > 0.05f)
+            {
+                LevelOut(entry, dt); // a sleeper, a perched bird, an ambusher: it keeps its heading, not the tilt of its last step
+            }
+        }
+
+        /// <summary>Eases the slope and the bank out of a body that stands; its heading stays.</summary>
+        private static void LevelOut(Entry entry, float dt)
+        {
+            float ease = 1f - Mathf.Exp(-6f * dt);
+            entry.PitchDeg = Mathf.Lerp(entry.PitchDeg, 0f, ease);
+            entry.RollDeg = Mathf.Lerp(entry.RollDeg, 0f, ease);
+            entry.Root.transform.rotation = Quaternion.LookRotation(entry.FaceDir, Vector3.up)
+                * Quaternion.Euler(-entry.PitchDeg, 0f, entry.RollDeg);
         }
 
         /// <summary>#1998: a giant turns by the server's heading (it walks in arcs and stands still to stomp), and poses by
@@ -718,7 +729,7 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                     if (e.Nameplate != null) Destroy(e.Nameplate); // parented to the game root, not e.Root → free it too
-                    if (e.Zzz != null) Destroy(e.Zzz);             // sleep label is under the game root too
+                    e.Sleep?.Remove();                             // sleep label is under the game root too
                     Destroy(e.Root);
                     _creatures.Remove(id);
                     EnemyHealthBars.Forget(Game, id, defeated); // a defeat (not a despawn) gives the killing blow's tick first
@@ -883,69 +894,6 @@ namespace BlocksBeyondTheStars.Client
 
             float s = Mathf.Clamp(c.Size, 0.4f, 8f);
             FxShots.Daze(e.Root.transform.position + (Vector3.up * ((1.1f * s) + 0.35f)), 0.22f + (0.12f * s), robot: false, ref e.NextDazeSpark);
-        }
-
-        /// <summary>A creature in its off-phase (night for a diurnal animal, day for a nocturnal one) sleeps in
-        /// place — the server flags it <see cref="NetCreature.Asleep"/>. Float a soft "z z z" above it so the player can
-        /// read that it is asleep (and can be snuck up on, or woken by coming close / hitting it). Label is built lazily,
-        /// kept under the game root (upright, not the creature rig) and billboarded + distance-faded like nameplates.
-        /// #2531: drawn depth-tested (<see cref="WorldTextMaterial"/>), so a sleeper behind a wall stays hidden.
-        /// #4419: the figure stays where the server stands it. This used to lower the whole sleeper by 12 % of its size
-        /// (from the time sleepers still stood) — on top of the lying-down the animator does since #1674, which sank the
-        /// belly of nearly every sleeping walker into the ground. The lying-down and the breathing are the animator's now
-        /// (<see cref="CreatureRestPose"/>).</summary>
-        private void UpdateSleep(Entry e, NetCreature c)
-        {
-            if (!c.Asleep)
-            {
-                if (e.Zzz != null && e.Zzz.activeSelf) e.Zzz.SetActive(false);
-                return;
-            }
-
-            float s = Mathf.Clamp(c.Size, 0.4f, 8f); // 8: titans (#638)
-
-            if (e.Zzz == null)
-            {
-                var z = new GameObject("CreatureZzz");
-                z.transform.SetParent(transform, true); // game root, upright (not the rotating creature rig)
-                var tm = z.AddComponent<TextMesh>();
-                tm.font = UiKit.Font;
-                var mr = z.GetComponent<MeshRenderer>();
-                if (mr != null && UiKit.Font != null) mr.sharedMaterial = WorldTextMaterial.Shared; // #2531: depth-tested, walls hide it
-                tm.fontSize = 48;
-                tm.characterSize = 0.05f;
-                tm.anchor = TextAnchor.LowerCenter;
-                tm.alignment = TextAlignment.Center;
-                tm.text = "z z z";
-                tm.color = new Color(0.8f, 0.88f, 1f, 0.85f); // soft sleepy blue-white
-                e.Zzz = z;
-                e.ZzzText = tm;
-            }
-
-            float top = 1.5f * s + 0.5f;
-            float drift = Mathf.Repeat(Game.WorldTime * 0.4f, 1f) * 0.5f; // slow upward drift
-            var platePos = e.Root.transform.position + Vector3.up * (top + drift);
-            e.Zzz.transform.position = platePos;
-
-            var cam = Camera.main;
-            float alpha = 1f;
-            if (cam != null)
-            {
-                e.Zzz.transform.rotation = Quaternion.LookRotation(platePos - cam.transform.position);
-                float dist = Vector3.Distance(cam.transform.position, platePos);
-                if (dist >= 28f)
-                {
-                    if (e.Zzz.activeSelf) e.Zzz.SetActive(false);
-                    return;
-                }
-
-                if (dist > 18f) alpha = 1f - (dist - 18f) / 10f;
-            }
-
-            if (!e.Zzz.activeSelf) e.Zzz.SetActive(true);
-            alpha *= 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Game.WorldTime * 1.2f)); // gentle breathing pulse
-            var col = new Color(0.8f, 0.88f, 1f, 0.85f * alpha);
-            if (e.ZzzText.color != col) e.ZzzText.color = col;
         }
 
         /// <summary>Shows/hides an icy-blue stasis shell around a creature while it is frozen by the stasis

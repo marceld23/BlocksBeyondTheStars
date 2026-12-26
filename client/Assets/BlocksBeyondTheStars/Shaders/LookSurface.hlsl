@@ -19,11 +19,15 @@ BBTS_FINE_SWITCH(float4, _Sc_LookGround); // GameLook.Near.cs, Medium and High (
 // ground as a whole, so all texels of a face take the same factor and the pattern keeps its contrast. What light a face has beyond
 // that of the shade is cut to one share for the whole land, by the sun that level ground gets at this hour: a knee for each face
 // alone would bring the sides of a step and its top to the same brightness. Red sand, grass, dark ground and all shade are not
-// touched, snow stays the whitest there is, and pale sand may glow in the evening. `held` 0..1 = the look may change the face.
+// touched, snow stays the whitest there is, and pale sand may glow in the evening. Under a strongly coloured sun snow is not white
+// either: there it gives up a part of its exemption, or the curve washes the sun's colour out of it. `held` 0..1 = the look may
+// change the face.
 float BbtsPaleKnee(float3 albedo, float3 lit, float held)
 {
     float over = 0.62 * max(lit.r, max(lit.g, lit.b)) - 0.40;
-    if (_Sc_LookGround.x * held <= 0.0 || over <= 0.0)
+    float pale = smoothstep(0.16, 0.42, dot(albedo, float3(0.2126, 0.7152, 0.0722)));
+    UNITY_BRANCH
+    if (_Sc_LookGround.x * held * _Sc_LookDay.x <= 0.0 || over <= 0.0 || pale <= 0.0)
     {
         return 1.0;
     }
@@ -31,7 +35,8 @@ float BbtsPaleKnee(float3 albedo, float3 lit, float held)
     float level = 0.62 * _Sc_Look.w * _Sc_LookSunHue.a * max(_Sc_LookSunHue.r, max(_Sc_LookSunHue.g, _Sc_LookSunHue.b)) * BbtsSunFacing(saturate(_Sc_LookSunDir.y));
     float kept = 0.65 / (0.65 + level);
     float white = smoothstep(0.55, 0.85, min(albedo.r, min(albedo.g, albedo.b)) / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3));
-    float weight = smoothstep(0.16, 0.42, dot(albedo, float3(0.2126, 0.7152, 0.0722))) * (1.0 - 0.85 * white) * lerp(0.15, 1.0, smoothstep(0.20, 0.60, _Sc_LookSunDir.y));
+    white *= 1.0 - 0.35 * (1.0 - smoothstep(0.30, 0.65, min(lit.r, min(lit.g, lit.b)) / max(max(lit.r, max(lit.g, lit.b)), 1e-3)));
+    float weight = pale * (1.0 - 0.85 * white) * lerp(0.15, 1.0, smoothstep(0.20, 0.60, _Sc_LookSunDir.y));
     return lerp(1.0, (0.40 + over * kept) / (0.40 + over), weight * _Sc_LookGround.x * held * _Sc_LookDay.x * _Sc_Look.x);
 }
 
@@ -231,6 +236,7 @@ float3 BbtsMirrorSky(float3 d, float3 horizon)
 {
     float overhead = _Sc_SkyZenith.a * BbtsZenithRise(d.y);
     float3 sky = lerp(horizon, _Sc_SkyZenith.rgb, overhead);
+    UNITY_BRANCH
     if (_Sc_FogSun.a > 0.0) // no sun in the air at night, without air and where nothing set the direction (it is 0 there)
     {
         float4 cool = BbtsSkyCool(d, horizon); // under the zenith's colour, as in the dome
@@ -257,6 +263,7 @@ float3 BbtsMirrorGlow(float3 d, float3 horizon)
 {
     float3 glow = BbtsHorizonBand(d, horizon, _Sc_LookSunHue.rgb * _Sc_LookSunHue.a) * saturate(_Sc_AirSky.x);
     float night = BbtsWaterNight();
+    UNITY_BRANCH
     if (night > 0.0)
     {
         float2 q = d.xz / (max(d.y, 0.0) + 0.4) * 24.0;
@@ -363,6 +370,49 @@ float BbtsCellGap(float2 q)
     return sqrt(d2) - sqrt(d1);
 }
 
+// The metres one pixel covers across the view at `dist`.
+float BbtsPixelWide(float dist)
+{
+    return dist * 2.0 / (max(abs(UNITY_MATRIX_P._m11), 0.1) * max(_ScaledScreenParams.y, 1.0));
+}
+
+// The cracks in clear ice at `p` (metres): the borders of a lattice of irregular cells, `dens` of them to the metre. x = the crack's
+// line on the surface, y = its wall, the pale plane that goes down for `deep` metres and is seen through the ice, both 0..1. `V` = the
+// way to the eye, `px` = the metres of a pixel. `bend` (in cells) sets small jags into the straight pieces: much more of it and the
+// lattice folds over itself, which drew arcs and lenses. Each crack has a strength of its own, or they are a net.
+float2 BbtsIceCrack(float2 p, float dens, float deep, float bend, float3 V, float px)
+{
+    float3 jag = BbtsNoise2(p * 0.9 + 9.0);
+    float2 q = p * dens + jag.yz * bend;
+    float2 c = floor(q);
+    float2 f = q - c;
+    float3 r1 = float3(8.0, 8.0, 0.0); // the way to the nearest point and that point's hash
+    float3 r2 = r1;
+    float d1 = 64.0;
+    float d2 = 64.0;
+    [unroll] for (int y = -1; y <= 1; y++)
+    {
+        [unroll] for (int x = -1; x <= 1; x++)
+        {
+            float2 o = float2(x, y);
+            float h = BbtsHash2(c + o);
+            float3 r = float3(o + 0.15 + 0.7 * float2(h, frac(h * 57.31)) - f, h);
+            float d = dot(r.xy, r.xy);
+            if (d < d1) { d2 = d1; r2 = r1; d1 = d; r1 = r; } else if (d < d2) { d2 = d; r2 = r; }
+        }
+    }
+
+    float2 n = normalize(r2.xy - r1.xy);
+    float gap = 0.5 * dot(r1.xy + r2.xy, n); // to the border, in cells
+    float power = smoothstep(0.15, 0.85, frac((r1.z + r2.z) * 7.31)) * lerp(0.55, 1.25, jag.x);
+    float wide = max(0.0012, dens * px);
+    float seam = (1.0 - smoothstep(0.0, wide, gap)) * max(0.0012 / wide, 0.3); // thinner than a pixel it gets weaker, not wider
+    float2 bent = V.xz / 1.31; // the way of the sight inside the ice
+    float reach = dens * deep * lerp(0.35, 1.0, power) * -dot(bent, n) / sqrt(1.0 - dot(bent, bent));
+    float wall = saturate(1.0 - gap / max(reach, 1e-5)); // 0 on the side where the plane leans away from the eye
+    return float2(seam, wall * wall) * power;
+}
+
 // The surface of a lava lake at `p` (metres) on Low, Potato and in the browser: slow waves of glow, no plates (Medium and High draw
 // BbtsLavaFloes, BlockAtlas.shader). x = how much the glow shows, y = the crust's share, here always 0.
 float2 BbtsLavaCrust(float2 p, float t)
@@ -395,6 +445,26 @@ float BbtsFrostGlint(float3 wp, float3 V, float dist)
     float h = BbtsHash2(p.xz + p.y * 7.13);
     float turn = frac(h * 57.0 + dot(V, float3(2.3, 1.1, 1.9)) * 3.0);
     return step(0.93, h) * smoothstep(0.88, 1.0, turn) * (1.0 - smoothstep(12.0, 25.0, dist));
+}
+
+// The same frost on the ground of Medium and High as points of light: a cell lit as a whole was a square of confetti on the snow. A
+// point is a grain of 3.5 mm or a pixel, whatever is larger, and round as the eye sees it. The cells grow with what a pixel covers, or at a
+// flat view the points would fall between two pixels.
+float BbtsFrostPoint(float3 wp, float3 N, float3 V, float dist)
+{
+    float px = BbtsPixelWide(dist);
+    float size = exp2(max(ceil(log2(px * 65.0 / max(dot(N, V), 0.05))), 0.0)) / 26.0;
+    float3 q = wp / size;
+    float3 c = floor(q);
+    float h = BbtsHash2(c.xz + c.y * 7.13);
+    // Where in its cell the point lies must have nothing to do with when it flashes (the 57 below), or all that are lit line up.
+    float3 off = (q - c - 0.25 - 0.5 * frac(h * float3(377.3, 463.1, 521.9))) * size;
+    off -= N * dot(off, N);
+    off -= V * dot(off, V);
+    float r = max(0.0035, 0.7 * px);
+    float turn = frac(h * 57.0 + dot(V, float3(2.3, 1.1, 1.9)) * 3.0);
+    float keep = lerp(1.0, 0.6, saturate((r - 0.0035) / 0.015)); // farther out a point is larger than its grain, so weaker
+    return step(0.72, h) * smoothstep(0.88, 1.0, turn) * (1.0 - smoothstep(0.5 * r, r, length(off))) * keep * (1.0 - smoothstep(12.0, 25.0, dist));
 }
 
 #endif

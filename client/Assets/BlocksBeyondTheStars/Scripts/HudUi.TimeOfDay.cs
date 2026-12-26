@@ -27,7 +27,7 @@ namespace BlocksBeyondTheStars.Client
         private object _todSeasonLoc;
 
         /// <summary>Width of the day/night bar (#3042: shorter, so the season fits beside it).</summary>
-        private const float TodBarW = 112f;
+        private const float TodBarW = 184f - 8f - ClockChips.SeasonWidth;
 
         private int _todKey = int.MinValue; // #1554 change keys of the formatted read-outs
         private string _todWeather, _todPrecip, _todFamily;
@@ -47,8 +47,8 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddImage(tod.transform, 10 + (TodBarW * 0.25f), 32, TodBarW * 0.5f, 12, UiKit.SolidSprite, new Color(0.30f, 0.55f, 0.85f, 0.85f));
             _todMarker = UiKit.AddImage(tod.transform, 10, 30, 2, 16, UiKit.SolidSprite, UiKit.Cyan).rectTransform;
             // #3042: the planet's season, right of the (shorter) day bar.
-            _todSeason = UiText.Add(tod.transform, 18 + TodBarW, 27, 184 - TodBarW - 8, 22, string.Empty, 12, UiKit.CyanDim, TextAnchor.MiddleLeft);
-            UiText.Fit(_todSeason, 9f);
+            _todSeason = UiText.Add(tod.transform, 18 + TodBarW, 27, ClockChips.SeasonWidth, 22, string.Empty, ClockChips.SeasonFontSize, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            UiText.Fit(_todSeason, ClockChips.SeasonMinFontSize);
             // #3218, #4618: the weather, the festival and the waiting doors get a row each under the day bar; on one line they ran
             // out of the panel and off the screen. The panel grows only by the rows that are shown.
             _todChips = new TMP_Text[ClockChips.MaxRows];

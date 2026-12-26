@@ -313,13 +313,15 @@ namespace BlocksBeyondTheStars.Client
                 Giant = c.BodyPlan == "Titan" || c.Size >= CreatureMotion.GiantSize,
                 LegLength = legLength,
                 Unit = unit,
+                Upright = _arms.Count > 0,
+                RestHeadPitch = RestHeadPitch,
                 LieDownLimit = CreatureRestPose.LieDownLimit(LowestRestingPart(body), unit), // #4419
                 IdHash = idHash,
                 Ground = Ground,
             };
 
-        /// <summary>The head's pitch while lying down (<c>CreatureAnimator.PoseHead</c>: the head lowers and tucks aside).</summary>
-        private const float RestHeadPitch = CreatureHeadRest.Full;
+        /// <summary>The head's pitch while lying down (<see cref="CreatureFacePoser"/>: the head lowers and tucks aside).</summary>
+        private float RestHeadPitch => _arms.Count > 0 ? CreatureHeadRest.Nod : CreatureHeadRest.Full;
 
         /// <summary>
         /// #4419: the height above the ground (the root's y = 0, where the feet stand) of the body's lowest part as it lies

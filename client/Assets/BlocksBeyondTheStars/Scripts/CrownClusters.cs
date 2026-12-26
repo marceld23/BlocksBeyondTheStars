@@ -163,7 +163,7 @@ namespace BlocksBeyondTheStars.Client
             // switches at the same distance). A chunk drawn for its shadow only (behind rock for the eye, but its
             // shadow may reach the view) casts only.
             bool shadowsOnly = _chunkRenderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly;
-            bool castsNear = distSq < (_shadowRange + 1f) * (_shadowRange + 1f);
+            bool castsNear = _shadowRange > 0f && distSq < (_shadowRange + 1f) * (_shadowRange + 1f); // 0 = none, not even the eye's own chunk
             if (shadowsOnly && !castsNear)
             {
                 return;

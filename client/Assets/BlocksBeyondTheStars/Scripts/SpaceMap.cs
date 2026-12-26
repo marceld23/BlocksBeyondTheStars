@@ -617,7 +617,7 @@ namespace BlocksBeyondTheStars.Client
             _info.verticalOverflow = VerticalWrapMode.Truncate;
             BuildPlaceArea(root); // #3131: the targeted body's own name and colour mark
 
-            UiKit.AddText(root, ix, 800, 840, 60, L("ui.spacemap.click_hint"), 17, UiKit.CyanDim, TextAnchor.UpperLeft);
+            UiKit.AddText(root, ix, 800, 840, 60, L("ui.spacemap.click_hint"), 17, UiKit.CyanDim, TextAnchor.UpperLeft).horizontalOverflow = HorizontalWrapMode.Wrap;
 
             UiKit.AddButton(root, ix, 880, 300, 50, L("ui.map.clear_waypoint"), () =>
             {

@@ -53,9 +53,9 @@ public sealed class CityClockPlaceTests : IDisposable
         }
     }
 
-    private static NpcLifeWorld World(string name)
+    private static NpcLifeWorld World(string name, Action<ServerConfig>? configure = null)
     {
-        var w = new NpcLifeWorld(Content.Value, name);
+        var w = new NpcLifeWorld(Content.Value, name, configure: configure);
         w.Server.RegisterTestSettlementForTest(Village,
             new Vector3i(NpcLifeWorld.Cx - 20, w.PadY, NpcLifeWorld.Cz - 20), new Vector3i(NpcLifeWorld.Cx + 20, w.PadY + 30, NpcLifeWorld.Cz + 20));
         return w;
@@ -90,11 +90,12 @@ public sealed class CityClockPlaceTests : IDisposable
     // ---- nothing moves without a clock ------------------------------------------------------------------------------
 
     /// <summary>The busy place without a clock, encoded as the client receives it, pinned from the code before the clock
-    /// existed — the order and the cut of its points included.</summary>
+    /// existed — the order and the cut of its points included. The world keeps the generation it was pinned under: the pad stands above
+    /// the highest plant around, so a later generation with other plants moves every height in the list.</summary>
     [Fact]
     public void APlaceWithoutAClock_SendsByteForByteTheListOfBefore()
     {
-        using var w = World("noclock");
+        using var w = World("noclock", c => c.World.TerrainGeneration = WorldDescription.ImplantShopGeneration);
         Dress(w);
         var list = w.Server.PlaceListForTest();
         var place = Assert.Single(list.Places);

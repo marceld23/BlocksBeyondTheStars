@@ -89,7 +89,7 @@ float4 _Sc_Wind; // xz = wind direction × strength 0..1, y = world time (pauses
 float4 _Sc_Surface; // x = wet 0..1 (after rain), y = snow 0..1 (after snowfall), z = on (0/1), w unused (#2398)
 float4 _Sc_Underwater; // x = camera under water (0/1), y = the water surface's world Y there, z = time, w unused (#2401)
 #include "DesktopSwitch.hlsl"
-BBTS_DESKTOP_SWITCH(float, _Sc_Caustics);   // the player's switch × preset (0/1)
+BBTS_FINE_SWITCH(float, _Sc_Caustics);   // the player's switch × preset (0/1)
 float  _Sc_SeaLevel;   // the sea surface's world Y (#2414): faces below it lie under the sea; -1e9 when the world has none
 float  _Sc_AtmoDebug;  // capture diagnostics (-atmoDebug N): 1 = show _Sc_Surface, 2 = skylight / up / cloud shade, 3 = haze amount
 float4 _Sc_IndoorColor; // #2814: the interior fill's colour (a > 0.5 = set)
@@ -144,10 +144,11 @@ float4 _Sc_LookMelt2;     // x = the lake's height, y = 1 / the band above it ov
 float4 _Sc_AirFar;        // clear air: see the header
 float4 _Sc_AirSky;        // clear air: see the header
 float4 _Sc_AirCool;       // clear air: see the header
-BBTS_DESKTOP_SWITCH(float4, _Sc_AirLook);   // clean air: see the header
-BBTS_DESKTOP_SWITCH(float4, _Sc_NightLook); // the night: see the header
-BBTS_DESKTOP_SWITCH(float4, _Sc_NightAir);  // the night: see the header
-BBTS_DESKTOP_SWITCH(float4, _Sc_ThinGlow);  // a world without air: see the header
+BBTS_FINE_SWITCH(float4, _Sc_AirLook);   // clean air: see the header
+BBTS_FINE_SWITCH(float4, _Sc_NightLook); // the night: see the header
+BBTS_FINE_SWITCH(float4, _Sc_NightAir);  // the night: see the header
+BBTS_FINE_SWITCH(float4, _Sc_ThinGlow);  // a world without air: see the header
+BBTS_FINE_SWITCH(float4, _Sc_LookIce);   // ice up close (WaterLook.cs): x = the sheet of a frozen lake, 0 = the plain one, 1 = drifts and cracks, 2 = High's second lattice of cracks as well; y = 1: frost sparkles in points instead of squares
 float4 _Sc_AmbSky;
 float4 _Sc_AmbGround;
 float4 _Sc_LookSunHue;
@@ -253,7 +254,8 @@ float BbtsCaustics(float3 wp, float3 N, float skylight)
 #define BBTS_SNOW_LIGHT_MAX 1.8
 float BbtsWeatherSurface(inout float3 albedo, inout float gloss, float3 wp, float3 N, float skylight)
 {
-    if (_Sc_Surface.z < 0.5)
+    UNITY_BRANCH
+    if (_Sc_Surface.z < 0.5 || max(_Sc_Surface.x, _Sc_Surface.y) <= 0.0) // dry, and no snow lies: most of the time
     {
         return 0.0;
     }
@@ -366,11 +368,13 @@ float3 BbtsWaterBody(float3 lit, float3 own)
 
 // How far a block face's texels fade toward their tile's average colour (0 = untouched). Natural, unpainted
 // faces only — plain (tint mode 0), flora (1) and bark (4) — and never a glowing, metal or glossy one; plants keep half,
-// their blossoms and berries carry the accents. `mat` = the face's material (r gloss, g metal, a emission).
+// their blossoms and berries carry the accents. `mat` = the face's material (r gloss, g metal, a emission). A plant (mode 1) with
+// the soft glow (BBTS_SOFT_GLOW in FloraAccent.hlsl, the 0.25 here) counts as one without: by day it must look the same.
 float BbtsLookNatural(float mode, float4 mat)
 {
     float natural = (mode < 1.5 || (mode > 3.5 && mode < 4.5)) ? 1.0 : 0.0;
-    return natural * saturate(1.0 - mat.g * 5.0) * saturate(1.0 - (mat.r - 0.35) * 4.0) * (mat.a > 0.01 ? 0.0 : 1.0);
+    float glows = mode > 0.5 && mode < 1.5 ? 0.25 : 0.01;
+    return natural * saturate(1.0 - mat.g * 5.0) * saturate(1.0 - (mat.r - 0.35) * 4.0) * (mat.a > glows ? 0.0 : 1.0);
 }
 
 // Holds back only the strongest colours: a surface may stay vivid, but a whole plain at full saturation leaves nothing
@@ -515,7 +519,7 @@ float3 BbtsDraught(float3 wp, float tip)
 float3 BbtsBlockSway(float3 wp, float leafCode, float tintMode, float skylight, float tip)
 {
     bool crown = leafCode > 0.5 && leafCode < 1.5;
-    bool plant = leafCode > 2.5 && leafCode < 3.5;
+    bool plant = leafCode > 2.95 && leafCode < 3.5; // 2.9 = a stone's crossed picture (ChunkMesher.LeafCodeStone): it stands still
     bool aquatic = leafCode > 3.5 && leafCode < 4.5;
     bool solidFlora = abs(leafCode) < 0.5 && tintMode > 0.5 && tintMode < 1.5;
     if (!(crown || plant || aquatic || solidFlora))
@@ -816,13 +820,21 @@ float3 BbtsHazeTerms(float3 wp, float skylight, float heightScale, bool noise)
         height *= lerp(1.0, _Sc_AirSky.z, _Sc_AirSky.y); // on a clear day the mist lies in the valleys, it does not bury them
     }
 
+    UNITY_BRANCH
     if (_Sc_LookMelt.a > 0.001 && _Sc_LookMelt2.w > 0.0)
     {
         float hot = BbtsMeltMist(wp, cam, camDist, banks) * saturate(skylight) * _Sc_FogHeight.w * heightScale;
         height = 1.0 - (1.0 - height) * (1.0 - hot);
     }
 
-    return float3(dist, height, BbtsBandAmount(wp, cam, camDist, noise));
+    float band = 0.0;
+    UNITY_BRANCH
+    if (_Sc_CloudBand.z >= 0.001 && _Sc_MistCam.w >= 0.001)
+    {
+        band = BbtsBandAmount(wp, cam, camDist, noise);
+    }
+
+    return float3(dist, height, band);
 }
 
 // The terms combined into the 0..1 haze amount. #3265: with the camera under cover there is no sky to blend toward — a
@@ -878,6 +890,7 @@ float BbtsDistSoftTexture(float3 wp)
 // nearly all of the haze is the hot mist's colour, however many crystals stand on the plateaus around it.
 float3 BbtsGlowHaze(float3 colour, float3 wp)
 {
+    UNITY_BRANCH
     if (_Sc_LookGlowHaze.a <= 0.001)
     {
         return colour;
@@ -920,6 +933,13 @@ float BbtsSunAzimuth(float3 d)
 // shade of the star's own hue. A sky that is bright already takes less of it, and one yellower than its warm star keeps its yellow.
 float3 BbtsSkyWarm(float3 d, float3 sky)
 {
+    float much = saturate(_Sc_FogSun.a * 2.0) * _Sc_AirSky.w;
+    UNITY_BRANCH
+    if (much <= 0.0)
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+
     float3 w = float3(0.2126, 0.7152, 0.0722);
     float up = max(d.y, 0.0);
     float skyLum = dot(sky, w);
@@ -939,7 +959,7 @@ float3 BbtsSkyWarm(float3 d, float3 sky)
     deep.b = lerp(deep.b, min(deep.b, sky.b / max(skyLum, 1e-3)), saturate(2.0 * (deep.r - deep.b)));
     float band = smoothstep(0.28, 0.55, _Sc_FogSunDir.y) * toward * toward * toward * toward * exp(-13.0 * up) * noon;
     glow += deep * (1.3 * band * skyLum / (max(dot(deep, w), 1e-3) * (1.0 + 0.5 * max(skyLum - 0.45, 0.0))));
-    return glow * (saturate(_Sc_FogSun.a * 2.0) * _Sc_AirSky.w);
+    return glow * much;
 }
 
 // Across from the sun the sky turns toward its second, cooler hue: rgb = that colour, a = how much of the sky it covers.
@@ -996,6 +1016,7 @@ float3 BbtsHorizon(float3 V, float3 sky)
     halo *= halo;
     halo *= halo;
     float3 seen = sky + BbtsHorizonBand(d, sky, light) + BbtsSkyWarm(d, sky) + light * BbtsLowSunTint(_Sc_FogSunDir.y) * (halo * halo * 0.5);
+    UNITY_BRANCH
     if (_Sc_LookSunHue.a < 0.35)
     {
         seen += BbtsNightGlow(d);
@@ -1100,6 +1121,7 @@ float4 BbtsHaze(float3 wp, float skylight, float heightScale)
         haze.rgb = BbtsHazeMix(wp, terms);
     }
 
+    UNITY_BRANCH
     if (_Sc_NightAir.a > 0.0)
     {
         haze = BbtsNightAir(haze, camDist, skylight);

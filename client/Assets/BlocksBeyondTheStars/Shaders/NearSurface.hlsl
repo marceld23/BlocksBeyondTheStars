@@ -1,4 +1,4 @@
-// The material of the blocks close to the player: the fine relief of natural faces, the calmer joints and the soft patches of
+// The material of the blocks close to the player: the form of natural faces, the calmer joints and the soft patches of
 // open ground, and the wear of metal. Included by BlockAtlas only, after LookSurface.hlsl (it needs its noise with a slope and
 // the tile card's texture). Everything here is switched by _Sc_LookNear: at 0 (Low, Potato, the browser, phones and with the
 // measurement switch) only the tile card is read, as it was before, and the picture is the plain one to the bit.
@@ -8,7 +8,7 @@
 // The browser, Low and Potato never draw any of it, so there the compiler gets to know the zeros and leaves the code out.
 #include "DesktopSwitch.hlsl"
 BBTS_FINE_SWITCH(float4, _Sc_LookNear);    // GameLook.Near.cs: x = the relief's strength, y = how calm the joints of flat ground are, z = the ground patches' share right before the eye, w = the wear of metal
-BBTS_FINE_SWITCH(float, _Sc_LookNearFine); // 1 on High: every octave, the scratches and the brushed mirror; 0 = the short version (Medium)
+BBTS_FINE_SWITCH(float, _Sc_LookNearFine); // 1 on High: the forms reach farther, metal has scratches and a brushed mirror; 0 = Medium
 
 // What the atlas knows of the tile at `uv` (BlockTextureAtlas.Surfaces.cs): r = who drew it (BbtsTileMask), g = its material,
 // b = how much lighter or darker the tile is than its block's own (the ground variants).
@@ -17,8 +17,7 @@ float4 BbtsTileCard(float2 uv)
     return LOAD_TEXTURE2D_LOD(_Sc_LookTileMask, (int2)(uv * 32.0), 0);
 }
 
-// The materials of the card, as NearSurface in Client.Core counts them. What lies above the grown ground has no relief: a tile with a
-// picture on it, or no card at all.
+// The materials of the card, as NearSurface in Client.Core counts them. A tile with a picture on it has no relief.
 #define BBTS_NEAR_SAND 1.0
 #define BBTS_NEAR_SOIL 2.0
 #define BBTS_NEAR_ROCK 3.0
@@ -29,17 +28,22 @@ float4 BbtsTileCard(float2 uv)
 #define BBTS_NEAR_ORE 8.0
 #define BBTS_NEAR_TURF 9.0
 #define BBTS_NEAR_PICTURE 10.0
+#define BBTS_NEAR_ICE 11.0
+#define BBTS_NEAR_CRYSTAL 12.0
+#define BBTS_NEAR_LAYERED_ROCK 13.0
+#define BBTS_NEAR_COARSE_ROCK 14.0
 
 float BbtsNearKind(float4 card)
 {
     float kind = floor(card.g * 255.0 + 0.5);
-    return kind > BBTS_NEAR_TURF ? 0.0 : kind;
+    return abs(kind - BBTS_NEAR_PICTURE) < 0.5 || kind > BBTS_NEAR_COARSE_ROCK ? 0.0 : kind;
 }
 
-// 1 on loose or grown ground, whose tile shows no more than its grain: there the printed picture may fade with distance.
+// 1 on loose or grown ground and on the tops of layered rock, whose tile shows no more than its grain: there the printed picture may
+// fade with distance.
 float BbtsNearLoose(float kind)
 {
-    return (kind > 0.5 && kind < 2.5) || abs(kind - BBTS_NEAR_SNOW) < 0.5 || abs(kind - BBTS_NEAR_TURF) < 0.5 ? 1.0 : 0.0;
+    return (kind > 0.5 && kind < 2.5) || abs(kind - BBTS_NEAR_SNOW) < 0.5 || abs(kind - BBTS_NEAR_TURF) < 0.5 || abs(kind - BBTS_NEAR_LAYERED_ROCK) < 0.5 ? 1.0 : 0.0;
 }
 
 // The brightness of the tile against its block's own tile (1 = the same).
@@ -61,234 +65,145 @@ float BbtsNearFit(float size, float px)
 float BbtsNearGrain(float3 p, float amount, float eyeDist, float px)
 {
     amount *= 1.0 - smoothstep(10.0, 28.0, eyeDist);
-    if (amount <= 0.001)
+    UNITY_BRANCH if (amount <= 0.001)
     {
         return 1.0;
     }
 
-    float mottle = (BbtsValueNoise(p * 5.0) - 0.5) * BbtsNearFit(0.2, px);
-    float fine = (BbtsValueNoise(p * 37.0) - 0.5) * BbtsNearFit(0.027, px);
-    float pore = lerp(0.14, step(0.86, BbtsHash3(floor(p * 23.0))), BbtsNearFit(0.0435, px)); // toward its mean, so the ground stays as bright
+    // Real branches: on flat ground a pixel is too wide for the two small octaves from some seven metres on.
+    float mottle = 0.0;
+    float fine = 0.0;
+    float pore = 0.14; // its mean, so the ground stays as bright
+    UNITY_BRANCH if (BbtsNearFit(0.2, px) > 0.0)
+    {
+        mottle = (BbtsValueNoise(p * 5.0) - 0.5) * BbtsNearFit(0.2, px);
+        UNITY_BRANCH if (BbtsNearFit(0.0435, px) > 0.0)
+        {
+            pore = lerp(pore, step(0.86, BbtsHash3(floor(p * 23.0))), BbtsNearFit(0.0435, px));
+            UNITY_BRANCH if (BbtsNearFit(0.027, px) > 0.0)
+            {
+                fine = (BbtsValueNoise(p * 37.0) - 0.5) * BbtsNearFit(0.027, px);
+            }
+        }
+    }
+
     return 1.0 + amount * (0.16 * mottle + 0.11 * fine - 0.10 * pore);
+}
+
+// Where the forms of the materials end: 1 before the eye … 0. The far mips of the pictures have lost their small forms long before,
+// so grain and crumbs run out by the size of a pixel, the plates of rock and a cliff's layers by this.
+float BbtsNearShare(float eyeDist)
+{
+    return _Sc_LookNearFine > 0.5 ? 1.0 - smoothstep(12.0, 30.0, eyeDist) : 1.0 - smoothstep(8.0, 14.0, eyeDist);
+}
+
+// The forms of ten materials, one picture of 2 x 2 m a layer (SurfaceForms.cs, SurfaceFormMaps in Client.Core): rg = how it rises along
+// its two axes as a share of the layer's steepest slope, b = its height about the mean, a = how rough it is as a whole. In the mips
+// the slopes level out and a stays, so a far wall is calm and the difference tells how much roughness is no longer drawn.
+TEXTURE2D_ARRAY(_Sc_SurfaceForms);
+SAMPLER(sampler_trilinear_repeat_aniso4); // an inline one, so nobody has to set it; it is one of the 16 a shader may have
+
+// By material: x = its layer, y = its steepest slope (the height of the relief in metres x SurfaceFormMaps.Steepest), z = how much
+// lighter its highest point is than its lowest, w = what is left of all of it on a wall. The wind lays sand and snow on the ground
+// alone. The ore's own grains are its picture, and grass covers most of its earth.
+#define BBTS_FORM_KINDS 15
+static const float4 BbtsFormOf[BBTS_FORM_KINDS] =
+{
+    float4(0.0, 0.00, 0.00, 0.0), // none
+    float4(0.0, 1.30, 0.20, 0.2), // sand
+    float4(1.0, 1.05, 0.28, 0.8), // soil
+    float4(2.0, 2.20, 0.42, 0.8), // rock
+    float4(5.0, 1.10, 0.08, 0.25), // snow
+    float4(8.0, 1.45, 0.45, 1.0), // bark
+    float4(8.0, 0.45, 0.12, 1.0), // smooth bark
+    float4(9.0, 0.50, 0.22, 1.0), // plank
+    float4(4.0, 0.75, 0.12, 0.8), // ore
+    float4(1.0, 0.55, 0.10, 0.8), // turf
+    float4(0.0, 0.00, 0.00, 0.0), // picture
+    float4(6.0, 0.65, 0.12, 0.7), // ice
+    float4(7.0, 0.42, 0.18, 0.8), // crystal: calm, or its facets are scales and the blocks cannot be counted
+    float4(3.0, 1.75, 0.34, 1.0), // layered rock: this is its wall, its top is the row of rock
+    float4(4.0, 2.00, 0.38, 0.9)  // coarse rock
+};
+
+// By material: how far the painted tile's own light and dark step back where the form stands, or two patterns lie on each other.
+// Another colour in it stays (BbtsFormTile). An ore, grass and the boards of a floor are known by their picture; for a single tile the
+// card says it (a).
+static const float BbtsFormStep[BBTS_FORM_KINDS] = { 0.0, 0.85, 0.80, 0.85, 0.85, 0.70, 0.15, 0.30, 0.0, 0.0, 0.0, 0.75, 0.75, 0.85, 0.80 };
+
+// How far the form of the material stands at this point: 0 on what has none, beyond its reach and on what a player painted. Ore with
+// its sheen, ice and crystal count as no natural faces elsewhere.
+float BbtsFormShown(float kind, float natural, float held, float mode, float soft, float eyeDist)
+{
+    bool own = abs(kind - BBTS_NEAR_ORE) < 0.5 || abs(kind - BBTS_NEAR_ICE) < 0.5 || abs(kind - BBTS_NEAR_CRYSTAL) < 0.5;
+    return _Sc_LookNear.x > 0.0 && kind > 0.5 ? held * (own && mode < 0.5 ? 1.0 : natural) * (1.0 - soft) * BbtsNearShare(eyeDist) : 0.0;
+}
+
+// The tile without its own light and dark, by `share`: every texel comes to the brightness of the tile as a whole. One of nearly the tile's
+// own hue is its grain and goes to the mean, one of another hue stays, so moss, a boulder's speckles and tainted earth can still be told.
+float3 BbtsFormTile(float3 texel, float3 tileMean, float share)
+{
+    const float3 w = float3(0.2126, 0.7152, 0.0722);
+    float level = dot(tileMean, w);
+    float3 even = texel * clamp(level / max(dot(texel, w), 1e-4), 0.4, 2.5);
+    even = lerp(tileMean, even, smoothstep(0.15, 0.55, distance(even, tileMean) / max(level, 1e-3)));
+    return lerp(texel, even, share);
+}
+
+float4 BbtsFormRead(float2 p, float layer, float2 dx, float2 dy)
+{
+    return SAMPLE_TEXTURE2D_ARRAY_GRAD(_Sc_SurfaceForms, sampler_trilinear_repeat_aniso4, p * 0.5, layer, dx * 0.5, dy * 0.5);
+}
+
+// The same without a repeat one could see: areas of several metres each show the picture from another place, and where two of them meet
+// the higher stone lies on top. `slow` 0..1 parts the areas; most pixels lie in one of them and need no second read. `free` = the axes
+// the picture may be moved along: a cliff's layers keep their height.
+float4 BbtsFormFree(float2 p, float layer, float2 dx, float2 dy, float2 free, float slow)
+{
+    float at = slow * 4.0;
+    float area = floor(at);
+    float f = at - area;
+    float d = 0.5 - abs(f - 0.5); // 0 on the border of two areas
+    const float2 step = float2(1.51, 1.14);
+    float4 here = BbtsFormRead(p + frac(area * 0.5 * step) * 2.0 * free, layer, dx, dy);
+    UNITY_BRANCH
+    if (d < 0.12)
+    {
+        float4 next = BbtsFormRead(p + frac((area + (f > 0.5 ? 1.0 : -1.0)) * 0.5 * step) * 2.0 * free, layer, dx, dy);
+        here = lerp(next, here, smoothstep(-0.06, 0.06, d + 0.05 * (here.b - next.b)));
+    }
+
+    return here;
 }
 
 struct BbtsNear
 {
     float2 slope;  // how the surface rises along the pattern's two axes
+    float high;    // -0.6..0.6 = how high the point lies over the mean, times what of it is left on a wall
     float tone;    // what the colour gains or loses
-    float pit;     // 0..1 = how deep the point lies in a hollow
     float polish;  // what the gloss gains or loses
+    float lost;    // the roughness that is smaller than a pixel, as the mean square of its slope
 };
 
-// Where the relief ends. Grain, crumbs and ripples belong to the first steps; the humps and a cliff's layers run out farther off, or the
-// player would stand on an island of detail. x = what is left of the small forms at `eyeDist` metres, y = of the big ones.
-float2 BbtsNearShare(float eyeDist)
+// The form of a natural face at the place `p` (metres along its two axes; dx, dy = how it changes from pixel to pixel).
+BbtsNear BbtsNearRelief(float kind, float2 p, float2 dx, float2 dy, bool top)
 {
-    return _Sc_LookNearFine > 0.5
-        ? 1.0 - smoothstep(float2(6.0, 12.0), float2(14.0, 30.0), eyeDist.xx)
-        : 1.0 - smoothstep(float2(5.0, 8.0), float2(10.0, 14.0), eyeDist.xx);
-}
+    bool layered = abs(kind - BBTS_NEAR_LAYERED_ROCK) < 0.5;
+    float4 of = BbtsFormOf[(int)(layered && top ? BBTS_NEAR_ROCK : kind)];
+    float share = top ? 1.0 : of.w;
+    float2 slow = SAMPLE_TEXTURE2D_LOD(_Sc_CloudNoise, sampler_Sc_CloudNoise, p / 32.0, 0).gb; // two even maps (CloudNoiseSheet)
+    float4 f = BbtsFormFree(p, of.x, dx, dy, float2(1.0, layered && !top ? 0.0 : 1.0), slow.x);
+    // The wind's ripples stand in fields: everywhere alike they read as corduroy.
+    share *= kind < 1.5 || abs(kind - BBTS_NEAR_SNOW) < 0.5 ? lerp(0.70, 1.10, smoothstep(0.20, 0.60, slow.y)) : 1.0;
 
-// Adds one octave of bumps: `n` = BbtsNoise2, `steep` = its slope, `shade` = its tone, `w` = how much of it can be seen.
-void BbtsNearAdd(inout BbtsNear o, float3 n, float steep, float shade, float w)
-{
-    o.slope += n.yz * (steep * w);
-    o.tone += (n.x - 0.5) * (shade * w);
-}
-
-// Sand: flat dents, grain, and here and there the wind's ripples. The ripples come in fields a few metres wide with smooth sand between
-// them, turn slowly from place to place, stand closer here and wider there, and a crest breaks off after a hand or two: even
-// lines side by side read as corduroy, not as wind.
-void BbtsNearSand(inout BbtsNear o, float2 p, float px, float2 share, float up, bool fine)
-{
-    float3 dent = BbtsNoise2(p * 2.0);
-    BbtsNearAdd(o, dent, 0.11, 0.08, share.y * BbtsNearFit(0.5, px));
-    UNITY_BRANCH if (share.x > 0.0)
-    {
-        float3 grain = BbtsNoise2(p * 32.0);
-        float w = share.x * BbtsNearFit(0.03125, px);
-        BbtsNearAdd(o, grain, 0.14, 0.10, w);
-        o.pit += 0.35 * (1.0 - smoothstep(0.08, 0.30, grain.x)) * w; // in the shade the hollows alone show the grain
-        UNITY_BRANCH if (fine)
-        {
-            const float2 wind = float2(0.88, 0.47);
-            float field = BbtsNoise2(p * 0.13 + float2(3.1, 7.7)).x;
-            float bend = BbtsNoise2(p * 0.41 + float2(11.3, 1.9)).x;
-            float crest = BbtsNoise2(float2(1.9 * p.x + 0.7 * p.y, 1.6 * p.y - 0.6 * p.x)).x;
-            float blown = smoothstep(0.50, 0.78, 0.62 * field + 0.38 * bend + 0.10) * lerp(0.35, 1.15, crest) * up * share.x * BbtsNearFit(0.125, px);
-            float phase = dot(p, wind) * 44.0 + 46.0 * field + 17.0 * bend + 3.0 * (dent.x - 0.5);
-            o.slope += wind * (0.060 * cos(phase) * blown);
-            o.tone += 0.022 * sin(phase) * blown;
-            BbtsNearAdd(o, BbtsNoise2(p * 64.0 + 9.0), 0.08, 0.08, share.x * BbtsNearFit(0.015625, px));
-        }
-    }
-}
-
-// Earth: soft humps, on them crumbs of a hand's breadth with dark gaps between them, and grain.
-void BbtsNearSoil(inout BbtsNear o, float2 p, float px, float2 share, bool fine)
-{
-    float3 hump = BbtsNoise2(p * 2.0 + float2(5.0, 0.0));
-    BbtsNearAdd(o, hump, 0.10, 0.08, share.y * BbtsNearFit(0.5, px));
-    UNITY_BRANCH if (share.x > 0.0)
-    {
-        float3 crumb = BbtsNoise2(p * 8.0 + hump.x * float2(0.5, -0.5));
-        float w = share.x * BbtsNearFit(0.125, px);
-        BbtsNearAdd(o, crumb, 0.11, 0.08, w);
-        o.pit += 0.4 * (1.0 - smoothstep(0.12, 0.42, crumb.x)) * w;
-        UNITY_BRANCH if (fine)
-        {
-            float3 grain = BbtsNoise2(p * 32.0);
-            w = share.x * BbtsNearFit(0.03125, px);
-            BbtsNearAdd(o, grain, 0.10, 0.08, w);
-            o.pit += 0.4 * (1.0 - smoothstep(0.05, 0.22, grain.x)) * w;
-        }
-    }
-}
-
-// Rock's walls: the layers it was laid down in. They follow the height in the world, so one layer runs through a whole cliff and
-// round its corners; each is a little lighter or darker than the next, bulges a little, and is parted from it by a groove that
-// comes and goes.
-void BbtsNearLayers(inout BbtsNear o, float2 p, float w, bool fine)
-{
-    float at = p.y * 4.0 + 1.5 * BbtsNoise2(p * float2(0.5, 1.0) + float2(1.7, 0.0)).x;
-    float layer = floor(at);
-    float own = BbtsHash2(float2(layer, 3.0));
-    float inside = at - layer;
-    float gap = inside < 0.5 ? inside : inside - 1.0;
-    float t = saturate(abs(gap) / 0.17);
-    float groove = 1.0 - t * t * (3.0 - 2.0 * t);
-    float open = 0.45 + 0.55 * own;
-    if (fine)
-    {
-        open *= smoothstep(0.32, 0.62, BbtsNoise2(float2(p.x * 2.0 + own * 31.0, layer * 1.7)).x);
-    }
-
-    o.slope.y += (1.26 * t * (1.0 - t) * (gap < 0.0 ? -1.0 : 1.0) * open - 0.16 * (inside - 0.5)) * w;
-    o.pit += 0.8 * groove * open * w;
-    o.tone += (0.13 * (own - 0.5) - 0.05 * groove * open) * w;
-}
-
-// Rock: rough humps, chips on its tops, layers on its walls (`wall` 1), and grain. Single grains are polished and flash as one walks by.
-void BbtsNearRock(inout BbtsNear o, float2 p, float px, float2 share, float wall, bool fine)
-{
-    UNITY_BRANCH if (wall > 0.5)
-    {
-        BbtsNearLayers(o, p, share.y * BbtsNearFit(0.125, px), fine);
-    }
-
-    float3 hump = BbtsNoise2(p * 4.0 + float2(3.0, 7.0));
-    float w = share.y * BbtsNearFit(0.25, px);
-    BbtsNearAdd(o, hump, 0.13, 0.10, w);
-    o.polish += 0.10 * (hump.x - 0.5) * w;
-    UNITY_BRANCH if (fine && share.x > 0.0)
-    {
-        if (wall < 0.5)
-        {
-            float3 chip = BbtsNoise2(p * 8.0 + float2(3.0, 7.0));
-            w = share.x * BbtsNearFit(0.125, px);
-            BbtsNearAdd(o, chip, 0.09, 0.0, w);
-            o.pit += 0.35 * (1.0 - smoothstep(0.10, 0.40, chip.x)) * w;
-        }
-
-        float3 grain = BbtsNoise2(p * 24.0);
-        w = share.x * BbtsNearFit(0.041667, px);
-        BbtsNearAdd(o, grain, 0.13, 0.10, w);
-        o.polish += 0.26 * smoothstep(0.72, 0.90, grain.x) * w;
-    }
-}
-
-// Snow: drifts and soft hollows, hardly any grain.
-void BbtsNearSnow(inout BbtsNear o, float2 p, float px, float2 share, bool fine)
-{
-    BbtsNearAdd(o, BbtsNoise2(p * 2.0), 0.14, 0.03, share.y * BbtsNearFit(0.5, px));
-    UNITY_BRANCH if (share.x > 0.0)
-    {
-        BbtsNearAdd(o, BbtsNoise2(p * 8.0), 0.08, 0.02, share.x * BbtsNearFit(0.125, px));
-        UNITY_BRANCH if (fine)
-        {
-            BbtsNearAdd(o, BbtsNoise2(p * 32.0), 0.05, 0.02, share.x * BbtsNearFit(0.03125, px));
-        }
-    }
-}
-
-// Bark: ridges along the trunk with deep furrows between them.
-void BbtsNearBark(inout BbtsNear o, float2 p, float px, float2 share, bool fine)
-{
-    float3 ridge = BbtsNoise2(p * float2(16.0, 1.6));
-    float w = share.y * BbtsNearFit(0.0625, px);
-    o.slope += ridge.yz * float2(0.26, 0.03) * w;
-    o.tone += 0.06 * (ridge.x - 0.5) * w;
-    o.pit += 0.55 * (1.0 - smoothstep(0.15, 0.45, ridge.x)) * w;
-    UNITY_BRANCH if (fine && share.x > 0.0)
-    {
-        float3 fibre = BbtsNoise2(p * float2(40.0, 6.0) + float2(3.0, 0.0));
-        w = share.x * BbtsNearFit(0.025, px);
-        o.slope += fibre.yz * float2(0.16, 0.03) * w;
-        o.tone += 0.12 * (fibre.x - 0.5) * w;
-    }
-}
-
-// Planks: fibres along the board, two widths of them. Sawn wood is nearly flat.
-void BbtsNearPlank(inout BbtsNear o, float2 p, float px, float2 share, bool fine)
-{
-    float3 band = BbtsNoise2(p * float2(1.3, 9.0) + float2(4.0, 0.0));
-    float w = share.y * BbtsNearFit(0.111, px);
-    o.slope.y += 0.05 * band.z * w;
-    o.tone += 0.08 * (band.x - 0.5) * w;
-    UNITY_BRANCH if (fine && share.x > 0.0)
-    {
-        float3 fibre = BbtsNoise2(p * float2(2.0, 32.0));
-        w = share.x * BbtsNearFit(0.03125, px);
-        o.slope.y += 0.06 * fibre.z * w;
-        o.tone += 0.10 * (fibre.x - 0.5) * w;
-    }
-}
-
-// The fine relief of a natural face at the place `p` (metres along its two axes). `share` = BbtsNearShare, `up` = 1 on a top, 0 on a wall.
-BbtsNear BbtsNearRelief(float kind, float2 p, float px, float2 share, float up)
-{
-    BbtsNear o = (BbtsNear)0;
-    bool fine = _Sc_LookNearFine > 0.5;
-    // Real branches: a face pays for its own material alone.
-    UNITY_BRANCH if (kind < 1.5)
-    {
-        BbtsNearSand(o, p, px, share, up, fine);
-    }
-    else UNITY_BRANCH if (kind < 2.5)
-    {
-        BbtsNearSoil(o, p, px, share, fine);
-    }
-    else UNITY_BRANCH if (kind < 3.5)
-    {
-        BbtsNearRock(o, p, px, share, 1.0 - up, fine);
-    }
-    else UNITY_BRANCH if (kind < 4.5)
-    {
-        BbtsNearSnow(o, p, px, share, fine);
-    }
-    else UNITY_BRANCH if (kind < 6.5)
-    {
-        BbtsNearBark(o, p, px, share, fine);
-    }
-    else UNITY_BRANCH if (kind < 7.5)
-    {
-        BbtsNearPlank(o, p, px, share, fine);
-    }
-    else UNITY_BRANCH if (kind < 8.5)
-    {
-        BbtsNearRock(o, p, px, share, 0.0, fine); // no layers: the ore's own grains are the picture
-    }
-    else
-    {
-        BbtsNearSoil(o, p, px, share, false); // grown ground: its blades cover the grain
-    }
-
-    // The smooth bark of a pale trunk, the ore and the grown ground take a part of it.
-    float part = kind > 8.5 ? 0.6 : kind > 7.5 ? 0.55 : abs(kind - BBTS_NEAR_SMOOTH_BARK) < 0.5 ? 0.35 : 1.0;
-    o.slope *= part;
-    o.tone *= part;
-    o.pit *= part;
-    o.polish *= part;
+    BbtsNear o;
+    f.xyz = (f.xyz - 128.0 / 255.0) * float3(255.0 / 127.0, 255.0 / 127.0, 1.0 / 0.75);
+    float steep = of.y * share;
+    o.slope = f.xy * steep;
+    o.high = f.z * share;
+    o.tone = o.high * of.z;
+    o.polish = kind > 10.5 && kind < 12.5 ? 0.0 : 0.25 * o.tone; // what stands out is rubbed smoother
+    o.lost = max(f.w * f.w - dot(f.xy, f.xy), 0.0) * (steep * steep);
     return o;
 }
 
@@ -314,17 +229,18 @@ float BbtsNearJoint(float ground, float eyeDist)
 }
 
 // A plain of crystal seen from above is one body of stone with light in it: clear and deep in one place, frosted and a little paler in
-// the next, in areas of several metres that run on over the blocks. As a field of glowing tiles it was a flat, glaring floor.
-// Returns the colour, w = how frosted the place is.
-float4 BbtsCrystalPlain(float3 albedo, float2 p)
+// the next, in areas of several metres. As a field of glowing tiles it was a flat, glaring floor; with areas that ran on over the
+// blocks it was a sheet under clouds. So each block is clear or frosted as a whole: `block` = its middle (x, z), and `near` 1..0 lets
+// a single one stand out from its area where one can still tell the blocks apart. Returns the colour, w = how frosted the block is.
+float4 BbtsCrystalPlain(float3 albedo, float2 block, float near)
 {
-    float wide = BbtsNoise2(p * 0.13 + 17.0).x;
-    float small = BbtsNoise2(p * 0.47 + 1.5 * wide).x;
-    float rime = smoothstep(0.22, 0.74, 0.62 * wide + 0.38 * small);
+    float wide = BbtsNoise2(block * 0.13 + 17.0).x;
+    float small = BbtsNoise2(block * 0.47 + 1.5 * wide).x;
+    float rime = smoothstep(0.22, 0.74, 0.62 * wide + 0.38 * small + 0.24 * near * (BbtsHash2(block) - 0.5));
     albedo = lerp(albedo, dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, 0.17); // a whole world of one pure hue glares
     float most = max(max(albedo.r, max(albedo.g, albedo.b)), 0.02);
-    // The two lie close together: far apart they were clouds of blue on the ground, without any tie to its blocks.
-    float3 clear = lerp(albedo, albedo * albedo / most, 0.24) * 0.98;
+    // The two lie close together, or the plain is a chequerboard.
+    float3 clear = lerp(albedo, albedo * albedo / most, 0.24) * 0.96;
     float3 frosted = lerp(albedo, dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, 0.06) * 1.04;
     return float4(lerp(clear, frosted, rime), rime);
 }

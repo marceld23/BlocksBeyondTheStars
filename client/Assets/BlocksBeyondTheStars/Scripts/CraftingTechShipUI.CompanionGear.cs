@@ -27,11 +27,12 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            UiKit.AddText(_listContent, 28, y, 110, 44, L("ui.companions.gear"), 16, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var heading = UiKit.AddText(_listContent, 28, y, 110, 44, L("ui.companions.gear"), 16, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.FitLabelSingleLine(heading, 110f, 12, 16);
             var pieces = RobotGearView.Pieces(c);
             if (pieces.Count == 0)
             {
-                UiKit.AddText(_listContent, 140, y, 600, 44, L("ui.companions.gear_none"), 13, UiKit.CyanDim, TextAnchor.MiddleLeft);
+                UiKit.AddText(_listContent, 140, y, 600, 44, L("ui.companions.gear_none"), 13, UiKit.CyanDim, TextAnchor.MiddleLeft).horizontalOverflow = HorizontalWrapMode.Wrap;
                 return;
             }
 

@@ -11,43 +11,141 @@ using UnityEngine.Rendering.Universal;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// <c>-perfSweep</c> (with <c>-perfOutdoor</c>): what each cost-bearing part of the picture costs, in one run. At the
+    /// <c>-perfSweep [list]</c> (with <c>-perfOutdoor</c>): what each cost-bearing part of the picture costs, in one run. At the
     /// outdoor spot every part is switched off for a few seconds and on again, with a sample of the whole picture before
     /// and after it, so a part is compared with its own neighbours: same place, same warmth of the machine. One run
     /// instead of one per <c>-perfFeature</c> token. The phases are named <c>sweep:base</c> and <c>sweep:&lt;part&gt;</c>; a
-    /// part's cost is the mean of the two <c>base</c> samples around it minus its own.
+    /// part's cost is the mean of the two <c>base</c> samples around it minus its own. The list names single parts, a dot joins
+    /// parts that are switched together, <c>medium</c> stands for <see cref="SweepPlan.MediumList"/>, and
+    /// <c>-perfSweepRounds &lt;n&gt;</c> measures it several times (<see cref="SweepPlan"/>). While it runs the weather, the hour
+    /// and the player are held (PerfProbe.SweepScene.cs), and a table of the costs closes the report.
     /// </summary>
     public sealed partial class PerfProbe
     {
         private const float SweepSampleSeconds = 3f;
         private const float SweepSettleSeconds = 1.5f;
         private const float SweepMeshTimeout = 40f; // a part that lives in the chunk meshes builds them all again
-
-        private static bool SweepWanted
-            => Array.FindIndex(Environment.GetCommandLineArgs(), a => string.Equals(a, "-perfSweep", StringComparison.OrdinalIgnoreCase)) >= 0;
+        private const float SweepWarmUpSeconds = 0.5f;
+        private const string SweepBase = "sweep:base";
 
         private IEnumerator Sweep(GameBootstrap boot, AppShell shell, List<PhaseResult> phases)
         {
+            var args = Environment.GetCommandLineArgs();
+            string list = SweepPlan.ListFrom(args);
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             var cam = ClientSettings.ActiveCameraData;
-            if (!SweepWanted || urp == null || cam == null)
+            if (list == null || urp == null || cam == null)
             {
                 yield break;
             }
 
-            PhaseResult r = null;
-            yield return Sample("sweep:base", SweepSampleSeconds, x => r = x);
-            phases.Add(r);
-            foreach (var (name, set) in SweepParts(shell.Settings, urp, cam))
+            var names = new List<string>();
+            var parts = new Dictionary<string, Action<bool>>();
+            foreach (var (name, set) in AllSweepParts(shell.Settings, urp, cam))
             {
-                set(false);
-                yield return SettleSweep(boot);
-                yield return Sample("sweep:" + name, SweepSampleSeconds, x => r = x);
-                phases.Add(r);
-                set(true);
-                yield return SettleSweep(boot);
-                yield return Sample("sweep:base", SweepSampleSeconds, x => r = x);
-                phases.Add(r);
+                if (!_lookOff.Contains(name)) // bringing it back after its sample would undo the run's own -lookOff
+                {
+                    names.Add(name);
+                    parts[name] = set;
+                }
+            }
+
+            var skipped = new List<string>();
+            var plan = SweepPlan.Parse(list, names, skipped);
+            if (skipped.Count > 0)
+            {
+                Debug.LogWarning($"[PerfProbe] Sweep: skipped {string.Join(", ", skipped)} (no such part on this preset, or off by -lookOff).");
+            }
+
+            int rounds = SweepPlan.RoundsFrom(args);
+            Debug.Log($"[PerfProbe] Sweep: {plan.Count} parts, {rounds} round(s).");
+            var scene = new SweepScene(boot, _outdoorSpot);
+            yield return scene.Hold();
+            if (list.Length > 0)
+            {
+                yield return WarmUpSweep(boot, plan, parts);
+            }
+
+            yield return RunSweep(boot, scene, plan, parts, rounds, phases);
+            yield return scene.Release();
+        }
+
+        /// <summary>Every part of the plan off and on once, unmeasured: the first use of a keyword or of an MSAA count can build
+        /// pipelines, and that hitch must not fall into a sample.</summary>
+        private static IEnumerator WarmUpSweep(GameBootstrap boot, List<SweepPlan.Entry> plan, Dictionary<string, Action<bool>> parts)
+        {
+            foreach (var entry in plan)
+            {
+                SwitchSweep(entry, parts, on: false);
+                yield return new WaitForSecondsRealtime(SweepWarmUpSeconds);
+                SwitchSweep(entry, parts, on: true);
+                yield return null;
+            }
+
+            yield return SettleSweep(boot);
+        }
+
+        private IEnumerator RunSweep(GameBootstrap boot, SweepScene scene, List<SweepPlan.Entry> plan,
+            Dictionary<string, Action<bool>> parts, int rounds, List<PhaseResult> phases)
+        {
+            var readings = new List<SweepPlan.Reading>();
+            PhaseResult before = null, without = null, after = null;
+            yield return SampleSweep(SweepBase, scene, phases, x => before = x);
+            for (int round = 1; round <= rounds && !scene.PlayerLeft; round++)
+            {
+                if (round > 1)
+                {
+                    yield return scene.NextRound();
+                }
+
+                foreach (int i in SweepPlan.Order(plan.Count, round))
+                {
+                    SwitchSweep(plan[i], parts, on: false);
+                    yield return SettleSweep(boot);
+                    yield return SampleSweep("sweep:" + plan[i].Name, scene, phases, x => without = x);
+                    SwitchSweep(plan[i], parts, on: true); // before the way out: a stopped sweep leaves nothing switched off
+                    if (scene.PlayerLeft)
+                    {
+                        break;
+                    }
+
+                    yield return SettleSweep(boot);
+                    yield return SampleSweep(SweepBase, scene, phases, x => after = x);
+                    if (scene.PlayerLeft)
+                    {
+                        break;
+                    }
+
+                    readings.Add(new SweepPlan.Reading(plan[i].Name, SweepTimes(before), SweepTimes(without), SweepTimes(after)));
+                    before = after;
+                }
+            }
+
+            _sweepCosts = SweepPlan.Costs(readings);
+        }
+
+        /// <summary>One sample. It is kept but marked when the player is no longer at the spot, and the sweep ends with it.</summary>
+        private IEnumerator SampleSweep(string name, SweepScene scene, List<PhaseResult> phases, Action<PhaseResult> done)
+        {
+            PhaseResult r = null;
+            yield return Sample(name, SweepSampleSeconds, x => r = x);
+            if (!scene.StillThere())
+            {
+                r.name += " (invalid)";
+                Debug.LogWarning("[PerfProbe] sweep stopped: the player left the spot");
+            }
+
+            phases.Add(r);
+            done(r);
+        }
+
+        private static (float Gpu, float Main) SweepTimes(PhaseResult r) => (r.gpuP50Ms, r.cpuMainP50Ms);
+
+        private static void SwitchSweep(SweepPlan.Entry entry, Dictionary<string, Action<bool>> parts, bool on)
+        {
+            foreach (string part in entry.Parts)
+            {
+                parts[part](on);
             }
         }
 
@@ -62,6 +160,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             yield return new WaitForSecondsRealtime(SweepSettleSeconds);
+        }
+
+        private static List<(string Name, Action<bool> Set)> AllSweepParts(
+            ClientSettings s, UniversalRenderPipelineAsset urp, UniversalAdditionalCameraData cam)
+        {
+            var parts = new List<(string Name, Action<bool> Set)>(SweepParts(s, urp, cam));
+            parts.AddRange(RoundThreeParts(urp));
+            return parts;
         }
 
         /// <summary>The parts of the active preset with their switch: false takes the part away, true brings it back.</summary>
@@ -94,6 +200,12 @@ namespace BlocksBeyondTheStars.Client
             yield return ("edgelight", on => LookProbe.EdgeLightOff = !on);
             yield return ("figurelight", on => LookProbe.FigureLightOff = !on);
             yield return ("neardetail", on => LookProbe.NearDetailOff = !on);
+            if (FxKit.Preset == QualityPreset.Medium) // the short version is not built together with High's traced light
+            {
+                yield return ("fineblocks", on => LookProbe.FineBlocksOff = !on);
+            }
+
+            yield return ("treeedge", on => LookProbe.TreeEdgeOff = !on);
             yield return ("shallows", on => LookProbe.ShallowsOff = !on);
             yield return ("bigplanet", on => LookProbe.BigPlanetOff = !on);
             yield return ("coolshade", on => GameLook.CoolShadeOff = !on);
@@ -116,6 +228,25 @@ namespace BlocksBeyondTheStars.Client
             foreach (var part in HighDetailParts(s))
             {
                 yield return part;
+            }
+        }
+
+        /// <summary>The third round of the look. Each package has one line here and the same token in <see cref="LookProbe.SwitchOff"/>;
+        /// a switch that is only read when a mesh or a figure is built does not belong here (compare two runs with -lookOff).</summary>
+        private static IEnumerable<(string Name, Action<bool> Set)> RoundThreeParts(UniversalRenderPipelineAsset urp)
+        {
+            yield return ("surfaceforms", on => SurfaceForms.Off = !on);
+            yield return ("growthforms", on => LookProbe.GrowthFormsOff = !on);
+            yield return ("lakeice", on => WaterLook.LakeIceOff = !on);
+            yield return ("frostpoints", on => WaterLook.FrostPointsOff = !on);
+            yield return ("smallmoons", on => LookProbe.SmallMoonsOff = !on);
+            // Next package: one line here. Not the cabin's lamps: the sweep stands outdoors, where no cabin is lit (compare two runs aboard). Not the
+            // weather's particles either (it holds clear weather), nor the far trees and the small creatures, which are built anew at a switch.
+
+            float reach = urp.shadowDistance;
+            if (reach > 50f) // Medium's reach against a shorter one; the rule for shadow-only chunks reads the value every time
+            {
+                yield return ("shadow50", on => urp.shadowDistance = on ? reach : 50f);
             }
         }
 

@@ -88,7 +88,7 @@ public sealed class GiantWreckClientTests
         // The Unity side asks these helpers (PR CI never compiles it).
         string scripts = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts");
         Assert.Contains("GiantWreckText.ChartLabel(e.Id, e.Name, L)", File.ReadAllText(Path.Combine(scripts, "SpaceMap.cs")));
-        Assert.Contains("GiantWreckText.IsShipWreck(body.Id) ? GiantWreckDetailH : 110f", File.ReadAllText(Path.Combine(scripts, "CraftingTechShipUI.Map.cs")));
+        Assert.Contains("AddWrappedDetailLine(L(BlocksBeyondTheStars.Client.Core.GiantWreckText.DerelictDetail(body.Id))", File.ReadAllText(Path.Combine(scripts, "CraftingTechShipUI.Map.cs")));
     }
 
     [Fact]

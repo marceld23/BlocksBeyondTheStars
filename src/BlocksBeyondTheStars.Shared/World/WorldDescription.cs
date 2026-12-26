@@ -282,8 +282,16 @@ public sealed class WorldDescription
     /// landmarks, #4548 the landscape character: calm, average and exciting worlds — how large a world's regions are, whether one
     /// biome dominates, where it is flat and where it is wild, #4592 the restaurant: about every second city — never a village — has
     /// one, served by a waiter, and so may Earth's metropolises, #4619 the implant shop: about every second city — never a
-    /// village — has one, kept by a cyborg trader, and so may Earth's metropolises).</summary>
-    public const int CurrentTerrainGeneration = ImplantShopGeneration;
+    /// village — has one, kept by a cyborg trader, and so may Earth's metropolises, the growth forms: crystal groups, ball
+    /// plants and thick grass tufts stand in the middle of the plant groups, corals at the sea, vines before walls and under crowns).</summary>
+    public const int CurrentTerrainGeneration = GrowthFormsGeneration;
+
+    /// <summary>The generation of the growth forms (docs/developer/WORLD_GENERATION.md "Generation 62"): more than every second
+    /// plant group of a world that <c>data/growth.json</c> names gets a heart of big bundles — crystal groups, ball plants, thick
+    /// grass tufts (<see cref="GrowthForms"/>) — at a rock foot, a shore, a lava edge or a tree foot when one is near, and the small
+    /// plants around it thin out by what the bundles give. Finger corals stand at warm shores, on the sea floor and beside lava,
+    /// ledge vines hang before walls, blossom vines under crowns. Every chunk of every older generation stays bit-identical.</summary>
+    public const int GrowthFormsGeneration = 62;
 
     /// <summary>The generation of the implant shop (#4619, docs/developer/CITY_BUILDINGS.md §12, docs/developer/WORLD_GENERATION.md
     /// "Generation 61"): a city stamped for the first time in a world of this generation or later draws the seventh city kits

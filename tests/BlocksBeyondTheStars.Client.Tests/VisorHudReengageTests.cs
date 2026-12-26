@@ -49,6 +49,31 @@ public sealed class VisorHudReengageTests
         Assert.True(forget > compositor, "the caches must be cleared after the new compositor (and its new material) exists");
     }
 
+    /// <summary>A camera without URP data of its own takes the pipeline's default renderer, the one of High: the HUD camera ran the
+    /// ambient occlusion and a search for shadow casters every frame, for flat canvases.</summary>
+    [Fact]
+    public void TheHudCamera_DrawsWithoutAmbientOcclusionAndShadows()
+    {
+        Assert.Contains("VisorUrpCompositor.KeepPlain(_hudCam);", MethodBody(Script("VisorHud.cs"), "private void EngagePipeline()"));
+
+        string compositor = Script("VisorUrpCompositor.cs");
+        string plain = MethodBody(compositor, "public static void KeepPlain(Camera hudCamera)");
+        Assert.Contains("data.SetRenderer(PlainRendererIndex);", plain);
+        Assert.Contains("data.renderShadows = false;", plain);
+        Assert.DoesNotContain("requiresDepthOption", plain); // without the depth texture URP draws into the HUD texture directly, which can lack a stencil
+
+        // The index names the renderer Low and Potato use, and that one carries no renderer feature at all.
+        Assert.Contains("private const int PlainRendererIndex = 1;", compositor);
+        string settings = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Settings");
+        string asset = File.ReadAllText(Path.Combine(settings, "BlocksBeyondTheStarsURP.asset"));
+        string meta = File.ReadAllText(Path.Combine(settings, "BlocksBeyondTheStarsURP_Renderer_Low.asset.meta"));
+        string guid = Regex.Match(meta, @"guid: (?<id>[0-9a-f]{32})", RegexOptions.ExplicitCapture, Timeout).Groups["id"].Value;
+        var renderers = Regex.Matches(asset.Substring(asset.IndexOf("m_RendererDataList:", StringComparison.Ordinal)),
+            @"^  - \{fileID: \d+, guid: (?<id>[0-9a-f]{32})", RegexOptions.ExplicitCapture | RegexOptions.Multiline, Timeout);
+        Assert.Equal(guid, renderers[1].Groups["id"].Value);
+        Assert.Contains("m_RendererFeatures: []", File.ReadAllText(Path.Combine(settings, "BlocksBeyondTheStarsURP_Renderer_Low.asset")));
+    }
+
     [Fact]
     public void ForgettingTheConstants_ClearsEveryWriteOnceCache()
     {

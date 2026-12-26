@@ -156,7 +156,6 @@ public sealed partial class ServerWorld
 
     private ChunkData Store(ChunkCoord coord, ChunkData chunk)
     {
-        bool overlaid = false;
         if (StructureOverlays.At(coord) is { } overlays)
         {
             // Generation 39: a landmark's cells (one overlay per placed landmark) under the edits — what players changed wins.
@@ -164,8 +163,6 @@ public sealed partial class ServerWorld
             {
                 ApplyOverlayCells(chunk, cells, null);
             }
-
-            overlaid = true;
         }
 
         ushort pot = (_content.GetBlock("flower_pot")?.NumericId ?? BlockId.Air).Value; // the one key StoredShape heals
@@ -180,17 +177,11 @@ public sealed partial class ServerWorld
                 chunk.MarkDugLocal(WorldConstants.LocalIndex(local.X, local.Y, local.Z)); // #4011/#4353: an edit on natural rock, whatever it holds
             }
 
-            // A generated chunk carries no dye or shape under an edit, so zeros need no write there; an overlay cell does
-            // (a stair, a dyed stone, a coloured light) — a plain block a player put in its place must not inherit them.
-            if (overlaid || edit.Tint != 0 || edit.Glow != 0)
-            {
-                chunk.SetModifier(local.X, local.Y, local.Z, edit.Tint, edit.Glow); // dyed block / coloured light
-            }
-
-            if (overlaid || shape != 0)
-            {
-                chunk.SetShape(local.X, local.Y, local.Z, shape); // non-cube building form (sphere/ramp/…)
-            }
+            // Zeros are written too, as SetBlock does: the cell under the edit can carry a colour or a form of its own — an
+            // overlay's stair or dyed stone, a tree fruit the generator hung in its colour (#2038) — and a plain block a
+            // player put in its place must not inherit them. Zeros only clear a sparse entry: nothing more is kept.
+            chunk.SetModifier(local.X, local.Y, local.Z, edit.Tint, edit.Glow); // dyed block / coloured light
+            chunk.SetShape(local.X, local.Y, local.Z, shape); // non-cube building form (sphere/ramp/…)
 
             chunk.MarkEditedLocal(WorldConstants.LocalIndex(local.X, local.Y, local.Z)); // #3118: built, not natural (air is never marked)
         }

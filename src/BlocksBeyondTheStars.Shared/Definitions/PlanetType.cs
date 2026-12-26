@@ -112,6 +112,11 @@ public sealed class PlanetType
     /// <summary>The wildest a rolled character may make this type's own relief (#4555, a factor).</summary>
     public double LandscapeReliefMax { get; set; } = 2.2;
 
+    /// <summary>What grows on this type in big bundles (terrain generation 62): its row of <c>data/growth.json</c>, handed over
+    /// at content load, or null — the table names the type not, so none does.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GrowthWorld? Growth { get; set; }
+
     /// <summary>The first terrain generation whose galaxies may roll this type (#1649). 0 = every galaxy; the
     /// eight data-only types of the landscape-variety package carry 1, so a classic-generation galaxy (every
     /// existing save, every test world pinned to generation 0) keeps its exact planet roll — "new worlds only"

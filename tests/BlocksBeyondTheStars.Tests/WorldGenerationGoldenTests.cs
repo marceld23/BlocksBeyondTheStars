@@ -162,6 +162,11 @@ public sealed class WorldGenerationGoldenTests
         new("savanna-plain-gen59", 4, "savanna", 5472, false, "sys1-p1", 59),
         new("tundra-regions-gen59", 19, "tundra", 5472, false, "sys1-p1", 59),
         new("rocky-mountains-gen59", 5, "rocky", 5472, false, "sys1-p1", 59),
+        // Generation 62 (2026-12-25): the growth forms, on seeds whose sampled chunks hold hearts — all three forms, ball plants
+        // with tufts, crystal groups on ash. Every older group above stays as it was.
+        new("savanna-growth-gen62", 7, "savanna", 5472, false, "sys1-p1", 62),
+        new("swamp-growth-gen62", 3, "swamp", 5472, false, "sys1-p1", 62),
+        new("ashen-growth-gen62", 12, "ashen", 5472, false, "sys1-p1", 62),
     };
 
     /// <summary>Sample columns: the spawn column (pad 0 sits at (0,0) on every world), one ordinary inland
@@ -282,6 +287,10 @@ public sealed class WorldGenerationGoldenTests
             ["savanna-plain-gen59"] = 0x7ff2b72f8236471dUL,
             ["tundra-regions-gen59"] = 0xdecd1c428d3323abUL,
             ["rocky-mountains-gen59"] = 0xa1ac5b2f78a8cfefUL,
+            // Pinned 2026-12-26 (the growth forms, the stands of the land and of the trees, generation 62; Windows 11, .NET 10).
+            ["savanna-growth-gen62"] = 0xb1144eea1696ebefUL,
+            ["swamp-growth-gen62"] = 0x0b9ff6cf3ffa4366UL,
+            ["ashen-growth-gen62"] = 0x460f169302c2a8e3UL,
         },
         // Linux (ubuntu CI runners): filled in from the first CI run of this test; a group absent here falls
         // back to the Windows value above and fails with the value to pin if the libm differs.

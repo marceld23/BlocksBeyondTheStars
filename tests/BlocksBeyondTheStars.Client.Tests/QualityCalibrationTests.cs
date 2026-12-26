@@ -76,6 +76,20 @@ public sealed class QualityCalibrationTests
         Assert.Equal(QualityCalibration.Medium, QualityCalibration.StartStep(QualityCalibration.Medium, true, WorldSampleRecord.None, Gpu, string.Empty));
     }
 
+    [Theory]
+    [InlineData(6.0f, QualityCalibration.High)]
+    [InlineData(6.4f, QualityCalibration.Medium)] // High would need 14.1 ms here, past the 13.3 ms a step up may fill
+    [InlineData(9.1f, QualityCalibration.Medium)] // the reference laptop standing still
+    [InlineData(16.2f, QualityCalibration.Medium)] // and walking
+    public void StartStep_CountsHighAsDearAsItWasMeasured(float mediumGpuP90, int expected)
+    {
+        Assert.Equal(expected, QualityCalibration.StartStep(QualityCalibration.Medium, true, World(Stats(16.7f, 18f, mediumGpuP90)), Gpu, string.Empty));
+
+        // PerfProbe 2026-12-25, GPU p90 in the same three spots (ADVANCED_GRAPHICS.md): the factor lies among the ratios.
+        float[] ratios = { 18.6f / 9.08f, 32.78f / 16.21f, 33.2f / 14.45f };
+        Assert.InRange(QualityCalibration.HighGpuCostFactor, ratios.Min(), ratios.Max());
+    }
+
     [Fact]
     public void StartStep_NeedsACpuWithRoom_TheSamePresetAndTheSameGpu()
     {

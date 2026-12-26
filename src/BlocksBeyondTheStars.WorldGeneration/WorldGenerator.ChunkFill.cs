@@ -832,13 +832,10 @@ public sealed partial class WorldGenerator
     {
         var planet = k.Planet;
         long seed = k.Seed;
-        var calib = k.Calib;
         var wonderGates = k.WonderGates;
         var origin = k.Origin;
         bool flora = k.Flora;
         double floraDensity = k.FloraDensity;
-        var snowId = k.SnowId;
-        var iceId = k.IceId;
         var seaWaterId = k.SeaWaterId;
         var kelpId = k.KelpId;
         var lilyId = k.LilyId;
@@ -847,49 +844,26 @@ public sealed partial class WorldGenerator
         var coralRockId = k.CoralRockId;
         bool waterFlora = k.WaterFlora;
         bool underwaterForests = k.UnderwaterForests;
-        int surfaceY = col.SurfaceY;
         int seabedY = col.SeabedY;
         int waterTop = col.WaterTop;
         var columnFluid = col.ColumnFluid;
         int iceTop = col.IceTop;
         var biome = k.Biomes[col.BiomeIndex];
         var surfaceId = col.SurfaceId;
-        bool beachHere = col.BeachHere;
         var bands = col.Bands;
         int bandCount = bands.Length;
         int islandTop = col.IslandTop;
         int oilSeepLo = col.OilSeepLo; // generation 22 (#2371): int.MaxValue on every column without a seep cell
         bool materialBands = col.MaterialBands;
-        bool paintedHost = col.PaintedHost;
 
         // Surface flora: one plant in the air cell directly above the surface (bounded — one per column,
         // no spreading), chosen by biome surface + a density roll. Columns that lie under the sea grow
         // aquatic flora instead (kelp + lily pads); land plants don't grow underwater.
         if (flora && seabedY + 1 > waterTop && oilSeepLo == int.MaxValue) // #2371: nothing grows out of a seep's tar
         {
-            // On a beach the painted ground is the beach block, not the biome surface — grow that
-            // host's flora (sparse sand tufts), never grass plants standing in sand (#679).
-            // A generation-3 landmark paint likewise hosts its own flora (reeds on peat, lichen on a frost
-            // ridge's stone, ember blooms on a lava flow's basalt) — never on an older world. Generation 11: altitude
-            // snow and ice host their own flora too (frost flowers on a snow cap).
-            // Local density is modulated by a vegetation-richness mask (lush forest floors / meadows vs
-            // sparse open ground) + the per-biome density, so undergrowth gathers into thickets instead
-            // of an even sprinkle — and the same forest the trees cluster in is also carpeted with plants.
-            // Generation 48: the plants also stand in groups (WorldGenerator.FloraGroupsGen48.cs).
-            var floraId = GroupedSurfaceFlora(planet, biome, floraDensity, seed, worldX, worldZ,
-                beachHere || paintedHost || FrozenFloraHost(surfaceId, snowId, iceId) ? surfaceId : (BlockId?)null,
-                out double localFloraDensity);
-            int fy = seabedY + 1;
-            int fly = fy - origin.Y;
-            // The cold factor (#476) thins growth toward the snow line and stops it at the ice — except, from
-            // generation 11, for the cold-adapted species, which grow on far into the frost.
-            localFloraDensity *= SurfaceFloraColdFactor(calib, surfaceY, floraId);
-            if (beachHere)
-            {
-                localFloraDensity *= 0.35; // beaches read best mostly bare
-            }
-            if (!floraId.IsAir && fly >= 0 && fly < WorldConstants.ChunkSize && !groundCarved
-                && Noise.Value01(seed + 9001, WorldConstants.WrapX(worldX, _circumference), 7, Wz(worldZ)) < localFloraDensity)
+            int fly = seabedY + 1 - origin.Y;
+            if (fly >= 0 && fly < WorldConstants.ChunkSize && !groundCarved
+                && GroundPlantAt(k, col, worldX, worldZ) is { IsAir: false } floraId) // asked only where the plant could be written
             {
                 chunk.Set(lx, fly, lz, floraId);
             }
@@ -993,10 +967,7 @@ public sealed partial class WorldGenerator
         // Generation 11: plants in the caves (floors + ceilings) and the rainbow clusters on the surface.
         StampFloraGen11(planet, seed, chunk, origin, calib, groundTops, waterTops, flora);
 
-        if (trees)
-        {
-            StampTrees(planet, seed, chunk, coord, biomes, logId, leafId, treeDensity, fluidLevel);
-        }
+        var blossomTrees = trees ? StampTrees(planet, seed, chunk, coord, biomes, logId, leafId, treeDensity, fluidLevel) : null;
 
         if (giantMushrooms)
         {
@@ -1017,6 +988,8 @@ public sealed partial class WorldGenerator
         {
             StampGiantTrees(planet, seed, chunk, coord, biomes, fluidLevel);
         }
+
+        StampEyeCatchers(chunk, k); // generation 62: a tor or a crystal group; the lone great trees came with the giants above
 
         // Generation 21 (#2335): trees, boulders, ore clumps and data caches on the crowns and islands — the band-top
         // host pass. Never on an older world (its sky islands stay bare) and nothing on a world without bands.
@@ -1055,6 +1028,10 @@ public sealed partial class WorldGenerator
         {
             StampSingingMeadows(chunk, k, groundTops, waterTops);
         }
+
+        // Generation 62: the growth forms — the big bundles in the middle of the plant groups, into free cells and the cells of
+        // small wild plants, before the shrines, the reserved sites and the pads clear their own ground.
+        StampGrowth(chunk, k, groundTops, blossomTrees);
 
         // #3416 (generation 36): the rune shrines — after every vegetation and prop pass (they keep their anchors out of a
         // shrine), before the pads (a shrine keeps clear of them).

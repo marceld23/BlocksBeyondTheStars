@@ -665,7 +665,7 @@ public sealed partial class GameServer
     /// nobody would ever find a pocket forty blocks down.</summary>
     private static bool IsValuableBlock(string? key)
         => key != null
-           && (key.EndsWith("_ore", System.StringComparison.Ordinal) || key is "crystal" or "data_cache" or "oil");
+           && (key.EndsWith("_ore", System.StringComparison.Ordinal) || key is "crystal" or GrowthForms.PrismClusterKey or "data_cache" or "oil");
 
     /// <summary>Test hook: how many seconds until the gadget is usable again for this player (0 = ready).</summary>
     public double GadgetCooldownForTest(string playerId, string gadgetKey)

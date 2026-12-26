@@ -63,6 +63,8 @@ Shader "BlocksBeyondTheStars/LitColor"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             // The traced light (desktop High); every build without the technique strips this variant.
             #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
+            // Low and Potato take the short version, as the blocks do (DesktopSwitch.hlsl).
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "IndirectLight.hlsl" // _Sc_IndirectLight
@@ -70,6 +72,7 @@ Shader "BlocksBeyondTheStars/LitColor"
             #include "AtmosphereCommon.hlsl" // atmosphere package (#2408): models haze like the terrain (#2393), cloud shadows
             #include "FigureLight.hlsl" // lamps, lava and the sky by the place the model stands in
             #include "CreatureLight.hlsl" // what only animals take: the whole body's shade, the sun on a coat, the eyes
+            #include "CabinLamps.hlsl" // the lamps of a ship's cabin
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_HideMap); SAMPLER(sampler_HideMap);
@@ -85,7 +88,7 @@ Shader "BlocksBeyondTheStars/LitColor"
             float _Sc_ModelLight;
             float _Sc_Indoor;     // the interior fill 0..1 (aboard, on a station, at home): polished parts mirror a room there
             #include "DesktopSwitch.hlsl"
-            BBTS_DESKTOP_SWITCH(float, _Sc_ModelGloss); // ModelGloss.cs: 1 on the desktop from Medium up; 0 (or unset) skips the gloss
+            BBTS_FINE_SWITCH(float, _Sc_ModelGloss); // ModelGloss.cs: 1 on the desktop from Medium up; 0 (or unset) skips the gloss
             float4 _Sc_CoatSky;    // CreatureShade.cs: the plain light on an animal from above (luminance 1), a = 1 in the world
             float4 _Sc_CoatGround; // ... and from below
 
@@ -93,11 +96,11 @@ Shader "BlocksBeyondTheStars/LitColor"
             // which the new one replaces over a second. Read by furniture only (_Room).
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
             TEXTURECUBE(_Sc_RoomCubeLast);
-            BBTS_DESKTOP_SWITCH(float4, _Sc_RoomProbe); // xyz = where it was taken, w = its weight 0..1 (0 = no room)
+            BBTS_FINE_SWITCH(float4, _Sc_RoomProbe); // xyz = where it was taken, w = its weight 0..1 (0 = no room)
             float4 _Sc_RoomMin;   // xyz = the room's box
             float4 _Sc_RoomMax;   // ... w = the cube's last mip
             float _Sc_RoomFresh;  // the new picture's share 0..1
-            BBTS_DESKTOP_SWITCH(float, _Sc_Relief);     // 1 = High on the desktop with its relief on: the drawn plates
+            BBTS_FINE_SWITCH(float, _Sc_Relief);     // 1 = High on the desktop with its relief on: the drawn plates
 
             // SRP Batcher (#573): every per-MATERIAL property (i.e. everything in the Properties block above)
             // must sit in this one cbuffer, and its layout must be IDENTICAL in every pass of this SubShader —
@@ -526,6 +529,33 @@ Shader "BlocksBeyondTheStars/LitColor"
                         col += _Color.rgb * tex * BbtsFigureTraced(i.positionCS.xy, plain * modelLight, here.traced * ((1.0 - held) * (1.0 - room)));
                     #endif
                 }
+
+                #if defined(BBTS_CABIN_LAMPS)
+                    // The field of FigureLight.hlsl knows no parked ship: aboard one the lamps are asked themselves. Whether the hand is aboard
+                    // goes by the eye, for a tool may reach into the hull. Furniture with a picture of its room has them in there.
+                    UNITY_BRANCH
+                    if (_Sc_CabinLamps.x * _Sc_LookModel > 0.5)
+                    {
+                        float aboard = BbtsCabin(lerp(i.wp, _WorldSpaceCameraPos, held)) * (1.0 - room) * (1.0 - 0.4 * held);
+                        UNITY_BRANCH
+                        if (aboard > 0.001)
+                        {
+                            BbtsCabinLit lamps = BbtsCabinLamps(i.wp, normalize(N + float3(0.0, 0.25, 0.0)), i.wp, 1.0);
+                            float3 base = _Color.rgb * tex;
+                            // Beside the cabin's plain fill a lamp adds less, and least on pale things right under it: they keep their shading.
+                            float had = max(dot(lit * modelLight, float3(0.2126, 0.7152, 0.0722)), 0.0);
+                            float3 own = base * lamps.direct;
+                            float3 light = lamps.direct * (aboard * BbtsCozyLightGain() / (1.0 + 1.2 * had + 0.9 * max(own.r, max(own.g, own.b))));
+                            // On polish a soft patch on the side toward them, as from the lamps of the world.
+                            float polish = saturate(_Gloss) * _Sc_ModelGloss;
+                            float wide = max(pow(1.0 - polish, 4.0), 0.03);
+                            float turned = saturate(dot(N, normalize(normalize(lamps.way + float3(0.0, 1e-3, 0.0)) + V)));
+                            float spread = turned * turned * (wide - 1.0) + 1.0;
+                            float3 mirror = lerp(float3(0.04, 0.04, 0.04), max(saturate(base * 1.35 + 0.08), 0.35), _Metal);
+                            col += light * (base + mirror * (polish > 0.001 ? min(wide / (spread * spread) * 0.25, 2.0) : 0.0));
+                        }
+                    }
+                #endif
 
                 // #3229: the headlamps; models carry no gloss channel — a soft dielectric sheen (F0 0.04).
                 col += BbtsHeadlamps(i.wp, N, normalize(_WorldSpaceCameraPos - i.wp), _Color.rgb * tex, float3(0.04, 0.04, 0.04), 0.7);

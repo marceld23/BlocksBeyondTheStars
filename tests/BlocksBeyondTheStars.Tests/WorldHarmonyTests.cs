@@ -173,7 +173,9 @@ public sealed class WorldHarmonyTests : IDisposable
                     Assert.True(v > wood, $"{species.Key} on {id} ({harmony.Mood}) is not brighter than the trunk");
 
                     float apart = HueDistance(h, harmony.TreeHue);
-                    bool fits = TreeFoliage.IsTinted(species.Key)
+                    bool fits = species.Key is GrowthForms.OrbClusterKey or GrowthForms.FingerCoralKey
+                        ? apart >= 0.3f // set and not drawn by key: opposite the grass on every world (GrowthColours)
+                        : TreeFoliage.IsTinted(species.Key)
                         ? apart <= HueTolerance
                         : harmony.Scheme switch
                         {

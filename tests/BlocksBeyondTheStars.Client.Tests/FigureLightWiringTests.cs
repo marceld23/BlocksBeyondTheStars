@@ -69,6 +69,7 @@ public sealed class FigureLightWiringTests
     [InlineData("LitColor.shader")]
     [InlineData("CreatureCoat.shader")]
     [InlineData("CritterBody.shader")]
+    [InlineData("CritterFine.shader")]
     [InlineData("PlantBody.shader")]
     public void EverythingThatIsNoBlock_AsksForItsPlace(string file)
         => Assert.Contains("#include \"FigureLight.hlsl\"", Shader(file));

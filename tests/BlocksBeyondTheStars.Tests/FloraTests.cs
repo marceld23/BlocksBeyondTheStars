@@ -148,8 +148,9 @@ public sealed class FloraTests : IDisposable
         // world surface at all, so there is nothing for world gen to cover there. So are the cave-only species of
         // generation 11: their hosts are the rock of a cave floor or ceiling, not a surface. And so are the hanging
         // species: a fruit (#2038) hangs from a leaf, which is no surface either — EnsureCoverage skips them too.)
-        // (#3358: nor an authored species — in no roster; Soaniri's singing plants on chime moss come from their own pass.)
-        var landHosts = FloraCatalog.All.Where(s => !s.Aquatic && !s.Cultivated && !s.Authored && !s.Hanging && s.OnSurface)
+        // (#3358: nor an authored species — in no roster; Soaniri's singing plants on chime moss come from their own pass. Nor a
+        // growth form of generation 62, which its own pass plants, on a few named types.)
+        var landHosts = FloraCatalog.All.Where(s => !s.Aquatic && !s.Cultivated && !s.Authored && !s.Hanging && !s.Growth && s.OnSurface)
             .SelectMany(s => s.Hosts).Distinct();
         foreach (var host in landHosts)
         {
@@ -386,8 +387,8 @@ public sealed class FloraTests : IDisposable
     public void FloraHostFlag_CoversTheWholeCatalogHostUnion()
     {
         // A fruit's hosts are foliage (#2038): it hangs from a leaf, and a leaf is no ground to plant on — so the fruit
-        // species are the one exception to "every catalog host is a FloraHost".
-        foreach (var key in FloraCatalog.All.Where(s => !s.Fruit).SelectMany(s => s.Hosts).Distinct())
+        // species are the exception to "every catalog host is a FloraHost", and with them the vines of generation 62.
+        foreach (var key in FloraCatalog.All.Where(s => !s.Fruit && !(s.Growth && s.Hanging)).SelectMany(s => s.Hosts).Distinct())
         {
             var block = _content.GetBlock(key);
             if (block != null)

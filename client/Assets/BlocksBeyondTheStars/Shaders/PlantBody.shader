@@ -44,7 +44,8 @@ Shader "BlocksBeyondTheStars/PlantBody"
         //             keeps its own colours (a crop, an authored plant): _PbTint and _PbAccent ARE its colours
         //   _PbTint   rgb = the species' colour on this world (shader-ready) — or a fruit's, a dyed or a bred plant's own;
         //             a = the plant's own wind phase 0..1, plus 2 for a plant in water (it sways as in a current)
-        //   _PbLight  rgb = placed block light at the cell, a = the plant's own glow (0 = none)
+        //   _PbLight  rgb = placed block light at the cell, a = the plant's own glow (0 = none, under BBTS_SOFT_GLOW = the soft
+        //             glow of a growth form: by night only, and only its crystal, its tips or its blossoms)
         //   _PbAccent rgb = the colour of the leaves in the species' own tile (its brightness and hue feed the tint's
         //             recipe) — or, for a plant that keeps its own colours, its accent colour
         UNITY_INSTANCING_BUFFER_START(BbtsPlantBodyProps)
@@ -387,6 +388,10 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 // Its own light is the plant's glow: a quarter of it in full daylight, half as strong again in the dark (#2822, #2858).
                 float awake = BbtsPlantGlowDaylight(L.y, sky); // 0.25 in full daylight … 1 in the dark
                 awake *= 1.0 + 0.55 * saturate(awake * 1.3333 - 0.3333);
+                // A growth form's soft glow is worked out apart, so by day the plant is the one that stands on a world without it.
+                bool soft = i.inner.a < BBTS_SOFT_GLOW;
+                float glow = soft ? 0.0 : i.inner.a;
+                float softly = soft && i.inner.a > 0.001 ? i.inner.a * BbtsSoftGlow(L.y, sky) : 0.0;
 
                 if (gem)
                 {
@@ -403,7 +408,7 @@ Shader "BlocksBeyondTheStars/PlantBody"
                     float3 inside = i.wp + into * 0.30;
                     float cloudy = BbtsNoise2(inside.xz * 7.0 + inside.y * float2(3.1, -4.3)).x;
                     float3 inner = BbtsGemLight(gemHue, i.inner.xyz, into, cloudy, cutTone, facing * facing);
-                    col += inner * ((0.12 + i.inner.a) * (0.55 + 0.45 * awake) * BbtsGlowBreath(i.wp));
+                    col += inner * (((0.12 + glow) * (0.55 + 0.45 * awake) + 2.0 * softly) * BbtsGlowBreath(i.wp));
                 }
 
                 // Placed lights and the headlamp.
@@ -422,9 +427,13 @@ Shader "BlocksBeyondTheStars/PlantBody"
                 // daylight (#2822, #2858) — pushed past white, so the bloom catches it. In the dark it is a lamp of its own
                 // among black shapes and shines half as strong again; by day that share is gone. Its sides shine less than what
                 // faces the eye, so a glowing cap or ball stays round. (A crystal has its light inside, above.)
-                if (i.inner.a > 0.001 && !gem)
+                // Of a growth form with blossoms they alone shine, of a coral its light tips; a crystal without the gem look shines whole.
+                float part = i.inner.a > BBTS_SOFT_GLOW_PART ? 1.0 : BBTS_SOFT_GLOW_PART_SCALE
+                    * saturate(dot(i.accent.rgb, float3(1.0, 1.0, 1.0)) > 0.001 ? i.tone.b : max(i.tone.g, i.tone.b));
+                float shine = glow * awake + softly * part;
+                if (shine > 0.0 && !gem)
                 {
-                    col += albedo * (i.inner.a * 3.0 * lerp(0.55, 1.10, facing * facing) * BbtsGlowBreath(i.wp) * awake);
+                    col += albedo * (shine * 3.0 * lerp(0.55, 1.10, facing * facing) * BbtsGlowBreath(i.wp));
                 }
 
                 return half4(BbtsApplyHaze(col, i.wp, sky), 1.0);

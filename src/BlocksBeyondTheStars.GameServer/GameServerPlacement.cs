@@ -417,14 +417,14 @@ public sealed partial class GameServer
                     return PlacementVerdict.Refuse(refusal);
                 }
             }
-            else if (!IsValidFloraHost(r.BlockDef.NumericId.Value, r.Pos))
+            else if (!FloraMayStand(r.BlockDef.NumericId.Value, r.Pos))
             {
-                return PlacementVerdict.Refuse("@srv.place.plant_ground");
+                return PlacementVerdict.Refuse(NothingHoldsPlant(r.BlockDef.Key));
             }
 
             // On a space station (void world) a plant must sit fully inside the hull — solid block below and no
             // side open to space — so it can't be seen or walked through into the void.
-            if (!IsFloraEnclosedForVoidWorld(r.Pos))
+            if (!IsFloraEnclosedForVoidWorld(r.Pos, r.BlockDef.NumericId.Value))
             {
                 return PlacementVerdict.Refuse("@srv.place.plant_enclosed");
             }
@@ -690,6 +690,7 @@ public sealed partial class GameServer
         if (IsFlora(r.BlockDef.NumericId.Value))
         {
             RaiseGameEvent(session, GameEventKeys.PlantAny, r.BlockDef.Key); // #2482: the gardener course
+            SayPlantStaysPicked(session, r.BlockDef.NumericId.Value, r.Pos);
         }
 
         if (r.PlantedSeed != 0)

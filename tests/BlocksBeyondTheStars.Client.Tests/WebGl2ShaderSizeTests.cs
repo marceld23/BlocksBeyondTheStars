@@ -33,11 +33,14 @@ public sealed class WebGl2ShaderSizeTests
         "_Sc_NightAir",
         "_Sc_ThinGlow",
         "_Sc_CloudLook",
+        "_Sc_RangeStyle",
         "_Sc_LookEdge",        // ... the finer light (GameLook.PublishEdgeLight)
         "_Sc_LookNear",        // ... the material up close (GameLook.PublishNearSurface)
         "_Sc_LookNearFine",
         "_Sc_LookGround",
+        "_Sc_LookIce",         // ... the ice of lakes and the points of frost (WaterLook.Ice)
         "_Sc_SpaceEdges",      // SpaceLook.Fine: the flight view
+        "_Sc_CabinLamps",      // the lamps of a parked ship's cabin (CabinLamps)
     };
 
     private static string Folder(string name)
@@ -53,7 +56,7 @@ public sealed class WebGl2ShaderSizeTests
     {
         var plain = new Regex(@"^\s*(uniform\s+)?(float|half)4?\s+(" + string.Join("|", Switches) + @")\s*;", RegexOptions.Multiline | RegexOptions.ExplicitCapture, RegexTimeout);
         var offenders = ShaderFiles().Where(f => plain.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToList();
-        Assert.True(offenders.Count == 0, "Declare these through BBTS_DESKTOP_SWITCH (DesktopSwitch.hlsl), or a WebGL 2 tab translates the part behind them: " + string.Join(", ", offenders));
+        Assert.True(offenders.Count == 0, "Declare these through BBTS_DESKTOP_SWITCH or BBTS_FINE_SWITCH (DesktopSwitch.hlsl), or a WebGL 2 tab translates the part behind them: " + string.Join(", ", offenders));
     }
 
     /// <summary>A name in a macro is a constant 0 in a WebGL 2 tab: a global that can be on there would silently stay off.</summary>
@@ -89,7 +92,21 @@ public sealed class WebGl2ShaderSizeTests
         Assert.Contains("PlantFarPictures => HighDetails.DesktopClass && ", Script("GameLook.Tiers.cs"));
         Assert.Contains("FineLight => HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;", Script("GameLook.Light.cs"));
         Assert.Contains("bool Fine => !Off && HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;", Script("SpaceLook.cs"));
+        Assert.Contains("=> RangeLayersOff || !GameLook.FineLight ? Vector4.zero : ", Script("AirLook.cs"));
+        Assert.Contains("internal static Vector4 Ice => GameLook.FineLight\n", Script("WaterLook.cs"));
         Assert.Contains("bool active = s != null && s.Preset == QualityPreset.High && DesktopClass;", Script("HighDetails.cs"));
+    }
+
+    /// <summary>The short version of Low and Potato is a keyword, so without this every shader that has it would double its variants, and
+    /// with them the first start of a tab. The browser has the same zeros built in and never sets the keyword.</summary>
+    [Fact]
+    public void TheShortVersion_AddsNoVariantToABrowserBuild()
+    {
+        string stripper = File.ReadAllText(Path.Combine(Folder("Editor"), "PlainBlocksShaderStripper.cs"));
+        Assert.Contains("bool browser = EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL;", stripper);
+        Assert.Contains("keywords.IsEnabled(plain) && (browser || ", stripper);
+        Assert.DoesNotContain("shader.name", stripper); // every shader with the keyword, not a list that can fall behind
+        Assert.Contains("&& Application.platform != RuntimePlatform.WebGLPlayer;", Script("GameLook.Near.cs"));
     }
 
     /// <summary>The two shadow states a browser frame can have. "None" is not one of them: URP strips that variant from a player

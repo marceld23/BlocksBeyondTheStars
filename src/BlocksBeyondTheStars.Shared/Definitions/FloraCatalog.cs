@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.Shared.Definitions;
 
@@ -87,8 +88,15 @@ public static class FloraCatalog
         float Light = 0f,
         bool Fruit = false,
         bool Authored = false,
-        IReadOnlyList<(float R, float G, float B)>? Palette = null)
+        IReadOnlyList<(float R, float G, float B)>? Palette = null,
+        bool Growth = false,
+        bool Clings = false)
     {
+        // Growth (generation 62): a growth form (GrowthForms) — one block is a whole bundle, taller than its cell. It is a wild
+        // species of the roster with a name and a colour of its own, but only its own pass plants it (WorldGenerator.GrowthGen62,
+        // data/growth.json), so it never joins the ordinary scatter and never counts as what keeps a surface planted.
+        // Clings (generation 62): the plant holds on to a solid block BESIDE it, any of the four — a vine before a rock face. Its
+        // Hosts are the walls world generation picks; on the server whatever is solid holds it (GameServerGrowthRoots).
         // Authored (#2085, generation 16): a plant a child of the school club designed — named, coloured and edible the same
         // on every world. Like a crop it never joins a world roster (no coined name, no toxic roll, so its drop is never
         // swapped for the toxic twin) and keeps its authored colour (no world tint); unlike a crop no greenhouse grows it.
@@ -138,6 +146,9 @@ public static class FloraCatalog
     // The foliage a fruit hangs from (#2038): a leaf crown, a needle cone, a palm's fronds.
     // #2851 (generation 29): and the two more leaf slots of the tree-variety package.
     private static readonly string[] FruitHosts = { "tree_leaves", "pine_needles", "palm_frond", "tree_leaves_b", "tree_leaves_c" };
+
+    // What a gardener plants a growth form in. Never ground of a world, so the growth pass finds none of it.
+    private static readonly string[] GardenHosts = { "hydro_tray", "flower_pot" };
 
     /// <summary>The lantern tree's glowing fruit (#2853, generation 29).</summary>
     public const string LanternFruitKey = "flora_lantern_fruit";
@@ -281,6 +292,19 @@ public static class FloraCatalog
         new Species(HarpVineKey, new[] { "obsidian", "carved_obsidian" }, Tags: FloraTag.Alien, Height: FloraHeight.Tall, Hanging: true, MinGeneration: 34, Authored: true),
         new Species(EchoFlowerKey, new[] { "chime_moss" }, Tags: FloraTag.Alien | FloraTag.Floral, MinGeneration: 34, Authored: true),
 
+        // --- The growth forms (generation 62, GrowthForms): a crystal group, a ball plant, a thick grass tuft, a finger coral and
+        // two vines. One block is a whole bundle; its height comes from its cell (GrowthForms.Height), never from Height below.
+        // None is Solid: the player walks through all of them. Which worlds grow them, and how many, is data/growth.json. The
+        // crystal group and the coral are stones among the plants — GrowthForms.IsMineral keeps them out of the toxic roll and off
+        // the gatherers' round. The coral grows in water too, but it is no Aquatic species: the water pass plants those. The late
+        // hosts are what a gardener plants in. Appended before the crops like every wave. ---
+        new Species(GrowthForms.PrismClusterKey, new[] { "stone", "granite", "sandstone", "basalt", "scree", "crystal", "ash", "grass", "dirt", "sand" }, Tags: FloraTag.Rocky, MinGeneration: 62, Growth: true, LateHosts: GardenHosts),
+        new Species(GrowthForms.OrbClusterKey, new[] { "grass", "dirt", "mud", "alien_grass", "mycelium" }, Tags: FloraTag.Alien | FloraTag.Wetland, MinGeneration: 62, Growth: true, LateHosts: GardenHosts),
+        new Species(GrowthForms.BigTuftKey, new[] { "grass", "dirt", "mud", "sand", "alien_grass", "mycelium", "snow", "ash" }, Tags: FloraTag.Lush | FloraTag.Dry, MinGeneration: 62, Growth: true, LateHosts: new[] { "peat", "hydro_tray", "flower_pot" }),
+        new Species(GrowthForms.LedgeVineKey, new[] { "stone", "granite", "sandstone", "basalt", "moss_stone", "scree", "grass", "dirt", "mud", "alien_grass", "mycelium" }, Tags: FloraTag.Lush | FloraTag.Tropical, MinGeneration: 62, Hanging: true, Growth: true, Clings: true),
+        new Species(GrowthForms.FingerCoralKey, new[] { "sand", "coral_rock", "stone", "granite", "basalt", "ash", "grass", "dirt", "mud" }, Tags: FloraTag.Rocky | FloraTag.Wetland, MinGeneration: 62, Growth: true, LateHosts: GardenHosts),
+        new Species(GrowthForms.BlossomVineKey, new[] { "tree_leaves", "tree_leaves_b", "tree_leaves_c", "blossom_leaves" }, Tags: FloraTag.Lush | FloraTag.Floral, MinGeneration: 62, Hanging: true, Growth: true, LateHosts: GardenHosts),
+
         // --- Cultivated crops (#627): farmed, not wild. Grown in settlement/station greenhouses and by the
         // player from seeds. Excluded from every world roster (see FloraGenerator), so the berries are edible
         // on every world; the host list is what the greenhouse beds and hydroponic trays are made of.
@@ -385,6 +409,12 @@ public static class FloraCatalog
 
     /// <summary>True for a plant a child of the school club designed (#2085, see <see cref="Species.Authored"/>).</summary>
     public static bool IsAuthored(string key) => Find(key)?.Authored == true;
+
+    /// <summary>True for a plant that holds on to a solid block beside it (see <see cref="Species.Clings"/>).</summary>
+    public static bool Clings(string key) => Find(key)?.Clings == true;
+
+    /// <summary>True for a growth form, which only its own pass plants (generation 62, see <see cref="Species.Growth"/>).</summary>
+    public static bool IsGrowth(string key) => Find(key)?.Growth == true;
 
     /// <summary>True for a species that keeps its authored colour on every world instead of the world's flora hue: the
     /// farmed crops (#1716) and the authored plants (#2085).</summary>

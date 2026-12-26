@@ -917,14 +917,14 @@ public sealed partial class GameContent
         ValidateWishes(problems, RequireItem);
         ValidateIncidents(problems, RequireItem); // #4152: data/incidents.json
         ValidateMarket(problems); // #4228: data/market.json
+        ValidateGrowth(problems); // data/growth.json
         ValidateLodges(problems);
         ValidateFestivals(problems);
         ValidateFestivalCalendars(problems); // #3315, with the HUD frames and skins their doors unlock
         ValidateBoardStories(problems, RequireItem); // #3180
         ValidateLootTables(problems, RequireItem); // #3488
 
-        // #427: authored voxel ship layouts. The server used to turn an unknown cell id silently into hull
-        // (`?? iron_wall`), so a data typo would ship invisibly — surface it at load like every other reference.
+        // #427: authored voxel ship layouts — a typo in a cell id once became hull silently (`?? iron_wall`), so name it here.
         foreach (var layout in _shipLayouts.Values)
         {
             foreach (var cell in layout.Cells)

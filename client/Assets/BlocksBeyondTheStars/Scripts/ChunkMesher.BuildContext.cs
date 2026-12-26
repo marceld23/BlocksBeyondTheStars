@@ -61,6 +61,9 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>Player forms and device forms get soft edges (<see cref="BlockShapeGeometry.SoftTierAllows"/>).</summary>
             public bool SoftEdges;
 
+            /// <summary>Faces and building forms take the direction of the lamp light at their corners (GameLook.Rooms.cs).</summary>
+            public bool SmoothLamp;
+
             /// <summary>A crystal plant is drawn as cut stones, not as the cone it collides with (ChunkMesher.CrystalFar.cs).</summary>
             public bool CrystalFarForms;
 
@@ -129,6 +132,7 @@ namespace BlocksBeyondTheStars.Client
                 TerrainSteps = TerrainForms && !LookProbe.BevelOff;
                 CrystalFarForms = !LookProbe.BevelOff;
                 SoftEdges = BlockShapeGeometry.SoftTierAllows;
+                SmoothLamp = GameLook.SmoothLampLight;
                 int n = WorldConstants.ChunkSize;
                 ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
                 System.Array.Clear(ColliderFaces, 0, ColliderFaces.Length);
@@ -403,7 +407,7 @@ namespace BlocksBeyondTheStars.Client
         /// plants + slim props (torch/lantern/ladder) don't occlude; opaque solids do. The probes are cached for the chunk
         /// (<see cref="OccluderWindow"/>, Client.Core); the corners' probe cells come from <see cref="FaceCorners"/>.
         /// </summary>
-        private sealed class MeshAo
+        private sealed partial class MeshAo
         {
             /// <summary>AO brightness of a fully occluded corner (1 = open).</summary>
             private const float AoDark = 0.55f;
@@ -456,6 +460,27 @@ namespace BlocksBeyondTheStars.Client
                 for (int i = 0; i < 4; i++)
                 {
                     blOut.Add(CornerMean(bx, by, bz, f, i, faceBl, false));
+                }
+            }
+
+            /// <summary>
+            /// The direction the block light of a cube face comes from, for the four vertices whose light was just added. The
+            /// shader turns light and direction into brightness, so with one direction per face two blocks of a wall disagreed
+            /// along their shared edge although their light agreed. <paramref name="smooth"/>: each corner takes the mean of the
+            /// cells its light comes from; else, and in the dark, all four take the face's own.
+            /// </summary>
+            public void AddFaceLightDir(ChunkMeshData data, bool smooth, int bx, int by, int bz, int f, Vector3 faceDir)
+            {
+                var light = data.BlockLight;
+                bool lit = false;
+                for (int i = light.Count - 4; smooth && !lit && i < light.Count; i++)
+                {
+                    lit = light[i] != Vector3.zero;
+                }
+
+                for (int i = 0; i < 4; i++)
+                {
+                    data.BlockLightDir.Add(lit ? CornerMean(bx, by, bz, f, i, faceDir, true) : faceDir);
                 }
             }
 

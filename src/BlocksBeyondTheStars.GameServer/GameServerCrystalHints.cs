@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -25,7 +26,7 @@ public sealed partial class GameServer
     /// <summary>A block was mined: the first crystal tells the player what crystal can do.</summary>
     private void OnCrystalBlockMinedHint(PlayerSession session, string blockKey)
     {
-        if (blockKey is "crystal" or "crystal_block" && !session.State.Milestones.Contains("vega:hint:crystal_mined"))
+        if (blockKey is "crystal" or "crystal_block" or GrowthForms.PrismClusterKey && !session.State.Milestones.Contains("vega:hint:crystal_mined"))
         {
             ShipAiHintOnce(session, "crystal_mined");
         }

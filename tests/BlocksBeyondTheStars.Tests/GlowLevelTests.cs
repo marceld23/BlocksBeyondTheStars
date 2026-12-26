@@ -221,7 +221,7 @@ public sealed class GlowLevelTests
                     foreach (var host in own)
                     {
                         bool coverable = FloraCatalog.All.Any(sp => sp.OnSurface && !sp.Rainbow && !sp.Hanging && !sp.Aquatic && !sp.Cultivated
-                            && !sp.Authored && !sp.Fruit && !FloraGenerator.IsSurfaceGlower(sp) && sp.Hosts.Contains(host));
+                            && !sp.Authored && !sp.Fruit && !sp.Growth && !FloraGenerator.IsSurfaceGlower(sp) && sp.Hosts.Contains(host));
                         if (coverable)
                         {
                             Assert.True(roster.Any(r => r.Active && !r.Aquatic && FloraCatalog.Find(r.BlockKey) is { } sp && sp.OnSurface

@@ -11,12 +11,20 @@ namespace BlocksBeyondTheStars.Client
     /// high. On a flat animal with a long snout it pushed the chin to the ground before the belly was down: the body hung over
     /// its folded legs (<see cref="CreatureRestPose.LieDownLimit"/> stops at the lowest part) or the chin went in. Such an
     /// animal lowers its head only as far as there is room and rests its chin on the ground.
+    /// <para>An upright figure carries its head ON the neck instead of ahead of it, and the head is as big as its body: at that
+    /// pitch, turned aside as well, the whole cube stood on one corner. It dozes with a nod (<see cref="Nod"/>).</para>
     /// Unity-free: <c>CreatureBuilder</c> measures the built head, <c>CreatureFacePoser</c> poses it.
     /// </summary>
     public static class CreatureHeadRest
     {
         /// <summary>The pitch of a head with room enough (degrees, + down).</summary>
         public const float Full = 34f;
+
+        /// <summary>How far a lying animal turns its head to one side (degrees).</summary>
+        public const float Aside = 26f;
+
+        /// <summary>The pitch and the turn of an upright figure's head while it sleeps (degrees).</summary>
+        public const float Nod = 12f, NodAside = 8f;
 
         /// <summary>One corner of a head in its build pose: the height of the head's joint, and where the corner is from
         /// there.</summary>

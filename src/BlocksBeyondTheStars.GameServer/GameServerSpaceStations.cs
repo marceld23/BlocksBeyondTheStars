@@ -1088,7 +1088,7 @@ public sealed partial class GameServer
 
                         // Cheap insurance over the generator's own guarantee: never stamp a plant that opens onto
                         // the void (see-through / walk-through into space) — also covers hand-authored templates.
-                        if (IsFlora(b) && FloraCellOpensToVoid(GetStructureCell, new Vector3i(x, y, z)))
+                        if (IsFlora(b) && FloraCellOpensToVoid(GetStructureCell, new Vector3i(x, y, z), IsHangingGrowth(b)))
                         {
                             continue;
                         }

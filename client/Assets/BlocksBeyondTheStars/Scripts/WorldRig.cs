@@ -954,6 +954,7 @@ namespace BlocksBeyondTheStars.Client
             var hullBreach = root.AddComponent<HullBreachView>();
             hullBreach.Game = boot;
             root.AddComponent<RoomReflections>().Game = boot; // #3057: High (desktop) — glossy room faces show the room
+            root.AddComponent<CabinLamps>().Game = boot; // Medium and High (desktop): a cabin's lamps light it as lamps
 
             // Flora spawn/regrow cue: a growing sprout marks a harvested cell while its plant regrows.
             var floraGrowthFx = root.AddComponent<FloraGrowthFx>();

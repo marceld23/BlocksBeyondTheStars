@@ -105,7 +105,7 @@ namespace BlocksBeyondTheStars.Client
                     return GrowthBeside.Water;
                 case "lava":
                     return GrowthBeside.Lava;
-                case "crystal" or "resonance_crystal" or "flora_crystal" or "flora_shardbloom" or "flora_prismbloom":
+                case "crystal" or "resonance_crystal" or "flora_crystal" or "flora_shardbloom" or "flora_prismbloom" or "flora_prismcluster":
                     return GrowthBeside.Crystal;
                 case "flora_glowcap" or "flora_glowmoss" or "flora_glowvine" or "flora_glowthread" or "flora_emberbloom" or "flora_cinderbush":
                     return GrowthBeside.GlowPlant;

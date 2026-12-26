@@ -162,7 +162,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The worm's body: its links in one smooth line from the head to the tip. The old chain took a fixed step
         /// off every link and came out below nothing after the fifth: from there on a long worm grew thick again.</summary>
-        private void AddWormBody(Transform body, Vector3 at, float length, float girth, int links)
+        private void AddWormBody(Transform body, Vector3 at, float length, float girth, int links, float unit)
         {
             var mat = _coat.Mat(CoatPart.Tail);
             if (LookProbe.AnimalsOff)
@@ -178,6 +178,13 @@ namespace BlocksBeyondTheStars.Client
             }
 
             AddTaperedTail(body, at, length, thick, mat);
+
+            // The neck: the head turns on its own joint half a body's thickness ahead of the first link, and nothing filled
+            // the space between them; a worm that slept with its head lowered lay there in two pieces. A hair thinner than
+            // the link it comes out of (no two faces in one plane), and it ends inside the head.
+            float back = at.z - (girth * 0.1f), front = _headPivot.localPosition.z + (unit * 0.16f);
+            var ahead = PartTaper.Front(Mathf.Min(1f, unit * 0.56f / girth), Mathf.Min(1f, unit * 0.5f / girth));
+            AddTaperedPart(body, "WormNeck", new Vector3(0f, at.y, (back + front) * 0.5f), new Vector3(girth * 0.97f, girth * 0.97f, front - back), ahead, mat);
         }
 
         /// <summary>A tail whose links run into one another: <paramref name="thick"/> is its thickness at every joint, root to

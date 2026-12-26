@@ -31,6 +31,8 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            // Low and Potato take the short version, as the blocks do (DesktopSwitch.hlsl).
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             // Scene depth (enabled by the URP asset's depth texture, Phase 0) — lets water read its own column
@@ -54,7 +56,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
             float4 _Sc_Sky;   // sky colour (set by Sky.cs) — water SSR sky fallback
             float _Sc_Indoor; // #3265: the interior fill (aboard, on a station, the home base) — lights sky-occluded panes
             #include "DesktopSwitch.hlsl"
-            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx); // 1 when the depth+opaque textures exist (Medium+); 0 on Low → water uses the simple look
+            BBTS_FINE_SWITCH(float, _Sc_ScreenFx); // 1 when the depth+opaque textures exist (Medium+); 0 on Low → water uses the simple look
             float4 _Sc_WaterTint; // #1758: per-world water colour (Sky.cs); read in mode 1
             float _Sc_WaterMode;  // #1758: 0 = the classic blue, 1 = tint, 2 = static rainbow bands by position
             // #2128: the gas tile's darkest / average / brightest tone (BlockTextureAtlas.PublishGasPalette; a>0.5 = set).
@@ -184,7 +186,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
             // The room the eye is in (RoomReflections.cs, High only): see BlockAtlas.shader.
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
-            BBTS_DESKTOP_SWITCH(float4, _Sc_RoomProbe);
+            BBTS_FINE_SWITCH(float4, _Sc_RoomProbe);
             float4 _Sc_RoomMin;
             float4 _Sc_RoomMax;
 
@@ -234,7 +236,10 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                 float side = 0.5 + 0.5 * clamp(slope.y, -1.0, 1.0);
                 float rim = saturate(1.0 - abs(max(abs(p.x), abs(p.y)) - 0.93) / 0.035); // its rolled outer edge
                 float bright = 0.70 + 0.30 * side + 0.80 * lip * (1.0 - side) + 0.45 * rim * side - 0.25 * rim * (1.0 - side);
-                float3 steel = float3(0.125, 0.130, 0.140) * lit * bright + seen * (0.18 + 0.24 * lip);
+                // Painted steel with the walls' fine grain. Darker steel that gave back a third of the room's picture (High) was mostly
+                // that picture: right beside the eye the post was a blur of brown and blue streaks.
+                float grain = 1.0 + 0.12 * (BbtsHash21(floor(uv * 2048.0)) - 0.5) * (1.0 - smoothstep(0.010, 0.031, px)); // 64 to a block, gone before it flickers
+                float3 steel = float3(0.220, 0.228, 0.242) * lit * (bright * grain) + seen * (0.05 + 0.12 * lip);
                 steel *= lerp(0.55, 1.0, smoothstep(0.0, 0.05, 1.0 - max(abs(p.x), abs(p.y)))); // the joint to the next block
                 float seal = saturate(1.0 - abs(d + 0.012) / 0.016);
                 float inFrame = smoothstep(-px, px, d);
@@ -312,7 +317,18 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
                 // Sun shadow on the directional half only — shadowed water/glass dims, never blacks out.
                 // #1518: only multiplied by ndl, so faces turned away from the sun skip the lookup (identical result).
-                float shadow = (ndl > 0.0) ? MainLightRealtimeShadow(TransformWorldToShadowCoord(i.wp)) : 0.0;
+                float shadow = 0.0;
+                UNITY_BRANCH
+                if (ndl > 0.0)
+                {
+                    float4 shadowAt = TransformWorldToShadowCoord(i.wp);
+                    shadow = 1.0;
+                    UNITY_BRANCH
+                    if (shadowAt.z > 0.0 && shadowAt.z < 1.0) // behind the last cascade the map holds nothing, and the lookup gives this 1 too
+                    {
+                        shadow = MainLightRealtimeShadow(shadowAt);
+                    }
+                }
 
                 float3 col = albedo * light * (0.55 + 0.45 * ndl * shadow) * shade;
                 col += albedo * emission * 2.0;        // emissive energy-field glow (bloom catches it)
@@ -529,11 +545,12 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     #ifdef BBTS_SEA_SURFACE
                     bool sea = _Sc_LookWater.x > 1.5 && mode > 0.5 && abs(N.y) > 0.5 && !dive && !painted;
                     #endif
+                    float cloudSun = 1.0; // the clouds' shadow on this spot, for the body, the web of light and the glitter
                     if (mode < 3.5 && !dive && !painted)
                     {
                         // Water is not a tinted pane: its body has a colour of its own, deep and the same from every distance (the
                         // far sea takes it from the same functions), whatever the tile's picture is.
-                        float cloudSun = _Sc_ScreenFx > 0.5 ? BbtsCloudShade(i.wp) : 1.0;
+                        cloudSun = _Sc_ScreenFx > 0.5 ? BbtsCloudShade(i.wp) : 1.0;
                         col = BbtsWaterDeep(waterHue) * (_Sc_ScreenFx > 0.5 ? 1.0 : BBTS_WATER_PLAIN)
                             * (BbtsWaterLit(light, sunLight, BbtsSunFacing(ndl) * shadow * cloudSun, i.sky) + BbtsDarkFloor() * (1.0 - i.sky)) * shade
                             + lamps;
@@ -569,6 +586,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                         // Brook: bright ripple bands + thin white streaks racing along the flow axis, one set
                         // per axis, each weighted. Procedural on world position — atlas UVs cannot scroll.
                         float ripSum = 0.0, streakSum = 0.0;
+                        UNITY_BRANCH
                         if (wX > 0.001)
                         {
                             float ph = i.wp.x * 1.9 - t * 5.5;
@@ -577,6 +595,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                             ripSum += wX * rip;
                             streakSum += wX * streak;
                         }
+                        UNITY_BRANCH
                         if (wZ > 0.001)
                         {
                             float ph = i.wp.z * 1.9 - t * 5.5;
@@ -597,6 +616,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                         // below and a painted tile take the plain glint, for the light and for the shimmer below.
                         bool simple = _Sc_ScreenFx <= 0.5 || dive || painted;
                         float3 glint = float3(0.0, 0.0, 0.0);
+                        UNITY_BRANCH
                         if (simple)
                         {
                             // Mostly in the water's cool hue: a thin veil of a warm sun's gold on blue water is brown.
@@ -723,7 +743,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                         // spot changed its colour as the player turned. The plain rule keeps its measure and with it its picture.
                         float ray = column * eyeDist / max(fragEye, 1e-3);
                         float deep = ray * max(abs(Vw.y), 0.08);
-                        float way = max(clear ? BbtsShallowWay(deep, ray) : 0.60 + vertical + 0.45 * max(column - vertical, 0.0), 6.0 * weeds);
+                        float way = max(clear ? BbtsShallowShore(BbtsShallowWay(deep, ray), saturate(i.water.y)) : 0.60 + vertical + 0.45 * max(column - vertical, 0.0), 6.0 * weeds);
                         way += clear ? 0.9 * BbtsWaterNight() : 0.0; // by night the water closes sooner: dark teal, not a lit bed
                         float bedBlur = smoothstep(4.0, 10.0, way);
                         if (bedBlur > 0.0)
@@ -742,7 +762,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                         bed = painted ? bed : clear ? BbtsShallowBed(bed, shallowHue, way) : BbtsWaterBed(bed, waterHue, vertical);
                         float webShare = clear ? BbtsLightWebShare(deep, way, eyeDist, abs(Vw.y)) * _Sc_LookWater.y * lab * saturate(i.sky * 2.0) : 0.0;
                         // A low sun writes it too. The moon writes a tenth: at more, a dark pond had a floor of pale green marble.
-                        webShare *= max(smoothstep(0.0, 0.20, ndl) * shadow * BbtsCloudShade(i.wp), 0.1 * BbtsMoonUp());
+                        webShare *= max(smoothstep(0.0, 0.20, ndl) * shadow * cloudSun, 0.1 * BbtsMoonUp());
                         if (webShare > 0.004)
                         {
                             webShare *= BbtsFlatBed(bedWp, eyeDist, float2(-1.25, -0.25)); // whole up to the block's border, or the web had a grid
@@ -843,7 +863,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     {
                         float4 seen = BbtsSeaSky(skyCol, _Sc_Sky.rgb, BbtsSeaCloudRay(Rw, skyRay, BbtsSeaPush(wave.xy, Vw)), BbtsSeaSoft(wave.z));
                         skyCol = seen.rgb;
-                        mirror = lerp(mirror, BbtsSeaBright(mirror, seen.a), saturate(i.sky * 2.0)) * (1.0 - haze);
+                        mirror = lerp(mirror, BbtsSeaBright(mirror, seen.a, facing), saturate(i.sky * 2.0)) * (1.0 - haze);
                     }
                     else
                     #endif
@@ -859,10 +879,10 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     float shoreSeen = 1.0 - smoothstep(0.45 * skyFrom, skyFrom, eyeDist);
                     int steps = 14;
                     #ifdef BBTS_SEA_SURFACE
-                    // Looked at steeply the water shows its bed: a dim image of the bank lay on it there as a grey strip with a hard end.
-                    // Where the image counts for nothing none is searched for.
+                    // Looked at steeply the water shows its bed: a dim image of the bank lay on it there as a grey strip with a hard end, and
+                    // that of an orange bank on blue water as a violet one. Where the image counts for nothing none is searched for.
                     steps = sea ? 0 : 14;
-                    shoreSeen *= sea ? 1.0 - smoothstep(0.50, 0.75, facing) : 1.0;
+                    shoreSeen *= sea ? 1.0 - smoothstep(0.42, 0.70, facing) : 1.0;
                     [branch] if (sea && shoreSeen * mirror > 0.004)
                     {
                         float4 shore = BbtsSeaShore(skyCol, i.wp, normalize(Rw + BbtsSeaPush(wave.xy, Vw) * 0.5), shoreSeen, weeds); // its sides broken like a cloud's
@@ -950,7 +970,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     {
                         float path;
                         #ifdef BBTS_SEA_SURFACE
-                        [branch] if (sea) { path = BbtsSeaGlitter(normalize(_Sc_SunDir.xyz), Vw, wave, facing, i.wp.xz, t, eyeDist); } else
+                        [branch] if (sea) { path = BbtsSeaGlitter(normalize(_Sc_SunDir.xyz), Vw, wave, facing, i.wp.xz, t, eyeDist, cloudSun); } else
                         #endif
                         { path = BbtsSunPath(normalize(_Sc_SunDir.xyz), Vw, wave, facing, i.wp.xz, t, eyeDist); }
                         col += sunLight * BbtsSkyLightScale(i.sky) * (path * pathLight * _Sc_LookWater.z * lab * (1.0 - haze));
