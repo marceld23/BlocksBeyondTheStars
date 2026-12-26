@@ -24,6 +24,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// sleeps from morning to late afternoon.</item>
 /// <item><b>A village festival</b> (#2604, GameServerVillageFestival.cs) overrides all of it for its attendees: the
 /// <c>Festival</c> phase walks them into the ring; when the party ends, the next check returns them to their phase.</item>
+/// <item><b>A sick day</b> (SickDaySystem.cs): a villager or a child with a cold stays at home from morning to bedtime — the
+/// <c>Sick</c> phase, on a chair in its room or in bed.</item>
 /// <item>Beds and seats belong to someone (#2655, GameServerNpcBeds.cs): kept while the block stands, a broken one sends
 /// its owner looking, a new one is taken by whoever has been without one longest. A base resident's come from the base
 /// scan; a villager looks around its resting spot (<see cref="FurnitureSearchReach"/>), a station's crew over the whole
@@ -129,7 +131,7 @@ public sealed partial class GameServer
                     {
                         ApplyRoutinePhase(npc, phase);
                     }
-                    else if (npc.SeatWait && npc.Pose == 0 && npc.Goal is null)
+                    else if ((phase != NpcPhase.Sick || !_sickDaySystem.SendToBed(npc)) && npc.SeatWait && npc.Pose == 0 && npc.Goal is null)
                     {
                         TakeFurnitureNowFree(npc, phase);
                     }
@@ -140,17 +142,18 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>An NPC that rests beside its taken seat (#2122) or, at night, beside its bed with a player in it (#4573): it
-    /// sits or lies down once whoever was there got up.</summary>
+    /// <summary>An NPC that rests beside its taken seat (#2122) or, at night or ill, beside its bed with a player in it (#4573):
+    /// it sits or lies down once whoever was there got up.</summary>
     private void TakeFurnitureNowFree(ServerNpc npc, NpcPhase phase)
     {
-        if ((phase == NpcPhase.Night ? npc.Bed : npc.Seat) is not { } waitedFor
+        bool toBed = phase == NpcPhase.Night || (phase == NpcPhase.Sick && npc.SickSeat is null);
+        if ((toBed ? npc.Bed : npc.SickSeat ?? npc.Seat) is not { } waitedFor
             || WrapDistSq(npc.Pos, new Vector3f(waitedFor.X + 0.5f, waitedFor.Y, waitedFor.Z + 0.5f)) > SeatWaitReach * SeatWaitReach)
         {
             return;
         }
 
-        if (phase == NpcPhase.Night)
+        if (toBed)
         {
             LieDown(npc, waitedFor);
         }
@@ -195,7 +198,7 @@ public sealed partial class GameServer
             return night || evening ? NpcPhase.Day : t < NightWatchSleepsUntil ? NpcPhase.Night : NpcPhase.Evening;
         }
 
-        return night ? NpcPhase.Night : evening ? NpcPhase.Evening : NpcPhase.Day;
+        return night ? NpcPhase.Night : _sickDaySystem.IsIllToday(npc) ? NpcPhase.Sick : evening ? NpcPhase.Evening : NpcPhase.Day;
     }
 
     /// <summary>The lively places: a villager's and a station crew member's evening begins earlier than a base resident's
@@ -251,6 +254,7 @@ public sealed partial class GameServer
         ClearErrand(npc); // the lively places: an errand ends with the phase it belongs to
         EndNightWatchShift(npc);
         npc.SeatWait = false;
+        npc.SickSeat = null;
         npc.SiteUntil = 0;
         npc.BenchWet = npc.BenchSeat && npc.Seat is { } plazaBench && BenchIsWet(plazaBench);
         if (npc.BaseId == 0)
@@ -280,6 +284,9 @@ public sealed partial class GameServer
                 // #2604: into the festival ring (MoveNpcs turns the attendee to the square once it stands there).
                 npc.ActivityKey = FestivalActivityKey;
                 GoTo(npc, festival.Spot, NpcArrival.None, RestLeash);
+                break;
+            case NpcPhase.Sick:
+                _sickDaySystem.Begin(npc);
                 break;
             default:
                 npc.ActivityKey = JobActivityKey(npc.Job);
@@ -353,7 +360,7 @@ public sealed partial class GameServer
         if (PlayerLiesIn(BedPlace.At(bed, desc)))
         {
             npc.SeatWait = true; // #4573: a player lies in it — rest beside the bed and look again at every routine check
-            npc.ActivityKey = "npc.activity.resting";
+            npc.ActivityKey = RestingKeyOf(npc);
             npc.Path = null;
             return;
         }
@@ -372,7 +379,7 @@ public sealed partial class GameServer
 
         npc.FaceGoal = null; // #2666: lying down is a snap onto the bed, not a turn
         npc.Pose = 2;
-        npc.ActivityKey = "npc.activity.sleeping";
+        npc.ActivityKey = npc.Phase == NpcPhase.Sick ? SickDaySystem.ActivityKey : "npc.activity.sleeping";
         npc.Path = null;
     }
 
@@ -383,6 +390,11 @@ public sealed partial class GameServer
     {
         if (!SeatStillThere(seat))
         {
+            if (npc.SickSeat is not null)
+            {
+                return; // the next routine check sends it to bed (its evening seat is not the one that is gone)
+            }
+
             SetNpcSeat(npc, null); // #2655: gone — it looks for another at the next pass
             npc.FurnitureGen = 0;
             npc.SeatWait = false;
@@ -392,7 +404,7 @@ public sealed partial class GameServer
         if (SeatTaken(seat, exceptNpc: npc))
         {
             npc.SeatWait = true;
-            npc.ActivityKey = "npc.activity.resting";
+            npc.ActivityKey = RestingKeyOf(npc);
             npc.Path = null;
             return;
         }
@@ -409,7 +421,7 @@ public sealed partial class GameServer
         npc.Facing = (float)System.Math.Atan2(-bx, -bz);
         npc.FaceGoal = null; // #2666: sitting down is a snap onto the seat, not a turn
         npc.Pose = 1;
-        npc.ActivityKey = "npc.activity.resting";
+        npc.ActivityKey = RestingKeyOf(npc);
         npc.Path = null;
     }
 

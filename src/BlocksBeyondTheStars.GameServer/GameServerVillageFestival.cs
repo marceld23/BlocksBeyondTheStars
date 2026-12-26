@@ -538,8 +538,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>The residents who join: this settlement's people with a routine (never a guardian, never someone living at
-    /// a player's base, never a villager away visiting a base or a guest), within <see cref="FestivalAttendeeRange"/> of
-    /// the square, nearest first, at most <see cref="FestivalMaxAttendees"/>.</summary>
+    /// a player's base, never a villager away visiting a base or a guest, never somebody ill today),
+    /// within <see cref="FestivalAttendeeRange"/> of the square, nearest first, at most <see cref="FestivalMaxAttendees"/>.</summary>
     private List<ServerNpc> FestivalAttendees(string settlementName, Vector3f anchor)
     {
         double rangeSq = (double)FestivalAttendeeRange * FestivalAttendeeRange;
@@ -548,7 +548,8 @@ public sealed partial class GameServer
                         && n.Trip is null && n.TrainId.Length == 0 // #3446: away on a train trip
                         && !string.Equals(n.Role, "guardian", StringComparison.Ordinal)
                         && string.Equals(n.Settlement, settlementName, StringComparison.Ordinal)
-                        && WrapDistSq(n.Pos, anchor) <= rangeSq)
+                        && WrapDistSq(n.Pos, anchor) <= rangeSq
+                        && !_sickDaySystem.IsIllToday(n))
             .OrderBy(n => WrapDistSq(n.Pos, anchor))
             .Take(FestivalMaxAttendees)
             .ToList();

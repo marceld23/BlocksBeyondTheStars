@@ -201,6 +201,7 @@ public sealed class TownLifePeopleTests : IDisposable
 
         var server = new SvGameServer(config, Content, transport, repo);
         server.Start();
+        server.SetSickShareForTest(0); // the test counts the children in class (SickDayTests has the ill ones)
         var player = server.AddLocalPlayer("Guest");
         player.State.AboardShip = false;
         player.State.Position = new Vector3f(0.5f, 200, 0.5f);
@@ -313,6 +314,7 @@ public sealed class TownLifePeopleTests : IDisposable
 
             childrenBefore = AssertChildren(server);
             AssertTheyGoToSchool(server, player);
+            AssertTheIllStayAtHome(server, player);
         }
         finally
         {
@@ -363,6 +365,38 @@ public sealed class TownLifePeopleTests : IDisposable
         {
             AssertAMorning(server, player, city);
         }
+    }
+
+    /// <summary>A morning on which every child has a cold: they stay at home, on the chairs that really stand in their rooms or
+    /// in bed, and the class is empty.</summary>
+    private void AssertTheIllStayAtHome(SvGameServer server, PlayerSession player)
+    {
+        var city = server.SettlementInstancesForTest.First(s => !s.Ruined && s.Markers.Any(m => m.Type == SettlementPlanBaker.PupilMarker));
+        var place = city.Markers.First(m => m.Type == SettlementPlanBaker.PupilMarker).Pos;
+        var children = server.ChildrenForTest.Where(c => c.Settlement == city.Name).ToList();
+        player.State.Position = new Vector3f(place.X, place.Y, place.Z);
+        server.SetSickShareForTest(1, chairShare: 1);
+        bool Settled(int id) => server.NpcRoutineForTest(id) is { Pose: not 0, Activity: SickDaySystem.ActivityKey };
+        for (int i = 0; i < 1200 && !children.All(c => Settled(c.Id)); i++)
+        {
+            server.SetLocalDayFractionForTest(0.40, place.X);
+            player.State.Health = player.State.Oxygen = player.State.Hunger = 100f;
+            server.TickForTest(0.25);
+        }
+
+        int onChairs = 0;
+        foreach (var c in children)
+        {
+            var at = server.NpcRoutineForTest(c.Id);
+            _out.WriteLine($"ill child {c.Id}: pose {at.Pose}, {at.Activity}, at {at.Pos}, bed {c.Bed}");
+            Assert.True(Settled(c.Id), $"child {c.Id} is not at home in bed or on a chair");
+            Assert.False(server.SchoolChildForTest(c.Id).HasPlace);
+            Assert.InRange(Math.Abs(at.Pos.X - c.Bed!.Value.X) + Math.Abs(at.Pos.Z - c.Bed.Value.Z), 0, 13);
+            onChairs += at.Pose == 1 ? 1 : 0;
+        }
+
+        _out.WriteLine($"{onChairs} of {children.Count} ill children sit on a chair");
+        server.SetSickShareForTest(0);
     }
 
     private void AssertAMorning(SvGameServer server, PlayerSession player, (string Name, string Tier, bool Ruined, IReadOnlyList<(string Type, Vector3f Pos)> Markers) city)

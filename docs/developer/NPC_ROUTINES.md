@@ -229,6 +229,7 @@ morning between 0.20 and 0.24 — a stable draw per person, so a place sits toge
 by one. A child's evening and night begin earlier still (0.57 / 0.71). A village innkeeper works through the evening; a
 town's night watch is on its round from the evening through the night and asleep until noon. By day a villager without
 a post goes on errand rounds and a child plays — see [LIVELY_PLACES.md](LIVELY_PLACES.md) §4–§6 — or sits in school (§6b).
+Now and then one of them has a cold and stays at home (§6c).
 
 | Phase | Goal | On arrival |
 |---|---|---|
@@ -236,6 +237,7 @@ a post goes on errand rounds and a child plays — see [LIVELY_PLACES.md](LIVELY
 | Evening | the spot in front of `Seat` | `SitDown` → `Pose = 1` |
 | Night | the spot beside `Bed` | `LieDown` → `Pose = 2` (position mid-bed, facing foot → head) |
 | Festival (#2604, §15) | the attendee's ring spot around the village square | stand still, face the square |
+| Sick (§6c) | the spot in front of a chair in its own room, or beside `Bed` | `Pose = 1` or `2`, until bedtime |
 
 No seat / no bed → the resting spot, `ActivityKey = npc.activity.resting`. `StandUp` puts the NPC back on the
 approach spot. Beds and seats come from the shared assignment (§6a); guardians and visiting traders keep
@@ -331,6 +333,30 @@ the clock.
   that lives more than 56 blocks away — the route search covers 64 each way — plays.
 
 Tests: `SchoolDayTests`, and a real city in `TownLifePeopleTests`.
+
+## 6c. Sick days (`SickDaySystem.cs`, `GameServerSickDay.cs`)
+
+On each game day about one in twelve of a settlement's plain residents and children has a harmless cold (`Share`) and stays at home from the
+morning to bedtime, with `npc.activity.sick` on the nameplate. At night it sleeps like everybody else; the next morning it is well. Nothing
+follows from it: nobody catches it, there is no medicine and nothing for the player to do.
+
+- **Who.** A child or a villager who goes on errands (`GoesOnErrands`: no post, no story face, no guest, no base resident, no station crew),
+  with a bed of its own. Without the bed it counts as well.
+- **The draw** is made per person and local day through `StableHashing` — never `StableUnit`: that one gives neighbouring ids nearly the same
+  number, and the whole place would fall ill together. Nothing is saved.
+- **The day** is `floor(shared clock in days of this world − local day fraction at the bed)`. Both clocks run level, so the number stands still all
+  day and steps at local midnight. The market day would not do: it can turn at noon.
+- **The place.** Half of the sick days (`ChairShare`) are spent on a chair: the nearest one within six blocks of the bed that stands in the world,
+  in the same closed room, and is nobody else's evening seat or sick chair (`ServerNpc.SickSeat`; the evening seat stays what it was). No such
+  chair: the bed. A chair that goes away — before the person sits or under it — means bed for the rest of the day (`SendToBed`, asked by the
+  routine check every 2 s).
+- **What waits.** An ill child is missing at school. An ill person joins no festival or gathering, takes no train, visits no base, is not the
+  child of a new kite event, and asks for no new wish (no "!"). A wish the player already holds, and the kite of a running event, can be handed
+  over, in bed too.
+- **Talking** gives one of `npc.sick.1`–`3` in turn, in bed as well — not the sleeper's line and not the ordinary dialogue.
+
+Tests: `SickDayTests`, the ill child of `IncidentVillageKiteTests`, and the homes of a real city in `TownLifePeopleTests`. The shared test worlds
+(`NpcLifeWorld`, `IncidentTestWorld`) switch it off with `SetSickShareForTest(0)`.
 
 ## 7. Jobs (`GameServerNpcJobs.cs`)
 
@@ -766,5 +792,5 @@ hint), `ShipMissionBoardTests` (§4: the ship's board) and Client.Tests `Interac
 `InteractWiringTests` (§16a),
 `NpcProfessionTests` (table, kits, settlement staffing, content, clinic/streamer/reporter/tamer at a base, Safe-mode
 interview, shop room), `NpcGridPathTests`, `BaseResidentsTests`, `NpcBedAssignmentTests` and `StationCrewBedTests` (§6a,
-§3, the bulkhead rule), `NpcRoutineTests`, `NpcJobsTests`, the station-night case in
+§3, the bulkhead rule), `NpcRoutineTests`, `SickDayTests` (§6c), `NpcJobsTests`, the station-night case in
 `PlayerStationReportsTests`, the village-bed case in `SettlementNpcTests` (Slow). The shared arena is `NpcLifeWorld`.

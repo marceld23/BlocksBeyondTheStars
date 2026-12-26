@@ -8,6 +8,7 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.State;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -163,6 +164,49 @@ public sealed class IncidentVillageKiteTests
 
         w.Server.TickIncidentsForTest();
         Assert.Equal(knowledge + 1, s.State.KnowledgePoints); // once
+    }
+
+    [Fact]
+    public void AnIllChild_LosesNoKite_ButOneThatFellIllMeanwhileTakesItInBed()
+    {
+        using var w = new IncidentTestWorld("inc_kite_sick");
+        var s = w.OnFoot("Ada");
+        var (plaza, child) = MakeVillage(w, s);
+        Tree(w, plaza);
+        var bed = new Vector3i((int)Math.Floor(plaza.X) + 5, (int)Math.Floor(plaza.Y), (int)Math.Floor(plaza.Z));
+        int head = ShapeCode.Pack((int)BlockShape.BedHead, 0);
+        var bedId = IncidentTestWorld.Content.GetBlock("bed")!.NumericId;
+        w.Server.World.SetBlock(bed, bedId, 0, 0, head);
+        w.Server.World.SetBlock(new Vector3i(bed.X, bed.Y, bed.Z + 1), bedId, 0, 0, FurnitureShapes.BedPartnerDescriptor(head));
+        w.Server.GiveBedForTest(child, bed);
+
+        w.Server.SetSickShareForTest(1, chairShare: 0);
+        Assert.Null(w.Server.StartIncidentForTest(s, "kite_tree"));
+
+        w.Server.SetSickShareForTest(0);
+        string id = Assert.IsType<string>(w.Server.StartIncidentForTest(s, "kite_tree"));
+        var origin = w.Server.KiteOriginForTest(id)!.Value;
+        var village = s.State.Position;
+        s.State.Position = new Vector3f(origin.X + 1.5f, origin.Y + 1f, origin.Z + 0.5f);
+        w.Server.TickIncidentsForTest();
+        Assert.Equal(s.State.PlayerId, w.Server.KiteCarrierForTest(id));
+
+        w.Server.SetSickShareForTest(1, chairShare: 0);
+        for (int i = 0; i < 240 && w.Server.NpcRoutineForTest(child).Pose != 2; i++)
+        {
+            s.State.Position = new Vector3f(village.X - 12f, village.Y, village.Z); // in the village, too far away to hand it over
+            w.Server.SetLocalDayFractionForTest(0.45, plaza.X);
+            s.State.Health = s.State.Oxygen = s.State.Hunger = 100f;
+            w.Server.TickForTest(0.25);
+        }
+
+        Assert.Equal((2, "npc.activity.sick"), ((int)w.Server.NpcRoutineForTest(child).Pose, w.Server.NpcRoutineForTest(child).Activity));
+        Assert.Single(w.Server.OpenIncidentsForTest);
+        var at = w.Server.NpcRoutineForTest(child).Pos;
+        s.State.Position = new Vector3f(at.X + 2f, at.Y, at.Z);
+        w.Server.TickIncidentsForTest();
+        Assert.Empty(w.Server.OpenIncidentsForTest);
+        Assert.Contains(w.Transport.To<NpcGreeting>(s), g => g.NpcId == child && g.Gesture == NpcGestures.Cheer);
     }
 
     [Fact]

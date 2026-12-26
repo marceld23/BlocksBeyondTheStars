@@ -154,6 +154,8 @@ queue, a short hold, a soft chime); `PlaceSignView` hangs the signs; `PlaceAmbie
   while and starts again. Around noon and on a market day the meeting places draw more of them. Arriving beside a
   neighbour, both nod. In rain, snow or a storm everybody goes home. After a morning round every other villager sweeps
   at home (`npc_broom`).
+- **Sick days** (`SickDaySystem.cs`): about one in twelve of the villagers without a post and the children has a cold on a
+  day and spends it at home, on a chair or in bed ([NPC_ROUTINES.md](NPC_ROUTINES.md) §6c).
 - **Visible work** (`GameServerSettlementWork.cs`): the village gardener walks greenhouse → field edge → stall with the
   harvest basket; gardener and craftsman hold their tool; the innkeeper serves through the evening
   — and sells food and drinks at the counter for as long as they stand there (#4591, `GameServerTavernCounter.cs`).

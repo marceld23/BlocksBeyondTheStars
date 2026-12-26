@@ -86,7 +86,7 @@ public sealed partial class GameServer
 
     /// <summary>Whether this NPC is somebody who goes on errands at all: a villager of a settlement without a post and
     /// without a story face (an authored character stays where the player expects it), not a guest, not away.</summary>
-    private static bool GoesOnErrands(ServerNpc npc)
+    internal static bool GoesOnErrands(ServerNpc npc)
         => npc.BaseId == 0 && npc.Role == "settler" && npc.Job.Length == 0 && npc.Settlement.Length > 0 && npc.LodgeKey.Length == 0
            && npc.CharacterId.Length == 0 && npc.GuestKey.Length == 0 && !npc.VisitingAway;
 
