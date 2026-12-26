@@ -17,10 +17,11 @@ public sealed class AirLookWiringTests
 
     private static string Common => Read("Shaders", "AtmosphereCommon.hlsl");
 
-    /// <summary>Low, Potato, phones and the browser pay nothing: each value is 0 there, and each has its own switch, so one build
-    /// can show the old and the new picture side by side.</summary>
+    /// <summary>Low, Potato, phones and the browser pay nothing: each value is 0 there, but for the high sun's share in the sky's own
+    /// colour, which every preset takes. Each has its own switch, so one build can show the old and the new picture side by side.</summary>
     [Theory]
-    [InlineData("Clean = air && !AirOff && GameLook.FineLight")]
+    [InlineData("Clean = GameLook.FineLight ? day * (1f - Ramp(0.10f, 0.70f, weather)) * (1f - Mathf.Clamp01(haze)) : 0f;")]
+    [InlineData("float day = air && !AirOff ?")]
     [InlineData("float night = planet && !NightRimOff && GameLook.FineLight ?")]
     [InlineData("CloudLight => GameLook.FineLight && !CloudLightOff ? 1f : 0f;")]
     [InlineData("if (ThinGlowOff || !GameLook.FineLight)")]
@@ -54,7 +55,10 @@ public sealed class AirLookWiringTests
         Assert.Contains("EveningEnds = 0.32f, DayBegins = 0.60f;", Air);
         Assert.Contains("SkyClean = painted ? 0f : Clean *", Air);
         Assert.Contains("AirLook.SunWarmth(Golden,", Read("Scripts", "Sky.StarLight.cs"));
-        Assert.Contains("clean > 0f ? Color.Lerp(ClearedSky(sky), AirLook.CleanSky(sky), clean) : ClearedSky(sky)", Read("Scripts", "Sky.Look.cs"));
+        Assert.Contains("HighDay(float seenDay) => Ramp(0.58f, 0.85f, seenDay);", Read("Scripts", "Sky.Look.cs"));
+        Assert.Contains("CoolSide() => (Mathf.Lerp(55f, 36f, HighSun),", Air);
+        Assert.Contains("Color ownNight = PaintedSky(Game) ? nightSky :", Read("Scripts", "Sky.cs"));
+        Assert.Contains("float amount = PaintedSky(Game) ? 0f :", Read("Scripts", "Sky.Look.cs"));
     }
 
     /// <summary>A WebGL 2 tab translates the code behind a uniform even when that uniform is always 0, and its first start is slow

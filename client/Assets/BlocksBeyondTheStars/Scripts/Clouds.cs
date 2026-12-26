@@ -478,8 +478,8 @@ namespace BlocksBeyondTheStars.Client
         /// hole in the sky behind. The lower the star stands, the further the two hues part — the light toward peach, the shade
         /// toward mauve: a yellow light over a blue shade would meet in olive. The rim is the light itself, by day in a deeper shade
         /// of the star's own hue, or it would melt into the lit side behind it. In clean air under a high sun
-        /// (<see cref="AirLook.SkyClean"/>) a cloud is white rather than the star's yellow, and its shade takes the clear blue
-        /// overhead.</summary>
+        /// (<see cref="AirLook.SkyClean"/>) a cloud is white rather than the star's yellow, and its shade takes the colour of
+        /// the sky overhead.</summary>
         private static DeckPaint DayPaint(Color cloud, Color sky, float sunHeight)
         {
             float direct = Ramp(-0.16f, 0.12f, sunHeight), high = Ramp(-0.02f, 0.5f, sunHeight), evening = 1f - Ramp(0.08f, 0.55f, sunHeight);

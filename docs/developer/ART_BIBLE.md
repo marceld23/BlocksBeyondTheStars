@@ -100,7 +100,9 @@ Every planet type owns a mood — sky + fog follow the system **sun colour** (a 
 runs blue → blue-white → white → sun-like → yellow → orange → red-orange → red dwarf, its classes dealt per galaxy so
 every four systems hold one cool, one warm and two calm stars (`StarColors`, #3123/#3124) — from generation 48 on one
 promised red and one promised blue sun per galaxy, never the start system's, and ordinary suns otherwise
-([MULTIWORLD_AND_SYSTEM_FLIGHT.md](MULTIWORLD_AND_SYSTEM_FLIGHT.md)) — folded 0.4 into the day sky), the grade comes
+([MULTIWORLD_AND_SYSTEM_FLIGHT.md](MULTIWORLD_AND_SYSTEM_FLIGHT.md)) — folded 0.4 into the sky of a low sun; under a high
+one 0.06 for a white to yellow star and 0.26 to 0.40 for an orange, red or blue one, `OwnSky.UnderStar`; the sky keeps the
+world's own hue from the horizon to overhead, [LOOK.md](LOOK.md) §1), the grade comes
 from `Sky.GradeFor` (tint × saturation × contrast), clouds from `planets.json` (`cloudColor`, `cloudDensity`), flora
 from the per-world random hue (`FloraTints`, deterministic from seed + location + species). The clouds take the star's
 hue from the light that falls on them, and the grade over the finished picture carries only a trace of it — 0.10 under a
