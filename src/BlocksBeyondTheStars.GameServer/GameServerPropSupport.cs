@@ -265,18 +265,18 @@ public sealed partial class GameServer
         return Holds(1, 0, 0) || Holds(-1, 0, 0) || Holds(0, 0, 1) || Holds(0, 0, -1) || Holds(0, 1, 0);
     }
 
-    /// <summary>Removes an unsupported prop the way a break removes a block: the air is the cell's edit (persisted by
-    /// <c>SetBlock</c>), every client hears it, a player station's grid follows, the plant's growth and species records
-    /// go, a Crystal Net lamp leaves the net, the drops spill onto the ground, neighbouring fluid flows into the freed
-    /// cell and whatever stood on or hung from the prop follows it.</summary>
+    /// <summary>Removes an unsupported prop the way a break removes a block: the air (for a plant of a bed the pond's water,
+    /// #4707) is the cell's edit (persisted by <c>SetBlock</c>), every client hears it, a player station's grid follows, the
+    /// plant's growth and species records go, a Crystal Net lamp leaves the net, the drops spill onto the ground, neighbouring
+    /// fluid flows into the freed cell and whatever stood on or hung from the prop follows it.</summary>
     private void PopProp(Vector3i cell, BlockId id, List<ItemAmount> drops)
     {
         var def = _world.Definition(id);
-        _world.SetBlock(cell, BlockId.Air);
+        var left = LeftByPlant(cell, id); // #4707: the ground dug away under a plant of a bed leaves the pond's water, not a hole
+        _world.SetBlock(cell, left);
         _miningProgress.Remove(cell);
         OnCrystalBlockRemoved(cell, def); // a lamp wired into the Crystal Net leaves it (#2046)
-        BroadcastToWorld(new BlockChanged { X = cell.X, Y = cell.Y, Z = cell.Z, Block = BlockId.AirValue });
-        WriteBackStationCell(cell, BlockId.Air); // #1481/#1857: the station's grid mirrors what stands there
+        AnnounceEmptied(cell, left); // #1481/#1857: the station's grid mirrors what stands there
         if (IsFlora(id.Value))
         {
             ForgetFloraRegrow(cell); // a sapling's growth clock (#1774) — nothing grows in the air

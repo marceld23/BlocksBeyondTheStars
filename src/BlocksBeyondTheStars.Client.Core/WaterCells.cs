@@ -9,10 +9,10 @@ using BlocksBeyondTheStars.Shared.World;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The water rules of one chunk build (#4298), with their answers kept for the build: which plant or slim prop stands
-    /// in water (#1902, #4075 — <see cref="WetCell"/>), which neighbour a water face shows toward, how a surface cell is
-    /// classified (<see cref="WaterSurface"/>) and the corner-smoothed surface weights (#1749). One instance per meshing
-    /// thread, reused build after build through <see cref="Begin"/>; its delegates are bound once, so a build allocates
+    /// The water rules of one chunk build (#4298), with their answers kept for the build: which plant, slim prop or form
+    /// stands in water (#1902, #4075, #4707, #4708 — <see cref="WetCell"/>), which neighbour a water face shows toward, how a
+    /// surface cell is classified (<see cref="WaterSurface"/>) and the corner-smoothed surface weights (#1749). One instance per
+    /// meshing thread, reused build after build through <see cref="Begin"/>; its delegates are bound once, so a build allocates
     /// none. Unity-free, so the headless tests run it on hand-built scenes.
     /// <para>A cell in a chunk the client does not hold is not open air (#987): the fluid rules ask
     /// <see cref="Loaded"/>, because "air above" makes water a surface and "air beside" makes it a waterfall.</para>
@@ -20,13 +20,15 @@ namespace BlocksBeyondTheStars.Client
     public sealed class WaterCells
     {
         private readonly Dictionary<(int X, int Y, int Z), WaterSurfaceData> _surface = new Dictionary<(int X, int Y, int Z), WaterSurfaceData>();
-        private readonly Dictionary<(int X, int Y, int Z), bool> _wetProps = new Dictionary<(int X, int Y, int Z), bool>();
+        private readonly Dictionary<(int X, int Y, int Z), bool> _wet = new Dictionary<(int X, int Y, int Z), bool>();
         private readonly Func<int, int, int, ushort> _valueFn;
-        private readonly Func<int, int, int, bool> _propCellFn;
+        private readonly Func<int, int, int, bool> _nonFullFn;
         private Func<int, int, int, BlockId>? _block;
         private Func<int, int, int, bool>? _loaded;
         private Func<BlockId, bool>? _passable;
         private Func<BlockId, bool>? _prop;
+        private Func<int, int, int, bool>? _form;
+        private Func<ushort, bool>? _waterPlant;
         private BlockId _water;
 
         public WaterCells()
@@ -34,7 +36,7 @@ namespace BlocksBeyondTheStars.Client
             LoadedFn = Loaded;
             PassableFn = PassableInWater;
             _valueFn = (x, y, z) => _block!(x, y, z).Value;
-            _propCellFn = IsPropCell;
+            _nonFullFn = NonFull;
         }
 
         /// <summary><see cref="Loaded"/> as a delegate, bound once.</summary>
@@ -51,17 +53,22 @@ namespace BlocksBeyondTheStars.Client
         /// says which cells the client holds (null = all of them), <paramref name="passable"/> which blocks a water body runs
         /// through (plants, crowns, slim props — a reed is not a shore), <paramref name="prop"/> which blocks are a plant or a
         /// slim prop that water can stand in, and <paramref name="water"/> is the water block (air = none).
+        /// <paramref name="form"/> says which cells hold a block that is no plant or slim prop and still does not fill its cell
+        /// (#4708: a building form, a lamp; null = none), <paramref name="waterPlant"/> which plants carry the water through a
+        /// bed (#4707, <see cref="WetCell.WaterPlantTest"/>; null = none).
         /// </summary>
         public void Begin(Func<int, int, int, BlockId> block, Func<int, int, int, bool>? loaded, Func<BlockId, bool> passable,
-            Func<BlockId, bool> prop, BlockId water)
+            Func<BlockId, bool> prop, BlockId water, Func<int, int, int, bool>? form = null, Func<ushort, bool>? waterPlant = null)
         {
             _block = block ?? throw new ArgumentNullException(nameof(block));
             _loaded = loaded;
             _passable = passable ?? throw new ArgumentNullException(nameof(passable));
             _prop = prop ?? throw new ArgumentNullException(nameof(prop));
             _water = water;
+            _form = form;
+            _waterPlant = waterPlant;
             _surface.Clear();
-            _wetProps.Clear();
+            _wet.Clear();
         }
 
         /// <summary>Drops the world accessors of the last build, so the reused instance does not keep its chunks alive.</summary>
@@ -71,6 +78,8 @@ namespace BlocksBeyondTheStars.Client
             _loaded = null;
             _passable = null;
             _prop = null;
+            _form = null;
+            _waterPlant = null;
         }
 
         /// <summary>Whether the client holds the cell (a missing chunk reads as air but is not open air).</summary>
@@ -82,27 +91,39 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether the cell holds a plant or a slim prop (what water can stand in).</summary>
         public bool IsPropCell(int x, int y, int z) => _prop!(_block!(x, y, z));
 
-        /// <summary>#1902, #4075: whether the cell is a plant or slim prop the water surrounds (the stalk rule included).</summary>
-        public bool WetProp(int x, int y, int z)
+        /// <summary>Whether the block of the cell leaves room for water: a plant, a slim prop or a form.</summary>
+        private bool NonFull(int x, int y, int z) => IsPropCell(x, y, z) || (_form != null && _form(x, y, z));
+
+        /// <summary>#1902, #4075, #4707: whether the cell is a plant or slim prop the water surrounds (stalk and bed rule
+        /// included).</summary>
+        public bool WetProp(int x, int y, int z) => IsPropCell(x, y, z) && Wet(x, y, z);
+
+        /// <summary>#4708: whether the cell holds a building form or a lamp the water surrounds.</summary>
+        public bool WetForm(int x, int y, int z) => _form != null && _form(x, y, z) && Wet(x, y, z);
+
+        /// <summary>The shared rule for a non-full cell. Only the final answer of a cell is kept, never one of a walk in
+        /// between, so it does not matter which cell was asked first.</summary>
+        private bool Wet(int x, int y, int z)
         {
-            if (_water.IsAir || !IsPropCell(x, y, z))
+            if (_water.IsAir)
             {
                 return false;
             }
 
             var key = (x, y, z);
-            if (!_wetProps.TryGetValue(key, out bool wet))
+            if (!_wet.TryGetValue(key, out bool wet))
             {
-                wet = WetCell.WaterSurrounds(_valueFn, _water.Value, _propCellFn, x, y, z);
-                _wetProps[key] = wet;
+                wet = WetCell.WaterSurrounds(_valueFn, _water.Value, _nonFullFn, _waterPlant, LoadedFn, x, y, z);
+                _wet[key] = wet;
             }
 
             return wet;
         }
 
-        /// <summary>The water carries on into this cell, so a face toward it stays hidden: water, or a wet plant/prop.</summary>
+        /// <summary>The water carries on into this cell, so a face toward it stays hidden: water, or a wet plant, prop or
+        /// form.</summary>
         public bool WaterContinues(int x, int y, int z)
-            => (!_water.IsAir && _block!(x, y, z).Value == _water.Value) || WetProp(x, y, z);
+            => (!_water.IsAir && _block!(x, y, z).Value == _water.Value) || (NonFull(x, y, z) && Wet(x, y, z));
 
         /// <summary>Water shows a face toward this cell: loaded air, or a plant/prop the water does NOT surround (the bank).</summary>
         public bool OpenForWater(int x, int y, int z) => OpenForWaterBlock(_block!(x, y, z), x, y, z);

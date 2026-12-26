@@ -920,6 +920,11 @@ namespace BlocksBeyondTheStars.Client
 
                 if (!ShapeCode.IsCube(shapeDesc))
                 {
+                    if (water.WetForm(wx, wy, wz))
+                    {
+                        build.EmitWetCellWater(x, y, z, wx, wy, wz, form: true); // #4708: a stair or a fence standing in the pond
+                    }
+
                     // ChunkMesher.CellKinds.cs: the shape's own geometry and collider, a flower pot's flower (#809).
                     AddShapedCell(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
                         tf, shapeDesc, designId, designRect, isWood, transparent, leafFlag);
@@ -1061,6 +1066,11 @@ namespace BlocksBeyondTheStars.Client
                 var dfInfo = deviceForms && designId == 0 && !transparent ? traits.DeviceFormOf(id) : null;
                 if (dfInfo != null)
                 {
+                    if (water.WetForm(wx, wy, wz))
+                    {
+                        build.EmitWetCellWater(x, y, z, wx, wy, wz, form: true); // #4708: a lamp under water
+                    }
+
                     AddFormedDevice(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
                         dfInfo, new CubeLook(hasCap, capUv, uvRot, cubeTiles, front, floraFlag, leafFlag, dyed ? dye : painted ? paint : speciesTint),
                         collidable);
@@ -1150,8 +1160,9 @@ namespace BlocksBeyondTheStars.Client
 
                     // A non-cube SHAPED neighbour doesn't fill its cell, so it can't seal this face — draw toward
                     // it (otherwise a cube beside a sphere/ramp would leave a hole). Only checked when the face
-                    // would otherwise be culled, so chunks with no shapes pay nothing.
-                    if (!drawFace && build.ShapedNeighbourOpens(nx, ny, nz))
+                    // would otherwise be culled, so chunks with no shapes pay nothing. #4708: water faces it only while it
+                    // stands dry; a form in the water draws the water of its own cell.
+                    if (!drawFace && (isWater ? build.DryFormOpensWater(nx, ny, nz) : build.ShapedNeighbourOpens(nx, ny, nz)))
                     {
                         drawFace = true;
                     }
@@ -2901,6 +2912,7 @@ namespace BlocksBeyondTheStars.Client
             private readonly Vector2[] _material;
             private readonly sbyte[] _scatter;
             private readonly byte[] _solidFloraShape;
+            private readonly byte[] _room; // #4708: 1 = a non-full block of the shared wet-cell rule, 2 = a door
             private readonly sbyte[] _plantFamily; // Plant bodies: PlantForms.FamilyOf per block id (-1 = stays a picture)
 
             public BlockTraits(GameContent content)
@@ -2918,6 +2930,7 @@ namespace BlocksBeyondTheStars.Client
                 _scatter = new sbyte[size];
                 _solidFloraShape = new byte[size];
                 _plantFamily = new sbyte[size];
+                _room = new byte[size];
                 for (int i = 0; i < size; i++)
                 {
                     var id = new BlockId((ushort)i);
@@ -2968,6 +2981,7 @@ namespace BlocksBeyondTheStars.Client
                     _material[i] = BlockMaterialSlow(content, id);
                     _scatter[i] = (sbyte)ScatterType(key);
                     _solidFloraShape[i] = (byte)SolidFloraShape(key);
+                    _room[i] = (byte)(content.BlockById(id)?.Category == "door" ? 2 : WetCell.IsNonFullKey(key) ? 1 : 0);
                     _plantFamily[i] = (sbyte)(key != null ? PlantForms.FamilyOf(key) : -1);
                     if (key == "lift_gate_open")
                     {
@@ -2995,6 +3009,8 @@ namespace BlocksBeyondTheStars.Client
             public Vector2 MaterialOf(BlockId id) => id.Value < _material.Length ? _material[id.Value] : new Vector2(0.05f, 0.0f);
             public int ScatterOf(BlockId id) => id.Value < _scatter.Length ? _scatter[id.Value] : -1;
             public int SolidFloraShapeOf(BlockId id) => id.Value < _solidFloraShape.Length ? _solidFloraShape[id.Value] : 4;
+            public bool IsNonFull(BlockId id) => id.Value < _room.Length && _room[id.Value] == 1;
+            public bool IsDoor(BlockId id) => id.Value < _room.Length && _room[id.Value] == 2;
             public int PlantFamilyOf(BlockId id) => id.Value < _plantFamily.Length ? _plantFamily[id.Value] : -1;
         }
 
@@ -3147,6 +3163,28 @@ namespace BlocksBeyondTheStars.Client
                 if (q[i].y - cell.y > 0.5f)
                 {
                     q[i].y = cell.y + 1f - WaterSurfaceInset;
+                }
+            }
+
+            return q;
+        }
+
+        /// <summary>#4708: how far the water in the cell of a form stands back from the cell's sides and floor. Less than any
+        /// form is thick, so no gap shows, but a stair's own outer faces lie exactly on those planes and would flicker.</summary>
+        private const float WetFormInset = 0.004f;
+
+        /// <summary>One face of the water volume in a wet cell: the inset surface on top (<see cref="WaterSurfaceQuad"/>), the
+        /// others the cell's own, for a form pulled in by <see cref="WetFormInset"/>.</summary>
+        private static Vector3[] WetCellQuad(Vector3 cell, int face, bool surface, bool form)
+        {
+            var dir = Faces[face];
+            var q = surface && dir.Y >= 0 ? WaterSurfaceQuad(cell, face) : FaceQuad(cell, face, ref _waterQuadScratch);
+            if (form && !(surface && dir.Y == 1))
+            {
+                var inward = new Vector3(dir.X, dir.Y, dir.Z) * -WetFormInset;
+                for (int i = 0; i < 4; i++)
+                {
+                    q[i] += inward;
                 }
             }
 

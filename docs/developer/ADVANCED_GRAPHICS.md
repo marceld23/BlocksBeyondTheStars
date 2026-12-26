@@ -157,7 +157,7 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   and lantern (lit or the Crystal Net's unlit twins; since #2683 also their wall and ceiling forms, drawn from
   `LightMountGeometry` cards with brackets and chains) — never sways and skips the leaf back-light; **3** a cross-billboard
   plant bends from its root; **4** an aquatic plant — a cross plant the water surrounds (the mesher's `WetProp` rule,
-  the one that draws its cell's water) — bends like 3. Plants and solid flora are scaled by
+  the one that draws its cell's water; #4707: also a plant inside a dense bed of water plants) — bends like 3. Plants and solid flora are scaled by
   `BbtsSwayShelter(skylight)` = `smoothstep(0.55, 0.9)`: the mesher's shade floor gives every cell up to six blocks
   under cover 0.55, so plants in caves, indoors and under a thick canopy stand still while open ground keeps the
   calm-day breathing. Each plant carries ONE skylight value on all its vertices — solid flora too, because it is always

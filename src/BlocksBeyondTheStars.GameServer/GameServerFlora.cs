@@ -484,7 +484,7 @@ public sealed partial class GameServer
                 BroadcastToWorld(new BlockChanged { X = pos.X, Y = pos.Y, Z = pos.Z, Block = floraId, Tint = tint, Glow = glow });
                 if (intoWater)
                 {
-                    UntrackFluid(pos); // the coral takes the water's cell, as a placed block does (AnnouncePlacedBlock)
+                    UntrackFluid(pos); // the plant takes the water's cell, as a placed block does (AnnouncePlacedBlock)
                     OnFluidRemoved(pos);
                 }
             }

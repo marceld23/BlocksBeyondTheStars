@@ -2514,25 +2514,13 @@ public sealed partial class GameServer
             return false;
         }
 
-        _wetBlockAt ??= (x, y, z) => _world.GetBlock(new BlocksBeyondTheStars.Shared.Geometry.Vector3i(x, y, z)).Value;
-        _wetNonFull ??= IsNonFullCell;
         int hx = (int)System.Math.Floor(p.Position.X), hy = (int)System.Math.Floor(p.Position.Y + height), hz = (int)System.Math.Floor(p.Position.Z);
         if (IsLiquid(_world.GetBlock(new BlocksBeyondTheStars.Shared.Geometry.Vector3i(hx, hy, hz))))
         {
             return true; // #2106: a head in oil breathes as little as a head in water
         }
 
-        return WetCell.IsWet(_wetBlockAt, _waterId, _wetNonFull, hx, hy, hz);
-    }
-
-    private System.Func<int, int, int, ushort>? _wetBlockAt;
-    private System.Func<int, int, int, bool>? _wetNonFull;
-
-    /// <summary>#1902: a block that fills only part of its cell — a plant, a slim prop or any non-cube building form.</summary>
-    private bool IsNonFullCell(int x, int y, int z)
-    {
-        var pos = new BlocksBeyondTheStars.Shared.Geometry.Vector3i(x, y, z);
-        return WetCell.IsNonFullKey(_content.BlockById(_world.GetBlock(pos))?.Key) || !ShapeCode.IsCube(_world.GetShape(pos));
+        return WetCells.IsWet(hx, hy, hz);
     }
 
     /// <summary>Seconds in a toxic type's water before it starts to hurt (2026-09, Titas).</summary>
@@ -2567,12 +2555,7 @@ public sealed partial class GameServer
 
     /// <summary>True when the player's feet stand in a water cell (2026-09: the toxic-water check — wading counts).</summary>
     private bool FeetInWater(Shared.State.PlayerState p)
-    {
-        _wetBlockAt ??= (x, y, z) => _world.GetBlock(new BlocksBeyondTheStars.Shared.Geometry.Vector3i(x, y, z)).Value;
-        _wetNonFull ??= IsNonFullCell;
-        return WetCell.IsWet(_wetBlockAt, _waterId, _wetNonFull,
-            (int)System.Math.Floor(p.Position.X), (int)System.Math.Floor(p.Position.Y + 0.2f), (int)System.Math.Floor(p.Position.Z));
-    }
+        => WetCells.IsWet((int)System.Math.Floor(p.Position.X), (int)System.Math.Floor(p.Position.Y + 0.2f), (int)System.Math.Floor(p.Position.Z));
 
     /// <summary>Test seam (2026-09): the toxic-water clock.</summary>
     public double ToxicWaterSecondsForTest(string playerId) => FindSessionByPlayerId(playerId)?.Hazards.ToxicWaterSeconds ?? 0;
@@ -4844,9 +4827,10 @@ public sealed partial class GameServer
         }
 
         var pos = new Vector3i(x, y, z);
-        for (int i = 0; i < 32 && !_world.GetBlock(pos).IsAir; i++)
+        bool wasWater = _world.GetBlock(pos).Value == _waterId;
+        for (int i = 0; i < 32 && _world.GetBlock(pos) is { IsAir: false } id && (wasWater || id.Value != _waterId); i++)
         {
-            HandleMine(session, new MineBlockIntent { X = x, Y = y, Z = z });
+            HandleMine(session, new MineBlockIntent { X = x, Y = y, Z = z }); // #4707: a picked water plant is gone once water stands there
         }
     }
 
@@ -5492,7 +5476,8 @@ public sealed partial class GameServer
         bool naturalDeposit = session is not null && !IsFlora(current.Value)
             && (_treeSpeciesByBlock.ContainsKey(current.Value) || def.Drops.Any(d => MaterialOfDrop(d.Item).Length > 0))
             && !_repo.HasPlayerBlockEdits(_world.LocationId, pos, pos);
-        _world.SetBlock(pos, BlockId.Air, owner: ownerId);
+        var left = LeftByPlant(pos, current); // #4707: a water plant taken out of its bed leaves water, everything else air
+        _world.SetBlock(pos, left, owner: ownerId);
         _miningProgress.Remove(pos);
         if (IsContainerBlock(def.Key))
         {
@@ -5529,10 +5514,7 @@ public sealed partial class GameServer
             BioOnBlockBroken(session, pos, def, current.Value, bredSeed, naturalDeposit);
         }
 
-        BroadcastToWorld(new BlockChanged { X = pos.X, Y = pos.Y, Z = pos.Z, Block = BlockId.AirValue });
-        // #1481: an interior edit is part of the station's build from now on. A harvested plant leaves Air in the grid
-        // as in the world (the grid mirrors what stands there); its regrowth writes it back (#1857, StepFlora).
-        WriteBackStationCell(pos, BlockId.Air);
+        AnnounceEmptied(pos, left);
         if (FurnitureShapes.IsBedBlockKey(def.Key))
         {
             if (session is not null) { ClearBedPartner(session, pos, current, dropDescriptor); } // #1846: a two-cell bed falls as one piece
@@ -5585,9 +5567,9 @@ public sealed partial class GameServer
             for (int dy = radius; dy >= -radius; dy--)
                 for (int dz = -radius; dz <= radius; dz++)
                 {
-                    if (dx == 0 && dy == 0 && dz == 0)
+                    if (dx == 0 && dy >= 0 && dz == 0)
                     {
-                        continue;
+                        continue; // done already — a second visit would also scoop up the water a picked plant left (#4707)
                     }
 
                     BreakAreaCell(session, new Vector3i(center.X + dx, center.Y + dy, center.Z + dz), tool, pool);
