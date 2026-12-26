@@ -1880,11 +1880,15 @@ players.
 - **The ship's own door follows your hull** (#4669). Cut the blocks beside the hatch out and it grows with the opening
   (up to three blocks to each side); wall a part of the opening up and it gets narrower or moves into the part that is
   still open. Close the opening completely, or take the whole wall around it away, and the hatch is gone — a message says
-  so — until there is a doorway again. Only walls and other airtight full blocks close the doorway; a lamp, a plant or a
+  so — until there is a doorway again. If you take the ship's **whole old rear wall out** and build further out, the hatch moves
+  by itself into the **outermost opening straight behind it**: up to 7 blocks wide, with a floor, a block at each side and
+  a block above, at most 3 high. Only walls and other airtight full blocks close the doorway; a lamp, a plant or a
   slab gets "A door is standing there". A hull block you cut out always goes back in.
 - **Take the ship's own door out**: aim at it from the cabin or beside your landed ship and mine it. You get an **energy
   door**, and the hatch stays out — also after a restart, a flight or a change of ships. Hang an energy door into the same
-  opening and the whole hatch is back; or close the wall and hang a door somewhere else in the hull. The cabin your ship
+  opening and the whole hatch is back. Or hang **one energy door** in any other opening of the hull that is 2 to 7 blocks
+  wide: the hatch hangs there from then on and fills it whole — close that opening, and the hatch is gone until you open
+  it again. An opening one block wide gets an ordinary door. The cabin your ship
   came with keeps its air without a door, rooms you build on only when everything is closed. On a spacewalk the hatch
   cannot be taken out, and nobody else can take yours. In flight your ship then shows the open doorway.
 - On a ship you built yourself the wall beside a door takes a block again as well; only the door's own column stays free.

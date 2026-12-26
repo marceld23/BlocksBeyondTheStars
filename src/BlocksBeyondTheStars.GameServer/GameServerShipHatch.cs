@@ -13,8 +13,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <summary>
 /// The hatch of a ready-made ship and the players (#4669). <see cref="HullHatches"/> measures the doorways whenever the
 /// hull changes near them; this partial tells the world about it, and lets the owner take the hatch out and hang it again.
-/// The note that a hatch was taken out is one row among the ship's own cell edits, so it goes wherever they go: through a
-/// restart, into flight and back, into the walkable interior, and it stays with this ship when the player flies another.
+/// The note that a hatch was taken out or hung somewhere else is one row among the ship's own cell edits, so it goes
+/// wherever they go: through a restart, into flight and back, into the walkable interior, and it stays with this ship when
+/// the player flies another.
 /// </summary>
 public sealed partial class GameServer
 {
@@ -78,28 +79,31 @@ public sealed partial class GameServer
         }
 
         s.Hatches.Take(hatch);
-        StoreHatchTaken(s, hatch, taken: true);
+        StoreHatchNote(s, hatch);
         pool.Add(item, 1);
         SendInventory(session);
         PublishShipHatches(s);
         Send(session, new ServerMessage { Text = "@srv.ship.hatch_taken" });
     }
 
-    /// <summary>An energy door built into the doorway of a hatch that was taken out is that hatch again: it closes the whole
-    /// doorway, as before, instead of one cell of it. False when no such doorway is at the cell.</summary>
-    private bool RehangShipHatch(SpaceStructure s, Vector3i cell, string doorKind)
+    /// <summary>While a hatch of the ship is missing, an energy door built into a doorway is that hatch again: it closes the
+    /// whole doorway, instead of one cell of it. False when no such doorway is at the cell.</summary>
+    private bool RehangShipHatch(SpaceStructure s, Vector3i cell, string doorKind, bool axisX)
     {
-        if (doorKind != DoorBlocks.Energy || s.Hatches?.RehangAt(cell) is not { } hatch)
+        if (doorKind != DoorBlocks.Energy || s.Hatches?.RehangAt(cell, axisX) is not { } hatch)
         {
             return false;
         }
 
-        StoreHatchTaken(s, hatch, taken: false);
+        StoreHatchNote(s, hatch);
         return true;
     }
 
-    private void StoreHatchTaken(SpaceStructure s, HullHatch hatch, bool taken)
-        => _repo.SetStructureBlock(StructureEditStoreId(s), HullHatches.RecordCell(hatch), BlockId.AirValue, taken ? OwnerRemovedMark : 0);
+    private void StoreHatchNote(SpaceStructure s, HullHatch hatch)
+    {
+        var (shape, tint) = HullHatches.Record(hatch);
+        _repo.SetStructureBlock(StructureEditStoreId(s), HullHatches.RecordCell(hatch), BlockId.AirValue, shape, tint);
+    }
 
     /// <summary>Test/inspection: the doorways of a player's parked ship that hold a hatch of its design — the cell it hangs
     /// at and its reach along the wall.</summary>

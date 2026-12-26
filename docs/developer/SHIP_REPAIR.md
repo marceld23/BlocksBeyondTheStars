@@ -22,14 +22,20 @@ layers; repair pays to close that diff:
   test carve) writes a plain air edit and stays damage. A guided per-cell repair of an owner-removed cell still works
   and clears the mark.
 - **Doors (#4669):** the doors of a design are no cells and never appear in the manifest; they follow the hull. Every cell
-  written near one (an edit, a repair, a carve, the stored edits of a rebuild) measures its doorway again —
-  `HullHatches`, called from `SpaceStructure.AfterSet`, a distance check for every other cell. The hatch fills the opening
-  between the blocks beside it, moves to the open part when its own cell is walled up, does not hang while no doorway is
-  left, and is back when a repair or a block makes one again. `SpaceStructure.DoorCells` always lists exactly the doors
-  that hang; `PublishShipHatches` sends the change to the parked ship's world or to the orbit it flies in.
-- **A hatch the owner took out** is stored as one more row of the ship's cell edits: air with `OwnerRemovedMark` at the
+  written on the rows of one (an edit, a repair, a carve) measures its doorway again — `HullHatches`, called from
+  `SpaceStructure.AfterSet`; the stored edits of a rebuild are measured once, when all are applied. The hatch fills the
+  opening between the blocks beside it, moves to the open part when its own cell is walled up, does not hang while no
+  doorway is left, and is back when a repair or a block makes one again. When no block of the design is left in the floor
+  row of its wall, a hatch that looks into space hangs in the outermost framed opening straight behind it, at most 7 cells
+  wide. `SpaceStructure.DoorCells` always lists exactly the doors that hang; `PublishShipHatches` sends the change to the
+  parked ship's world or to the orbit it flies in.
+- **A hatch the owner took out or hung elsewhere** is one more row of the ship's cell edits (`HatchNote`): air at the
   hatch's design cell, 4096 cells below the ship (`HullHatches.RecordCell`). It is no save format of its own; a save
-  without the row reads as "hatch still there". No repair touches it. An energy door hung in the doorway clears it.
+  without the row reads as "hatch still there". No repair touches it. Its shape says which: `OwnerRemovedMark` = taken
+  out (tint 1), 1 or 2 = hung in an opening along X or Z with the cell packed into the tint, 0 = the hull decides. An
+  energy door in its own doorway clears the note, one in another framed opening 2 to 7 cells wide moves the hatch there.
+  A "taken out" row with tint 0 is from v2026.12.27, when the hatch could not leave its wall: it keeps the hatch out of
+  the old doorway only.
 - **Hull (stat):** the reference is `_shipHullMax`; the deficit is the diff. (Modules / `StationCells` are
   protected and never appear in the manifest.)
 

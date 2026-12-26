@@ -100,16 +100,16 @@ public sealed partial class GameServer
         => ShipExtensionGeometry.ShipDoorAxis(s, cell, yawInShip);
 
     /// <summary>#2119: builds a door into a ship's cell — the cell stays a doorway (air), the door is registered as
-    /// the ship's, and the edit is persisted as the door block with its axis. #4669: an energy door in the doorway of the
-    /// ship's own hatch, which the owner took out before, is that hatch again.</summary>
+    /// the ship's, and the edit is persisted as the door block with its axis. #4669: while the ship's own hatch is missing,
+    /// an energy door in its doorway or in another opening more than one cell wide is that hatch again.</summary>
     private void BuildShipDoor(SpaceStructure s, Vector3i cell, BlockDefinition doorBlock, double yawInShip)
     {
-        if (RehangShipHatch(s, cell, DoorBlocks.KindForBlock(doorBlock.Key)))
+        bool axisX = ShipDoorAxis(s, cell, yawInShip);
+        if (RehangShipHatch(s, cell, DoorBlocks.KindForBlock(doorBlock.Key), axisX))
         {
             return;
         }
 
-        bool axisX = ShipDoorAxis(s, cell, yawInShip);
         s.Set(cell, BlockId.Air);
         AddPlacedShipDoor(s, cell, DoorBlocks.KindForBlock(doorBlock.Key), axisX);
         s.OwnerRemoved.Remove(cell);
