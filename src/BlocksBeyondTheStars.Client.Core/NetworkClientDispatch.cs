@@ -114,14 +114,14 @@ namespace BlocksBeyondTheStars.Client
             On<JoinRejected>(map, (c, m) => c.JoinRejected?.Invoke(m));
             On<ChunkDataMessage>(map, (c, m) =>
             {
-                if (c.AcceptWorldStream(m.WorldId, m))
+                if (c._worldOrder.Accept(m.WorldId, m))
                 {
                     c.ChunkReceived?.Invoke(m);
                 }
             });
             On<BlockChanged>(map, (c, m) =>
             {
-                if (c.AcceptWorldStream(m.WorldId, m))
+                if (c._worldOrder.Accept(m.WorldId, m))
                 {
                     c.BlockChanged?.Invoke(m);
                 }
@@ -323,9 +323,10 @@ namespace BlocksBeyondTheStars.Client
             DoorLocks.Reset(); // #4620: … and names its locks again
             ResetStoryPackState(); // #3350: the hidden blueprints this player may see come after the join
             ResetAdminState(m.PlayerId, m.AdminCallSupported); // #3502: the role and the admin view come with the session's first player state
-            AdoptWorld(m.WorldId);
+            var early = _worldOrder.Announce(m.WorldId);
             ResyncHotbarSlot(); // #2525: the server restored the slot saved at the quit; the hand on screen wins
             JoinAccepted?.Invoke(m);
+            DeliverEarlyGround(early);
             ReplayHeldBeforeJoin();
         }
 
@@ -338,11 +339,11 @@ namespace BlocksBeyondTheStars.Client
 
         private void HandleWorldReset(WorldReset m)
         {
-            AdoptWorld(m.WorldId);
+            var early = _worldOrder.Announce(m.WorldId);
             ResyncHotbarSlot(); // #2525: a world change may load another saved slot — keep the one on screen
             DoorLocks.ForgetDoors(); // #4620: the new world sends its own doors
             WorldResetReceived?.Invoke(m);
-            ReplayFutureWorld();
+            DeliverEarlyGround(early); // #4670: after every handler set the new world up
         }
 
         // ---------------- Test seams ----------------

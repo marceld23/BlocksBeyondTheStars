@@ -100,9 +100,15 @@ public sealed partial class GameServer
         => ShipExtensionGeometry.ShipDoorAxis(s, cell, yawInShip);
 
     /// <summary>#2119: builds a door into a ship's cell — the cell stays a doorway (air), the door is registered as
-    /// the ship's, and the edit is persisted as the door block with its axis.</summary>
+    /// the ship's, and the edit is persisted as the door block with its axis. #4669: an energy door in the doorway of the
+    /// ship's own hatch, which the owner took out before, is that hatch again.</summary>
     private void BuildShipDoor(SpaceStructure s, Vector3i cell, BlockDefinition doorBlock, double yawInShip)
     {
+        if (RehangShipHatch(s, cell, DoorBlocks.KindForBlock(doorBlock.Key)))
+        {
+            return;
+        }
+
         bool axisX = ShipDoorAxis(s, cell, yawInShip);
         s.Set(cell, BlockId.Air);
         AddPlacedShipDoor(s, cell, DoorBlocks.KindForBlock(doorBlock.Key), axisX);
@@ -133,12 +139,19 @@ public sealed partial class GameServer
     /// <summary>After a doorway change on a parked ship: its anchors, its doors in the world and everyone's view of it.</summary>
     private void RefreshParkedShipDoors(LandedShip rec)
     {
+        if (rec.Structure.Hatches is { } hatches)
+        {
+            hatches.TakeChanges(); // the rebuild below shows them all
+            hatches.TakeableFrom = _uptime + HatchSettleSeconds;
+        }
+
         DeriveLandedAnchors(rec);
         RegisterDoors();
     }
 
     /// <summary>#2119: a world mine aimed at a door the player built into their own parked ship picks it up (the door is
-    /// the ship's, not the world's). True when it handled the mine.</summary>
+    /// the ship's, not the world's). #4669: the hatch a ready-made ship came with is taken out the same way. True when it
+    /// handled the mine.</summary>
     private bool TryPickUpShipDoor(PlayerSession session, Vector3i worldCell)
     {
         var rec = _worlds.Active.LandedFor(session.State.PlayerId);
@@ -148,7 +161,9 @@ public sealed partial class GameServer
         }
 
         var local = rec.ToLocal(worldCell, _world.Circumference);
-        if (PlacedDoorCovering(rec.Structure, local) is not { } doorCell)
+        var placed = PlacedDoorCovering(rec.Structure, local);
+        var hatch = placed is null ? rec.Structure.Hatches?.Holding(local) : null;
+        if (placed is null && hatch is null)
         {
             return false;
         }
@@ -159,7 +174,11 @@ public sealed partial class GameServer
             return true;
         }
 
-        if (TakeShipDoor(session, rec.Structure, doorCell))
+        if (hatch is not null)
+        {
+            TakeShipHatch(session, rec, hatch);
+        }
+        else if (TakeShipDoor(session, rec.Structure, placed!.Value))
         {
             RefreshParkedShipDoors(rec);
         }
@@ -188,6 +207,7 @@ public sealed partial class GameServer
     /// <summary>Resends the owner's ship design to everyone in the flight instance (a doorway changed, #2119).</summary>
     private void ResendShipDesignToInstance(SpaceInstance instance, SpaceStructure s, string ownerId)
     {
+        s.Hatches?.TakeChanges(); // the design below carries them all
         foreach (var pid in instance.Players)
         {
             if (FindSessionByPlayerId(pid) is { } other)

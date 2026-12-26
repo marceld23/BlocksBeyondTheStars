@@ -281,7 +281,7 @@ public sealed class GuardianCommanderTests : IDisposable
         var hunter = _content.Enemy(EnemyCatalog.Hunter).Tier(EnemyTiers.Normal);
         var tier = _content.Enemy(EnemyCatalog.Legionary).Tier(EnemyTiers.Normal);
         Assert.Equal(hunter.Hull * 1.25f, tier.Hull, 3);
-        Assert.Equal(hunter.DamagePerSecond * 1.25f, tier.DamagePerSecond, 3);
+        Assert.Equal(hunter.DamagePerSecond * 1.25f, tier.DamagePerSecond, 0.5f); // about a quarter more, in whole points (#4674)
         Assert.InRange(tier.AttackRange, 4.5f, 6f); // the spear reaches a little further than claws, still in melee
 
         int legionaries = 0;

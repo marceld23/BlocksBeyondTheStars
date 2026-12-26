@@ -30,6 +30,7 @@ public sealed partial class GameServer : IServerHost
     private FurnishingReturnSystem _furnishingReturnSystem = null!;
     private GuardianTruceSystem _guardianTruceSystem = null!;
     private GuardianTrainSystem _guardianTrainSystem = null!;
+    private HostileStandDownSystem _hostileStandDownSystem = null!;
     // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs) — no field.
     private JournalSystem _journalSystem = null!;
     private LightSwitchSystem _lightSwitchSystem = null!;
@@ -37,6 +38,8 @@ public sealed partial class GameServer : IServerHost
     private MarketLedger _marketLedger = null!;
     private NpcWorkSystem _npcWorkSystem = null!;
     private ObserverSystem _observerSystem = null!;
+    private PeacefulGuardianSystem _peacefulGuardianSystem = null!;
+    private SchoolDaySystem _schoolDaySystem = null!;
     // ShipExtension: ShipExtensionGeometry is a static class (the glue stays in GameServerShipExtension.cs) — no field.
     private TemperatureSystem _temperatureSystem = null!;
     private TrainingGuardianSystem _trainingGuardianSystem = null!;
@@ -63,6 +66,7 @@ public sealed partial class GameServer : IServerHost
         _furnishingReturnSystem = new FurnishingReturnSystem(_repo, _log);
         _guardianTruceSystem = new GuardianTruceSystem(this, _content);
         _guardianTrainSystem = new GuardianTrainSystem(this, _log);
+        _hostileStandDownSystem = new HostileStandDownSystem(this, _log);
         // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs).
         _journalSystem = new JournalSystem(this, _content);
         _lightSwitchSystem = new LightSwitchSystem(this, _content, _repo);
@@ -70,6 +74,8 @@ public sealed partial class GameServer : IServerHost
         _marketLedger = new MarketLedger(_repo, _content.Market, _log);
         _npcWorkSystem = new NpcWorkSystem(this);
         _observerSystem = new ObserverSystem(this, _repo, _config);
+        _peacefulGuardianSystem = new PeacefulGuardianSystem(this);
+        _schoolDaySystem = new SchoolDaySystem(this);
         // ShipExtension: ShipExtensionGeometry is static — nothing to build.
         _temperatureSystem = new TemperatureSystem(this, _content);
         _trainingGuardianSystem = new TrainingGuardianSystem(this);

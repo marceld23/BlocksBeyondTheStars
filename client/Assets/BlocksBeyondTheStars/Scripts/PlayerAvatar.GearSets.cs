@@ -11,8 +11,8 @@ namespace BlocksBeyondTheStars.Client
     /// on you and on everybody else. <see cref="SetGear"/> asks the four Build…Set methods first; a style they draw
     /// replaces the classic piece of that slot, style 0 leaves the classic (plain or titanium) one to SetGear.
     /// <list type="bullet">
-    /// <item><b>Guardian set</b>: dark-grey robot plates with SMALL self-lit blue accents — a visor slit, a chest band, a dot
-    /// on each knee. #4502: blue, the escort wing's old light (<see cref="EscortGuardLook.LightRgb"/>) — red is the Guardian
+    /// <item><b>Guardian set</b>: dark-grey robot plates with SMALL self-lit blue accents — a visor slit in a closed face plate
+    /// (#4679), a chest band, a dot on each knee. #4502: blue, the escort wing's old light (<see cref="EscortGuardLook.LightRgb"/>) — red is the Guardian
     /// machines' colour (WorldEntities), so a player never reads as an enemy machine.</item>
     /// <item><b>Robber disguise</b>: a black cloth mask over the lower face with two breathing-filter canisters and a grille
     /// (the mouth hides under it and comes back when it is taken off), and a black jacket over the torso with a turned-up
@@ -193,21 +193,24 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>#3290: an open shell of dark robot plates (the face stays visible), a brow ridge with a thin blue (#4502) visor
-        /// slit, and a sensor block over each ear.</summary>
+        /// <summary>#3290, closed since #4679: the dark robot helmet with a face plate and a narrow blue slit before the eyes
+        /// (<see cref="GuardianHelmet"/>, Client.Core, holds the boxes). The face hides under it (<see cref="FaceCovered"/>).</summary>
         private void BuildGuardianHelmet()
         {
             EnsureGearSetMaterials();
-            _gear.Add(AddCube("SetHelmetTop", _head, new Vector3(0f, 0.68f, 0f), new Vector3(1.34f, 0.16f, 1.34f), _setDark));
-            _gear.Add(AddCube("SetHelmetBack", _head, new Vector3(0f, 0.08f, -0.66f), new Vector3(1.34f, 1.36f, 0.14f), _setDark));
-            _gear.Add(AddCube("SetHelmetL", _head, new Vector3(-0.66f, 0.08f, 0f), new Vector3(0.14f, 1.36f, 1.2f), _setDark));
-            _gear.Add(AddCube("SetHelmetR", _head, new Vector3(0.66f, 0.08f, 0f), new Vector3(0.14f, 1.36f, 1.2f), _setDark));
-            _gear.Add(AddCube("SetHelmetBrow", _head, new Vector3(0f, 0.42f, 0.60f), new Vector3(1.34f, 0.14f, 0.16f), _setTrim));
-            _gear.Add(AddCube("SetHelmetSlit", _head, new Vector3(0f, 0.42f, 0.685f), new Vector3(0.52f, 0.04f, 0.012f), _setLight));
-            _gear.Add(AddCube("SetHelmetEarL", _head, new Vector3(-0.76f, 0.22f, -0.05f), new Vector3(0.08f, 0.26f, 0.26f), _setTrim));
-            _gear.Add(AddCube("SetHelmetEarR", _head, new Vector3(0.76f, 0.22f, -0.05f), new Vector3(0.08f, 0.26f, 0.26f), _setTrim));
-            AddGuardianHelmetShape(); // #3861
+            foreach (var part in GuardianHelmet.Parts)
+            {
+                var m = part.Material == GuardianHelmetMaterial.Light ? _setLight
+                    : part.Material == GuardianHelmetMaterial.Trim ? _setTrim : _setDark;
+                _gear.Add(AddCube("SetHelmet" + part.Name, _head, part.Box, m));
+            }
         }
+
+        /// <summary>#4679: whether the closed Guardian helmet hides the whole face. Eyes, mouth, beard or drawn face and the
+        /// suit's visor band are not drawn then: a police officer's full beard would hang out under the helmet. Not while no
+        /// mask was ever set (-1 reads as every bit).</summary>
+        private bool FaceCovered
+            => _gearMask >= 0 && GearLook.Has(_gearMask, GearLook.Helmet) && GearLook.HeadStyle(_gearMask) == GearLook.StyleGuardian;
 
         /// <summary>#3290: the dark chest plate with shoulder pads and one thin blue (#4502) light band across the front.</summary>
         private void BuildGuardianChest()

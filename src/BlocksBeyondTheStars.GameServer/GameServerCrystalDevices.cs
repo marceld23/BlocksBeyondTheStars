@@ -116,6 +116,7 @@ public sealed partial class GameServer
             // rebuild (landing, edit), so the swap never needs to reach the ship's stored design.
             frame.Rec.Structure.Set(cell, id, tint, glow, shape);
             BroadcastToWorld(new StructureBlockChanged { StructureId = frame.StructureId, X = cell.X, Y = cell.Y, Z = cell.Z, Block = id.Value, Tint = tint, Glow = glow, Shape = shape });
+            PublishShipHatches(frame.Rec.Structure); // #4669
             return;
         }
 

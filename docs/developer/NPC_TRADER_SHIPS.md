@@ -94,7 +94,8 @@ trader.
 **Planet-map marker (#1904).** While a trader's hull stands on the active body, `BuildPlanetPois` appends a live
 `NetPoi` of type `trader_ship` at the pilot, named with `poi.trader_ship` ("Trader ship {0}") in the receiver's
 language. It is derived from `_landedTraders` on every build — never revealed, never persisted. The client's
-`WorldMap.PoiLook` draws it as the `map_ship` icon in trade gold (drawn after the pads, with a name label), the
+`WorldMap.PoiLook` draws it as scales (`map_trader`) in trade gold (drawn after the pads, with a name label). The rocket
+(`map_ship`) is the player's own ship alone, on map, legend, compass and flight radar (`MapSymbols`, #4667). The
 HUD compass shows a matching blip, and the thermal optic lists it like any POI.
 
 **Map refresh on land + lift-off (#1904).** Setting down (`MaterializeLandedTraderHere` from the per-world tick)

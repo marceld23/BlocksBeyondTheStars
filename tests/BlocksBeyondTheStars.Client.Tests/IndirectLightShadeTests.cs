@@ -147,8 +147,10 @@ public sealed class IndirectLightShadeTests
     {
         string light = Read("Scripts", "IndirectLight.cs");
         Assert.Contains("PublishLook(active);", light);
-        Assert.Contains("RenderPipelineManager.endCameraRendering += OnEndCamera;", light);
-        Assert.Contains("_lastLitFrame = frame;\n            LendShadeHue();", light); // the lit gameplay camera alone, after every early return
+
+        string guard = Read("Scripts", "IndirectLight.Guard.cs"); // #4671: the camera hooks have a file of their own
+        Assert.Contains("RenderPipelineManager.endCameraRendering += OnEndCamera;", guard);
+        Assert.Contains("if (wanted)\n            {\n                LendShadeHue();", guard); // the lit gameplay camera alone
 
         string look = Read("Scripts", "IndirectLight.Look.cs");
         Assert.Contains("RenderSettings.ambientLight = _ownAmbient;", look);

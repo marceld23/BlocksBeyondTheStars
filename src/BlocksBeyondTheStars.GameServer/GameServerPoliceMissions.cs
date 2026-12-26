@@ -299,7 +299,8 @@ public sealed partial class GameServer
 
         var robber = NewBandit(parsed.Gunner, EnemyTiers.Normal, hideout);
         robber.Name = Localize("en", ArrestRules.NicknameKey(parsed.Nickname)); // the face seed; players read his nickname in their language
-        robber.Hostile = true;
+        robber.Hostile = BanditsActive;
+        robber.CalmForMission = !BanditsActive; // #4668: a world without robbers — he only waits there to be caught
         robber.BanditPhase = BanditPhase.None;
         robber.PatrolInitialized = true;
         robber.PatrolCenter = hideout;

@@ -218,6 +218,46 @@ which is what the pad captions and the surface use, never changes; only the draw
 - the HUD/map glyph and the family warning colour (formerly in `HudUi`);
 - the orbit tint: snow white, acid yellow-green, ash dark, sand like the ground, spores in the flora hue.
 
+## 4a. What the weather leaves on the ground: snow and sand (#900, #4351, #4352, #4677)
+
+A snowfall leaves blocks of snow, a sandstorm leaves drifts of sand. Both go through **one pass** on the server
+(`GameServerWeatherEvents`: `TickWeatherDeposits` → `AccumulateDeposits` / `ClearDeposits`). A `WeatherDepositKind` tells the
+pass what it lays (the block) and in which ledger it books it. The limits are shared:
+
+- one pass every 2 s, at most 8 cells laid and 8 cleared per kind;
+- at most 2000 cells of a kind per world; at the limit the cells farthest from every player make room;
+- only within 22 blocks of a player, only in loaded chunks, only on ground under the open sky;
+- never within 2 blocks of a player, in a parked ship, in a lift shaft, or on a block a player built;
+- every cell has a row in the `weather_deposit` table, so clearing goes on after a restart. The snow, the sand and the
+  festivals' gifts share the table and are told apart by the block. Only a cell in the ledger is ever taken away;
+- a cell in a chunk that is not loaded keeps its row and goes when somebody comes back.
+
+**Snow** settles while snow falls at freezing and melts once the air is above 2 °C.
+
+**Sand** (`GameServerSandDrifts`, the shape in `SandDriftShape`) differs in these points:
+
+- *When.* A sandstorm must blow at a player's own position (`WeatherProjection.IsSandstorm`): the "sandstorm" of the dry sand
+  worlds, and on Mars, whose type names `dust` as its precipitation, the dust of its rain and storms. The dust of a passing gale
+  is no sandstorm.
+- *What.* The planet type's surface block, if it is loose ground (`sand`, `red_sand`, …). A type with another surface gets none.
+- *Shape.* Tongues along the wind, 1–4 blocks long and one block high. A probed cell looks up to three blocks upwind: behind an
+  obstacle (a rise, a rock, a wall, a plant) the tongue starts right at the obstacle. On open ground only one column in 97 starts
+  one. Where a tongue may start and how long it gets is fixed per column, so a long storm fills those places and stops; there is
+  no blanket.
+- *Where.* On the world's own sand, or on any other ground block (terrain with a biome palette, never snow or ice)
+  that still is as the generator made it (`ServerWorld.IsNaturalIfLoaded`). Much of a dry world is sandstone, scree or soil, so
+  sand alone would leave whole regions bare. That alone leaves out roads, floors, fields, water and plants. Besides the shared limits a
+  drift keeps out of base zones, settlements and ruins, every structure's footprint, landing pads, two blocks around any cell a
+  player ever changed, and away from doors, vehicles, people and animals.
+- *A touched cell is out.* A drift somebody digs gives its sand once; no drift comes back there. A drift somebody dyes or paints
+  leaves the ledger and stays.
+- *After the storm* every cell has 50 s to 4 min left, the tip of a tongue the least. A cell that something needs waits
+  until it is free (`SandDriftHeld`): a block, a torch, a player or a vehicle on it, a torch, a lantern or a vine fixed to its
+  side, a poster or a sign on it. The limit of 2000 cells leaves such a cell alone too; in a chunk that is not loaded, anything a
+  player changed right beside the cell keeps it. Time only runs while the world is loaded, like the snow's.
+- The client needs nothing new: a drift is an ordinary block of sand. Its `BlockChanged` carries `Moved`, so nobody hears building
+  or mining when the wind lays or takes one.
+
 ## 5. The views
 
 - **Flight view (`SpaceView`)**
@@ -267,6 +307,8 @@ which is what the pad captions and the surface use, never changes; only the draw
   - the once-per-tick orbital clock;
   - the shared tints.
 - `WeatherProjectionTests` — the shared formula and precipitation.
+- `WeatherSnowDriftTests` / `SandstormDriftTests` — the ledger, the protected places and the clearing of snow and of sand; for sand
+  also the lee side, the wind, a dug drift and which weather counts as a sandstorm.
 - `MistProfileTests` / `MistProfileServerTests` (#3269) — the mist profile's properties (determinism, per-world
   variety, none without air, bright colours with ~60 % tinted, the band on the cloud line, fog weights scale with
   the fog frequency) and its wiring into `WorldEnvironment` and the summit line.

@@ -55,6 +55,12 @@ namespace BlocksBeyondTheStars.Client
 
         private readonly Dictionary<int, Door> _doors = new Dictionary<int, Door>();
         private bool _subscribed;
+        private bool _listed;          // #4669: the server named this world's doors since the last reset
+
+        /// <summary>#4669: the doors the last lists took away, and when: a ship that lifts off takes its doors with it, and the
+        /// lift-off still has to show them shut.</summary>
+        private readonly List<(Vector3 World, float At)> _gone = new List<(Vector3, float)>();
+        private const float GoneSeconds = 5f;
         private int _eTarget;          // #2147: the hand door E works this frame, as the player controller chose it
         private int _eTargetFrame = -1;
 
@@ -198,6 +204,36 @@ namespace BlocksBeyondTheStars.Client
             return holder;
         }
 
+        /// <summary>The doors a hull flies with in a transition: copies of the ones standing in <paramref name="box"/>, or the
+        /// hatch shut by the plan when they are not in yet, already gone with the ship, or the ship is a trader's, whose doors
+        /// are no entities (<see cref="ShipHatch.ShowsPlannedDoor"/>). Null when the ship has none: its owner took the hatch
+        /// out, or walled it up (#4669) — an open doorway must not lift off with a door in it.</summary>
+        public static GameObject ShipDoorsFor(DoorView doors, Bounds box, Transform parent, LandedShipModel model)
+        {
+            var copies = doors != null ? doors.CloneDoorsWithin(box, parent) : null;
+            if (copies != null || model == null
+                || !ShipHatch.ShowsPlannedDoor(model.OwnerId, doors != null && doors._listed, doors != null && doors.WentAwayWithin(box)))
+            {
+                return copies;
+            }
+
+            return ShipHatchDoor.Build(parent, ShipHatchDoor.PlanFor(model), Vector3.zero);
+        }
+
+        private bool WentAwayWithin(Bounds box)
+        {
+            foreach (var (world, at) in _gone)
+            {
+                var pos = Game != null ? Game.ScenePos(world.x, world.y, world.z) : world;
+                if (Time.time - at <= GoneSeconds && box.Contains(pos + Vector3.up * 0.5f))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Travelling wipes the world: door ids are per world and restart at 1 on the destination
         /// body, so every held door object is stale. Without this reset a recycled id pinned an old door at
         /// its old coordinates — the "floating door on the asteroid" while the landed ship went doorless
@@ -213,6 +249,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _doors.Clear();
+            _gone.Clear();
+            _listed = false;
             _hatchHissAt = -1f; // the hatch it was for is gone with the world
         }
 
@@ -227,6 +265,8 @@ namespace BlocksBeyondTheStars.Client
 
         private void OnDoors(DoorList m)
         {
+            _listed = true;
+            _gone.RemoveAll(g => Time.time - g.At > GoneSeconds);
             var seen = new HashSet<int>();
             foreach (var nd in m.Doors)
             {
@@ -265,25 +305,33 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            if (_doors.Count > seen.Count)
-            {
-                var stale = new List<int>();
-                foreach (var id in _doors.Keys)
-                {
-                    if (!seen.Contains(id))
-                    {
-                        stale.Add(id);
-                    }
-                }
+            RemoveUnlisted(seen);
+            RefreshPairs();
+        }
 
-                foreach (var id in stale)
+        /// <summary>Drops the doors the new list no longer names.</summary>
+        private void RemoveUnlisted(HashSet<int> seen)
+        {
+            if (_doors.Count <= seen.Count)
+            {
+                return;
+            }
+
+            var stale = new List<int>();
+            foreach (var id in _doors.Keys)
+            {
+                if (!seen.Contains(id))
                 {
-                    Destroy(_doors[id].Go);
-                    _doors.Remove(id);
+                    stale.Add(id);
                 }
             }
 
-            RefreshPairs();
+            foreach (var id in stale)
+            {
+                _gone.Add((_doors[id].World, Time.time));
+                Destroy(_doors[id].Go);
+                _doors.Remove(id);
+            }
         }
 
         /// <summary>

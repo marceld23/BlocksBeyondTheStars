@@ -283,7 +283,9 @@ namespace BlocksBeyondTheStars.Client
             (string icon, string key, Color col)[] entries =
             {
                 ("map_player", "ui.map.you", UiKit.Cyan),
-                ("map_ship", "ui.hud.ship", new Color(0.5f, 0.9f, 1f)),
+                (MapSymbols.OwnShipIcon, "ui.map.your_ship", OwnShipCol), // #4667: the very symbol the map draws
+                (MapSymbols.TraderShipIcon, "ui.map.kind_trader_ship", TraderShipCol),
+                (MapSymbols.HunterCampIcon, "ui.map.kind_hunter_camp", HunterShuttleCol), // #3097: the robot camp of a hunter shuttle
                 ("map_waypoint", "ui.map.waypoint", new Color(1f, 0.85f, 0.3f)),
                 ("map_beacon", "ui.beacon.default", new Color(1f, 0.72f, 0.2f)),
                 ("map_base", "ui.base.default", new Color(0.36f, 0.82f, 0.86f)),
@@ -446,13 +448,8 @@ namespace BlocksBeyondTheStars.Client
                 Destroy(_mapRt.GetChild(i).gameObject);
             }
 
-            // Ship + stations + waypoint as icons; player as a heading arrow. Sizes were 20–28 px before
+            // Waypoint + places as icons; your own ship and you come last (DrawOnTop). Sizes were 20–28 px before
             // #592 — with 1–10 % ink line icons that lit a handful of pixels; the bold set at ~1.5× reads.
-            if (Game.ShipPosition.HasValue)
-            {
-                Marker(Game.ShipPosition.Value.x, Game.ShipPosition.Value.z, 32f, new Color(0.5f, 0.9f, 1f), "▣", "map_ship");
-            }
-
             if (Game.Waypoint.HasValue)
             {
                 Marker(Game.Waypoint.Value.x, Game.Waypoint.Value.z, 36f, new Color(1f, 0.85f, 0.3f), "✛", "map_waypoint");
@@ -469,6 +466,11 @@ namespace BlocksBeyondTheStars.Client
                     if (p.Type != TraderShipPoi)
                     {
                         Marker(p.X, p.Z, 36f, col, glyph, icon); // a landed trader's marker is drawn after the pads (#1904)
+                    }
+
+                    if (p.Type == HunterShuttlePoi)
+                    {
+                        MarkerLabel(p.X, p.Z, p.Name, col); // #4667: it says its name, like a landed trader
                     }
 
                     float d = GroundDistance(p.X, p.Z);
@@ -583,37 +585,7 @@ namespace BlocksBeyondTheStars.Client
             // Landing pads: the body's communal pads and the pads built at its bases (#3070) — WorldMap.BasePads.cs.
             DrawLandingPads(poiLines);
 
-            // A landed trader ship (#1904): live while it is parked here, at its pilot. Drawn after the pads so its
-            // own (red, occupied) pad marker a few blocks away never covers it, and named like a beacon — the ship
-            // icon alone would read as your own ship in another colour.
-            if (Game.PlanetPois != null)
-            {
-                foreach (var p in Game.PlanetPois)
-                {
-                    if (p.Type == TraderShipPoi)
-                    {
-                        var (tglyph, tcol, ticon) = PoiLook(p.Type);
-                        Marker(p.X, p.Z, 36f, tcol, tglyph, ticon);
-                        MarkerLabel(p.X, p.Z, p.Name, tcol);
-                    }
-                }
-            }
-
-            // Ship station tiles (workshop / lab / medbay / …) as small dots.
-            if (Game.Stations != null)
-            {
-                foreach (var s in Game.Stations)
-                {
-                    Marker(s.X, s.Z, 14f, new Color(0.55f, 0.8f, 1f, 0.85f), "•");
-                }
-            }
-
-            // Player arrow (rotated to heading; the arrowhead icon points north / +Z).
-            var pa = Marker(Game.PlayerPosition.x, Game.PlayerPosition.z, 44f, UiKit.Cyan, "▲", "map_player");
-            if (pa != null)
-            {
-                pa.transform.localRotation = Quaternion.Euler(0, 0, -Game.PlayerYaw);
-            }
+            DrawOnTop(); // #4667: the landed trader, the ship's stations, your own ship and you, over the pads (WorldMap.OnTop.cs)
 
             string wp = Game.Waypoint.HasValue
                 ? $"\n{L("ui.map.waypoint")}: {Mathf.RoundToInt(GroundDistance(Game.Waypoint.Value.x, Game.Waypoint.Value.z))} m"
@@ -816,8 +788,8 @@ namespace BlocksBeyondTheStars.Client
             "alien_shrine" => ("✶", new Color(0.55f, 1f, 0.6f), null), // #1129 one-of-a-kind site; glyph fallback
             "observatory" => ("◉", new Color(0.7f, 0.85f, 1f), null), // #1129 one-of-a-kind site; glyph fallback
             "guardian_core" => ("◎", GuardianCoreCol, null), // the finale's one aperture (#1792) — no icon art yet; glyph
-            TraderShipPoi => ("⚖", TraderShipCol, "map_ship"), // a landed trader ship's pilot (#1904) — the ship icon in trade gold
-            HunterShuttlePoi => ("⚠", HunterShuttleCol, "map_ship"), // #3097: a hunter shuttle's robot camp — the ship icon in Guardian red
+            TraderShipPoi => ("⚖", TraderShipCol, MapSymbols.TraderShipIcon), // a landed trader ship's pilot (#1904) — scales in trade gold (#4667)
+            HunterShuttlePoi => ("⚠", HunterShuttleCol, MapSymbols.HunterCampIcon), // #3097: a hunter shuttle's robot camp — a robot's head in Guardian red
             "lodge" => ("⌂", LodgeCol, "map_lodge"), // #2647: a wilderness hut ("Tilda's hut") — a log cabin in warm wood brown
             "landmark" => ("♜", LandmarkCol, "map_ruin"), // #3496: a giant building — the ruin icon in pale gold
             BlocksBeyondTheStars.Shared.Definitions.GiantShipRules.MapType => ("✖", GiantWreckCol, "map_wreck"), // #3611: a giant ship wreck — the wreck icon in hull steel blue
@@ -868,7 +840,7 @@ namespace BlocksBeyondTheStars.Client
         public const string TraderShipPoi = "trader_ship";
 
         /// <summary>The landed trader ship's marker colour (#1904) — a saturated trade gold, shared with its HUD
-        /// compass blip. Paired with the ship icon, which only your own ship otherwise wears (in cyan).</summary>
+        /// compass blip. Paired with the scales; the rocket is your own ship alone (#4667, <see cref="MapSymbols"/>).</summary>
         public static readonly Color TraderShipCol = new Color(1f, 0.78f, 0.1f);
 
         /// <summary>#3097: POI type of a hunter shuttle's robot camp — the server's live marker, gone once its Guardian bays
@@ -891,6 +863,12 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
+            return MarkerAt(u, v, size, color, glyph, icon);
+        }
+
+        /// <summary>The marker itself, at a spot of the map (0..1 across it).</summary>
+        private Graphic MarkerAt(float u, float v, float size, Color color, string glyph, string icon)
+        {
             size *= MarkerScale;
 
             // Anchor object at the map spot; the disc + icon are children so a caller can rotate the
@@ -972,15 +950,7 @@ namespace BlocksBeyondTheStars.Client
         private void PadMarker(float wx, float wz, Color color)
         {
             float u = (Game.SceneX(wx) - _ox) / _side, v = (Game.SceneZ(wz) - _oz) / _side;
-            bool clamped = u < 0f || u > 1f || v < 0f || v > 1f;
-            if (clamped)
-            {
-                float dx = u - 0.5f, dz = v - 0.5f;
-                float m = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz));
-                if (m > 0.0001f) { dx *= 0.47f / m; dz *= 0.47f / m; }
-                u = 0.5f + dx;
-                v = 0.5f + dz;
-            }
+            bool clamped = MapEdge.Pin(ref u, ref v);
 
             var go = new GameObject("PadMarker", typeof(RectTransform));
             go.transform.SetParent(_mapRt, false);

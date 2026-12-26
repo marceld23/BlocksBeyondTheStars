@@ -208,6 +208,28 @@ public sealed class TankSpiderTests : IDisposable
     }
 
     [Fact]
+    public void InHardSurvival_TheBurstDoesHalfAsMuchAgain()
+    {
+        float explorer = BurstLoss("explorer");
+        Assert.True(explorer > 0f, "the burst reaches the player");
+        Assert.Equal(explorer * 1.5f, BurstLoss("hard"), 2); // #4674
+    }
+
+    /// <summary>What a burst two blocks away costs a player without armour in a world of the given mode.</summary>
+    private float BurstLoss(string mode)
+    {
+        var server = Started("tank_mode_" + mode, new RecordingTransport());
+        server.ApplyWorldModeForTest(mode);
+        int feet = Floor(server);
+        var p = OnFoot(server, "Justus", new Vector3f(2.5f, feet, 0.5f));
+        var spider = server.SpawnTankSpiderAtForTest(new Vector3f(0.5f, feet, 0.5f));
+        server.TickEnemiesForTest(0.05);
+        After(server, TankSpiderRules.InflateSeconds + 0.1);
+        Assert.DoesNotContain(spider, server.PlanetEnemies);
+        return 100f - p.State.Health;
+    }
+
+    [Fact]
     public void AWallBetweenTheTankAndThePlayer_IsCover()
     {
         var server = Started("tank_wall", new RecordingTransport());

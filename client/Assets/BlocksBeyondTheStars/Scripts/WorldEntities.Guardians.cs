@@ -331,8 +331,9 @@ namespace BlocksBeyondTheStars.Client
         // ---------------- The live robot ----------------
 
         /// <summary>Before the pose: what the server says the robot is doing, whom it aims at, its flame — and its shots, at the
-        /// reach the enemy data gives it. Nobody is shot at aboard their own ship, like with every other machine.</summary>
-        private void TickGuardian(Entry en, NetCombatEntity e, Vector3 scenePos, Vector3 toPlayer)
+        /// reach the enemy data gives it. <paramref name="hostile"/>: it may attack this player under the world's rules (#4668);
+        /// a training robot spars either way. Nobody is shot at aboard their own ship, like with every other machine.</summary>
+        private void TickGuardian(Entry en, NetCombatEntity e, bool hostile, Vector3 scenePos, Vector3 toPlayer)
         {
             var rig = en.Guardian;
             if (rig == null)
@@ -361,7 +362,7 @@ namespace BlocksBeyondTheStars.Client
                 rig.Reach = Game.Content?.Enemy(rig.Key).Tier(EnemyTiers.Normal).AttackRange ?? 10f;
             }
 
-            bool fights = (e.Hostile || e.Pose == GuardianPose.Training) && !Game.Aboard && !e.Staggered;
+            bool fights = (hostile || e.Pose == GuardianPose.Training) && !Game.Aboard && !e.Staggered;
             rig.Aims = fights && toPlayer.sqrMagnitude < (rig.Reach + 2f) * (rig.Reach + 2f);
             float want = GunCarryPitch;
             if (rig.Aims)

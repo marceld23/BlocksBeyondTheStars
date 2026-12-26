@@ -49,8 +49,25 @@ public sealed class GuardianGearBlueTests
             Assert.Equal("#e0ecff", fx.Color2, ignoreCase: true); // a white core with a breath of blue
         }
 
-        // The spear's gold collar is metal, not light: it stays gold.
-        Assert.Contains(Item("guardian_spear").HeldModel!, p => p.M == "metal" && p.C == "#f2b833");
+    }
+
+    [Fact]
+    public void NoGuardianItem_HasAYellowPart()
+    {
+        // #4678 (Justus): the laser and the spear had yellow collars. Guardian gear is cold steel and blue light: no part of
+        // any guardian_* item is warmer than grey, so a new one cannot bring the yellow back.
+        var items = Content.Value.Items.Values.Where(i => i.Key.StartsWith("guardian_", StringComparison.Ordinal) && i.HeldModel is { Count: > 0 }).ToList();
+        Assert.All(GuardianTools, key => Assert.Contains(items, i => i.Key == key));
+        foreach (var item in items)
+        {
+            Assert.All(item.HeldModel!, p => Assert.False(EscortGuardLook.RedDominant(p.C), item.Key + " has a warm part: " + p.C));
+        }
+
+        // The former collars take the steel their own neighbours use: the sword's and the laser's.
+        Assert.Contains(Item("guardian_sword").HeldModel!, p => p.C == "#aab3c2");
+        Assert.Equal(4, Item("guardian_spear").HeldModel!.Count(p => p.M == "metal" && p.C == "#aab3c2"));
+        Assert.All(Item("guardian_laser").HeldModel!.Where(p => p.M == "metal"), p => Assert.Equal("#949eae", p.C));
+        Assert.True(EscortGuardLook.RedDominant("#f2b833")); // the rule catches the old yellow
     }
 
     [Fact]
@@ -76,7 +93,7 @@ public sealed class GuardianGearBlueTests
                 }
                 else
                 {
-                    Assert.Equal(model[i].C, red[i].C); // dark metal and the spear's gold stay
+                    Assert.Equal(model[i].C, red[i].C); // the metal stays
                 }
             }
         }

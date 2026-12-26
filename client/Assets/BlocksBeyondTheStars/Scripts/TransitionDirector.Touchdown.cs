@@ -54,8 +54,7 @@ namespace BlocksBeyondTheStars.Client
             ShipCinematicFx.SetRenderersEnabled(root, false);
             // #3159: the stand-in flies with the ship's own doors (copied while it still stands at rest), the real ones stay out
             // of the shot until it is down; a ship whose doors are not in yet gets its hatch shut by the plan.
-            _standDoor = Game.Views.Doors?.CloneDoorsWithin(DoorBox(), _stand.transform)
-                         ?? ShipHatchDoor.Build(_stand.transform, ShipHatchDoor.PlanFor(model), Vector3.zero);
+            _standDoor = DoorView.ShipDoorsFor(Game.Views.Doors, DoorBox(), _stand.transform, model);
             HideRealHatch(true);
             _restPos = root.transform.position;
             _drop = TransitionFlightPath.TouchdownDrop(_hullBox.size.y);

@@ -77,6 +77,7 @@ public sealed class EnemyCodexTests : IDisposable
         {
             var actual = _content.Enemy(expected.Key);
             Assert.Equal(expected.Where, actual.Where);
+            Assert.Equal(expected.HardSurvivalDamage, actual.HardSurvivalDamage); // #4674
             Assert.Equal(expected.Tiers.Keys.OrderBy(k => k), actual.Tiers.Keys.OrderBy(k => k));
             foreach (var (name, tier) in expected.Tiers)
             {

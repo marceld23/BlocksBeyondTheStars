@@ -259,6 +259,7 @@ public sealed partial class GameServer
                 }
 
                 s.Anchors = null;
+                s.SchoolBuilt = false;
             }
         }
     }

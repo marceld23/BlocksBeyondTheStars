@@ -365,7 +365,9 @@ public static class MarketCounters
 
         foreach (var offer in counter.Sells)
         {
-            if (!itemExists(offer.Item) || !values.Has(offer.Item))
+            // A free good (water, #4684) has no value, so nobody buys it — a counter may still sell it at a shelf price of its own.
+            bool freeOnTheShelf = offer.Price > 0 && market.Free.Contains(offer.Item);
+            if (!itemExists(offer.Item) || !(values.Has(offer.Item) || freeOnTheShelf))
             {
                 problems.Add($"counter '{theme}': sells '{offer.Item}', which is unknown or has no value");
                 continue;

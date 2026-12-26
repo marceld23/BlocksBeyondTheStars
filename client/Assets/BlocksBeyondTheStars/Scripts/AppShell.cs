@@ -704,6 +704,11 @@ namespace BlocksBeyondTheStars.Client
                 Content = loaded;
                 ContentDataDir = dataDir;
                 ContentLoadError = "";
+                if (AppearanceTemplates.RenewWorn(Content, Settings))
+                {
+                    Settings.Save(); // #4686: the player wore a skin template that has a new version now
+                }
+
                 foreach (var block in Content.Blocks.Values)
                 {
                     if (block.Anim != null)

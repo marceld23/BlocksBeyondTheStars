@@ -62,6 +62,18 @@ public sealed partial class WorldGenerator
             return false;
         }
 
+        return _terrainGeneration >= WorldDescription.TownLifeGeneration
+            ? TryGetSettledWater(planet, w, worldX, worldZ, surfaceY, water, lava, out top, out bed, out fluid)
+            : TryGetClassicGen1Water(planet, w, worldX, worldZ, surfaceY, water, lava, classicLakes: true, out top, out bed, out fluid);
+    }
+
+    /// <summary>The bodies as every generation before 63 fills them; with <paramref name="classicLakes"/> off (generation 63) the
+    /// oases and the lakes in a hollow are left to <see cref="TryGetSettledWater"/>.</summary>
+    private bool TryGetClassicGen1Water(PlanetType planet, WonderProfile w, int worldX, int worldZ, int surfaceY,
+        BlockId water, BlockId lava, bool classicLakes, out int top, out int bed, out BlockId fluid)
+    {
+        top = bed = 0;
+        fluid = BlockId.Air;
         long seed = w.Seed;
         if (w.Marshes && TryGetMarshSheet(planet, w, worldX, worldZ, surfaceY))
         {
@@ -71,7 +83,7 @@ public sealed partial class WorldGenerator
             return true;
         }
 
-        if (w.Oases && TryGetOasis(planet, seed, worldX, worldZ, out double dist, out double radius, out int anchor) && dist < radius)
+        if (classicLakes && w.Oases && TryGetOasis(planet, seed, worldX, worldZ, out double dist, out double radius, out int anchor) && dist < radius)
         {
             double u = dist / radius;
             int depth = System.Math.Max(1, (int)System.Math.Round(3.0 * (1.0 - u * u)));
@@ -89,7 +101,7 @@ public sealed partial class WorldGenerator
             return true;
         }
 
-        if (w.CalderaLakes && TryGetCalderaLake(planet, seed, worldX, worldZ, surfaceY, out int lakeTop))
+        if (classicLakes && w.CalderaLakes && TryGetCalderaLake(planet, seed, worldX, worldZ, surfaceY, out int lakeTop))
         {
             top = lakeTop;
             bed = surfaceY;
@@ -97,7 +109,7 @@ public sealed partial class WorldGenerator
             return true;
         }
 
-        if (w.ShieldVolcanoes && TryGetShieldLake(planet, seed, worldX, worldZ, surfaceY, out int shieldTop))
+        if (classicLakes && w.ShieldVolcanoes && TryGetShieldLake(planet, seed, worldX, worldZ, surfaceY, out int shieldTop))
         {
             top = shieldTop;
             bed = surfaceY;
@@ -105,7 +117,7 @@ public sealed partial class WorldGenerator
             return true;
         }
 
-        if (w.Maars && TryGetMaarLake(planet, seed, worldX, worldZ, surfaceY, out int maarTop))
+        if (classicLakes && w.Maars && TryGetMaarLake(planet, seed, worldX, worldZ, surfaceY, out int maarTop))
         {
             top = maarTop;
             bed = surfaceY;
@@ -121,7 +133,7 @@ public sealed partial class WorldGenerator
             return true;
         }
 
-        if (w.GlacialTroughs && TryGetTarn(planet, w, worldX, worldZ, surfaceY, out int tarnTop))
+        if (classicLakes && w.GlacialTroughs && TryGetTarn(planet, w, worldX, worldZ, surfaceY, out int tarnTop))
         {
             top = tarnTop;
             bed = surfaceY;
@@ -186,6 +198,11 @@ public sealed partial class WorldGenerator
         }
 
         int surfaceY = SurfaceHeight(planet, worldX, worldZ);
+        if (TryGetRimLakeColumn(planet, w, worldX, worldZ, surfaceY, out int lakeTop, out int lakeBed, out bool lakeLava))
+        {
+            return lakeLava ? 0 : lakeTop - lakeBed; // generation 63 (#4672): the lake owns its columns
+        }
+
         if (surfaceY <= ResolveSeaFluid(planet).Level || SurfacePondDepth(planet, worldX, worldZ) > 0
             || SurfaceRiverDepth(planet, worldX, worldZ) > 0 || TryGetVolcanoCrater(planet, worldX, worldZ, out _))
         {
@@ -220,18 +237,22 @@ public sealed partial class WorldGenerator
     private const double OasisChance = 0.35;
     private const double OasisMaxRadius = 14.0;
     private const double OasisRing = 6.0;
+    private const long OasisSalt = 0x0A515;
+
+    /// <summary>The radius of an oasis's pond (6..14).</summary>
+    private static double OasisRadius(ulong h) => 6.0 + ((h >> 16) & 0x3FF) / 1023.0 * (OasisMaxRadius - 6.0);
 
     private bool TryGetOasis(PlanetType planet, long seed, int worldX, int worldZ, out double dist, out double radius, out int anchor)
     {
         dist = radius = 0.0;
         anchor = 0;
-        if (!TryGetHotspot(seed ^ 0x0A515, OasisCellSize, OasisChance, OasisMaxRadius + OasisRing + 10.0,
+        if (!TryGetHotspot(seed ^ OasisSalt, OasisCellSize, OasisChance, OasisMaxRadius + OasisRing + 10.0,
                 worldX, worldZ, out ulong h, out double dx, out double dz))
         {
             return false;
         }
 
-        radius = 6.0 + ((h >> 16) & 0x3FF) / 1023.0 * (OasisMaxRadius - 6.0);
+        radius = OasisRadius(h);
         dist = System.Math.Sqrt(dx * dx + dz * dz);
         if (dist > radius + OasisRing + 8.0)
         {

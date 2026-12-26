@@ -820,6 +820,8 @@ public sealed partial class GameServer
         resident.PlayerBlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: true); // … and one a player built in front of
         resident.BlockSet += cell => OnHiveCellSet(resident, cell); // #4270: an empty hive (placed or just harvested) starts gathering
         resident.BlockSet += cell => OnWeatherSnowCellSet(farWorld, cell); // #4351: a shovelled drift leaves the thaw table
+        resident.BlockSet += cell => OnSandDriftCellSet(farWorld, cell, byPlayer: false); // #4677: … and so does a sand drift
+        resident.PlayerBlockSet += cell => OnSandDriftCellSet(farWorld, cell, byPlayer: true); // … or one a player dyed or painted: it is theirs now
         BootStage("containers", LoadContainers); // every world, void ones included: a station's placed crates persist like a planet's (#1562)
 
         // A void world (an orbital station) has no terrain, so it gets none of the OTHER planet-surface
@@ -7187,6 +7189,7 @@ public sealed partial class GameServer
             SpaceNpcEnemies = r.SpaceNpcEnemies.ToString(),
             AlienUfos = r.AlienUfos.ToString(),
             Bandits = r.Bandits.ToString(),
+            FootHostiles = r.GameMode == GameMode.Survival ? "On" : "Off", // #4668: the WORLD's mode, whatever the receiver's own is
             InstantTravel = r.InstantTravel,
             AutoAim = r.AutoAim,
             StarterTeleporter = r.StarterTeleporter,

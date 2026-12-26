@@ -29,6 +29,8 @@ namespace BlocksBeyondTheStars.Client
         private RectTransform _face;
         private float _faceTop = HudZones.RadarTop; // where the face sits now — HudZones.MapTop moves it down on a tablet
         private RectTransform _center;
+        private Image _centerMark;      // the pilot in the middle: the ship's rocket, or you on a spacewalk (#4667)
+        private bool _centerIsSuit;
         private TMPro.TMP_Text _stationLabel;
         private Image _wpBlip;    // the nav waypoint (#597), amber — distinct from every entity colour
         private TMPro.TMP_Text _wpLabel;    // waypoint distance readout under the radar
@@ -138,7 +140,9 @@ namespace BlocksBeyondTheStars.Client
             _center.anchorMin = _center.anchorMax = _center.pivot = new Vector2(0.5f, 0.5f);
             _center.sizeDelta = Vector2.zero;
 
-            Dot(_center, new Vector2(0f, 0f), new Vector2(4f, 4f), UiKit.TextCol);          // ship at centre
+            _centerMark = Dot(_center, Vector2.zero, new Vector2(4f, 4f), WorldMap.OwnShipCol);
+            ShowCentre(false);
+
             Dot(_center, new Vector2(0f, Radius - 3.5f), new Vector2(2f, 7f), UiKit.TextCol); // forward tick
 
             // Nearest-station readout under the radar.
@@ -191,6 +195,17 @@ namespace BlocksBeyondTheStars.Client
             _wpLabel.gameObject.SetActive(false);
         }
 
+        /// <summary>The mark in the middle, nose forward like the dial: your own ship's rocket at the helm — the one of the map and
+        /// the compass (#4667) — and the map's arrow for you on a spacewalk, when the ship is not where you are.</summary>
+        private void ShowCentre(bool onSpacewalk)
+        {
+            _centerIsSuit = onSpacewalk;
+            var sprite = UiKit.Icon(MapSymbols.RadarCentreIcon(onSpacewalk));
+            _centerMark.sprite = sprite != null ? sprite : UiKit.SolidSprite;
+            _centerMark.rectTransform.sizeDelta = sprite != null ? new Vector2(14f, 14f) : new Vector2(4f, 4f);
+            _centerMark.color = onSpacewalk ? UiKit.Cyan : WorldMap.OwnShipCol;
+        }
+
         /// <summary>The face and its two lines start at <see cref="HudZones.MapTop"/>: on a tablet under the touch row along the
         /// top — ≡ lay on the face and the flight VIEW on its left edge — and the objectives and cards move down with it
         /// (<see cref="HudZones.SpaceRadarBottom"/>).</summary>
@@ -240,6 +255,10 @@ namespace BlocksBeyondTheStars.Client
             }
 
             FollowMapTop();
+            if (_centerIsSuit != Game.InEva)
+            {
+                ShowCentre(Game.InEva);
+            }
 
             // The flight camera is parented to the (unrotated) space scene root, so its world forward is also its
             // scene-local forward. #1880: the disc is a top-down map turned with the HEADING — that forward

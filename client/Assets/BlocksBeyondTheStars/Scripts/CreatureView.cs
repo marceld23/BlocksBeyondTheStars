@@ -380,7 +380,8 @@ namespace BlocksBeyondTheStars.Client
                     bool attackNow = chunkBiter
                         ? freshHit
                         : (entry.Root.transform.position - Game.PlayerPosition).sqrMagnitude < biteReach * biteReach || freshHit;
-                    if (c.Hostile && !Game.Aboard && !c.Staggered && now >= entry.NextAttack && c.GiantHeight <= 0f // a giant stomps/strikes instead; a dazed one (#2278) does not bite
+                    if (c.Hostile && HostileActivity.CreaturesAttack(Game.Rules) // #4668: no bite where no animal may bite
+                        && !Game.Aboard && !c.Staggered && now >= entry.NextAttack && c.GiantHeight <= 0f // a giant stomps/strikes instead; a dazed one (#2278) does not bite
                         && attackNow && Game.OtherSide.MayCreatureReact(c.SpeciesId)) // #4024: no bite at a player over there
                     {
                         entry.NextAttack = now + (chunkBiter ? 0.6f : Random.Range(1.5f, 3.5f));

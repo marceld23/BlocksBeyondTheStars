@@ -56,7 +56,7 @@ namespace BlocksBeyondTheStars.Client
         private const float TargetLostSeconds = 1.5f;
         private const float TargetStatusSeconds = 1.6f;
         private const int MaxThreatTicks = 4;
-        private const float PilotLockRadius = 2.5f;
+        internal const float PilotLockRadius = 2.5f;
 
         /// <summary>#2450: a lock whose object reads farther than this many flight clamps away is a position gone wrong,
         /// not a far target — everything the flight scene holds lies within one clamp of the origin.</summary>
@@ -135,6 +135,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>True when <paramref name="id"/> is the locked space entity.</summary>
         internal bool IsLockedEntity(string id) => _lockSource == LockSource.Entity && id != null && id == _lockId;
+
+        /// <summary>True when <paramref name="id"/> is the locked pilot or trader.</summary>
+        internal bool IsLockedPilot(string id) => _lockSource == LockSource.Pilot && id != null && id == _lockId;
 
         // ---------------- Per frame ----------------
 

@@ -12,6 +12,8 @@ namespace BlocksBeyondTheStars.GameServer;
 internal interface IGuardianTruceHost : IServerHost
 {
     void SendVegaLine(PlayerSession session, string lineKey, byte kind);
+
+    void SavePlayer(PlayerSession session);
 }
 
 /// <summary>
@@ -27,8 +29,11 @@ internal interface IGuardianTruceHost : IServerHost
 /// </summary>
 internal sealed class GuardianTruceSystem
 {
-    /// <summary>VEGA's line the first time in a flight a patrol holds its fire on the pilot.</summary>
+    /// <summary>VEGA's line the first time a patrol leaves the pilot alone.</summary>
     internal const string SparedLineKey = "vega.sys.guardian_truce";
+
+    /// <summary>The player milestone that remembers VEGA said it (#4675) — the mark of every once-per-player line.</summary>
+    internal const string SparedMilestone = "vega:hint:guardian_truce";
 
     /// <summary>VEGA's line when the pilot's own hit ends the truce.</summary>
     internal const string BrokenLineKey = "vega.sys.guardian_truce_broken";
@@ -38,7 +43,6 @@ internal sealed class GuardianTruceSystem
     private readonly IGuardianTruceHost _host;
     private readonly GameContent _content;
     private readonly HashSet<string> _provoked = new(System.StringComparer.Ordinal); // pilots who hit a Guardian this flight
-    private readonly HashSet<string> _toldSpared = new(System.StringComparer.Ordinal); // pilots VEGA told about the truce this flight
 
     internal GuardianTruceSystem(IGuardianTruceHost host, GameContent content)
     {
@@ -66,11 +70,12 @@ internal sealed class GuardianTruceSystem
     /// <inheritdoc cref="Spares(string, CombatEntity)"/>
     internal bool Spares(PlayerSession pilot, CombatEntity hostile) => hostile.GuardianPatrol && Holds(pilot);
 
-    /// <summary>A patrol in reach held its fire on the pilot: VEGA says why, once per flight.</summary>
+    /// <summary>A patrol near the pilot leaves them alone: VEGA says why, once per player (#4675).</summary>
     internal void NoteSpared(PlayerSession pilot)
     {
-        if (_toldSpared.Add(pilot.State.PlayerId))
+        if (pilot.State.Milestones.Add(SparedMilestone))
         {
+            _host.SavePlayer(pilot);
             _host.SendVegaLine(pilot, SparedLineKey, SystemLine);
         }
     }
@@ -99,7 +104,6 @@ internal sealed class GuardianTruceSystem
     internal void EndFlight(string pilotId)
     {
         _provoked.Remove(pilotId);
-        _toldSpared.Remove(pilotId);
     }
 
     /// <summary>Whether the pilot's hit ended the truce in this flight.</summary>

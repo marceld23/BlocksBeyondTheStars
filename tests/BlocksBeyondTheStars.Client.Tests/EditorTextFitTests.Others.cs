@@ -71,5 +71,6 @@ public sealed partial class EditorTextFitTests
         Label("Planet map legend: lost civilization (104 px at 15, #3642)", 104f, 15, "ui.map.kind_civilization"),
         Label("Planet map legend: guardian giant (104 px at 15, #3676)", 104f, 15, "ui.map.kind_guardian_giant"),
         Label("Planet map legend: guide tower (104 px at 15, #3893)", 104f, 15, "ui.map.kind_sps_tower"),
+        Label("Planet map legend: your ship, trader ship, robot camp (104 px at 15, #4667)", 104f, 15, "ui.map.your_ship", "ui.map.kind_trader_ship", "ui.map.kind_hunter_camp"),
     };
 }

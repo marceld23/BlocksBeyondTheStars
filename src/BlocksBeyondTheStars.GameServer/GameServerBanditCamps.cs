@@ -211,7 +211,7 @@ public sealed partial class GameServer
             camp.Cleared = FeatureStamped("banditcamp:" + camp.Key + ":cleared");
             _banditCamps.Add(camp);
             RegisterFootprintBox(StructureTypeRules.BanditCamp, camp.Min, camp.Max); // #3514
-            if (!camp.Cleared)
+            if (!camp.Cleared && BanditsActive) // #4668: no guards in Sandbox — they come with the rules (HostileStandDownSystem)
             {
                 SpawnBanditCampGuards(camp, p.Rng);
             }

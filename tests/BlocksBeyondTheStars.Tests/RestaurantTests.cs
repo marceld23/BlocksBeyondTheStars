@@ -271,7 +271,8 @@ public sealed class RestaurantTests : IDisposable
 
     private static readonly string[] Menu =
     {
-        "steak_plate", "roast_plate", "steak", "roast_beef", "roast_poultry", "ham", "kids_punch", "star_lemonade", "comet_cola", "nebula_smoothie",
+        "steak_plate", "roast_plate", "steak", "roast_beef", "roast_poultry", "ham",
+        "vegetable_plate", "veggie_burger", "tomato_noodles", "mushroom_skewer", "algae_soup", "pancake", "kids_punch", "star_lemonade", "comet_cola", "nebula_smoothie",
     };
 
     [Fact]

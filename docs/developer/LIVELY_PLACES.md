@@ -80,6 +80,7 @@ Every piece leaves a **marker** the server and the client read:
 | `sign` (`fn=<function>;side=<0..3>`) | the door of a building that offers something: the client hangs a sign there |
 | `chimney` | the client lets smoke rise |
 | `child` | beside a bed: its resident is a child (§6) |
+| `pupil`, `schoolyard` | a school's places in class and in its yard (§6, [NPC_ROUTINES.md](NPC_ROUTINES.md) §6b) |
 
 Names: `GameServerSettlementNames.cs` coins a lively place's name from forty roots and an ending that follows its
 landmark, its form or its tier — only from generation 46; ruins and older worlds keep the classic table.
@@ -196,19 +197,40 @@ queue, a short hold, a soft chime); `PlaceSignView` hangs the signs; `PlaceAmbie
 ## 6. Children and pets
 
 `GameServerChildren.cs`. A bed with a `child` marker beside it houses a child: two per hamlet or village, three per town
-or city, **in addition** to the residents (`TakeChildBeds` takes those beds out before the grown-ups are housed).
+or city, up to six where a school stands, **in addition** to the residents (`TakeChildBeds` takes those beds out before the grown-ups are housed).
 Children are spawned last, from a generator of their own, so no grown-up's name, face or job moves.
 
 - **Plays.** Short runs with short stops: to another child (and cheers there — tag), to a grown-up of the place, to a spot
   on the plaza. Home in the rain, home earlier in the evening, in bed earlier, up a little later. Waves at a player who
   walks by.
+- **Goes to school** where there is one (#4682, generation 63): in class from about eight to noon, rain or not, then out into
+  the yard ([NPC_ROUTINES.md](NPC_ROUTINES.md) §6b).
 - **Not a counterpart.** Role `child`, no person key: no wish, no trade, no mission, no present, no standing, no rail
   trip, no visit to a base, no authored story face, no night watch, no startle, never the festival's speaker — and never
-  an AI line. Speaking to one gets one of ten written answers (`npc.child.talk.<n>`), in turn.
+  an AI line. Speaking to one gets one of ten written answers (`npc.child.talk.<n>`), in turn; where a
+  school stands, every third one is about school (`npc.child.school.<time>.<n>`; the morning ones in class only).
 - **Talks with children only.** A chatter topic with `"who": "children"` (`data/village_life.json`) is for two children;
   every other topic is for two grown-ups; a child and a grown-up share none.
 - **On the client** the look `child` draws its own proportions (`ChildFigure`, `PlayerAvatar.Child.cs`): the head grows
   in place, never a beard, never bald, and the nameplate sits over its own head.
+
+**Families in every settlement** (#4681, generation 63): a settlement with houses gets at least one house with children's beds, a city
+two. `FamilyHouses` (world generation) swaps standing houses for their **family twin** — same footprint, same front door — so nothing
+else in the plan moves ([WORLD_GENERATION.md](WORLD_GENERATION.md) §82.3). At least one child's bed in a hamlet, two in a
+village, three in a town or a city, six where a school stands, because more children live there — in the houses nearest to it. The twins:
+
+| House | Size W × H × L | Children's beds |
+|---|---|---|
+| `village_family_house_1` | 8 × 7 × 11 | 1 |
+| `village_family_house_2` | 8 × 7 × 10 | 1 |
+| `village_family_house_3` (for the houses of the older kits) | 8 × 7 × 8 | 1 |
+| `town_family_house_1` | 8 × 10 × 8 | 1 |
+| `town_family_house_2` | 8 × 11 × 8 | 2 |
+| `city_tall_family_house_1` | 8 × 15 × 8 | 2 |
+
+Each also as `_alien`. They stay out of the kits: only the swap places them. The older `lively_village_house_3` with its one child's bed counts
+as well. In Earth's metropolises the family houses stand beside the notice house and the inn (six children's beds in every metropolis) and
+behind the school, the scrapyard and the fire station. A place without a modular house has no family: some hamlets, the corporation's city.
 
 `GameServerHouseholdPets.cs`: up to two households per settlement keep a small peaceful animal of the world — the animal
 tamer's pet for people without that profession (owner `npc:<id>`, so it follows through the same code and the town's

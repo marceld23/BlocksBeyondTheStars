@@ -263,6 +263,14 @@ public sealed class ShipHatchTests
         Assert.Equal((1, 3, 1, 3, 0), (panel.MinX, panel.MaxX, panel.MinY, panel.MaxY, panel.MinZ));
     }
 
+    [Theory]
+    [InlineData("npc:7", true, false, true)] // a trader's doors are never in the list: its hatch is always shut
+    [InlineData("Pilot", false, false, true)] // the list has not come yet
+    [InlineData("Pilot", true, true, true)] // the doors just left with the ship
+    [InlineData("Pilot", true, false, false)] // the owner took the hatch out, or walled it up
+    public void AHullWithoutARealDoor_FliesWithItsHatchShut_UnlessItsOwnerTookItOut(string owner, bool listed, bool justLeft, bool shut)
+        => Assert.Equal(shut, ShipHatch.ShowsPlannedDoor(owner, listed, justLeft));
+
     [Fact]
     public void NoCells_NoPlan()
     {

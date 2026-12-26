@@ -12,6 +12,10 @@ namespace BlocksBeyondTheStars.Shared.Content;
 /// </summary>
 public static class MiningRules
 {
+    /// <summary>Seconds between two hits of a drill or a pickaxe while the button is held; the bare hand has its own rhythm
+    /// (<see cref="BareFistRules.HitSeconds"/>). The client keeps it — the server counts effort, not time.</summary>
+    public const float ToolHitSeconds = 0.28f;
+
     /// <summary>
     /// Whether <paramref name="tool"/> may mine <paramref name="block"/>: the right KIND first (a drill is
     /// no machete), then the tier. A block with <see cref="ToolKind.None"/> takes any tool, bare hands

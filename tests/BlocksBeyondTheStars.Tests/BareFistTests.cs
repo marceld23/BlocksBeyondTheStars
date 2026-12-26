@@ -81,6 +81,21 @@ public sealed class BareFistTests : IDisposable
     }
 
     [Fact]
+    public void AHardBlock_TakesTheHandAboutThreeTimesAsLongAsTheFirstPickaxe()
+    {
+        // #4673: 16 hits of 0.4 at the soft blocks' rhythm took 3.5 s — the wooden pickaxe needs 3.1 s.
+        float hardness = _content.GetBlock("stone")!.Hardness;
+        double hand = Math.Ceiling(hardness / BareFistRules.Power) * BareFistRules.HitSeconds(hard: true);
+        double pickaxe = Math.Ceiling(hardness / _content.GetItem("wood_pickaxe")!.Tool!.MiningPower) * MiningRules.ToolHitSeconds;
+        Assert.InRange(hand, 8.0, 10.0);
+        Assert.InRange(hand / pickaxe, 2.5, 3.5);
+
+        // Soft blocks and the tools keep their rhythm.
+        Assert.Equal(0.22f, BareFistRules.HitSeconds(hard: false));
+        Assert.Equal(0.28f, MiningRules.ToolHitSeconds);
+    }
+
+    [Fact]
     public void InHardSurvival_StoneGivesWay_AndEveryHitCostsMoreThanTheLast()
     {
         var (server, repo, player, pos) = Stage("stone");

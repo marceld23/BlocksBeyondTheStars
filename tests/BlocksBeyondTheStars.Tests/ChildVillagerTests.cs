@@ -228,7 +228,7 @@ public sealed class ChildVillagerTests
                     var people = server.PersonKeysForTest;
                     foreach (var group in children.GroupBy(c => c.Settlement))
                     {
-                        Assert.InRange(group.Count(), 1, 3); // two in a hamlet or a village, three in a town or a city
+                        Assert.InRange(group.Count(), 1, server.ChildCapForTest(group.Key)); // two in a hamlet or a village, three in a town or a city, six with a school (#4682)
                     }
 
                     Assert.All(children, c =>

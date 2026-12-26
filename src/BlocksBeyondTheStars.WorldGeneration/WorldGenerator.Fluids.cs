@@ -82,6 +82,11 @@ public sealed partial class WorldGenerator
             return 0;
         }
 
+        if (RimLakeClaims(planet, WonderFor(planet), worldX, worldZ))
+        {
+            return 0; // generation 63 (#4672): the lake in a hollow and its rim hold no pond of another level
+        }
+
         // Flat-ground gate — sampled lazily, only inside the pond mask, so it doesn't cost on every column.
         if (SurfaceSlope(planet, worldX, worldZ) > PondMaxSlope)
         {
@@ -417,6 +422,11 @@ public sealed partial class WorldGenerator
     /// a pond the sealed level leaves dry still shows as water at map scale; below generation 24 it is the exact answer.</summary>
     private bool MapPondAt(PlanetType planet, int worldX, int worldZ, int surfaceY)
     {
+        if (TryGetRimLake(planet, worldX, worldZ, out _, out _, out bool lava) && !lava)
+        {
+            return surfaceY > ResolveSeaFluid(planet).Level; // #4672 (generation 63): on the map too; a bed below the sea is water there already
+        }
+
         if (!HasUplandPonds(planet, out int seaLevel, out double pondThreshold) || surfaceY <= seaLevel)
         {
             return false;
@@ -441,7 +451,8 @@ public sealed partial class WorldGenerator
         // The global sea owns columns at/below sea level — Generate skips the river fill there, so we must
         // too — and a volcano crater's molten pool is never a river column (#477).
         int seaLevel = ResolveSeaFluid(planet).Level;
-        if (SurfaceHeight(planet, worldX, worldZ) <= seaLevel || TryGetVolcanoCrater(planet, worldX, worldZ, out _))
+        if (SurfaceHeight(planet, worldX, worldZ) <= seaLevel || TryGetVolcanoCrater(planet, worldX, worldZ, out _)
+            || TryGetRimLake(planet, worldX, worldZ, out _, out _, out _)) // #4672: the lake it flows into
         {
             return 0;
         }
@@ -479,7 +490,8 @@ public sealed partial class WorldGenerator
 
         waterTopY = col.WaterSurfaceY;
         bedY = col.BedY;
-        roofY = col.Mouth ? col.RoofY : System.Math.Min(col.RoofY, surfaceY - 1);
+        roofY = col.Mouth ? col.RoofY : System.Math.Min(col.RoofY,
+            UndergroundRoofLimit(surfaceY, TryGetRimLake(planet, worldX, worldZ, out _, out _, out _)));
         return true;
     }
 
@@ -491,13 +503,22 @@ public sealed partial class WorldGenerator
         var (seaLevel, seaFluid) = ResolveSeaFluid(planet);
         var waterId = _content.GetBlock("water")?.NumericId ?? BlockId.Air;
         bool water = seaFluid == waterId && !waterId.IsAir && SurfaceHeight(planet, worldX, worldZ) + 1 <= seaLevel;
+        if (TryGetRimLake(planet, worldX, worldZ, out _, out _, out bool lavaLake))
+        {
+            water = !lavaLake; // generation 63 (#4672): a crater lake is water for the town planner and the pads too
+            if (lavaLake)
+            {
+                return false;
+            }
+        }
+
         if (!water)
         {
             // An upland pond (a hot one is lava) — or, where no pond is, a river channel. The pond is asked once (#3068):
             // the river answer is 0 on a pond column anyway, and the pad search asks this for every footprint column.
             water = SurfacePondDepth(planet, worldX, worldZ) > 0
                 ? !IsHotZoneAt(planet, worldX, worldZ)
-                : RiverDepthBesidePond(planet, worldX, worldZ) > 0;
+                : RiverDepthBesidePond(planet, worldX, worldZ) > 0 || OasisWaterAt(planet, worldX, worldZ); // #4672: an oasis from generation 63 on
         }
 
         if (!water)
@@ -530,7 +551,8 @@ public sealed partial class WorldGenerator
         var (seaLevel, seaFluid) = ResolveSeaFluid(planet);
         var waterId = _content.GetBlock("water")?.NumericId ?? BlockId.Air;
         return seaLevel != int.MinValue && seaFluid == waterId && !waterId.IsAir
-               && SurfaceHeight(planet, worldX, worldZ) + 1 <= seaLevel;
+               && SurfaceHeight(planet, worldX, worldZ) + 1 <= seaLevel
+               && !TryGetRimLake(planet, worldX, worldZ, out _, out _, out _); // #4672: a lake whose bed lies below the sea is no sea
     }
 
     /// <summary>True if this surface column is under a LAVA sea — or inside a volcano's molten summit
@@ -540,6 +562,11 @@ public sealed partial class WorldGenerator
         if (TryGetVolcanoCrater(planet, worldX, worldZ, out _))
         {
             return true;
+        }
+
+        if (TryGetRimLake(planet, worldX, worldZ, out _, out _, out bool lavaLake))
+        {
+            return lavaLake; // generation 63 (#4672)
         }
 
         var (seaLevel, seaFluid) = ResolveSeaFluid(planet);
@@ -588,6 +615,11 @@ public sealed partial class WorldGenerator
         if (wg.Generation >= 1 && !waterId.IsAir)
         {
             int sy = SurfaceHeight(planet, worldX, worldZ);
+            if (TryGetRimLakeColumn(planet, wg, worldX, worldZ, sy, out waterTopY, out seabedY, out bool lavaLake))
+            {
+                return !lavaLake; // generation 63 (#4672): the lake owns the column, whatever classic body would claim it
+            }
+
             bool classic = sy <= seaLevel
                 || SurfacePondDepth(planet, worldX, worldZ) > 0
                 || TryGetVolcanoCrater(planet, worldX, worldZ, out _)
@@ -667,6 +699,13 @@ public sealed partial class WorldGenerator
             return false;
         }
 
+        if (TryGetRimLake(planet, worldX, worldZ, out int rimTop, out int rimBed, out bool lavaLake))
+        {
+            lavaTopY = lavaLake ? rimTop : 0;
+            bedY = lavaLake ? rimBed : 0;
+            return lavaLake; // generation 63 (#4672)
+        }
+
         var (seaLevel, seaFluid) = ResolveSeaFluid(planet);
         if (seaFluid == lavaId && surfaceY + 1 <= seaLevel)
         {
@@ -693,18 +732,24 @@ public sealed partial class WorldGenerator
                 return true;
             }
 
-            // Generation-1 lava lakes (#1647): caldera and shield-volcano summit lakes on volcanic worlds.
-            var wg = WonderFor(planet);
-            if (wg.Generation >= 1 && !field.TryGet(worldX, worldZ, out _) && SurfacePondDepth(planet, worldX, worldZ) == 0
-                && TryGetGen1Water(planet, wg, worldX, worldZ, surfaceY, out int g1Top, out int g1Bed, out var g1Fluid)
-                && g1Fluid == lavaId)
-            {
-                lavaTopY = g1Top;
-                bedY = g1Bed;
-                return true;
-            }
+            return !field.TryGet(worldX, worldZ, out _) && TryGetGen1LavaLake(planet, worldX, worldZ, surfaceY, lavaId, out lavaTopY, out bedY);
         }
 
         return false;
+    }
+
+    /// <summary>Generation-1 lava lakes (#1647): caldera and shield-volcano summit lakes on volcanic worlds.</summary>
+    private bool TryGetGen1LavaLake(PlanetType planet, int worldX, int worldZ, int surfaceY, BlockId lavaId, out int lavaTopY, out int bedY)
+    {
+        lavaTopY = bedY = 0;
+        var w = WonderFor(planet);
+        if (w.Generation < 1 || SurfacePondDepth(planet, worldX, worldZ) != 0
+            || !TryGetGen1Water(planet, w, worldX, worldZ, surfaceY, out int top, out int bed, out var fluid) || fluid != lavaId)
+        {
+            return false;
+        }
+
+        (lavaTopY, bedY) = (top, bed);
+        return true;
     }
 }

@@ -133,12 +133,16 @@ public sealed class SettlementStructure
         {
             Colour = Colour,
             ColumnFloors = ColumnFloors,
+            Lots = Lots,
         };
 
     /// <summary>#3588: the column map of a settlement built from a plan — per column (<c>x * Length + z</c>) the floor row of
     /// that column (its foundation, structure-local), or −1 for a column the settlement does not claim. Null for every other
     /// structure: there the whole box stands on row 0.</summary>
     public sbyte[]? ColumnFloors { get; internal set; }
+
+    /// <summary>The building lots of a settlement built from a plan (structure-local columns); empty for every other structure.</summary>
+    public IReadOnlyList<(int X, int Z, int W, int L)> Lots { get; internal set; } = System.Array.Empty<(int, int, int, int)>();
 
     /// <summary>Whether the structure carries a column map (#3588).</summary>
     public bool HasColumnMap => ColumnFloors != null;
@@ -412,6 +416,10 @@ public static partial class SettlementGenerator
         string[]? assigned = kit != null && !replay
             ? AssignKitModules(kit, kitPool, cols * rows, PlotRoleAt, m => KitStyleOk(m) && m.Width <= building && m.Height <= h - 1 && m.Length <= building, seed)
             : null;
+        if (assigned != null && kitPool != null && !ruined && terrainGeneration >= WorldDescription.TownLifeGeneration)
+        {
+            FamilyHouses.Settle(assigned, kitPool, tier, seed, maxHeight: h - 1); // #4681: families live in a new plot-grid settlement too
+        }
 
         // Plot roles: building 0 = market, building 1 = mission board, rest = dwellings.
         int buildings = 0;

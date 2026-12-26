@@ -1434,6 +1434,7 @@ namespace BlocksBeyondTheStars.Client
             // The armor pack, the folded glider or the tank replaces the suit's life-support pack (the same spot on the back).
             _gearPack = pack || tank || glider;
             ApplySuitPackVisible();
+            ApplyFaceVisibility(); // #4679: the closed Guardian helmet hides the face
 
             if (GearLook.Has(mask, GearLook.Lamp))
             {
@@ -1794,10 +1795,12 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Reconciles the face plate + stock-feature renderers with the current visibility and whether
-        /// a custom face is set. Idempotent — called from both <see cref="SetFace"/> and <see cref="SetVisible"/>.</summary>
+        /// a custom face is set. A closed helmet hides all of it (<see cref="FaceCovered"/>, #4679). Idempotent — called from
+        /// <see cref="SetFace"/>, <see cref="SetGear"/> and <see cref="SetVisible"/>.</summary>
         private void ApplyFaceVisibility()
         {
             bool custom = !FacePalette.IsEmpty(_faceString);
+            bool shown = _visible && !FaceCovered;
             foreach (var f in _faceFeatures)
             {
                 if (f != null)
@@ -1805,7 +1808,7 @@ namespace BlocksBeyondTheStars.Client
                     var r = f.GetComponent<Renderer>();
                     if (r != null)
                     {
-                        r.enabled = _visible && !custom;
+                        r.enabled = shown && !custom;
                     }
                 }
             }
@@ -1815,7 +1818,7 @@ namespace BlocksBeyondTheStars.Client
                 var pr = _facePlate.GetComponent<Renderer>();
                 if (pr != null)
                 {
-                    pr.enabled = _visible && custom;
+                    pr.enabled = shown && custom;
                 }
             }
 
@@ -1824,7 +1827,7 @@ namespace BlocksBeyondTheStars.Client
                 var vr = _visorBand.GetComponent<Renderer>();
                 if (vr != null)
                 {
-                    vr.enabled = _visible && !custom; // #1776: the glass gives way to the drawn face
+                    vr.enabled = shown && !custom; // #1776: the glass gives way to the drawn face
                 }
             }
 

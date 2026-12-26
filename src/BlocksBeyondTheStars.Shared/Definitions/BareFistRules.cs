@@ -18,6 +18,14 @@ namespace BlocksBeyondTheStars.Shared.Definitions
         /// <summary>The effort of one hit — less than the wooden pickaxe's 0.6, so the first tool is worth making.</summary>
         public const float Power = 0.4f;
 
+        /// <summary>Seconds between two hits of the fist on a block it <see cref="Covers"/> (#4673): a stone block takes about
+        /// nine seconds by hand and three with the wooden pickaxe. With the old rhythm of the soft blocks the hand was hardly
+        /// slower than the first tools. The price in health is per hit, so a block costs what it always did.</summary>
+        public const float HardHitSeconds = 0.55f;
+
+        /// <summary>Seconds between two hits of the hand on a soft block — earth, sand, plants — in every game mode.</summary>
+        public const float SoftHitSeconds = 0.22f;
+
         /// <summary>Health a hit costs on an untouched block, and how much more it costs on one about to break.</summary>
         public const float HurtAtFirst = 0.5f;
         public const float HurtByCracks = 1.5f;
@@ -29,6 +37,9 @@ namespace BlocksBeyondTheStars.Shared.Definitions
         /// <paramref name="tool"/> being what the player holds: nothing, or a thing that is no tool.</summary>
         public static bool Covers(ToolProperties tool, BlockDefinition block)
             => tool.Kind == ToolKind.None && block.RequiredTool == ToolKind.Drill && block.MinToolTier <= MaxToolTier;
+
+        /// <summary>Seconds between two hits of the bare hand; <paramref name="hard"/>: on a block that hurts it.</summary>
+        public static float HitSeconds(bool hard) => hard ? HardHitSeconds : SoftHitSeconds;
 
         /// <summary>The health one hit costs when it leaves the block cracked by <paramref name="cracked"/> (0 untouched …
         /// 1 broken).</summary>

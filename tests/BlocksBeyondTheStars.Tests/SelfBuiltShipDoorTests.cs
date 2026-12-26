@@ -363,7 +363,7 @@ public sealed class SelfBuiltShipDoorTests : IDisposable
     }
 
     [Fact]
-    public void TheHatchOfAnAuthoredShip_Stays_AndAnswersInTheShipsOwnWords()
+    public void TheHatchOfAnAuthoredShip_StaysOnASpacewalk_AndComesOutInTheCabin()
     {
         var server = Started("door_authored", out var repo, starterShip: true);
         using (repo)
@@ -372,28 +372,25 @@ public sealed class SelfBuiltShipDoorTests : IDisposable
             var (origin, size) = server.LandedShipBoundsForTest("Pilot");
             var hatch = server.DoorFits.Single(d => (int)Math.Floor(d.Pos.Z) == origin.Z && d.Pos.X >= origin.X && d.Pos.X <= origin.X + size.X);
             var cell = new Vector3i((int)Math.Floor(hatch.Pos.X), (int)Math.Floor(hatch.Pos.Y), (int)Math.Floor(hatch.Pos.Z));
-            pilot.State.Position = new Vector3f(cell.X + 0.5f, cell.Y, cell.Z + 1.5f);
-            int doors = server.DoorCount;
 
-            // #4431: on the player's own ship this used to read "This settlement is protected."
-            Assert.Equal(new[] { "@srv.protect.ship_door" }, Answers(pilot, () => WorldMine(server, pilot, cell)));
-            Assert.Equal(doors, server.DoorCount);
-
-            // Inside the ship in flight the hull stands left of x = 0, where a mined cell arrives wrapped to the far end
-            // of the world: the hatch is found the short way round the seam (it used to be found not at all).
+            // On a spacewalk the hatch is aimed at as a cell of the hull: an answer instead of "nothing to mine".
             int hatchX = cell.X - origin.X;
             server.EnterSpace("Pilot");
             server.EnterShipInterior("Pilot");
+            server.StartEvaFromShip("Pilot");
+            Assert.True(pilot.State.InEva);
+            Assert.Equal(new[] { "@srv.structure.door_from_inside" }, Answers(pilot, () => StructureMine(server, Ship, hatchX, 1, 0)));
+
+            // Inside the ship in flight the hull stands left of x = 0, where a mined cell arrives wrapped to the far end
+            // of the world: the hatch is found the short way round the seam (it used to be found not at all).
+            server.EnterShipInterior("Pilot");
+            server.Tick(0.6);
+            server.Tick(0.6);
             var (inside, _) = server.LandedShipBoundsForTest("Pilot");
             Assert.True(inside.X < 0, "the ship interior no longer crosses x = 0 — this case needs another seam");
             pilot.State.Position = Centre(inside, hatchX, 1, 1);
             var aimed = AimedDoorCell(server, Centre(inside, hatchX, 1, 0));
-            Assert.Equal(new[] { "@srv.protect.ship_door" }, Answers(pilot, () => WorldMine(server, pilot, aimed)));
-
-            // On a spacewalk the hatch is aimed at as a cell of the hull: the same answer instead of "nothing to mine".
-            server.StartEvaFromShip("Pilot");
-            Assert.True(pilot.State.InEva);
-            Assert.Equal(new[] { "@srv.protect.ship_door" }, Answers(pilot, () => StructureMine(server, Ship, hatchX, 1, 0)));
+            Assert.Equal(new[] { "@srv.ship.hatch_taken" }, Answers(pilot, () => WorldMine(server, pilot, aimed))); // #4669
         }
     }
 }

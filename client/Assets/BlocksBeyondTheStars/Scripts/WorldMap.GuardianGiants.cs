@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client
         private const string GuardianGiantKindKey = "ui.map.kind_guardian_giant";
 
         /// <summary>The colour of an awake guardian giant's marker (and its legend entry) — a warm Guardian red, apart from the
-        /// hunter shuttle camp's (the ship icon) and the Guardian core's rose (a glyph).</summary>
+        /// hunter shuttle camp's (a robot's head) and the Guardian core's rose (a glyph).</summary>
         public static readonly Color GuardianGiantCol = new Color(1f, 0.32f, 0.24f);
 
         /// <summary>A lying giant's marker: the same red, muted — it may sleep, it may be dead for good.</summary>

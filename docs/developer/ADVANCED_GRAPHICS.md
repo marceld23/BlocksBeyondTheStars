@@ -678,9 +678,20 @@ holds the decision and the tier rule.
   from `ClientSettings.ApplyCameraLook`); every other camera keeps the classic renderer, the clip recorder's clone
   camera included (a camera on the lit renderer gets a light cache of its own). The feature is found by its type name,
   which exists only on targets Unity supports, so the client compiles everywhere.
-- **Parking.** Unity's scene tracking switches itself off in a player after 64 frames without a lit camera, and the
-  next lit frame then throws every frame. `IndirectLight.OnBeginCamera` tears the feature down while the gameplay
-  camera does not use it (32 idle frames) and rebuilds it in the first frame that does.
+- **The guard** (`IndirectLight.Guard.cs`; the decisions in `Client.Core/IndirectLightGuard.cs`). Unity's scene tracking
+  switches itself off in a player after 64 frames in which nobody asked it for changes, and the next frame that uses the
+  light then throws in `SurfaceCacheWorldAdapter.UpdateMeshRenderers`, every frame, so nothing is drawn any more. The
+  feature is therefore released after 32 frames that did not use the light and built anew by the first one that does.
+  - *Used* means that the gameplay camera really draws with it. A camera that begins and draws nothing does not count
+    (`Draws`): an empty culling mask (`CutsceneStage` blinds the world camera that way for the length of a synthetic
+    stage), nothing to draw into, another renderer. Until #4671 these frames counted, so a stage of more than 64 frames
+    broke the light the moment the world came back.
+  - *When it fails all the same,* the logged exception is recognised by its stack, and the next frame builds the light
+    anew. Three failures within a minute switch the session to the classic light, the way the player's switch does; the
+    next world tries again.
+  - *The crash report* carries what the guard knew under `indirectLight`: `idleFrames` (before the failing frame),
+    `longestIdleFrames`, `blindFrames` (begun, nothing drawn), `framesSinceBuilt`, `renewals`, `secondsInSession`,
+    `failures`, `givenUp`. A small `framesSinceBuilt` means that a fresh light failed: then the cause is another one.
 - **The rays' scene** (`IndirectLight.RayScene.cs`): chunk renderers within 96 m of the camera carry rendering layer
   bit 8 (`SweepNear`, 8 m of slack so a chunk does not flicker in and out), the sun carries it too. A chunk mesh
   for the rays keeps raw vertex and index buffers and only the sub-meshes it has faces for
@@ -813,7 +824,7 @@ Ordered by impact ÷ effort. These are the next polish milestones; each is prese
   `VolumetricLightPolicy`, `LampOccupancy`.
 - Suit headlamp (#3229–#3234, scattered light #4359): `Shaders/Headlamp.hlsl`, `Headlamp.cs`, `HeadlampScatter.cs`,
   `PlayerController.Gear.cs`, `PlayerAvatar.Lamp.cs`, `RemotePlayers.Lamps.cs`; Client.Core `HeadlampRules`.
-- Real-time indirect light (#4361, ADR 0023): `IndirectLight.cs`, `IndirectLight.RayScene.cs`,
+- Real-time indirect light (#4361, ADR 0023): `IndirectLight.cs`, `IndirectLight.RayScene.cs`, `IndirectLight.Guard.cs`,
   `ChunkMesher.RayScene.cs`, `Shaders/IndirectLight.hlsl`, the `DepthNormals` and `Meta` passes of `BlockAtlas.shader`;
   editor scripts `IndirectLightBuild.cs`, `IndirectLightShaderStripper.cs`.
 - The dark (#3265): `ChunkMesher.Skylight.cs`, `Sky.Dark.cs`, `AtmosphereProbe.cs`, `AtmosphereCommon.hlsl`

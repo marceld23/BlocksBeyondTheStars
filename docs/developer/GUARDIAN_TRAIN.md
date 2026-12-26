@@ -66,7 +66,7 @@ The state lives in `GuardianTrainSystem` (+ `.Chase.cs`, `.Stations.cs`) behind 
   and VEGA explains. A chaser rides wagon 0's frame (`Chasers`), placed at `ChaseStart` beside the head and clamped
   into the chase box (±10 across, −3…+12 up, from the train's tail − 8 to 10 ahead of the head); their suit energy is
   refilled every tick. The train runs by hand at 8 blocks/s, so it carries on to the line's ends. The roof cannons (one
-  per unbroken cannon wagon) fire at the nearest chaser in reach; a cannon at zero burns its wagon out (the item gains
+  per unbroken cannon wagon) fire at the nearest chaser in reach (in Hard Survival 1.5 times the damage, #4674); a cannon at zero burns its wagon out (the item gains
   `_broken`). The head refuses every blow while a cannon stands. At a line end the bounce calls `OnTurned`: the facing
   flips and the arc moves by the train's span, so the head leads again, and a `GuardianTrainStatus` with a 1.2 s
   blackout covers the snap. The head at zero: the train halts for good (broken head), every chaser and the striker get

@@ -122,7 +122,7 @@ public sealed partial class WorldGenerator
         matY = 0;
         var field = RiverFieldFor(planet);
         if (!field.TryGetPooled(worldX, worldZ, out _) || !field.TryGet(worldX, worldZ, out var col)
-            || col.WaterSurfaceY <= col.BedY)
+            || col.WaterSurfaceY <= col.BedY || RimLakeClaims(planet, w, worldX, worldZ))
         {
             return false;
         }

@@ -85,6 +85,7 @@ public sealed partial class GameContent
             {
                 s.Colors ??= Array.Empty<string>();
                 s.Paint ??= Array.Empty<string>();
+                s.Replaces ??= Array.Empty<string>();
                 list.Add(s);
             }
         }

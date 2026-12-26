@@ -405,6 +405,17 @@ every registered message is handled by exactly one side (apart from voice and `J
 **World = seed + parameters + deltas**: clients receive generated chunks
 plus persisted edits, never the full natural world.
 
+**The world stream has a channel of its own** (#1534, protocol v5): chunks and block changes travel beside everything
+else, so a journey's first ground can arrive before the `WorldReset` that announces its world, and the last ground of the
+world just left after it. Each such message carries its world's number, and `Client.Core/WorldStreamOrder.cs` sorts them.
+The number belongs to the *place*: on a journey A → B → A early ground of the second visit looks like a leftover of the
+first (#4670 — it was thrown away, the server had it booked as sent, and a square hole stayed beside the landing pad). So
+both are parked, and the stream's own order decides: the first message of B proves that everything parked before it is a
+leftover; whatever is parked later waits for its announcement. Pieces are handed on in the order the server sent them,
+so an old piece never replaces a newer one. The buffer holds 512 messages (oldest out first). Entities, doors and the
+other per-world lists travel on the same channel as the `WorldReset` and need none of this; a far-terrain tile of another
+world is dropped, because the client asks for it again.
+
 ## Multi-world & instancing
 
 `WorldManager` + `LoadedWorld` let several voxel worlds be resident at once — one per occupied

@@ -18,7 +18,8 @@ namespace BlocksBeyondTheStars.Client
     /// the player's switch off, nothing here does anything and the picture is the classic one.</para>
     /// <para>How it sits in the game: a second High renderer carries Unity's renderer feature, and only the gameplay
     /// camera selects it (<see cref="RendererFor"/>) — every camera on that renderer would get a light cache of its own.
-    /// The rays' scene is the block world near the camera plus the sun (<c>IndirectLight.RayScene.cs</c>).</para>
+    /// The rays' scene is the block world near the camera plus the sun (<c>IndirectLight.RayScene.cs</c>); what keeps
+    /// Unity's light alive is in <c>IndirectLight.Guard.cs</c>.</para>
     /// </summary>
     public sealed partial class IndirectLight : MonoBehaviour
     {
@@ -33,23 +34,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Unity's renderer feature, found by name: the type exists only where Unity supports the technique.</summary>
         private const string FeatureTypeName = "SurfaceCacheGIRendererFeature";
 
-        /// <summary>Frames without a lit gameplay frame after which Unity's light is torn down. Unity's own limit is
-        /// 64: in a player its scene tracking (<c>ObjectDispatcher</c>) switches itself off when nobody asks it for
-        /// changes for more than 64 frames (6000.7.0f1 lifts that limit in the Editor only), and the next frame that
-        /// uses the light then throws in <c>SurfaceCacheWorldAdapter.UpdateMeshRenderers</c> — every frame, so nothing
-        /// is drawn any more. The renderer feature builds its resources when the pipeline starts, long before the
-        /// gameplay camera exists, so in the game that limit is always hit. The light's resources therefore never sit
-        /// idle here: they are released while the gameplay camera does not use them and rebuilt, with fresh tracking,
-        /// in the first frame that does.</summary>
-        private const int IdleFrames = 32;
-
         private static readonly int GlobalId = Shader.PropertyToID("_Sc_IndirectLight");
         private static readonly int WorldLightId = Shader.PropertyToID("_Sc_Light");
 
         private static ScriptableRendererFeature _feature;
         private static int _rendererIndex = -1;
-        private static bool _lookedUp, _shipped, _parked, _gameplayLit;
-        private static int _lastLitFrame = -1;
+        private static bool _lookedUp, _shipped, _gameplayLit;
         private static float _openDay; // IndirectLightRules.OpenDay of the last frame that changed it
         private static Light _sun;
 
@@ -98,66 +88,12 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void GuardLight()
-        {
-            RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
-            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
-            RenderPipelineManager.endCameraRendering -= OnEndCamera;
-            RenderPipelineManager.endCameraRendering += OnEndCamera;
-        }
-
-        /// <summary>Releases the light's resources and keeps Unity from building them again until a frame needs them.</summary>
-        private static void Park()
-        {
-            _feature.SetActive(false);
-            _feature.Dispose();
-            _parked = true;
-        }
-
-        /// <summary>Runs before a camera's passes are set up. The gameplay camera on the lit renderer gets the light
-        /// switched on — rebuilt first when it sat idle; every other camera only notices when the light went unused
-        /// (the very first camera of a session parks it: the menu comes long before a world).</summary>
-        private static void OnBeginCamera(ScriptableRenderContext context, Camera camera)
-        {
-            if (!Shipped)
-            {
-                return;
-            }
-
-            // Active as well: a caller that switches the light off without moving the camera to its classic renderer
-            // must not leave Unity's light running unseen.
-            var cd = ClientSettings.ActiveCameraData;
-            bool lit = Active && _gameplayLit && cd != null && camera != null && camera.gameObject == cd.gameObject;
-            int frame = Time.frameCount;
-            int idle = _lastLitFrame < 0 ? int.MaxValue : frame - _lastLitFrame;
-            if (!lit)
-            {
-                if (!_parked && idle > IdleFrames)
-                {
-                    Park();
-                }
-
-                return;
-            }
-
-            if (_parked || idle > IdleFrames)
-            {
-                _feature.Dispose(); // drops whatever sat idle; Unity builds it anew in this frame's setup
-                _feature.SetActive(true);
-                _parked = false;
-            }
-
-            _lastLitFrame = frame;
-            LendShadeHue();
-        }
-
         /// <summary>Takes the switch from <see cref="HighDetails.Configure"/>. The camera's renderer follows in
         /// <see cref="ClientSettings.ApplyCameraLook()"/>, the chunk meshes through the look's mesh key
         /// (<see cref="MeshKey"/>): every loaded chunk is meshed again in the layout the new state needs.</summary>
         public static void Configure(bool on)
         {
-            bool active = on && Supported;
+            bool active = on && Supported && !Guard.GivenUp; // #4671: given up = switched off until the next world
             PublishShares(active);
             if (active == Active)
             {
@@ -266,13 +202,24 @@ namespace BlocksBeyondTheStars.Client
                 paint.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
 
-            host.AddComponent<IndirectLight>();
+            _session = host.AddComponent<IndirectLight>();
+            BeginGuardedSession(host);
         }
 
-        private void OnDestroy() => PublishShares(false);
+        private void OnDestroy()
+        {
+            if (ReferenceEquals(_session, this)) // a rig torn down late does not end the session after it
+            {
+                _session = null;
+                Guard.EndSession();
+            }
+
+            PublishShares(false);
+        }
 
         private void Update()
         {
+            HonourGuard();
             if (!Active)
             {
                 if (Chunks.Count > 0)

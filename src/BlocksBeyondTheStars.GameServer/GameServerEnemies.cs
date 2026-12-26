@@ -109,9 +109,9 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!PlanetEnemiesActive)
+        if (!_hostileStandDownSystem.MachinesMayAct())
         {
-            return;
+            return; // #4668: and the machines that were here are gone with the first tick under such rules
         }
 
         // Eligible targets: joined players on the surface (outside the ship, not flying in space).
@@ -314,7 +314,7 @@ public sealed partial class GameServer
                 if (WrapDistSq(p.Position, enemy.Position) <= reach * reach
                     && HasLineOfSight(enemy.Position, p.Position)) // can't bite a target it can't see — duck behind cover/into a cave to break it
                 {
-                    DamagePlayer(p, (float)(enemy.DamagePerSecond * dt), mitigated: true);
+                    DamagePlayer(p, (float)(enemy.DamagePerSecond * dt) * ModeDamageFactor(enemy), mitigated: true); // #4674
                     NoteCombat(session); // #2286
                     NoteHitFrom(session, enemy, enemy.Position); // #2564: the HUD marker points at this machine
                     MarkPlayerStateDirty(session); // #1530: one state per tick, not one per biting machine

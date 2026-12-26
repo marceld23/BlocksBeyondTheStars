@@ -522,6 +522,7 @@ public sealed partial class GameServer
         PlaceInteriorLights(s);
         s.Baseline.Clear();
         s.Baseline.UnionWith(s.Cells.Keys);
+        HullHatches.Adopt(s); // #4669: the design's own doors, before the owner's edits are laid over them
         if (persistEdits)
         {
             ApplyPersistedShipEdits(s);
@@ -630,6 +631,11 @@ public sealed partial class GameServer
         foreach (var edit in _repo.LoadStructureEdits(StructureEditStoreId(s)))
         {
             var pos = edit.WorldPosition;
+            if (HullHatches.IsRecord(pos))
+            {
+                s.Hatches?.LoadRecord(pos, taken: edit.Shape == OwnerRemovedMark); // #4669: a hatch the owner took out
+                continue;
+            }
 
             // #2119: a door the owner built is a doorway, not a voxel — the cell stays air and a real door hangs in it.
             if (edit.Block != BlockId.AirValue && _content.BlockById(new BlockId(edit.Block)) is { } def && DoorBlocks.IsDoorBlock(def.Key))
@@ -655,6 +661,8 @@ public sealed partial class GameServer
             bool air = edit.Block == BlockId.AirValue;
             s.Set(pos, new BlockId(edit.Block), air ? 0 : edit.Tint, air ? 0 : edit.Glow, air ? 0 : edit.Shape);
         }
+
+        s.Hatches?.TakeChanges(); // nobody has seen this ship yet
     }
 
     /// <summary>Persistence id of a ship structure's per-cell deltas. Historically all of a player's ships
@@ -994,6 +1002,7 @@ public sealed partial class GameServer
                 Block = BlockId.AirValue,
             });
 
+            PublishShipHatches(s); // #4669
             if (s.Kind == "station")
             {
                 ResendStationDesignIfBoxChanged(instance, s, boxBefore); // #2607: after the block change, so the chips still fly
@@ -1069,10 +1078,9 @@ public sealed partial class GameServer
             return;
         }
 
-        // #2148: a ship's doorways stay open — the owner's own doors (#2119) and the design's openings alike (#4426: a
-        // hull cell taken out beside the hatch goes back in); #2607: a station's doorways too.
-        if (s.Kind == "ship"
-            && ShipExtensionGeometry.ShipDoorwayRefusal(s, pos, _ship.IsCustom, DoorBlocks.IsDoorBlock(blockDef.Key)) is { } doorway)
+        // #2148: no block goes into a doorway the owner hung a door in (#2119); the doorway of the ship's own hatch may be
+        // walled up (#4669); #2607: a station's doorways stay open.
+        if (s.Kind == "ship" && OwnShipDoorwayRefusal(session, s, pos, blockDef, shape: 0) is { } doorway) // built as a cube out here
         {
             Reject(session, "structure", doorway);
             return;
@@ -1165,6 +1173,7 @@ public sealed partial class GameServer
             Tint = evaTint,
             Glow = evaGlow,
         });
+        PublishShipHatches(s); // #4669
 
         // item 20 S4: building a hull + airlock around a station core commissions it (boardable + on the map);
         // keep an already-commissioned station's persisted build up to date.
@@ -1345,15 +1354,6 @@ public sealed partial class GameServer
             return;
         }
 
-        // Nothing goes into a doorway (#2148): neither where the owner hung a door (#2119) nor into the design's own
-        // openings — the hatch included, which a block used to wall up while its energy door still "opened". #4426: a
-        // hull cell the owner took out beside the hatch is no doorway, it goes back in.
-        if (ShipExtensionGeometry.ShipDoorwayRefusal(s, pos, _ship.IsCustom) is { } doorway)
-        {
-            Reject(session, "structure", doorway);
-            return;
-        }
-
         bool attached = !s.Get(new Vector3i(pos.X + 1, pos.Y, pos.Z)).IsAir
             || !s.Get(new Vector3i(pos.X - 1, pos.Y, pos.Z)).IsAir
             || !s.Get(new Vector3i(pos.X, pos.Y + 1, pos.Z)).IsAir
@@ -1380,11 +1380,11 @@ public sealed partial class GameServer
             return;
         }
 
-        // #4426: the gap beside a door closes with a block — a second door never goes into the same doorway.
-        if (DoorBlocks.IsDoorBlock(blockDef.Key)
-            && ShipExtensionGeometry.ShipDoorwayRefusal(s, pos, _ship.IsCustom, door: true) is { } secondDoor)
+        // Nothing goes into a doorway the owner hung a door in (#2148, #2119), and no second door into any doorway (#4426).
+        // #4669: the doorway of the ship's own hatch may be walled up — the hatch follows what is left of it.
+        if (OwnShipDoorwayRefusal(session, s, pos, blockDef, HullPlacementShape(s, intent, blockDef, pos, p.Yaw)) is { } doorway)
         {
-            Reject(session, "structure", secondDoor);
+            Reject(session, "structure", doorway);
             return;
         }
 
@@ -1467,6 +1467,7 @@ public sealed partial class GameServer
         {
             var foot = new Vector3i(pos.X + fdx, pos.Y, pos.Z + fdz);
             if (!ShipCellBuildable(rec, foot) || !s.Get(foot).IsAir || PlacedDoorCovering(s, foot) is not null
+                || DoorOpeningCells(s).Contains(foot) // #4669: a bed never lies in the hatch and pushes it aside
                 || ParkedShipCellRefusal(session, rec, foot, selfBuilt: false) is not null) // #3221: the foot is a cell too
             {
                 shape = PropShapes.BedSingleCell; // no room for the foot half in this cabin — keep the short bed
@@ -1511,6 +1512,7 @@ public sealed partial class GameServer
             Glow = glow,
             Shape = shape,
         });
+        PublishShipHatches(s); // #4669: a wall beside or in the hatch changed
     }
 
     /// <summary>The packed form a prop takes when it is built INTO a ship (#1943) — the structure-grid twin of

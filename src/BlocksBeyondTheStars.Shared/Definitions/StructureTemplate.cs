@@ -369,11 +369,35 @@ public static class StructureRoles
     /// the counter where the cyborg trader sells cyber parts, an armchair and the trader's back room.</summary>
     public const string ImplantShop = "implant_shop";
 
+    // --- the town life (terrain generation 63, #4682-#4684): three more city buildings of the eighth city kits — the school
+    // also of the fourth town kits. They are no weighted draws but come on top of a plan's other buildings
+    // (IsTownLifeBuilding, SettlementPlanner.PickExtras), so no older building becomes rarer. ---
+
+    /// <summary>A school (#4682): the classroom with the board and eight pupils' desks, the teacher's flat upstairs, a fenced
+    /// yard beside it. Cities have a bigger one than towns.</summary>
+    public const string School = "school";
+
+    /// <summary>A city's scrapyard (#4683): a fenced yard of scrap — with the scrap dealer's house beside it, or the yard
+    /// alone (nobody's home).</summary>
+    public const string Scrapyard = "scrapyard";
+
+    /// <summary>A city's fire station (#4684): the hall with the red fire engine, the hose tower, the firefighter's room.</summary>
+    public const string FireStation = "fire_station";
+
+    /// <summary>The town life functions, in the order a plan places them.</summary>
+    public static readonly string[] TownLifeBuildings = { School, FireStation, Scrapyard };
+
+    /// <summary>Whether a function names one of the buildings of generation 63 (<see cref="TownLifeBuildings"/>). A planned
+    /// kit's entry of such a function gives its <see cref="KitEntry.Weight"/> as the chance in per cent that a settlement
+    /// of its style has it.</summary>
+    public static bool IsTownLifeBuilding(string? function) => function is School or Scrapyard or FireStation;
+
     /// <summary>The city building functions.</summary>
-    public static readonly string[] CityBuildings = { TownHall, ClockTower, Pharmacy, Garage, Police, Restaurant, ImplantShop };
+    public static readonly string[] CityBuildings = { TownHall, ClockTower, Pharmacy, Garage, Police, Restaurant, ImplantShop, School, Scrapyard, FireStation };
 
     /// <summary>Whether a function names a city building (<see cref="CityBuildings"/>).</summary>
-    public static bool IsCityBuilding(string? function) => function is TownHall or ClockTower or Pharmacy or Garage or Police or Restaurant or ImplantShop;
+    public static bool IsCityBuilding(string? function)
+        => function is TownHall or ClockTower or Pharmacy or Garage or Police or Restaurant or ImplantShop || IsTownLifeBuilding(function);
 
     public static readonly string[] PlotRoles = { House, Market, Board, Greenhouse, Tavern, Workshop, Clinic, Shop, Armory, Library, Stable, Quarry, Studio, Newsroom, Depot, Field, Garden, Pen };
     public static readonly string[] CityRoles = { CityHousing, CityMarket, CityHall, CityGarden, CityTower, CityPlaza, CityQuay };
@@ -390,11 +414,12 @@ public static class StructureRoles
     /// the edge (the farm functions, the greenhouse, the stable and the quarry), 1 in between (houses, workshops, the other
     /// professions and any free name). The city buildings (generation 52): the town hall and the clock tower at the plaza;
     /// the pharmacy and the tuning garage in between (a workshop's ring — at the edge the garage would grow last, after
-    /// every house, and a full grown city drops about every third one); the police station (generation 57) in between too.</summary>
+    /// every house, and a full grown city drops about every third one); the police station (generation 57) in between too, and so
+    /// are the school and the fire station (generation 63). The scrapyard wants the edge: nobody lives beside scrap.</summary>
     public static int Ring(string? function) => function switch
     {
         Market or Board or Tavern or TownHall or ClockTower => 0,
-        Field or Garden or Pen or Greenhouse or Stable or Quarry => 2,
+        Field or Garden or Pen or Greenhouse or Stable or Quarry or Scrapyard => 2,
         _ when IsLandmark(function) => 0, // a place's landmark stands at its heart
         _ => 1,
     };

@@ -221,6 +221,7 @@ public sealed partial class GameServer
         public double PlayNextAt;               // uptime of its next run
         public double ChildWaveAt;              // uptime from which it waves at a passing player again
         public int ChildLine;                   // which of its answers comes next when a player speaks to it
+        public SchoolChild? School;             // its school day (SchoolDaySystem.cs), null until it has looked at the clock once
         public bool HasPet;                     // one of the households that keep a small animal (GameServerHouseholdPets.cs)
         public bool VisitingPilot;              // the merchant of a trader ship moored at this station (GameServerDockedTraders.cs)
         public bool ServiceRounds;              // the one of a kit station's crew that walks the posts by day (GameServerStationRounds.cs)

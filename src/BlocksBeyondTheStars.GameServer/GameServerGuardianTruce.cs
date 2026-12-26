@@ -21,6 +21,8 @@ public sealed partial class GameServer : IGuardianTruceHost
 {
     void IGuardianTruceHost.SendVegaLine(PlayerSession session, string lineKey, byte kind) => SendVegaLine(session, lineKey, kind);
 
+    void IGuardianTruceHost.SavePlayer(PlayerSession session) => _repo.SavePlayer(session.State);
+
     /// <summary>A flight's ambient patrol: a normal-tier enemy that carries the patrol mark.</summary>
     private CombatEntity NewGuardianPatrol(string enemyKey, CombatEntityKind kind, Vector3f at)
     {
@@ -37,7 +39,7 @@ public sealed partial class GameServer : IGuardianTruceHost
     private bool GuardianTruceHolds(string pilotId) => FindSessionByPlayerId(pilotId) is { } s && _guardianTruceSystem.Holds(s);
 
     /// <summary>The damage per second a hostile in engage range deals to this pilot: none from a patrol that spares them —
-    /// VEGA tells them why, once a flight.</summary>
+    /// VEGA tells them why, once per player (a Sandbox pilot hears another line: <see cref="SandboxGuardiansHint"/>).</summary>
     private float IncomingFireFrom(PlayerSession pilot, CombatEntity hostile)
     {
         if (!_guardianTruceSystem.Spares(pilot, hostile))
@@ -45,7 +47,11 @@ public sealed partial class GameServer : IGuardianTruceHost
             return hostile.DamagePerSecond;
         }
 
-        _guardianTruceSystem.NoteSpared(pilot);
+        if (!InSandbox(pilot))
+        {
+            _guardianTruceSystem.NoteSpared(pilot);
+        }
+
         return 0f;
     }
 

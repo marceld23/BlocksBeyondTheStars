@@ -68,9 +68,9 @@ public sealed partial class GameServer
 
     private void TickBandits(double dt)
     {
-        if (!BanditsActive || _world.Planet.Void)
+        if (_world.Planet.Void || !_hostileStandDownSystem.BanditsMayAct(dt))
         {
-            return;
+            return; // #4668: switched off, the robbers leave — one a held mission needs stays, calm
         }
 
         // Eligible marks: joined players on this surface, on foot (spectating fleet admins leave no footprint).
@@ -909,10 +909,11 @@ public sealed partial class GameServer
     // ---------------- Combat hooks (called from AttackCombatEntity) ----------------
 
     /// <summary>Attacking a bandit is an answer too: any pending hold-up by it resolves as refused and it
-    /// turns on its attacker. Camp guards are always hostile already.</summary>
+    /// turns on its attacker. Camp guards are always hostile already; a robber who only waits for a mission in a world
+    /// without robbers (#4668) stays calm.</summary>
     private void OnBanditAttacked(PlayerSession attacker, CombatEntity bandit)
     {
-        if (bandit.Hostile && bandit.BanditPhase != BanditPhase.Leaving)
+        if (bandit.CalmForMission || (bandit.Hostile && bandit.BanditPhase != BanditPhase.Leaving))
         {
             return;
         }

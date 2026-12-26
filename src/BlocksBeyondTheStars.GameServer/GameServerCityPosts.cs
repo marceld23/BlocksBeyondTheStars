@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -14,8 +15,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// The people of the city buildings (#4208, #4212, #4213; docs/developer/CITY_BUILDINGS.md): the mayor in the Bürgerhaus,
 /// the pharmacist behind the pharmacy's counter, the mechanic in the tuning garage, — terrain generation 57, #4480 — the
 /// police officer behind the police station's counter, — generation 60, #4593 — the waiter behind the restaurant's and —
-/// generation 61, #4619 — the cyborg trader behind the implant shop's (<see cref="CityPosts"/>). One resident per <c>mayor</c> / <c>pharmacist</c> / <c>mechanic</c> / <c>police_officer</c> /
-/// <c>waiter</c> / <c>cyborg_trader</c> marker of an intact settlement, in marker order, after
+/// generation 61, #4619 — the cyborg trader behind the implant shop's and — generation 63, #4682-#4684 — the teacher in the
+/// school, the scrap dealer beside the scrapyard and the firefighter in the fire station (<see cref="CityPosts"/>). One resident per <c>mayor</c> / <c>pharmacist</c> / <c>mechanic</c> / <c>police_officer</c> /
+/// <c>waiter</c> / <c>cyborg_trader</c> / <c>teacher</c> / <c>scrap_dealer</c> / <c>firefighter</c> marker of an intact settlement, in marker order, after
 /// the profession residents and before the children — each from a generator of its own, so a settlement without these
 /// markers (every settlement of a world before generation 52) spawns exactly the people it always did, and a settlement
 /// with them keeps every other resident's name and look. Like the professions they come on top of the tier's resident
@@ -35,10 +37,14 @@ public sealed partial class GameServer
     /// the resident count is taken and before any other resident picks a bed, so nobody else moves into the keeper's flat and
     /// a city with few beds (an Earth metropolis) never leaves its keeper without one. The list is parallel to the post
     /// markers (null = no bed in reach). A settlement without the markers gets an empty list and keeps every bed.
+    /// From terrain generation 63 on (#4682) no keeper takes a child's bed, and a bed on the keeper's own lot goes before a
+    /// nearer one of the neighbour's; older worlds keep the people and the beds they have.
     /// </summary>
     private List<Vector3i?> ReserveCityPostBeds(SettlementInstance settlement, List<Vector3i> beds)
     {
         var reserved = new List<Vector3i?>();
+        bool ownHouse = _meta.Description.TerrainGeneration >= WorldDescription.TownLifeGeneration;
+        var childrens = ownHouse ? new HashSet<Vector3i>(TakeChildBeds(settlement, new List<Vector3i>(beds))) : new HashSet<Vector3i>();
         foreach (var (type, pos) in settlement.Markers)
         {
             if (!CityPosts.IsPost(type))
@@ -48,10 +54,17 @@ public sealed partial class GameServer
 
             int best = -1;
             double bestD = double.MaxValue;
+            var lot = ownHouse ? LotAt(settlement, pos.ToBlock()) : null;
             for (int i = 0; i < beds.Count; i++)
             {
+                if (childrens.Contains(beds[i]))
+                {
+                    continue;
+                }
+
                 double flat = WrapDistSq(pos, new Vector3f(beds[i].X, pos.Y, beds[i].Z)); // the horizontal part alone
                 double d = WrapDistSq(pos, beds[i]) + System.Math.Abs(beds[i].Y - pos.Y) * 4.0; // the measure of TakeNearestBed
+                d += lot is { } own && !OnLot(settlement, own, beds[i]) ? OtherHouse : 0.0;
                 if (flat <= CityPostBedReach * CityPostBedReach && d < bestD)
                 {
                     bestD = d;
@@ -67,6 +80,46 @@ public sealed partial class GameServer
         }
 
         return reserved;
+    }
+
+    /// <summary>What a bed in another house counts farther than any bed on the keeper's own lot.</summary>
+    private const double OtherHouse = 1e6;
+
+    /// <summary>The lot of a planned settlement a cell lies on, or null (between the lots, or no planned settlement).</summary>
+    private (int X, int Z, int W, int L)? LotAt(SettlementInstance settlement, Vector3i cell)
+    {
+        foreach (var lot in settlement.Layout?.Lots ?? System.Array.Empty<(int X, int Z, int W, int L)>())
+        {
+            if (OnLot(settlement, lot, cell))
+            {
+                return lot;
+            }
+        }
+
+        return null;
+    }
+
+    private bool OnLot(SettlementInstance settlement, (int X, int Z, int W, int L) lot, Vector3i cell)
+    {
+        int x = WorldConstants.WrapDeltaX(cell.X - settlement.Min.X - lot.X, _world.Circumference), z = cell.Z - settlement.Min.Z - lot.Z;
+        return x >= 0 && z >= 0 && x < lot.W && z < lot.L;
+    }
+
+    /// <summary>Test seam: the bed each keeper of a settlement would get if it stood in this world, per post marker — the post,
+    /// the bed, and whether the bed lies on the post's own lot — and the children's beds that are left after it.</summary>
+    internal (IReadOnlyList<(string Post, Vector3i? Bed, bool OwnLot)> Posts, int ChildBeds) CityPostBedsForTest(SettlementStructure layout)
+    {
+        var s = new SettlementInstance { Name = "test", Tier = layout.Tier, Layout = layout };
+        foreach (var m in layout.Markers)
+        {
+            s.Markers.Add((m.Type, new Vector3f(m.LocalPos.X + 0.5f, m.LocalPos.Y + 0.5f, m.LocalPos.Z + 0.5f)));
+        }
+
+        var beds = SettlementBeds(s);
+        var kept = ReserveCityPostBeds(s, beds);
+        var posts = s.Markers.Where(m => CityPosts.IsPost(m.Type)).Select((m, i) => (m.Type, kept[i],
+            kept[i] is { } bed && LotAt(s, m.Pos.ToBlock()) is { } lot && OnLot(s, lot, bed))).ToList();
+        return (posts, TakeChildBeds(s, beds).Count);
     }
 
     /// <summary>One resident per city post marker of a settlement (see the class summary). Each sleeps in the bed set aside
@@ -102,7 +155,7 @@ public sealed partial class GameServer
 
     /// <summary>Dresses a resident for its city post: role, job (the marker), nameplate key, look, what it carries (for the
     /// police officer one of the Guardian weapons, by <paramref name="heldPick"/>) and — at the pharmacy, the police
-    /// station, the restaurant and the implant shop — the market theme it sells.</summary>
+    /// station, the restaurant, the implant shop, the scrapyard and the fire station — the market theme it sells.</summary>
     private static void ApplyCityPost(ServerNpc npc, CityPost post, int heldPick)
     {
         npc.Role = post.Role;
@@ -111,7 +164,7 @@ public sealed partial class GameServer
         npc.Held = post.HeldFor(heldPick);
         if (post.Look.Length > 0)
         {
-            npc.Look = post.Look; // #4480: the officer in the old SPS armour (never the sleeper's look); #4593: the waiter; #4619: the cyborg trader
+            npc.Look = post.Look; // #4480: the officer in the old SPS armour (never the sleeper's look); #4593: the waiter; #4619: the cyborg trader; #4682-#4684: the town life
         }
 
         if (post.Trades)

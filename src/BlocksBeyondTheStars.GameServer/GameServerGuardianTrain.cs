@@ -186,7 +186,7 @@ public sealed partial class GameServer : IGuardianTrainHost
             return;
         }
 
-        DamagePlayer(p, amount, mitigated: true);
+        DamagePlayer(p, amount * ModeDamageFactor(from), mitigated: true); // #4674: the guards and the roof cannons
         NoteCombat(session);
         NoteHitFrom(session, from, from.Position);
         MarkPlayerStateDirty(session);

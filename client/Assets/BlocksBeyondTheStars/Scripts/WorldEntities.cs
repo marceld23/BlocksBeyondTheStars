@@ -152,7 +152,9 @@ namespace BlocksBeyondTheStars.Client
                 // holds its fire instead of staring at / shooting the hull.
                 bool playerAboard = Game.Aboard;
                 bool nearPlayer = toPlayer.sqrMagnitude < 64f;
-                if (e.Hostile && !playerAboard)
+                // #4668: under rules without attacks (Sandbox, machines or robbers off) nobody here looks like an attacker.
+                bool hostile = HostileActivity.Threatens(Game.Rules, e.Hostile, en.IsBandit);
+                if (hostile && !playerAboard)
                 {
                     float hostileSqr = (Game.PlayerPosition - scenePos).sqrMagnitude;
                     if (hostileSqr < Game.NearestHostileSqr)
@@ -160,10 +162,10 @@ namespace BlocksBeyondTheStars.Client
                         Game.NearestHostileSqr = hostileSqr;
                     }
                 }
-                TickGuardian(en, e, scenePos, toPlayer); // #4373: whom a robot with a gun aims at, its shots and its flame
+                TickGuardian(en, e, hostile, scenePos, toPlayer); // #4373: whom a robot with a gun aims at, its shots and its flame
                 en.Down = en.IsBandit && e.Pose == BlocksBeyondTheStars.Networking.Messages.GuardianPose.KnockedDown; // #4481: AnimateBandit lays him down
                 // A bandit faces you even while peaceful — it's walking up to TALK (the hold-up), not to graze.
-                bool facesPlayer = en.Guardian is { Aims: true } || ((e.Hostile || en.IsBandit) && nearPlayer && !playerAboard);
+                bool facesPlayer = en.Guardian is { Aims: true } || ((hostile || en.IsBandit) && nearPlayer && !playerAboard);
                 Vector3 face = facesPlayer ? toPlayer : vel;
                 if (face.sqrMagnitude > 0.01f)
                 {
@@ -181,7 +183,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else
                 {
-                    Animate(en, en.SpeedSmooth, e.Hostile);
+                    Animate(en, en.SpeedSmooth, hostile);
                 }
 
                 // #2564: the machine or bandit the server just named as the player's attacker blinks red, so the eye finds
@@ -220,7 +222,7 @@ namespace BlocksBeyondTheStars.Client
                     // Hostile attack (throttled). Hovering drones snipe with a red laser from afar; ground
                     // robots only claw in melee range. Suppressed entirely once the player is aboard the ship —
                     // they've broken off pursuit, so no laser bolts or claw swipes follow them inside.
-                    if (e.Hostile && !playerAboard && !e.Staggered && Game.WorldTime >= en.NextAttack)
+                    if (hostile && !playerAboard && !e.Staggered && Game.WorldTime >= en.NextAttack)
                     {
                         if (en.IsDrone)
                         {

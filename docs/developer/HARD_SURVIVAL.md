@@ -31,8 +31,52 @@ wins over it (nothing dies in a sandbox).
 server's option table (`--death-penalty` takes every enum name). The world-options page keeps its four steps
 None … Hard; only the mode sets Revive (`WorldCreationOptions.ReviveOnDeath` replaces the step when it is set).
 
+On top of the rules the mode makes **every Guardian machine on the ground but the scan drones hit 1.5 times as hard** (#4674). The factor is data:
+`hardSurvivalDamage` of each enemy in `data/enemies.json` (`EnemyDefinition.HardSurvivalDamage`, 1 when left out).
+
+| Enemies | Factor |
+|---|---|
+| Guardian robot (sword, laser), Boarding Guardian, hunter, legionary, tank spider, core guard, Archive Guardian | 1.5 |
+| Guardian giant | 1.5, on each of its blows (`GuardianGiantRules`): the leap 33 instead of 22 |
+| The Guardian train's roof cannons | the Guardian robot's (they have no entry in the file): 6 per shot instead of 4 |
+| Scan drone and its commander | **1, written into the file**: they are weak on purpose for young players, in every mode |
+| Everything in space (it hits the ship's hull, not the player), the training robots, robbers, wildlife | 1; the server does not read a value for them |
+
+The server multiplies at every hit (`ModeDamageFactor`, `GameServerModeDamage.cs`), before the armour, and never when it builds
+the machine — so `/gamemode` counts at once for the machines that already stand there. A robot companion takes the plain
+damage. The Codex shows the mode's numbers (`EnemyCodexText.Entry`, `hardSurvival`).
+
 Not part of the mode, although the issue's first table listed them: *Aggressive creatures* (the rule has no reader
 anywhere in the game) and *Frontier danger* (it has no launch switch; an admin can switch it on in the world rules).
+
+## Machines and robbers when the rules change on a running world (#4668)
+
+`/gamemode sandbox` and the world rules can turn the machines (`PlanetEnemiesActive`) or the robbers (`BanditsActive`) off
+while some are standing around. `HostileStandDownSystem` (ADR 0019; glue in `GameServerHostileStandDown.cs`) handles that
+moment. It compares the rules with the last tick of each loaded world, so every world of the server follows, and the next
+`PlanetEnemyList` tells every client.
+
+| Who | Turned off | Turned on again |
+|---|---|---|
+| Machines that roam, drones, tank spiders | go | arrive at a fresh world's quick start |
+| Guards with a post (core, archives, stations), the train's machines, bay robots | their own systems take them away; no defeat is booked | their own systems post them again |
+| An awake guardian giant | walks home and lies down | may wake again |
+| Lone robbers | go; a hold-up ends as "fled", nothing is lost | come by the ordinary rolls |
+| Guards of a robbers' camp | go; the camp does not count as cleared | are back, unless the camp was cleared |
+| A robber a held mission needs (police job, camp bounty or chain step) | stays, calm (`CombatEntity.CalmForMission`, not hostile), so the mission can be finished | is hostile again |
+| Robot companions, pets, training robots, police officers | unchanged | unchanged |
+
+Machines and robbers are never saved, so a Sandbox world is loaded without any.
+
+The client asks one question before it plays an attack, on foot and in flight: `HostileActivity` (`Client.Core`), read from
+the `ServerRules` it was sent. `WorldEntities` (machines, robbers), `CreatureView` (animals) and `SpaceView.Combat` (ships)
+use it; without a yes there is no lunge, no bite, no laser bolt and no attack sound. `ServerRules.GameMode` is the mode of
+the receiving player, so `ServerRules.FootHostiles` says "Off" while the world itself is Sandbox: a player with
+`/mode Player survival` there is not attacked on foot, but still hunted in space.
+
+A calm mission robber stays calm when he is hit (`OnBanditAttacked`), and neither a sentry post nor a robot companion shoots
+at him (`NearestSentryTarget`): he is the player's to catch or beat. Tests: `HostileStandDownTests`, `HostileActivityTests`,
+`AdminWorldModeTests`.
 
 ## The fallen
 
@@ -95,6 +139,7 @@ is asked — after every protection check, so nothing protected gives way to it.
 | With what | Nothing in the hand, or a thing that is no tool (a block, food). A weapon, a scanner or a gadget keeps the refusal |
 | Which blocks | Blocks that ask for a drill of tier 0 or 1 — what the wooden pickaxe breaks. Titanium-class blocks (tier 2 and 3) keep asking for their drill |
 | Effort per hit | 0.4 (wooden pickaxe 0.6, basic drill 1.0): stone takes 16 hits |
+| Rhythm | One hit every **0.55 s** on a block it covers (`HardHitSeconds`, #4673): stone takes about 9 s, with the wooden pickaxe 3 s. Soft blocks keep 0.22 s, in every mode |
 | Price per hit | 0.5 health on an untouched block, up to 2.0 on the hit that breaks it — a log costs about 6 health, a stone about 21 |
 | Floor | A hit that would leave less than 10 health is refused (`srv.mine.fist_too_hurt`); it never kills |
 
@@ -102,7 +147,9 @@ Armour takes nothing off (it is one's own fist), and the body's own healing wait
 session is explained once (`srv.mine.fist_hint`, `PlayerSessionHazards.FistHintTold`). The cracks, the red flash and the
 flinch are the ones the client shows for any hit; there is no new message on the wire. While the button is held, the client
 keeps hitting by the same rule (`PlayerController.FistKeepsHitting`, from the `DeathPenalty` in `ServerRules`) and stops at
-12 health, so it never piles up refusals; a single click is always sent. The fist works on the blocks of a
+12 health, so it never piles up refusals; a single click is still sent. Every hit — held or clicked — waits for the rhythm
+(`PlayerController.SendMineHit`), so quick clicking is no faster, and the hand swings once per hit. Like the rhythm of the
+tools it is kept by the client: the server has no clock for mining hits and counts the effort and the price of each one. The fist works on the blocks of a
 world only, not on an asteroid or a wreck during a spacewalk.
 
 ## Wire
@@ -115,7 +162,9 @@ client shows its ordinary choice screen, whose answer the server refuses until a
 `FallenTests` (server: falling, the capsule, the gate, the medkit there and only there, alone after a minute,
 everybody fallen, leaving, the crash marker, the mode in the sidecar), `HardSurvivalWiringTests` (client: the banner's
 rule, the world list, the fourth card's launch options, the wiring), `BareFistTests` (server: the mode, the tier limit, the
-growing price, the floor, a tool in the hand).
+growing price, the floor, a tool in the hand,
+the rhythm against the wooden pickaxe's), `GuardianDamageModeTests` (server: the robots' damage in each mode, the scan drone's, a switch on a running world), and one test each
+in `TankSpiderTests` (the burst), `GuardianGiantServerTests` (the blows) and `GuardianTrainTests` (the guards, the roof cannons).
 
 ## Open
 

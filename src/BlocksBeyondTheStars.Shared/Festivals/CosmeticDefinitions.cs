@@ -93,6 +93,10 @@ public sealed class SkinDefinition
     /// the template has none and the player keeps their own.</summary>
     public string Face { get; set; } = string.Empty;
 
+    /// <summary>Fingerprints (<see cref="SkinDrawings.Fingerprint"/>) of the template's earlier drawings (#4686): whoever still
+    /// wears one of them, untouched, wears the new one from the next start on. Usually empty.</summary>
+    public string[] Replaces { get; set; } = Array.Empty<string>();
+
     /// <summary>Whether the template brings a face of its own.</summary>
     public bool HasFace => !string.IsNullOrEmpty(Face);
 

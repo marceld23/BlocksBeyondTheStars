@@ -255,7 +255,7 @@ public sealed partial class GameServer
     /// never settle in a shaft (<see cref="InLiftShaft"/>).</summary>
     private void ClearWeatherSnowInShaft(Vector3i motor, int from, int to)
     {
-        if (_worlds.Active.WeatherDeposits.Count == 0)
+        if (_worlds.Active.WeatherDeposits.Count == 0 && _worlds.Active.SandDrifts.Count == 0)
         {
             return;
         }
@@ -270,7 +270,7 @@ public sealed partial class GameServer
                     var cell = new Vector3i(motor.X + dx, y, motor.Z + dz);
                     if (cell != motor)
                     {
-                        ClearWeatherSnowAt(cell);
+                        ClearWeatherDepositAt(cell);
                     }
                 }
             }

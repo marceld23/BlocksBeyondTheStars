@@ -190,7 +190,7 @@ ring). A server-aware lock (a `TargetLockIntent`) only becomes worth it with hom
   the "no surface target" return, so a fuse never waits for a player to step out of the ship: the spider is removed
   (`PlanetEnemyDefeated`, no loot, no story credit, the kill breather on the spawn timer), a `WorldFx` `tank_burst`
   (Radius `BurstRadius` 3.5) goes to the world and every player it may hurt within that sphere **and in the tank's
-  sight** takes `burstDamage` (30) × `FalloffAt(distance)` (1 at the centre → `EdgeShare` 0.4 at the edge) through
+  sight** takes `burstDamage` (45 since #4674, 1.5 times that in Hard Survival) × `FalloffAt(distance)` (1 at the centre → `EdgeShare` 0.4 at the edge) through
   `HurtPlayer` (armour, the speeder's share, the hit marker, `@srv.death.tank_spider`). The cover rule is the sightline,
   not the colossus stomp's roof test (`Sheltered`): a ground-level blast is stopped by a wall in between, not by a roof
   overhead. The client pushes its own player by the same reach and the same sightline (`TankSpiderRules.KnockSpeed`/
@@ -269,8 +269,8 @@ and its wreckage is cut from it (`LeavesCombatDebris`).
 
 **Client.** `SpaceView` builds the voxel hull via `TryBuildVoxelHull` (shared with the raider) or the hand-built lander
 (`BuildHunterShuttleModel`, also the Codex portrait in `EnemyPortraitRig`); lock-on name `ui.scan.subject.hunter_shuttle`,
-scanner readout `ui.scan.machine.hunter_shuttle`; the camp marker is `WorldMap.PoiLook("hunter_shuttle")` (the ship icon
-in Guardian red) plus a compass blip (`HudUi.TryGetPoi`). Tests: `HunterShuttleTests`.
+scanner readout `ui.scan.machine.hunter_shuttle`; the camp marker is `WorldMap.PoiLook("hunter_shuttle")` (a robot's head
+in Guardian red with its name, `MapSymbols.HunterCampIcon`) plus a compass blip (`HudUi.TryGetPoi`). Tests: `HunterShuttleTests`.
 
 ## Manoeuvres, the heavy shot and weapon behaviours (#3762, 2026-11)
 
@@ -511,8 +511,10 @@ state only) with the glue in `GameServerGuardianTruce.cs`.
   the same rule (`HostileTo`). The server's own `CombatEntity.Hostile` does not change: a patrol can still be shot
   (that is the hit that ends the truce), and its kill counts for the story and the sector's wave like before. The
   flight-incident gate still sees a patrol as a hostile.
-- *VEGA*: `vega.sys.guardian_truce` the first time in a flight a patrol in engage range holds its fire,
-  `vega.sys.guardian_truce_broken` when the pilot's own hit ends the truce — each at most once per flight. The client's
+- *Distance*: a patrol that spares a pilot flies past at about three ship lengths instead of through the ship (#4675) — see
+  [GUARDIAN_SHIPS.md](GUARDIAN_SHIPS.md) §5. The same holds for every Guardian machine and a Sandbox pilot.
+- *VEGA*: `vega.sys.guardian_truce` the first time a patrol near the pilot leaves them alone, once per player (#4675);
+  `vega.sys.guardian_truce_broken` when the pilot's own hit ends the truce, at most once per flight. The client's
   homing missile still needs a target shown hostile, so under the truce a laser shot is what breaks it.
 
 ## The Guardian's drones and UFOs fly block hulls (#4435, 2026-12)

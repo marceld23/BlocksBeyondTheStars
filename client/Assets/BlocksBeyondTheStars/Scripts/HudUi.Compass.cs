@@ -86,12 +86,12 @@ namespace BlocksBeyondTheStars.Client
             var north = _compassNorth.rectTransform;
             north.anchorMin = north.anchorMax = new Vector2(0.5f, 0.5f);
             north.pivot = new Vector2(0.5f, 0.5f);
-            // #1682: the ship pointer. The blip alone is an 8 px square among the waypoint's and the beacons'
+            // #1682: the ship pointer. The blip alone was an 8 px square among the waypoint's and the beacons'
             // squares, and a player who had used the old ▲ to find his ship reported the ship as simply gone.
             // This rides the rim at a CONSTANT radius and points at the ship, so the direction stays readable
             // however far away it is — the blip inside the dial keeps showing how close you are getting.
             var arrow = UiKit.AddImage(comp.transform, 0, 0, CompassArrowSize, CompassArrowSize,
-                UiKit.TriangleSprite, new Color(0.3f, 0.8f, 1f));
+                UiKit.TriangleSprite, WorldMap.OwnShipCol);
             arrow.raycastTarget = false;
             _compassShipArrow = arrow.rectTransform;
             _compassShipArrow.anchorMin = _compassShipArrow.anchorMax = new Vector2(0.5f, 0.5f);
@@ -117,11 +117,12 @@ namespace BlocksBeyondTheStars.Client
             // row — after the core, before the fragment (it is the one thing VEGA just pointed the player at).
             _compassStoryDist = UiText.Add(comp.transform, 0, HudRightColumn.CaptionY(2), 120, HudRightColumn.CaptionRowH, string.Empty, 14, WorldMap.StoryTargetCol, TextAnchor.MiddleCenter, FontStyle.Bold);
             _compassStory = Blip(comp.transform, WorldMap.StoryTargetCol, 14f, "map_mark_flag");
-            // A landed trader ship (#1904): its map marker's ship icon in trade gold. Created before the own-ship blip
+            // A landed trader ship (#1904): its map marker's scales in trade gold. Created before the own-ship blip
             // so that one stays on top where the two meet.
-            _compassTrader = Blip(comp.transform, WorldMap.TraderShipCol, 14f, "map_ship");
-            _compassHunterCamp = Blip(comp.transform, WorldMap.HunterShuttleCol, 14f, "map_ship"); // #3097
-            _compassShip = Blip(comp.transform, new Color(0.3f, 0.8f, 1f), 8f);
+            _compassTrader = Blip(comp.transform, WorldMap.TraderShipCol, 16f, MapSymbols.TraderShipIcon);
+            _compassHunterCamp = Blip(comp.transform, WorldMap.HunterShuttleCol, 14f, MapSymbols.HunterCampIcon); // #3097
+            // #4667: your own ship is the rocket of the map and its legend — it was a plain square, and the rocket a trader's.
+            _compassShip = Blip(comp.transform, WorldMap.OwnShipCol, 18f, MapSymbols.OwnShipIcon);
             // The waypoint blip is the map_waypoint ICON, not another plain square — at 7 px amber it was
             // nearly indistinguishable from the 6 px amber beacon blips (#592).
             _compassWp = Blip(comp.transform, new Color(1f, 0.85f, 0.3f), 16f, "map_waypoint");

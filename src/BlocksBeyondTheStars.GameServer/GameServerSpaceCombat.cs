@@ -2464,6 +2464,7 @@ public sealed partial class GameServer
     private bool MoveSpaceHostiles(SpaceInstance instance, double dt)
     {
         bool moved = false;
+        _peacefulGuardianSystem.NotePilots(instance, dt);
         foreach (var e in instance.Entities)
         {
             if (!e.Hostile || e.Hull <= 0f || ShuttleFleeing(e) || IsStaggered(e))
@@ -2492,6 +2493,11 @@ public sealed partial class GameServer
             float dy = quarry.Y - e.Position.Y;
             float dz = quarry.Z - e.Position.Z;
             float distSq = target.HasValue ? dx * dx + dy * dy + dz * dz : float.MaxValue;
+            if (distSq > aggro * aggro && _peacefulGuardianSystem.Patrols(instance, e, speed, dt))
+            {
+                moved = true; // #4675: it hunts nobody and keeps its distance from a pilot it leaves alone
+                continue;
+            }
 
             float tx, ty, tz;
             float moveSpeed;

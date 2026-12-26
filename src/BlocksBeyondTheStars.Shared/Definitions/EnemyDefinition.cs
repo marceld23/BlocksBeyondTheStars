@@ -26,6 +26,11 @@ public sealed class EnemyDefinition
     /// <see cref="EnemyWhere.Station"/> (aboard a station, #4376).</summary>
     public string Where { get; set; } = EnemyWhere.Planet;
 
+    /// <summary>#4674: the factor on this enemy's damage to a player in the game mode Hard Survival
+    /// (<c>hardSurvivalDamage</c>). 1 = the mode changes nothing — the scan drones, which are weak on purpose,
+    /// and robbers. The server reads it for the Guardian machines on the ground; a ship in space hits a hull, not a player.</summary>
+    public float HardSurvivalDamage { get; set; } = 1f;
+
     /// <summary>Its strengths by tier name — every enemy has <see cref="EnemyTiers.Normal"/>; some have a stronger
     /// <see cref="EnemyTiers.Elite"/> (the Guardian gauntlet) or a <see cref="EnemyTiers.Camp"/> variant (a camp guard).</summary>
     public Dictionary<string, EnemyTier> Tiers { get; set; } = new();
@@ -193,24 +198,33 @@ public static class EnemyCatalog
         Make(HunterShuttle, EnemyWhere.Space, ("normal", 35f, 0f, 2f, Loot(("data_fragment", 2), ("circuit_board", 1)))), // #3097
         Ranged(Make(ScanDrone, EnemyWhere.Planet, ("normal", 25f, 0f, 2f, Loot(("carbon", 2), (GuardianPlate, 1)))), 16f), // #3290: robot metal
         Ranged(Make(ScanDroneCommander, EnemyWhere.Planet, ("normal", 75f, 0f, 3f, Loot(("carbon", 6), (GuardianPlate, 3)))), 16f), // #4449: three scan drones' health and loot
-        Make(GuardianRobot, EnemyWhere.Planet, ("normal", 30f, 0f, 4f, Loot(("carbon", 2), (GuardianPlate, 2)))),
-        Ranged(Make(GuardianLaser, EnemyWhere.Planet, ("normal", 30f, 0f, 2f, Loot(("carbon", 2), (GuardianPlate, 2)))), 10f), // #4373
-        Ranged(Make(GuardianJetpack, EnemyWhere.Planet, ("normal", 45f, 0f, 3f, Loot(("carbon", 3), (GuardianPlate, 3)))), 12f), // #4374
-        Rare(Make(Hunter, EnemyWhere.Planet, ("normal", 60f, 0f, 6f, Loot(("carbon", 2), (GuardianPlate, 2)))), HackingChip, HunterChipChance), // #3894
-        // #4449: the hunter's health and damage and a quarter, its spear's reach (still melee), the hunter's loot and now and then its spear
-        Rare(Rare(Ranged(Make(Legionary, EnemyWhere.Planet, ("normal", 75f, 0f, 7.5f, Loot(("carbon", 2), (GuardianPlate, 2)))), LegionaryReach),
-            HackingChip, HunterChipChance), GuardianSpear, LegionarySpearChance),
-        Bursting(Make(TankSpider, EnemyWhere.Planet, ("normal", 20f, 0f, 0f, Loot(("carbon", 2), (GuardianPlate, 1)))), 30f), // #3096
-        Make(GuardianGiant, EnemyWhere.Planet, ("normal", GuardianGiantRules.DefaultHull, 0f, 0f, Loot(("carbon", 6), (GuardianPlate, 14)))), // #3676
-        Ranged(Make(CoreGuard, EnemyWhere.Planet, ("normal", 100f, 0f, 3f, Loot(("carbon", 3), (GuardianPlate, 4), ("data_fragment", 2)))), 10f), // #4375
+        // #4674: the robots on the ground hit half again as hard as they first did, and once more in Hard Survival (Robot).
+        Robot(Make(GuardianRobot, EnemyWhere.Planet, ("normal", 30f, 0f, 6f, Loot(("carbon", 2), (GuardianPlate, 2))))),
+        Robot(Ranged(Make(GuardianLaser, EnemyWhere.Planet, ("normal", 30f, 0f, 3f, Loot(("carbon", 2), (GuardianPlate, 2)))), 10f)), // #4373
+        Robot(Ranged(Make(GuardianJetpack, EnemyWhere.Planet, ("normal", 45f, 0f, 4.5f, Loot(("carbon", 3), (GuardianPlate, 3)))), 12f)), // #4374
+        Robot(Rare(Make(Hunter, EnemyWhere.Planet, ("normal", 60f, 0f, 9f, Loot(("carbon", 2), (GuardianPlate, 2)))), HackingChip, HunterChipChance)), // #3894
+        // #4449: the hunter's health and damage and about a quarter, its spear's reach (still melee), the hunter's loot and now and then its spear
+        Robot(Rare(Rare(Ranged(Make(Legionary, EnemyWhere.Planet, ("normal", 75f, 0f, 11f, Loot(("carbon", 2), (GuardianPlate, 2)))), LegionaryReach),
+            HackingChip, HunterChipChance), GuardianSpear, LegionarySpearChance)),
+        Robot(Bursting(Make(TankSpider, EnemyWhere.Planet, ("normal", 20f, 0f, 0f, Loot(("carbon", 2), (GuardianPlate, 1)))), 45f)), // #3096
+        Robot(Make(GuardianGiant, EnemyWhere.Planet, ("normal", GuardianGiantRules.DefaultHull, 0f, 0f, Loot(("carbon", 6), (GuardianPlate, 14))))), // #3676; its blows: GuardianGiantRules
+        Robot(Ranged(Make(CoreGuard, EnemyWhere.Planet, ("normal", 100f, 0f, 4.5f, Loot(("carbon", 3), (GuardianPlate, 4), ("data_fragment", 2)))), 10f)), // #4375
         // #4448: the hunter's hull and a third, the shooter's half of the hunter's damage (the laser robot's rule), the hunter's
         // loot (the hacking chip stays the hunter's own); the elite tier stands where the planet machines come as hunters
         // (Frequent, Extreme, the frontier's danger).
-        Ranged(Make(ArchiveGuard, EnemyWhere.Planet, ("normal", 80f, 0f, 3f, Loot(("carbon", 2), (GuardianPlate, 2))), ("elite", 100f, 0f, 4f, Loot(("carbon", 2), (GuardianPlate, 2)))), 10f),
+        Robot(Ranged(Make(ArchiveGuard, EnemyWhere.Planet, ("normal", 80f, 0f, 4.5f, Loot(("carbon", 2), (GuardianPlate, 2))), ("elite", 100f, 0f, 6f, Loot(("carbon", 2), (GuardianPlate, 2)))), 10f)),
         Ranged(Make(TrainingGuardian, EnemyWhere.Station, ("normal", 150f, 0f, 0f, Loot())), 12f), // #4376: its shots do no damage, it drops nothing; sturdy enough for a bout against a Guardian weapon
         Make(Bandit, EnemyWhere.Planet, ("normal", 35f, 0f, 5f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 5f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), // #3291
         Ranged(Make(BanditGunner, EnemyWhere.Planet, ("normal", 35f, 0f, 3f, Loot(("iron_plate", 2), (RobberCloth, 1))), ("camp", 35f, 0f, 3f, Loot(("iron_plate", 2), ("carbon", 2), (RobberCloth, 2)))), 8f),
     };
+
+    /// <summary>#4674: a Guardian machine on the ground, the giant too — half again its damage in Hard Survival. Not the scan
+    /// drones (weak on purpose in every mode).</summary>
+    private static EnemyDefinition Robot(EnemyDefinition def)
+    {
+        def.HardSurvivalDamage = 1.5f;
+        return def;
+    }
 
     /// <summary>#3894: gives every tier of <paramref name="def"/> one rare drop.</summary>
     private static EnemyDefinition Rare(EnemyDefinition def, string item, float chance)

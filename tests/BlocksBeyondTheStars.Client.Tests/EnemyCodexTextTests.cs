@@ -89,9 +89,23 @@ public sealed class EnemyCodexTextTests
         var spider = EnemyCatalog.Defaults().First(e => e.Key == EnemyCatalog.TankSpider);
         string entry = EnemyCodexText.Entry(spider, met: false, L, item => item);
 
-        Assert.Contains("ui.wiki.enemies.damage: 30 (ui.wiki.enemies.burst)", entry, StringComparison.Ordinal);
+        Assert.Contains("ui.wiki.enemies.damage: 45 (ui.wiki.enemies.burst)", entry, StringComparison.Ordinal);
         Assert.DoesNotContain("/s", entry, StringComparison.Ordinal);
         Assert.Equal(EnemyWhere.Planet, spider.Where);
+    }
+
+    [Fact]
+    public void InHardSurvival_ThePageShowsWhatTheRobotsReallyDo()
+    {
+        // #4674: the factor of the mode is in the data; the scan drone has none.
+        var enemies = EnemyCatalog.Defaults();
+        string Entry(string key, bool hard) => EnemyCodexText.Entry(enemies.First(e => e.Key == key), met: false, L, item => item, hard);
+
+        Assert.Contains("ui.wiki.enemies.damage: 6/s", Entry(EnemyCatalog.GuardianRobot, false), StringComparison.Ordinal);
+        Assert.Contains("ui.wiki.enemies.damage: 9/s", Entry(EnemyCatalog.GuardianRobot, true), StringComparison.Ordinal);
+        Assert.Contains("ui.wiki.enemies.damage: 67.5 (ui.wiki.enemies.burst)", Entry(EnemyCatalog.TankSpider, true), StringComparison.Ordinal);
+        Assert.Contains("ui.wiki.enemies.damage: 22.5–33 (ui.wiki.enemies.per_blow)", Entry(EnemyCatalog.GuardianGiant, true), StringComparison.Ordinal);
+        Assert.Equal(Entry(EnemyCatalog.ScanDrone, false), Entry(EnemyCatalog.ScanDrone, true));
     }
 
     [Fact]

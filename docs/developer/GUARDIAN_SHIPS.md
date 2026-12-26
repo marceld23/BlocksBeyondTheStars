@@ -132,7 +132,51 @@ pilot's own shot hits a Guardian machine; the next flight starts with the truce 
 gauntlet, the escort cruiser, the hunter shuttle) are not patrols and attack as always. Details in
 [SPACE_COMBAT_CONCEPT.md](SPACE_COMBAT_CONCEPT.md).
 
-## 6. Tests
+### Peaceful Guardian ships keep their distance (#4675)
+
+Two rules make a Guardian machine in space peaceful toward a pilot: Sandbox (`PlayerTakesDamage` is false) and the truce.
+Both end in `SpaceQuarry(pilotId, hostile)` = false. While a machine (drone, UFO, cruiser, hunter shuttle) hunts nobody,
+`PeacefulGuardianSystem` flies it past every pilot it leaves alone. The glue is `GameServerPeacefulGuardians.cs`, the hook
+is the patrol branch of `MoveSpaceHostiles`.
+
+- **Distance:** three lengths of the larger of the two ships (`DistanceFor`), at least 18 and at most 54. The ceiling keeps
+  every machine inside the starter laser's 60, so a pilot who wants the fight can still shoot.
+- **Course:** `KeepAwayCourse` is pure math. It looks four seconds ahead and moves aside in time, on a side that is fixed
+  for each machine; the speed changes at a limited rate, so the course is a curve and the nose turns evenly. A pilot who
+  flies straight at the machine pushes it along at the pilot's own speed (up to 60 units a second, above every player ship).
+  A machine that is already too close, for example right after the switch to Sandbox, leaves at 20 at most.
+- **Solid bodies win:** planets and moons (radius plus `SystemBodyLayout.KeepOutMargin`) and station hulls are never
+  entered. A machine between a pilot and a planet slides out sideways.
+- **Then the patrol goes on** round the same post. With no peaceful pilot in the flight the old patrol runs unchanged, and
+  as soon as a machine hunts another pilot it fights as always.
+- **Not touched:** raiders, traders and the ships of other players. There is no collision damage.
+- **VEGA explains it once per player**, when such a machine is first near (70 units, or one and a half times the
+  distance): `vega.hint.guardians_sandbox` in Sandbox (an ordinary once-per-save hint), otherwise
+  `vega.sys.guardian_truce` (milestone `vega:hint:guardian_truce`; it came once per flight before). A god-mode pilot
+  outside Sandbox hears nothing. Neither line has a recorded voice.
+
+## 6. The AI's eyes (#4676)
+
+In first person a Guardian ship shows no cockpit but what its AI sees: `Scripts/GuardianSightView.cs`, driven by
+`FlightCockpitView` (the cockpit of the other ships and the rule of when either shows: [LOOK.md](LOOK.md) §27). Which ship
+it is decides `GuardianSight.IsGuardianShip`: the active ship's design has `faction: "guardian"` in `ships.json`, the same
+rule as the truce. A new Guardian design therefore has it without a code change.
+
+- **Plain UI, no screen effect.** One overlay canvas (sorting order 5) under the flight HUD: a soft dark-red edge, scan
+  lines, corner frames, a ring round the crosshair, up to eight brackets, two columns of digits. The three small textures
+  are painted at the first use. While the visor draws the on-foot HUD, that HUD's picture lies under every overlay canvas;
+  the red edge is weaker then.
+- **Calm.** Nothing blinks. The lines drift 9 units a second at 4.5 % opacity, the ring turns 7° a second, digits and
+  labels change four times a second. With reduced motion the lines, the ring and the digits stand still.
+- **Brackets** (`GuardianSight.Marks`, `GuardianSightTargets`): the eight nearest ships, stations, wrecks, rocks and life
+  pods in the picture, with distance and hull percent; hostile ones brighter. The ships of other pilots and of traders
+  count too (`SpaceView._remotePlayers`); they show the distance only, because their hull is not on the wire. The object
+  the target lock or the scanner frames is left out, so nothing wears two frames.
+- **Digits** (`GuardianSightLayout.Column`): each column takes the tallest free stretch of its edge — free of the status
+  block, VEGA's place, the radar and what stacks under it, the key hint and all touch controls. Without 90 free units
+  there is no column.
+
+## 7. Tests
 
 | Test class | Covers |
 |---|---|
@@ -141,9 +185,11 @@ gauntlet, the escort cruiser, the hunter shuttle) are not patrols and attack as 
 | `GuardianHullTests` | the enemies' hulls |
 | `GuardianCommanderTests` | the commander's own hull, and that it is no ship (#4449) |
 | `GuardianTruceTests` | the truce |
+| `PeacefulGuardianTests` | the keep-away course, its distance, the two lines of VEGA |
 | `GuardianScannerTests`, `StructureScanRulesTests` | the scanner |
 | `SpaceWreckClaimTests` | repair and claim in space |
 | `StationPickTests` (client) | picking a station in a stack |
+| `GuardianSightTests` (client) | which ships see through the AI, the brackets, the digits and their place |
 
 The tests that walk every shipped layout (`WreckLayoutGenerationTests`, `WreckLayoutStampTests`,
 `ShipLayoutEditorRoomTests`, `ShipStructureTests`) cover both hulls too.

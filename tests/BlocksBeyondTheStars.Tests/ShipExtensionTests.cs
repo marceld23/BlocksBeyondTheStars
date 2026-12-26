@@ -91,7 +91,7 @@ public sealed class ShipExtensionTests : IDisposable
     /// <summary>A room behind the rear hatch, as wide and as tall as the hull: floor, two side walls, a back wall and a
     /// roof of iron walls, built in an order where every block touches one already there. The hatch (an energy door)
     /// closes its front. Returns the back wall's centre cell.</summary>
-    private static Vector3i BuildRoomBehindTheHatch(SvGameServer server, int width, int top, int hatchX, bool roof = true)
+    internal static Vector3i BuildRoomBehindTheHatch(SvGameServer server, int width, int top, int hatchX, bool roof = true)
     {
         const int Depth = 4; // interior z = -1 .. -4, back wall at -5
         for (int z = -1; z >= -Depth - 1; z--)
@@ -362,7 +362,7 @@ public sealed class ShipExtensionTests : IDisposable
     }
 
     [Fact]
-    public void TheHatchItself_StillTakesNoBlock_AndTheGapPastTheHullSaysWhatToDo()
+    public void TheHatchsDoorway_TakesNoSecondDoor_AndTheGapPastTheHullTakesABlock()
     {
         var t = new RecordingTransport();
         var server = Started("ext_hatch_own", out var repo, t);
@@ -372,7 +372,7 @@ public sealed class ShipExtensionTests : IDisposable
             OntoASpacewalk(server, pilot, origin);
             Mine(server, 0, 1, 0);
 
-            string? Refusal(int x, int y, int z, string item = "iron_wall")
+            string? Refusal(int x, int y, int z, string item)
             {
                 int before = t.Sent.Count;
                 Build(server, x, y, z, item);
@@ -380,13 +380,15 @@ public sealed class ShipExtensionTests : IDisposable
                 return t.Sent.Skip(before).Select(s => s.Msg).OfType<ActionRejected>().LastOrDefault()?.Reason;
             }
 
-            Assert.Equal("@srv.place.door_here", Refusal(hatchX, 1, 0));     // the hatch's own column
-            Assert.Equal("@srv.place.door_here", Refusal(hatchX - 1, 2, 0)); // the design's opening beside it
-            Assert.Equal("@srv.place.door_gap", Refusal(-1, 1, 0));          // past the hull, where the widened hatch reaches
-
-            // The gap closes with a block — not with a second door in the hatch's doorway.
+            // The doorway closes with a wall (#4669, ShipHatchFollowsHullTests) — not with a second door in it, nor a lamp.
+            Assert.Equal("@srv.place.door_here", Refusal(hatchX, 1, 0, "door_slide"));
+            Assert.Equal("@srv.place.door_here", Refusal(hatchX - 1, 2, 0, "torch"));
             Assert.Equal("@srv.place.door_here", Refusal(0, 1, 0, "door_slide"));
             Assert.Empty(server.BuildShipStructureForTest("Pilot").PlacedDoorAxes);
+
+            // The hatch does not reach past the hull any more, so the spot out there is free.
+            Build(server, -1, 1, 0, "iron_wall");
+            Assert.NotEqual((ushort)0, server.StructureBlockForTest("Pilot", -1, 1, 0));
         }
     }
 }

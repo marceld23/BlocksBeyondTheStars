@@ -232,6 +232,10 @@ The prop markers stay in the layout.
   each (`OneOfEachCityBuilding`) and removes a picked garage when no spaceport was seated. Their module markers
   `mayor`, `pharmacist` and `mechanic` seat one keeper each (`CityPosts`), and `clock` becomes a place point the client
   draws four dials at. Details in [CITY_BUILDINGS.md](CITY_BUILDINGS.md).
+- **Town life** (generation 63): the entries of the functions `school`, `scrapyard` and `fire_station`
+  (`StructureRoles.TownLifeBuildings`) are no weighted draws. Their weight is the chance **in per cent** that a settlement has the
+  building on top of its other buildings (`SettlementPlanner.PickExtras`). `FamilyHouses` swaps some placed houses for twins with
+  children's beds. Details in [WORLD_GENERATION.md](WORLD_GENERATION.md) §82.3.
 - **Protection** (generation 39): every whole template carries `protection` (`auto` / `protected` / `open`, settable in
   the editor's *Use as* form). A protected box rides on the structure's footprint entry (`GuardBox`) and one query,
   `IsProtectedStructureCell` (`GameServerStructureProtection.cs`), sits beside the station check at every protection

@@ -80,6 +80,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            PutDrawingOn(skin, look);
+        }
+
+        /// <summary>The template's paintings, and its face when it has one.</summary>
+        private static void PutDrawingOn(SkinDefinition skin, AvatarOutfit look)
+        {
             var paint = skin.Paint ?? Array.Empty<string>();
             for (int part = 0; part < BodyPaintKit.PartCount; part++)
             {
@@ -90,6 +96,54 @@ namespace BlocksBeyondTheStars.Client
             {
                 look.FacePixels = skin.Face;
             }
+        }
+
+        /// <summary>#4686: the painter made a new version of a template: the look worn now and the saved outfits that still are
+        /// the old drawing, pixel for pixel, get the new one (<see cref="SkinDrawings"/>). The colours stay the player's.
+        /// Returns whether anything changed; the caller saves.</summary>
+        public static bool RenewWorn(GameContent content, ClientSettings settings)
+        {
+            if (content == null || settings == null)
+            {
+                return false;
+            }
+
+            var worn = settings.CaptureOutfit(string.Empty);
+            bool changed = Renew(content, worn);
+            if (changed)
+            {
+                settings.ApplyOutfit(worn);
+            }
+
+            foreach (var outfit in settings.Outfits ?? new List<AvatarOutfit>())
+            {
+                changed |= Renew(content, outfit);
+            }
+
+            return changed;
+        }
+
+        private static bool Renew(GameContent content, AvatarOutfit look)
+        {
+            if (look == null)
+            {
+                return false;
+            }
+
+            var paint = new string[BodyPaintKit.PartCount];
+            for (int part = 0; part < paint.Length; part++)
+            {
+                paint[part] = look.GetBodyPaint(part);
+            }
+
+            var skin = SkinDrawings.NewVersionOf(content.Skins, paint, look.FacePixels);
+            if (skin == null)
+            {
+                return false;
+            }
+
+            PutDrawingOn(skin, look);
+            return true;
         }
 
         /// <summary>The status line's key after a template was put on: its face came along, or the player's own stayed.</summary>

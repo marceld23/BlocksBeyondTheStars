@@ -85,8 +85,9 @@ public sealed class CityBuildingsPlanTests
         yield return new object[] { "city_grid_4" };
     }
 
-    /// <summary>The fourth to the seventh city kits (#4480: the fifth ones add the police station, #4592: the sixth ones the
-    /// restaurant, #4619: the seventh ones the implant shop).</summary>
+    /// <summary>The fourth to the eighth city kits (#4480: the fifth ones add the police station, #4592: the sixth ones the
+    /// restaurant, #4619: the seventh ones the implant shop, #4682-#4684: the eighth ones the school, the scrapyard and the fire
+    /// station).</summary>
     public static IEnumerable<object[]> CityBuildingKits()
     {
         yield return new object[] { "city_grown_4" };
@@ -97,10 +98,15 @@ public sealed class CityBuildingsPlanTests
         yield return new object[] { "city_grid_6" };
         yield return new object[] { "city_grown_7" };
         yield return new object[] { "city_grid_7" };
+        yield return new object[] { "city_grown_8" };
+        yield return new object[] { "city_grid_8" };
     }
 
-    /// <summary>The city buildings of the sixth kits: all but the implant shop (generation 61, the seventh kits).</summary>
-    private static readonly string[] SixthKitBuildings = StructureRoles.CityBuildings.Where(f => f != StructureRoles.ImplantShop).ToArray();
+    /// <summary>The city buildings of the seventh kits: all but those of the town life (generation 63, the eighth kits).</summary>
+    private static readonly string[] SeventhKitBuildings = StructureRoles.CityBuildings.Where(f => !StructureRoles.IsTownLifeBuilding(f)).ToArray();
+
+    /// <summary>The city buildings of the sixth kits: also without the implant shop (generation 61, the seventh kits).</summary>
+    private static readonly string[] SixthKitBuildings = SeventhKitBuildings.Where(f => f != StructureRoles.ImplantShop).ToArray();
 
     /// <summary>The city buildings of the fifth kits: also without the restaurant (generation 60, the sixth kits).</summary>
     private static readonly string[] FifthKitBuildings = SixthKitBuildings.Where(f => f != StructureRoles.Restaurant).ToArray();
@@ -114,6 +120,7 @@ public sealed class CityBuildingsPlanTests
         '4' => FourthKitBuildings,
         '5' => FifthKitBuildings,
         '6' => SixthKitBuildings,
+        '7' => SeventhKitBuildings,
         _ => StructureRoles.CityBuildings,
     };
 
@@ -195,8 +202,9 @@ public sealed class CityBuildingsPlanTests
 
         // The police station, the restaurant and the implant shop are drawn for "about every second city" (their own tests: 0.38 to 0.62) …
         Assert.All(shares.Where(s => s.Key is StructureRoles.Police or StructureRoles.Restaurant or StructureRoles.ImplantShop), s => Assert.InRange(s.Value, 0.38, 0.62));
-        // … the first four for half to two thirds.
-        Assert.All(shares.Where(s => s.Key is not (StructureRoles.Police or StructureRoles.Restaurant or StructureRoles.ImplantShop)), s => Assert.InRange(s.Value, 0.45, 0.75));
+        // … the first four for half to two thirds; the town life's three have shares of their own (TownLifePlanTests).
+        Assert.All(shares.Where(s => s.Key is not (StructureRoles.Police or StructureRoles.Restaurant or StructureRoles.ImplantShop)
+            && !StructureRoles.IsTownLifeBuilding(s.Key)), s => Assert.InRange(s.Value, 0.45, 0.75));
     }
 
     [Fact]
@@ -242,6 +250,11 @@ public sealed class CityBuildingsPlanTests
                         Assert.Equal(0, s.Get(clock.X + (3 * ox), clock.Y, clock.Z + (3 * oz))); // nothing in front of it
                     }
                 }
+                else if (lot.Module.StartsWith("city_scrapyard_2", StringComparison.Ordinal))
+                {
+                    Assert.Empty(signs); // the yard alone: no door, nobody's home
+                    Assert.DoesNotContain(s.Markers, m => m.Type == CityPosts.ScrapDealer && Inside(m));
+                }
                 else
                 {
                     var sign = Assert.Single(signs);
@@ -253,6 +266,9 @@ public sealed class CityBuildingsPlanTests
                         StructureRoles.Police => CityPosts.PoliceOfficer,
                         StructureRoles.Restaurant => CityPosts.Waiter,
                         StructureRoles.ImplantShop => CityPosts.CyborgTrader,
+                        StructureRoles.School => CityPosts.Teacher,
+                        StructureRoles.Scrapyard => CityPosts.ScrapDealer,
+                        StructureRoles.FireStation => CityPosts.Firefighter,
                         _ => "mechanic",
                     };
                     Assert.Single(s.Markers, m => m.Type == keeper && Inside(m));
@@ -272,7 +288,7 @@ public sealed class CityBuildingsPlanTests
     [Fact]
     public void ACityPlanOfGeneration52_IsDeterministic_AndPinsLosslessly()
     {
-        foreach (string kit in new[] { "city_grown_4", "city_grid_4", "city_grown_5", "city_grid_5", "city_grown_6", "city_grid_6", "city_grown_7", "city_grid_7" })
+        foreach (string kit in new[] { "city_grown_4", "city_grid_4", "city_grown_5", "city_grid_5", "city_grown_6", "city_grid_6", "city_grown_7", "city_grid_7", "city_grown_8", "city_grid_8" })
         {
             for (long seed = 1; seed <= 3; seed++)
             {

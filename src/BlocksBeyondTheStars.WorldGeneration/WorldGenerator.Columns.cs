@@ -233,9 +233,20 @@ public sealed partial class WorldGenerator
             waterTop = seabedY; // #2340: a hall floor under the sea line is a sealed bowl, not a sea column — dry unless its lake fills it
         }
 
+        // Generation 63 (#4672): a lake in a landform's hollow owns its columns outright — no pond, river, sea fill or small
+        // body stands in it. False on every older world.
+        bool rimLakeHere = false;
+        if (wonder.RimLakes && !hallOpen && TryGetRimLakeColumn(planet, wonder, worldX, worldZ, surfaceY, out int rimTop, out int rimBed, out bool rimLava))
+        {
+            rimLakeHere = true;
+            seabedY = rimBed;
+            waterTop = rimTop;
+            columnFluid = rimLava ? craterLavaId : seaWaterId;
+        }
+
         bool pondHere = false;
         double? pondMask = null; // computed at most once per column; shared with the beach rim test (#679)
-        if (ponds && surfaceY > fluidLevel)
+        if (ponds && !rimLakeHere && surfaceY > fluidLevel)
         {
             pondMask = PondMaskAt(planet, seed, worldX, worldZ);
             // Below generation 24 the pond fills flush to this column's own ground; from 24 (#2516) to the pond's one level.
@@ -272,13 +283,14 @@ public sealed partial class WorldGenerator
         // Underground reach (generation 3): the surface stays; the passage and its water are carved below it.
         bool passageHere = false;
         int passageLo = 0, passageHi = -1, subLo = 0, subHi = -1, shieldLo = 1, shieldHi = 0;
-        if (!pondHere && !craterHere && !hallOpen && surfaceY > fluidLevel && riverField.TryGet(worldX, worldZ, out var river))
+        if (!pondHere && !craterHere && !hallOpen && surfaceY > fluidLevel && riverField.TryGet(worldX, worldZ, out var river)
+            && (!rimLakeHere || river.Underground)) // #4672: a reach on the ground drowns in the lake, one under its bed runs on
         {
             if (river.Underground)
             {
                 // The roof is the CENTERLINE's value, so on a slope it may sit above this column's own ground —
                 // keep the carve under the surface unless this is the mouth (the shaft through the ground).
-                int roof = river.Mouth ? river.RoofY : System.Math.Min(river.RoofY, surfaceY - 1);
+                int roof = river.Mouth ? river.RoofY : System.Math.Min(river.RoofY, UndergroundRoofLimit(surfaceY, rimLakeHere));
                 bool water = river.WaterSurfaceY > river.BedY; // a bank column carries air only
                 passageLo = water ? river.BedY + 1 : river.WaterSurfaceY + 1;
                 passageHi = roof;
@@ -310,7 +322,7 @@ public sealed partial class WorldGenerator
 
         // Travertine deck pools (#701): shallow 1-deep water flush on the white terrace decks.
         bool travertineHere = false;
-        if (travertineWorld && !pondHere && !craterHere && !riverHere && surfaceY > fluidLevel
+        if (travertineWorld && !rimLakeHere && !pondHere && !craterHere && !riverHere && surfaceY > fluidLevel
             && TryGetTravertine(seed, worldX, worldZ, out double travDeck, out bool travPool))
         {
             travertineHere = travDeck > 0.0 || travPool;
@@ -323,7 +335,7 @@ public sealed partial class WorldGenerator
         }
 
         // Cenote pools (#707): a turquoise pool standing over the shaft floor.
-        if (cenoteWorld && !pondHere && !craterHere && !riverHere && !seaWaterId.IsAir
+        if (cenoteWorld && !rimLakeHere && !pondHere && !craterHere && !riverHere && !seaWaterId.IsAir
             && TryGetCenotePool(planet, worldX, worldZ, out int cenotePoolTop)
             && cenotePoolTop > surfaceY)
         {
@@ -372,7 +384,7 @@ public sealed partial class WorldGenerator
         // apron continues the beach under water. The coast mask alternates beach and bare shore;
         // the snow pass below still dusts cold coasts, and volcano basalt still wins near a cone.
         bool beachHere = false;
-        if (beachPossible && !hallOpen)
+        if (beachPossible && !hallOpen && !rimLakeHere)
         {
             if (surfaceY < fluidLevel && fluidId == seaWaterId)
             {
@@ -394,7 +406,7 @@ public sealed partial class WorldGenerator
 
         // #1757 (generation 5): beyond the beach apron the whole sea floor takes the type's seabed block — sand you
         // can dig in on the rainbow planet. Never on a river, a pond or a dry column; Air (every other type) = classic.
-        if (!c.SeabedId.IsAir && !beachHere && !hallOpen && surfaceY < fluidLevel && fluidId == seaWaterId && seabedY == surfaceY)
+        if (!c.SeabedId.IsAir && !beachHere && !hallOpen && !rimLakeHere && surfaceY < fluidLevel && fluidId == seaWaterId && seabedY == surfaceY)
         {
             surfaceId = c.SeabedId;
             subSurfaceId = c.SeabedId;
@@ -653,7 +665,7 @@ public sealed partial class WorldGenerator
             subFluidSpans = new[] { (subLo, subHi, riverField.FillFluid) };
         }
 
-        if (wonder.Blowholes && !seaWaterId.IsAir && seabedY == surfaceY && surfaceY > fluidLevel + 2
+        if (wonder.Blowholes && !rimLakeHere && !seaWaterId.IsAir && seabedY == surfaceY && surfaceY > fluidLevel + 2
             && BlowholeAt(planet, wonder, worldX, worldZ))
         {
             int shaftLo = fluidLevel + 1, shaftHi = surfaceY - 1;

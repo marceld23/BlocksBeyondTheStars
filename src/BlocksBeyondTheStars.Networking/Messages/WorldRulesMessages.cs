@@ -38,6 +38,12 @@ public sealed class ServerRules
     public string AlienUfos { get; set; } = string.Empty;
     public string Bandits { get; set; } = string.Empty;
 
+    /// <summary>#4668: "Off" while the WORLD's own mode is Sandbox — then no machine, robber or animal on foot attacks anybody,
+    /// not even a player with a Survival mode of their own (<see cref="GameMode"/> is the receiver's, <see cref="PlanetEnemies"/>
+    /// the admin's setting, so neither says it). Else "On". EMPTY from a server that predates it: the client goes by the other
+    /// values alone.</summary>
+    public string FootHostiles { get; set; } = string.Empty;
+
     /// <summary>Instant Travel world option: when true the travel screen may quick-travel anywhere; when
     /// false it is limited to bodies the player has already landed on (default).</summary>
     public bool InstantTravel { get; set; }

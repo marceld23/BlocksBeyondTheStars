@@ -228,6 +228,10 @@ def main():
         if kit.get("key") in ("city_grown_6", "city_grid_6"):
             kit["maxTerrainGeneration"] = GENERATION - 1
     for kit in new + [earth_implant_shop_kit()]:
+        # A later tool may have ended this kit (tools/gen_town_life_modules.py: the seventh city kits at generation 62).
+        ended = next((k.get("maxTerrainGeneration") for k in all_kits if k.get("key") == kit["key"]), None)
+        if ended is not None:
+            kit["maxTerrainGeneration"] = ended
         upsert(all_kits, kit)
         print(f"{kit['key']}: {kit['kind']} {kit['tier']}, {len(kit['entries'])} entries")
     dump_lf(KITS, all_kits)

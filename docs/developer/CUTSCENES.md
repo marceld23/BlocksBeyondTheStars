@@ -644,7 +644,7 @@ skips a card is marked handled before the pause menu sees it), with `CutsceneScr
   the last clear pose. #2477: a `dolly` / `pan` / `flyover` is flown over the shot's length (`CutsceneCameraRig.Apply(...,
   duration)` → `CutsceneMoves`); a `space_vista` / `diorama` goes to `CutsceneCameraRig.ApplySynthetic`, which shows
   `CutsceneStage` (its own camera at y 40000, over the world camera, whose culling mask is emptied meanwhile and restored
-  after; the block shaders' globals are set for it in `RenderPipelineManager.beginCameraRendering`) — a stage that cannot be
+  after — such frames do not count as use of the traced light, #4671; the block shaders' globals are set for it in `RenderPipelineManager.beginCameraRendering`) — a stage that cannot be
   built is staged without it, and the director never asks for one on Potato/Low ([Cameras](#cameras)).
 - **Shared state and hold.** A T3/T4 scene that takes the camera (or has `lockInput`) opens the `director` reason in
   `GameBootstrap.Cutscenes` — HUD, touch layer, chat, nameplates and IMGUI step aside, the controls freeze, Esc belongs to

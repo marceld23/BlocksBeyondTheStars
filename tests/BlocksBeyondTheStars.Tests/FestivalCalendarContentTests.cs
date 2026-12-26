@@ -221,11 +221,52 @@ public sealed class FestivalCalendarContentTests
         Assert.NotEqual(screelit.Paint[BodyPaint.Arms], suit.Paint[BodyPaint.Arms]);
         Assert.NotEqual(screelit.Paint[BodyPaint.Legs], suit.Paint[BodyPaint.Legs]);
         Assert.NotEqual(screelit.Face, suit.Face);
+
+        // #4686: the painter's second version took the place of the first under the same key. It shows in a turquoise line
+        // round the inside of the visor frame, a dark blue line across both cuffs and rounded blue lamps on the chest.
+        const char turquoise = 'f', darkBlue = 's';
+        Assert.Equal("ccsc" + new string(turquoise, 24) + "cscc", Row(suit.Face, 0, 1));
+        Assert.StartsWith(new string(darkBlue, 13), Row(suit.Paint[BodyPaint.Arms], 0, 26), StringComparison.Ordinal);
+        Assert.StartsWith(new string(darkBlue, 14), Row(suit.Paint[BodyPaint.Arms], 4, 26), StringComparison.Ordinal);
+        Assert.Equal("sssgggsscssggggggggggsscssgggsss", Row(suit.Paint[BodyPaint.Torso], 0, 17));
         foreach (var locale in new[] { GameLocale.English, GameLocale.German })
         {
             Assert.Equal("Maguett", content.CreateLocalizer(locale).Get(suit.NameKey));
         }
     }
+
+    [Fact]
+    public void MaguettsOldDrawing_IsReplacedOnWhoeverStillWearsIt()
+    {
+        // #4686 "The old one shall go": the fingerprint is that of the drawing v2026.12.26 shipped.
+        var suit = Assert.Single(TestContent.Fresh().Skins, s => s.Key == "maguett");
+        Assert.Equal(new[] { "fb89a3696b478011" }, suit.Replaces);
+        Assert.Equal("1042b673e74d448b", SkinDrawings.Fingerprint(suit.Paint, suit.Face)); // tools/gen_festive_skins.py says the same
+    }
+
+    [Fact]
+    public void ANewVersionOfASkin_TakesOnlyAnUntouchedOldDrawing()
+    {
+        // The two fingerprints were computed by tools/gen_festive_skins.py, which writes them into the file.
+        Assert.Equal("ba987cdfa315153b", SkinDrawings.Fingerprint(null, null));
+        Assert.Equal("5ef57c785068e1c2", SkinDrawings.Fingerprint(new[] { "0v", "", "1", "" }, "abc"));
+
+        var old = new[] { "0v", "", "1", "" };
+        var skins = new List<SkinDefinition>
+        {
+            new() { Key = "other", Paint = old, Face = "abc" }, // the drawing of a template today is no old one
+            new() { Key = "mine", Paint = new[] { "vv", "", "1", "" }, Face = "abc", Replaces = new[] { "0000000000000000", "5ef57c785068e1c2" } },
+        };
+        Assert.Equal("mine", SkinDrawings.NewVersionOf(skins, old, "abc")?.Key);
+        Assert.Null(SkinDrawings.NewVersionOf(skins, new[] { "0u", "", "1", "" }, "abc")); // one pixel of their own
+        Assert.Null(SkinDrawings.NewVersionOf(skins, old, "abd"));                          // a face of their own
+        Assert.Null(SkinDrawings.NewVersionOf(skins, new[] { "0v", "1", "", "" }, "abc")); // the same pixels on another part
+        Assert.Null(SkinDrawings.NewVersionOf(skins, skins[1].Paint, "abc"));               // the new one already
+        Assert.Null(SkinDrawings.NewVersionOf(null, old, "abc"));
+    }
+
+    /// <summary>One row of 32 pixels of a painting's chunk.</summary>
+    private static string Row(string paint, int chunk, int row) => paint.Substring((chunk * BodyPaint.ChunkPixels) + (row * 32), 32);
 
     [Theory]
     [InlineData("sps_astronaut")]

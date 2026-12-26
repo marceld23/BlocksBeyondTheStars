@@ -120,15 +120,9 @@ public sealed partial class GameServer
 
     /// <summary>#4430/#4431: what a spacewalk mine aimed at a doorway of the ship's own design is answered with — the
     /// cell is air, so the answer used to be "nothing to mine here". A self-built ship's door comes out from inside the
-    /// ship (the hull out here is edited as per-cell deltas, the door is part of the design); an authored ship's hatch
-    /// stays. Null when the cell is no such doorway.</summary>
-    private string? SpacewalkDesignDoorRefusal(SpaceStructure s, Vector3i pos)
-    {
-        if (s.Kind != "ship" || !DoorOpeningCells(s).Contains(pos))
-        {
-            return null;
-        }
-
-        return _ship.IsCustom ? "@srv.structure.door_from_inside" : "@srv.protect.ship_door";
-    }
+    /// ship (the hull out here is edited as per-cell deltas, the door is part of the design). #4669: so does the hatch of a
+    /// ready-made ship — it stands open while its pilot is outside, and a button held on the block beside it must not take
+    /// it out by accident. Null when the cell is no such doorway.</summary>
+    private static string? SpacewalkDesignDoorRefusal(SpaceStructure s, Vector3i pos)
+        => s.Kind == "ship" && DoorOpeningCells(s).Contains(pos) ? "@srv.structure.door_from_inside" : null;
 }

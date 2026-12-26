@@ -356,7 +356,7 @@ namespace BlocksBeyondTheStars.Client
             "modules" => BuildEntries(L("ui.wiki.modules"), Entries(Game?.Content?.ShipModules?.Values, d => d.NameKey, d => d.DescriptionKey)),
             "planets" => BuildEntries(L("ui.wiki.planets"), PlanetEntries()),
             "discoveries" => BuildDiscoveries(),
-            "enemies" => Game?.Content == null ? string.Empty : EnemyCodexText.Build(Game.Content.Enemies, Game.EnemiesMet, L, k => L(Game.Content.GetItem(k)?.NameKey ?? k)),
+            "enemies" => Game?.Content == null ? string.Empty : EnemyCodexText.Build(Game.Content.Enemies, Game.EnemiesMet, L, k => L(Game.Content.GetItem(k)?.NameKey ?? k), InHardSurvival),
             "materials" => BuildMaterials(),
             "lore" => BuildLore(),
             _ => string.Empty,

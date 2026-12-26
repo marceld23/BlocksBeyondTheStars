@@ -561,7 +561,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #2712: in Sandbox no hostile fires on this ship (the server deals no damage and its hostiles hunt someone
             // else), so no bolts either. The rules carry the mode this player plays — a per-player override included.
-            if (Game.Rules != null && Game.Rules.GameMode == "Creative")
+            if (!HostileActivity.ShipsAttack(Game.Rules))
             {
                 _hostileFireCd.Clear();
                 return;

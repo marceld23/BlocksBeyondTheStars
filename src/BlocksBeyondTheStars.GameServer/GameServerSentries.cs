@@ -335,7 +335,7 @@ public sealed partial class GameServer
 
         foreach (var b in _bandits)
         {
-            if (!BanditIsFighting(b))
+            if (!BanditIsFighting(b) || b.CalmForMission) // #4668: he does nothing to anybody, and the mission is the player's
             {
                 continue;
             }

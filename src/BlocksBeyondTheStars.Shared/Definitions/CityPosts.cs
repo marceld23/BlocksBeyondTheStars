@@ -94,6 +94,15 @@ public static class CityPosts
     /// <summary>The cyborg trader's post behind the implant shop's counter (#4619): sells cyber parts and wears some.</summary>
     public const string CyborgTrader = "cyborg_trader";
 
+    /// <summary>The teacher's post in the school's classroom (#4682), beside the board.</summary>
+    public const string Teacher = "teacher";
+
+    /// <summary>The scrap dealer's post (#4683) behind the open counter of the house beside the scrapyard.</summary>
+    public const string ScrapDealer = "scrap_dealer";
+
+    /// <summary>The firefighter's post (#4684) in the fire station's hall, beside the engine.</summary>
+    public const string Firefighter = "firefighter";
+
     /// <summary>The middle of a clock tower's head: the client draws a dial on the four faces around it.</summary>
     public const string Clock = "clock";
 
@@ -116,6 +125,15 @@ public static class CityPosts
     /// <summary>The cyborg trader's nameplate key.</summary>
     public const string CyborgTraderNameKey = "npc.role.cyborg_trader";
 
+    /// <summary>The teacher's nameplate key.</summary>
+    public const string TeacherNameKey = "npc.role.teacher";
+
+    /// <summary>The scrap dealer's nameplate key.</summary>
+    public const string ScrapDealerNameKey = "npc.role.scrap_dealer";
+
+    /// <summary>The firefighter's nameplate key.</summary>
+    public const string FirefighterNameKey = "npc.role.firefighter";
+
     /// <summary>The building functions of the posts (the city helper's <c>StructureRoles</c> names).</summary>
     public const string TownHallFunction = "town_hall";
     public const string PharmacyFunction = "pharmacy";
@@ -123,6 +141,9 @@ public static class CityPosts
     public const string PoliceFunction = "police";
     public const string RestaurantFunction = "restaurant";
     public const string ImplantShopFunction = "implant_shop";
+    public const string SchoolFunction = "school";
+    public const string ScrapyardFunction = "scrapyard";
+    public const string FireStationFunction = "fire_station";
 
     /// <summary>The market theme the pharmacist sells: the doctor's goods (no trade of its own).</summary>
     public const string PharmacyTheme = "medics";
@@ -136,6 +157,13 @@ public static class CityPosts
     /// <summary>The market theme the cyborg trader sells (#4619): the five cyber parts of tier I, one or two of them a day.</summary>
     public const string ImplantShopTheme = "implant_shop";
 
+    /// <summary>The market theme the scrap dealer sells (#4683): plain parts, simple tools and a spare part for a ship; buys
+    /// scrap at the return machine's rate.</summary>
+    public const string ScrapTheme = "scrap";
+
+    /// <summary>The market theme the firefighter sells (#4684): water and drinks, first aid, a helmet and the crew's food.</summary>
+    public const string FireTheme = "fire";
+
     /// <summary>The police officer's look (#4480): the escort wing's Guardian armour with blue lights, drawn by the client
     /// exactly like the story's sleeper (<c>EscortGuardLook</c>) — but a look key of its own, so nothing that finds the
     /// sleeper by his look (<c>sps_guard</c>) ever takes an officer for him.</summary>
@@ -148,6 +176,13 @@ public static class CityPosts
     /// <summary>The cyborg trader's look (#4619): an ordinary person with cyborg parts drawn over the figure by the client
     /// (<c>CyborgLook</c>, picked by the person's own seed). An older client draws the plain person.</summary>
     public const string CyborgLook = "cyborg";
+
+    /// <summary>The looks of the town life's keepers (#4682-#4684): an ordinary person with glasses and a scarf, in work
+    /// overalls, or in a fire jacket with bright stripes and a red helmet, drawn over the figure by the client
+    /// (<c>TownLifeLook</c>). An older client draws the plain person.</summary>
+    public const string TeacherLook = "teacher";
+    public const string ScrapDealerLook = "scrap_dealer";
+    public const string FirefighterLook = "firefighter";
 
     /// <summary>The Guardian weapons an officer may carry (#4480): one of them per officer, picked once (a held item key the
     /// client draws with its lights turned blue).</summary>
@@ -170,6 +205,12 @@ public static class CityPosts
         new CityPost(Waiter, "vendor", RestaurantTheme, RestaurantFunction, string.Empty, "trading", WaiterLook),
         // The cyborg trader (#4619): a vendor of cyber parts behind the implant shop's counter, wearing some.
         new CityPost(CyborgTrader, "vendor", ImplantShopTheme, ImplantShopFunction, string.Empty, "trading", CyborgLook),
+        // The teacher (#4682): an ordinary resident at the board of the school, with a book. Sells nothing.
+        new CityPost(Teacher, "settler", string.Empty, SchoolFunction, "npc_book", "teaching", TeacherLook),
+        // The scrap dealer (#4683): a vendor of used parts who also buys scrap, in overalls, hammer in hand.
+        new CityPost(ScrapDealer, "vendor", ScrapTheme, ScrapyardFunction, "npc_hammer", "trading", ScrapDealerLook),
+        // The firefighter (#4684): a vendor of water, first aid and the crew's food beside the engine, in the fire jacket.
+        new CityPost(Firefighter, "vendor", FireTheme, FireStationFunction, string.Empty, "trading", FirefighterLook),
     };
 
     private static readonly Dictionary<string, CityPost> ByMarkerMap = Build();

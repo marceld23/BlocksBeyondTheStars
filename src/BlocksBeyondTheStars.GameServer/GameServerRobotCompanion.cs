@@ -220,7 +220,7 @@ public sealed partial class GameServer
         }
 
         var target = FindRobotTarget(robot.RobotTargetId);
-        if (target is null || target.Hull <= 0f || _uptime - robot.RobotLastShotAt > RobotFightMemorySeconds)
+        if (target is null || target.Hull <= 0f || target.CalmForMission || _uptime - robot.RobotLastShotAt > RobotFightMemorySeconds)
         {
             robot.RobotTargetId = string.Empty; // the fight is over
             return false;

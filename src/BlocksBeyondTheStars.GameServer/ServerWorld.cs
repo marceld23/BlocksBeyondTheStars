@@ -340,6 +340,20 @@ public sealed partial class ServerWorld
         return chunk.GetShape(local.X, local.Y, local.Z);
     }
 
+    /// <summary>Whether a cell still holds the block the generator put there — nobody built, stamped or changed it (#3118). Never
+    /// loads or generates: false for a cell in an unloaded chunk.</summary>
+    public bool IsNaturalIfLoaded(Vector3i world)
+    {
+        world = WorldConstants.CanonicalBlock(world, Circumference);
+        if (!_loaded.TryGetValue(WorldConstants.WorldToChunk(world), out var chunk))
+        {
+            return false;
+        }
+
+        var local = WorldConstants.WorldToLocal(world);
+        return !chunk.IsEditedLocal(WorldConstants.LocalIndex(local.X, local.Y, local.Z));
+    }
+
     /// <summary>Like <see cref="GetShape"/> but never loads or generates: a cell in an unloaded chunk reads as a plain
     /// cube (0), matching <see cref="GetBlockIfLoaded"/> reading it as air. For the per-tick NPC movement (#1895).</summary>
     public int GetShapeIfLoaded(Vector3i world)

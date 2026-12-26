@@ -167,6 +167,11 @@ public sealed class WorldGenerationGoldenTests
         new("savanna-growth-gen62", 7, "savanna", 5472, false, "sys1-p1", 62),
         new("swamp-growth-gen62", 3, "swamp", 5472, false, "sys1-p1", 62),
         new("ashen-growth-gen62", 12, "ashen", 5472, false, "sys1-p1", 62),
+        // Generation 63 (2026-12-26): a crater lake that ends at its rim, and the small waters that lie as low as the ground
+        // beside them - on seeds whose sampled chunks hold them.
+        new("titas-craterlake-gen63", 63, "titas", 5472, false, "sys1-p1", 63),
+        new("boreal-ponds-gen63", 1, "boreal", 5472, false, "sys1-p1", 63),
+        new("ice-ponds-gen63", 1, "ice", 5472, false, "sys1-p1", 63),
     };
 
     /// <summary>Sample columns: the spawn column (pad 0 sits at (0,0) on every world), one ordinary inland
@@ -291,6 +296,10 @@ public sealed class WorldGenerationGoldenTests
             ["savanna-growth-gen62"] = 0xb1144eea1696ebefUL,
             ["swamp-growth-gen62"] = 0x0b9ff6cf3ffa4366UL,
             ["ashen-growth-gen62"] = 0x460f169302c2a8e3UL,
+            // Pinned 2026-12-26 (the lakes that end at their rim, the settled ponds, generation 63; Windows 11, .NET 10).
+            ["titas-craterlake-gen63"] = 0x741bb2b4de671a54UL,
+            ["boreal-ponds-gen63"] = 0x96386bd71e872507UL,
+            ["ice-ponds-gen63"] = 0x601d51c03ed515dcUL,
         },
         // Linux (ubuntu CI runners): filled in from the first CI run of this test; a group absent here falls
         // back to the Windows value above and fails with the value to pin if the libm differs.

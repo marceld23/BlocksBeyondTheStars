@@ -58,6 +58,11 @@ public sealed class SettlementPlanRequest
     /// can breathe. Only then may a village or a bigger place get an apiary (<see cref="SettlementPlanner.WantsApiary"/>).
     /// False (the default) never gives one: the editor's preview, a city's suburb.</summary>
     public bool Bees { get; set; }
+
+    /// <summary>Terrain generation 63 (#4681): whether families live here — some of the plan's houses are then swapped for
+    /// family houses with children's beds (<see cref="FamilyHouses"/>); nothing else of the plan changes. False (the default)
+    /// plans what every older world planned.</summary>
+    public bool Families { get; set; }
 }
 
 /// <summary>
@@ -133,6 +138,7 @@ public static class SettlementPlanner
     /// Generation 51: a kit's city services (<see cref="StructureRoles.IsCityService"/>) are no draws — exactly one module of
     /// each service the kit names comes first in the order, picked by a hash of the seed (<c>OneOfEachService</c>).
     /// Generation 52: at most one of each city building (<c>OneOfEachCityBuilding</c>).
+    /// Generation 63: the school, the fire station and the scrapyard are no part of these draws (<see cref="PickExtras"/>).
     /// </summary>
     internal static List<StructureTemplate> PickModules(SettlementPlanRequest r, bool alien, System.Random rng)
     {
@@ -148,7 +154,7 @@ public static class SettlementPlanner
                 {
                     services.Add(m);
                 }
-                else
+                else if (!StructureRoles.IsTownLifeBuilding(m.FunctionOrRole))
                 {
                     entries.Add((e, m));
                 }
@@ -188,6 +194,52 @@ public static class SettlementPlanner
         }
 
         return ordered;
+    }
+
+    /// <summary>
+    /// The buildings of the town life (terrain generation 63, #4682-#4684): per function of
+    /// <see cref="StructureRoles.TownLifeBuildings"/> at most ONE module of the settlement's style, on top of the drawn lot
+    /// count. Here an entry's weight is its chance in per cent: one hash roll per function walks along the chances of that
+    /// function's entries, so of two entries (the scrapyard with the house and the yard alone) a settlement never has both.
+    /// An entry that is required (or has a minimum) needs no roll: the first one of its function is the building.
+    /// Hash rolls only: the draws of all other buildings stay exactly what they were without these entries.
+    /// </summary>
+    internal static List<StructureTemplate> PickExtras(SettlementPlanRequest r, bool alien)
+    {
+        bool town = StructureRoles.IsTownStyleTier(r.Tier);
+        var picked = new List<StructureTemplate>();
+        foreach (string function in StructureRoles.TownLifeBuildings)
+        {
+            var offered = new List<(KitEntry Entry, StructureTemplate Module)>();
+            foreach (var e in r.Kit.Entries)
+            {
+                if (ModuleByKey(r.Pool, e.Module) is { } m && m.FunctionOrRole == function && m.Width > 0 && m.Length > 0
+                    && StructureRoles.IsTownStyleTier(m.Tier) == town && m.IsAlienStyle == alien)
+                {
+                    offered.Add((e, m));
+                }
+            }
+
+            int required = offered.FindIndex(o => o.Entry.MinOrRequired > 0);
+            if (required >= 0)
+            {
+                picked.Add(offered[required].Module);
+                continue;
+            }
+
+            double roll = StableHashing.Unit("plan:extra:" + function, r.Seed) * 100.0;
+            foreach (var (e, m) in offered)
+            {
+                roll -= System.Math.Max(1, e.Weight);
+                if (roll < 0)
+                {
+                    picked.Add(m);
+                    break;
+                }
+            }
+        }
+
+        return picked;
     }
 
     /// <summary>

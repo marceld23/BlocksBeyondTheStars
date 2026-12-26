@@ -984,6 +984,13 @@ namespace BlocksBeyondTheStars.Client
                             spacesuit: false, variantSeed: nd.IsRobot ? 0 : seed, hair: hair, lowerFace: lowerFace);
                         avatar.SetWaiterLook();
                     }
+                    else if (TownLifeLook.For(nd.Look) is { } work && !nd.IsRobot)
+                    {
+                        // #4682-#4684: the teacher, the scrap dealer and the firefighter — an ordinary person in the clothes of the work.
+                        avatar.Build(skin, PlayerAvatar.TownLifeColour(work.Torso, outfit), PlayerAvatar.TownLifeColour(work.Arms, outfit * 0.9f),
+                            PlayerAvatar.TownLifeColour(work.Legs, legs), spacesuit: false, variantSeed: seed, hair: hair, lowerFace: lowerFace);
+                        avatar.SetTownLifeLook(work);
+                    }
                     else
                     {
                         // #3897: the sleeper alone wears the suit (under the escort wing's armour, as a player does) — and no hair in the helmet.

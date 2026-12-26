@@ -323,76 +323,33 @@ namespace BlocksBeyondTheStars.Client
         // Chunks and block changes arrive on their own transport channel, so they can overtake or trail the
         // JoinAccepted / WorldReset that introduces their world. Every such message carries the server's WorldId:
         // before the join the world stream is held back as raw payloads and replayed after JoinAccepted; after a
-        // world switch a message of the world just left is dropped, one of a world not announced yet waits for
-        // its WorldReset. Transports without channels (loopback, WebSocket) never trigger either path.
+        // world switch WorldStreamOrder tells a leftover of the world just left from ground that came early.
+        // Transports without channels (loopback, WebSocket) never trigger either path.
         private const int MaxHeldWorldStream = 512;
         private bool _joined;
-        private int _previousWorldId;
-        private int _futureWorldId;
         private readonly Queue<object> _heldBeforeJoin = new();
-        private readonly Queue<object> _futureWorld = new();
+        private readonly WorldStreamOrder _worldOrder = new();
+        private readonly System.Diagnostics.Stopwatch _sinceLastPoll = System.Diagnostics.Stopwatch.StartNew();
 
         /// <summary>The WorldId of the last JoinAccepted / WorldReset (0 before the join or on a v4 server).</summary>
-        public int CurrentWorldId { get; private set; }
+        public int CurrentWorldId => _worldOrder.CurrentWorldId;
 
-        /// <summary>World-stream messages parked for a world the client has not been told about yet (diagnostics / tests).</summary>
-        public int PendingFutureWorldMessages => _futureWorld.Count;
+        /// <summary>World-stream messages parked because their world is not the current one (diagnostics / tests).</summary>
+        public int PendingFutureWorldMessages => _worldOrder.ParkedCount;
 
         private void ResetWorldOrdering()
         {
             _joined = false;
-            CurrentWorldId = 0;
-            _previousWorldId = 0;
-            _futureWorldId = 0;
+            _worldOrder.Reset();
             _heldBeforeJoin.Clear();
-            _futureWorld.Clear();
         }
 
-        private void AdoptWorld(int worldId)
+        /// <summary>Hands on the ground that overtook the announcement of its world (#4670).</summary>
+        private void DeliverEarlyGround(IReadOnlyList<object> early)
         {
-            _previousWorldId = CurrentWorldId;
-            CurrentWorldId = worldId;
-        }
-
-        /// <summary>True when a world-stream message belongs to the current world (or carries no id — a v4-era
-        /// path). A message of the world just left is dropped; one of an unannounced world is parked.</summary>
-        private bool AcceptWorldStream(int worldId, object message)
-        {
-            if (worldId == 0 || worldId == CurrentWorldId)
+            foreach (var message in early)
             {
-                return true;
-            }
-
-            if (worldId == _previousWorldId)
-            {
-                return false; // the stream of the world we just left, still draining on its channel
-            }
-
-            if (_futureWorldId != worldId)
-            {
-                _futureWorld.Clear();
-                _futureWorldId = worldId;
-            }
-
-            if (_futureWorld.Count < MaxHeldWorldStream)
-            {
-                _futureWorld.Enqueue(message);
-            }
-
-            return false;
-        }
-
-        private void ReplayFutureWorld()
-        {
-            if (_futureWorldId != CurrentWorldId)
-            {
-                return;
-            }
-
-            _futureWorldId = 0;
-            while (_futureWorld.Count > 0)
-            {
-                switch (_futureWorld.Dequeue())
+                switch (message)
                 {
                     case ChunkDataMessage c: ChunkReceived?.Invoke(c); break;
                     case BlockChanged b: BlockChanged?.Invoke(b); break;
@@ -1439,6 +1396,8 @@ namespace BlocksBeyondTheStars.Client
         public void Poll()
         {
             _transport.Poll(); // fills _inbox via EnqueuePayload
+            _worldOrder.Advance(_sinceLastPoll.Elapsed.TotalSeconds);
+            _sinceLastPoll.Restart();
 
             if (_refusedServer)
             {

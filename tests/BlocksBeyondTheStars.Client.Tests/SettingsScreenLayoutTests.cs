@@ -144,6 +144,18 @@ public sealed class SettingsScreenLayoutTests
         Assert.Contains("_quiet.Turn(_hint, HeadingStripFree, _veil != null && _veil.VeilActive ? 0f : Time.deltaTime);", hud);
     }
 
+    /// <summary>#4676: the cockpit in first person sits with the camera rows, is on by default, comes back with the
+    /// category's reset, and off brings the bare view back for both kinds of ship.</summary>
+    [Fact]
+    public void TheCockpitInFirstPerson_HasASwitch()
+    {
+        string screen = Screen();
+        Assert.Contains("L(\"ui.settings.flight_cockpit\"), S.FlightCockpit, () => { S.FlightCockpit = !S.FlightCockpit; Rebuild(); }", screen);
+        Assert.Contains("S.FlightCockpit = d.FlightCockpit;", screen);
+        Assert.Contains("public bool FlightCockpit = true;", ClientTestPaths.ScriptPartsText("ClientSettings"));
+        Assert.Contains("FirstPersonFlight() && (game.Settings == null || game.Settings.FlightCockpit)", ClientTestPaths.ScriptPartsText("FlightCockpitView"));
+    }
+
     [Fact]
     public void EveryCategory_HasAnIcon_ThatExists()
     {

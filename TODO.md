@@ -27,6 +27,31 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🚒 Justus' reports of 2026-12-25, and a new player's: town life, crater lakes, a cockpit, fairer Guardians (#4667–#4687, epic #4688) — ✅ built 2026-12-26 (client + Client.Core + Shared + world generation + server + data + assets + tests + docs; new texts in 14 languages; terrain generation 63; save version 31 and protocol 15 stay)
+
+- ✅ **Children in every kind of settlement (#4681), school (#4682), scrapyard (#4683), fire station (#4684)** on new worlds: some houses are family houses with children's beds. About
+  two in three cities and two in five towns have a school with a classroom and a yard; six children sit in class from eight to noon and play afterwards. The teacher, the scrap dealer
+  (buys only salvage, at the return machine's share) and the firefighter live in their own buildings and have their own lines, counters and door signs. Earth's cities get them too.
+  See docs/developer/WORLD_GENERATION.md §82.3, CITY_BUILDINGS.md §13–15, NPC_ROUTINES.md §6b.
+- ✅ **No wall of water at a crater lake (#4672)**: from generation 63 on the lakes in calderas, summits, maars and glacial troughs end at the lowest point of their rim, and so do small ponds
+  and oases; a town never opens one. ✅ **Oil on every living world (#4685)**: a world that rolled no pocket gets exactly one, and the planet scan tells what that very body holds,
+  for older worlds too. See WORLD_GENERATION.md §82.1 and §82.2.
+- ✅ **Sandstorms leave small drifts (#4677)** in the lee of rocks and plants; the wind takes them away again after the storm. Never near anything a player built.
+- ✅ **First person in space (#4676)**: a cockpit with struts, dashboard and five small displays; a Guardian ship shows what its AI sees. Can be switched off (*Settings → Accessibility*).
+- ✅ **Guardians**: ground robots hit 50 % harder, in Hard Survival another 1.5 times, giants and roof cannons included; scan drones and Guardian ships stay as they were (#4674). Switched to
+  Sandbox, a running world loses its robots and robbers, and no client plays an attack that does not happen (#4668). A Guardian ship that hunts nobody flies past
+  instead of through the player's ship, and VEGA explains it once (#4675). The Guardian helmet is closed with a blue slit (#4679), spear and laser have no yellow parts (#4678).
+- ✅ **The ship's door follows its hull (#4669)**: it fills the opening you build, can be walled up, taken out and hung again; built and mined cells count from the cabin and on a spacewalk.
+  Repairs on a second ship are saved on that ship.
+- ✅ **No hole in the ground after a short trip (#4670)**: the ground of a world visited twice in a row was thrown away as a leftover of the first visit. ✅ **The indirect light survives a
+  cutscene (#4671)** and is built anew after a failure, the third failure in a minute falls back to the plain light; the numbers go into the crash report.
+- ✅ **Map (#4667)**: the light blue rocket is the own ship on map, compass and radar, always drawn on top and pinned to the edge when it is far away; traders are golden scales, the robot
+  camp has a sign of its own.
+- ✅ **Food without meat (#4680)**: veggie burger, vegetable plate, noodles with tomato sauce; the restaurant sells as many dishes without meat as with. ✅ **The bare fist (#4673)** hits a hard
+  block every 0.55 s. ✅ **Skin "Maguett" (#4686)** in its painter's second version; who wears the untouched old one gets the new one by itself. ✅ **Credits (#4687)**: one more name in the family.
+- ⏳ Open: a look at all of it in the running game (town buildings and people, cockpit on 16:9, 21:9, touch and in the browser, drifts, lakes); metropolises without a housing district
+  have no school; Guardian ships in space do not hit harder in Hard Survival. The rules of generation 63 are frozen once released.
+
 ### 🖼️ Look, third round: surfaces, water, rooms, the smallest things (#4649–#4653, #4658–#4664, epic #4665) — ✅ built 2026-12-26 (client + Client.Core + tests + docs; display only)
 
 - **Why:** the walk through round two showed faults one sees at once (squares of window light on walls, tiles on crystal ground, clouds as grey slabs in the lake), and the

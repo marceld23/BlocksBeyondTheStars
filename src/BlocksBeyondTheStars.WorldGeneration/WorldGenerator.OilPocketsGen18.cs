@@ -72,12 +72,27 @@ public sealed partial class WorldGenerator
         innerHi = 0;
         seepLo = int.MaxValue;
         seepPuddle = false;
-        if (!TryGetHotspot(w.Seed ^ OilHotspotSalt, OilCellSize, OilChance, OilMaxRadius + 4.0,
-                worldX, worldZ, out ulong h, out double dx, out double dz))
+        if (!TryGetOilHotspot(planet, w, worldX, worldZ, out ulong h, out double dx, out double dz, out int cy)
+            || !OilPocketColumn(w, h, dx, dz, cy, seabedY, out yLo, out yHi, out innerLo, out innerHi))
         {
             return false;
         }
 
+        if (w.OilSeeps)
+        {
+            OilSeepSpan(h, dx, dz, yHi, seabedY, out seepLo, out seepPuddle);
+        }
+
+        return true;
+    }
+
+    /// <summary>The spans of the pocket with this hash and centre height on the column at an offset from its centre.</summary>
+    private static bool OilPocketColumn(WonderProfile w, ulong h, double dx, double dz, int cy, int seabedY,
+        out int yLo, out int yHi, out int innerLo, out int innerHi)
+    {
+        yLo = yHi = 0;
+        innerLo = 1;
+        innerHi = 0;
         double rx = OilMinRadius + ((h >> 16) & 0x3FF) / 1023.0 * (OilMaxRadius - OilMinRadius);
         double ry = OilMinHalfHeight + OilHalfHeightByte(w, h) / 255.0 * (OilMaxHalfHeight - OilMinHalfHeight);
         double q = 1.0 - (dx * dx + dz * dz) / (rx * rx);
@@ -86,7 +101,6 @@ public sealed partial class WorldGenerator
             return false;
         }
 
-        int cy = OilPocketCentreY(planet, h);
         double half = ry * System.Math.Sqrt(q);
         yLo = cy - (int)half;
         yHi = System.Math.Min(cy + (int)half, seabedY - OilTopClearance);
@@ -105,11 +119,6 @@ public sealed partial class WorldGenerator
                 innerLo = cy - (int)hi;
                 innerHi = System.Math.Min(cy + (int)hi, yHi - (int)System.Math.Ceiling(OilShell));
             }
-        }
-
-        if (w.OilSeeps)
-        {
-            OilSeepSpan(h, dx, dz, yHi, seabedY, out seepLo, out seepPuddle);
         }
 
         return true;

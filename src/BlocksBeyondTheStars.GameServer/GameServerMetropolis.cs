@@ -71,15 +71,22 @@ public sealed partial class GameServer
     /// (tools/gen_city_implant_shop_modules.py).</summary>
     internal const string EarthCityImplantShopKit = "city_earth_5";
 
+    /// <summary>#4681-#4684 (terrain generation 63, docs/developer/CITY_BUILDINGS.md):
+    /// <see cref="EarthCityImplantShopKit"/>'s districts, with children's beds beside the notice house and the inn, plus the
+    /// school, scrapyard and fire station districts, random draws (<c>tools/gen_town_life_modules.py</c>).</summary>
+    internal const string EarthCityTownLifeKit = "city_earth_6";
+
     /// <summary>The kit a metropolis composes from when its place names none (#4220): a world of terrain generation
-    /// <see cref="WorldDescription.ImplantShopGeneration"/> or later takes <see cref="EarthCityImplantShopKit"/> (#4619), one of
+    /// <see cref="WorldDescription.TownLifeGeneration"/> or later takes <see cref="EarthCityTownLifeKit"/> (#4681), one of
+    /// <see cref="WorldDescription.ImplantShopGeneration"/> or later <see cref="EarthCityImplantShopKit"/> (#4619), one of
     /// <see cref="WorldDescription.RestaurantGeneration"/> or later <see cref="EarthCityRestaurantKit"/> (#4592), one of
     /// <see cref="WorldDescription.PoliceStationGeneration"/> or later <see cref="EarthCityPoliceKit"/> (#4480), one of
     /// <see cref="WorldDescription.CityBuildingsGeneration"/> or later <see cref="EarthCityBuildingsKit"/>, an older world
     /// <see cref="EarthCityKit"/>. The save's generation decides, so a city of an older world that is stamped only now (Sol
     /// revealed late) is the city it would have been. A stamped city never asks: it replays the kit in its record.</summary>
     internal static string EarthCityKitFor(int terrainGeneration)
-        => terrainGeneration >= WorldDescription.ImplantShopGeneration ? EarthCityImplantShopKit
+        => terrainGeneration >= WorldDescription.TownLifeGeneration ? EarthCityTownLifeKit
+            : terrainGeneration >= WorldDescription.ImplantShopGeneration ? EarthCityImplantShopKit
             : terrainGeneration >= WorldDescription.RestaurantGeneration ? EarthCityRestaurantKit
             : terrainGeneration >= WorldDescription.PoliceStationGeneration ? EarthCityPoliceKit
             : terrainGeneration >= WorldDescription.CityBuildingsGeneration ? EarthCityBuildingsKit : EarthCityKit;

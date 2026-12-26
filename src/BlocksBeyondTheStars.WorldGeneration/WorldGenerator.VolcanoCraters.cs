@@ -49,9 +49,26 @@ public sealed partial class WorldGenerator
     /// </summary>
     public void VolcanoCratersNear(PlanetType planet, int worldX, int worldZ, int radius, List<VolcanoCrater> result)
     {
-        if (radius < 0 || !HasVolcanoes(planet))
+        long reach = (long)radius * radius;
+        foreach (var (v, dx, dz) in VolcanoConesFrom(planet, worldX, worldZ))
         {
-            return;
+            if (radius < 0 || (long)dx * dx + (long)dz * dz > reach)
+            {
+                continue;
+            }
+
+            int rimY = SurfaceHeight(planet, v.CenterX + (int)System.Math.Round(v.CraterR), v.CenterZ);
+            result.Add(new VolcanoCrater(worldX + dx, worldZ + dz, v.CraterR, rimY, CraterLavaTop(planet, v)));
+        }
+    }
+
+    /// <summary>Every volcano of the world with its centre's offset from a column, the short way round both wrap seams. It asks no
+    /// surface height, so the code that finds a lake's level may use it (#4672: a graded height asks that very level).</summary>
+    private IEnumerable<(VolcanoCone Cone, int Dx, int Dz)> VolcanoConesFrom(PlanetType planet, int worldX, int worldZ)
+    {
+        if (!HasVolcanoes(planet))
+        {
+            yield break;
         }
 
         long seed = PlanetSeed(planet);
@@ -60,24 +77,13 @@ public sealed partial class WorldGenerator
         int nz = System.Math.Max(1, (int)System.Math.Round(period / VolcanoCellSize));
         double cw = _circumference / (double)nx;
         double ch = period / (double)nz;
-        long reach = (long)radius * radius;
         for (int cz = 0; cz < nz; cz++)
             for (int cx = 0; cx < nx; cx++)
             {
-                if (!TryGetVolcanoInCell(planet, seed, cx, cz, cw, ch, period, out var v))
+                if (TryGetVolcanoInCell(planet, seed, cx, cz, cw, ch, period, out var v))
                 {
-                    continue;
+                    yield return (v, WorldConstants.WrapDeltaX(v.CenterX - worldX, _circumference), WorldConstants.WrapDeltaZ(v.CenterZ - worldZ, _circumference));
                 }
-
-                int dx = WorldConstants.WrapDeltaX(v.CenterX - worldX, _circumference);
-                int dz = WorldConstants.WrapDeltaZ(v.CenterZ - worldZ, _circumference);
-                if ((long)dx * dx + (long)dz * dz > reach)
-                {
-                    continue;
-                }
-
-                int rimY = SurfaceHeight(planet, v.CenterX + (int)System.Math.Round(v.CraterR), v.CenterZ);
-                result.Add(new VolcanoCrater(worldX + dx, worldZ + dz, v.CraterR, rimY, CraterLavaTop(planet, v)));
             }
     }
 

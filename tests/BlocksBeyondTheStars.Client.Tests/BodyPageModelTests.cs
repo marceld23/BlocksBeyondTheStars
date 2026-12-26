@@ -229,7 +229,7 @@ public sealed class BodyPageModelTests
         Assert.Contains("cd * Game.SwingCooldownFactor", combat);
         Assert.Contains("BodyUpgrades.StaminaDrainFactor(Game.BodyStats)", Script("PlayerController.Sprint.cs"));
         Assert.Contains("BodyUpgrades.StaminaDrainFactor(Game.BodyStats)", Script("PlayerController.Climb.cs"));
-        Assert.Contains("(drill ? 0.28f : 0.22f) * Game.DigPaceFactor", Script("PlayerController.Interact.cs"));
+        Assert.Contains("BareFistRules.HitSeconds(hardByHand)) * Game.DigPaceFactor", Script("PlayerController.Interact.cs"));
         Assert.Contains("EvaMinePace * Game.DigPaceFactor", Script("SpaceView.Eva.cs"));
         Assert.Contains("Mathf.Clamp01(Game.NightSightStrength)", Script("BioSenses.cs"));
         Assert.Contains("OpticSteps.Magnification(_step, Game != null ? Game.BodyStats.Zoom : 0f)", Script("BinocularOptic.cs"));

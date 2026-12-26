@@ -80,6 +80,18 @@ public sealed class HardSurvivalWiringTests
     }
 
     [Fact]
+    public void TheBareFist_KeepsItsSlowRhythm_InAClickToo()
+    {
+        // #4673: both mining paths go through SendMineHit. A click on a hard block waits like the held button, and the hand
+        // swings only when a hit goes out.
+        string interact = Script("PlayerController.Interact.cs");
+        Assert.Contains("if (hardByHand && Time.time < _nextDrillMine)", interact);
+        Assert.Contains("if (SendMineHit(hitCell, HoldingDrill()))", interact);
+        Assert.Contains("if (!hardByHand || Time.time >= _nextDrillMine)", interact);
+        Assert.Contains("MiningRules.ToolHitSeconds", interact);
+    }
+
+    [Fact]
     public void AFallenPlayer_GetsTheBanner_NotTheDeathModal()
     {
         Assert.Contains("if (m.Fallen)", Script("RespawnPrompt.cs"));

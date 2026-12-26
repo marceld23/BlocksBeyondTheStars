@@ -246,6 +246,7 @@ namespace BlocksBeyondTheStars.Client
             var centre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
             float maxD = new Vector2(Screen.width, Screen.height).magnitude * 0.5f;
             float look = Mathf.Clamp01(1f - Vector2.Distance(sun, centre) / maxD); // 1 = looking straight at it
+            float window = FlightCockpitView.GlareAt(sun); // #4676: 0 while a part of the cockpit covers the star
 
             for (int i = 0; i < _flare.Count; i++)
             {
@@ -256,9 +257,9 @@ namespace BlocksBeyondTheStars.Client
                 float a = i == 0 ? FlareAlpha[0] * (0.5f + 0.5f * look) : FlareAlpha[i] * Mathf.Pow(look, 1.4f);
                 // Desaturate toward white so the flare reads as glare, not a coloured screen wash.
                 var col = Color.Lerp(_sunColor, Color.white, 0.5f);
-                col.a = a;
+                col.a = a * window;
                 g.color = col;
-                g.enabled = a > 0.004f;
+                g.enabled = col.a > 0.004f;
             }
         }
 
@@ -823,6 +824,9 @@ namespace BlocksBeyondTheStars.Client
             SetStatusBar(_shieldBar, shieldFrac, combat.Shield, ShieldBarCol, _shieldWarn);
             UpdateHullAlarm(Mathf.Max(Time.deltaTime, 1e-4f));
         }
+
+        /// <summary>The speed the instruments show (the cockpit's display says the same).</summary>
+        internal float ShownSpeed => _instSpeed;
 
         private void UpdateInstruments()
         {

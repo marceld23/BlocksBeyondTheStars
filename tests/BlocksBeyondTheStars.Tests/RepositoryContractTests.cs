@@ -217,6 +217,47 @@ public sealed partial class RepositoryContractTests
         Assert.True(store.Repo.HasAnyBlockEdits("ice")); // the edit outside the box is still there
     }
 
+    /// <summary>#4677: a small box around a chunk corner sees a player's edit in every chunk it touches and none beside it. Asked
+    /// of a store with fewer chunks than the box touches, and of one with many (the in-memory store looks up differently).</summary>
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void HasPlayerBlockEdits_FindsEditsInEveryChunkTheBoxTouches(string kind)
+    {
+        using var store = Store.Open(kind);
+        if (store is null)
+        {
+            return;
+        }
+
+        var repo = store.Repo;
+        var min = new Vector3i(14, 15, -2);
+        var max = new Vector3i(17, 16, 1);
+        repo.SetBlock("ice", new Vector3i(15, 15, -1), 5); // in the box, but the world's own
+        for (int pass = 0; pass < 2; pass++)
+        {
+            Assert.False(repo.HasPlayerBlockEdits("ice", min, max));
+            foreach (var cell in new[] { min, max, new Vector3i(14, 16, 0), new Vector3i(17, 15, -1), new Vector3i(15, 15, -1) })
+            {
+                repo.SetBlock("ice", cell, 5, owner: "pilot");
+                Assert.True(repo.HasPlayerBlockEdits("ice", min, max), $"{cell}, pass {pass}");
+                Assert.True(repo.HasPlayerBlockEdits("ice", cell, cell), $"{cell} alone, pass {pass}");
+                Assert.False(repo.HasPlayerBlockEdits("rock", min, max));
+                repo.DeleteBlockEdits("ice", cell, cell);
+            }
+
+            foreach (var beside in new[] { new Vector3i(13, 15, -2), new Vector3i(18, 16, 1), new Vector3i(14, 14, 0), new Vector3i(17, 16, 2) })
+            {
+                repo.SetBlock("ice", beside, 5, owner: "pilot");
+                Assert.False(repo.HasPlayerBlockEdits("ice", min, max), $"{beside}, pass {pass}");
+            }
+
+            for (int i = 0; i < 30; i++)
+            {
+                repo.SetBlock("ice", new Vector3i(200 + (i * 16), 0, 0), 5); // many chunks for the second pass
+            }
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Kinds))]
     public void StructureEdits_RoundTrip(string kind)

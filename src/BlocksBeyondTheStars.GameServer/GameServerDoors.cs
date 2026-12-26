@@ -201,8 +201,11 @@ public sealed partial class GameServer
                     continue;
                 }
 
+                // #4669: the ship measured its own doorways, and measures them again whenever its hull changes.
                 var hatch = MakeDoor(kind, pos, ShipHatchOpenRange, forceAxisX: local.Z == 0 ? true : (bool?)null,
-                    solid: (x, y, z) => !ship.Structure.Get(ship.ToLocal(new Vector3i(x, y, z), _world.Circumference)).IsAir);
+                    solid: (x, y, z) => !ship.Structure.Get(ship.ToLocal(new Vector3i(x, y, z), _world.Circumference)).IsAir,
+                    measured: ship.Structure.Hatches?.At(local)?.Fit);
+                hatch.OpenRange = HatchOpenRange(hatch.Width);
                 hatch.ShipOwner = shipOwner;
                 hatch.ShipCell = local;
                 _doors.Add(hatch);
@@ -241,9 +244,10 @@ public sealed partial class GameServer
     }
 
     /// <summary>Builds a door at a marker, probing the surrounding blocks to find the wall axis and the full
-    /// width of the air gap so the panel/collider lines up with the doorway regardless of how it was cut.</summary>
+    /// width of the air gap so the panel/collider lines up with the doorway regardless of how it was cut.
+    /// <paramref name="measured"/> = the doorway is known already, nothing is probed.</summary>
     private ServerDoor MakeDoor(string kind, Vector3f markerPos, float openRange = SlideDoorOpenRange, bool? forceAxisX = null,
-        System.Func<int, int, int, bool>? solid = null)
+        System.Func<int, int, int, bool>? solid = null, DoorProbe.Fit? measured = null)
     {
         solid ??= IsSolidBlock; // default probe = the world grid; ship doors probe their structure instead
 
@@ -256,9 +260,17 @@ public sealed partial class GameServer
         // that already knows the axis forces it — the ship hatch is a wide gap in the front wall, where a ±1 jamb
         // probe at the centre is ambiguous and would wrongly default to Z, putting the door lengthwise in the
         // cabin (B41a).
-        var fit = DoorProbe.Measure(solid, bx, by, bz, forceAxisX);
+        var fit = measured ?? DoorProbe.Measure(solid, bx, by, bz, forceAxisX);
         var pos = new Vector3f(fit.CentreX(bx), by, fit.CentreZ(bz));
         return new ServerDoor { Id = _nextDoorId++, Kind = kind, Pos = pos, AxisX = fit.AxisX, Width = fit.Width, OpenRange = openRange };
+    }
+
+    /// <summary>#4669: how near a ship's hatch opens — the tight range, but always far enough for somebody who walks up to
+    /// the outermost cell of a very wide doorway (the range is measured from its middle).</summary>
+    private static float HatchOpenRange(float width)
+    {
+        float side = (width - 1f) * 0.5f;
+        return System.Math.Max(ShipHatchOpenRange, (float)System.Math.Sqrt((side * side) + (0.8f * 0.8f)));
     }
 
     private bool IsSolidBlock(int x, int y, int z) => !_world.GetBlock(new Vector3i(x, y, z)).IsAir;

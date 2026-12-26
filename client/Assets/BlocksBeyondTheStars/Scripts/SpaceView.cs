@@ -118,7 +118,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The flight clamp: the system's reach, grown to take in every station hull (#1917).</summary>
         internal float FlightClamp => Mathf.Max(_bounds, _stationReach);
-        private const float FlightShipScale = 0.5f; // voxel ship is shown half-size while piloting (1:1 on EVA)
+        internal const float FlightShipScale = 0.5f; // voxel ship is shown half-size while piloting (1:1 on EVA)
 
         // item 20 S3: voxel structures (asteroids, stations, wrecks, debris) — the VoxStruct record lives in SpaceView.StructureMesh.cs.
         internal readonly Dictionary<string, VoxStruct> _structs = new Dictionary<string, VoxStruct>();
@@ -602,6 +602,7 @@ namespace BlocksBeyondTheStars.Client
             _hasLastShipWorld = false;
             _seenPlanetScan = -1;
             FxSpaceDust.Show(Camera.transform); // #2157: the speed cue
+            FlightCockpitView.Attach(this);     // #4676: the cockpit, or a Guardian AI's eyes, in first person
 
             // #2118: a flight that resumes (the helm again from inside, out through the airlock, undocked back to an
             // EVA) starts where the ship was left floating and pointing — not at the launch point, whose first move

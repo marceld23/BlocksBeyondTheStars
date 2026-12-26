@@ -283,8 +283,17 @@ public sealed class WorldDescription
     /// biome dominates, where it is flat and where it is wild, #4592 the restaurant: about every second city — never a village — has
     /// one, served by a waiter, and so may Earth's metropolises, #4619 the implant shop: about every second city — never a
     /// village — has one, kept by a cyborg trader, and so may Earth's metropolises, the growth forms: crystal groups, ball
-    /// plants and thick grass tufts stand in the middle of the plant groups, corals at the sea, vines before walls and under crowns).</summary>
-    public const int CurrentTerrainGeneration = GrowthFormsGeneration;
+    /// plants and thick grass tufts stand in the middle of the plant groups, corals at the sea, vines before walls and under crowns,
+    /// #4688 the town life: crater lakes that end at their rim, oil on every living world, children in every settlement with
+    /// houses, and a school, a scrapyard and a fire station).</summary>
+    public const int CurrentTerrainGeneration = TownLifeGeneration;
+
+    /// <summary>The generation of the town life (#4688, docs/developer/WORLD_GENERATION.md "Generation 63"). In the chunks: the
+    /// water of a crater lake stands at the lowest point of its rim (#4672), and a living world always has at least one oil pocket
+    /// (#4685). In the settlements stamped for the first time in such a world: a child's bed in the houses of towns, cities and
+    /// Earth's metropolises (#4681), a school (#4682), a scrapyard (#4683), a fire station (#4684). Every chunk of every older
+    /// generation stays bit-identical, and a settlement that stands keeps its plan.</summary>
+    public const int TownLifeGeneration = 63;
 
     /// <summary>The generation of the growth forms (docs/developer/WORLD_GENERATION.md "Generation 62"): more than every second
     /// plant group of a world that <c>data/growth.json</c> names gets a heart of big bundles — crystal groups, ball plants, thick

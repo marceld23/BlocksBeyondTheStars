@@ -228,7 +228,7 @@ Those are a base resident's hours. A **villager** and a **kit station's crew mem
 morning between 0.20 and 0.24 — a stable draw per person, so a place sits together for a while and its streets empty one
 by one. A child's evening and night begin earlier still (0.57 / 0.71). A village innkeeper works through the evening; a
 town's night watch is on its round from the evening through the night and asleep until noon. By day a villager without
-a post goes on errand rounds and a child plays — see [LIVELY_PLACES.md](LIVELY_PLACES.md) §4–§6.
+a post goes on errand rounds and a child plays — see [LIVELY_PLACES.md](LIVELY_PLACES.md) §4–§6 — or sits in school (§6b).
 
 | Phase | Goal | On arrival |
 |---|---|---|
@@ -304,6 +304,33 @@ the `Day` phase, or any time for an NPC without a routine (the visitors). The wo
 blocks from his post while the player was trading. Evening, night, a walk and every non-trader are unchanged.
 
 Wire (additive, contractless — no codec tag): `NetNpc.Pose`, `NetNpc.ActivityKey`, `NetNpc.Held`.
+
+## 6b. The school day (`SchoolDaySystem.cs`, #4682)
+
+In a settlement with a school the children go there in the morning. The school is nothing but markers of its module
+([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §13): `pupil` in the free cell behind every chair, `schoolyard` in the yard. No `pupil` marker, no
+school day — so nothing changes for older worlds, for hamlets and villages.
+
+The system is asked by `TickChildPlay` before a child plays, in the child's day phase only. Nothing is saved: who is at school follows from
+the clock.
+
+| Local time | What a child does |
+|---|---|
+| before 0.33 (eight o'clock) | sets out early enough for its way (its distance at 0.62 blocks a second), never before 0.25 (`npc.activity.to_school`) |
+| 0.33–0.50 | sits on the chair in front of its place (`Pose = 1`, `npc.activity.in_class`); while somebody else sits there it stands behind it |
+| 0.50 | gets up — spread over a few seconds — and runs out into the yard |
+| afternoon | plays as before; about every third run to a spot goes to the yard |
+| evening, festival | as before; `ClearErrand` lets go of the child (`SchoolDaySystem.Drop`) |
+
+- **One child per place**, the front row first. A child that finds no free place plays.
+- **Rain** sends no child home during school hours, and they walk to school in it.
+- **Nobody gets stuck.** The way is the residents' route search (§5), and a new way starts only while at most two searches wait. After two failed
+  routes the child gives up and plays from where it stands; it tries again after 12 s, with the next place, three times a morning at most. The
+  unseen fallback never sets a child down at the school; a child that is still on its way at noon turns round where it is.
+- **Who goes.** Up to six children live in a settlement with a school (`SchoolDaySystem.ChildCap`), in the children's beds nearest to it. One
+  that lives more than 56 blocks away — the route search covers 64 each way — plays.
+
+Tests: `SchoolDayTests`, and a real city in `TownLifePeopleTests`.
 
 ## 7. Jobs (`GameServerNpcJobs.cs`)
 
