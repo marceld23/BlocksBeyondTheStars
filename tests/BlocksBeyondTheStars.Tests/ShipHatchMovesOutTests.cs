@@ -151,6 +151,33 @@ public sealed class ShipHatchMovesOutTests : IDisposable
         }
     }
 
+    /// <summary>A closed room four rows deep behind a stern that stands, as wide as the ship, with a door of the player's own
+    /// in its outer wall at z = -5.</summary>
+    private static void RoomWithItsOwnDoor(Dictionary<Vector3i, string?> cells, int width)
+    {
+        for (int x = -1; x <= width; x++)
+        {
+            for (int z = -5; z <= 0; z++)
+            {
+                bool side = x < 0 || x == width;
+                if (z == 0 && !side) { continue; }
+                cells[new Vector3i(x, 0, z)] = "iron_wall";
+                cells[new Vector3i(x, 4, z)] = "iron_wall";
+                for (int y = 1; (side || z == -5) && y <= 3; y++) { cells[new Vector3i(x, y, z)] = "iron_wall"; }
+            }
+        }
+
+        for (int y = 2; y <= 3; y++) { cells[new Vector3i((width - 1) / 2, y, -5)] = null; }
+        cells[new Vector3i((width - 1) / 2, 1, -5)] = "door_energy";
+    }
+
+    /// <summary>The one door of the design in the stern, in the world and in the save, whatever else hangs in the ship.</summary>
+    private static void AssertRearHatch(SvGameServer server, int first, int last, int z)
+    {
+        Assert.Contains((1, first, last, z, true), Hanging(server));
+        Assert.Contains(Saved(server), h => (h.Cell.Z, h.First, h.Last) == (z, first, last));
+    }
+
     private static int HatchX(SvGameServer server) => (server.LandedShipBoundsForTest("Pilot").Size.X - 1) / 2;
 
     private static Vector3f Centre(Vector3i origin, int x, int y, int z) => new(origin.X + x + 0.5f, origin.Y + y, origin.Z + z + 0.5f);
@@ -550,6 +577,168 @@ public sealed class ShipHatchMovesOutTests : IDisposable
         }, OldNote);
         Assert.Empty(Saved(server));
         AssertTight(server, cabin: true, hall: true);
+    }
+
+    // ---------------- It moves only where that makes the ship airtight ----------------
+
+    [Theory]
+    [InlineData("scout", 5, 1, 3)]
+    [InlineData("courier", 5, 1, 3)]
+    [InlineData(Drone, 3, 1, 1)]
+    public void ASternInOtherBlocks_KeepsTheHatch_WhenTheRoomBehindHasItsOwnDoor(string ship, int width, int first, int last)
+    {
+        var (server, _) = Loaded(ship, c => RoomWithItsOwnDoor(c, width));
+        AssertRearHatch(server, first, last, 0);
+
+        // Swapped from outside, block by block.
+        server.EnterSpace("Pilot");
+        server.EnterShipInterior("Pilot");
+        server.StartEvaFromShip("Pilot");
+        foreach (int x in new[] { 0, width - 1 })
+        {
+            for (int y = 1; y <= 3; y++)
+            {
+                Mine(server, x, y, 0);
+                Build(server, x, y, 0, "steel_floor");
+            }
+        }
+
+        server.EnterShipInterior("Pilot");
+        AssertRearHatch(server, first, last, 0);
+        AssertTight(server, cabin: true, hall: true);
+        (server, _) = Restarted(server);
+        AssertRearHatch(server, first, last, 0);
+        AssertTight(server, cabin: true, hall: true);
+    }
+
+    [Fact]
+    public void ASternInOtherBlocks_KeepsTheHatch_BehindAPorch()
+    {
+        var (server, _) = Loaded("scout", c =>
+        {
+            for (int x = 0; x <= 4; x++)
+            {
+                for (int z = -3; z <= -1; z++)
+                {
+                    c[new Vector3i(x, 0, z)] = "iron_wall";
+                    c[new Vector3i(x, 4, z)] = "iron_wall";
+                }
+
+                for (int y = 1; x % 4 == 0 && y <= 3; y++)
+                {
+                    c[new Vector3i(x, y, 0)] = "steel_floor";
+                    c[new Vector3i(x, y, -3)] = "iron_wall"; // the porch's posts
+                }
+            }
+        });
+        AssertHatch(server, 1, 3, 0);
+        Assert.True(server.ShipCellSealedForTest("Pilot", 2, 1, 1));
+    }
+
+    [Theory]
+    [InlineData(1)] // a railing
+    [InlineData(3)] // posts up to the roof
+    public void ARoofOverTheDeck_LeavesTheHatchInTheOuterWall(int height)
+    {
+        var (server, pilot) = Loaded(Drone, c => { ReportedHull(c); Deck(c); });
+        Stand(server, pilot, 1, -7);
+        for (int z = -10; z <= -9; z++)
+        {
+            foreach (int x in new[] { -1, 3 })
+            {
+                Build(server, x, 0, z);
+                for (int y = 1; y <= height && (z == -10 || y == 1); y++) { Build(server, x, y, z); }
+            }
+        }
+
+        for (int z = -9; z >= -10; z--)
+        {
+            for (int x = -1; x <= 3; x++) { Build(server, x, 4, z); }
+        }
+
+        AssertHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: true, hall: true);
+        (server, _) = Restarted(server);
+        AssertHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: true, hall: true);
+    }
+
+    [Fact]
+    public void AnInnerWallWhereTheSternWas_GetsTheHatchOnlyWhileTheHallHasAHole()
+    {
+        var (server, pilot) = Loaded(Drone, ReportedHull);
+        Stand(server, pilot, 1, -2);
+        foreach (int x in new[] { -2, -1, 0, 2, 3, 4 })
+        {
+            for (int y = 1; y <= 4; y++) { Build(server, x, y, 0); }
+            AssertHatch(server, 0, 2, -8);
+        }
+
+        AssertTight(server, cabin: true, hall: true);
+
+        Mine(server, 1, 5, -3); // high above every doorway
+        AssertHatch(server, 1, 1, 0);
+        AssertTight(server, cabin: true, hall: false);
+
+        Build(server, 1, 5, -3);
+        AssertHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: true, hall: true);
+    }
+
+    [Fact]
+    public void AHoleInTheHallsRoof_LeavesTheHatchInTheOuterWall()
+    {
+        var (server, pilot) = Loaded(Drone, ReportedHull);
+        Stand(server, pilot, 1, -2);
+        Mine(server, 1, 5, -3);
+        AssertHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: false, hall: false);
+        (server, _) = Restarted(server);
+        AssertHatch(server, 0, 2, -8);
+    }
+
+    [Fact]
+    public void OneMoreRoomBehindTheDoor_WithADoorOfThePlayersOwn_LeavesTheHatchBetweenTheRooms()
+    {
+        var (server, _) = Loaded(Drone, c =>
+        {
+            ReportedHull(c);
+            for (int x = -2; x <= 4; x++)
+            {
+                for (int z = -12; z <= -9; z++)
+                {
+                    c[new Vector3i(x, 0, z)] = "iron_wall";
+                    c[new Vector3i(x, 4, z)] = "iron_wall";
+                    for (int y = 1; y <= 3; y++)
+                    {
+                        if (x is -2 or 4 || (z == -12 && x != 1)) { c[new Vector3i(x, y, z)] = "iron_wall"; }
+                    }
+                }
+            }
+
+            c[new Vector3i(1, 1, -12)] = "door_energy";
+        });
+        AssertRearHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: true, hall: true);
+        Assert.True(server.ShipCellSealedForTest("Pilot", 1, 1, -10));
+    }
+
+    [Fact]
+    public void AnInnerDoorHungInTheOuterOpening_KeepsIt_WhenTheShipIsBuiltAgainFromItsEdits()
+    {
+        // The Courier's inner door hangs in the hall's outer opening by its owner's wish; the old stern is gone.
+        var (server, _) = Flying("courier");
+        var inner = Assert.Single(server.BuildShipStructureForTest("Pilot").DoorCells, d => d.Z != 0);
+        var note = new Vector3i(inner.X, inner.Y - 4096, inner.Z);
+        (server, _) = Loaded("courier", c => Hall(c, 5, 0, 4, 4, 1, 3));
+        string store = Ship + "#" + server.ActiveShipId;
+        int packed = ((2 + 512) << 20) | ((1 + 512) << 10) | (-8 + 512);
+        _repo!.SetStructureBlock(store, note, 0, 1, packed);
+        (server, _) = Restarted(server);
+
+        var s = server.BuildShipStructureForTest("Pilot");
+        var outer = Assert.Single(s.DoorCells.Select(c => s.Hatches!.At(c)).OfType<HullHatch>(), h => h.Cell!.Value.Z == -8);
+        Assert.Equal((inner, HatchNote.Hung), (outer.Design, outer.Note));
     }
 
     // ---------------- By hand: one energy door in the opening ----------------

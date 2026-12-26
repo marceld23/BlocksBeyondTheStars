@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Linq;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.World;
@@ -118,7 +119,8 @@ internal sealed class HullHatch
 /// <item>When no doorway is left — walled up, or nothing beside and above it any more — it does not hang. It is back as
 /// soon as there is a doorway again.</item>
 /// <item>When the rear wall of the design is gone altogether, the hatch hangs in the outermost framed opening straight
-/// behind it, if there is one: the player built the ship further out (<see cref="Outer"/>).</item>
+/// behind it that it makes airtight: the player built the ship further out (<see cref="Outer"/>). A stern rebuilt in
+/// other blocks keeps it, when the room behind has a door of its own or none is worth closing.</item>
 /// <item>A hatch the player took out stays out (<see cref="Take"/>), until an energy door is hung in its doorway or in any
 /// other framed opening more than one cell wide (<see cref="RehangAt"/>). It then hangs there or nowhere.</item>
 /// </list>
@@ -232,12 +234,12 @@ internal sealed class HullHatches
         }
     }
 
-    private static bool Concerns(HullHatch h, Vector3i cell)
+    private bool Concerns(HullHatch h, Vector3i cell)
     {
         int up = cell.Y - h.Design.Y;
-        if (h.Out is not null && up >= -1 - MaxDrop && up <= LintelHeight)
+        if (h.Out is not null && ((up >= -1 - MaxDrop && up <= LintelHeight) || WallGone(h)))
         {
-            return true; // the outer wall may stand anywhere behind the hatch
+            return true; // the outer wall may stand anywhere behind the hatch, and a hole anywhere lets the air out
         }
 
         if (h.Note == HatchNote.Hung && cell.Y >= h.HungCell.Y - 1 && cell.Y <= h.HungCell.Y + LintelHeight)
@@ -258,7 +260,9 @@ internal sealed class HullHatches
     public void Sync()
     {
         bool changed = false;
-        foreach (var h in _hatches)
+
+        // The ones their owner hung somewhere come first, the others go round them.
+        foreach (var h in _hatches.OrderBy(h => h.Note == HatchNote.None))
         {
             var oldCell = h.Cell;
             var oldFit = h.Fit;
@@ -418,9 +422,11 @@ internal sealed class HullHatches
         return null;
     }
 
-    /// <summary>The outermost framed opening straight behind the hatch, once nothing of the rear wall is left (a second
-    /// report behind #4669: the ship was built out at the stern, with the opening in its new outer wall). Null when there is
-    /// none, or when none looks into space (<see cref="LooksOut"/>).</summary>
+    /// <summary>Where the hatch hangs once nothing of the rear wall is left (a second report behind #4669: the ship was
+    /// built out at the stern, with the opening in its new outer wall): in the outermost framed opening straight behind it
+    /// that makes the ship airtight. A roofed deck outside the outer wall has a frame too, but keeps no air in. Null = in
+    /// its own wall, which may stand again in other blocks (<see cref="StandsAsWall"/>): the hatch stays there when the
+    /// room behind already has a door of its own, or cannot be closed anyway.</summary>
     private HatchDoorway? Outer(HullHatch h)
     {
         if (h.Out is not { } step || !WallGone(h))
@@ -428,6 +434,38 @@ internal sealed class HullHatches
             return null;
         }
 
+        bool closedWithoutIt = false;
+        var openings = OuterOpenings(h, step);
+        foreach (var opening in openings)
+        {
+            if (Leaks(h, opening, step, hung: true))
+            {
+                continue;
+            }
+
+            if (Leaks(h, opening, step, hung: false))
+            {
+                return opening;
+            }
+
+            closedWithoutIt = true;
+        }
+
+        if (openings.Count == 0 || (h.Note == HatchNote.None && DesignDoorway(h) is { } own && StandsAsWall(h, own, step))
+            || (closedWithoutIt && (h.Note == HatchNote.OutOfRearWall || Filled(h.Design))))
+        {
+            return null;
+        }
+
+        // The hull has a hole somewhere, or doors of the player's own keep the air in: never in the middle of the hall.
+        int wall = openings.FindIndex(o => StandsAsWall(h, o, step));
+        return openings[System.Math.Max(0, wall)];
+    }
+
+    /// <summary>The framed openings straight behind the hatch that look into space, the outermost first. A railing one
+    /// block high frames no doorway.</summary>
+    private List<HatchDoorway> OuterOpenings(HullHatch h, Vector3i step)
+    {
         var (min, max) = ShipExtensionGeometry.CellExtents(_hull);
         var c = h.Design;
         while (InBox(c + step, min, max))
@@ -435,15 +473,68 @@ internal sealed class HullHatches
             c += step;
         }
 
+        var found = new List<HatchDoorway>();
         for (; c != h.Design; c -= step)
         {
-            if (Opening(h, c, h.AxisX) is { } opening && LooksOut(h, opening, step, min, max))
+            if (Opening(h, c, h.AxisX) is { } opening && Jambs(h, opening).All(High) && LooksOut(h, opening, step, min, max))
             {
-                return opening;
+                found.Add(opening);
             }
         }
 
-        return null;
+        return found;
+    }
+
+    private static Vector3i[] Jambs(HullHatch h, HatchDoorway d) => new[] { h.Along(d.Cell, d.Fit.Lo - 1), h.Along(d.Cell, d.Fit.Hi + 1) };
+
+    /// <summary>Whether a column is closed as high as somebody who walks into it.</summary>
+    private bool High(Vector3i foot) => Filled(foot) && Filled(new Vector3i(foot.X, foot.Y + 1, foot.Z));
+
+    /// <summary>Whether a doorway sits in a wall across the ship, of whatever blocks. Two side walls that run on past it
+    /// frame every row of a hall; a wall ends there, or it stands where the design had its own.</summary>
+    private bool StandsAsWall(HullHatch h, HatchDoorway d, Vector3i step)
+        => Jambs(h, d) is var jambs && jambs.All(High) && jambs.Any(j => !High(j + step) || h.Wall.Exists(w => w.Cell == j));
+
+    /// <summary>Whether the air behind an opening gets out of the ship, with or without the hatch hanging there. Any block
+    /// keeps it in: a grille or a slab makes no other opening the right one.</summary>
+    private bool Leaks(HullHatch h, HatchDoorway opening, Vector3i step, bool hung)
+    {
+        var (min, max) = ShipExtensionGeometry.CellExtents(_hull);
+        var seen = new HashSet<Vector3i>();
+        var next = new Queue<Vector3i>();
+        void Reach(Vector3i c)
+        {
+            if (!(hung && opening.Holds(c)) && !Closed(h, c) && seen.Add(c))
+            {
+                next.Enqueue(c);
+            }
+        }
+
+        for (int w = opening.Fit.Lo; w <= opening.Fit.Hi; w++)
+        {
+            Reach(h.Along(opening.Cell, w) - step);
+        }
+
+        if (next.Count == 0)
+        {
+            return true; // nothing behind it
+        }
+
+        while (next.Count > 0)
+        {
+            var c = next.Dequeue();
+            if (!InBox(c, min, max) || c.Y < min.Y || c.Y > max.Y)
+            {
+                return true;
+            }
+
+            foreach (var d in ShipExtensionGeometry.AirSteps)
+            {
+                Reach(c + d);
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Whether a straight line from any cell of the opening leaves the ship, as in
@@ -577,7 +668,10 @@ internal sealed class HullHatches
     /// <summary>A block, a door the player hung, or the doorway another door of the design fills.</summary>
     private bool Closed(HullHatch h, Vector3i c) => Filled(c) || HeldByOther(h, c);
 
-    private bool HeldByOther(HullHatch h, Vector3i c) => _hatches.Exists(o => o != h && !o.SelfBuilt && o.Holds(c));
+    /// <summary>Whether another door of the design hangs there. One the owner hung does not give way to one that finds its
+    /// place by itself: on a ship built again from its edits, that one still stands in its design cell.</summary>
+    private bool HeldByOther(HullHatch h, Vector3i c)
+        => _hatches.Exists(o => o != h && !o.SelfBuilt && (h.Note != HatchNote.Hung || o.Note == HatchNote.Hung) && o.Holds(c));
 
     /// <summary>The doorway of the hatch at a cell of its wall, or null when there is none to hang in.</summary>
     private DoorProbe.Fit? Doorway(HullHatch h, int step)

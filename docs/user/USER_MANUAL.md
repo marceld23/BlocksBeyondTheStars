@@ -1881,8 +1881,8 @@ players.
   (up to three blocks to each side); wall a part of the opening up and it gets narrower or moves into the part that is
   still open. Close the opening completely, or take the whole wall around it away, and the hatch is gone — a message says
   so — until there is a doorway again. If you take the ship's **whole old rear wall out** and build further out, the hatch moves
-  by itself into the **outermost opening straight behind it**: up to 7 blocks wide, with a floor, a block at each side and
-  a block above, at most 3 high. Only walls and other airtight full blocks close the doorway; a lamp, a plant or a
+  by itself into the **outermost opening straight behind it** that closes your ship: up to 7 blocks wide, with a floor, a
+  wall at each side and a block above, at most 3 high. An open deck or porch outside does not count. Only walls and other airtight full blocks close the doorway; a lamp, a plant or a
   slab gets "A door is standing there". A hull block you cut out always goes back in.
 - **Take the ship's own door out**: aim at it from the cabin or beside your landed ship and mine it. You get an **energy
   door**, and the hatch stays out — also after a restart, a flight or a change of ships. Hang an energy door into the same
