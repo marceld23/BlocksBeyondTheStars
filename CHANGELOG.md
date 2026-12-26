@@ -11,6 +11,97 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.27] — 2026-12-26
+
+**Children go to school, and you sit in a real cockpit.** The towns of new worlds have come to life: families live there, and there
+is a **school**, a **scrapyard** and a **fire station**. In space, first person now looks out through your ship's **cockpit
+window**. Worlds you create from now on have **six large wild plants** and land with more room to look around. And much
+of the rest started with what Justus and a new player noticed at Christmas and sent in.
+
+ℹ️ **Compatibility:** six new blocks shift the block list — the **save version rises from 30 to 31**: a world is converted the first
+time you open it (the game makes a backup first), and the previous version of the game can no longer open it afterwards. The **terrain
+generation rises from 61 to 63**: the new plants, the new land, the town buildings, the children, the calm crater lakes and the oil
+guarantee are in **worlds you create from now on**, while a world you already have keeps its land and its towns exactly as they
+are. **Everything else comes to every world, old and new.** The **network protocol stays at version 15**, but because the list of
+blocks changed, game and server must both be on 2026.12.27: an older game is asked to update when it joins. There are 71 new texts
+and 7 changed ones, all in 14 languages.
+
+### 🏫 Towns come to life (new worlds, #4681–#4684)
+
+- **Children live in every kind of settlement**, from the hamlet to the big city, and in Earth's big cities too.
+- **The school:** about two in three cities and two in five towns have one. From eight to noon the children sit in class, one on every
+  chair. Then they run out into the yard. In the evening they tell you what they did at school.
+- **The scrap dealer** sells used parts and simple tools and buys your scrap at the price of the return machine.
+- **The fire station** has a red fire engine and somebody who sells water, cold drinks, first aid and food, and who knows what to do
+  when something burns.
+- All of them live in their own building and have their own clothes, sign and words.
+
+### 🚀 In space (#4676, #4675)
+
+- **First person** (key **V**) shows your ship's **cockpit**: struts, a dashboard, and small displays for speed, hull, shield and boost.
+  The frame has the colour of your ship.
+- **In a Guardian ship you see what its AI sees**, all in red, with frames around everything nearby.
+- You would rather see only space? Switch it off under *Settings → Accessibility → Cockpit in first person*.
+- **Guardian ships that do not attack you** used to fly right through your ship. Now they keep their distance, and VEGA tells you
+  once why they leave you alone.
+
+### 🌿 New worlds: large plants and room to look (#4654–#4657)
+
+- **Six large wild plants:** crystal cluster, orb plant, thick grass tuft, ledge vine, finger coral and blossom vine. You can pick them
+  and grow them at home. Some of them glow softly at night.
+- **The land has open places again.** Plants, stones and trees stand in groups with free ground between them, woods have clearings, and
+  now and then something stands out that is worth a walk. A world holds about as much to collect as before.
+- **Crater lakes** end where their rim is lowest. There is no wall of water any more, and no town cuts into a lake (#4672).
+- **Every living world has oil** (#4685). The planet scan now tells you what that very world holds, on old worlds too.
+
+### 🎨 The look, third round (#4649–#4653, #4658–#4664)
+
+- **On Medium and High (desktop):** sand, earth, rock, snow, ice, crystal, bark and wood have a surface of their own up close. Clouds
+  mirror in the lake as broken streaks, frozen lakes have drifts and dark clear ice, and the lamps of your ship really light the
+  cabin.
+- **Butterflies, beetles, snails and small fish** have bodies now, and snow, hail, ash and rain have a shape. Sleeping animals lie on the
+  ground.
+- **It runs a little faster than 2026.12.26.** On one laptop, the graphics card needed 7 to 9 % less time for each picture on *Medium*
+  and, measured only once, 16 to 26 % less on *Potato*. Nobody has looked at the new picture in the browser, on Linux or on macOS yet.
+
+### 🤖 Guardians (#4674, #4678, #4679)
+
+- **Guardian robots on the ground hit 50 % harder.** In **Hard Survival** every Guardian on the ground hits half as hard again on top of
+  that, the giants too. Scan drones stay as they were.
+- **The Guardian helmet is closed** and has a narrow blue slit for the eyes. The spear and the laser have no yellow parts any more.
+
+### 🌪️ Sandstorms leave drifts (#4677)
+
+- A sandstorm lays small drifts of sand behind rocks and plants. After the storm the wind takes them away again. They never lie on or
+  next to anything you built.
+
+### 🚪 The door of your ship (#4669)
+
+- **The door follows your hull.** Make the opening wider or narrower and the door fits itself in. You can wall it up, take the door out,
+  hang it again or put one somewhere else.
+
+### 🍝 Also new
+
+- **Food without meat** (#4680): veggie burger, vegetable plate and noodles with tomato sauce. Cook them at the campfire or order them
+  in a restaurant.
+- **The map** (#4667): the light blue rocket is always **your** ship, on the map, the compass and the radar. If it is far away, it sits at
+  the edge of the map and shows the way. Traders are golden scales.
+- **The skin Maguett** (#4686) has a new version by its painter. If you wear it unchanged, you get the new one by itself.
+- **The bare fist** (#4673) is now clearly slower on hard blocks than any tool.
+- **A new name in the credits** (#4687): Justus' grandpa, right at the top with the family.
+
+### 🐛 Fixed
+
+- **A hole in the ground after a short trip:** if you flew away and came straight back, the ground under your ship could be missing
+  (#4670).
+- **After switching to Sandbox**, robots, robbers and animals kept attacking for show. Now it is quiet at once (#4668).
+- **The light on High** could stop after a cutscene. It now survives that, and if it ever fails it is built anew (#4671).
+- **Repairs on your second ship** were saved on the first one (#4669).
+- **Spores** can be seen on flat land too, and the text in the time and temperature box fits (#4662, #4663).
+
+Thank you, Justus, for the school, the scrapyard, the fire station, the cockpit and a long list of finds. And welcome to the
+new player who reported a real bug on the very first day!
+
 ## [2026.12.26] — 2026-12-25
 
 **New animals, new tools, and a key for your own door.** The second round of the new look is about the things you look at up
@@ -14509,7 +14600,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.26...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.27...HEAD
+[2026.12.27]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.26...v2026.12.27
 [2026.12.26]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.25...v2026.12.26
 [2026.12.25]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.24...v2026.12.25
 [2026.12.24]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.23...v2026.12.24
