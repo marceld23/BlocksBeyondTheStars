@@ -155,15 +155,18 @@ public sealed partial class GameServer
 
     /// <summary>
     /// Makes the wreck's quarters beds the two-cell bed of the flyable ship. Runs on every load, because wrecks stamped before
-    /// this step hold the bed as a bare cube: a standing wreck's bed is touched only while it still is that cube — a form no
-    /// player can place — so whatever was mined, built or formed since stays.
+    /// this step hold the bed as a bare cube, and a bed whose foot cell was taken (say by the wreck's own cache) gets its
+    /// foot once the cell is free. A standing wreck's bed is touched only in one of these two forms, which no player can place,
+    /// so whatever was mined or built since stays.
     /// </summary>
     private void FormWreckBeds(WreckStructure? structure, bool fresh)
     {
         foreach (var bed in structure?.Beds ?? System.Array.Empty<WreckBed>())
         {
             var head = WreckCellInWorld(bed.Head);
-            if (_content.BlockById(_world.GetBlock(head))?.Key == BedBlock && (fresh || _world.GetShape(head) == 0))
+            int shape = _world.GetShape(head);
+            if (_content.BlockById(_world.GetBlock(head))?.Key == BedBlock
+                && (fresh || shape == 0 || shape == ShapeCode.Pack(PropShapes.BedSingleCell, bed.Yaw)))
             {
                 FormWreckBed(bed);
             }

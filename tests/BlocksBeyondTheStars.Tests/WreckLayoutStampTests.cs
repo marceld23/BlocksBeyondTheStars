@@ -374,7 +374,7 @@ public sealed class WreckLayoutStampTests : IDisposable
     [InlineData("stone")]
     [InlineData("cache")]
     [InlineData("door")]
-    public void WhereTheFootsCellIsTaken_WhatIsThereStays_AndTheBedIsTheOneCellBed(string there)
+    public void WhereTheFootsCellIsTaken_TheBedIsTheOneCellBed_UntilTheCellIsFree(string there)
     {
         var w = OldWorld("taken_" + there, (server, repo, _, foot) =>
         {
@@ -398,12 +398,33 @@ public sealed class WreckLayoutStampTests : IDisposable
                     break;
             }
         });
-        var again = Boot(w.Name, w.Seed, Gen38, out var repo2, w.Content);
+        for (int load = 1; load <= 2; load++)
+        {
+            var again = Boot(w.Name, w.Seed, Gen38, out var taken, w.Content);
+            using (taken)
+            {
+                Assert.Equal((Bed, ShapeCode.Pack(PropShapes.BedSingleCell, w.Yaw)), At(again, w.Head));
+                Assert.Equal(there == "stone" ? Content.GetBlock("stone")!.NumericId : BlockId.Air, again.World.GetBlock(w.Foot));
+                if (load == 2) // the player clears the cell
+                {
+                    again.World.SetBlock(w.Foot, BlockId.Air, owner: "Builder");
+                    taken.DeleteDoor(again.ActiveLocationId, w.Foot.X, w.Foot.Y, w.Foot.Z);
+                }
+
+                again.Stop();
+                if (load == 2)
+                {
+                    taken.DeleteContainer("loot_test");
+                }
+            }
+        }
+
+        var free = Boot(w.Name, w.Seed, Gen38, out var repo2, w.Content);
         using (repo2)
         {
-            Assert.Equal((Bed, ShapeCode.Pack(PropShapes.BedSingleCell, w.Yaw)), At(again, w.Head));
-            Assert.Equal(there == "stone" ? Content.GetBlock("stone")!.NumericId : BlockId.Air, again.World.GetBlock(w.Foot));
-            again.Stop();
+            AssertTwoCellBed(free, w.Head, w.Foot, w.Yaw);
+            Assert.Equal(w.Repairs, free.WreckRepairRemaining);
+            free.Stop();
         }
     }
 
