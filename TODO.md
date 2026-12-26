@@ -27,6 +27,13 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🌍 Russian main menu, polished by a contributor (#4691) — ✅ 2026-12-26 (locale texts, README and credits only)
+
+- ✅ **27 main menu texts in `ru.json`** follow the suggestions of Джон Сандей, sent by email; two suggestions were left out and three adjusted (preset names as in the
+  settings, the Glitch log-in in the delete warning, a pronoun without a noun). Keys and placeholders are unchanged.
+- ✅ **Credits**: Джон Сандей stands in the README and on the in-game Credits screen in all 14 languages.
+- Open: the rest of `ru.json` is still a machine first pass, see #1417.
+
 ### 🚒 Justus' reports of 2026-12-25, and a new player's: town life, crater lakes, a cockpit, fairer Guardians (#4667–#4687, epic #4688) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4689 (`2b5a5745`) (client + Client.Core + Shared + world generation + server + data + assets + tests + docs; new texts in 14 languages; terrain generation 63; save version 31 and protocol 15 stay)
 
 - ✅ **Children in every kind of settlement (#4681), school (#4682), scrapyard (#4683), fire station (#4684)** on new worlds: some houses are family houses with children's beds. About

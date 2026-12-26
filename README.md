@@ -305,6 +305,7 @@ Community contributions we're grateful for:
 - **[@Jay-Hu911](https://github.com/Jay-Hu911)** — game balance review: worked through the refinery and factory recipes against their workshop and refinery chains, found the factory polymer that cost three to four times its chain, and turned the factory cost rule into a test that covers all 18 factory recipes ([#575](https://github.com/marceld23/BlocksBeyondTheStars/issues/575), [#1993](https://github.com/marceld23/BlocksBeyondTheStars/pull/1993))
 - **Mathias** ([@maTzko13](https://github.com/maTzko13)) — found why the Linux AppImage could not start at all (the launcher lost its execute bit in the release pipeline), with cause, fix and a player workaround ([#3451](https://github.com/marceld23/BlocksBeyondTheStars/issues/3451))
 - **[@ChrissiD](https://github.com/ChrissiD)** — macOS development: found why pressing Play in the Unity Editor on a Mac ended in a fatal dialog instead of the game (the working-directory pin that only player builds need), with cause and fix ([#4390](https://github.com/marceld23/BlocksBeyondTheStars/issues/4390), [#4391](https://github.com/marceld23/BlocksBeyondTheStars/pull/4391))
+- **Джон Сандей** — Russian localization: polished the main menu texts ([#4691](https://github.com/marceld23/BlocksBeyondTheStars/issues/4691))
 
 **Playtesters** — hands-on testers whose feedback shaped the game:
 
