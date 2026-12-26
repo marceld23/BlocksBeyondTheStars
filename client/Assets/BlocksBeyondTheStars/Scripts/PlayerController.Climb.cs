@@ -452,6 +452,12 @@ namespace BlocksBeyondTheStars.Client
             _pullingUp = false;
             _climbSliding = false;
             _climbStrain = 0f;
+            if (Avatar != null && _ladderBack != Vector3.zero)
+            {
+                // Nobody places the figure sideways while it sits or rides, so it would stay beside the seat.
+                Avatar.transform.localPosition = new Vector3(0f, Avatar.transform.localPosition.y, 0f);
+            }
+
             _ladderBack = Vector3.zero;
             _viewmodel?.SetClimbing(false); // #2287: the held item comes back up
             if (_climbPose || _avatarTurned)
@@ -533,7 +539,7 @@ namespace BlocksBeyondTheStars.Client
             float baseY = _avatarBaseY ??= Avatar.transform.localPosition.y;
 
             // #3860/#3924: a swimmer tilts with its swim — the figure turns about its chest (SwimTilt + SwimTiltOffset).
-            var swim = onWall ? Vector3.zero : Avatar.SwimTiltOffset + transform.InverseTransformDirection(_ladderBack);
+            var swim = (onWall ? Vector3.zero : Avatar.SwimTiltOffset) + transform.InverseTransformDirection(_ladderBack);
             Avatar.transform.localPosition = new Vector3(swim.x, baseY - (PlayerAvatar.CrouchDrop * Avatar.CrouchBlend) + swim.y, swim.z);
             Avatar.PlacedSwimOffset(swim);
             if (onWall)

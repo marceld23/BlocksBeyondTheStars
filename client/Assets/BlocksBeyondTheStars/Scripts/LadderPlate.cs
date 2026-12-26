@@ -58,10 +58,17 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>How far, and which way, the eye and the figure of a climber with its feet at <paramref name="feet"/> are drawn back
         /// from the ladder (<see cref="LadderRules.StandOff"/>). It looks at the four cells from below the feet to over the head: a
-        /// generated ladder without a stored form can hang on another wall every few rows, and the view must not sway with that.</summary>
+        /// generated ladder without a stored form can hang on another wall every few rows, and the view must not sway with that. Only
+        /// for a body on the ladder itself, as the climb sees it (feet or chest, <c>PlayerController.OnLadder</c>): another player
+        /// on the bare wall above or below it stays at that wall.</summary>
         public static Vector3 StandOff(GameBootstrap game, Vector3 feet)
         {
             int x = Mathf.FloorToInt(feet.x), y = Mathf.FloorToInt(feet.y + 0.3f), z = Mathf.FloorToInt(feet.z);
+            if (UpFaceAt(game, x, y, z) < 0 && UpFaceAt(game, x, Mathf.FloorToInt(feet.y + 1.1f), z) < 0)
+            {
+                return Vector3.zero;
+            }
+
             float most = 0f;
             var back = Vector3.zero;
             for (int cell = y - 1; cell <= y + 2; cell++)
