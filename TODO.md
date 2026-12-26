@@ -27,15 +27,22 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 📨 Player reports of 2026-12-26: children on their chairs, a hovering fire engine — built 2026-12-26, not merged yet (client + Client.Core + server + data + tests + docs; no save, protocol or terrain change)
+### 📨 Player reports of 2026-12-26: children on their chairs, a hovering fire engine, beds in wrecks, the door of a rebuilt ship — built 2026-12-26, not merged yet (client + Client.Core + server + world generation + data + tests + docs; no save, protocol or terrain change)
 
 - ✅ **Children sit on their chairs, not inside them**, the feet dangling and the head over the table (`ChildFigure.SeatedDrop` / `SeatedForward`). A figure was lowered as far as a
   grown-up, whatever its size. A child in class stays square to its chair; its head looks at a visitor. Works in existing worlds.
 - ✅ **People turn to the player in every settlement.** West of x = 0 they always turned due east (the way round the world was not taken into account).
 - ✅ **The fire engine hovers** half a block over the floor like the trains; it was the only vehicle with wheels. Only fire stations stamped from now on (as decided for #4462: stamped cities are
   not repaired).
-- ✅ Tests: `SchoolDayTests`, `PlaceTrackerTests`, `TownLifeModuleTests`.
-- ⏳ Open: a look at a classroom and at a new fire station in the running game.
+- ✅ **The bed in a crashed ship is a real bed** instead of a cube with the bed picture on every side (`WreckStructure.Beds`, `FormWreckBeds`), also in wrecks that already stand: the next time
+  the planet is loaded. A wreck in space has the half-high bed of one cell; two halves could be mined for two beds there.
+- ✅ **The door of a rebuilt ship moves into the new outer wall** (`HullHatches`). It could only slide along the design's own rear wall (#4669). When that wall is gone, the door hangs in the outermost
+  framed opening behind it, over the full width; one energy door hung in any framed opening of two to seven cells does the same. Furniture and things on the deck do not pull it back. An owner who had
+  taken the door out in v2026.12.27 gets it back in the new opening and keeps that energy door.
+- ✅ Tests: `SchoolDayTests`, `PlaceTrackerTests`, `TownLifeModuleTests`, `WreckLayoutStampTests`, `WreckLayoutGenerationTests`, `SpaceWreckClaimTests`, `ShipHatchMovesOutTests`.
+- ⏳ Open: a look at a classroom, a new fire station, a wreck's cabin and a ship built out at the stern in the running game.
+- Found on the way, not done: a bed built onto the own ship on a spacewalk is a cube, and spacewalk mining takes the two halves of a bed one by one; furniture on a cell where the ship's design had a
+  wall cannot be picked up on foot.
 
 ### 🧗 Climbing hands: in front of the wall, on whole arms — built 2026-12-26, not merged yet (client + Client.Core + tests + docs; no server, save or protocol change)
 
