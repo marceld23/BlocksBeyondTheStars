@@ -556,6 +556,7 @@ namespace BlocksBeyondTheStars.Client
             if (rebuilt || HandsUp != wasUp || (_climbBlend > 0f) != wasShown)
             {
                 ApplyVisible(); // also hides freshly built hands until the item has sunk away
+                ResetHandSize(); // the climb shrinks its holders in front of a wall (Viewmodel.Climb.cs)
             }
 
             if (!_holder.gameObject.activeSelf)
@@ -798,57 +799,6 @@ namespace BlocksBeyondTheStars.Client
             rotR += turn;
             posL += Mirrored(off);
             rotL += MirroredEuler(turn);
-        }
-
-        /// <summary>
-        /// #2287: one climbing hand (<paramref name="side"/> +1 right, −1 left), camera-local, in the avatar's rhythm
-        /// (#2193 <c>PlayerAvatar.PoseClimb</c>): vertical plus sideways travel advance the hand-over-hand phase, the hands
-        /// take turns reaching up while the other pulls down; strain shortens the reach and makes them tremble; a slide
-        /// drags both down the wall in short slips; a pull-up presses both palms down on the ledge.
-        /// <paramref name="rise"/> 0..1 brings the hand up from below the view during the swap.
-        /// </summary>
-        private void PoseClimbHand(Transform holder, float side, float dt, float vy, float speed, float rise)
-        {
-            Vector3 p;
-            Vector3 e;
-            float time = Time.time;
-            if (_climbPullUp)
-            {
-                // Both palms flat on the ledge, pressing down as the body swings up and over.
-                float press = Mathf.Sin(time * 7f) * 0.008f;
-                p = new Vector3(side * 0.17f, -0.17f + press, 0.42f);
-                e = new Vector3(14f, -side * 6f, 0f);
-            }
-            else if (_climbSliding)
-            {
-                // The spent grip: the palms scrape down the wall in short slips and catch again.
-                float slip = Mathf.Repeat((time * 2.6f) + (side > 0f ? 0f : 0.5f), 1f);
-                float jitter = Mathf.Sin((time * 41f) + side) * 0.006f;
-                p = new Vector3((side * 0.22f) + jitter, 0.02f - (0.08f * slip), 0.46f);
-                e = new Vector3(-72f, -side * 6f, -side * 4f);
-            }
-            else
-            {
-                float travel = Mathf.Abs(vy) + speed;
-                float active = Mathf.Clamp01(travel / 1.2f);
-                _climbPhase += dt * travel * 3.2f; // the avatar's rate: both views keep one rhythm
-                float wave = Mathf.Sin(_climbPhase);
-                float lift = side < 0f ? wave : -wave; // the left hand reaches while the right one pulls, and back
-                float reach = Mathf.Lerp(0.10f, 0.055f, _climbStrain) * active; // a tired climber reaches shorter
-                float breath = Mathf.Sin((time * 1.4f) + side) * 0.006f * (1f - active);
-                p = new Vector3(side * 0.24f, -0.07f + (lift * reach) + breath + (side < 0f ? 0.015f : 0f),
-                    0.47f + (Mathf.Max(0f, lift) * 0.04f * active));
-                e = new Vector3(-58f - (lift * 14f * active), -side * 8f, -side * 6f);
-                if (_climbStrain > 0.01f)
-                {
-                    float shake = _climbStrain * 0.005f;
-                    p += new Vector3(Mathf.Sin((time * 33f) + side) * shake, Mathf.Sin((time * 37f) + (2f * side)) * shake, 0f);
-                }
-            }
-
-            p.y -= SinkDepth * (1f - rise);
-            holder.localPosition = Compensated(p);
-            holder.localEulerAngles = e;
         }
     }
 }

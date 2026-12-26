@@ -34,7 +34,7 @@ public sealed class TownLifeModuleTests
     {
         "aluminium_block", "bed", "blackened_sandstone", "brass_block", "concrete", "crate", "cushion", "dirt", "engine_panel",
         "flora_crystal", "flora_marigold", "floor_lamp", "flower_pot", "glass", "grass", "ladder", "lantern", "light_blue", "light_red",
-        "metal_panel", "quartz_block", "rusted_panel", "sand", "scrap_metal", "scrap_pile", "strip_light_warm", "table_lamp",
+        "metal_panel", "quartz_block", "rusted_panel", "sand", "scrap_metal", "scrap_pile", "strip_light_cyan", "strip_light_warm", "table_lamp",
         "tree_leaves", "wood_crate", "wood_log", "wood_planks", "wood_planks_light", "stone",
     };
 
@@ -203,7 +203,7 @@ public sealed class TownLifeModuleTests
             Assert.Equal(2, blue.Count); // steady lights: the block has a flickering twin, which nothing here uses
             var engine = blocks.Values.Where(c => c.X is >= 3 and <= 5 && c.Z is >= 4 and <= 10 && c.Y is >= 1 and <= 3).ToList();
             Assert.True(engine.Count(c => c.Tint == Red) >= 20, "red");
-            Assert.Equal(4, engine.Count(c => c.Id == "blackened_sandstone")); // wheels
+            AssertHovers(engine);
             Assert.True(engine.Count(c => c.Id == "glass") >= 5, "a cab with windows");
             Assert.Equal(5, engine.Count(c => c.Id == "aluminium_block" && c.Y == 3)); // the ladder on top
             Assert.All(blue, c => Assert.Equal(3, c.Y));
@@ -217,6 +217,24 @@ public sealed class TownLifeModuleTests
             Assert.True(blocks.Values.Max(c => c.Y) >= 13, "the hose tower");
             Assert.Single(blocks.Values, c => c.Id == "brass_block"); // the bell
         }
+    }
+
+    /// <summary>The engine stands in Earth's fire station too, turned the same way.</summary>
+    [Fact]
+    public void EarthsFireEngine_HoversToo()
+        => AssertHovers(BlocksOf(Module("earth_fire_station_1")).Values.Where(c => c.X is >= 10 and <= 12 && c.Z is >= 7 and <= 13 && c.Y is >= 1 and <= 3).ToList());
+
+    /// <summary>Nothing one can ride in the game has wheels: the whole underside hangs half a block over the floor, with a line of
+    /// light along both sides. A dark dye keeps that light by the engine; undyed it would colour the whole hall.</summary>
+    private static void AssertHovers(List<TemplateCell> engine)
+    {
+        Assert.DoesNotContain(engine, c => ShapeCode.ShapeOf(c.Shape) == (int)BlockShape.Cylinder);
+        var underside = engine.Where(c => c.Y == 1).ToList();
+        Assert.Equal(21, underside.Count);
+        Assert.All(underside, c => Assert.Equal(((int)BlockShape.Slab, 1), (ShapeCode.ShapeOf(c.Shape), ShapeCode.UpFaceOf(c.Shape))));
+        var glow = underside.Where(c => c.Id == "strip_light_cyan").ToList();
+        Assert.Equal(10, glow.Count);
+        Assert.All(glow, c => Assert.Equal(0x1E6E80, c.Tint));
     }
 
     /// <summary>Every ordinary house a settlement kit names has a family twin: the same footprint, door and mirror image, the

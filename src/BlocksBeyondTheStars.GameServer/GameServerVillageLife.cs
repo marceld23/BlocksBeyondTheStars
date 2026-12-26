@@ -286,9 +286,15 @@ public sealed partial class GameServer
     private ServerNpc? TalkPartner(ServerNpc npc)
         => npc.TalkWith is { } partner && _uptime < npc.TalkUntil ? partner : null;
 
-    /// <summary>Turns an NPC toward a position (the short way round the east–west seam).</summary>
+    /// <summary>Turns an NPC toward a position (the short way round the east–west seam). A seated child stays square to its
+    /// chair, or its short legs would go through the seat; its head looks round by itself (the client).</summary>
     private void FaceTowards(ServerNpc npc, Vector3f at) // #2666: sets where the NPC turns to; MoveNpcs turns it there
-        => npc.FaceGoal = (float)System.Math.Atan2(WorldConstants.WrapDeltaX((double)at.X - npc.Pos.X, _world.Circumference), at.Z - npc.Pos.Z);
+    {
+        if (npc.Pose != 1 || !npc.IsChild)
+        {
+            npc.FaceGoal = (float)System.Math.Atan2(WorldConstants.WrapDeltaX((double)at.X - npc.Pos.X, _world.Circumference), at.Z - npc.Pos.Z);
+        }
+    }
 
     private bool AnyListenerWithin(List<PlayerSession> listeners, Vector3f at, float range)
     {

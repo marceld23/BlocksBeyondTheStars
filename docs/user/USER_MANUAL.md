@@ -1880,11 +1880,15 @@ players.
 - **The ship's own door follows your hull** (#4669). Cut the blocks beside the hatch out and it grows with the opening
   (up to three blocks to each side); wall a part of the opening up and it gets narrower or moves into the part that is
   still open. Close the opening completely, or take the whole wall around it away, and the hatch is gone — a message says
-  so — until there is a doorway again. Only walls and other airtight full blocks close the doorway; a lamp, a plant or a
+  so — until there is a doorway again. If you take the ship's **whole old rear wall out** and build further out, the hatch moves
+  by itself into the **outermost opening straight behind it** that closes your ship: up to 7 blocks wide, with a floor, a
+  wall at each side and a block above, at most 3 high. An open deck or porch outside does not count. Only walls and other airtight full blocks close the doorway; a lamp, a plant or a
   slab gets "A door is standing there". A hull block you cut out always goes back in.
 - **Take the ship's own door out**: aim at it from the cabin or beside your landed ship and mine it. You get an **energy
   door**, and the hatch stays out — also after a restart, a flight or a change of ships. Hang an energy door into the same
-  opening and the whole hatch is back; or close the wall and hang a door somewhere else in the hull. The cabin your ship
+  opening and the whole hatch is back. Or hang **one energy door** in any other opening of the hull that is 2 to 7 blocks
+  wide: the hatch hangs there from then on and fills it whole — close that opening, and the hatch is gone until you open
+  it again. An opening one block wide gets an ordinary door. The cabin your ship
   came with keeps its air without a door, rooms you build on only when everything is closed. On a spacewalk the hatch
   cannot be taken out, and nobody else can take yours. In flight your ship then shows the open doorway.
 - On a ship you built yourself the wall beside a door takes a block again as well; only the door's own column stays free.
@@ -2968,7 +2972,9 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   lantern. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
   miss nothing for good, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
-  have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. One or two households keep a **small tame animal** that walks along with its
+  have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. Now and then somebody
+  without a post, or a child, **is ill**: just a cold. They stay at home that day, on a chair or in bed, and are well again the
+  next morning. You need not do anything, but they are happy about a visit. One or two households keep a **small tame animal** that walks along with its
   person.
 - **Entering a place.** When you walk into a village, a town or aboard a station, a small banner names it: what kind of
   place it is, its name and what it offers. You hear the place too — a quiet murmur on the plaza by day, the tavern in
@@ -3164,7 +3170,7 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   fence. Most scrapyards have a house with a counter beside them; some are only a yard. The **scrap dealer** wears overalls and a cap
   with goggles and sells **parts of all kinds** for credits: plates, wire, cable, gears, engine panels, plain tools, and on some days an
   engine nozzle or a circuit board. The dealer also **buys scrap and broken things** from you, for about the same price as a return machine.
-- **The fire station** — in about half of the cities: a red and white hall with a red **fire engine** inside, a hose tower and a bell.
+- **The fire station** — in about half of the cities: a red and white hall with a red **fire engine** hovering inside, a hose tower and a bell.
   The **firefighter** wears a red helmet and a jacket with bright stripes and sells **water** and cold drinks, medpacks (on some days a
   field medkit), a helmet, a suit liner and food for the crew. The firefighter buys nothing.
 

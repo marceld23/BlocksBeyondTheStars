@@ -146,6 +146,7 @@ public sealed partial class GameServer
             }
         }
 
+        FormWreckBeds(structure, fresh: write); // after the caches: a bed's foot never covers one
         _wreckStamped = true;
         RegisterWreckFootprint(structure, ax, az); // #3514: the hull's box replaces the crash-site reservation
         // Pin it — on the first stamp, and once for a save whose wreck predates pinning (it keeps exactly the
@@ -432,6 +433,7 @@ public sealed partial class GameServer
 
         var (tint, glow, shape) = WreckIntactLook(pos); // #3521: a layout wreck's cell comes back dyed and shaped
         _world.SetBlock(pos, required.NumericId, tint, glow, shape);
+        shape = FormRepairedWreckBed(pos) ?? shape;
         BroadcastToWorld(new BlockChanged { X = pos.X, Y = pos.Y, Z = pos.Z, Block = required.NumericId.Value, Tint = tint, Glow = glow, Shape = shape });
         SendInventory(session);
         SendWreckRepairStatus(session);

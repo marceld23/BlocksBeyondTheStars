@@ -11,11 +11,11 @@ using BlocksBeyondTheStars.Shared.Primitives;
 namespace BlocksBeyondTheStars.WorldGeneration;
 
 /// <summary>#3521: what a layout wreck carries beyond the block arrays of the box wreck — the current and the intact dye,
-/// glow and shape per cell (sparse, keyed by the cell index), the inside of its hull and the layout offset.</summary>
+/// glow and shape per cell (sparse, keyed by the cell index), the inside of its hull, the layout offset and the beds.</summary>
 internal sealed class WreckCellExtras
 {
     public WreckCellExtras(Vector3i offset, BitArray interior, Dictionary<int, (int Tint, int Glow)> mods, Dictionary<int, int> shapes,
-        Dictionary<int, (int Tint, int Glow)> intactMods, Dictionary<int, int> intactShapes)
+        Dictionary<int, (int Tint, int Glow)> intactMods, Dictionary<int, int> intactShapes, IReadOnlyList<WreckBed> beds)
     {
         Offset = offset;
         Interior = interior;
@@ -23,6 +23,7 @@ internal sealed class WreckCellExtras
         Shapes = shapes;
         IntactMods = intactMods;
         IntactShapes = intactShapes;
+        Beds = beds;
     }
 
     public Vector3i Offset { get; }
@@ -36,6 +37,8 @@ internal sealed class WreckCellExtras
     public Dictionary<int, (int Tint, int Glow)> IntactMods { get; }
 
     public Dictionary<int, int> IntactShapes { get; }
+
+    public IReadOnlyList<WreckBed> Beds { get; }
 }
 
 /// <summary>

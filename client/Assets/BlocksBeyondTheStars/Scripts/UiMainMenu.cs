@@ -148,6 +148,7 @@ namespace BlocksBeyondTheStars.Client
             public void BuildBottomBar()
             {
                 const float y = 1000f, h = 50f;
+                int first = _root.childCount;
                 UiKit.AddKicker(_root, ColX, y - 32f, ColW, _shell.L("ui.menu.community"));
                 var feedback = UiKit.AddTierButton(_root, ColX, y, SideW, h, _shell.L("ui.menu.feedback"), FeedbackUi.OpenFromMenu, ButtonTier.Quiet, "btn_feedback");
                 UiPostboxMark.Attach(feedback, SideW); // #4471: how many own reports wait for an answer or hold new lines
@@ -158,6 +159,7 @@ namespace BlocksBeyondTheStars.Client
                 UiJoinInMark.Attach(contribute, SideW);
                 UiKit.AddTierButton(_root, ColX + 2f * (SideW + SideGap), y, SideW, h, _shell.L("ui.menu.website"), OpenWebsite, ButtonTier.Quiet, "btn_singleplayer");
                 UiKit.AddText(_root, CardX, y, CardW, h, "VER. " + AppShell.Version, 15, UiKit.CyanDim, TextAnchor.MiddleRight);
+                UiKit.DockBottomFrom(_root, first); // the whole row keeps to the bottom edge on a taller screen
             }
 
             // --- #4043: the browser's hint that the desktop version looks even better. The browser offers only Potato and Low

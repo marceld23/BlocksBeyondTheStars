@@ -128,7 +128,7 @@ namespace BlocksBeyondTheStars.Client
                 Destroy(_root.GetChild(i).gameObject);
             }
 
-            UiKit.AddImage(_root, 0, 0, W, H, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.97f));
+            UiKit.AddScreenFill(_root, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.97f));
             var (back, close) = AddHeader();
 
             // The chapter list as the left navigation: the open chapter drawn primary, the others quiet.
@@ -144,8 +144,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // Content: a scroll pane on an opaque card to the right of the chapters — the game must not show through the text.
+            // Both reach down to the bottom margin on a taller screen.
             float cx = RegionX + SidebarW, cw = RegionW - SidebarW;
-            UiKit.AddCard(_root, cx, RegionY, cw, RegionH);
+            UiKit.GrowDown((RectTransform)UiKit.AddCard(_root, cx, RegionY, cw, RegionH));
             var content = BuildContentScroll(cx, RegionY, cw, RegionH);
             RenderChapter(content, cw - 2f * Pad);
 
@@ -184,7 +185,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var viewGo = new GameObject("WikiScroll", typeof(RectTransform));
             viewGo.transform.SetParent(_root, false);
-            UiKit.Place(viewGo, x, y, w, h);
+            UiKit.GrowDown(UiKit.Place(viewGo, x, y, w, h));
 
             var scroll = viewGo.AddComponent<ScrollRect>();
             scroll.horizontal = false;

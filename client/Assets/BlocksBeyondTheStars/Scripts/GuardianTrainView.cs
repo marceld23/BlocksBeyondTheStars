@@ -175,7 +175,7 @@ namespace BlocksBeyondTheStars.Client
 
             _canvas = UiKit.CreateCanvas("GuardianTrainBlackout");
             _canvas.sortingOrder = 79; // over the HUD, under the death flash
-            _black = UiKit.AddImage(_canvas.transform, 0, 0, 1920, 1080, UiKit.SolidSprite, new Color(0f, 0f, 0f, 0f));
+            _black = UiKit.AddScreenFill(_canvas.transform, UiKit.SolidSprite, new Color(0f, 0f, 0f, 0f));
             _black.raycastTarget = false; // never swallow input — a brief overlay
         }
 

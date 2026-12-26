@@ -83,7 +83,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 // Over a running world the scene and the console must not shine through: an opaque backdrop, the work
                 // area's first child (the header and the status bar are drawn over it).
-                var backdrop = UiKit.AddImage(_shell.WorkArea, 0f, 0f, 1920f, 1080f, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.09f, 1f));
+                var backdrop = UiKit.AddScreenFill(_shell.WorkArea, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.09f, 1f));
                 backdrop.raycastTarget = true;
                 backdrop.name = "TextureEditorBackdrop";
             }
@@ -140,6 +140,7 @@ namespace BlocksBeyondTheStars.Client
 
             // The list gives up the card's foot to the soft tools' panel (TextureEditor.Soft.cs).
             var listContent = UiKit.ScrollList(card, 20f, 106f, 320f, 778f - SoftPanelH);
+            UiKit.GrowDown((RectTransform)listContent.parent, CardH); // down to the soft panel, which moves with the card's foot
             _rows.Clear();
             foreach (var e in _entries)
             {

@@ -258,8 +258,22 @@ namespace BlocksBeyondTheStars.Client
             _continueLabel = UiKit.AddText(go.transform, 0f, 0f, ContinueW, ContinueH, string.Empty, 20, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
             UiKit.FitLabel(_continueLabel, 11, 20);
 
+            DockAll();
             HideAll();
             ShowContinue(string.Empty, false);
+        }
+
+        /// <summary>Where each piece belongs on a screen that is not 16:9: the banner and the credits hang on the top edge, the
+        /// title card and the reading frame sit in the middle, the speaker box and the continue button stay with the lower bar.</summary>
+        private void DockAll()
+        {
+            CinematicFrame.Dock(_banner.rectTransform, 1f);
+            CinematicFrame.Dock(_credits.rectTransform, 1f);
+            CinematicFrame.Dock(_titleKicker.rectTransform, 0.5f);
+            CinematicFrame.Dock(_title.rectTransform, 0.5f);
+            CinematicFrame.Dock(_reader.rectTransform, 0.5f);
+            CinematicFrame.Dock(_speaker.rectTransform, 0f);
+            CinematicFrame.Dock(_continue.rectTransform, 0f);
         }
 
         /// <summary>Builds the screen on its own canvas at <paramref name="sortingOrder"/> (67: above the prologue (65) and the
@@ -469,6 +483,7 @@ namespace BlocksBeyondTheStars.Client
         {
             HideChart();
             _chart = GalaxyChartWidget.Create(_root, (RefW - ChartSize) * 0.5f, ChartTop, ChartSize);
+            CinematicFrame.Dock((RectTransform)_chart.transform, 0.5f); // a taller screen: in the middle of the room it has
             _chart.transform.SetSiblingIndex(_banner.transform.GetSiblingIndex()); // under the captions, the speaker box on top
             _chart.Show(stars, lanes, selectedId, null, routeFrom, routeTo);
             if (memory)
@@ -582,8 +597,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float height = _credits.rectTransform.sizeDelta.y;
-            float travel = height + RefH; // from below the frame to fully above it
-            _credits.rectTransform.anchoredPosition = new Vector2((RefW - 1000f) * 0.5f, -(RefH - travel * progress));
+            float screenH = ((RectTransform)_root).rect.height; // more than RefH on a screen taller than 16:9
+            float travel = height + screenH; // from below the frame to fully above it
+            _credits.rectTransform.anchoredPosition = new Vector2(-500f, -(screenH - travel * progress)); // docked top centre
             SetAlpha(_credits, a);
         }
 

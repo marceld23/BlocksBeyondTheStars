@@ -41,9 +41,8 @@ namespace BlocksBeyondTheStars.Client
             _canvas = UiKit.CreateCanvas("ArcadeUI");
             _canvas.sortingOrder = 55;
             UiNav.Enable(_canvas.gameObject); // pad: stick walks the cabinets, A starts one (#1198)
-            _root = (RectTransform)_canvas.transform;
-
-            UiKit.AddImage(_root, 0, 0, W, H, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.96f));
+            // The backdrop covers a screen of any shape, and the cabinet with its fixed play region sits in the middle of it.
+            _root = UiKit.AddScreenFill(_canvas.transform, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.96f)).rectTransform;
             UiKit.AddLogo(_root, 40, 18, 520, 44, L("ui.arcade.title"), 26);
             UiKit.AddButton(_root, W - 360, 26, 180, 46, L("ui.action.back_menu"), () => Menu?.CloseBrowser());
             UiKit.AddButton(_root, W - 170, 26, 130, 46, L("ui.action.close"), () => Menu?.CloseFromUi());

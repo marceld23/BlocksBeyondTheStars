@@ -57,6 +57,7 @@ internal sealed class IncidentTestWorld : IDisposable
         _repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         Server = new SvGameServer(config, Shipped.Value, Transport, _repo);
         Server.Start();
+        Server.SetSickShareForTest(0); // nobody has a cold unless the test is about it (SickDayTests)
     }
 
     public SvGameServer Server { get; }

@@ -27,12 +27,71 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📨 Player reports of 2026-12-26: children on their chairs, people who are ill for a day, a hovering fire engine, beds in wrecks, the door of a rebuilt ship (#4699–#4704) — ✅ 2026-12-26, not released yet (client + Client.Core + server + world generation + data + tests + docs; new texts in 14 languages; no save, protocol or terrain change)
+
+- ✅ **Children sit on their chairs, not inside them (#4699)**, the feet dangling and the head over the table (`ChildFigure.SeatedDrop` / `SeatedForward`). A figure was lowered as far as a
+  grown-up, whatever its size. A child in class stays square to its chair; its head looks at a visitor. Works in existing worlds.
+- ✅ **People turn to the player in every settlement (#4700).** West of x = 0 they always turned due east (the way round the world was not taken into account).
+- ✅ **The fire engine hovers (#4703)** half a block over the floor like the trains; it was the only vehicle with wheels. Only fire stations stamped from now on (as decided for #4462: stamped cities are
+  not repaired).
+- ✅ **The bed in a crashed ship is a real bed (#4701)** instead of a cube with the bed picture on every side (`WreckStructure.Beds`, `FormWreckBeds`), also in wrecks that already stand: the next time
+  the planet is loaded. A wreck in space has the half-high bed of one cell; two halves could be mined for two beds there.
+- ✅ **The door of a rebuilt ship moves into the new outer wall (#4702)** (`HullHatches`). It could only slide along the design's own rear wall (#4669). When that wall is gone, the door hangs in the outermost
+  framed opening behind it that makes the ship airtight, over the full width; one energy door hung in any framed opening of two to seven cells does the same. Furniture, things on the deck and a roof over it do not
+  pull it back, and a stern rebuilt in other blocks keeps its door when the room behind has a door of its own. An owner who had
+  taken the door out in v2026.12.27 gets it back in the new opening and keeps that energy door.
+- ✅ **Residents and children are sometimes ill for a day (#4704)** (`SickDaySystem`): a harmless cold, about one in twelve per game day, drawn per person and never saved. They stay at home on a chair or in
+  bed with "is ill" under the name, miss school, festivals, trips and visits, and are well the next day. Nobody with a post, no android, no story character, no guest and nobody in a player's base.
+  How it works: docs/developer/NPC_ROUTINES.md, section 6c.
+- ✅ Tests: `SickDayTests`, `SchoolDayTests`, `PlaceTrackerTests`, `TownLifeModuleTests`, `WreckLayoutStampTests`, `WreckLayoutGenerationTests`, `SpaceWreckClaimTests`, `ShipHatchMovesOutTests`.
+- ⏳ Open: a look at a classroom, somebody ill, a new fire station, a wreck's cabin and a ship built out at the stern in the running game; the twelve community languages of the four new lines by native speakers.
+- Found on the way, not done: a bed built onto the own ship on a spacewalk is a cube, and spacewalk mining takes the two halves of a bed one by one; furniture on a cell where the ship's design had a
+  wall cannot be picked up on foot; the people of a place start their evening almost all at once (`StableUnit` gives neighbouring ids nearly the same number).
+
+### 🧗 Climbing hands: in front of the wall, on whole arms (#4697, #4698) — ✅ 2026-12-26, not released yet (client + Client.Core + tests + docs; no server, save or protocol change)
+
+From a player's report: while climbing the hands sometimes disappeared in the material, and a short piece of arm floated in the view.
+
+- ✅ **First person: the hands stay in front of the wall**, also in a corner and under an overhang, whichever way the player looks (`ClimbHandPose.Fit`, `Viewmodel.HandFit`). They keep
+  their place and size on the screen.
+- ✅ **First person: the arm runs out of the view** in every pose at every field of view; its open end was visible in almost half of the climb and in the whole slide.
+- ✅ **Third person and other players: the hands climb right in front of the wall** (`ClimbFigurePose`); the pulling hand was up to 40 cm inside it. The held item points up along the wall.
+- ✅ **Ladders (#4698):** the view and the figure stand in front of the ladder instead of half inside it, so the hands are seen there too (`LadderRules`, `LadderPlate`). How a ladder is climbed did not change.
+- ✅ Waving or shooting a bow on a wall moves the arms again that the gesture uses.
+- ✅ Tests: `ClimbHandPoseTests`, `LadderRulesTests`. How it works: docs/developer/CLIMBING.md, *Hands and the wall*.
+- ✅ Climbing on walls was looked at in the running game (2026-12-26). ⏳ Open: ladders.
+
+### 🖥️ Menus on screens that are not 16:9 (#4696) — ✅ 2026-12-26, not released yet (client + tests + docs; no new texts, nothing changes at 16:9)
+
+From a player's report: on a 16:10 or 3:2 laptop the menus had a strip along the bottom that looked as if a filter were missing, and the in-game menu did not
+reach down to the bottom. A menu canvas is 1920 × 1080 only on a 16:9 screen (16:10: 1920 × 1200), but every backdrop, card and footer ended at 1080.
+
+- ✅ **Every dim and backdrop covers the whole screen** and catches the clicks there (`UiKit.AddScreenFill`, used by `AddModalDim` / `AddModalOverlay`). Dialogs, maps and the
+  arcade sit in the middle of the screen, with their texts and buttons on the same stage.
+- ✅ **Panes and lists reach down to the bottom, footers stay at the bottom edge** (`UiKit.GrowDown`, `UiKit.DockBottom`): in-game menu, main menu, settings, My worlds, Multiplayer,
+  Test Pilot, Codex and the editors. Cutscenes keep their speaker at the bottom edge. An open menu follows a resized window by itself.
+- ✅ **A new canvas has its real size at once**, so a list built and measured in the same frame reads the right height.
+- ✅ Tests: `MenuScreenShapeTests` (PR checks: no backdrop with a fixed 1920 × 1080 rect), `MenuScreenShapeEditModeTests` (five screen shapes, three real pages). Rules:
+  docs/developer/UI_LAYOUT.md, *Screens that are not 16:9*.
+- ✅ Looked at in the running game on 16:10 (2026-12-26). ⏳ Open: 3:2 and 21:9. On 21:9 the menu pages stay left-aligned with free room on the right, as before.
+
 ### 🌍 Russian main menu, polished by a contributor (#4691) — ✅ 2026-12-26 (locale texts, README and credits only)
 
 - ✅ **27 main menu texts in `ru.json`** follow the suggestions of Джон Сандей, sent by email; two suggestions were left out and three adjusted (preset names as in the
   settings, the Glitch log-in in the delete warning, a pronoun without a noun). Keys and placeholders are unchanged.
 - ✅ **Credits**: Джон Сандей stands in the README and on the in-game Credits screen in all 14 languages.
 - Open: the rest of `ru.json` is still a machine first pass, see #1417.
+
+### 🌈 Every world's sky in its own colour again (#4695) — ✅ 2026-12-26, not released yet (client + Client.Core + tests + docs; no server, save, protocol or terrain change, works in existing worlds)
+
+- ✅ **The day's sky keeps this world's hue from the horizon to overhead** (`OwnSky`), on every preset. Since v2026.12.25 a rule for a blue sky ran on every world (`Sky.SkyBlue`), since
+  v2026.12.26 a second one (`AirLook.CleanZenith`): 97 % of the worlds with a sky of another colour were blue overhead. Calculated for 661 worlds at a clear noon it is 12 % now (those next to
+  blue), and the skies overhead differ as much as before v2026.12.25, but as bright and clear as today: no olive, no brown.
+- ✅ **Orange, red and blue suns colour the sky again** (`OwnSky.UnderStar`): two to almost four times as much as in v2026.12.27 high in the sky, about one and a half times at the horizon. A blue sky goes to
+  lilac under a warm sun, never to green or grey, and clouds coming in no longer turn a sky into another colour.
+- Evenings, nights but for a trace, skies painted in the data, worlds with a black sky and the shade's hue stay; the crystal world, which has no air but a day sky, takes its own colour too.
+  `OwnSkyTests` works out the sky of several hundred worlds and holds that no rule for a blue sky runs last.
+- ✅ Approved on the calculated comparison sheets and in the running game (2026-12-26). ⏳ Open: the browser.
 
 ### 🚒 Justus' reports of 2026-12-25, and a new player's: town life, crater lakes, a cockpit, fairer Guardians (#4667–#4687, epic #4688) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4689 (`2b5a5745`) (client + Client.Core + Shared + world generation + server + data + assets + tests + docs; new texts in 14 languages; terrain generation 63; save version 31 and protocol 15 stay)
 
@@ -3863,7 +3922,9 @@ power icon, four title styles, collisions, VEGA at eye level, no "Continue"). Re
 - ✅ **Menus on touch / in the browser**: every menu hit area ≥ 44 px (links, switches, the ban list), a switch's label
   toggles it; Settings hide what the browser cannot do (window mode, updates, voice — the muted list stays); the dead
   browser branch of the Multiplayer screen is gone.
-- ⚠ Playtest open: every screen at 16:9 / 16:10 / 21:9, gamepad walk-through of the new screens, the browser menu.
+- ⚠ Playtest open: every screen at 16:9 / 16:10 / 21:9 (a player found the first gap: on a 16:10 laptop the menus ended above the
+  bottom edge — see *Menus on screens that are not 16:9*, 2026-12-26; the look at the repaired screens is still to come),
+  gamepad walk-through of the new screens, the browser menu.
 
 ### ✏️ Editors overhaul: one editor shell, drafts, undo, safe Esc — epic #3696 (#3687–#3695), ✅ 2026-11-15, PR #3710 (`f8305d28`), released in v2026.11.19
 

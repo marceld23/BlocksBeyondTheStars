@@ -71,10 +71,12 @@ namespace BlocksBeyondTheStars.Client
             bool ownSky = plainSky || PaintedSky(Game);
             if (!ownSky)
             {
-                // Overhead the sky takes the shade's hue as far as its own is the light's: under a yellow sky the zenith cools.
+                // Overhead an evening is rose to violet on most worlds. By day it gives way to blue on a blue one and to its own hue on every other (OwnSky).
                 float lean = Mathf.Clamp01(GameLook.CounterHueNow * 1.25f) * byDay * (1f - (0.55f * EmberSky(zenithBase)));
-                zenith = Color.Lerp(zenith, SkyBlue(shade, 1f - Ramp(0.58f, 0.85f, seenDay)) * ZenithLevel(zenith, ShaderColor.Srgb(zenithBase)), lean);
+                float high = HighDay(seenDay), evening = 1f - (high * OwnSky.BlueShare(ToRgb(cleanBase)));
+                zenith = Color.Lerp(zenith, SkyBlue(shade, evening) * ZenithLevel(zenith, ShaderColor.Srgb(zenithBase)), lean);
                 zenith = AirLook.CleanZenith(zenith, ShaderColor.Srgb(cleanBase), AirLook.SkyClean * byDay);
+                zenith = Color.Lerp(zenith, ToColor(OwnSky.Overhead(ToRgb(cleanBase), ToRgb(zenith))), byDay * high);
             }
 
             PublishNearCrowns();
@@ -103,12 +105,13 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The sky by day as bright as a sky is against the land it lights: the same hue, lifted, with a soft shoulder that
         /// keeps the strongest channel below white. Night, heavy weather and a sky painted in the data stay as they are.
-        /// <paramref name="clean"/> = how far the clean air's own rule (<see cref="AirLook.CleanSky"/>) takes the place of
-        /// <see cref="ClearedSky"/>.</summary>
-        private Color LuminousSky(Color sky, float seenDay, float weatherIntensity, float clean)
+        /// By <paramref name="high"/> it is clear in this world's own hue (<see cref="OwnSky.Clear"/>), and as far as it is a
+        /// <paramref name="blue"/> one it is clear before that too, by <see cref="ClearedSky"/>: early and late in the day.</summary>
+        private Color LuminousSky(Color sky, float seenDay, float weatherIntensity, float blue, float high)
         {
             float amount = PaintedSky(Game) ? 0f : DayWeight(seenDay, false) * (1f - (0.7f * weatherIntensity)) * (1f - (0.55f * EmberSky(sky)));
-            sky = Color.Lerp(sky, clean > 0f ? Color.Lerp(ClearedSky(sky), AirLook.CleanSky(sky), clean) : ClearedSky(sky), amount);
+            sky = Color.Lerp(sky, ClearedSky(sky), amount * blue * (1f - high));
+            sky = Color.Lerp(sky, ToColor(OwnSky.Clear(ToRgb(sky))), amount * high);
             Color linear = ShaderColor.Srgb(sky);
             float top = Mathf.Max(linear.r, Mathf.Max(linear.g, linear.b), 1e-4f);
             float want = top * Mathf.Lerp(1f, 1.8f, amount);
@@ -145,6 +148,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How far the day's look has taken over from the plain light: 0 at night, up to sunrise and in a station, 1 from
         /// the early morning on.</summary>
         private static float DayWeight(float seenDay, bool station) => station ? 0f : Ramp(0.5f, 0.62f, seenDay);
+
+        /// <summary>How far the evening is over, 0..1: an evening's sky turns violet over the glow, a day's shows this world's own colour.</summary>
+        private static float HighDay(float seenDay) => Ramp(0.58f, 0.85f, seenDay);
 
         /// <summary>Whether this world's sky colour is named by its type (<c>PlanetType.SkyColor</c>) instead of rolled.</summary>
         internal static bool PaintedSky(GameBootstrap game)
@@ -203,8 +209,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The colour of the clear sky overhead from the shade's hue (both luminance 1): the same cool side, but richer, and with
         /// blue stronger than green, for a sky that is greyer than the shadows under it looks like dust. Toward the evening
-        /// (<paramref name="evening"/> 1) red comes back into it and it turns violet over the glow at the horizon. The sky of a truly
-        /// green world stays green.</summary>
+        /// (<paramref name="evening"/> 1) red comes back into it and it turns violet over the glow at the horizon. By day only a blue
+        /// world shows it (<see cref="OwnSky.BlueShare"/>).</summary>
         private static Color SkyBlue(Color shade, float evening)
         {
             float rich = 1.45f;

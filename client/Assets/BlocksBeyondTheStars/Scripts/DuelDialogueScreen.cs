@@ -17,10 +17,10 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed class DuelDialogueScreen
     {
-        private const float RefW = 1920f;
+        private const float RefW = 1920f, RefH = 1080f;
         private const float PanelW = 1240f, PanelY = 150f, PanelH = 330f;
         // The answers stack upwards from just above the corner button's row (its plate starts at y ≈ 1012), so the last one
-        // never sits under it however many a node offers.
+        // never sits under it however many a node offers. On a taller screen the stack stays at the lower bar (docked).
         private const float ChoiceW = 1240f, ChoiceH = 72f, ChoiceGap = 10f, ChoicesBottom = 1000f;
 
         /// <summary>The most answers a node offers (the pack's nodes carry three).</summary>
@@ -50,12 +50,14 @@ namespace BlocksBeyondTheStars.Client
             _words.horizontalOverflow = HorizontalWrapMode.Wrap;
             _words.verticalOverflow = VerticalWrapMode.Overflow;
             _words.supportRichText = true; // the core's reaction is set in italics
+            CinematicFrame.Dock(_panel.rectTransform, 1f);
 
             for (int i = 0; i < MaxChoices; i++)
             {
                 int index = i;
                 _choices[i] = UiKit.AddButton(root, (RefW - ChoiceW) * 0.5f, ChoicesBottom - ChoiceH, ChoiceW, ChoiceH,
                     string.Empty, () => _picked = index);
+                CinematicFrame.Dock((RectTransform)_choices[i].transform, 0f); // Show places them from the bottom edge up
                 _choiceLabels[i] = _choices[i].GetComponentInChildren<Text>();
                 if (_choiceLabels[i] != null)
                 {
@@ -118,7 +120,7 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                ((RectTransform)_choices[i].transform).anchoredPosition = new Vector2((RefW - ChoiceW) * 0.5f, -(top + i * (ChoiceH + ChoiceGap)));
+                ((RectTransform)_choices[i].transform).anchoredPosition = new Vector2(ChoiceW * -0.5f, RefH - (top + i * (ChoiceH + ChoiceGap)));
                 if (_choiceLabels[i] != null)
                 {
                     _choiceLabels[i].text = choices[i];

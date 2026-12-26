@@ -53,7 +53,7 @@ namespace BlocksBeyondTheStars.Client
 
             _canvas = UiKit.CreateCanvas("DeathFx");
             _canvas.sortingOrder = 80; // over the HUD
-            _flash = UiKit.AddImage(_canvas.transform, 0, 0, 1920, 1080, UiKit.SolidSprite, new Color(0f, 0f, 0f, 0f));
+            _flash = UiKit.AddScreenFill(_canvas.transform, UiKit.SolidSprite, new Color(0f, 0f, 0f, 0f));
             _flash.raycastTarget = false; // never swallow input — it's a brief overlay
         }
 

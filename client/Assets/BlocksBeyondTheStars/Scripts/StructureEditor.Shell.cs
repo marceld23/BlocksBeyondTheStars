@@ -77,6 +77,7 @@ namespace BlocksBeyondTheStars.Client
             var hint = UiKit.AddText(_shell.WorkArea, x, y, w, 36f, L("ui.struct.view_hint"), 16, UiKit.CyanDim, TextAnchor.MiddleCenter);
             UiKit.FitLabelLines(hint, 16, UiKit.EditorMinFontSize, UiKit.EditorMinFontSize);
             hint.raycastTarget = false;
+            UiKit.DockBottom(hint.rectTransform); // above the status bar on a taller screen too
         }
 
         /// <summary>Rebuilds both cards so the fields reflect the design (a load, a toggled mode). The canvas stays — the header,

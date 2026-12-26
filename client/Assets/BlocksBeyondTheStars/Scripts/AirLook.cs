@@ -44,10 +44,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The sun's height (sine) from which the air is an evening's and at which it is a clear day's.</summary>
         private const float EveningEnds = 0.32f, DayBegins = 0.60f;
 
-        /// <summary>The share of the star's hue in the sky of a clean day (0.4 otherwise: under a yellow star every blue sky turned
-        /// grey-green and every pale one khaki).</summary>
-        private const float CleanStarTint = 0.12f;
-
         /// <summary>How clean the air is right now, 0..1: 1 under a high sun in calm weather on a world with air.</summary>
         internal static float Clean { get; private set; }
 
@@ -82,14 +78,15 @@ namespace BlocksBeyondTheStars.Client
         /// or a world's own standing mist holds, <paramref name="plainStar"/> = 1 for a white to yellow star.</summary>
         internal static void SetDay(bool air, float sunHeight, float weather, float haze, bool painted, float plainStar)
         {
-            Clean = air && !AirOff && GameLook.FineLight
-                ? Ramp(EveningEnds, DayBegins, sunHeight) * (1f - Ramp(0.10f, 0.70f, weather)) * (1f - Mathf.Clamp01(haze))
-                : 0f;
+            float day = air && !AirOff ? Ramp(EveningEnds, DayBegins, sunHeight) : 0f;
+            Clean = GameLook.FineLight ? day * (1f - Ramp(0.10f, 0.70f, weather)) * (1f - Mathf.Clamp01(haze)) : 0f;
             SkyClean = painted ? 0f : Clean * Mathf.Lerp(0.4f, 1f, plainStar);
+            HighSun = painted ? 0f : day;
         }
 
-        /// <summary>The share of the star's hue the day's sky takes.</summary>
-        internal static float StarTint(float plain) => Mathf.Lerp(plain, CleanStarTint, SkyClean);
+        /// <summary>How far the sky takes its star's light as under a high sun (<see cref="OwnSky.UnderStar"/>), 0..1: the same on every
+        /// preset, for the colour of a sky is no detail, and in every weather: clouds coming in turn a sky paler and not into another hue.</summary>
+        internal static float HighSun { get; private set; }
 
         /// <summary>The loss of green and blue in the sunlight on the ground (linear) and how much of it counts. Under a high sun the
         /// light is a pale peach: gold at noon laid the same yellow over grass, sand and stone. The gold belongs to the evening, but
@@ -100,53 +97,27 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How far the light of a clean noon goes from the evening's gold to the plain peach.</summary>
         private const float NoonPeach = 0.6f;
 
-        /// <summary>The day's own sky colour (sRGB) in clean air: this world's hue without the dust. A blue to turquoise sky gets clear
-        /// and leans a little to azure; a yellow one becomes a pale cream to peach, an orange or red one keeps its colour; a grey,
-        /// rose or greenish one without a strong colour turns to a soft lilac or a sea blue. A strong green, violet or red sky is
-        /// that world's mood and stays.</summary>
-        internal static Color CleanSky(Color sky)
-        {
-            Color.RGBToHSV(sky, out float hue, out float sat, out float value);
-            float angle = hue * 360f;
-            float cool = BlueSky(angle), warm = WarmSky(angle);
-            float pale = 1f - Ramp(0.10f, 0.42f, sat), up = Mathf.Min(1f, value + (0.40f * Mathf.Max(0f, 0.86f - value)));
-
-            Color clear = Color.HSVToRGB(Turned(angle, 212f, 14f), Mathf.Max(sat, Mathf.Min(0.50f, sat + 0.24f)), up);
-            float held = Mathf.Lerp(0.62f, 0.26f, Ramp(30f, 46f, angle)); // yellow is what greys and browns a picture, orange is a mood
-            Color cream = Color.HSVToRGB(Turned(angle, 24f, 16f), Mathf.Min(sat, held), Mathf.Max(up, Mathf.Min(1f, value * 1.03f)));
-            Color soft = Color.Lerp(sky, Color.HSVToRGB((angle > 180f || angle < 30f ? 228f : 196f) / 360f, 0.26f, up), pale);
-            Color clean = (clear * cool) + (cream * warm) + (soft * (1f - cool - warm));
-            clean.a = sky.a;
-            return clean;
-        }
-
-        /// <summary>The colour overhead in clean air (linear): a clear blue that keeps this world's own turn of it, at least so bright
-        /// as a share of the horizon — more of it over a blue horizon than over a cream one, or no blue would be left. A strongly green,
-        /// violet or red sky keeps the zenith of its own colour. <paramref name="share"/> = how clean the sky is.</summary>
+        /// <summary>The colour overhead of a blue world in clean air (linear): a clear blue that keeps this world's own turn of it, at least
+        /// so bright as a share of the horizon. Every other world's sky keeps its own colour overhead (<see cref="OwnSky"/>, which alone
+        /// says which sky is a blue one). <paramref name="share"/> = how clean the sky is.</summary>
         internal static Color CleanZenith(Color zenith, Color horizon, float share)
         {
+            share *= BlueSky(horizon.gamma);
             if (share <= 0f)
             {
                 return zenith;
             }
 
-            float lum = Luminance(zenith), level = Luminance(horizon);
+            float lum = Luminance(zenith);
             Color hue = lum > 1e-4f ? zenith / lum : Color.white;
             var blue = new Color(Mathf.Clamp(hue.r, 0.27f, 0.46f), Mathf.Max(hue.g, 0.55f), Mathf.Max(hue.b, 2.05f));
-            Color.RGBToHSV(horizon.gamma, out float hor, out float sat, out _);
-            float cool = BlueSky(hor * 360f), mood = (1f - cool - WarmSky(hor * 360f)) * Ramp(0.20f, 0.42f, sat);
-            blue *= Mathf.Max(lum, Mathf.Lerp(0.38f, 0.56f, cool) * level) / Mathf.Max(Luminance(blue), 1e-4f);
-            return Color.Lerp(zenith, blue, share * (1f - mood));
+            blue *= Mathf.Max(lum, 0.56f * Luminance(horizon)) / Mathf.Max(Luminance(blue), 1e-4f);
+            return Color.Lerp(zenith, blue, share);
         }
 
         /// <summary>How far the sky's second hue turns from its first toward violet (degrees), how much colour it may have and the share
-        /// it covers. A warm horizon needs a wide turn to end in a cool distance; a blue sky is cool already.</summary>
-        internal static (float Turn, float Sat, float Share) CoolSide(Color sky)
-        {
-            Color.RGBToHSV(sky, out float hue, out _, out _);
-            float turn = Mathf.Lerp(75f, 38f, BlueSky(hue * 360f));
-            return (Mathf.Lerp(55f, turn, SkyClean), Mathf.Lerp(0.26f, 0.32f, SkyClean), Mathf.Lerp(0.5f, 0.62f, SkyClean));
-        }
+        /// it covers. Under a high sun it turns less: there the evening's turn put a pink strip under every yellow and orange sky.</summary>
+        internal static (float Turn, float Sat, float Share) CoolSide() => (Mathf.Lerp(55f, 36f, HighSun), Mathf.Lerp(0.26f, 0.32f, SkyClean), 0.5f);
 
         /// <summary>The most the ground mist may hide on a clean day.</summary>
         internal static float MistHides(float plain) => plain * Mathf.Lerp(1f, 0.76f, Clean);
@@ -155,11 +126,10 @@ namespace BlocksBeyondTheStars.Client
         internal static float WarmSide => Mathf.Lerp(1f, 0.30f, SkyClean);
 
         /// <summary>Tells the haze and the sky dome how clean the air is; <paramref name="above"/> = 0 in the murk under water. The
-        /// zenith's blue comes lower down over a cream horizon than over a blue one, which is blue already.</summary>
+        /// zenith's colour comes in lower down on a blue world than on any other, whose sky changes over more of its height.</summary>
         internal static void PublishAir(Color sky, float above)
         {
-            Color.RGBToHSV(sky, out float hue, out _, out _);
-            float rise = Mathf.Lerp(0.40f, Mathf.Lerp(0.30f, 0.38f, BlueSky(hue * 360f)), SkyClean);
+            float rise = Mathf.Lerp(0.40f, Mathf.Lerp(0.60f, 0.38f, BlueSky(sky)), SkyClean);
             Shader.SetGlobalVector(AirLookId, new Vector4(Clean * above, 0.55f * Clean * above, rise, 0f));
         }
 
@@ -224,22 +194,15 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Nothing of it anywhere (the menu, the flight view).</summary>
         internal static void Off()
         {
-            Clean = SkyClean = 0f;
+            Clean = SkyClean = HighSun = 0f;
             AirGone();
             Shader.SetGlobalVector(NightLookId, Vector4.zero);
             Shader.SetGlobalVector(NightAirId, Vector4.zero);
             Shader.SetGlobalVector(ThinGlowId, Vector4.zero);
         }
 
-        /// <summary>1 for a blue to turquoise hue (degrees), 0 for every other one, without a jump.</summary>
-        private static float BlueSky(float angle) => Ramp(140f, 172f, angle) * (1f - Ramp(232f, 262f, angle));
-
-        /// <summary>1 for an orange to yellow hue (degrees), 0 for every other one, without a jump.</summary>
-        private static float WarmSky(float angle) => Ramp(8f, 24f, angle) * (1f - Ramp(62f, 88f, angle));
-
-        /// <summary>A hue (degrees) turned toward <paramref name="to"/> by at most <paramref name="most"/>, as 0..1.</summary>
-        private static float Turned(float angle, float to, float most)
-            => Mathf.Repeat(angle + Mathf.Clamp(Mathf.DeltaAngle(angle, to), -most, most), 360f) / 360f;
+        /// <summary>1 for a sky (sRGB) that is blue by its own hue, 0 for every other one, without a jump.</summary>
+        private static float BlueSky(Color sky) => OwnSky.BlueShare(new MistRgb(sky.r, sky.g, sky.b));
 
         private static float Ramp(float from, float to, float x) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, x));
 

@@ -62,7 +62,8 @@ namespace BlocksBeyondTheStars.Client
             BuildWorldRows(card, y);
             if (EditorShell.DesktopFeatures)
             {
-                UiKit.AddLinkButton(card, Pad, CardH - 64f, ColW, 30f, L("ui.photos.open_folder"), OpenExportFolder);
+                var link = UiKit.AddLinkButton(card, Pad, CardH - 64f, ColW, 30f, L("ui.photos.open_folder"), OpenExportFolder);
+                UiKit.DockBottom((RectTransform)link.transform, CardH); // at the card's foot on a taller screen too
             }
         }
 

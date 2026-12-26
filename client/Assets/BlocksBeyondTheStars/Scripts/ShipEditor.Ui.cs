@@ -119,6 +119,7 @@ namespace BlocksBeyondTheStars.Client
             var card = _shell.AddSideCard(true, FormCardW);
             UiKit.AddKicker(card, 16f, 14f, FormCardW - 32f, L("ui.ship.title"));
             _form = UiKit.ScrollList(card, 8f, 46f, FormCardW - 16f, rect.H - 54f, 4f);
+            UiKit.GrowDown((RectTransform)_form.parent, rect.H); // as long as the card on a taller screen
             BuildForm();
         }
 

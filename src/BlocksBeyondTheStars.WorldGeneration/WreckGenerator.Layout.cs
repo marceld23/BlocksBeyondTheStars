@@ -112,7 +112,8 @@ public static partial class WreckGenerator
             markers[i] = new WreckMarker(markers[i].Type, at);
         }
 
-        var extras = new WreckCellExtras(hull.Offset, hull.Interior, grid.Mods, grid.Shapes, hull.Mods, hull.Shapes);
+        var beds = FormQuartersBeds(hull, grid, markers, content); // last: a standing wreck's breaches and markers stay where they are
+        var extras = new WreckCellExtras(hull.Offset, hull.Interior, grid.Mods, grid.Shapes, hull.Mods, hull.Shapes, beds);
         return new WreckStructure(hull.W, hull.H, hull.L, design.Key, origin, grid.Blocks, hull.Intact, markers, extras);
     }
 

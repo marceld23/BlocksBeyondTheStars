@@ -628,12 +628,14 @@ public sealed partial class GameServer
     /// lightweight. An edit setting a cell to air is honoured via <see cref="SpaceStructure.Set"/>.</summary>
     private void ApplyPersistedShipEdits(SpaceStructure s)
     {
+        var hatches = s.Hatches;
+        s.Hatches = null; // #4669: measured once, when the hull is complete
         foreach (var edit in _repo.LoadStructureEdits(StructureEditStoreId(s)))
         {
             var pos = edit.WorldPosition;
             if (HullHatches.IsRecord(pos))
             {
-                s.Hatches?.LoadRecord(pos, taken: edit.Shape == OwnerRemovedMark); // #4669: a hatch the owner took out
+                hatches?.LoadRecord(pos, edit.Shape, edit.Tint); // #4669: a hatch the owner took out or hung elsewhere
                 continue;
             }
 
@@ -662,7 +664,9 @@ public sealed partial class GameServer
             s.Set(pos, new BlockId(edit.Block), air ? 0 : edit.Tint, air ? 0 : edit.Glow, air ? 0 : edit.Shape);
         }
 
-        s.Hatches?.TakeChanges(); // nobody has seen this ship yet
+        s.Hatches = hatches;
+        hatches?.Sync();
+        hatches?.TakeChanges(); // nobody has seen this ship yet
     }
 
     /// <summary>Persistence id of a ship structure's per-cell deltas. Historically all of a player's ships

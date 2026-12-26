@@ -189,7 +189,7 @@ namespace BlocksBeyondTheStars.Client
         private float _climbStrain;
         private bool _climbSliding;
         private bool _climbPullUp;
-        private float _climbPhase;
+        private (float Phase, float Lift, float Active) _climbRhythm; // Lift: the left hand's reach this frame, −1..1
 
         private float _phase;     // per-instance offset so avatars don't move in lockstep
         private readonly AvatarMotionProbe _motion = new(); // #4466: the last position, measured in the frame the figure rides in
@@ -645,7 +645,7 @@ namespace BlocksBeyondTheStars.Client
             }
             else if (_climbing)
             {
-                PoseClimb(dt, vy, speed, t, out armL, out armR, out elbowL, out elbowR, out legL, out legR, out kneeL, out kneeR);
+                PoseClimb(dt, vy, speed, out armL, out armR, out elbowL, out elbowR, out legL, out legR, out kneeL, out kneeR);
                 headYaw = 0f;
             }
             else if (_crouched && !airborne)
@@ -872,6 +872,7 @@ namespace BlocksBeyondTheStars.Client
             // poses had it positive and hyperextended every elbow backwards (seen in the character editors' big figure).
             if (_elbowL != null) _elbowL.localRotation = Quaternion.Euler(elbowL, 0f, elbowRollL);
             if (_elbowR != null) _elbowR.localRotation = Quaternion.Euler(elbowR, 0f, elbowRollR);
+            PlaceClimbArms(); // on a wall the hands have their place on it, and the arms follow (PlayerAvatar.Climb.cs)
             // #3412: the mirror of #3401 — a POSITIVE X swings the hanging shin back (−z), which is how a knee bends. The
             // older -knee folded every shin forward: seated shins pointed up, the squat knelt on its knees, the walk's back
             // leg bent the wrong way. The poses' knee angles are all positive "bend" amounts.
@@ -974,72 +975,6 @@ namespace BlocksBeyondTheStars.Client
             _climbStrain = climbing ? Mathf.Clamp01(strain) : 0f;
             _climbSliding = climbing && sliding;
             _climbPullUp = climbing && pullUp;
-        }
-
-        /// <summary>
-        /// The climb poses (#2193), in the same joint angles as the walk (negative shoulder/hip = forward and up):
-        /// <list type="bullet">
-        /// <item><b>Climb</b> — hand over hand: the arms reach up in turn while the opposite knee comes up and pushes,
-        /// the rhythm following the climb (vertical plus sideways speed).</item>
-        /// <item><b>Hang</b> — both hands high on the wall, knees a little bent, a slow breath in the arms.</item>
-        /// <item><b>Strain</b> — the limbs shake and the reach shortens as the grip tires.</item>
-        /// <item><b>Slide</b> — arms straight up, legs straight, a jitter from the scraping wall.</item>
-        /// <item><b>Pull-up</b> — the arms press down on the edge while one knee swings up over it.</item>
-        /// </list>
-        /// </summary>
-        private void PoseClimb(float dt, float vy, float speed, float t,
-            out float armL, out float armR, out float elbowL, out float elbowR,
-            out float legL, out float legR, out float kneeL, out float kneeR)
-        {
-            if (_climbPullUp)
-            {
-                armL = armR = -55f;
-                elbowL = elbowR = -75f;
-                legL = -95f;
-                kneeL = 100f;
-                legR = -15f;
-                kneeR = 25f;
-                return;
-            }
-
-            if (_climbSliding)
-            {
-                float jitter = Mathf.Sin(Time.time * 41f) * 3f;
-                armL = -168f + jitter;
-                armR = -168f - jitter;
-                elbowL = elbowR = -6f;
-                legL = legR = -6f;
-                kneeL = kneeR = 12f;
-                return;
-            }
-
-            float travel = Mathf.Abs(vy) + speed; // vertical and sideways both move the hands
-            float active = Mathf.Clamp01(travel / 1.2f);
-            _climbPhase += dt * travel * 3.2f;
-            float s = Mathf.Sin(_climbPhase);
-            float reach = Mathf.Lerp(28f, 16f, _climbStrain);        // a tired climber reaches shorter
-            float breath = Mathf.Sin((t * 1.4f)) * 2.5f * (1f - active);
-
-            // Hands high on the wall; in motion they take turns reaching up while the other pulls down.
-            armL = -140f - (s * reach * active) + breath;
-            armR = -140f + (s * reach * active) - breath;
-            elbowL = -(30f + (Mathf.Max(0f, s) * 35f * active));
-            elbowR = -(30f + (Mathf.Max(0f, -s) * 35f * active));
-
-            // The knee opposite the reaching hand comes up and pushes.
-            legL = -22f + (s * 30f * active);
-            legR = -22f - (s * 30f * active);
-            kneeL = 35f + (Mathf.Max(0f, -s) * 45f * active);
-            kneeR = 35f + (Mathf.Max(0f, s) * 45f * active);
-
-            if (_climbStrain > 0.01f)
-            {
-                float shake = _climbStrain * 4f;
-                armL += Mathf.Sin(Time.time * 33f) * shake;
-                armR += Mathf.Sin((Time.time * 37f) + 1f) * shake;
-                legL += Mathf.Sin((Time.time * 29f) + 2f) * shake * 0.6f;
-                legR += Mathf.Sin((Time.time * 31f) + 3f) * shake * 0.6f;
-            }
         }
 
         /// <summary>Poses the avatar lying asleep (#1869) — limbs straight and still. The caller rotates the root onto

@@ -30,6 +30,7 @@ namespace BlocksBeyondTheStars.Client
         private const float MainTabY = 64f, MainTabH = 56f;             // row 2: the eight main tabs
         private const float SubTabY = 128f, SubTabH = 44f, SubTabW = 300f; // row 3: sub-tabs / inventory pages / gate row
         private const float TabGap = 8f;
+        // The panes reach down to the footer row: heights are for a 1080 canvas, a taller screen makes them longer (UiKit.GrowDown).
         private const float PaneTop = 184f, PaneH = 786f;               // the panes' frames
         private const float StripY = PaneTop + 14f, StripH = 44f;       // the list pane's search / filter strip
         private const float ListTop = PaneTop + 70f, ListH = PaneH - 82f; // the list scroll view
@@ -157,6 +158,19 @@ namespace BlocksBeyondTheStars.Client
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
+        /// <summary>On a screen taller than 16:9 the panes get longer and the two footer lines stay at the bottom edge. The list frame
+        /// and its view are placed anew per page (<see cref="ApplyPaneLayout"/>).</summary>
+        private void ReachTheBottom()
+        {
+            UiKit.GrowDown(_frames[0].rectTransform);
+            UiKit.GrowDown(_frames[2].rectTransform);
+            UiKit.GrowDown((RectTransform)_sidebar.parent);
+            UiKit.GrowDown((RectTransform)_detail.parent);
+            ApplyPaneLayout();
+            UiKit.DockBottom(_footer.rectTransform);
+            UiKit.DockBottom(_feedback.rectTransform);
+        }
+
         /// <summary>Two panes or three: the Inventory's list takes the sidebar's place (#3671), every other page keeps
         /// sidebar · list · detail. The detail pane never moves.</summary>
         private void ApplyPaneLayout()
@@ -170,10 +184,10 @@ namespace BlocksBeyondTheStars.Client
             _sidebar.parent.gameObject.SetActive(!wide);
             if (_frames[1] != null)
             {
-                UiKit.Place(_frames[1].gameObject, wide ? 40f : 380f, PaneTop, wide ? 1160f : 820f, PaneH);
+                UiKit.GrowDown(UiKit.Place(_frames[1].gameObject, wide ? 40f : 380f, PaneTop, wide ? 1160f : 820f, PaneH));
             }
 
-            UiKit.Place(_listContent.parent.gameObject, ListViewX, ListTop, ListViewW, ListH);
+            UiKit.GrowDown(UiKit.Place(_listContent.parent.gameObject, ListViewX, ListTop, ListViewW, ListH));
             _listContent.sizeDelta = new Vector2(ListViewW, _listContent.sizeDelta.y);
         }
 

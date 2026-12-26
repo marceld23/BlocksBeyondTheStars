@@ -58,6 +58,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _libList = UiKit.ScrollList(card, Inset, y, w, CardH - Inset - y, 4f);
+            UiKit.GrowDown((RectTransform)_libList.parent, CardH); // down to the card's foot on a taller screen
             RebuildLibraryList();
         }
 

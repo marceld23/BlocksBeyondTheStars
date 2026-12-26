@@ -598,6 +598,10 @@ namespace BlocksBeyondTheStars.Client
             // Expand = scale by the smaller of the width/height ratios, so the whole 1920x1080 layout
             // always fits (no right-edge overflow on non-16:9 / high-res monitors); extra space is margin.
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            // The scaler applies its settings when it is enabled and then once a frame. Without this a screen built and measured in
+            // the same frame reads raw pixels: a grown list (GrowDown) asked for its height would answer in the wrong unit.
+            scaler.enabled = false;
+            scaler.enabled = true;
             // The holo chrome shader (UiHolo) carries its per-element parameters in UV1/UV2; canvases strip
             // those channels unless asked to keep them.
             canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.TexCoord2
@@ -722,11 +726,12 @@ namespace BlocksBeyondTheStars.Client
         /// foreground panel reads clearly, and swallows clicks meant for the panel (raycast target on). Add it to
         /// the canvas root right before the dialog panel so the panel draws on top; parent the panel under the
         /// returned scrim's transform. Returns the scrim <see cref="Image"/> (use <c>.gameObject</c> to show/hide
-        /// the whole overlay). The scrim is a <see cref="UiModalScope"/>: with controls under it, it is a dialog the pad
+        /// the whole overlay). It covers a screen of any shape, and what is parented to it is laid out on a 1920×1080 stage in the
+        /// middle of the screen (<see cref="AddScreenFill"/>). The scrim is a <see cref="UiModalScope"/>: with controls under it, it is a dialog the pad
         /// focus moves into and stays in until it closes (<see cref="UiNavFocus"/>).</summary>
         public static Image AddModalDim(Transform parent, float alpha = ScrimDialog)
         {
-            var dim = AddImage(parent, 0f, 0f, 1920f, 1080f, SolidSprite, new Color(0f, 0f, 0f, alpha));
+            var dim = AddScreenFill(parent, SolidSprite, new Color(0f, 0f, 0f, alpha));
             dim.raycastTarget = true; // swallow clicks behind the dialog
             dim.gameObject.AddComponent<UiModalScope>();
             return dim;

@@ -31,6 +31,7 @@ namespace BlocksBeyondTheStars.Client
         {
             BuildConnectCard(pane);
             var recent = UiKit.AddCard(pane, RecentX, PaneTop, RecentW, JoinCardH);
+            UiKit.GrowDown((RectTransform)recent);
             UiKit.AddKicker(recent, 40f, 24f, RecentW - 80f, L("ui.mp.recent_title"));
             _recentList = UiKit.AddStretchChild(recent, "RecentServers").transform;
             FillRecent();
@@ -43,6 +44,7 @@ namespace BlocksBeyondTheStars.Client
             _joinPass = "";
             const float x = 40f, w = ConnectCardW - 80f;
             var card = UiKit.AddCard(pane, UiKit.MenuLeft, PaneTop, ConnectCardW, JoinCardH);
+            UiKit.GrowDown((RectTransform)card); // as the official worlds' cards: longer on a screen taller than 16:9
             UiKit.AddKicker(card, x, 24f, w, L("ui.mp.connect_direct"));
             FieldLabel(card, x, 64f, w, "ui.menu.connect_host");
             _hostInput = UiKit.AddInput(card, x, 90f, w, 48f, _joinHost, v => _joinHost = v);

@@ -151,6 +151,8 @@ public sealed partial class GameServer
         public Vector3f Rest;             // where the NPC idles when not at work (its spawn home)
         public Vector3i? Bed;             // head cell of the bed this NPC sleeps in
         public Vector3i? Seat;            // chair / bench cell for the evening
+        public Vector3i? SickSeat;        // the chair of its sick day (SickDaySystem.cs); null = well, or ill in bed
+        public int SickLine;              // which of the ill people's answers comes next
         public bool SeatWait;             // #2122: somebody sat on the seat (#4573: lies in the bed) — resting beside it, looking again each check
         public long FurnitureGen;         // #2655: the world's furniture generation of this NPC's last look around (0 = never looked)
         public double BedlessSince;       // #2655: uptime since which it has had no bed — the fair queue: the longest-bedless picks first
@@ -233,8 +235,9 @@ public sealed partial class GameServer
     /// <summary>What an NPC does when it reaches its walk goal (#1867).</summary>
     internal enum NpcArrival : byte { None, LieInBed, SitOnSeat }
 
-    /// <summary>The routine phase an NPC is in (#1867); <c>Festival</c> = in the ring of a village festival (#2604).</summary>
-    internal enum NpcPhase : byte { Unset, Day, Evening, Night, Festival }
+    /// <summary>The routine phase an NPC is in (#1867); <c>Festival</c> = in the ring of a village festival (#2604),
+    /// <c>Sick</c> = at home with a cold until bedtime (SickDaySystem.cs).</summary>
+    internal enum NpcPhase : byte { Unset, Day, Evening, Night, Festival, Sick }
 
     private List<ServerNpc> _npcs => _worlds.Active.Npcs;
     private double _npcBroadcastTimer { get => _worlds.Active.NpcBroadcastTimer; set => _worlds.Active.NpcBroadcastTimer = value; }
@@ -452,7 +455,7 @@ public sealed partial class GameServer
                 else if (npc.Pose == 1 && NearestPlayerPosition(targets, npc.Pos) is { } visitor
                     && WrapDistSq(visitor, npc.Pos) <= NpcFaceRange * NpcFaceRange)
                 {
-                    npc.FaceGoal = (float)System.Math.Atan2(visitor.X - npc.Pos.X, visitor.Z - npc.Pos.Z);
+                    FaceTowards(npc, visitor);
                 }
 
                 continue;
@@ -596,7 +599,7 @@ public sealed partial class GameServer
             var nearest = following ? null : NearestPlayerPosition(targets, npc.Pos);
             if (nearest is { } np && WrapDistSq(np, npc.Pos) <= NpcFaceRange * NpcFaceRange)
             {
-                npc.FaceGoal = (float)System.Math.Atan2(np.X - npc.Pos.X, np.Z - npc.Pos.Z);
+                FaceTowards(npc, np);
             }
             else if (res.Moving)
             {

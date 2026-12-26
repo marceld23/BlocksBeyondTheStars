@@ -95,9 +95,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>
         /// Fills <paramref name="card"/> (<paramref name="w"/>×<paramref name="h"/>, e.g. <see cref="EditorShell.AddSideCard"/>)
         /// with the build editor's palette (#3691): the kicker, the search field (it re-filters the tiles by itself), the
-        /// Place | Remove switch and the scrolling tile list. The structure editor can take the same card.
+        /// Place | Remove switch and the scrolling tile list. The structure editor can take the same card: it keeps
+        /// <paramref name="footGap"/> free under <paramref name="h"/> for its own button. The list gets longer with the card.
         /// </summary>
-        internal static PaletteCard AddPaletteCard(AppShell shell, Transform card, float w, float h, PaletteCardSpec spec)
+        internal static PaletteCard AddPaletteCard(AppShell shell, Transform card, float w, float h, PaletteCardSpec spec, float footGap = 0f)
         {
             string L(string key) => shell != null ? shell.L(key) : key;
             const float pad = PaletteCard.Pad;
@@ -119,6 +120,7 @@ namespace BlocksBeyondTheStars.Client
 
             float listW = w - pad;
             result.ListParent = UiKit.ScrollList(card, pad / 2f, PaletteCard.ListY, listW, h - PaletteCard.ListY - pad / 2f);
+            UiKit.GrowDown((RectTransform)result.ListParent.parent, h + footGap);
             result.List = new PaletteListUi(shell, result.ListParent, spec.Palette, spec.Selected, PaletteRowStyle.Tiles, TileRowWidth(w))
             {
                 OnSelected = spec.OnSelected,

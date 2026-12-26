@@ -264,7 +264,8 @@ namespace BlocksBeyondTheStars.Client
             // Ease the eye down toward the crouch height (_crouchT set in UpdateCrouch) as the baseline the bob rides on.
             Vector3 eye = Vector3.Lerp(FirstPersonEye, CrouchEye, _crouchT);
             _thirdPersonY = float.NaN; // first person: the third-person follow starts afresh when the view switches back
-            Camera.transform.localPosition = eye + new Vector3(bobX, bobY + _stepSmooth.Offset, 0f);
+            Camera.transform.localPosition = eye + new Vector3(bobX, bobY + _stepSmooth.Offset, 0f)
+                + transform.InverseTransformDirection(_ladderBack); // in front of a ladder's plate, not in it
 
             // A big jump (raising, stepping or dropping the optic) travels fast so it feels like a click; the
             // small walking kick keeps its original gentle 40°/s drift.

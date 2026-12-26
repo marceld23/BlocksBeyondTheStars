@@ -289,6 +289,15 @@ a changed or missing layout keeps the blocks and refuses repair and claim. Space
 `WorldMetadata.SpaceWreckDesigns` and its layout's fingerprint in `WorldMetadata.SpaceWreckLayouts`; a layout changed since
 drifts as the box of that design (warned), a design that is gone as the box of the drawn one.
 
+**The quarters bed.** `ShipCellBlocks` maps the station to a bare `bed`, which is drawn as a cube. As its last step, without a
+random draw, the generator gives that cell the one-cell form (`PropShapes.BedSingleCell`) in the mask and in the decayed hull
+and names the foot cell of the two-cell bed in `WreckStructure.Beds`. The foot is never part of the block grid, so block
+counts, the pinned hulls and the repair mask do not know it. On a planet `FormWreckBeds` sets head and foot, or keeps the
+one-cell bed while the foot's cell is taken (the wreck's own cache can stand there). It runs on every load, because older
+wrecks hold the cube, and touches a standing wreck's bed only while its form is 0 or that one-cell form, so the foot follows on
+the first load after its cell is free. A repaired bed is formed the same way. In space the bed stays one cell: on a spacewalk
+every mined cell pays its own drop, so two halves would be two beds.
+
 The **giant ship wrecks** (#3625) are no ship layouts and never ship types: authored templates (`data/giant_ships/`) built
 with ruin revision 3 — on a planet stamped like a landmark, in space a derived station structure that stores only the
 players' changes ([GIANT_SHIPS.md](GIANT_SHIPS.md)).

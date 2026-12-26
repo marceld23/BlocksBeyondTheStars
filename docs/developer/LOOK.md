@@ -58,7 +58,8 @@ What each tier gets:
 | Light and shade, golden and cold light, moonlight, sky colours (§1), cold worlds (§23) | yes | yes | yes | yes | as its preset |
 | Calm tiles, soft blocks, joints, grain, sod, debris, regrow marker, critter bodies | yes | yes | yes | yes | as its preset |
 | Clear air around the eye, the soft veil behind it (§1) | yes | yes | no | no | no |
-| Clean day air and day sky, the moon's side at night, the thin glow of airless worlds (§1) | yes | yes | no | no | no |
+| The day sky in the world's own colour (§1) | yes | yes | yes | yes | yes |
+| Clean day air, the moon's side at night, the thin glow of airless worlds (§1) | yes | yes | no | no | no |
 | The great planet or moon in the sky (§1) | yes, a fine map and four sizes of noise on it | two sizes of noise, a map a quarter smaller | the same disc with the small map, no noise | as Low | as Low |
 | Edge light by its source, seam where rock touches melt (§4, §22), brighter highlights (§1) | yes | yes | no | no | no |
 | The forms of ground, rock, ice, crystal and wood up close, calm joints and soft patches on open ground, worn metal (§4) | forms run out between 12 and 30 m; scratches, brushed mirror | forms run out between 8 and 14 m, plainer wear; joints and patches as on High | no | no | no |
@@ -148,11 +149,29 @@ world; the only fixed directions are that shade never turns green and that moonl
   its side to the moon and 1.5 to 1.6 times on its side in the shade, a meadow in front of the player 1.4 to 1.5 times. The trunk
   of a giant tree 90 m away stays the darkest thing in the picture, a dark blue one with about a fifth of the light of the
   sky beside it. Switch: `nightrim=off`.
-- **The sky** (`Shaders/Atmosphere.shader`, `Sky.LuminousSky`, `Sky.SkyBlue`, `Sky.ZenithLevel`): the dome runs from the
+- **The sky** (`Shaders/Atmosphere.shader`, `Sky.LuminousSky`, `OwnSky` in `Client.Core`): the dome runs from the
   horizon colour to the zenith. The day sky is lifted so it is the brightest large area of the picture, except where a
-  planet's data paints the sky's colour (`Sky.PaintedSky`). `BbtsHorizon` and its parts (`BbtsSkyWarm`, `BbtsSkyCool`,
-  `BbtsHorizonBand`, `BbtsNightGlow`) are shared by the dome, the far end of the haze and the sky the water mirrors, so
-  land and sea run into the sky without a line. How fast the zenith's colour comes in is `BbtsZenithRise`.
+  planet's data paints the sky's colour (`Sky.PaintedSky`). **Every world keeps its own hue from the horizon to overhead, on
+  every preset**:
+  - *Clear* (`OwnSky.Clear`): the hue the server rolled, without its grey. A pale sky gains colour, a strong one keeps what it
+    has; only a truly grey one takes the blue of clear air.
+  - *Overhead* (`OwnSky.Overhead`): the same family, a step deeper and richer, at 42 to 66 % of the horizon's light. Yellow stays
+    brightest, for a dark yellow is olive and a dark orange brown. A blue world takes `Sky.SkyBlue`, `Sky.ZenithLevel` and
+    `AirLook.CleanZenith` there; `OwnSky.BlueShare` alone says which sky is a blue one.
+  - *The star* (`OwnSky.UnderStar`): a high white to yellow star gives the sky 6 % of its hue. An orange, red or blue one turns the
+    sky's hue toward its own, by about 50 degrees for a blue star and up to 80 for a red one, and leaves it clear: multiplied, blue
+    and orange give green, and mixed they give grey. A blue sky so goes to lilac under a warm star, a yellow one to rose under a
+    blue star. The star comes first and the weather after it, so clouds make a sky paler and never turn it into another colour.
+    A low star tints the sky as before.
+  - *An evening* overhead is rose to violet on most worlds, mostly violet around a sun height of 0.2; from there the sky goes straight
+    to its own colour (`Sky.HighDay`). A blue world is a clear blue before that (`Sky.ClearedSky`).
+
+  `OwnSkyTests` works out the sky of several hundred worlds with these rules and holds that `OwnSky.Overhead` has the last word on
+  the colour overhead: two rules made for a blue sky once ran on every world and left nearly all of them the same blue.
+
+  `BbtsHorizon` and its parts (`BbtsSkyWarm`, `BbtsSkyCool`, `BbtsHorizonBand`, `BbtsNightGlow`) are shared by the dome, the
+  far end of the haze and the sky the water mirrors, so land and sea run into the sky without a line. How fast the zenith's
+  colour comes in is `BbtsZenithRise`.
 - **The air.** On Medium and High the ground mist sets in gradually from about 22 m on and is full only at 110 m by day,
   and a soft veil sets in from about 44 m on (`Sky.PublishClearAir`). On every tier with the far view on, the linear
   haze gives way to one that grows evenly up to the end of the far land, so ridge stands behind ridge (`Sky.PublishAir`,
@@ -167,17 +186,14 @@ world; the only fixed directions are that shade never turns green and that moonl
     for what lies behind them. From there the haze over the far land thickens toward the horizon in four soft steps, cooler
     and lighter than before; only a low sun warms it. Beyond the middle distance it is as thick as on any other day, so a
     forest recedes and the last land is pale enough to run into the mist of the ranges behind it (§20).
-  - *Sky* (`AirLook.CleanSky`): the world's own hue without the dust. A blue to turquoise sky gets clear and leans a little
-    to azure, a yellow one becomes a pale cream to peach, an orange or red one keeps its colour, a grey one turns to a soft
-    lilac or sea blue. It takes 12 % of the star's hue instead of 40 %.
-  - *Zenith* (`AirLook.CleanZenith`): a clear blue in this world's own turn of it, lower down over a cream horizon.
+  - *Zenith* (`AirLook.CleanZenith`): over a blue world a clear blue in its own turn of it. The other skies' colours do not
+    depend on the preset (`OwnSky`, above); here only the change from horizon to overhead takes more of their height.
   - *Light* (`AirLook.SunWarmth`): most of the way from gold to a pale peach (`NoonPeach`), so grass, sand and stone keep their
     own hues beside each other and the sunny side of a street still has the sun in it. Shade, sky and haze do not take it.
 
-  Not touched: skies painted in the data, strong green, violet or red skies (that is their mood) and most of an orange, red
-  or blue star's colour. Calculated for a temperate world at 8:38 (sRGB): the sky a little over the horizon from (93, 139,
-  164) to (76, 132, 183). Low ground hidden at 150 m to 5 % instead of 18 %, at 200 m to 15 % instead of 30 %, at 400 m to 48 %
-  instead of 63 %, at 800 m to 90 % as before. Switch: `cleanair=off`.
+  Not touched: skies painted in the data and most of an orange, red or blue star's colour. Calculated: low ground hidden at
+  150 m to 5 % instead of 18 %, at 200 m to 15 % instead of 30 %, at 400 m to 48 % instead of 63 %, at 800 m to 90 % as before.
+  Switch: `cleanair=off`.
 - **A world without air** (`AirLook.ThinGlow`, `Sky.ThinAir`, `FarRanges.ThinGlow`, Medium and High on a desktop): bright
   ground against a black sky stood there like a wall. A thin band of light lies along the horizon — the world's sky colour
   with that of the crystals and lights around, turned toward blue — gone a hand's breadth higher, added to the black so that
@@ -1051,7 +1067,7 @@ weather dark ones, and a cloud grows out of its middle instead of fading in.
   march over the heap (`HeapSun`) lets one billow shade the next, and noise frays the outline.
 - **The colours** (`Clouds.BillowColours`): the planet's cloud colour in the light of the hour, mixed between a fair and
   a stormy paint by `WeatherLook.Fair` (Client.Core). In clean air (§1) the lit side takes 40 % of the star's hue instead of
-  75 %, and the shade the blue of the zenith. Gotcha: `Material.SetColor` converts a property declared as a
+  75 %, and the shade the colour of the sky overhead. Gotcha: `Material.SetColor` converts a property declared as a
   colour from sRGB to linear once more, so the colours are passed sRGB-encoded.
 - **The finer light** (`_Sc_CloudLook` from `AirLook.PublishClouds`; Medium and High on a desktop). Near the flat base the
   small light and dark forms, the shadow march and the rim are taken out: seen edge-on they ran down it as vertical streaks.

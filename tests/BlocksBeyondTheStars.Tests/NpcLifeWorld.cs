@@ -52,6 +52,7 @@ internal sealed class NpcLifeWorld : IDisposable
         Transport = new RecordingTransport();
         Server = new SvGameServer(Config(), content, Transport, _repo);
         Server.Start();
+        Server.SetSickShareForTest(0); // nobody has a cold unless the test is about it (SickDayTests)
 
         var stone = Block("stone");
         PadY = MaxTopY(Cx, Cz, padHalf) + 8;
@@ -94,6 +95,7 @@ internal sealed class NpcLifeWorld : IDisposable
         _repo = new SqliteWorldRepository(new SaveGamePaths(_root, _name));
         Server = new SvGameServer(Config(), Content, Transport, _repo);
         Server.Start();
+        Server.SetSickShareForTest(0); // nobody has a cold unless the test is about it (SickDayTests)
         Player = Server.AddLocalPlayer(Owner);
         Player.State.AboardShip = false;
         Player.State.Position = at;

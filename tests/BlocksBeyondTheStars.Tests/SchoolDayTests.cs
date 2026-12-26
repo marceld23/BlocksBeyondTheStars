@@ -94,6 +94,57 @@ public sealed class SchoolDayTests
         Assert.False(stoodUp, "a child left its chair during class");
     }
 
+    /// <summary>A settlement west of x = 0 keeps negative coordinates while a player's are wrapped into the world: the visitor is a
+    /// whole circumference away in numbers and one step away in truth.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AChildInClass_StaysSquareToItsChair_WhoeverComesOrTalks(bool acrossTheSeam)
+    {
+        using var w = World("school_square_" + acrossTheSeam);
+        var chairs = Classroom(w, 2);
+        int child = Child(w, 0, 0), other = Child(w, -3, 0);
+        w.TickAt(Morning, 120, until: () => InClass(w, child, other) && w.Server.NpcRoutineForTest(child).Pose == 1 && w.Server.NpcRoutineForTest(other).Pose == 1);
+        Assert.True(InClass(w, child, other));
+        float Facing(int id) => w.Server.NpcTalkStateForTest(id)!.Value.Facing;
+        float square = Facing(child);
+        Assert.Equal(square, Facing(other), 3);
+
+        var seat = w.Server.NpcRoutineForTest(child).Pos;
+        foreach (var (dx, dz) in new[] { (0f, 2f), (1.9f, 0f), (0f, -2f), (-1.9f, 0.4f) })
+        {
+            w.Player.State.Position = new Vector3f(seat.X + dx + (acrossTheSeam ? w.Server.World.Circumference : 0), w.Feet, seat.Z + dz);
+            w.TickAt(Morning, 3);
+            Assert.Equal(square, Facing(child), 3);
+        }
+
+        w.Server.SetChatterTopicForTest("crates");
+        w.Server.TickVillageLifeForTest();
+        w.TickAt(Morning, 2);
+        Assert.All(new[] { child, other }, c => Assert.Equal((1, square), (w.Server.NpcRoutineForTest(c).Pose, Facing(c))));
+        Assert.Equal(2, chairs.Count);
+    }
+
+    [Fact]
+    public void SomebodyStanding_LooksAtTheVisitor_AcrossTheSeamToo()
+    {
+        using var w = World("look_seam");
+        int id = w.Server.SpawnVillagerForTest(Village, At(w, 4, 4));
+        foreach (int laps in new[] { 0, 1, -1 })
+        {
+            double off = double.MaxValue;
+            for (int i = 0; i < 20; i++)
+            {
+                var at = w.Server.NpcRoutineForTest(id).Pos;
+                w.Player.State.Position = new Vector3f(at.X - 2f + (laps * w.Server.World.Circumference), w.Feet, at.Z - 1f);
+                w.TickAt(Morning, 0.2);
+            }
+
+            off = Math.Abs(Math.IEEERemainder(w.Server.NpcTalkStateForTest(id)!.Value.Facing - Math.Atan2(-2, -1), 2 * Math.PI));
+            Assert.True(off < 0.35, $"{off:F2} rad past the visitor, {laps} laps away");
+        }
+    }
+
     [Fact]
     public void AtNoon_TheyRunOutIntoTheYard_AndInTheEveningSchoolHasNobody()
     {

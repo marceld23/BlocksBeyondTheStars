@@ -207,8 +207,13 @@ namespace BlocksBeyondTheStars.Client
                 _rowW = scrolls ? ListW - 40f - 26f : ListW - 40f;
                 if (scrolls)
                 {
-                    UiKit.AddVerticalScrollbar(_panel, scroll, ListW - 34f, ListY, 14f, ListH);
-                    float y = Mathf.Clamp(_restoreScrollY, 0f, contentH - ListH);
+                    var bar = UiKit.AddVerticalScrollbar(_panel, scroll, ListW - 34f, ListY, 14f, ListH);
+                    UiKit.GrowDown((RectTransform)bar.transform, PaneH);
+                    // On a taller screen the list is longer than ListH: it may show every row (then the bar hides), and it
+                    // scrolls less far — which row is on top, and so built first, follows its real height.
+                    scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+                    float viewH = Mathf.Max(ListH, scroll.viewport.rect.height);
+                    float y = Mathf.Clamp(_restoreScrollY, 0f, Mathf.Max(0f, contentH - viewH));
                     _content.anchoredPosition = new Vector2(0f, y);
                     _first = Mathf.Clamp(Mathf.FloorToInt(y / RowPitch), 0, _worlds.Count - 1);
                 }

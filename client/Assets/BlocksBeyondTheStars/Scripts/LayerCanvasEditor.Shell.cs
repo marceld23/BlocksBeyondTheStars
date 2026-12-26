@@ -135,7 +135,7 @@ namespace BlocksBeyondTheStars.Client
             if (inWorld)
             {
                 // The work area's first child: the header and the status bar are drawn over it.
-                var backdrop = UiKit.AddImage(Frame.WorkArea, 0f, 0f, 1920f, 1080f, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.09f, 1f));
+                var backdrop = UiKit.AddScreenFill(Frame.WorkArea, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.09f, 1f));
                 backdrop.raycastTarget = true;
                 backdrop.name = "LayerEditorBackdrop";
             }

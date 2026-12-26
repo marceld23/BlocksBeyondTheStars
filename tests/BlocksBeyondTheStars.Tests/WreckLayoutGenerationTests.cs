@@ -8,6 +8,7 @@ using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 using Xunit;
 using Xunit.Abstractions;
@@ -174,6 +175,51 @@ public sealed class WreckLayoutGenerationTests
                     .Select(c => new Vector3i(c.X - o.X, c.Y - o.Y, c.Z - o.Z)).ToList();
                 Assert.Contains(w.Markers, m => m.Type == "loot" && cargo.Any(c =>
                     Math.Abs(c.X - m.LocalPos.X) + Math.Abs(c.Z - m.LocalPos.Z) <= 1 && m.LocalPos.Y - c.Y is 0 or 1));
+            }
+        }
+    }
+
+    /// <summary>The quarters used to stand in a wreck as a cube with the bed picture on every side. The generator gives them the
+    /// one-cell form and names the foot cell of the two-cell bed, but adds no block for it.</summary>
+    [Theory]
+    [MemberData(nameof(LayoutShips))]
+    public void QuartersBeds_AreNeverACube_AndNameAFreeFloorCellForTheirFoot(string ship)
+    {
+        var (design, layout) = Ship(ship);
+        ushort bed = Content.GetBlock(FurnitureShapes.BedKey)!.NumericId.Value;
+        var palette = ShipCellPalette.From(Content);
+        foreach (int groundRow in new[] { WreckGenerator.PlanetGroundRow, -1 }) // on a planet and in space
+        {
+            foreach (long seed in Seeds)
+            {
+                var w = WreckGenerator.GenerateFromLayout(design, layout, seed, Content, groundRow);
+                var o = w.LayoutOffset;
+                Assert.Equal(layout.Cells.Where(c => c.Kind == "station" && c.Id == "quarters").Select(c => new Vector3i(c.X - o.X, c.Y - o.Y, c.Z - o.Z)),
+                    w.Beds.Select(b => b.Head));
+                var doorways = layout.Cells.Where(c => ShipCellBlocks.Map(c, palette, Content).Role is ShipCellRole.Door or ShipCellRole.Opening)
+                    .Select(c => new Vector3i(c.X - o.X, c.Y - o.Y, c.Z - o.Z)).ToList();
+                foreach (var b in w.Beds)
+                {
+                    var h = b.Head;
+                    int oneCell = ShapeCode.Pack(PropShapes.BedSingleCell, b.Yaw);
+                    Assert.Equal((bed, oneCell), (w.IntactAt(h.X, h.Y, h.Z), w.IntactShapeAt(h.X, h.Y, h.Z)));
+                    Assert.True(b.Foot is not null, $"{ship}/{seed}: the quarters at {h} have no cell for the bed's foot");
+                    var f = b.Foot!.Value;
+                    Assert.True(FurnitureShapes.TryBedPartnerOffset(ShapeCode.Pack(BlockShape.BedHead, b.Yaw), out int dx, out int dz));
+                    Assert.Equal(new Vector3i(h.X + dx, h.Y, h.Z + dz), f);
+                    Assert.True(w.IsInterior(f.X, f.Y, f.Z));
+                    Assert.Equal(((ushort)0, (ushort)0), (w.IntactAt(f.X, f.Y, f.Z), w.Get(f.X, f.Y, f.Z))); // named, not built
+                    Assert.NotEqual((ushort)0, w.IntactAt(f.X, f.Y - 1, f.Z));
+                    Assert.DoesNotContain(w.Markers, m => m.LocalPos.Equals(f));
+                    Assert.DoesNotContain(doorways, d => d.Y == f.Y && Math.Abs(d.X - f.X) + Math.Abs(d.Z - f.Z) <= 1);
+                }
+
+                for (int x = 0; x < w.Width; x++)
+                    for (int y = 0; y < w.Height; y++)
+                        for (int z = 0; z < w.Length; z++)
+                        {
+                            Assert.False(w.Get(x, y, z) == bed && w.ShapeAt(x, y, z) == 0, $"{ship}/{seed}: a cube bed at ({x},{y},{z})");
+                        }
             }
         }
     }

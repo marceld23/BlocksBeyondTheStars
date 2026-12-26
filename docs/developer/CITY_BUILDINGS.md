@@ -759,8 +759,11 @@ without a discount nothing up to the third step of the tech tree. Iron plates an
 
 ## 15. The fire station (generation 63, #4684)
 
-A red and white hall with a flame over a gate four blocks wide. In the hall stands a red **fire engine**: a cab with windows, black
-wheels, a white stripe, two blue lights and a ladder on top. The lights are ordinary lamp blocks: steady, **they never flash**. Beside the hall lies the
+A red and white hall with a flame over a gate four blocks wide. In the hall stands a red **fire engine**: a cab with windows, a
+white stripe, two blue lights and a ladder on top. The lights are ordinary lamp blocks: steady, **they never flash**. Like everything one can
+ride in the game it has no wheels: its underside is upside-down half blocks, so it hovers half a block over the floor (the trains'
+`RailRules.HoverHeight`), with a line of cyan light along both sides, dyed dark so that it does not colour the hall. A station stamped before that change
+keeps its four black wheels. Beside the hall lies the
 room of the **firefighter** (`firefighter`, at (7, 1, 4) beside the engine) with the bed, a table and lockers. On the back corner stands
 the hose tower with hoses hanging in its open top.
 

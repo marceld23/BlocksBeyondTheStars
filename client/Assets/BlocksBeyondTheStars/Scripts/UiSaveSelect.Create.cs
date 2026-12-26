@@ -119,9 +119,11 @@ namespace BlocksBeyondTheStars.Client
                     _optionsOverlay.SetActive(true);
                 }, ButtonTier.Secondary, "btn_settings");
 
-                UiKit.AddLinkButton(c, 32f, FooterY + 7f, 260f, 36f, _shell.L("ui.action.cancel"), CancelCreate); // a 44-high hit area
+                var cancel = UiKit.AddLinkButton(c, 32f, FooterY + 7f, 260f, 36f, _shell.L("ui.action.cancel"), CancelCreate); // a 44-high hit area
                 var create = UiKit.AddTierButton(c, PaneW - 32f - 400f, FooterY - 4f, 400f, 60f, _shell.L("ui.save.create_play"),
                     CreateNamed, ButtonTier.Primary, "btn_continue");
+                UiKit.DockBottom((RectTransform)cancel.transform, PaneH);
+                UiKit.DockBottom((RectTransform)create.transform, PaneH);
                 _list.GateUntilLoaded(create); // the duplicate-name check needs the list (#3259)
                 RefreshMode(); // start on Explorer (sub-options hidden)
             }
@@ -277,6 +279,16 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // ── Open to friends (hosting, #3664) — under both views ─────────────────────────────
+            /// <summary>The hosting row's layer in the right card: as high as the card is laid out, so its rows keep their
+            /// <see cref="MyWorldsLayout"/> numbers, and docked to the card's bottom edge — on a screen taller than 16:9 the
+            /// whole row moves down with the footer.</summary>
+            private static Transform AddHostingLayer(Transform pane)
+            {
+                var layer = new GameObject("HostingRow", typeof(RectTransform));
+                layer.transform.SetParent(pane, false);
+                return UiKit.DockBottom(UiKit.Place(layer, 0f, 0f, PaneW, PaneH), PaneH);
+            }
+
             private void BuildLan(Transform pane)
             {
                 UiKit.AddImage(pane, 32f, LanY - 14f, PaneW - 64f, 1.5f, UiKit.SolidSprite, new Color(0.30f, 0.55f, 0.72f, 0.5f));

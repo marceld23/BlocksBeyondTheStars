@@ -138,8 +138,8 @@ namespace BlocksBeyondTheStars.Client
         protected override void BuildChrome(Transform root)
         {
             // #3662: the in-world dialog look — a modal scrim (the pad's focus stays inside it) and an OPAQUE panel; the
-            // translucent one let the world shine through the destination names. Everything hangs off the scrim, which
-            // covers the whole 1920×1080 canvas, so the coordinates stay the canvas's.
+            // translucent one let the world shine through the destination names. Everything hangs off the scrim, whose rect is
+            // the 1920×1080 stage in the middle of the screen.
             root = UiKit.AddModalDim(root, 0.45f).transform;
 
             const float w = 620f, h = 560f;

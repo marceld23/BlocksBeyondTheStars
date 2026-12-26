@@ -85,7 +85,14 @@ public sealed partial class GameServer
         foreach (var edit in _repo.LoadStructureEdits(SpaceWreckStoreId(s.Id)))
         {
             bool air = edit.Block == BlockId.AirValue;
-            s.Set(edit.WorldPosition, new BlockId(edit.Block), air ? 0 : edit.Tint, air ? 0 : edit.Glow, air ? 0 : edit.Shape);
+            int shape = air ? 0 : edit.Shape;
+            if (shape == 0 && TrySpaceWreckMaskCell(s, edit.WorldPosition, out var intact, out var look)
+                && intact.Key == BedBlock && intact.NumericId.Value == edit.Block)
+            {
+                shape = look.Shape; // a bed repaired while the mask still held it as a bare cube
+            }
+
+            s.Set(edit.WorldPosition, new BlockId(edit.Block), air ? 0 : edit.Tint, air ? 0 : edit.Glow, shape);
         }
 
         return s.Cells.Count > 0;

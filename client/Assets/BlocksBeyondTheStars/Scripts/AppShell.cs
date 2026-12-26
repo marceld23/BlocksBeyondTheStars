@@ -1492,19 +1492,20 @@ namespace BlocksBeyondTheStars.Client
 
             const float w = 720f, h = 320f;
             float x = (1920f - w) * 0.5f, y = (1080f - h) * 0.5f;
-            UiKit.AddModalOverlay(root, x, y, w, h); // shared scrim + opaque panel (#588)
+            // Shared scrim + opaque panel (#588). The content hangs on the panel: that one sits in the middle of any screen shape.
+            var (_, panel) = UiKit.AddModalOverlay(root, x, y, w, h);
 
-            var title = UiKit.AddText(root, x + 32, y + 28, w - 64, 34,
+            var title = UiKit.AddText(panel, 32, 28, w - 64, 34,
                 titleText, 26, UiKit.TextCol, TextAnchor.MiddleLeft);
             title.fontStyle = FontStyle.Bold;
 
-            UiKit.AddText(root, x + 32, y + 80, w - 64, 84, bodyText,
+            UiKit.AddText(panel, 32, 80, w - 64, 84, bodyText,
                 18, UiKit.TextCol, TextAnchor.UpperLeft);
 
-            UiKit.AddText(root, x + 32, y + 168, w - 64, 60, ContentLoadError ?? string.Empty,
+            UiKit.AddText(panel, 32, 168, w - 64, 60, ContentLoadError ?? string.Empty,
                 14, UiKit.CyanDim, TextAnchor.UpperLeft);
 
-            UiKit.AddButton(root, x + (w - 280f) * 0.5f, y + h - 82, 280, 56,
+            UiKit.AddButton(panel, (w - 280f) * 0.5f, h - 82, 280, 56,
                 retryText, RetryContentLoad);
 
             return canvas.gameObject;

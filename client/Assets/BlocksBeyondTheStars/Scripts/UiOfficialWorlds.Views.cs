@@ -49,11 +49,15 @@ namespace BlocksBeyondTheStars.Client
             BuildWorldList(CardsTop + RowH + 20f);
             // Signed in, the status (refreshing, waking a world, errors) sits in the footer row under the list.
             PlaceStatus(UiKit.MenuLeft, UiKit.MenuFooterY, UiKit.MenuWidth, UiKit.MenuFooterH);
+            UiKit.DockBottom(_status.rectTransform); // the footer row stays under the list on a screen taller than 16:9
+            UiKit.DockBottom(_spinner);
         }
 
-        // Moves the status line (and its spinner) to where the current view's actions are.
+        // Moves the status line (and its spinner) to where the current view's actions are, counted from the top: both live
+        // through the rebuilds, and the signed-in view may have docked them to the bottom (Place resets the status line).
         private void PlaceStatus(float x, float y, float w, float h)
         {
+            _spinner.anchorMin = _spinner.anchorMax = new Vector2(0f, 1f);
             _spinner.anchoredPosition = new Vector2(x + SpinnerSize / 2f, -(y + 4f + SpinnerSize / 2f));
             UiKit.Place(_status.gameObject, x + SpinnerSize + 10f, y, w - SpinnerSize - 10f, h);
         }
@@ -62,6 +66,7 @@ namespace BlocksBeyondTheStars.Client
         {
             const float x = 32f, w = SignInW - 2f * x;
             var card = UiKit.AddCard(_content, UiKit.MenuLeft, CardsTop, SignInW, CardsH);
+            UiKit.GrowDown((RectTransform)card);
             UiKit.AddKicker(card, x, 22f, w, _shell.L("ui.portal.login"));
             string[] acc = { _shell.Settings.PortalAccountName };
             string[] pw = { "" };
@@ -86,6 +91,7 @@ namespace BlocksBeyondTheStars.Client
             // Which portal this is (a self-hosted WorldHost shows its own address) — small, at the card's foot.
             var url = UiKit.AddText(card, x, CardsH - 40f, w, 24f, PortalBase(), 14, UiKit.CyanDim, TextAnchor.MiddleLeft);
             UiKit.FitLabelSingleLine(url, w, 10, 14);
+            UiKit.DockBottom(url.rectTransform, CardsH);
         }
 
         // First-contact explainer: the hosted-worlds model (own world + password + optional public listing, no open
@@ -94,6 +100,7 @@ namespace BlocksBeyondTheStars.Client
         {
             const float cx = UiKit.MenuLeft + SignInW + CardGap, cw = UiKit.MenuRight - cx, x = 40f, w = cw - 2f * x;
             var card = UiKit.AddCard(_content, cx, CardsTop, cw, CardsH);
+            UiKit.GrowDown((RectTransform)card);
             UiKit.AddKicker(card, x, 22f, w, _shell.L("ui.portal.how_title"));
             UiMultiplayer.AddStep(card, x, 66f, w, 1, _shell.L("ui.portal.step_create"), _shell.L("ui.portal.step_create_desc"));
             UiMultiplayer.AddStep(card, x, 166f, w, 2, _shell.L("ui.portal.step_list"), _shell.L("ui.portal.step_list_desc"));
@@ -155,7 +162,9 @@ namespace BlocksBeyondTheStars.Client
         {
             float cardH = UiKit.MenuContentBottom - top, viewH = cardH - 32f, viewW = UiKit.MenuWidth - 54f;
             var card = UiKit.AddCard(_content, UiKit.MenuLeft, top, UiKit.MenuWidth, cardH);
+            UiKit.GrowDown((RectTransform)card);
             var list = UiKit.AddScrollViewport(card, "WorldsScroll", 16f, 16f, viewW, viewH, out var scroll);
+            UiKit.GrowDown(scroll.viewport, cardH);
             float ry = 8f;
 
             // Section 1 — the player's own worlds. The first row's Play is the primary action (see BuildAccountRow).
@@ -184,7 +193,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             list.sizeDelta = new Vector2(0f, Mathf.Max(viewH, ry + 8f));
-            UiKit.AddVerticalScrollbar(card, scroll, 16f + viewW + 8f, 16f, 14f, viewH);
+            var bar = UiKit.AddVerticalScrollbar(card, scroll, 16f + viewW + 8f, 16f, 14f, viewH);
+            UiKit.GrowDown((RectTransform)bar.transform, cardH);
         }
 
         private void WorldRow(Transform list, ref float ry, PortalWorldInfo world, bool owned, bool primary)

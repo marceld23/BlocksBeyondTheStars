@@ -38,7 +38,7 @@ internal static class ShipExtensionGeometry
     /// <summary>The shape field of an air edit the owner made on purpose (#2121) — a hit never writes it.</summary>
     internal const int OwnerRemovedMark = -1;
 
-    private static readonly Vector3i[] AirSteps =
+    internal static readonly Vector3i[] AirSteps =
     {
         new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1),
     };
@@ -100,7 +100,7 @@ internal static class ShipExtensionGeometry
     }
 
     /// <summary>Everything the ship is now: its cells, its doorways and the design box.</summary>
-    private static (Vector3i Min, Vector3i Max) CellExtents(SpaceStructure s)
+    internal static (Vector3i Min, Vector3i Max) CellExtents(SpaceStructure s)
     {
         var (min, max) = DesignExtents(s);
         foreach (var c in s.Cells.Keys.Concat(s.DoorCells))

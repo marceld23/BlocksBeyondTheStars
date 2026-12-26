@@ -221,15 +221,16 @@ namespace BlocksBeyondTheStars.Client
 
             _panel = UiKit.AddStretchChild(_canvas.transform, "RespawnPromptPanel");
 
-            _backdrop = UiKit.AddImage(_panel.transform, 0, 0, 1920, 1080, UiKit.SolidSprite, new Color(0.02f, 0.02f, 0.04f, 0f));
+            _backdrop = UiKit.AddScreenFill(_panel.transform, UiKit.SolidSprite, new Color(0.02f, 0.02f, 0.04f, 0f));
             _backdrop.raycastTarget = true; // swallow clicks behind the modal so only "Weiter" reacts
+            var stage = _backdrop.transform; // the fade writes the backdrop's own colour, so what hangs on it does not fade along
 
-            _title = UiKit.AddText(_panel.transform, 0, 410, 1920, 140, string.Empty, 66,
+            _title = UiKit.AddText(stage, 0, 410, 1920, 140, string.Empty, 66,
                 new Color(0.96f, 0.97f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
 
-            _continueRoot = UiKit.AddStretchChild(_panel.transform, "RespawnContinue");
+            _continueRoot = UiKit.AddStretchChild(stage, "RespawnContinue");
             UiKit.AddButton(_continueRoot.transform, (1920f - 300f) / 2f, 610, 300, 80, Tr("ui.death.continue"), OnContinue);
-            _choiceRoot = UiKit.AddStretchChild(_panel.transform, "RespawnChoice");
+            _choiceRoot = UiKit.AddStretchChild(stage, "RespawnChoice");
 
             _panel.SetActive(false);
         }

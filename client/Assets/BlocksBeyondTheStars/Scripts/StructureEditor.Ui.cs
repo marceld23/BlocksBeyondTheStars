@@ -92,7 +92,7 @@ namespace BlocksBeyondTheStars.Client
                 OnSelected = SelectShown,
                 OnSearchChanged = v => _search = v ?? string.Empty,
                 OnToolChanged = SetTool,
-            });
+            }, footGap: KitsRowH);
             if (_removeTool)
             {
                 _paletteCard.Tools.Select((int)EditorBuildTool.Remove); // a rebuild keeps the tool
@@ -100,11 +100,12 @@ namespace BlocksBeyondTheStars.Client
 
             _palListParent = _paletteCard.ListParent;
             _palList = _paletteCard.List;
-            UiKit.AddTierButton(card, 16f, CardH - KitsRowH + 8f, LeftCardW - 32f, KidRowH, L("ui.struct.kits"), OpenKitPanel, ButtonTier.Secondary,
-                "btn_load");
+            var kits = UiKit.AddTierButton(card, 16f, CardH - KitsRowH + 8f, LeftCardW - 32f, KidRowH, L("ui.struct.kits"), OpenKitPanel,
+                ButtonTier.Secondary, "btn_load");
+            UiKit.DockBottom((RectTransform)kits.transform, CardH); // the card is longer on a taller screen
         }
 
-        /// <summary>The side cards' height (the work area less the margins).</summary>
+        /// <summary>The side cards' height (the work area less the margins) as they are laid out; on a taller screen they are longer.</summary>
         private static float CardH => EditorShell.WorkRect.H - (2f * EditorShellLayout.Margin);
 
         /// <summary>The kits row at the foot of the palette card.</summary>
@@ -133,10 +134,11 @@ namespace BlocksBeyondTheStars.Client
 
             float bodyH = CardH - BodyY - 12f;
             _body = UiKit.AddScrollViewport(card, "MetaBody", 0f, BodyY, RightCardW - 4f, bodyH, out var scroll);
+            UiKit.GrowDown(scroll.viewport, CardH);
             UiKit.AddInlineScrollbar(scroll, 6f);
             float y = BuildBodyRows(_body);
             _body.sizeDelta = new Vector2(0f, y + 8f);
-            _body.anchoredPosition = new Vector2(0f, Mathf.Clamp(_bodyScroll, 0f, Mathf.Max(0f, y + 8f - bodyH)));
+            _body.anchoredPosition = new Vector2(0f, Mathf.Clamp(_bodyScroll, 0f, Mathf.Max(0f, y + 8f - scroll.viewport.rect.height)));
             scroll.onValueChanged.AddListener(_ => _bodyScroll = _body.anchoredPosition.y);
         }
 

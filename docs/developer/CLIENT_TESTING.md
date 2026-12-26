@@ -99,7 +99,7 @@ in edit mode — so the full atlas build test lives in PlayMode below. `BlockAtl
 atlas in EditMode anyway, with the per-tile `Destroy` errors ignored, to pin the code-painted block tiles by checksum,
 #2906 — see [DEVELOPER.md § Adding or removing a block](DEVELOPER.md#adding-or-removing-a-block).)
 
-Three EditMode suites pin the client's code-built structure (#2910, #2913, #2914):
+Four EditMode suites pin the client's code-built structure (#2910, #2913, #2914):
 
 - **`MainMenuHierarchyEditModeTests`** builds the main menu (`UiMainMenu.Build`) and compares a dump of the whole canvas
   hierarchy — every GameObject in sibling order with its components, rect, texts and colours — with
@@ -112,6 +112,13 @@ Three EditMode suites pin the client's code-built structure (#2910, #2913, #2914
 - **`UiPanelEditModeTests`** opens the `UiPanel` pilots without a `Game` (sort order, pad focus, overlay count) and pins
   `ClientContext`'s register/unregister rules; **`RigViewsEditModeTests`** pins `RigViews` (null while unset, the
   registered view, null again once that view is destroyed). See [UI_PANELS.md](UI_PANELS.md#tests).
+- **`MenuScreenShapeEditModeTests`** measures menus on screens that are not 16:9: it builds a canvas, switches it to world
+  space with its scaler off (otherwise the Editor's game view sets its size) and resizes it to 1920 × 1080, 1200, 1280,
+  1440 and to 2520 × 1080. A dim covers the screen, a grown panel and a docked footer keep their distance to the bottom,
+  at 16:9 nothing differs from the plain layout, and the main menu, the settings and *My worlds* reach down to the bottom
+  on every shape. Its part in the PR checks is the source guard `MenuScreenShapeTests` (Client.Tests): no client script
+  builds a backdrop with a fixed 1920 × 1080 rect. The rules are in
+  [UI_LAYOUT.md § Screens that are not 16:9](UI_LAYOUT.md#screens-that-are-not-169).
 
 The **chunk mesher** is pinned by checksums (#1528, #4298). `ChunkMesherGoldenEditModeTests` meshes a synthetic world
 on the Editor's default tier; `ChunkMesherTierGoldenEditModeTests` meshes that world and the hand-placed

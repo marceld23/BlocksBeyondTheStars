@@ -53,6 +53,7 @@ namespace BlocksBeyondTheStars.Client
                 shell.CloseTestPilot, shell.L("ui.menu.back"));
 
             var list = UiKit.AddCard(root, UiKit.MenuLeft, Top, ListW, CardH);
+            UiKit.GrowDown((RectTransform)list); // the page's cards reach down on a screen taller than 16:9
             UiKit.AddKicker(list, Pad, 20f, ListW - (2f * Pad), shell.L("ui.testpilot.tasks"));
             if (hub == null || hub.Tracker.Tasks.Count == 0)
             {
@@ -79,6 +80,7 @@ namespace BlocksBeyondTheStars.Client
         {
             float viewH = CardH - 70f - Pad, rowW = ListW - (2f * Pad) - 22f;
             var content = UiKit.AddScrollViewport(list, "Tasks", Pad, 60f, ListW - (2f * Pad), viewH, out var scroll);
+            UiKit.GrowDown(scroll.viewport, CardH);
             float y = 0f;
             foreach (var task in hub.Tracker.Tasks)
             {
@@ -89,8 +91,17 @@ namespace BlocksBeyondTheStars.Client
             content.sizeDelta = new Vector2(0f, Mathf.Max(viewH, y));
             if (y > viewH)
             {
-                UiKit.AddVerticalScrollbar(list, scroll, ListW - Pad - 12f, 60f, 12f, viewH);
+                AddListBar(list, scroll, ListW - Pad - 12f, viewH);
             }
+        }
+
+        /// <summary>The scrollbar beside a card's list (from y 60, <paramref name="viewH"/> high): it gets longer with the list,
+        /// and it hides where a taller screen shows every row.</summary>
+        private static void AddListBar(Transform card, ScrollRect scroll, float x, float viewH)
+        {
+            var bar = UiKit.AddVerticalScrollbar(card, scroll, x, 60f, 12f, viewH);
+            UiKit.GrowDown((RectTransform)bar.transform, CardH);
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         }
 
         private static void AddTaskRow(Transform content, AppShell shell, PlaytestHub hub, PlaytestTask task, float y, float rowW)
@@ -187,6 +198,7 @@ namespace BlocksBeyondTheStars.Client
         private static void AddSide(Transform root, AppShell shell, PlaytestHub hub)
         {
             var side = UiKit.AddCard(root, SideX, Top, SideW, CardH);
+            UiKit.GrowDown((RectTransform)side);
             float w = SideW - (2f * Pad);
             var (badges, confirmed) = hub.Progress.BadgeCount();
             int rank = PlaytestRanks.RankFor(badges);
@@ -220,8 +232,10 @@ namespace BlocksBeyondTheStars.Client
                 : shell.L("ui.testpilot.never");
             var when = UiKit.AddText(side, Pad, CardH - 96f, w, 24f, fetched, 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
             UiKit.FitLabelSingleLine(when, w, 11, 15);
-            UiKit.AddTierButton(side, Pad, CardH - 66f, 260f, 44f, shell.L("ui.testpilot.reload"), () => hub.Refresh(playerAsked: true),
+            var reload = UiKit.AddTierButton(side, Pad, CardH - 66f, 260f, 44f, shell.L("ui.testpilot.reload"), () => hub.Refresh(playerAsked: true),
                 ButtonTier.Quiet);
+            UiKit.DockBottom(when.rectTransform, CardH);
+            UiKit.DockBottom((RectTransform)reload.transform, CardH);
         }
 
         /// <summary>Eight places, four per row: gold for a confirmed report, cyan for a sent one, a faint ring for a
@@ -279,6 +293,7 @@ namespace BlocksBeyondTheStars.Client
         {
             string lang = shell.Settings.Language;
             var card = UiKit.AddCard(root, UiKit.MenuLeft, Top, AboutW, CardH);
+            UiKit.GrowDown((RectTransform)card);
             float w = AboutW - (2f * Pad), y = 20f;
             UiKit.AddKicker(card, Pad, y, w, shell.L("ui.testpilot.about"));
             y += 34f;
@@ -291,6 +306,7 @@ namespace BlocksBeyondTheStars.Client
                 var done = UiKit.AddText(card, Pad, CardH - 130f, w, 96f, shell.L(note), 20, status == PlaytestTaskStatus.Confirmed ? Gold : UiKit.Ok,
                     TextAnchor.LowerLeft, FontStyle.Bold);
                 done.horizontalOverflow = HorizontalWrapMode.Wrap;
+                UiKit.DockBottom(done.rectTransform, CardH);
                 return;
             }
 
@@ -313,7 +329,7 @@ namespace BlocksBeyondTheStars.Client
             string openText = open == 0 ? shell.L("ui.testpilot.open_none")
                 : open == 1 ? shell.L("ui.testpilot.open_one")
                 : string.Format(shell.L("ui.testpilot.open_many"), open);
-            UiKit.AddText(card, Pad, CardH - 124f, w, 26f, openText, 16, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            var openLine = UiKit.AddText(card, Pad, CardH - 124f, w, 26f, openText, 16, UiKit.CyanDim, TextAnchor.MiddleLeft);
             var report = UiKit.AddTierButton(card, Pad, CardH - 90f, w, 62f, shell.L("ui.testpilot.report"), () =>
             {
                 if (hub.Progress.OpenSteps(task) == 0)
@@ -322,6 +338,8 @@ namespace BlocksBeyondTheStars.Client
                 }
             }, ButtonTier.Primary, "btn_feedback");
             report.interactable = open == 0;
+            UiKit.DockBottom(openLine.rectTransform, CardH);
+            UiKit.DockBottom((RectTransform)report.transform, CardH);
         }
 
         /// <summary>The test world's lines and its button. In the task's own test world (the page opened with the Test
@@ -380,7 +398,7 @@ namespace BlocksBeyondTheStars.Client
                 active ? UiKit.Cyan : UiKit.CyanDim, TextAnchor.MiddleLeft);
             note.horizontalOverflow = HorizontalWrapMode.Wrap;
             string id = task.Id;
-            UiKit.AddLinkButton(card, Pad + w - linkW, rowY + 8f, linkW, 30f, shell.L(active ? "ui.testpilot.put_aside" : "ui.testpilot.take_up"), () =>
+            var link = UiKit.AddLinkButton(card, Pad + w - linkW, rowY + 8f, linkW, 30f, shell.L(active ? "ui.testpilot.put_aside" : "ui.testpilot.take_up"), () =>
             {
                 if (active)
                 {
@@ -391,14 +409,18 @@ namespace BlocksBeyondTheStars.Client
                     hub.Activate(id);
                 }
             }, 15, TextAnchor.MiddleRight);
+            UiKit.DockBottom(note.rectTransform, CardH);
+            UiKit.DockBottom((RectTransform)link.transform, CardH);
         }
 
         private static void AddSteps(Transform root, AppShell shell, PlaytestHub hub, PlaytestTask task, bool sent)
         {
             var card = UiKit.AddCard(root, StepsX, Top, StepsW, CardH);
+            UiKit.GrowDown((RectTransform)card);
             UiKit.AddKicker(card, Pad, 20f, StepsW - (2f * Pad), shell.L("ui.testpilot.steps"));
             float viewH = CardH - 60f - Pad, rowW = StepsW - (2f * Pad) - 22f;
             var content = UiKit.AddScrollViewport(card, "Steps", Pad, 60f, StepsW - (2f * Pad), viewH, out var scroll);
+            UiKit.GrowDown(scroll.viewport, CardH);
             float y = 0f;
             for (int i = 0; i < task.Steps.Count; i++)
             {
@@ -408,7 +430,7 @@ namespace BlocksBeyondTheStars.Client
             content.sizeDelta = new Vector2(0f, Mathf.Max(viewH, y));
             if (y > viewH)
             {
-                UiKit.AddVerticalScrollbar(card, scroll, StepsW - Pad - 12f, 60f, 12f, viewH);
+                AddListBar(card, scroll, StepsW - Pad - 12f, viewH);
             }
         }
     }
