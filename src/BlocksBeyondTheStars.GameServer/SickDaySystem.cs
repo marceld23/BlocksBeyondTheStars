@@ -30,6 +30,12 @@ internal interface ISickDayHost : IServerHost
     /// <summary>Whether a chair or a bench stands in this cell of the world.</summary>
     bool SeatStillThere(Vector3i seat);
 
+    /// <summary>Whether the chunk of this cell is loaded: in one that is not, a chair and a bed read as gone.</summary>
+    bool CellLoaded(Vector3i cell);
+
+    /// <summary>Whether the room around a bed is loaded, so that its chairs and walls can be read.</summary>
+    bool RoomLoaded(Vector3i bed);
+
     /// <summary>Whether another resident has this seat as its evening seat.</summary>
     bool SeatClaimedByOthers(Vector3i seat, GameServer.ServerNpc npc);
 
@@ -55,12 +61,13 @@ internal interface ISickDayHost : IServerHost
 /// it, there is no medicine and nothing to do for the player.
 /// <list type="bullet">
 /// <item><b>Who.</b> A child or a villager without a post, with a bed of its own. Somebody with a job, a story face, a guest,
-/// a base resident and a station's crew are never ill.</item>
+/// a base resident, a station's crew and an android are never ill.</item>
 /// <item><b>When.</b> One draw per person and local day, worked out from the world's seed and the clocks — nothing is saved, and
 /// it changes only at local midnight, while everybody sleeps.</item>
 /// <item><b>Where.</b> The routine's phase <see cref="GameServer.NpcPhase.Sick"/> lasts from the morning to bedtime. A chair must
 /// stand in the world, in the bed's own closed room, and be nobody else's; without one it is the bed, and a chair that goes away
-/// sends the person to bed for the rest of the day.</item>
+/// sends the person to bed for the rest of the day. The routine reaches further than the loaded chunks: until the room is
+/// loaded the person waits at its resting spot.</item>
 /// </list>
 /// </summary>
 internal sealed class SickDaySystem
@@ -84,7 +91,8 @@ internal sealed class SickDaySystem
     internal double ChairShare { get; set; } = 0.5;
 
     /// <summary>Whether this is somebody who can be ill at all.</summary>
-    internal static bool MayFallIll(GameServer.ServerNpc npc) => npc.Bed is not null && (npc.IsChild || GameServer.GoesOnErrands(npc));
+    internal static bool MayFallIll(GameServer.ServerNpc npc)
+        => npc.Bed is not null && !npc.IsRobot && (npc.IsChild || GameServer.GoesOnErrands(npc));
 
     /// <summary>Whether this person is ill on the local day it is now (at night: on the day the clock already counts).</summary>
     public bool IsIllToday(GameServer.ServerNpc npc) => MayFallIll(npc) && Draw("sick", npc) < Share;
@@ -103,7 +111,15 @@ internal sealed class SickDaySystem
     public void Begin(GameServer.ServerNpc npc)
     {
         npc.ActivityKey = ActivityKey;
-        npc.SickSeat = Draw("sicksit", npc) < ChairShare ? ChairInTheRoom(npc) : null;
+        npc.SickSeat = null;
+        bool wantsChair = WantsChair(npc);
+        if (wantsChair && !_host.RoomLoaded(npc.Bed!.Value))
+        {
+            _host.GoToRest(npc); // no telling yet whether a chair stands there: LookAfter begins again once the room is loaded
+            return;
+        }
+
+        npc.SickSeat = wantsChair ? ChairInTheRoom(npc) : null;
         if (npc.SickSeat is { } chair)
         {
             _host.GoToSeat(npc, chair);
@@ -115,24 +131,31 @@ internal sealed class SickDaySystem
     }
 
     /// <summary>The look of every routine check while somebody is ill: a chair that is gone means bed for the rest of the day, and
-    /// somebody left standing goes to bed as soon as the bed is there. True when the person was sent to bed.</summary>
-    public bool SendToBed(GameServer.ServerNpc npc)
+    /// somebody left standing, because its room was not loaded, gets its place now. True when the person was sent somewhere.</summary>
+    public bool LookAfter(GameServer.ServerNpc npc)
     {
-        bool stays = npc.SickSeat is { } chair
-            ? _host.SeatStillThere(chair)
-            : npc.Pose != 0 || npc.Goal is not null || npc.SeatWait || npc.Bed is not { } bed || !_host.BedStillThere(bed);
-        if (stays)
+        if (npc.SickSeat is { } chair && _host.CellLoaded(chair) && !_host.SeatStillThere(chair))
+        {
+            npc.SickSeat = null;
+            npc.SeatWait = false;
+            _host.StandUp(npc);
+            GoToBed(npc);
+        }
+        else if (npc.Pose == 0 && npc.Goal is null && !npc.SeatWait && npc.Bed is { } bed && _host.BedStillThere(bed)
+                 && (!WantsChair(npc) || _host.RoomLoaded(bed)))
+        {
+            Begin(npc);
+        }
+        else
         {
             return false;
         }
 
-        npc.SickSeat = null;
-        npc.SeatWait = false;
-        _host.StandUp(npc);
-        GoToBed(npc);
         _host.BroadcastNpcs();
         return true;
     }
+
+    private bool WantsChair(GameServer.ServerNpc npc) => Draw("sicksit", npc) < ChairShare;
 
     private void GoToBed(GameServer.ServerNpc npc)
     {

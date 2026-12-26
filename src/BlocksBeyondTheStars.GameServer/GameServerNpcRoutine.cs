@@ -131,7 +131,7 @@ public sealed partial class GameServer
                     {
                         ApplyRoutinePhase(npc, phase);
                     }
-                    else if ((phase != NpcPhase.Sick || !_sickDaySystem.SendToBed(npc)) && npc.SeatWait && npc.Pose == 0 && npc.Goal is null)
+                    else if ((phase != NpcPhase.Sick || !_sickDaySystem.LookAfter(npc)) && npc.SeatWait && npc.Pose == 0 && npc.Goal is null)
                     {
                         TakeFurnitureNowFree(npc, phase);
                     }

@@ -10,6 +10,7 @@ using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Localization;
+using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 using Xunit;
 using ServerNpc = BlocksBeyondTheStars.GameServer.GameServer.ServerNpc;
@@ -178,6 +179,60 @@ public sealed class SickDayTests
     }
 
     [Fact]
+    public void WhoeverWalksIntoThePlaceByDay_StillFindsItOnItsChair()
+    {
+        using var w = World("sick_arrive");
+        var (id, _) = Patient(w);
+        var chair = w.Chair(HutX + 3, HutZ + 3);
+        GoAway(w, chair);
+        w.Server.SetSickShareForTest(1, chairShare: 1);
+
+        bool waited = false;
+        WalkIn(w, () => waited |= Shown(w, id) == (0, "npc.activity.sick") && w.Server.SickForTest(id).Chair is null);
+        Assert.True(waited, "its sick day began before the room was loaded");
+        w.TickAt(Day, 30, until: () => Shown(w, id).Pose != 0);
+        Assert.Equal(IllOnAChair, Shown(w, id));
+        Assert.True(SitsOn(w, id, chair));
+    }
+
+    [Fact]
+    public void WhoeverComesBackTheSameDay_FindsItWhereItSat()
+    {
+        using var w = World("sick_return");
+        var (id, _) = Patient(w);
+        var chair = w.Chair(HutX + 3, HutZ + 3);
+        w.Server.SetSickShareForTest(1, chairShare: 1);
+        w.TickAt(Day, 30, until: () => SitsOn(w, id, chair));
+        Assert.True(SitsOn(w, id, chair));
+
+        GoAway(w, chair);
+        bool left = false;
+        WalkIn(w, () => left |= !SitsOn(w, id, chair));
+        w.TickAt(Day, 10, every: () => left |= !SitsOn(w, id, chair));
+        Assert.False(left, "got up although nobody took the chair away");
+    }
+
+    private static bool Loaded(NpcLifeWorld w, Vector3i cell) => w.Server.World.IsChunkLoaded(WorldConstants.WorldToChunk(cell));
+
+    /// <summary>Puts the player far away until the hut's chunks are dropped.</summary>
+    private static void GoAway(NpcLifeWorld w, Vector3i cell)
+    {
+        w.Player.State.Position = new Vector3f(NpcLifeWorld.Cx + 400.5f, w.Feet, NpcLifeWorld.Cz + 0.5f);
+        w.TickAt(Day, 60, until: () => !Loaded(w, cell));
+        Assert.False(Loaded(w, cell));
+    }
+
+    /// <summary>The player walks back to the pad, six blocks a second.</summary>
+    private static void WalkIn(NpcLifeWorld w, Action every)
+    {
+        for (float d = 160; d > 0; d -= 1.5f)
+        {
+            w.Player.State.Position = new Vector3f(NpcLifeWorld.Cx + d, w.Feet, NpcLifeWorld.Cz + 0.5f);
+            w.TickAt(Day, 0.25, every: every);
+        }
+    }
+
+    [Fact]
     public void WithoutItsBed_ItIsWell()
     {
         using var w = World("sick_nobed");
@@ -246,6 +301,7 @@ public sealed class SickDayTests
         Assert.True(SickDaySystem.MayFallIll(Villager(n => (n.IsChild, n.Role) = (true, "child"))));
 
         Assert.False(SickDaySystem.MayFallIll(Villager(n => n.Bed = null)));
+        Assert.False(SickDaySystem.MayFallIll(Villager(n => n.IsRobot = true))); // an android catches no cold
         Assert.False(SickDaySystem.MayFallIll(Villager(n => n.BaseId = 1))); // a base resident
         Assert.False(SickDaySystem.MayFallIll(Villager(n => n.Settlement = string.Empty))); // a station's crew
         Assert.False(SickDaySystem.MayFallIll(Villager(n => n.CharacterId = "elder"))); // a story figure

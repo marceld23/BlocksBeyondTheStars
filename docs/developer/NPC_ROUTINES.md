@@ -341,15 +341,18 @@ morning to bedtime, with `npc.activity.sick` on the nameplate. At night it sleep
 follows from it: nobody catches it, there is no medicine and nothing for the player to do.
 
 - **Who.** A child or a villager who goes on errands (`GoesOnErrands`: no post, no story face, no guest, no base resident, no station crew),
-  with a bed of its own. Without the bed it counts as well.
+  no android, with a bed of its own. Without the bed it counts as well.
 - **The draw** is made per person and local day through `StableHashing` — never `StableUnit`: that one gives neighbouring ids nearly the same
   number, and the whole place would fall ill together. Nothing is saved.
 - **The day** is `floor(shared clock in days of this world − local day fraction at the bed)`. Both clocks run level, so the number stands still all
   day and steps at local midnight. The market day would not do: it can turn at noon.
 - **The place.** Half of the sick days (`ChairShare`) are spent on a chair: the nearest one within six blocks of the bed that stands in the world,
   in the same closed room, and is nobody else's evening seat or sick chair (`ServerNpc.SickSeat`; the evening seat stays what it was). No such
-  chair: the bed. A chair that goes away — before the person sits or under it — means bed for the rest of the day (`SendToBed`, asked by the
+  chair: the bed. A chair that goes away — before the person sits or under it — means bed for the rest of the day (`LookAfter`, asked by the
   routine check every 2 s).
+- **Unloaded is not gone.** The routine reaches two chunks further than the terrain streams, so the sick day of a place the player walks into
+  begins before its rooms can be read. Somebody drawn for a chair then waits at its resting spot, and `LookAfter` lets it choose once the room
+  is loaded (`RoomLoaded`); a chair in an unloaded chunk is left as it is.
 - **What waits.** An ill child is missing at school. An ill person joins no festival or gathering, takes no train, visits no base, is not the
   child of a new kite event, and asks for no new wish (no "!"). A wish the player already holds, and the kite of a running event, can be handed
   over, in bed too.

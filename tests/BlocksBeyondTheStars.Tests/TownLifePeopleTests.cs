@@ -374,15 +374,24 @@ public sealed class TownLifePeopleTests : IDisposable
         var city = server.SettlementInstancesForTest.First(s => !s.Ruined && s.Markers.Any(m => m.Type == SettlementPlanBaker.PupilMarker));
         var place = city.Markers.First(m => m.Type == SettlementPlanBaker.PupilMarker).Pos;
         var children = server.ChildrenForTest.Where(c => c.Settlement == city.Name).ToList();
-        player.State.Position = new Vector3f(place.X, place.Y, place.Z);
-        server.SetSickShareForTest(1, chairShare: 1);
         bool Settled(int id) => server.NpcRoutineForTest(id) is { Pose: not 0, Activity: SickDaySystem.ActivityKey };
-        for (int i = 0; i < 1200 && !children.All(c => Settled(c.Id)); i++)
+        void Tick(int ticks, Func<bool> until)
         {
-            server.SetLocalDayFractionForTest(0.40, place.X);
-            player.State.Health = player.State.Oxygen = player.State.Hunger = 100f;
-            server.TickForTest(0.25);
+            for (int i = 0; i < ticks && !until(); i++)
+            {
+                server.SetLocalDayFractionForTest(0.40, place.X);
+                player.State.Health = player.State.Oxygen = player.State.Hunger = 100f;
+                server.TickForTest(0.25);
+            }
         }
+
+        // The player comes from far away: the people are in reach before their rooms are loaded.
+        player.State.Position = new Vector3f(place.X + 400f, place.Y + 40f, place.Z);
+        Tick(240, () => children.All(c => !server.World.IsChunkLoaded(WorldConstants.WorldToChunk(c.Bed!.Value))));
+        Assert.All(children, c => Assert.False(server.World.IsChunkLoaded(WorldConstants.WorldToChunk(c.Bed!.Value))));
+        server.SetSickShareForTest(1, chairShare: 1);
+        player.State.Position = new Vector3f(place.X, place.Y, place.Z);
+        Tick(1200, () => children.All(c => Settled(c.Id)));
 
         int onChairs = 0;
         foreach (var c in children)
@@ -396,6 +405,7 @@ public sealed class TownLifePeopleTests : IDisposable
         }
 
         _out.WriteLine($"{onChairs} of {children.Count} ill children sit on a chair");
+        Assert.True(onChairs > 0, "a city's homes have chairs, and everybody was drawn for one");
         server.SetSickShareForTest(0);
     }
 

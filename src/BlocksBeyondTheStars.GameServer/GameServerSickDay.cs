@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -29,6 +30,11 @@ public sealed partial class GameServer : ISickDayHost
     bool ISickDayHost.BedStillThere(Vector3i bed) => BedStillThere(bed);
 
     bool ISickDayHost.SeatStillThere(Vector3i seat) => SeatStillThere(seat);
+
+    bool ISickDayHost.CellLoaded(Vector3i cell) => _world.IsChunkLoaded(WorldConstants.WorldToChunk(cell));
+
+    // One chunk to every side: a room that ends behind an unloaded one would read as open air.
+    bool ISickDayHost.RoomLoaded(Vector3i bed) => RailAreaLoaded(bed, WorldConstants.ChunkSize, up: 4, down: 1);
 
     bool ISickDayHost.SeatClaimedByOthers(Vector3i seat, ServerNpc npc) => SeatClaimed(seat, npc);
 
