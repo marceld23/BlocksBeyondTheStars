@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 📨 Player reports of 2026-12-26: children on their chairs, a hovering fire engine, beds in wrecks, the door of a rebuilt ship — built 2026-12-26, not merged yet (client + Client.Core + server + world generation + data + tests + docs; no save, protocol or terrain change)
+### 📨 Player reports of 2026-12-26: children on their chairs, people who are ill for a day, a hovering fire engine, beds in wrecks, the door of a rebuilt ship — built 2026-12-26, not merged yet (client + Client.Core + server + world generation + data + tests + docs; new texts in 14 languages; no save, protocol or terrain change)
 
 - ✅ **Children sit on their chairs, not inside them**, the feet dangling and the head over the table (`ChildFigure.SeatedDrop` / `SeatedForward`). A figure was lowered as far as a
   grown-up, whatever its size. A child in class stays square to its chair; its head looks at a visitor. Works in existing worlds.
@@ -39,10 +39,13 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ **The door of a rebuilt ship moves into the new outer wall** (`HullHatches`). It could only slide along the design's own rear wall (#4669). When that wall is gone, the door hangs in the outermost
   framed opening behind it, over the full width; one energy door hung in any framed opening of two to seven cells does the same. Furniture and things on the deck do not pull it back. An owner who had
   taken the door out in v2026.12.27 gets it back in the new opening and keeps that energy door.
-- ✅ Tests: `SchoolDayTests`, `PlaceTrackerTests`, `TownLifeModuleTests`, `WreckLayoutStampTests`, `WreckLayoutGenerationTests`, `SpaceWreckClaimTests`, `ShipHatchMovesOutTests`.
-- ⏳ Open: a look at a classroom, a new fire station, a wreck's cabin and a ship built out at the stern in the running game.
+- ✅ **Residents and children are sometimes ill for a day** (`SickDaySystem`): a harmless cold, about one in twelve per game day, drawn per person and never saved. They stay at home on a chair or in
+  bed with "is ill" under the name, miss school, festivals, trips and visits, and are well the next day. Nobody with a post, no android, no story character, no guest and nobody in a player's base.
+  How it works: docs/developer/NPC_ROUTINES.md, section 6c.
+- ✅ Tests: `SickDayTests`, `SchoolDayTests`, `PlaceTrackerTests`, `TownLifeModuleTests`, `WreckLayoutStampTests`, `WreckLayoutGenerationTests`, `SpaceWreckClaimTests`, `ShipHatchMovesOutTests`.
+- ⏳ Open: a look at a classroom, somebody ill, a new fire station, a wreck's cabin and a ship built out at the stern in the running game; the twelve community languages of the four new lines by native speakers.
 - Found on the way, not done: a bed built onto the own ship on a spacewalk is a cube, and spacewalk mining takes the two halves of a bed one by one; furniture on a cell where the ship's design had a
-  wall cannot be picked up on foot.
+  wall cannot be picked up on foot; the people of a place start their evening almost all at once (`StableUnit` gives neighbouring ids nearly the same number).
 
 ### 🧗 Climbing hands: in front of the wall, on whole arms — built 2026-12-26, not merged yet (client + Client.Core + tests + docs; no server, save or protocol change)
 
