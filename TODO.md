@@ -27,6 +27,16 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📨 Player reports of 2026-12-26: children on their chairs, a hovering fire engine — built 2026-12-26, not merged yet (client + Client.Core + server + data + tests + docs; no save, protocol or terrain change)
+
+- ✅ **Children sit on their chairs, not inside them**, the feet dangling and the head over the table (`ChildFigure.SeatedDrop` / `SeatedForward`). A figure was lowered as far as a
+  grown-up, whatever its size. A child in class stays square to its chair; its head looks at a visitor. Works in existing worlds.
+- ✅ **People turn to the player in every settlement.** West of x = 0 they always turned due east (the way round the world was not taken into account).
+- ✅ **The fire engine hovers** half a block over the floor like the trains; it was the only vehicle with wheels. Only fire stations stamped from now on (as decided for #4462: stamped cities are
+  not repaired).
+- ✅ Tests: `SchoolDayTests`, `PlaceTrackerTests`, `TownLifeModuleTests`.
+- ⏳ Open: a look at a classroom and at a new fire station in the running game.
+
 ### 🧗 Climbing hands: in front of the wall, on whole arms — built 2026-12-26, not merged yet (client + Client.Core + tests + docs; no server, save or protocol change)
 
 From a player's report: while climbing the hands sometimes disappeared in the material, and a short piece of arm floated in the view.

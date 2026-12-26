@@ -21,7 +21,7 @@ Scrapyard (#4683, function `scrapyard`): `city_scrapyard_1` is a fenced yard wit
   can sell (scrap heaps, scrap metal, rusted plates) are few on purpose; the big shapes are plain metal, tinted like rust.
 
 Fire station (#4684, function `fire_station`): the hall behind a gate four wide with a red fire engine in it — a cab with
-  windows, two blue lights that do not flash, a ladder on top, hovering over the floor on four pads —, a hose tower, a bell, and the room of the
+  windows, two blue lights that do not flash, a ladder on top, hovering over the floor —, a hose tower, a bell, and the room of the
   `firefighter` with the bed. A red and white front with a flame over the gate.
 
 All of them follow the other city buildings: furnished here (no `room` marker), no `npc` marker (the keeper is the one
@@ -88,6 +88,7 @@ DOME = 3 << 2
 # Up-faces (ShapeCode, bits 8..10): which side of the cell a form's top points to.
 UP_EAST, UP_BACK = 2 << 8, 4 << 8
 UP_DOWN = 1 << 8  # the form hangs from the top of its cell
+HOVER_GLOW = 0x1E6E80
 
 
 def high_form(index, yaw):
@@ -445,13 +446,14 @@ FLAME = (
 
 def fire_engine(m, x, z):
     """A fire engine, three wide and seven long, its front toward -Z: the cab with windows on three sides, a white stripe, two
-    blue lights on the roof (steady), hose drums at the back and a ladder lying on top. No wheels: like every vehicle here it
-    hovers, half a block over the floor (the trains' height), over four pads with a cyan light."""
+    blue lights on the roof (steady), hose drums at the back and a ladder lying on top. No wheels: like everything one can
+    ride here it hovers, half a block over the floor (the trains' height), with a line of cyan light along both sides. The light
+    is dyed dark: at full strength it would turn the whole hall turquoise."""
     for dz in range(7):
         for dx in range(3):
             side = dx != 1
-            if side and dz in (1, 5):
-                m.block(x + dx, 1, z + dz, "strip_light_cyan", shape=SLAB | UP_DOWN)
+            if side and 1 <= dz <= 5:
+                m.block(x + dx, 1, z + dz, "strip_light_cyan", shape=SLAB | UP_DOWN, tint=HOVER_GLOW)
             else:
                 m.block(x + dx, 1, z + dz, "metal_panel", shape=SLAB | UP_DOWN, tint=0 if dz == 0 else ENGINE_RED)
             if dz == 0 or (dz == 1 and side):

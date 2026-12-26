@@ -224,14 +224,17 @@ public sealed class TownLifeModuleTests
     public void EarthsFireEngine_HoversToo()
         => AssertHovers(BlocksOf(Module("earth_fire_station_1")).Values.Where(c => c.X is >= 10 and <= 12 && c.Z is >= 7 and <= 13 && c.Y is >= 1 and <= 3).ToList());
 
-    /// <summary>No vehicle in the game has wheels: the whole underside hangs half a block over the floor, on four cyan pads.</summary>
+    /// <summary>Nothing one can ride in the game has wheels: the whole underside hangs half a block over the floor, with a line of
+    /// light along both sides. A dark dye keeps that light by the engine; undyed it would colour the whole hall.</summary>
     private static void AssertHovers(List<TemplateCell> engine)
     {
         Assert.DoesNotContain(engine, c => ShapeCode.ShapeOf(c.Shape) == (int)BlockShape.Cylinder);
         var underside = engine.Where(c => c.Y == 1).ToList();
         Assert.Equal(21, underside.Count);
         Assert.All(underside, c => Assert.Equal(((int)BlockShape.Slab, 1), (ShapeCode.ShapeOf(c.Shape), ShapeCode.UpFaceOf(c.Shape))));
-        Assert.Equal(4, underside.Count(c => c.Id == "strip_light_cyan"));
+        var glow = underside.Where(c => c.Id == "strip_light_cyan").ToList();
+        Assert.Equal(10, glow.Count);
+        Assert.All(glow, c => Assert.Equal(0x1E6E80, c.Tint));
     }
 
     /// <summary>Every ordinary house a settlement kit names has a family twin: the same footprint, door and mirror image, the
