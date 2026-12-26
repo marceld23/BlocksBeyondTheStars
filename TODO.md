@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 📨 Player reports of 2026-12-26: children on their chairs, people who are ill for a day, a hovering fire engine, beds in wrecks, the door of a rebuilt ship (#4699–#4704) — ✅ 2026-12-26, not released yet (client + Client.Core + server + world generation + data + tests + docs; new texts in 14 languages; no save, protocol or terrain change)
+### 📨 Player reports of 2026-12-26: children on their chairs, people who are ill for a day, a hovering fire engine, beds in wrecks, the door of a rebuilt ship (#4699–#4704) — ✅ 2026-12-26 (PR #4705, `ce1fcda9a`), not released yet (client + Client.Core + server + world generation + data + tests + docs; new texts in 14 languages; no save, protocol or terrain change)
 
 - ✅ **Children sit on their chairs, not inside them (#4699)**, the feet dangling and the head over the table (`ChildFigure.SeatedDrop` / `SeatedForward`). A figure was lowered as far as a
   grown-up, whatever its size. A child in class stays square to its chair; its head looks at a visitor. Works in existing worlds.
@@ -48,7 +48,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - Found on the way, not done: a bed built onto the own ship on a spacewalk is a cube, and spacewalk mining takes the two halves of a bed one by one; furniture on a cell where the ship's design had a
   wall cannot be picked up on foot; the people of a place start their evening almost all at once (`StableUnit` gives neighbouring ids nearly the same number).
 
-### 🧗 Climbing hands: in front of the wall, on whole arms (#4697, #4698) — ✅ 2026-12-26, not released yet (client + Client.Core + tests + docs; no server, save or protocol change)
+### 🧗 Climbing hands: in front of the wall, on whole arms (#4697, #4698) — ✅ 2026-12-26 (PR #4705, `ce1fcda9a`), not released yet (client + Client.Core + tests + docs; no server, save or protocol change)
 
 From a player's report: while climbing the hands sometimes disappeared in the material, and a short piece of arm floated in the view.
 
@@ -61,7 +61,7 @@ From a player's report: while climbing the hands sometimes disappeared in the ma
 - ✅ Tests: `ClimbHandPoseTests`, `LadderRulesTests`. How it works: docs/developer/CLIMBING.md, *Hands and the wall*.
 - ✅ Climbing on walls was looked at in the running game (2026-12-26). ⏳ Open: ladders.
 
-### 🖥️ Menus on screens that are not 16:9 (#4696) — ✅ 2026-12-26, not released yet (client + tests + docs; no new texts, nothing changes at 16:9)
+### 🖥️ Menus on screens that are not 16:9 (#4696) — ✅ 2026-12-26 (PR #4705, `ce1fcda9a`), not released yet (client + tests + docs; no new texts, nothing changes at 16:9)
 
 From a player's report: on a 16:10 or 3:2 laptop the menus had a strip along the bottom that looked as if a filter were missing, and the in-game menu did not
 reach down to the bottom. A menu canvas is 1920 × 1080 only on a 16:9 screen (16:10: 1920 × 1200), but every backdrop, card and footer ended at 1080.
@@ -82,7 +82,7 @@ reach down to the bottom. A menu canvas is 1920 × 1080 only on a 16:9 screen (1
 - ✅ **Credits**: Джон Сандей stands in the README and on the in-game Credits screen in all 14 languages.
 - Open: the rest of `ru.json` is still a machine first pass, see #1417.
 
-### 🌈 Every world's sky in its own colour again (#4695) — ✅ 2026-12-26, not released yet (client + Client.Core + tests + docs; no server, save, protocol or terrain change, works in existing worlds)
+### 🌈 Every world's sky in its own colour again (#4695) — ✅ 2026-12-26 (PR #4705, `ce1fcda9a`), not released yet (client + Client.Core + tests + docs; no server, save, protocol or terrain change, works in existing worlds)
 
 - ✅ **The day's sky keeps this world's hue from the horizon to overhead** (`OwnSky`), on every preset. Since v2026.12.25 a rule for a blue sky ran on every world (`Sky.SkyBlue`), since
   v2026.12.26 a second one (`AirLook.CleanZenith`): 97 % of the worlds with a sky of another colour were blue overhead. Calculated for 661 worlds at a clear noon it is 12 % now (those next to

@@ -218,7 +218,7 @@ public sealed class CurrentGenerationPlacementGoldenTests : IDisposable
         ["varied_1:loot"] = "586ffe1637e264f6",
         ["varied_1:pads"] = "54e1faff15917818",
         ["varied_1:records"] = "73bef809c1a06002",
-        ["varied_4242:edits"] = "2914370087bdd259", // re-pinned 2026-12-19: city flower pots (#4462), three-eyed giants (#4465)
+        ["varied_4242:edits"] = "1b17bcdfc0eb0f4d", // re-pinned 2026-12-26: the wreck's bed has two halves (#4701)
         ["varied_4242:features"] = "be2a6680cf431f74",
         ["varied_4242:loot"] = "4051c7a1e628b365",
         ["varied_4242:pads"] = "fe38a1da7c59c258",
